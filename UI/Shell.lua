@@ -283,10 +283,18 @@ function UI.Pad(spot)
 end
 
 ns.defaults.advanced = false
+-- The first time Padline opens it shows Your Controller, so the pictures and button names
+-- match the pad from the start (it is found by itself; this is where to change it).
+ns.defaults.welcomed = false
 
 function UI.Toggle()
 	if not window then
 		Make()
+	end
+	if not ns.db.welcomed and not window:IsShown() then
+		ns.db.welcomed = true
+		UI.Open("Camera and feel", "Your Controller")
+		return
 	end
 	if window:IsShown() then
 		window:Hide()
@@ -306,3 +314,32 @@ function UI.Open(section, tab)
 	end
 	UI.ShowSection(section)
 end
+
+-- Hold L3 + R3 for one second to open or close Padline from anywhere, in a fight too (the
+-- window isn't secure). Read from the pad's state ten times a second; it fires once per hold.
+ns.defaults.holdToOpen = true
+local HOLD_TIME = 1
+local function StickButton(key, fallback)
+	local index = C_GamePad and C_GamePad.ButtonBindingToIndex and C_GamePad.ButtonBindingToIndex(key)
+	return index and index + 1 or fallback
+end
+local since, fired = nil, false
+function UI.CheckHold()
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	local buttons = state and state.buttons
+	local both = ns.db and ns.db.holdToOpen and buttons and buttons[StickButton("PADLSTICK", 9)]
+		and buttons[StickButton("PADRSTICK", 10)]
+	if not both then
+		since, fired = nil, false
+		return
+	end
+	since = since or GetTime()
+	if GetTime() - since >= HOLD_TIME and not fired then
+		fired = true
+		ns.Log("input", "L3 + R3 held: open Padline")
+		UI.Toggle()
+	end
+end
+ns.AfterLoad(function()
+	C_Timer.NewTicker(0.1, UI.CheckHold)
+end)

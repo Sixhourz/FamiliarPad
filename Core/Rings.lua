@@ -14,7 +14,9 @@
 
 local _, ns = ...
 
-ns.defaults.rings = { stickMin = 0.45, stick = "Right" }
+-- remember: Remember Last Pick, letting go in the middle casts the slice picked last time. Off,
+-- as Forever's own rings (their pick clears on hide) and ConsolePort's Sticky Selection.
+ns.defaults.rings = { stickMin = 0.45, stick = "Right", remember = false }
 ns.charDefaults.rings = {} -- the player's own rings, by id: { name, slices = { action } }
 
 ns.rings = {} -- every ring in use, by id
@@ -56,6 +58,11 @@ local CLICK = [[
 			angle = angle + 2 * math.pi
 		end
 		slice = math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
+	end
+	if slice then
+		ring:SetAttribute("lastpick", slice)
+	elseif control:GetAttribute("remember") and (ring:GetAttribute("lastpick") or 0) <= count then
+		slice = ring:GetAttribute("lastpick")
 	end
 	ring:SetAttribute("picked", slice)
 	ring:Hide()
@@ -174,6 +181,7 @@ function ns.RebuildRings(why)
 	end
 	header:SetAttribute("stick", ns.RingStick())
 	header:SetAttribute("stickmin", ns.db.rings.stickMin)
+	header:SetAttribute("remember", ns.db.rings.remember)
 	for id, own in pairs(ns.char.rings) do
 		if not sources[id] then
 			ns.AddRingSource(id, own.name, function() return own.slices end)

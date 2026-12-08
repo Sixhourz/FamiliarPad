@@ -59,6 +59,23 @@ function Run(ns)
 	equal(MOCK.fired[1], "spell:Devotion Aura", "in a fight too: up is Devotion")
 	MOCK.LeaveCombat()
 
+	-- Remember Last Pick (Off to start): letting go in the middle casts the last pick.
+	ns.db.rings.remember = true
+	ns.RebuildRings("test")
+	MOCK.fired = {}
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD4")
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD4", true)
+	equal(MOCK.fired[1], "spell:Devotion Aura", "Remember Last Pick: the middle casts the last pick")
+	ns.db.rings.remember = false
+	ns.RebuildRings("test")
+	MOCK.fired = {}
+	MOCK.Press("PAD4")
+	MOCK.Press("PAD4", true)
+	equal(#MOCK.fired, 0, "off again: the middle casts nothing")
+	MOCK.Triggers(false, false)
+
 	-- A ring can't be a Hold, nor share a button with one.
 	ns.SetBind("LT", "top", "hold", { kind = "spell", id = 20154 })
 	equal(ns.HoldAction("LT", "top"), nil, "a ring button has no Hold")

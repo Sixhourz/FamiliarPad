@@ -45,6 +45,12 @@ UI.AddPage({
 				} },
 			},
 			{
+				{ "Opening", {
+					{ label = "Hold L3 + R3 to Open", kind = "toggle", default = ns.defaults.holdToOpen,
+						get = function() return ns.db.holdToOpen end,
+						set = function(value) ns.db.holdToOpen = value end,
+						about = "Holding both sticks in for a second opens or closes Padline from anywhere, in a fight too." },
+				} },
 				{ "About", {
 					{ label = "Version", kind = "text", get = function() return ns.Version() end,
 						about = "Padline is the author's own addon, free under the GPL-3.0 licence. Most controller pictures are ConsolePort's, used with credit." },

@@ -124,6 +124,11 @@ local PRESS = [[
 			end
 			slice = math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
 		end
+		if slice then
+			ring:SetAttribute("lastpick", slice)
+		elseif control:GetAttribute("remember") and (ring:GetAttribute("lastpick") or 0) <= count then
+			slice = ring:GetAttribute("lastpick")
+		end
 		ring:SetAttribute("picked", slice)
 		ring:Hide()
 		SLICE
@@ -295,6 +300,16 @@ local function RestoreOldCVars()
 	end
 end
 
+-- The ring settings the press snippet reads, kept current when the Rings page changes them.
+local function RingSettings()
+	if ns.RingStick and not InCombatLockdown() then
+		header:SetAttribute("stick", ns.RingStick())
+		header:SetAttribute("stickmin", ns.db.rings.stickMin)
+		header:SetAttribute("remember", ns.db.rings.remember)
+	end
+end
+ns.Listen("RINGS_CHANGED", RingSettings)
+
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
 function ns.ApplyBinds(why)
 	if InCombatLockdown() then
@@ -306,10 +321,7 @@ function ns.ApplyBinds(why)
 	header:ClearBindings()
 	header:SetAttribute("lt", TriggerIndex("PADLTRIGGER", 7))
 	header:SetAttribute("rt", TriggerIndex("PADRTRIGGER", 8))
-	if ns.RingStick then
-		header:SetAttribute("stick", ns.RingStick())
-		header:SetAttribute("stickmin", ns.db.rings.stickMin)
-	end
+	RingSettings()
 	local binds = ns.Binds()
 	wipe(bound)
 	local holds = 0

@@ -36,6 +36,7 @@ UI.AddPage({
 	Build = function(page, frame)
 		local stickGet, stickSet = Setting("stick")
 		local minGet, minSet = Setting("stickMin")
+		local rememberGet, rememberSet = Setting("remember")
 		UI.StandardPage(page, frame, {
 			{ { "Your rings", RingRows() } },
 			{
@@ -46,6 +47,8 @@ UI.AddPage({
 					{ label = "Stick Distance", kind = "slider", get = minGet, set = minSet, default = ns.defaults.rings.stickMin,
 						min = 0.2, max = 0.9, step = 0.05, format = function(v) return v and ("%d%%"):format(v * 100 + 0.5) or "" end,
 						about = "How far the stick must lean before a slice is picked. Letting go nearer the middle picks nothing." },
+					{ label = "Remember Last Pick", kind = "toggle", get = rememberGet, set = rememberSet, default = ns.defaults.rings.remember,
+						about = "On: letting go in the middle casts the slice you picked last time in that ring. Off: it casts nothing." },
 				} },
 			},
 		})

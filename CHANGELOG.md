@@ -6,6 +6,10 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Hold L3 + R3 for a second to open or close Padline from anywhere, in a fight too (Help, Hold
+  L3 + R3 to Open). The first time Padline opens it shows Your Controller.
+- Rings › Remember Last Pick (Off to start): letting go in the middle casts the slice picked
+  last time in that ring.
 - `/padline check` (also Help › Check In Game): checks what Padline needs from the game (the
   Gamepad setting, game functions, pictures, nameplate settings, what secure code gets) and
   lists nine things to try with the pad. The results also go in the saved file.

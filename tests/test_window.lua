@@ -44,4 +44,34 @@ function Run(ns)
 	equal(UI.CurrentPage().section, "Profiles", "RB moves on to the next section")
 	MOCK.Pad("PADFORWARD")
 	check(not UI.window:IsShown(), "Menu closes the window")
+
+	-- The first open shows Your Controller, once.
+	ns.db.welcomed = false
+	UI.Toggle()
+	equal(UI.CurrentPage().tab, "Your Controller", "the first open shows Your Controller")
+	UI.Toggle()
+	UI.Toggle()
+	check(UI.window:IsShown(), "after that it opens as usual")
+	UI.Toggle()
+
+	-- Hold L3 + R3 for a second: Padline opens, once per hold. (Time goes in tenths, as the
+	-- ticker reads the pad.)
+	local function Wait(seconds)
+		for _ = 1, math.floor(seconds * 10 + 0.5) do MOCK.Advance(0.1) end
+	end
+	MOCK.padState = { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } },
+		buttons = { [9] = true, [10] = true } }
+	Wait(0.5)
+	check(not UI.window:IsShown(), "half a second: not yet")
+	Wait(0.6)
+	check(UI.window:IsShown(), "a second: Padline opens")
+	Wait(2)
+	check(UI.window:IsShown(), "and stays open while still held")
+	MOCK.padState.buttons = {}
+	Wait(0.2)
+	MOCK.padState.buttons = { [9] = true, [10] = true }
+	Wait(1.1)
+	check(not UI.window:IsShown(), "let go and hold again: it closes")
+	MOCK.padState.buttons = {}
+	Wait(0.2)
 end
