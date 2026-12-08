@@ -101,7 +101,7 @@ SlashCmdList.PADLINE = function(text)
 		command.fn(rest)
 		return
 	end
-	if ns.UI.Toggle then
+	if word == "" and ns.UI.Toggle then
 		ns.UI.Toggle()
 		return
 	end
