@@ -125,6 +125,16 @@ function Run(ns)
 	equal(edit.spot, 2, "stick up and right: spot 2 of 6 (five and the + spot)")
 	MOCK.Stick(0, 0)
 	equal(rings.drawing.name:GetText(), "Devotion Aura", "the middle names it")
+	-- It looks the way Interface › Rings look makes rings look.
+	local lit = rings.drawing.slots[2]
+	check(lit:GetWidth() > rings.drawing.slots[1]:GetWidth(), "the picked spot is bigger")
+	ns.db.ringLook.back, ns.db.ringLook.highlight = 0.3, "lit"
+	UI.ShowPage(rings)
+	rings.frame:GetScript("OnUpdate")(rings.frame, 0.02)
+	near(rings.drawing.back:GetAlpha(), 0.3, 0.001, "Rings look's Background sets its darkness")
+	equal(lit:GetWidth(), rings.drawing.slots[1]:GetWidth(), "Highlight Lit Edge: the pick isn't bigger")
+	equal(lit.border.atlas, "gamepad-actionbar-circleslot-border-selected", "but its edge is lit")
+	ns.db.ringLook.back, ns.db.ringLook.highlight = 0.6, "both"
 	MOCK.Pad("PAD3")
 	equal(#ns.char.rings[id].slices, 4, "X removes it")
 	equal(ns.char.rings[id].slices[2].kind, "spell", "the next one moves up")

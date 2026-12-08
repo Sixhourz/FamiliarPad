@@ -126,8 +126,11 @@ local function MakeDrawing(parent, size)
 	return drawing
 end
 
--- Draws ring (its slices, a + spot when plus) with spot `at` lit; the middle names it.
+-- Draws ring (its slices, a + spot when plus) with spot `at` lit; the middle names it. It looks
+-- the way Interface › Rings look makes every ring look: the background's darkness and how the
+-- picked slice shows. (The middle always says what is being edited.)
 local function Draw(drawing, ring, plus, at)
+	local look = ns.db.ringLook or {}
 	local slices = ring and ring.slices or {}
 	local count = #slices + (plus and 1 or 0)
 	local size = drawing.size
@@ -135,14 +138,17 @@ local function Draw(drawing, ring, plus, at)
 	local box = 2 * radius + size * 1.2 + 8
 	drawing.frame:SetSize(box, box)
 	drawing.back:SetSize(math.max(2 * radius - size, 10), math.max(2 * radius - size, 10))
+	drawing.back:SetAlpha(look.back or 0.6)
 	for index = 1, count do
 		local slot = drawing.slots[index] or MakeSlot(drawing.frame, size)
 		drawing.slots[index] = slot
 		local angle = ns.SliceAngle(index, count)
-		local lit = index == at
+		local picked = index == at
+		local grow = picked and look.highlight ~= "lit"
+		local lit = picked and look.highlight ~= "grow"
 		slot:ClearAllPoints()
 		slot:SetPoint("CENTER", radius * math.sin(angle), radius * math.cos(angle))
-		slot:SetSize(lit and size * 1.2 or size, lit and size * 1.2 or size)
+		slot:SetSize(grow and size * 1.2 or size, grow and size * 1.2 or size)
 		slot.border:SetAtlas(lit and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
 		local action = slices[index]
 		slot.icon:SetShown(action ~= nil)
