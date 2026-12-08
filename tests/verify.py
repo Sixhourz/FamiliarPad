@@ -209,7 +209,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton") and not name.startswith("PadlineRing")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))

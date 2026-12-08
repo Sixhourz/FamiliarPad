@@ -1,0 +1,87 @@
+-- Rings: a paladin's Auras ring holds the auras it knows, in order; a button bound to the ring
+-- opens it on the press and, on the release, casts the aura the stick points at (by name, so
+-- the highest rank). Letting go with the stick in the middle casts nothing. A warlock's stones
+-- ring finds Healthstones in the bags. The ring stays on the screen at every size.
+
+local DEVOTION, RETRIBUTION, CONCENTRATION = 10290, 7294, 19746
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.class = "PALADIN"
+	MOCK.spells[DEVOTION] = { "Devotion Aura", 135893 }
+	MOCK.spells[RETRIBUTION] = { "Retribution Aura", 135873 }
+	MOCK.spells[CONCENTRATION] = { "Concentration Aura", 135933 }
+	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
+	MOCK.spellbook = { { "Holy", 135920, { CONCENTRATION, DEVOTION } }, { "Retribution", 135873, { RETRIBUTION, 20154 } } }
+end
+
+function Run(ns)
+	local auras = ns.rings.auras
+	check(auras ~= nil, "the Auras ring is made at login")
+	equal(#auras.slices, 3, "three auras known")
+	equal(auras.slices[1].name, "Devotion Aura", "in the ring's order, not the spellbook's: Devotion first")
+	equal(auras.slices[3].name, "Concentration Aura", "Concentration third")
+	equal(#ns.rings.demons.slices, 0, "a paladin's Demons ring is empty")
+	equal(#ns.rings.seals.slices, 1, "one seal")
+
+	ns.SetBind("LT", "top", "combat", { kind = "ring", name = "auras" })
+	equal(ns.ActionText({ kind = "ring", name = "auras" }), "Ring: Auras", "a ring bind's name")
+	MOCK.fired = {}
+	MOCK.Stick(0, 0)
+	MOCK.Press("SHIFT-PAD4")
+	check(auras.frame:IsShown(), "LT + Y down: the Auras ring opens")
+	check(auras.display:IsShown(), "and is drawn")
+	equal(#MOCK.fired, 0, "nothing cast on the press")
+
+	-- Point right: slice 2 of 3 sits at 120 degrees, right and down; right is nearest to it.
+	MOCK.Stick(0.9, -0.4)
+	auras.display:GetScript("OnUpdate")(auras.display, 0.02)
+	equal(auras.display.name:GetText(), "Retribution Aura", "the middle names the slice pointed at")
+	MOCK.Press("SHIFT-PAD4", true)
+	equal(MOCK.fired[1], "spell:Retribution Aura", "let go: Retribution Aura, cast by name")
+	check(not auras.frame:IsShown(), "the ring closes")
+	equal(auras.frame:GetAttribute("picked"), 2, "slice 2 picked")
+
+	MOCK.fired = {}
+	MOCK.Press("SHIFT-PAD4")
+	MOCK.Stick(0.1, 0.1)
+	MOCK.Press("SHIFT-PAD4", true)
+	equal(#MOCK.fired, 0, "the stick in the middle: nothing cast")
+
+	MOCK.fired = {}
+	MOCK.EnterCombat()
+	MOCK.Press("SHIFT-PAD4")
+	MOCK.Stick(0, 1)
+	MOCK.Press("SHIFT-PAD4", true)
+	equal(MOCK.fired[1], "spell:Devotion Aura", "in a fight too: up is Devotion")
+	MOCK.LeaveCombat()
+
+	-- A ring can't be a Hold, nor share a button with one.
+	ns.SetBind("LT", "top", "hold", { kind = "spell", id = 20154 })
+	equal(ns.HoldAction("LT", "top"), nil, "a ring button has no Hold")
+	ns.SetBind("LT", "top", "hold", nil)
+
+	-- On the screen at every size.
+	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		MOCK.Press("SHIFT-PAD4")
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(ns.UI.CheckOnScreen({ auras.display }))) do
+			check(false, ("%dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		for _, problem in ipairs(LayoutFailures(ns.UI.CheckLayout(auras.display))) do
+			check(false, ("%dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		MOCK.Stick(0, 0)
+		MOCK.Press("SHIFT-PAD4", true)
+	end
+
+	-- A warlock's stones come from the bags.
+	MOCK.class = "WARLOCK"
+	MOCK.bagLinks[0] = { MOCK.Link(5512, "Healthstone"), MOCK.Link(2589, "Linen Cloth") }
+	MOCK.Fire("BAG_UPDATE_DELAYED")
+	equal(#ns.rings.stones.slices, 1, "a warlock's stones ring: the Healthstone, not the cloth")
+	equal(ns.rings.stones.slices[1].id, 5512, "item 5512")
+	equal(#ns.rings.auras.slices, 0, "and no auras")
+end

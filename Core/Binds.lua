@@ -8,13 +8,14 @@
 --   { kind = "spell", id = 12294 }   { kind = "item", id = 5512 }
 --   { kind = "macro", name = "Mount" }   { kind = "command", name = "JUMP" }
 -- A command is a game binding (JUMP, INTERACTTARGET, TOGGLEWORLDMAP, TARGETNEARESTENEMY...).
+-- { kind = "ring", name = "auras" } opens a ring (Core/Rings.lua) while the button is held.
 -- Nothing here calls the game but to read names; Core/Press.lua turns binds into buttons.
 
 local _, ns = ...
 
 ns.charDefaults.binds = {}
 
-local KINDS = { spell = true, item = true, macro = true, command = true }
+local KINDS = { spell = true, item = true, macro = true, command = true, ring = true }
 ns.WHICH = { "combat", "idle", "hold" }
 
 function ns.ValidAction(action)
@@ -77,13 +78,21 @@ function ns.ActionText(action)
 		return action.shows and ns.ActionText(action.shows) or "Not Bound"
 	end
 	if action.kind == "spell" then
-		local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(action.id)
-		return name or ("spell " .. action.id)
+		local name = action.name or C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(action.id)
+		return name or ("spell " .. tostring(action.id))
 	elseif action.kind == "item" then
 		local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(action.id)
 		return name or ("item " .. action.id)
 	elseif action.kind == "macro" then
 		return action.name
+	elseif action.kind == "ring" then
+		local ring = ns.rings and ns.rings[action.name]
+		return "Ring: " .. (ring and ring.name or action.name)
+	elseif action.kind == "pet" then
+		local name = GetPetActionInfo and GetPetActionInfo(action.id)
+		return name and (_G[name] or name) or ("Pet Action " .. action.id)
+	elseif action.kind == "marker" then
+		return _G["RAID_TARGET_" .. action.id] or ("Marker " .. action.id)
 	end
 	local text = _G["BINDING_NAME_" .. action.name]
 	return type(text) == "string" and text or action.name

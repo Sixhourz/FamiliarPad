@@ -12,12 +12,21 @@ function UI.ActionIcon(action)
 	if action.kind == "action" then
 		return action.shows and UI.ActionIcon(action.shows) or (GetActionTexture and GetActionTexture(action.slot))
 	elseif action.kind == "spell" then
-		return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(action.id) or QUESTION
+		return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(action.id or action.name) or QUESTION
 	elseif action.kind == "item" then
 		return C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(action.id) or QUESTION
 	elseif action.kind == "macro" then
 		local _, icon = GetMacroInfo(action.name)
 		return icon or QUESTION
+	elseif action.kind == "ring" then
+		local ring = ns.rings and ns.rings[action.name]
+		local first = ring and ring.slices and ring.slices[1]
+		return first and UI.ActionIcon(first) or QUESTION
+	elseif action.kind == "pet" then
+		local _, texture, isToken = GetPetActionInfo(action.id)
+		return texture and (isToken and _G[texture] or texture) or QUESTION
+	elseif action.kind == "marker" then
+		return "Interface\\TargetingFrame\\UI-RaidTargetingIcon_" .. action.id
 	end
 	return nil
 end

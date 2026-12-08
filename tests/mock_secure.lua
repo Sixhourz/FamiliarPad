@@ -21,7 +21,7 @@ end
 
 -- Override bindings: M.bindings[key] = list of { owner, priority, kind, target }.
 M.bindings = {}
-local function Bind(owner, priority, key, kind, target)
+local function Bind(owner, priority, key, kind, target, mouse)
 	key = key:upper()
 	local list = M.bindings[key] or {}
 	M.bindings[key] = list
@@ -31,7 +31,7 @@ local function Bind(owner, priority, key, kind, target)
 		end
 	end
 	if target then
-		table.insert(list, { owner = owner, priority = priority and true or false, kind = kind, target = target })
+		table.insert(list, { owner = owner, priority = priority and true or false, kind = kind, target = target, mouse = mouse })
 	end
 end
 local function Insecure(name)
@@ -87,7 +87,7 @@ function M.Press(key, up)
 	local wanted = up and "Up" or "Down"
 	for _, which in ipairs(button.clicks or {}) do
 		if which == "Any" .. wanted or which:find(wanted .. "$") then
-			button:Click("LeftButton", not up)
+			button:Click(binding.mouse or "LeftButton", not up)
 			return true
 		end
 	end
@@ -106,7 +106,23 @@ M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 		if onDown == nil then
 			onDown = GetCVar("ActionButtonUseKeyDown") ~= "0"
 		end
-		if (down and not onDown) or (not down and onDown) then
+		-- (pressAndHoldAction: acts on the press, and on the release with "typerelease".)
+		local hold = self:GetAttribute("pressAndHoldAction")
+		if hold then
+			onDown = true
+		end
+		if (down and not onDown) or (not down and onDown and not hold) then
+			return
+		end
+		-- (A ring's slice: the snippet returned "sN"; a press-and-hold button acts on the release
+		-- with the slice's "*typerelease-sN" and its other "*...-sN" attributes.)
+		local slice = type(button) == "string" and button:match("^s%d+$")
+		if slice then
+			local kind = self:GetAttribute("*typerelease-" .. slice)
+			local field = ({ spell = "spell", item = "item", macro = "macro", pet = "action", raidtarget = "marker" })[kind]
+			if field then
+				table.insert(M.fired, kind .. ":" .. tostring(self:GetAttribute("*" .. field .. "-" .. slice)))
+			end
 			return
 		end
 		local kind = self:GetAttribute("type1") or self:GetAttribute("type")
@@ -132,7 +148,17 @@ function Frame:Click(button, down)
 		down = true
 	end
 	if self.preClick then
-		M.RunSnippet(self, self.preClick, button, down, self.preClickOwner)
+		M.runAs = self.preClickOwner
+		local ok, result = pcall(M.RunSnippet, self, self.preClick, button, down, self.preClickOwner)
+		M.runAs = nil
+		if not ok then
+			error(result, 2)
+		end
+		if result == false then
+			return
+		elseif type(result) == "string" then
+			button = result
+		end
 	end
 	local script = self.scripts.OnClick
 	if script then
@@ -142,8 +168,15 @@ end
 function Frame:GetName() return self.name end
 
 -- Restricted code: a snippet's globals are only these.
+-- A header's snippets share one environment (their globals, like OPEN, last between them).
+M.environments = setmetatable({}, { __mode = "k" })
 local function Environment(frame)
-	return {
+	if M.environments[frame] then
+		return M.environments[frame]
+	end
+	local environment = {
+		newtable = function() return {} end,
+		wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
 		PlayerInCombat = function() return M.combat end,
 		IsGamePadEnabled = function() return true end,
 		GetGamePadState = function() return M.padState or { buttons = {} } end,
@@ -151,6 +184,8 @@ local function Environment(frame)
 		tostring = tostring, tonumber = tonumber, type = type, pairs = pairs, ipairs = ipairs,
 		select = select, string = string, table = table, math = math, strsplit = strsplit, print = print,
 	}
+	M.environments[frame] = environment
+	return environment
 end
 -- What a snippet's self can do beyond a frame's own methods: frame refs and bindings it owns.
 function Frame:SetFrameRef(name, frame)
@@ -158,8 +193,8 @@ function Frame:SetFrameRef(name, frame)
 	self.frameRefs[name] = frame
 end
 function Frame:GetFrameRef(name) return self.frameRefs and self.frameRefs[name] end
-function Frame:SetBindingClick(priority, key, target)
-	Bind(self, priority, key, "click", type(target) == "table" and target:GetName() or target)
+function Frame:SetBindingClick(priority, key, target, mouse)
+	Bind(self, priority, key, "click", type(target) == "table" and target:GetName() or target, mouse)
 end
 function Frame:SetBinding(priority, key, command)
 	Bind(self, priority, key, "command", command)
@@ -176,7 +211,7 @@ end
 
 function M.RunSnippet(frame, body, ...)
 	local fn = assert(loadstring("local self, a1, a2, a3 = ...; " .. body, "snippet"))
-	setfenv(fn, Environment(frame))
+	setfenv(fn, Environment(M.runAs or frame))
 	local before = M.restricted
 	M.restricted = true
 	local ok, err = pcall(fn, frame, ...)
@@ -184,6 +219,7 @@ function M.RunSnippet(frame, body, ...)
 	if not ok then
 		error("snippet: " .. tostring(err), 2)
 	end
+	return err
 end
 
 -- Secure frames may change in restricted code even in combat.
@@ -288,11 +324,20 @@ M.TEMPLATES.SecureHandlerAttributeTemplate = SecureHandler
 function SecureHandlerWrapScript(frame, script, header, preBody)
 	Insecure("SecureHandlerWrapScript")
 	if script == "OnClick" then
-		-- (The snippet sees self, button, down and owner, the header, as the game's does.)
-		frame.preClick = "local button, down, owner = a1, a2, a3; " .. preBody
+		-- (The snippet sees self, button, down and control, the header's handle, as the game's
+		-- does: restrictedexecution.lua names only "control", there is no "owner".)
+		frame.preClick = "local button, down, control = a1, a2, a3; " .. preBody
 		frame.preClickOwner = header
 	end
 end
+
+function Frame:WrapScript(frame, script, preBody)
+	SecureHandlerWrapScript(frame, script, self, preBody)
+end
+function SecureHandlerSetFrameRef(frame, name, target)
+	frame:SetFrameRef(name, target)
+end
+M.TEMPLATES.SecureFrameTemplate = function(frame) frame.protected = true end
 
 -- The talent group in use (1 or 2).
 M.talentGroup = 1
@@ -451,4 +496,50 @@ function LayoutFailures(problems)
 		end
 	end
 	return failing
+end
+
+-- Rings' sources: bag items (MOCK.bagLinks, as Hitlist's mock keeps them), pet actions
+-- (MOCK.petActions[index] = { name, texture }) and the item class numbers.
+function C_Container.GetContainerItemInfo(bag, slot)
+	local link = (M.bagLinks[bag] or {})[slot]
+	local itemID = link and tonumber(link:match("item:(%d+)"))
+	if itemID then
+		return { itemID = itemID, itemName = link:match("%[(.-)%]"), iconFileID = 134400, stackCount = 1 }
+	end
+end
+M.petActions = {}
+function GetPetActionInfo(index)
+	local action = M.petActions[index]
+	if action then
+		return action[1], action[2], false
+	end
+end
+NUM_PET_ACTION_SLOTS = 10
+Enum.ItemClass = Enum.ItemClass or { Consumable = 0 }
+Enum.ItemConsumableSubclass = Enum.ItemConsumableSubclass or { Potion = 1, Fooddrink = 5, Bandage = 7 }
+
+-- The pad's sticks, for rings: MOCK.padState = { sticks = { { x, y, len }, { x, y, len } } }.
+C_GamePad = C_GamePad or {}
+C_GamePad.IsEnabled = C_GamePad.IsEnabled or function() return true end
+C_GamePad.GetDeviceMappedState = C_GamePad.GetDeviceMappedState or function() return M.padState end
+function M.Stick(x, y)
+	local len = math.sqrt(x * x + y * y)
+	M.padState = { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = x, y = y, len = len } }, buttons = {} }
+end
+
+-- Restricted code may show, hide and place protected frames in a fight (a ring opening).
+for _, name in ipairs({ "Show", "Hide", "SetPoint", "ClearAllPoints", "SetAllPoints" }) do
+	local guarded = Frame[name]
+	Frame[name] = function(self, ...)
+		if M.restricted and M.combat then
+			M.combat = false
+			local results = { pcall(guarded, self, ...) }
+			M.combat = true
+			if not results[1] then
+				error(results[2], 2)
+			end
+			return unpack(results, 2)
+		end
+		return guarded(self, ...)
+	end
 end

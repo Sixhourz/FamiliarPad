@@ -17,8 +17,8 @@
 -- action, and the game's button fires that. The clock is a state driver that always says
 -- "idle": the snippet sets it to "tick", the game's driver manager puts it back on its next
 -- check (every 0.2 s, SecureStateDriver.lua in Forever 1.60.1) and each put-back counts one.
--- Three counts is about half a second. A command (Jump) can't be a Hold, nor the tap of a
--- button with a Hold: the key would have to be bound to the command, not the button.
+-- Three counts is about half a second. A command (Jump) or a ring can't be a Hold, nor the tap
+-- of a button with a Hold: the key would have to be bound to the command or ring, not the button.
 
 local _, ns = ...
 
@@ -56,7 +56,7 @@ local HOLD = [[
 	if not self:GetAttribute("hold-type") then
 		return
 	end
-	local clock = owner:GetFrameRef("clock")
+	local clock = control:GetFrameRef("clock")
 	if down then
 		self:SetAttribute("padline-ticks", 0)
 		self:SetAttribute("padline-pending", true)
@@ -91,11 +91,15 @@ local SWAP = [[
 		local button = self:GetFrameRef("b" .. index)
 		local key = button:GetAttribute("padline-key")
 		local command = not button:GetAttribute("hold-type") and button:GetAttribute(mode .. "command")
-		if not command and mode == "idle-" and not button:GetAttribute("idle-type") then
+		local ring = button:GetAttribute(mode .. "ring")
+		if not command and not ring and mode == "idle-" and not button:GetAttribute("idle-type") then
 			mode = "combat-"
 			command = button:GetAttribute("combat-command")
+			ring = button:GetAttribute("combat-ring")
 		end
-		if command then
+		if ring then
+			self:SetBindingClick(true, key, ring, "pad")
+		elseif command then
 			self:SetBinding(true, key, command)
 		else
 			button:SetAttribute("type", button:GetAttribute(mode .. "type"))
@@ -136,7 +140,7 @@ local function Button(index)
 	return button
 end
 
-local FIELDS = { "type", "spell", "item", "macro", "action", "command" }
+local FIELDS = { "type", "spell", "item", "macro", "action", "command", "ring" }
 local function SetMode(button, mode, action)
 	for _, field in ipairs(FIELDS) do
 		button:SetAttribute(mode .. field, nil)
@@ -146,6 +150,8 @@ local function SetMode(button, mode, action)
 	end
 	if action.kind == "command" then
 		button:SetAttribute(mode .. "command", action.name)
+	elseif action.kind == "ring" then
+		button:SetAttribute(mode .. "ring", ns.RingButtonName and ns.RingButtonName(action.name))
 	elseif action.kind == "spell" then
 		button:SetAttribute(mode .. "type", "spell")
 		button:SetAttribute(mode .. "spell", action.id)
@@ -243,7 +249,10 @@ function ns.HoldAction(layer, spot)
 		return nil
 	end
 	local combat = ns.CombatAction(layer, spot)
-	if hold.kind == "command" or (combat and combat.kind == "command") or (bind.idle and bind.idle.kind == "command") then
+	local function Key(action)
+		return action and (action.kind == "command" or action.kind == "ring")
+	end
+	if Key(hold) or Key(combat) or Key(bind.idle) then
 		return nil
 	end
 	return hold

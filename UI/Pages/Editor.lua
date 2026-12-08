@@ -8,7 +8,8 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-local TABS = { "Spells", "Items", "Macros", "Key Bindings", "None" }
+local TABS = { "Spells", "Items", "Macros", "Key Bindings", "Rings", "None" }
+local NONE = #TABS
 local WHICH_LABEL = { combat = "In Combat", idle = "Out of Combat", hold = "Hold" }
 local VISIBLE = 12
 local LIST_W = 600
@@ -91,7 +92,20 @@ local function Commands()
 	end
 	return list
 end
-local SOURCES = { Spells, Items, Macros, Commands, function() return {} end }
+-- Rings open while the button is held (Core/Rings.lua); a ring with nothing in it says so.
+local function Rings()
+	local list = {}
+	for _, id in ipairs(ns.RING_ORDER or {}) do
+		local ring = ns.rings[id]
+		if ring then
+			local action = { kind = "ring", name = id }
+			local text = ns.ActionText(action) .. (#ring.slices == 0 and "  |cff6b7480(empty)|r" or ("  |cff9aa3b5" .. #ring.slices .. "|r"))
+			table.insert(list, { action = action, text = text, icon = UI.ActionIcon(action) })
+		end
+	end
+	return list
+end
+local SOURCES = { Spells, Items, Macros, Commands, Rings, function() return {} end }
 
 local function MakeLine(parent)
 	local line = CreateFrame("Button", nil, parent)
@@ -164,7 +178,7 @@ function page:Build(frame)
 	for index, name in ipairs(TABS) do
 		local tab = CreateFrame("Button", nil, right)
 		UI.Name(tab, "tabs.tab")
-		tab:SetSize(110, 28)
+		tab:SetSize(math.floor((LIST_W - #TABS + 1) / #TABS), 28)
 		tab:SetPoint("TOPLEFT", previous or right, previous and "TOPRIGHT" or "TOPLEFT", previous and 1 or 0, 0)
 		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.box)
 		tab.bg:SetAllPoints()
@@ -250,7 +264,7 @@ function page:Show()
 			end
 		end
 	end
-	local emptyText = self.tabIndex == 5 and "None: A clears the action, so the button does nothing on this layer."
+	local emptyText = self.tabIndex == NONE and "None: A clears the action, so the button does nothing on this layer."
 		or "Nothing here yet."
 	self.empty:SetShown(#self.list == 0)
 	self.empty:SetText(emptyText)
