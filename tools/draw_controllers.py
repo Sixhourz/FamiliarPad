@@ -54,33 +54,51 @@ def pad(d, box):
 
 
 def steam_controller():
+    """The 2026 Steam Controller, from the front: D-pad top left, A/B/X/Y top right, the two sticks
+    close together in the middle, a square trackpad under each, the "..." button between the pads
+    and the Steam button between the sticks. Its four back buttons show as marks on the grips."""
     image = canvas()
     d = ImageDraw.Draw(image)
-    # Shoulders, then the body with its two grips.
-    d.rounded_rectangle((150, 232, 380, 290), 26, fill=(46, 48, 53), outline=RIM, width=3)
-    d.rounded_rectangle((644, 232, 874, 290), 26, fill=(46, 48, 53), outline=RIM, width=3)
-    d.rounded_rectangle((90, 262, 934, 600), 150, fill=BODY, outline=EDGE, width=4)
-    d.rounded_rectangle((90, 420, 330, 820), 120, fill=BODY, outline=EDGE, width=4)
-    d.rounded_rectangle((694, 420, 934, 820), 120, fill=BODY, outline=EDGE, width=4)
-    d.rectangle((130, 420, 894, 596), fill=BODY)
-    stick(d, 240, 370, 54)
-    stick(d, 784, 370, 54)
-    dpad(d, 380, 470, 26, 24)
-    face(d, 644, 470, 44, 23)
-    pad(d, (300, 540, 470, 690))
-    pad(d, (554, 540, 724, 690))
-    pill(d, 440, 330)
-    pill(d, 584, 330)
-    d.ellipse((492, 380, 532, 420), fill=PART, outline=RIM, width=3)
-    # Back buttons L4/L5 and R4/R5 show as marks on the grips.
-    for x in (170, 854):
-        for y in (690, 760):
+    # Shoulders.
+    d.rounded_rectangle((150, 236, 360, 290), 24, fill=(46, 48, 53), outline=RIM, width=3)
+    d.rounded_rectangle((664, 236, 874, 290), 24, fill=(46, 48, 53), outline=RIM, width=3)
+    # Body: one outline made of a wide top, a middle that dips between the trackpads, and two
+    # long grips that splay out and down.
+    mask = Image.new("L", image.size, 0)
+    m = ImageDraw.Draw(mask)
+    m.rounded_rectangle((96, 262, 928, 580), 120, fill=255)
+    m.rounded_rectangle((300, 300, 724, 668), 70, fill=255)
+    for grip in ((96, 420, 360, 820), (664, 420, 928, 820)):
+        m.rounded_rectangle(grip, 120, fill=255)
+    # Soften the joins so the outline reads as one moulded shell.
+    mask = mask.filter(ImageFilter.GaussianBlur(18)).point(lambda v: 255 if v > 110 else 0)
+    edge = mask.filter(ImageFilter.MaxFilter(9))
+    image.paste(Image.new("RGBA", image.size, EDGE + (255,)), (0, 0), edge)
+    image.paste(Image.new("RGBA", image.size, BODY + (255,)), (0, 0), mask)
+    # Top row: D-pad, View, Steam, Menu, A/B/X/Y.
+    dpad(d, 230, 360, 30, 24)
+    pill(d, 380, 318, 40, 18)
+    d.ellipse((488, 312, 536, 360), fill=PART, outline=RIM, width=3)
+    d.ellipse((502, 326, 522, 346), outline=LABEL, width=3)
+    pill(d, 644, 318, 40, 18)
+    face(d, 794, 360, 46, 22)
+    # Sticks, close together, then a square trackpad under each and "..." between them.
+    stick(d, 410, 400, 46)
+    stick(d, 614, 400, 46)
+    pad(d, (250, 486, 420, 650))
+    pad(d, (604, 486, 774, 650))
+    pill(d, 512, 600, 46, 20)
+    for x in (493, 512, 531):
+        d.ellipse((x - 3, 597, x + 3, 603), fill=LABEL)
+    # Back buttons L4/L5 and R4/R5 as marks on the grips.
+    for x in (180, 844):
+        for y in (690, 750):
             d.rounded_rectangle((x - 30, y - 10, x + 30, y + 10), 10, fill=(56, 58, 64), outline=RIM, width=2)
     spots = {
-        "lt": (200, 238), "rt": (824, 238), "lb": (300, 262), "rb": (724, 262), "view": (440, 330), "menu": (584, 330),
-        "l3": (240, 370), "r3": (784, 370), "up": (380, 420), "down": (380, 520), "dleft": (330, 470), "dright": (430, 470),
-        "top": (644, 426), "left": (600, 470), "right": (688, 470), "bottom": (644, 514),
-        "p1": (170, 690), "p2": (854, 690), "p3": (170, 760), "p4": (854, 760),
+        "lt": (200, 242), "rt": (824, 242), "lb": (290, 266), "rb": (734, 266), "view": (380, 318), "menu": (644, 318),
+        "l3": (410, 400), "r3": (614, 400), "up": (230, 314), "down": (230, 406), "dleft": (184, 360), "dright": (276, 360),
+        "top": (794, 314), "left": (748, 360), "right": (840, 360), "bottom": (794, 406),
+        "p1": (180, 690), "p2": (844, 690), "p3": (180, 750), "p4": (844, 750),
     }
     return shadowed(image), spots
 
