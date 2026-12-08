@@ -13,7 +13,7 @@
 --     0.33 s, the trigger's glyph flashing 1 -> 0 in 0.3 s and the glow behind it 0.7 -> 0.2
 --     in 0.5 s, then to 0 in 0.33 s once let go (actionbarbutton.xml, actionbartemplates.xml)
 --   * a press: the slot's pressed border, 4 smaller and 2 lower for a moment
--- Every one of those numbers is a setting on On screen › Layer change, with Forever's as the
+-- Every one of those numbers is a setting on Interface › Layer change, with Forever's as the
 -- default.
 --
 -- Each slot shows what its button does now: the In Combat action in a fight, the Out of
@@ -27,7 +27,7 @@ local _, ns = ...
 local UI = ns.UI
 
 ns.defaults.bar = {
-	show = true, scale = 1, x = 0, y = 130,
+	show = true, when = "always", scale = 1, x = 0, y = 130, -- at = { x, y } once Edit Mode moves it
 	all = true, -- all four bars; off: only the held layer's (Forever's compact look)
 	empty = true, -- empty slots shown
 	prompts = true, -- the button glyphs on the held bar
@@ -481,15 +481,34 @@ local function Glyphs()
 end
 Bar.Glyphs = Glyphs
 
--- Where the bar sits and how big: bottom middle by default, moved by Edit Mode.
+-- Where the bar sits and how big: bottom middle by default; once Edit Mode moves it, its
+-- middle is ns.db.bar.at, from the middle of the screen.
 function Bar.Place()
 	if not root then
 		return
 	end
 	root:ClearAllPoints()
-	root:SetPoint("BOTTOM", UIParent, "BOTTOM", Set("x"), Set("y"))
-	root:SetScale(Set("scale"))
-	root:SetShown(Set("show"))
+	local scale = Set("scale")
+	local at = Set("at")
+	if at then
+		root:SetPoint("CENTER", UIParent, "CENTER", at.x / scale, at.y / scale)
+	else
+		root:SetPoint("BOTTOM", UIParent, "BOTTOM", Set("x"), Set("y"))
+	end
+	root:SetScale(scale)
+	root:SetShown(Bar.Wanted())
+end
+
+-- Whether the bar shows now: Show Bar, and Edit Mode's Show (Always, In Combat, Out of Combat).
+function Bar.Wanted()
+	if not Set("show") then
+		return false
+	end
+	local when = Set("when") or "always"
+	if when == "always" then
+		return true
+	end
+	return (when == "combat") == (fighting or InCombatLockdown())
 end
 
 -- The game's own bar: see-through while Padline's shows (its alpha survives the game
@@ -537,7 +556,7 @@ local function Binding(on)
 	if on then
 		root:Show()
 	else
-		root:SetShown(Set("show"))
+		root:SetShown(Bar.Wanted())
 	end
 	ns.Log("bar", "spellbook Bind %s", on and "waiting" or "done")
 	Bar.Refresh()
@@ -661,8 +680,14 @@ ns.On("PLAYER_LOGIN", function()
 		mode.RegisterCrossBarModifierStateChanged(function() Bar.Update(true) end, Bar)
 	end
 end)
-ns.On("PLAYER_REGEN_DISABLED", function() fighting = true end)
-ns.On("PLAYER_REGEN_ENABLED", function() fighting = false end)
+ns.On("PLAYER_REGEN_DISABLED", function()
+	fighting = true
+	if root and not binding then root:SetShown(Bar.Wanted()) end
+end)
+ns.On("PLAYER_REGEN_ENABLED", function()
+	fighting = false
+	if root and not binding then root:SetShown(Bar.Wanted()) end
+end)
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ACTIONBAR_SLOT_CHANGED",
 	"ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "ACTIONBAR_UPDATE_USABLE", "SPELL_UPDATE_USABLE",
 	"BAG_UPDATE_DELAYED", "PLAYER_TARGET_CHANGED", "UPDATE_BINDINGS" }) do

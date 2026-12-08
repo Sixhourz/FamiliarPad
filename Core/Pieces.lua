@@ -1,0 +1,261 @@
+-- The pieces Edit Mode (UI/EditMode.lua) can move: Padline's own (its bar, its rings) and the
+-- game's (Player Frame, Target Frame, Minimap...). Every place is the piece's middle, counted
+-- from the middle of the screen in the screen's own units, as the game's Edit Mode counts.
+--
+-- Padline's pieces keep their place in PadlineDB.layout and can also be sized, shown only in
+-- or out of a fight, hidden and locked.
+--
+-- The game's pieces are moved where the game's Edit Mode keeps them: in the game's own layout
+-- (C_EditMode.GetLayouts / SaveLayouts), so they stay put with Padline turned off and the
+-- game's Edit Mode shows the same places. When the layout in use is one of the game's
+-- presets (which can't be changed), Padline saves a copy named "Padline" and uses that, as
+-- the game asks for a new layout when a preset is changed. Padline never calls the game's
+-- Edit Mode window's own functions (that would taint it); only C_EditMode. Size and the
+-- game's other piece settings stay in the game's Edit Mode.
+
+local _, ns = ...
+
+ns.defaults.layout = {
+	ring = nil, -- { x, y }: where rings open; nil = the middle of the screen
+	ringScale = 1,
+	locked = {}, -- piece id -> true: Edit Mode won't pick it up
+	snap = true, -- Edit Mode lines pieces up with each other and the middle of the screen
+}
+
+local LAYOUT_NAME = "Padline"
+
+local function UIParentMiddle()
+	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+	return width / 2, height / 2
+end
+
+-- A frame's middle, from the middle of the screen, in UIParent's units.
+function ns.MiddleOf(frame)
+	local x, y = frame:GetCenter()
+	if not x then
+		return 0, 0
+	end
+	local ratio = (frame:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	local cx, cy = UIParentMiddle()
+	return x * ratio - cx, y * ratio - cy
+end
+
+local function Round(value)
+	return math.floor(value + 0.5)
+end
+
+-- A piece: { id, name, own, Frame() the frame or nil, size = { w, h } when there's no frame to
+-- measure, Get() x, y, Set(x, y), Reset(), scale = { get, set } (own only), show = { get, set }
+-- (own only), Hide() (own only) }.
+ns.PIECES = {}
+
+local function Own(piece)
+	piece.own = true
+	table.insert(ns.PIECES, piece)
+	return piece
+end
+
+-- Padline's bar: the middle of the bar; nil = its start place, bottom middle.
+Own({
+	id = "bar", name = "Padline Bar",
+	Frame = function() return ns.UI and ns.UI.Bar and ns.UI.Bar.root end,
+	Get = function(piece)
+		local frame = piece:Frame()
+		return ns.MiddleOf(frame)
+	end,
+	Set = function(_, x, y)
+		ns.db.bar.at = { x = Round(x), y = Round(y) }
+		ns.UI.Bar.Place()
+	end,
+	Reset = function()
+		ns.db.bar.at = nil
+		ns.db.bar.scale = ns.defaults.bar.scale
+		ns.db.bar.show, ns.db.bar.when = true, "always"
+		ns.UI.Bar.Place()
+	end,
+	scale = {
+		get = function() return ns.db.bar.scale end,
+		set = function(value) ns.db.bar.scale = value ns.UI.Bar.Place() end,
+	},
+	show = {
+		get = function() return ns.db.bar.show and (ns.db.bar.when or "always") or "never" end,
+		set = function(value)
+			ns.db.bar.show = value ~= "never"
+			if value ~= "never" then
+				ns.db.bar.when = value
+			end
+			ns.UI.Bar.Place()
+		end,
+	},
+})
+
+-- Rings: where every ring opens. Rings only show while held, so Edit Mode draws a ring-sized box.
+Own({
+	id = "ring", name = "Ring", size = { 300, 300 },
+	Frame = function() return nil end,
+	Get = function()
+		local at = ns.db.layout.ring
+		return at and at.x or 0, at and at.y or 0
+	end,
+	Set = function(_, x, y)
+		ns.db.layout.ring = { x = Round(x), y = Round(y) }
+		ns.PlaceRings()
+	end,
+	Reset = function()
+		ns.db.layout.ring = nil
+		ns.db.layout.ringScale = 1
+		ns.PlaceRings()
+	end,
+	scale = {
+		get = function() return ns.db.layout.ringScale end,
+		set = function(value) ns.db.layout.ringScale = value ns.PlaceRings() end,
+	},
+})
+
+-- The game's pieces, by the frame's name and the game's own name for it (HUD_EDIT_MODE_*).
+local GAME = {
+	{ "player", "PlayerFrame", "HUD_EDIT_MODE_PLAYER_FRAME_LABEL", "Player Frame" },
+	{ "target", "TargetFrame", "HUD_EDIT_MODE_TARGET_FRAME_LABEL", "Target Frame" },
+	{ "focus", "FocusFrame", "HUD_EDIT_MODE_FOCUS_FRAME_LABEL", "Focus Frame" },
+	{ "party", "PartyFrame", "HUD_EDIT_MODE_PARTY_FRAMES_LABEL", "Party Frames" },
+	{ "castbar", "PlayerCastingBarFrame", "HUD_EDIT_MODE_CAST_BAR_LABEL", "Cast Bar" },
+	{ "minimap", "MinimapCluster", "HUD_EDIT_MODE_MINIMAP_LABEL", "Minimap" },
+	{ "quests", "ObjectiveTrackerFrame", "HUD_EDIT_MODE_OBJECTIVE_TRACKER_LABEL", "Objective Tracker" },
+	{ "chat", "ChatFrame1", "HUD_EDIT_MODE_CHAT_FRAME_LABEL", "Chat Frame" },
+}
+
+-- A game piece's frame is moved only while Edit Mode is open (to show where it goes) and then
+-- saved into the game's layout; Put Back puts its own anchors back.
+for _, entry in ipairs(GAME) do
+	local id, global, label, fallback = entry[1], entry[2], entry[3], entry[4]
+	table.insert(ns.PIECES, {
+		id = id, game = true,
+		name = _G[label] or fallback,
+		Frame = function() return _G[global] end,
+		Get = function(piece) return ns.MiddleOf(piece:Frame()) end,
+		Set = function(piece, x, y)
+			local frame = piece:Frame()
+			local scale = frame:GetScale() or 1
+			frame:ClearAllPoints()
+			frame:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
+		end,
+	})
+end
+
+function ns.Piece(id)
+	for _, piece in ipairs(ns.PIECES) do
+		if piece.id == id then
+			return piece
+		end
+	end
+end
+
+-- The pieces there are now: own ones always, game ones whose frame exists and is one of the
+-- game's Edit Mode pieces (it has .system). The ring only once there's a ring.
+function ns.PiecesInUse()
+	local list = {}
+	for _, piece in ipairs(ns.PIECES) do
+		local frame = piece:Frame()
+		if piece.own then
+			if piece.id ~= "ring" or next(ns.rings or {}) then
+				table.insert(list, piece)
+			end
+		elseif frame and frame.system ~= nil then
+			table.insert(list, piece)
+		end
+	end
+	return list
+end
+
+-- Where rings open: the place and size Edit Mode gave them. Out of a fight only.
+function ns.PlaceRings()
+	if InCombatLockdown() then
+		return
+	end
+	local at, scale = ns.db.layout.ring, ns.db.layout.ringScale or 1
+	for _, ring in pairs(ns.rings or {}) do
+		if ring.frame then
+			ring.frame:SetScale(scale)
+			ring.frame:ClearAllPoints()
+			ring.frame:SetPoint("CENTER", UIParent, "CENTER", (at and at.x or 0) / scale, (at and at.y or 0) / scale)
+		end
+	end
+end
+
+-- Saving the game's pieces into the game's own layout. moves = { { frame, x, y }, ... }.
+-- Returns the layout's name, or nil and why not.
+local function CopyOf(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, inner in pairs(value) do
+		copy[key] = CopyOf(inner)
+	end
+	return copy
+end
+
+function ns.SaveGameLayout(moves)
+	if #moves == 0 then
+		return nil, "nothing moved"
+	end
+	if InCombatLockdown() then
+		return nil, "in combat"
+	end
+	if not (C_EditMode and C_EditMode.GetLayouts and C_EditMode.SaveLayouts) then
+		return nil, "no C_EditMode"
+	end
+	local saved = C_EditMode.GetLayouts()
+	local presets = _G.EditModePresetLayoutManager and _G.EditModePresetLayoutManager:GetCopyOfPresetLayouts() or {}
+	local active = saved.activeLayout
+	local layout, added
+	if active <= #presets then
+		-- A preset: save a copy of it as "Padline" (or use the one saved before) and switch to it.
+		for index, other in ipairs(saved.layouts) do
+			if other.layoutName == LAYOUT_NAME then
+				layout, active = other, #presets + index
+			end
+		end
+		if not layout then
+			layout = CopyOf(presets[active])
+			if not layout then
+				return nil, "no preset " .. tostring(active)
+			end
+			layout.layoutType = Enum.EditModeLayoutType.Account
+			layout.layoutName = LAYOUT_NAME
+			table.insert(saved.layouts, layout)
+			active = #presets + #saved.layouts
+			added = active
+		end
+	else
+		layout = saved.layouts[active - #presets]
+	end
+	if not layout then
+		return nil, "no layout " .. tostring(active)
+	end
+	local count = 0
+	for _, move in ipairs(moves) do
+		local frame = move[1]
+		for _, system in ipairs(layout.systems or {}) do
+			if system.system == frame.system and system.systemIndex == frame.systemIndex then
+				system.anchorInfo = { point = "CENTER", relativeTo = "UIParent", relativePoint = "CENTER",
+					offsetX = Round(move[2]), offsetY = Round(move[3]) }
+				system.isInDefaultPosition = false
+				count = count + 1
+			end
+		end
+	end
+	-- The game's Edit Mode saves the presets and the saved layouts together, presets first.
+	local all = { activeLayout = active, layouts = CopyOf(presets) }
+	for _, other in ipairs(saved.layouts) do
+		table.insert(all.layouts, other)
+	end
+	C_EditMode.SaveLayouts(all)
+	if added and C_EditMode.OnLayoutAdded then
+		C_EditMode.OnLayoutAdded(added, true, false)
+	elseif saved.activeLayout ~= active and C_EditMode.SetActiveLayout then
+		C_EditMode.SetActiveLayout(active)
+	end
+	ns.Log("ui", "edit: " .. "saved %d game piece(s) into layout %s", count, layout.layoutName or tostring(active))
+	return layout.layoutName or LAYOUT_NAME
+end

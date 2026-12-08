@@ -361,6 +361,25 @@ function GetMacroInfo(id) return M.macroNames and M.macroNames[id] end
 -- OnGamePadButtonDown("PAD1"); the newest such frame first, as the topmost would.
 function Frame:EnableGamePadButton(enable) self.gamePadButton = enable end
 function Frame:SetPropagateGamePadInput(propagate) self.propagateGamePad = propagate end
+function Frame:EnableGamePadStick(enable) self.gamePadStick = enable end
+-- A stick reaching the newest shown frame that takes sticks: OnGamePadStick(stick, x, y, len).
+function M.PadStick(stick, x, y)
+	local len = math.sqrt(x * x + y * y)
+	for index = #M.frames, 1, -1 do
+		local frame = M.frames[index]
+		if frame.gamePadStick and frame.scripts.OnGamePadStick then
+			local shown, parent = true, frame
+			while parent do
+				if not parent.shown then shown = false end
+				parent = parent.parent
+			end
+			if shown then
+				frame.scripts.OnGamePadStick(frame, stick, x, y, len)
+				return true
+			end
+		end
+	end
+end
 local function Visible(frame)
 	while frame do
 		if not frame.shown then
@@ -560,4 +579,29 @@ function M.Triggers(lt, rt)
 	for _, callback in pairs(triggerCallbacks) do
 		callback()
 	end
+end
+
+-- The game's Edit Mode, as Padline sees it: C_EditMode's saved layouts (none saved: the first
+-- preset in use), its two presets (EditModePresetLayoutManager), and two of its pieces, the
+-- Player Frame and Target Frame (system 3 = unit frames, index 1 and 2), each 232 x 100 and
+-- 250 above the middle of the screen, 300 to the left and right. Saves land in
+-- MOCK.editModeSaves; a layout added in MOCK.editModeAdded.
+Enum.EditModeLayoutType = Enum.EditModeLayoutType or { Preset = 0, Account = 1, Character = 2, Override = 3 }
+M.editModeSaves, M.editModeAdded = {}, {}
+local function Preset(name)
+	return { layoutName = name, layoutType = 0, systems = {
+		{ system = 3, systemIndex = 1, anchorInfo = { point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT", offsetX = 20, offsetY = -20 } },
+		{ system = 3, systemIndex = 2, anchorInfo = { point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT", offsetX = 300, offsetY = -20 } },
+	} }
+end
+EditModePresetLayoutManager = { GetCopyOfPresetLayouts = function() return { Preset("Modern"), Preset("Classic") } end }
+C_EditMode = C_EditMode or {}
+C_EditMode.GetLayouts = function() return { activeLayout = 1, layouts = {} } end
+C_EditMode.SaveLayouts = function(info) table.insert(M.editModeSaves, info) end
+C_EditMode.OnLayoutAdded = function(index, activate) table.insert(M.editModeAdded, { index, activate }) end
+for _, entry in ipairs({ { "PlayerFrame", 1, -300 }, { "TargetFrame", 2, 300 } }) do
+	local frame = CreateFrame("Frame", entry[1], UIParent)
+	frame:SetSize(232, 100)
+	frame:SetPoint("CENTER", UIParent, "CENTER", entry[3], 250)
+	frame.system, frame.systemIndex = 3, entry[2]
 end

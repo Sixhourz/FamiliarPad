@@ -1,4 +1,4 @@
--- On screen: the bar (what it shows, where, how big) and Layer change (how it changes when LT
+-- Interface: the bar (what it shows, where, how big) and Layer change (how it changes when LT
 -- or RT is held). Layer change starts on Forever's own numbers (UI/Bar.lua lists where each
 -- comes from), so a player who changes nothing sees Forever's bar.
 
@@ -57,9 +57,9 @@ local function BarPreview(preview)
 end
 
 UI.AddPage({
-	section = "On screen",
+	section = "Interface",
 	tab = "Bar",
-	title = "On screen",
+	title = "Interface",
 	sub = "Padline's bar: four bars of eight, one for each layer, like Forever's.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
@@ -67,7 +67,7 @@ UI.AddPage({
 				{ "Bar", {
 					Row("toggle", "Show Bar", "show", "Padline's bar at the bottom of the screen. Off: no bar; the buttons still work.",
 						{ preview = BarPreview }),
-					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it.",
+					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times, preview = BarPreview }),
 					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the layer held, as Forever's compact bar."),
 					Row("toggle", "Show Empty Slots", "empty", "Slots with nothing bound still show, so you can see where things go."),
@@ -87,9 +87,9 @@ UI.AddPage({
 })
 
 UI.AddPage({
-	section = "On screen",
+	section = "Interface",
 	tab = "Layer change",
-	title = "On screen",
+	title = "Interface",
 	sub = "How the bar changes when LT or RT is held. The start values are Forever's own.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {

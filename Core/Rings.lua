@@ -119,6 +119,7 @@ local function MakeSecure(ring)
 	local index = made
 	ring.frame = CreateFrame("Frame", nil, UIParent, "SecureFrameTemplate")
 	ring.frame:SetPoint("CENTER")
+	if ns.PlaceRings then ns.PlaceRings() end -- where Edit Mode put rings (Core/Pieces.lua)
 	ring.frame:SetSize(300, 300)
 	ring.frame:SetFrameStrata("DIALOG")
 	ring.frame:Hide()

@@ -1,0 +1,824 @@
+-- Edit Mode, made for the pad: every piece that can move (Core/Pieces.lua) gets a blue box and
+-- its name over the screen.
+--   Picking:  D-pad or right stick jumps to the nearest piece that way · A Pick Up · X Hide
+--             (Padline's pieces) · Y Reset To Default (Padline's) or Undo (the game's) ·
+--             View Next Piece · B Leave · Menu Save
+--   Holding:  left stick slides · D-pad nudges 1 · LT / RT size (Padline's) · L3 Snap ·
+--             A Put Down · B Put Back · Y Options
+--   Options:  D-pad up / down row, left / right change by 1 · LB / RB by 10 · B back
+-- Snapping lines a piece's middle up with the middle of the screen or another piece's middle.
+-- Nothing is kept until Menu (Save); B leaves and puts everything back. It won't open in a
+-- fight, and a fight starting puts everything back and closes it (the game's frames can't move
+-- in a fight).
+
+local _, ns = ...
+local UI = ns.UI
+local C = UI.COLOR
+
+local EditMode = {}
+UI.EditMode = EditMode
+
+local SNAP = 10 -- how close (screen units) a middle has to come to snap
+local SLIDE = 420 -- screen units a second at full stick
+local STICK_DEAD = 0.25
+local JUMP_STICK, JUMP_WAIT = 0.6, 0.3
+local SCALE_STEP, SCALE_MIN, SCALE_MAX = 0.05, 0.5, 2
+
+local overlay
+local state -- while open: { pieces, boxes, at, held, start, changes, saved = { piece -> before } ... }
+
+local SHOW_TEXT = { always = "Always", combat = "In Combat", idle = "Out of Combat", never = "Hidden" }
+local SHOW_ORDER = { "always", "combat", "idle" }
+
+local function Signed(value)
+	value = math.floor(value + 0.5)
+	return value > 0 and ("+" .. value) or tostring(value)
+end
+
+local function Glyph(spot)
+	return ns.SpotName(spot)
+end
+
+---------------------------------------------------------------------------
+-- The overlay's parts.
+
+local function Box(piece)
+	local box = CreateFrame("Frame", nil, overlay)
+	UI.Name(box, "edit.box", "overlay")
+	box.piece = piece
+	box.fill = UI.Fill(box:CreateTexture(nil, "BACKGROUND"), { 0.30, 0.55, 1, 0.18 })
+	box.fill:SetAllPoints()
+	box.edges = {}
+	for _, edge in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+		local line = box:CreateTexture(nil, "BORDER")
+		if edge == "TOP" or edge == "BOTTOM" then
+			line:SetPoint(edge .. "LEFT")
+			line:SetPoint(edge .. "RIGHT")
+			line:SetHeight(2)
+		else
+			line:SetPoint("TOP" .. edge)
+			line:SetPoint("BOTTOM" .. edge)
+			line:SetWidth(2)
+		end
+		box.edges[edge] = line
+	end
+	box.name = UI.Text(box, "GameFontNormal", C.text)
+	box.name:SetPoint("CENTER")
+	-- The spot it was picked up from, while held.
+	box.ghost = CreateFrame("Frame", nil, overlay)
+	UI.Name(box.ghost, "edit.ghost", "overlay")
+	box.ghost.fill = UI.Fill(box.ghost:CreateTexture(nil, "BACKGROUND"), { 0.6, 0.6, 0.6, 0.25 })
+	box.ghost.fill:SetAllPoints()
+	box.ghost:Hide()
+	return box
+end
+
+local function Size(piece)
+	local frame = piece:Frame()
+	local scale = piece.scale and piece.scale.get() or 1
+	if frame then
+		if not piece.own then
+			scale = frame:GetScale() or 1
+		end
+		return frame:GetWidth() * scale, frame:GetHeight() * scale
+	end
+	return piece.size[1] * scale, piece.size[2] * scale
+end
+
+local function Hidden(piece)
+	return piece.show and piece.show.get() == "never"
+end
+
+local function Locked(piece)
+	return ns.db.layout.locked[piece.id]
+end
+
+local function Paint(box)
+	local piece = box.piece
+	local x, y = state.places[piece][1], state.places[piece][2]
+	local width, height = Size(piece)
+	box:ClearAllPoints()
+	box:SetPoint("CENTER", overlay, "CENTER", x, y)
+	box:SetSize(math.max(width, 40), math.max(height, 24))
+	local color = Hidden(piece) and C.red or (state.held == piece and C.gold) or (state.at == piece and C.text) or C.blue
+	for _, line in pairs(box.edges) do
+		UI.Fill(line, color)
+	end
+	local name = piece.name
+	if Hidden(piece) then
+		name = name .. " · Hidden"
+	elseif Locked(piece) then
+		name = name .. " · Locked"
+	end
+	box.name:SetText(name)
+	local nameColor = state.at == piece and C.gold or C.text
+	box.name:SetTextColor(nameColor[1], nameColor[2], nameColor[3], 1)
+	box:SetAlpha(Hidden(piece) and 0.7 or 1)
+end
+
+local function PaintAll()
+	for _, box in pairs(state.boxes) do
+		Paint(box)
+	end
+	local piece = state.held or state.at
+	overlay.status:SetText(("Edit Mode · Padline    %s: %s    Snap: %s (%s)    Changes: %d"):format(
+		state.held and "Moving" or "Piece", piece and piece.name or "none",
+		ns.db.layout.snap and "On" or "Off", Glyph("l3"), state.changes))
+	if state.held then
+		local x, y = state.places[state.held][1], state.places[state.held][2]
+		local text = ("X %s   Y %s"):format(Signed(x), Signed(y))
+		if state.held.scale then
+			text = text .. ("   Size %d%%"):format(math.floor(state.held.scale.get() * 100 + 0.5))
+		end
+		overlay.numbers:SetText(text)
+		overlay.numbers:Show()
+	else
+		overlay.numbers:Hide()
+	end
+end
+
+local function Hints()
+	local list
+	if state.options then
+		list = { { "dpad", "Change" }, { "lbrb", "By 10" }, { "right", "Back" } }
+	elseif state.held then
+		list = { { "dpad", "Nudge" }, { "bottom", "Put Down" }, { "right", "Put Back" }, { "top", "Options" },
+			{ "l3", "Snap" } }
+		if state.held.scale then
+			table.insert(list, 2, { "ltrt", "Size" })
+		end
+		table.insert(list, 1, { "ls", "Move" })
+	else
+		local piece = state.at
+		list = { { "dpad", "Go to a Piece" }, { "bottom", "Pick Up" } }
+		if piece and piece.show then
+			table.insert(list, { "left", Hidden(piece) and "Show" or "Hide" })
+		end
+		if piece then
+			table.insert(list, { "top", piece.own and "Reset To Default" or "Undo" })
+		end
+		table.insert(list, { "view", "Next Piece" })
+		table.insert(list, { "right", "Leave" })
+		table.insert(list, { "menu", "Save" })
+	end
+	for _, text in ipairs(overlay.hints) do
+		text:Hide()
+	end
+	local previous
+	for index, hint in ipairs(list) do
+		local text = overlay.hints[index] or UI.Text(overlay.hintBar, "GameFontHighlight", C.text)
+		overlay.hints[index] = text
+		local name
+		if hint[1] == "dpad" then
+			name = "D-pad"
+		elseif hint[1] == "ls" then
+			name = "Left Stick"
+		elseif hint[1] == "lbrb" then
+			name = Glyph("lb") .. " / " .. Glyph("rb")
+		elseif hint[1] == "ltrt" then
+			name = Glyph("lt") .. " / " .. Glyph("rt")
+		else
+			name = Glyph(hint[1])
+		end
+		local color = C[UI.HINT_COLOR and UI.HINT_COLOR[hint[1]] or "text"] or C.text
+		text:SetText(("|cff%02x%02x%02x%s|r %s"):format(color[1] * 255, color[2] * 255, color[3] * 255, name, hint[2]))
+		text:ClearAllPoints()
+		if previous then
+			text:SetPoint("LEFT", previous, "RIGHT", 24, 0)
+		else
+			text:SetPoint("LEFT", 16, 0)
+		end
+		text:Show()
+		previous = text
+	end
+	local width = 32
+	for index = 1, #list do
+		width = width + overlay.hints[index]:GetStringWidth() + (index > 1 and 24 or 0)
+	end
+	overlay.hintBar:SetWidth(width)
+	EditMode.hints = list
+end
+
+local function Say(text)
+	overlay.say:SetText(text or "")
+end
+
+---------------------------------------------------------------------------
+-- Options (Y while holding a piece).
+
+local function OptionRows(piece)
+	local rows = {}
+	if piece.scale then
+		table.insert(rows, { label = "Size", get = function() return ("%d%%"):format(math.floor(piece.scale.get() * 100 + 0.5)) end,
+			change = function(by) EditMode.Resize(by * 0.01) end })
+	end
+	table.insert(rows, { label = "Position X", get = function() return Signed(state.places[piece][1]) end,
+		change = function(by) EditMode.MoveBy(by, 0, true) end })
+	table.insert(rows, { label = "Position Y", get = function() return Signed(state.places[piece][2]) end,
+		change = function(by) EditMode.MoveBy(0, by, true) end })
+	if piece.show then
+		table.insert(rows, { label = "Show", get = function() return SHOW_TEXT[piece.show.get()] end,
+			change = function(by)
+				local now = piece.show.get()
+				local index = 1
+				for i, value in ipairs(SHOW_ORDER) do
+					if value == now then index = i end
+				end
+				piece.show.set(SHOW_ORDER[(index - 1 + (by > 0 and 1 or -1)) % #SHOW_ORDER + 1])
+				state.changes = state.changes + 1
+			end })
+	end
+	table.insert(rows, { label = "Lock in Place", get = function() return Locked(piece) and "On" or "Off" end,
+		change = function()
+			ns.db.layout.locked[piece.id] = not Locked(piece) or nil
+			state.changes = state.changes + 1
+		end })
+	return rows
+end
+
+local function PaintOptions()
+	local panel = overlay.options
+	local piece = state.held
+	panel.title:SetText(piece.name .. " (Options)")
+	for _, line in ipairs(panel.lines) do
+		line:Hide()
+	end
+	for index, row in ipairs(state.options.rows) do
+		local line = panel.lines[index]
+		if not line then
+			line = CreateFrame("Frame", nil, panel)
+			UI.Name(line, "edit.option")
+			line:SetHeight(UI.SIZES.smallRow)
+			line:SetPoint("TOPLEFT", 12, -40 - (index - 1) * UI.SIZES.smallRow)
+			line:SetPoint("TOPRIGHT", -12, -40 - (index - 1) * UI.SIZES.smallRow)
+			line.label = UI.Text(line, "GameFontHighlight", C.text)
+			line.label:SetPoint("LEFT", 8, 0)
+			line.value = UI.Text(line, "GameFontHighlight", C.gold)
+			line.value:SetPoint("RIGHT", -8, 0)
+			line.back = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
+			line.back:SetAllPoints()
+			panel.lines[index] = line
+		end
+		line.label:SetText(row.label)
+		line.value:SetText("‹ " .. row.get() .. " ›")
+		line.back:SetShown(index == state.options.at)
+		line:Show()
+	end
+	panel:SetHeight(40 + #state.options.rows * UI.SIZES.smallRow + 52)
+	panel.note:SetText(("Numbers are from the middle of the screen, like the game's Edit Mode. %s / %s change by 10.")
+		:format(Glyph("lb"), Glyph("rb")))
+	panel:Show()
+end
+
+---------------------------------------------------------------------------
+-- Moving.
+
+-- Lines a held piece's middle up with the middle of the screen or another piece's middle.
+local function Snap(piece, x, y)
+	overlay.snapX:Hide()
+	overlay.snapY:Hide()
+	overlay.lined:SetText("")
+	if not ns.db.layout.snap then
+		return x, y
+	end
+	local bestX, bestY, nameX, nameY = nil, nil, nil, nil
+	local function Try(tx, ty, name)
+		if tx and math.abs(x - tx) <= SNAP and (not bestX or math.abs(x - tx) < math.abs(x - bestX)) then
+			bestX, nameX = tx, name
+		end
+		if ty and math.abs(y - ty) <= SNAP and (not bestY or math.abs(y - ty) < math.abs(y - bestY)) then
+			bestY, nameY = ty, name
+		end
+	end
+	Try(0, 0, "the middle of the screen")
+	for other, place in pairs(state.places) do
+		if other ~= piece then
+			Try(place[1], place[2], other.name)
+		end
+	end
+	if bestX then
+		x = bestX
+		overlay.snapX:ClearAllPoints()
+		overlay.snapX:SetPoint("TOP", overlay, "TOP", x, 0)
+		overlay.snapX:SetPoint("BOTTOM", overlay, "BOTTOM", x, 0)
+		overlay.snapX:Show()
+	end
+	if bestY then
+		y = bestY
+		overlay.snapY:ClearAllPoints()
+		overlay.snapY:SetPoint("LEFT", overlay, "LEFT", 0, y)
+		overlay.snapY:SetPoint("RIGHT", overlay, "RIGHT", 0, y)
+		overlay.snapY:Show()
+	end
+	local name = nameX or nameY
+	if name then
+		overlay.lined:SetText("lined up: " .. name)
+	end
+	return x, y
+end
+
+-- Keeps a piece's box on the screen.
+local function Clamp(piece, x, y)
+	local width, height = Size(piece)
+	local halfW = math.max(0, (UIParent:GetWidth() - width) / 2)
+	local halfH = math.max(0, (UIParent:GetHeight() - height) / 2)
+	return math.max(-halfW, math.min(halfW, x)), math.max(-halfH, math.min(halfH, y))
+end
+
+local function Place(piece, x, y, exact)
+	x, y = Clamp(piece, x, y)
+	if not exact then
+		x, y = Snap(piece, x, y)
+	end
+	state.places[piece] = { x, y }
+	piece:Set(x, y)
+	state.moved[piece] = true
+end
+
+function EditMode.MoveBy(dx, dy, exact)
+	local piece = state and state.held
+	if not piece then
+		return
+	end
+	local place = state.places[piece]
+	-- The exact place, kept apart from what snapping shows, so a slow slide can leave a snap.
+	state.raw = state.raw or { place[1], place[2] }
+	state.raw[1], state.raw[2] = state.raw[1] + dx, state.raw[2] + dy
+	Place(piece, state.raw[1], state.raw[2], exact)
+	if exact then
+		state.raw = { state.places[piece][1], state.places[piece][2] }
+	end
+	PaintAll()
+	if state.options then PaintOptions() end
+end
+
+function EditMode.Resize(by)
+	local piece = state and state.held
+	if not (piece and piece.scale) then
+		return
+	end
+	local value = math.max(SCALE_MIN, math.min(SCALE_MAX, piece.scale.get() + by))
+	piece.scale.set(math.floor(value * 100 + 0.5) / 100)
+	local place = state.places[piece]
+	Place(piece, place[1], place[2], true)
+	PaintAll()
+	if state.options then PaintOptions() end
+end
+
+-- The nearest piece that way: ahead counts, off to the side counts twice as much.
+local function Jump(dx, dy)
+	local from = state.at
+	local fx, fy = 0, 0
+	if from then
+		fx, fy = state.places[from][1], state.places[from][2]
+	end
+	local best, bestScore
+	for _, piece in ipairs(state.pieces) do
+		if piece ~= from then
+			local px, py = state.places[piece][1] - fx, state.places[piece][2] - fy
+			local ahead = px * dx + py * dy
+			local side = math.abs(px * dy - py * dx)
+			if ahead > 1 then
+				local score = ahead + 2 * side
+				if not bestScore or score < bestScore then
+					best, bestScore = piece, score
+				end
+			end
+		end
+	end
+	if best then
+		state.at = best
+		Say("")
+		PaintAll()
+		Hints()
+	end
+end
+EditMode.Jump = Jump
+
+local DIRECTION = { up = { 0, 1 }, down = { 0, -1 }, dleft = { -1, 0 }, dright = { 1, 0 } }
+
+local function PickUp()
+	local piece = state.at
+	if not piece then
+		return
+	end
+	if Locked(piece) then
+		Say(piece.name .. " is locked. Unlock it in its Options.")
+		return
+	end
+	state.held = piece
+	state.start = { state.places[piece][1], state.places[piece][2], piece.scale and piece.scale.get(), state.moved[piece] }
+	state.raw = nil
+	local box, ghost = state.boxes[piece], state.boxes[piece].ghost
+	ghost:ClearAllPoints()
+	ghost:SetPoint("CENTER", overlay, "CENTER", state.start[1], state.start[2])
+	ghost:SetSize(box:GetWidth(), box:GetHeight())
+	ghost:Show()
+	Say("")
+	ns.Log("ui", "edit: pick up %s", piece.id)
+	PaintAll()
+	Hints()
+end
+
+local function PutDown(back)
+	local piece = state.held
+	if back then
+		if piece.scale and state.start[3] then
+			piece.scale.set(state.start[3])
+		end
+		Place(piece, state.start[1], state.start[2], true)
+		state.moved[piece] = state.start[4]
+	elseif state.places[piece][1] ~= state.start[1] or state.places[piece][2] ~= state.start[2]
+		or (piece.scale and piece.scale.get() ~= state.start[3]) then
+		state.changes = state.changes + 1
+	end
+	state.boxes[piece].ghost:Hide()
+	overlay.snapX:Hide()
+	overlay.snapY:Hide()
+	overlay.lined:SetText("")
+	ns.Log("ui", "edit: %s %s at %d, %d", back and "put back" or "put down", piece.id, state.places[piece][1], state.places[piece][2])
+	state.held, state.raw, state.options = nil, nil, nil
+	overlay.options:Hide()
+	PaintAll()
+	Hints()
+end
+
+---------------------------------------------------------------------------
+-- Opening, saving, leaving.
+
+-- What every piece was before, to put back on Leave: own pieces' saved settings, the game's
+-- frames' anchors.
+local function Remember(piece)
+	if piece.own then
+		local bar = {}
+		for key, value in pairs(ns.db.bar) do
+			bar[key] = value
+		end
+		return { bar = bar, layout = { ring = ns.db.layout.ring,
+			ringScale = ns.db.layout.ringScale } }
+	end
+	local frame = piece:Frame()
+	local points = {}
+	for index = 1, (frame.GetNumPoints and frame:GetNumPoints() or 0) do
+		points[index] = { frame:GetPoint(index) }
+	end
+	return { points = points }
+end
+
+local function PutAllBack()
+	for piece, before in pairs(state.before) do
+		if piece.own then
+			if piece.id == "bar" then
+				for key, value in pairs(before.bar) do
+					ns.db.bar[key] = value
+				end
+				ns.db.bar.at = before.bar.at
+				UI.Bar.Place()
+			elseif piece.id == "ring" then
+				ns.db.layout.ring, ns.db.layout.ringScale = before.layout.ring, before.layout.ringScale
+				ns.PlaceRings()
+			end
+		elseif state.moved[piece] and not InCombatLockdown() then
+			local frame = piece:Frame()
+			frame:ClearAllPoints()
+			for _, point in ipairs(before.points) do
+				frame:SetPoint(unpack(point))
+			end
+		end
+	end
+	for id, locked in pairs(state.locked) do
+		ns.db.layout.locked[id] = locked or nil
+	end
+end
+
+local function Make()
+	overlay = CreateFrame("Frame", nil, UIParent)
+	UI.Name(overlay, "edit")
+	overlay:SetAllPoints(UIParent)
+	overlay:SetFrameStrata("FULLSCREEN_DIALOG")
+	overlay:EnableMouse(true)
+	overlay:EnableGamePadButton(true)
+	if overlay.EnableGamePadStick then
+		overlay:EnableGamePadStick(true)
+	end
+	overlay.shade = UI.Fill(overlay:CreateTexture(nil, "BACKGROUND"), { 0, 0, 0, 0.25 })
+	overlay.shade:SetAllPoints()
+	overlay:Hide()
+
+	local top = CreateFrame("Frame", nil, overlay)
+	UI.Name(top, "edit.status")
+	top:SetPoint("TOP", 0, -12)
+	top:SetSize(760, 30)
+	UI.Background(top, C.window)
+	overlay.status = UI.Text(top, "GameFontHighlight", C.text)
+	overlay.status:SetPoint("CENTER")
+	overlay.say = UI.Text(overlay, "GameFontNormal", C.yellow)
+	overlay.say:SetPoint("TOP", top, "BOTTOM", 0, -8)
+	overlay.numbers = UI.Text(overlay, "GameFontHighlightLarge", C.text)
+	overlay.numbers:SetPoint("TOP", overlay.say, "BOTTOM", 0, -6)
+	overlay.lined = UI.Text(overlay, "GameFontHighlightSmall", C.blue)
+	overlay.lined:SetPoint("TOP", overlay.numbers, "BOTTOM", 0, -4)
+
+	overlay.snapX = UI.Fill(overlay:CreateTexture(nil, "ARTWORK"), C.blue)
+	overlay.snapX:SetWidth(1)
+	overlay.snapX:Hide()
+	overlay.snapY = UI.Fill(overlay:CreateTexture(nil, "ARTWORK"), C.blue)
+	overlay.snapY:SetHeight(1)
+	overlay.snapY:Hide()
+
+	local hints = CreateFrame("Frame", nil, overlay)
+	UI.Name(hints, "edit.hints")
+	hints:SetPoint("BOTTOM", 0, 16)
+	hints:SetSize(600, UI.SIZES.hints)
+	UI.Background(hints, C.window)
+	overlay.hintBar = hints
+	overlay.hints = {}
+
+	local options = CreateFrame("Frame", nil, overlay)
+	UI.Name(options, "edit.options")
+	options:SetPoint("RIGHT", -40, 0)
+	options:SetWidth(300)
+	UI.Background(options, C.window)
+	options.title = UI.Text(options, "GameFontNormalLarge", C.gold)
+	options.title:SetPoint("TOPLEFT", 16, -12)
+	options.note = UI.Text(options, "GameFontHighlightSmall", C.muted)
+	options.note:SetPoint("BOTTOMLEFT", 16, 10)
+	options.note:SetWidth(268)
+	options.note:SetJustifyH("LEFT")
+	options.lines = {}
+	options:Hide()
+	overlay.options = options
+
+	overlay:SetScript("OnGamePadButtonDown", function(_, key)
+		EditMode.Pad(UI.KeySpot(key))
+	end)
+	overlay:SetScript("OnGamePadStick", function(_, stick, x, y, len)
+		EditMode.Stick(stick, x, y, len)
+	end)
+	overlay:SetScript("OnUpdate", function(_, elapsed)
+		EditMode.Update(elapsed)
+	end)
+	overlay:EnableKeyboard(true)
+	overlay:SetScript("OnKeyDown", function(self, key)
+		local escape = key == "ESCAPE"
+		self:SetPropagateKeyboardInput(not escape)
+		if escape then
+			EditMode.Leave(true)
+		end
+	end)
+	UI.AddRoot(overlay, true)
+end
+
+function EditMode.Enter()
+	if InCombatLockdown() then
+		ns.Print("Edit Mode can't open in combat.")
+		return false
+	end
+	if not overlay then
+		Make()
+	end
+	if UI.window and UI.window:IsShown() then
+		UI.window:Hide()
+		EditMode.reopen = true
+	end
+	state = { pieces = ns.PiecesInUse(), boxes = {}, places = {}, before = {}, moved = {}, locked = {}, changes = 0,
+		stick = { 0, 0, 0 }, aim = { 0, 0, 0 }, wait = 0 }
+	for id, locked in pairs(ns.db.layout.locked) do
+		state.locked[id] = locked
+	end
+	for _, box in ipairs(overlay.boxList or {}) do
+		box:Hide()
+		box.ghost:Hide()
+	end
+	overlay.boxList = overlay.boxList or {}
+	for index, piece in ipairs(state.pieces) do
+		local box = overlay.boxList[index] or Box(piece)
+		overlay.boxList[index] = box
+		box.piece = piece
+		box:Show()
+		state.boxes[piece] = box
+		state.places[piece] = { piece:Get() }
+		state.before[piece] = Remember(piece)
+	end
+	state.at = state.pieces[1]
+	overlay:Show()
+	Say("")
+	PaintAll()
+	Hints()
+	ns.Log("ui", "edit: open with %d pieces", #state.pieces)
+	return true
+end
+
+function EditMode.IsOpen()
+	return overlay and overlay:IsShown() or false
+end
+
+local function Close()
+	overlay.options:Hide()
+	overlay:Hide()
+	state = nil
+	if EditMode.reopen and UI.Open then
+		EditMode.reopen = nil
+		UI.Open("Edit Mode")
+	end
+end
+
+function EditMode.Save()
+	local moves = {}
+	for piece in pairs(state.moved) do
+		if piece.game then
+			table.insert(moves, { piece:Frame(), state.places[piece][1], state.places[piece][2] })
+		end
+	end
+	local name, why = nil, nil
+	if #moves > 0 then
+		name, why = ns.SaveGameLayout(moves)
+		if not name then
+			ns.Print("The game's pieces weren't saved (%s).", why)
+		end
+	end
+	ns.Log("ui", "edit: saved, %d changes%s", state.changes, name and (", game layout " .. name) or "")
+	if name then
+		ns.Print("Saved. The game's pieces are in the game's Edit Mode layout \"%s\".", name)
+	end
+	Close()
+end
+
+-- force: leave without asking (Escape, a fight starting).
+function EditMode.Leave(force)
+	if not state then
+		return
+	end
+	if state.changes > 0 and not force and not state.asked then
+		state.asked = true
+		Say(("Changes aren't saved. %s again leaves without them, %s saves."):format(Glyph("right"), Glyph("menu")))
+		return
+	end
+	PutAllBack()
+	ns.Log("ui", "edit: left without saving")
+	Close()
+end
+
+---------------------------------------------------------------------------
+-- The pad.
+
+local function OptionsPad(spot)
+	local options = state.options
+	local row = options.rows[options.at]
+	if spot == "up" or spot == "down" then
+		options.at = (options.at - 1 + (spot == "down" and 1 or -1)) % #options.rows + 1
+	elseif spot == "dleft" or spot == "dright" then
+		row.change(spot == "dright" and 1 or -1)
+	elseif spot == "lb" or spot == "rb" then
+		row.change(spot == "rb" and 10 or -10)
+	elseif spot == "right" or spot == "top" then
+		state.options = nil
+		overlay.options:Hide()
+		Hints()
+	end
+	PaintAll()
+	if state.options then PaintOptions() end
+end
+
+function EditMode.Pad(spot)
+	if not state then
+		return
+	end
+	ns.Log("input", "edit %s", spot)
+	if spot ~= "right" then
+		state.asked = nil
+	end
+	if state.options then
+		return OptionsPad(spot)
+	end
+	if state.held then
+		local piece = state.held
+		if DIRECTION[spot] then
+			EditMode.MoveBy(DIRECTION[spot][1], DIRECTION[spot][2], true)
+		elseif spot == "lt" or spot == "rt" then
+			EditMode.Resize(spot == "rt" and SCALE_STEP or -SCALE_STEP)
+		elseif spot == "bottom" then
+			PutDown(false)
+		elseif spot == "right" then
+			PutDown(true)
+		elseif spot == "top" then
+			state.options = { rows = OptionRows(piece), at = 1 }
+			PaintOptions()
+			Hints()
+		elseif spot == "l3" then
+			ns.db.layout.snap = not ns.db.layout.snap
+			PaintAll()
+		end
+		return
+	end
+	local piece = state.at
+	if DIRECTION[spot] then
+		Jump(DIRECTION[spot][1], DIRECTION[spot][2])
+	elseif spot == "bottom" then
+		PickUp()
+	elseif spot == "left" and piece and piece.show then
+		piece.show.set(Hidden(piece) and "always" or "never")
+		state.changes = state.changes + 1
+		PaintAll()
+		Hints()
+	elseif spot == "top" and piece then
+		if piece.own then
+			piece:Reset()
+			state.places[piece] = { piece:Get() }
+		elseif state.moved[piece] then
+			local frame = piece:Frame()
+			frame:ClearAllPoints()
+			for _, point in ipairs(state.before[piece].points) do
+				frame:SetPoint(unpack(point))
+			end
+			state.moved[piece] = nil
+			state.places[piece] = { piece:Get() }
+		end
+		state.changes = state.changes + 1
+		PaintAll()
+	elseif spot == "view" then
+		for index, other in ipairs(state.pieces) do
+			if other == piece then
+				state.at = state.pieces[index % #state.pieces + 1]
+				break
+			end
+		end
+		PaintAll()
+		Hints()
+	elseif spot == "l3" then
+		ns.db.layout.snap = not ns.db.layout.snap
+		PaintAll()
+	elseif spot == "right" then
+		EditMode.Leave()
+	elseif spot == "menu" then
+		EditMode.Save()
+	end
+end
+
+-- The sticks: the left slides a held piece; the right (or the left, while nothing is held)
+-- jumps to the next piece that way.
+function EditMode.Stick(stick, x, y, len)
+	if not state then
+		return
+	end
+	local left = stick == "Left" or stick == "Movement"
+	if left then
+		state.stick = { x or 0, y or 0, len or 0 }
+	end
+	if not left or not state.held then
+		state.aim = { x or 0, y or 0, len or 0 }
+	end
+end
+
+function EditMode.Update(elapsed)
+	if not state then
+		return
+	end
+	state.wait = math.max(0, state.wait - elapsed)
+	if state.held and not state.options then
+		local x, y, len = state.stick[1], state.stick[2], state.stick[3]
+		if len > STICK_DEAD then
+			local speed = SLIDE * ((len - STICK_DEAD) / (1 - STICK_DEAD)) * elapsed / len
+			EditMode.MoveBy(x * speed, y * speed)
+		end
+	elseif not state.held then
+		local x, y, len = state.aim[1], state.aim[2], state.aim[3]
+		if len >= JUMP_STICK and state.wait == 0 then
+			state.wait = JUMP_WAIT
+			Jump(x / len, y / len)
+		elseif len < STICK_DEAD then
+			state.wait = 0
+		end
+	end
+end
+
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if EditMode.IsOpen() then
+		ns.Print("Edit Mode closed: a fight started. Nothing was saved.")
+		EditMode.reopen = nil
+		EditMode.Leave(true)
+	end
+end)
+
+-- Puts the selection on one piece (the page's piece rows open Edit Mode on theirs).
+function EditMode.Focus(id)
+	for _, piece in ipairs(state and state.pieces or {}) do
+		if piece.id == id then
+			state.at = piece
+			PaintAll()
+			Hints()
+		end
+	end
+end
+
+function EditMode.Overlay()
+	return overlay
+end
+
+function EditMode.State()
+	return state
+end
+
+ns.Command("edit", function()
+	EditMode.Enter()
+end, "open Edit Mode")

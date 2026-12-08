@@ -6,6 +6,14 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Edit Mode made for the pad (`/padline edit`, or the Edit Mode section): every piece that can
+  move gets a box with its name. The D-pad or right stick jumps to the nearest piece that way;
+  A picks it up, the left stick slides it, the D-pad nudges it, and it snaps to the middle of
+  the screen and to other pieces (L3 turns snapping off). B puts it back, Y opens its numbers.
+  Padline's bar and rings can also be sized (LT / RT), and the bar shown only in or out of
+  combat, hidden or locked. The game's own pieces (Player Frame, Target Frame, Focus Frame,
+  Party Frames, Cast Bar, Minimap, Objective Tracker, Chat Frame) are saved in the game's own
+  Edit Mode layout, so they stay put with Padline off. Menu saves; B leaves without saving.
 - Keybindings shows a picture of your controller (Xbox, PlayStation, Switch Pro, Steam Deck,
   Steam Controller, Legion Go S),
   with each button's line pointing at the real button. Most pictures by ConsolePort.
@@ -23,3 +31,10 @@ Plain words: what a player notices, not what the code does.
   windows, speed, errors) in the saved file; `/padline debug copy` shows it.
 - `/padline debug layout`: checks everything Padline shows for overlaps, cut-off text and
   pieces off the screen.
+
+### Changed
+- The "On screen" section is now called "Interface", the game's own name for it.
+
+### Known issues
+- Nothing has been tried in the game yet. Edit Mode's saving into the game's own layout, and
+  the stick in Edit Mode, are the parts most likely to need fixing once it is.

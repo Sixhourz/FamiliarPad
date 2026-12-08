@@ -11,7 +11,7 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-UI.SECTIONS = { "Keybindings", "Rings", "Targeting", "Special actions", "On screen", "Edit Mode", "Camera and feel",
+UI.SECTIONS = { "Keybindings", "Rings", "Targeting", "Special actions", "Interface", "Edit Mode", "Camera and feel",
 	"Profiles", "Help" }
 UI.pages = {}
 local state = { section = "Keybindings", tabs = {} }
@@ -20,6 +20,10 @@ local state = { section = "Keybindings", tabs = {} }
 local KEY_SPOT = { PADLTRIGGER = "lt", PADRTRIGGER = "rt" }
 for _, entry in ipairs(ns.SPOTS) do
 	KEY_SPOT[entry.key] = entry.spot
+end
+
+function UI.KeySpot(key)
+	return KEY_SPOT[key] or key
 end
 
 function UI.AddPage(page)

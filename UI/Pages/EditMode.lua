@@ -1,0 +1,73 @@
+-- Edit Mode's page: open it, snapping, and every piece with where it is now. A on a piece opens
+-- Edit Mode on that piece. (Edit Mode itself is UI/EditMode.lua.)
+
+local _, ns = ...
+local UI = ns.UI
+
+local function Signed(value)
+	value = math.floor(value + 0.5)
+	return value > 0 and ("+" .. value) or tostring(value)
+end
+
+local function Where(piece)
+	if piece.show and piece.show.get() == "never" then
+		return "Hidden"
+	end
+	local x, y = piece:Get()
+	local text = ("X %s, Y %s"):format(Signed(x), Signed(y))
+	if ns.db.layout.locked[piece.id] then
+		text = text .. ", Locked"
+	end
+	return text
+end
+
+local function Open(piece)
+	return function()
+		if UI.EditMode.Enter() and piece then
+			UI.EditMode.Focus(piece.id)
+		end
+	end
+end
+
+local function PieceRows(game)
+	local rows = {}
+	for _, piece in ipairs(ns.PiecesInUse()) do
+		if (piece.game or false) == game then
+			table.insert(rows, {
+				label = piece.name, kind = "text",
+				get = function() return Where(piece) end,
+				open = Open(piece),
+				about = game and "One of the game's own pieces. Edit Mode moves it and saves the place in the game's own Edit Mode layout, so it stays there with Padline off. Its size and other settings stay in the game's Edit Mode."
+					or "One of Padline's pieces. Edit Mode moves it, sizes it (LT / RT), and can show it only in or out of combat, hide it or lock it.",
+			})
+		end
+	end
+	return rows
+end
+
+UI.AddPage({
+	section = "Edit Mode",
+	tab = "Edit Mode",
+	title = "Edit Mode",
+	sub = "Move the screen's pieces with the pad: boxes with names, jump between them, pick up and slide.",
+	Build = function(page, frame)
+		local first = {
+			{ "Edit Mode", {
+				{ label = "Open Edit Mode", kind = "text", get = function() return #ns.PiecesInUse() .. " pieces" end, open = Open(nil),
+					about = "Every piece that can move gets a blue box and its name. The D-pad or right stick jumps to the nearest piece that way; A picks it up, the left stick slides it, the D-pad nudges it, LT / RT size it. Menu saves; B leaves and puts everything back." },
+				{ label = "Snap", kind = "toggle",
+					get = function() return ns.db.layout.snap end,
+					set = function(value) ns.db.layout.snap = value end,
+					default = true,
+					about = "A piece being moved lines up with the middle of the screen and the middle of other pieces when it comes close, and a blue line shows it. L3 turns it on and off in Edit Mode." },
+			} },
+			{ "Padline's pieces", PieceRows(false) },
+		}
+		local columns = { first }
+		local game = PieceRows(true)
+		if #game > 0 then
+			table.insert(columns, { { "The game's pieces", game } })
+		end
+		UI.StandardPage(page, frame, columns)
+	end,
+})

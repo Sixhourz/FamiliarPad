@@ -1,0 +1,221 @@
+-- Edit Mode: boxes for every piece, the D-pad jumps toward a piece, A picks up, the left stick
+-- slides, the D-pad nudges, snapping lines up with the middle, B puts back, LT / RT size,
+-- Y Options, X hides, Menu saves (the game's pieces into the game's own layout, a "Padline"
+-- copy when a preset is in use), B leaves and puts everything back, a fight closes it.
+
+local saves, added = MOCK.editModeSaves, MOCK.editModeAdded
+local EMref
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.uiParentSize = { 1920, 1080 }
+end
+
+local function Place(piece)
+	return EMref.State().places[piece]
+end
+
+function Run(ns)
+	local UI = ns.UI
+	local EM = UI.EditMode
+	EMref = EM
+	local bar, player, target = ns.Piece("bar"), ns.Piece("player"), ns.Piece("target")
+
+	MOCK.combat = true
+	check(not EM.Enter(), "Edit Mode won't open in combat")
+	MOCK.combat = false
+
+	UI.Open("Edit Mode")
+	local page = UI.CurrentPage()
+	local labels = {}
+	for _, row in ipairs(page.rows) do labels[row.label] = row end
+	check(labels["Player Frame"] and labels["Target Frame"] and labels["Padline Bar"], "the page lists the game's pieces and Padline's")
+	contains(labels["Target Frame"].get(), "X +300, Y +250", "and where each is")
+
+	UI.Select(page, 1)
+	MOCK.Pad("PAD1")
+	check(EM.IsOpen(), "A on Open Edit Mode opens it")
+	check(not UI.window:IsShown(), "the window steps aside")
+	local state = EM.State()
+	equal(state.at, bar, "the first piece is chosen")
+	check(state.boxes[player] and state.boxes[target] and state.boxes[bar], "every piece has a box")
+	contains(state.boxes[target].name:GetText(), "Target Frame", "with its name")
+
+	-- The D-pad jumps toward a piece.
+	local ring = ns.Piece("ring")
+	MOCK.Pad("PADDUP")
+	equal(state.at, ring, "D-pad up from the bar goes to the nearest piece above: the Ring, in the middle")
+	MOCK.Pad("PADDUP")
+	equal(state.at, player, "up again: Player Frame (the first of two as near)")
+	MOCK.Pad("PADDRIGHT")
+	equal(state.at, target, "D-pad right goes to Target Frame")
+	MOCK.Pad("PADDRIGHT")
+	equal(state.at, target, "nothing further right: it stays")
+	EM.Stick("Right", -1, 0, 1)
+	EM.Update(0.1)
+	equal(state.at, player, "the right stick jumps too")
+	EM.Stick("Right", 0, 0, 0)
+	EM.Update(0.1)
+
+	-- Pick up the Target Frame, slide it, nudge it.
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PAD1")
+	equal(state.held, target, "A picks it up")
+	check(state.boxes[target].ghost:IsShown(), "a grey outline marks where it was")
+	MOCK.PadStick("Left", 1, 0)
+	EM.Update(0.5)
+	MOCK.PadStick("Left", 0, 0)
+	EM.Update(0.5)
+	near(Place(target)[1], 510, 1, "the left stick slides it (420 a second at full push)")
+	MOCK.Pad("PADDLEFT")
+	near(Place(target)[1], 509, 0.01, "the D-pad nudges it one step")
+	local _, _, _, x = TargetFrame:GetPoint(1)
+	near(x, 509, 0.01, "the game's frame moves with it, to show where it goes")
+
+	-- Snapping: near the middle of the screen it lines up there.
+	EM.MoveBy(-505, 0)
+	equal(Place(target)[1], 0, "4 from the middle: it snaps to the middle")
+	contains(EM.Overlay().lined:GetText(), "middle of the screen", "and says what it lined up with")
+	MOCK.Pad("PADLSTICK")
+	check(not ns.db.layout.snap, "L3 turns snapping off")
+	EM.MoveBy(1, 0)
+	near(Place(target)[1], 5, 0.01, "without snapping it goes exactly where pushed")
+	MOCK.Pad("PADLSTICK")
+	EM.MoveBy(-5, 0, true)
+	MOCK.Pad("PAD1")
+	equal(state.held, nil, "A puts it down")
+	equal(state.changes, 1, "one change")
+
+	-- B puts back.
+	MOCK.Pad("PADDLEFT")
+	equal(state.at, player, "D-pad left to Player Frame")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PADDUP")
+	MOCK.Pad("PADDUP")
+	MOCK.Pad("PAD2")
+	near(Place(player)[2], 250, 0.01, "B puts it back where it was")
+	equal(state.changes, 1, "and that isn't a change")
+
+	-- Padline's bar: size, Options, Show.
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDDOWN")
+	equal(state.at, bar, "D-pad down twice to the bar")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PADRTRIGGER")
+	near(ns.db.bar.scale, 1.05, 0.001, "RT makes it bigger")
+	MOCK.Pad("PAD4")
+	check(state.options and state.options.rows[1].label == "Size", "Y opens its Options, Size first")
+	local names = {}
+	for _, row in ipairs(state.options.rows) do table.insert(names, row.label) end
+	equal(table.concat(names, ", "), "Size, Position X, Position Y, Show, Lock in Place", "the bar's options")
+	MOCK.Pad("PADRSHOULDER")
+	near(ns.db.bar.scale, 1.15, 0.001, "RB changes a row by 10")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDRIGHT")
+	equal(ns.db.bar.when, "combat", "Show: In Combat")
+	MOCK.Pad("PAD2")
+	check(not state.options, "B closes Options")
+	MOCK.Pad("PAD1")
+	equal(state.changes, 3, "size and Show are changes")
+
+	-- Game pieces have no Size or Show.
+	MOCK.Pad("PADDUP")
+	MOCK.Pad("PADDUP")
+	equal(state.at, target, "up twice: Target Frame, now right above")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD4")
+	names = {}
+	for _, row in ipairs(state.options.rows) do table.insert(names, row.label) end
+	equal(table.concat(names, ", "), "Position X, Position Y, Lock in Place", "a game piece's options")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDRIGHT")
+	check(ns.db.layout.locked.target, "Lock in Place")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD1")
+	equal(state.held, nil, "a locked piece won't pick up")
+
+	-- Menu saves: Padline's settings stay, the game's pieces go into a "Padline" copy of the preset.
+	MOCK.Pad("PADFORWARD")
+	check(not EM.IsOpen(), "Menu saves and closes")
+	check(UI.window:IsShown(), "the window comes back")
+	equal(#saves, 1, "the game's layout is saved once")
+	local saved = saves[1]
+	equal(#saved.layouts, 3, "the two presets and the new layout")
+	local layout = saved.layouts[3]
+	equal(layout.layoutName, "Padline", "a copy of the preset named Padline")
+	equal(layout.layoutType, 1, "an account layout")
+	equal(saved.activeLayout, 3, "and in use")
+	equal(added[1] and added[1][1], 3, "the game is told a layout was added")
+	local anchor = layout.systems[2].anchorInfo
+	equal(anchor.point .. " " .. anchor.relativeTo .. " " .. anchor.offsetX .. " " .. anchor.offsetY, "CENTER UIParent 0 250",
+		"Target Frame's place, from the middle of the screen")
+	equal(layout.systems[1].anchorInfo.offsetX, 20, "Player Frame, put back, isn't changed")
+	equal(ns.db.bar.when, "combat", "the bar's Show is kept")
+	check(not UI.Bar.root:IsShown(), "In Combat: hidden out of a fight")
+	MOCK.EnterCombat()
+	check(UI.Bar.root:IsShown(), "and shown in one")
+	MOCK.LeaveCombat()
+
+	-- B leaves and puts everything back (asking once when there are changes).
+	ns.db.layout.locked.target = nil
+	EM.Enter()
+	state = EM.State()
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PADDLEFT")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD3")
+	equal(ns.db.bar.show, false, "X hides the bar")
+	contains(state.boxes[bar].name:GetText(), "Hidden", "its box says Hidden and stays")
+	MOCK.Pad("PAD2")
+	check(EM.IsOpen(), "B with changes asks first")
+	MOCK.Pad("PAD2")
+	check(not EM.IsOpen(), "B again leaves")
+	equal(ns.db.bar.show, true, "the bar is back")
+	equal(ns.db.bar.scale, 1.15, "with its saved size")
+	local point, _, _, px = PlayerFrame:GetPoint(1)
+	equal(point .. " " .. px, "CENTER -300", "Player Frame's own anchor is back")
+	equal(#saves, 1, "nothing saved")
+
+	-- Y on Padline's piece: Reset To Default.
+	EM.Enter()
+	state = EM.State()
+	MOCK.Pad("PAD4")
+	equal(ns.db.bar.scale, 1, "Y puts the bar's size back")
+	equal(ns.db.bar.when, "always", "and its Show")
+	EM.Leave(true)
+
+	-- A fight starting closes it and puts things back.
+	EM.Enter()
+	MOCK.Pad("PADDUP")
+	MOCK.Pad("PADDUP")
+	MOCK.Pad("PAD1")
+	equal(EM.State().held, target, "holding Target Frame")
+	MOCK.Pad("PADDUP")
+	MOCK.EnterCombat()
+	check(not EM.IsOpen(), "a fight closes Edit Mode")
+	MOCK.LeaveCombat()
+	local _, _, _, _, py = TargetFrame:GetPoint(1)
+	equal(py, 250, "and its moves are put back")
+
+	-- The overlay's own text passes the layout check at every size.
+	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+		MOCK.uiParentSize = size
+		EM.Enter()
+		MOCK.Pad("PAD1")
+		MOCK.Pad("PAD4")
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		local overlay = UI.EditMode.Overlay()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
+			check(false, ("edit mode at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		for _, problem in ipairs(UI.CheckOnScreen({ overlay.hintBar, overlay.options })) do
+			check(false, ("edit mode at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		EM.Leave(true)
+	end
+end

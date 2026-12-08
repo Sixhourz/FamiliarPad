@@ -354,9 +354,28 @@ function Frame:SetParent(parent)
 	end
 end
 function Frame:GetObjectType() return self.kind end
-function Frame:SetPoint(point, relative, ...) CheckAnchor(self, relative) self.points[point] = { relative, ... } end
-function Frame:GetPoint() return "CENTER", nil, "CENTER", self.x or 0, self.y or 0 end
-function Frame:ClearAllPoints() self.points = {} end
+function Frame:SetPoint(point, relative, ...)
+	CheckAnchor(self, relative)
+	if not self.points[point] then
+		self.pointOrder = self.pointOrder or {}
+		table.insert(self.pointOrder, point)
+	end
+	self.points[point] = { relative, ... }
+end
+-- GetPoint(n) gives the nth anchor as it was set (point, relativeTo, relativePoint, x, y).
+function Frame:GetPoint(index)
+	local point = self.pointOrder and self.pointOrder[index or 1]
+	local args = point and self.points[point]
+	if not args then
+		return "CENTER", nil, "CENTER", self.x or 0, self.y or 0
+	end
+	if type(args[1]) == "number" then
+		return point, self.parent, point, args[1], args[2]
+	end
+	return point, args[1], args[2] or point, args[3] or 0, args[4] or 0
+end
+function Frame:GetNumPoints() return self.pointOrder and #self.pointOrder or 0 end
+function Frame:ClearAllPoints() self.points = {} self.pointOrder = nil end
 function Frame:SetAllPoints(relativeTo) self.points.ALL = true self.allPointsTo = relativeTo end
 function Frame:SetSize(width, height) self.width, self.height = width, height end
 function Frame:SetWidth(width) self.width = width end
