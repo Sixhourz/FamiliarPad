@@ -137,6 +137,8 @@ KNOWN_ATLASES = {
     "gamepad-actionbar-circleslot-border-normal",
     "gamepad-actionbar-circleslot-border-pressed",
     "gamepad-actionbar-circleslot-border-selected",
+    "gamepad-actionbar-circleslot-border-hover",
+    "gamepad-actionbar-squareslot-border-hover",
     "gamepad-actionbar-circleslot-xbox-a-normal",
     "gamepad-actionbar-circleslot-xbox-b-normal",
     "gamepad-actionbar-circleslot-xbox-x-normal",

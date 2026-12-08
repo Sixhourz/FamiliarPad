@@ -149,6 +149,11 @@ function page:Build(frame)
 	note:SetWidth(360)
 	note:SetJustifyH("LEFT")
 	note:SetText("Out of Combat is empty: the button does its In Combat action out of a fight too.")
+	-- (A slower button is always marked: one with a Hold acts on release.)
+	self.holdNote = UI.Text(frame, "GameFontHighlightSmall", C.yellow)
+	self.holdNote:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -8)
+	self.holdNote:SetWidth(360)
+	self.holdNote:SetJustifyH("LEFT")
 
 	local right = CreateFrame("Frame", nil, frame)
 	UI.Name(right, "editor.picker")
@@ -208,6 +213,13 @@ function page:Show()
 		local action = which == "combat" and ns.CombatAction(self.layer, self.spot) or bind[which]
 		row.value:SetText(action and ns.ActionText(action) or "Not Bound")
 		UI.Fill(row.bg, which == self.which and C.selected or C.box)
+	end
+	if ns.HoldAction(self.layer, self.spot) then
+		self.holdNote:SetText("Hold (half a second) is set: this button acts on release.")
+	elseif bind.hold then
+		self.holdNote:SetText("Hold is off: a key binding (Jump, Interact) can't share a button with Hold.")
+	else
+		self.holdNote:SetText("No Hold: this button acts the moment it goes down.")
 	end
 	for index, tab in ipairs(self.tabs) do
 		UI.Fill(tab.bg, index == self.tabIndex and C.selected or C.box)

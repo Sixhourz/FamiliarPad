@@ -62,4 +62,48 @@ function Run(ns)
 	contains(ns.LogText(), "cast    sent 5308 +", "and the time to the cast")
 	equal(ns.BindName("LT", "bottom", "ps"), "L2 + Cross", "names follow the controller")
 	equal(ns.BindName("LTRT", "p1", "deck"), "L2 + R2 + L4", "the Deck's back buttons")
+
+	-- Hold: X gets a Hold action. A tap fires its own action on the release, a hold of three
+	-- clock counts (the game's driver check, every 0.2 s) fires the Hold action.
+	local HEAL, SEAL = 635, 20154
+	ns.SetBind("", "left", "combat", { kind = "spell", id = SEAL })
+	ns.SetBind("", "left", "hold", { kind = "spell", id = HEAL })
+	MOCK.fired = {}
+	MOCK.Press("PAD3")
+	equal(#MOCK.fired, 0, "a button with a Hold waits: nothing on the press")
+	MOCK.Press("PAD3", true)
+	equal(ns.CrossbarSlot("", "left"), nil, "(X alone has no crossbar slot: the game keeps it)")
+	equal(MOCK.fired[1], "spell:" .. SEAL, "a quick release: the tap's action")
+	MOCK.fired = {}
+	MOCK.Press("PAD3")
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers()
+	MOCK.Press("PAD3", true)
+	equal(MOCK.fired[1], "spell:" .. SEAL, "two counts is still a tap")
+	MOCK.fired = {}
+	MOCK.Press("PAD3")
+	for _ = 1, 3 do
+		MOCK.UpdateDrivers()
+	end
+	MOCK.Press("PAD3", true)
+	equal(MOCK.fired[1], "spell:" .. HEAL, "held three counts: the Hold action")
+	MOCK.fired = {}
+	MOCK.Press("PAD2")
+	equal(MOCK.fired[1], "item:item:" .. EAT, "a button without a Hold still fires on the press")
+	MOCK.EnterCombat()
+	MOCK.fired = {}
+	MOCK.Press("PAD3")
+	for _ = 1, 4 do
+		MOCK.UpdateDrivers()
+	end
+	MOCK.Press("PAD3", true)
+	equal(MOCK.fired[1], "spell:" .. HEAL, "and in a fight")
+	MOCK.LeaveCombat()
+
+	-- A command can't be a Hold, nor the tap of a button with one.
+	ns.SetBind("", "bottom", "hold", { kind = "spell", id = HEAL })
+	equal(ns.HoldAction("", "bottom"), nil, "A's Out of Combat is Interact: no Hold, A stays on the press")
+	MOCK.fired = {}
+	MOCK.Press("PAD1")
+	equal(MOCK.fired[1], "command:INTERACTTARGET", "A still interacts on the press")
 end

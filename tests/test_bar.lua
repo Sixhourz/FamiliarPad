@@ -92,6 +92,7 @@ function Run(ns)
 	tick(Bar.root, 0.2)
 	Near(trigger.behind:GetAlpha(), 0.2, "after 0.5 s the glow settles at 20%")
 	equal(#Bar.fades, 0, "nothing left fading")
+	equal(Bar.root:GetScript("OnUpdate"), nil, "nothing fading, no target: no code runs each frame")
 
 	-- Let go.
 	MOCK.shift = false
@@ -151,6 +152,12 @@ function Run(ns)
 	MOCK.Advance(0.2)
 	Settle()
 	Near(left:GetWidth(), before, "then back")
+
+	-- A button with a Hold shows a small ring: it acts on release.
+	ns.SetBind("RT", "left", "hold", { kind = "spell", id = 20154 })
+	check(left.holdMark:IsShown(), "a Hold: the ring shows")
+	check(not Bar.bars.LT.slots.bottom.holdMark:IsShown(), "no Hold: no ring")
+	ns.SetBind("RT", "left", "hold", nil)
 
 	-- Empty slots.
 	ns.db.bar.empty = false

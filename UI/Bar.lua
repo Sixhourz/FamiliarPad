@@ -122,6 +122,8 @@ end
 local fades = {}
 local root
 
+local Wake, RangeChecks -- (set below: the OnUpdate only while needed; the game's range checks)
+
 local function Fade(texture, from, to, time, after)
 	for index = #fades, 1, -1 do
 		if fades[index].texture == texture then
@@ -135,6 +137,7 @@ local function Fade(texture, from, to, time, after)
 	end
 	texture:SetAlpha(from)
 	table.insert(fades, { texture = texture, from = from, to = to, time = time, at = 0, after = after })
+	Wake()
 end
 
 local function RunFades(elapsed)
@@ -189,6 +192,10 @@ local function MakeSlot(bar, spot)
 	slot.glyph = Atlas(slot:CreateTexture(nil, "OVERLAY", nil, 3), Bar.GlyphAtlas(spot))
 	slot.glyph:SetSize(18, 18)
 	slot.glyph:SetPoint("CENTER", slot, square and "BOTTOMLEFT" or "BOTTOM", square and 2 or 0, square and 2 or -2)
+	-- (A button with a Hold acts on release: a small ring in its corner says so.)
+	slot.holdMark = Atlas(slot:CreateTexture(nil, "OVERLAY", nil, 4), "gamepad-actionbar-circleslot-border-hover")
+	slot.holdMark:SetSize(12, 12)
+	slot.holdMark:SetPoint("CENTER", slot, "TOPRIGHT", -3, -3)
 	slot.count = UI.Text(slot, "NumberFontNormalSmall")
 	slot.count:SetPoint("BOTTOMRIGHT", -2, 2)
 	slot.label = UI.Text(slot, "GameFontHighlightSmall")
@@ -306,6 +313,7 @@ local function FillSlot(slot, layer)
 		slot.cooldown:Hide()
 	end
 	slot.proc:SetShown(procs[SpellOf(action) or 0] == true)
+	slot.holdMark:SetShown(ns.HoldAction(layer, slot.spot) ~= nil)
 	Tint(slot)
 	slot:SetShown(action ~= nil or Set("empty"))
 end
@@ -435,7 +443,9 @@ function Bar.Refresh()
 			FillSlot(slot, layer)
 		end
 	end
+	RangeChecks()
 	Bar.Update(false)
+	Wake()
 end
 
 local function Glyphs()
@@ -515,18 +525,69 @@ local function Binding(on)
 end
 Bar.Binding = Binding
 
+-- Range: the game says when a slot's range changes (C_ActionBar.EnableActionRangeCheck and
+-- ACTION_RANGE_CHECK_UPDATE) where it can; else the slots are looked at every 0.2 s, only
+-- while there's a target. Nothing runs every frame while nothing changes.
+local rangeEvents = C_ActionBar and C_ActionBar.EnableActionRangeCheck ~= nil
 local rangeWait = 0
-local function OnUpdate(_, elapsed)
+local function TintAll()
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for _, slot in pairs(bars[layer].slots) do
+			Tint(slot)
+		end
+	end
+end
+
+local function Needed()
+	return #fades > 0 or (not rangeEvents and UnitExists("target"))
+end
+
+local function OnUpdate(self, elapsed)
 	RunFades(elapsed)
-	rangeWait = rangeWait - elapsed
-	if rangeWait <= 0 then
-		rangeWait = 0.2
-		if UnitExists("target") then
-			for _, layer in ipairs(ns.LAYERS_ORDER) do
-				for _, slot in pairs(bars[layer].slots) do
-					Tint(slot)
-				end
+	if not rangeEvents then
+		rangeWait = rangeWait - elapsed
+		if rangeWait <= 0 then
+			rangeWait = 0.2
+			if UnitExists("target") then
+				TintAll()
 			end
+		end
+	end
+	if not Needed() then
+		self:SetScript("OnUpdate", nil)
+	end
+end
+
+function Wake()
+	if root and Needed() and not root:GetScript("OnUpdate") then
+		root:SetScript("OnUpdate", OnUpdate)
+	end
+end
+
+-- The game checks range only for slots it is asked to: every crossbar slot a bar shows.
+local checking = {}
+function RangeChecks()
+	if not rangeEvents then
+		return
+	end
+	local wanted = {}
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for _, slot in pairs(bars[layer].slots) do
+			if slot.action and slot.action.kind == "action" then
+				wanted[slot.action.slot] = true
+			end
+		end
+	end
+	for slot in pairs(checking) do
+		if not wanted[slot] then
+			C_ActionBar.EnableActionRangeCheck(slot, false)
+			checking[slot] = nil
+		end
+	end
+	for slot in pairs(wanted) do
+		if not checking[slot] then
+			C_ActionBar.EnableActionRangeCheck(slot, true)
+			checking[slot] = true
 		end
 	end
 end
@@ -547,7 +608,6 @@ function Bar.Make()
 	MakeTrigger("rt", "R", "RT", 0)
 	MakeTrigger("both1", "L", "LTRT", -18)
 	MakeTrigger("both2", "R", "LTRT", 18)
-	root:SetScript("OnUpdate", OnUpdate)
 	UI.AddRoot(root, true)
 	Glyphs()
 	Bar.Place()
@@ -593,6 +653,9 @@ end)
 ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", function(_, spellID)
 	procs[spellID] = nil
 	Bar.Refresh()
+end)
+ns.On("ACTION_RANGE_CHECK_UPDATE", function()
+	if root then TintAll() end
 end)
 ns.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
 ns.Listen("PRESSED", Pressed)

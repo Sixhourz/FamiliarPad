@@ -12,7 +12,7 @@
 local M = MOCK
 
 -- CVars as strings, the way the game keeps them.
-M.cvarValues = { GamePadEmulateShift = "none", GamePadEmulateCtrl = "none", GamePadEmulateAlt = "none", taintLog = "0" }
+M.cvarValues = { ActionButtonUseKeyDown = "1", GamePadEmulateShift = "none", GamePadEmulateCtrl = "none", GamePadEmulateAlt = "none", taintLog = "0" }
 function GetCVar(name) return M.cvarValues[name] end
 function SetCVar(name, value)
 	M.cvarValues[name] = value ~= nil and tostring(value) or nil
@@ -83,17 +83,30 @@ function M.Press(key, up)
 	end
 	local button = _G[binding.target]
 	assert(button, "no button named " .. tostring(binding.target))
-	button:Click("LeftButton", not up)
+	-- (A binding click reaches the button only for the presses it's registered for.)
+	local wanted = up and "Up" or "Down"
+	for _, which in ipairs(button.clicks or {}) do
+		if which == "Any" .. wanted or which:find(wanted .. "$") then
+			button:Click("LeftButton", not up)
+			return true
+		end
+	end
 	return true
 end
 
 -- A secure action button fires its action: type and the matching attribute, as the client
--- reads them (type1 before type).
+-- reads them (type1 before type). It acts on the down press if its "useOnKeyDown" attribute
+-- (else the ActionButtonUseKeyDown setting) says so, otherwise on the release
+-- (SecureActionButton_OnClick, securetemplates.lua in Forever 1.60.1).
 local ACTION_ATTRIBUTE = { spell = "spell", item = "item", macro = "macro", action = "action" }
 M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 	frame.protected = true
 	frame.scripts.OnClick = function(self, button, down)
-		if down == false and not self.upClicks then
+		local onDown = self:GetAttribute("useOnKeyDown")
+		if onDown == nil then
+			onDown = GetCVar("ActionButtonUseKeyDown") ~= "0"
+		end
+		if (down and not onDown) or (not down and onDown) then
 			return
 		end
 		local kind = self:GetAttribute("type1") or self:GetAttribute("type")
@@ -113,18 +126,13 @@ end
 local Frame = getmetatable(CreateFrame("Frame")).__index
 function Frame:RegisterForClicks(...)
 	self.clicks = { ... }
-	for _, which in ipairs(self.clicks) do
-		if which:find("Up") or which == "AnyUp" or which == "AnyDown" and false then
-			self.upClicks = true
-		end
-	end
 end
 function Frame:Click(button, down)
 	if down == nil then
 		down = true
 	end
 	if self.preClick then
-		M.RunSnippet(self, self.preClick, button, down)
+		M.RunSnippet(self, self.preClick, button, down, self.preClickOwner)
 	end
 	local script = self.scripts.OnClick
 	if script then
@@ -241,8 +249,10 @@ end
 function M.UpdateDrivers()
 	for frame, states in pairs(M.drivers) do
 		for state, driver in pairs(states) do
+			-- (Against the frame's own state now, so a snippet that set it to something else
+			-- is put back on the next check: the hold clock in Core/Press.lua counts on it.)
 			local value = M.ParseOptions(driver.condition)
-			if value ~= driver.value then
+			if value ~= frame:GetAttribute("state-" .. state) then
 				driver.value = value
 				local before = M.restricted
 				M.restricted = true
@@ -278,7 +288,9 @@ M.TEMPLATES.SecureHandlerAttributeTemplate = SecureHandler
 function SecureHandlerWrapScript(frame, script, header, preBody)
 	Insecure("SecureHandlerWrapScript")
 	if script == "OnClick" then
-		frame.preClick = preBody
+		-- (The snippet sees self, button, down and owner, the header, as the game's does.)
+		frame.preClick = "local button, down, owner = a1, a2, a3; " .. preBody
+		frame.preClickOwner = header
 	end
 end
 
