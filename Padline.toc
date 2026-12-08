@@ -16,3 +16,7 @@ Core\Binds.lua
 Core\Crossbar.lua
 Core\Press.lua
 UI\Layout.lua
+UI\Theme.lua
+UI\Shell.lua
+UI\Rows.lua
+UI\Pages\Camera.lua

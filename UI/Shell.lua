@@ -1,0 +1,296 @@
+-- The window every setting screen lives in: a top bar (title, search, Simple / Advanced,
+-- profile), the rail of sections across the top (LB / RB move along it), the page, and the
+-- hint bar. Driven with the pad: the window takes pad buttons while it's open
+-- (OnGamePadButtonDown), and the same scheme works on every screen:
+--   D-pad up/down move · left/right change · A choose · B back · X clear · Y Reset To Default
+--   LB/RB section · LT/RT tab · View search · Menu close · L3 Simple / Advanced
+-- A page is registered with UI.AddPage(page): { section, tab, title, sub, Build(page, frame),
+-- Show(page), rows = { ... }, hints = { { spot, label }, ... } }.
+
+local _, ns = ...
+local UI = ns.UI
+local S, C = UI.SIZES, UI.COLOR
+
+UI.SECTIONS = { "Keybindings", "Rings", "Targeting", "Special actions", "On screen", "Edit Mode", "Camera and feel",
+	"Profiles", "Help" }
+UI.pages = {}
+local state = { section = "Keybindings", tabs = {} }
+
+-- A pad key the window gets, as a spot ("bottom", "lb", "up") or a trigger ("lt", "rt").
+local KEY_SPOT = { PADLTRIGGER = "lt", PADRTRIGGER = "rt" }
+for _, entry in ipairs(ns.SPOTS) do
+	KEY_SPOT[entry.key] = entry.spot
+end
+
+function UI.AddPage(page)
+	page.rows = page.rows or {}
+	table.insert(UI.pages, page)
+	return page
+end
+
+local function PagesOf(section)
+	local list = {}
+	for _, page in ipairs(UI.pages) do
+		if page.section == section and (not page.advanced or ns.db.advanced) then
+			table.insert(list, page)
+		end
+	end
+	return list
+end
+
+local window
+local function Make()
+	window = CreateFrame("Frame", nil, UIParent)
+	UI.window = window
+	UI.Name(window, "window")
+	window:SetSize(UI.WINDOW.width, UI.WINDOW.height)
+	window:SetPoint("CENTER")
+	window:SetFrameStrata("DIALOG")
+	window:EnableMouse(true)
+	window:EnableGamePadButton(true)
+	UI.Background(window, C.window)
+	window:Hide()
+	UI.AddRoot(window)
+
+	local top = CreateFrame("Frame", nil, window)
+	UI.Name(top, "top")
+	top:SetPoint("TOPLEFT")
+	top:SetPoint("TOPRIGHT")
+	top:SetHeight(S.top)
+	UI.Line(top, "BOTTOM")
+	local title = UI.Text(top, "GameFontNormalLarge", C.text)
+	title:SetPoint("LEFT", S.pad, 0)
+	title:SetText("Padline")
+	window.profile = UI.Text(top, "GameFontHighlightSmall", C.muted)
+	window.profile:SetPoint("RIGHT", -S.pad, 0)
+	window.view = UI.Text(top, "GameFontHighlightSmall", C.text)
+	window.view:SetPoint("RIGHT", window.profile, "LEFT", -24, 0)
+
+	local rail = CreateFrame("Frame", nil, window)
+	UI.Name(rail, "rail")
+	rail:SetPoint("TOPLEFT", top, "BOTTOMLEFT")
+	rail:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT")
+	rail:SetHeight(S.rail)
+	UI.Background(rail, C.panel)
+	UI.Line(rail, "BOTTOM")
+	window.prevGlyph = UI.Text(rail, "GameFontHighlightSmall", C.text)
+	window.prevGlyph:SetPoint("LEFT", 14, 0)
+	window.nextGlyph = UI.Text(rail, "GameFontHighlightSmall", C.text)
+	window.nextGlyph:SetPoint("RIGHT", -14, 0)
+	window.tabs = {}
+	local previous
+	for index, section in ipairs(UI.SECTIONS) do
+		local tab = CreateFrame("Button", nil, rail)
+		UI.Name(tab, "rail.tab")
+		tab.section = section
+		tab.label = UI.Text(tab, "GameFontHighlight")
+		tab.label:SetPoint("CENTER")
+		tab.label:SetText(section)
+		tab:SetHeight(S.rail)
+		tab:SetWidth(math.floor(#section * 7 + 24))
+		if previous then
+			tab:SetPoint("LEFT", previous, "RIGHT", 1, 0)
+		else
+			tab:SetPoint("LEFT", 52, 0)
+		end
+		tab.underline = UI.Fill(tab:CreateTexture(nil, "ARTWORK"), C.gold)
+		tab.underline:SetPoint("BOTTOMLEFT")
+		tab.underline:SetPoint("BOTTOMRIGHT")
+		tab.underline:SetHeight(2)
+		tab:SetScript("OnClick", function() UI.ShowSection(section) end)
+		window.tabs[index] = tab
+		previous = tab
+	end
+
+	local hints = CreateFrame("Frame", nil, window)
+	UI.Name(hints, "hints")
+	hints:SetPoint("BOTTOMLEFT")
+	hints:SetPoint("BOTTOMRIGHT")
+	hints:SetHeight(S.hints)
+	UI.Line(hints, "TOP")
+	window.hintTexts = {}
+	window.hintBar = hints
+
+	local content = CreateFrame("Frame", nil, window)
+	UI.Name(content, "content")
+	content:SetPoint("TOPLEFT", rail, "BOTTOMLEFT")
+	content:SetPoint("BOTTOMRIGHT", hints, "TOPRIGHT")
+	window.content = content
+
+	window:SetScript("OnGamePadButtonDown", function(_, key)
+		UI.Pad(KEY_SPOT[key] or key)
+	end)
+	window:SetScript("OnShow", function()
+		UI.FitToScreen()
+		ns.Log("ui", "open %s", state.section)
+	end)
+	window:SetScript("OnHide", function() ns.Log("ui", "close") end)
+	-- Escape closes it, as other windows; every other key goes on to the game.
+	window:EnableKeyboard(true)
+	window:SetScript("OnKeyDown", function(self, key)
+		local escape = key == "ESCAPE"
+		self:SetPropagateKeyboardInput(not escape)
+		if escape then
+			self:Hide()
+		end
+	end)
+end
+
+-- The window keeps its size and shrinks as a whole to fit a small screen (the Deck at a large
+-- UI scale), never past the screen's edge.
+function UI.FitToScreen()
+	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+	local scale = math.min(1, (width * 0.96) / UI.WINDOW.width, (height * 0.94) / UI.WINDOW.height)
+	window:SetScale(scale)
+end
+
+-- The hint bar: { { "bottom", "Choose" }, { "right", "Back" }, ... } in the pad's own names.
+function UI.SetHints(list)
+	for _, text in ipairs(window.hintTexts) do
+		text:Hide()
+	end
+	local previous
+	for index = #list, 1, -1 do
+		local spot, label = list[index][1], list[index][2]
+		local text = window.hintTexts[index] or UI.Text(window.hintBar, "GameFontHighlightSmall", C.text)
+		window.hintTexts[index] = text
+		local color = C[UI.HINT_COLOR[spot] or "text"]
+		local name = ns.SpotName(spot)
+		if spot == "dpad" then
+			name = "D-pad"
+		elseif spot == "lbrb" then
+			name = ns.SpotName("lb") .. " / " .. ns.SpotName("rb")
+		elseif spot == "ltrt" then
+			name = ns.SpotName("lt") .. " / " .. ns.SpotName("rt")
+		end
+		text:SetText(("|cff%02x%02x%02x%s|r %s"):format(color[1] * 255, color[2] * 255, color[3] * 255, name, label))
+		text:ClearAllPoints()
+		if previous then
+			text:SetPoint("RIGHT", previous, "LEFT", -22, 0)
+		else
+			text:SetPoint("RIGHT", -S.pad, 0)
+		end
+		text:Show()
+		previous = text
+	end
+end
+
+local current -- the page showing
+function UI.CurrentPage()
+	return current
+end
+
+function UI.ShowPage(page)
+	if current and current.frame then
+		current.frame:Hide()
+	end
+	current = page
+	state.section = page.section
+	state.tabs[page.section] = page.tab
+	if not page.frame then
+		page.frame = CreateFrame("Frame", nil, window.content)
+		UI.Name(page.frame, "page")
+		page.frame:SetAllPoints()
+		page:Build(page.frame)
+	end
+	page.frame:Show()
+	if page.Show then
+		page:Show()
+	end
+	for _, tab in ipairs(window.tabs) do
+		local on = tab.section == page.section
+		local color = on and C.gold or C.text
+		tab.label:SetTextColor(color[1], color[2], color[3], 1)
+		tab.underline:SetShown(on)
+	end
+	window.prevGlyph:SetText(ns.SpotName("lb"))
+	window.nextGlyph:SetText(ns.SpotName("rb"))
+	window.view:SetText(ns.db.advanced and "Advanced" or "Simple")
+	window.profile:SetText("Profile: " .. (UnitName and UnitName("player") or "?"))
+	UI.SetHints(page.hints or UI.STANDARD_HINTS)
+	if UI.Select then
+		UI.Select(page, page.selected or 1)
+	end
+	ns.Log("ui", "page %s%s", page.section, page.tab and (" › " .. page.tab) or "")
+end
+
+UI.STANDARD_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
+	{ "lbrb", "Section" }, { "view", "Search" } }
+
+function UI.ShowSection(section)
+	local pages = PagesOf(section)
+	if #pages == 0 then
+		return
+	end
+	local wanted = state.tabs[section]
+	for _, page in ipairs(pages) do
+		if page.tab == wanted then
+			return UI.ShowPage(page)
+		end
+	end
+	UI.ShowPage(pages[1])
+end
+
+local function Step(list, item, delta)
+	for index, value in ipairs(list) do
+		if value == item then
+			return list[(index - 1 + delta) % #list + 1]
+		end
+	end
+	return list[1]
+end
+
+-- The pad, in the window: the shell's own buttons first, then the page's rows.
+function UI.Pad(spot)
+	ns.Log("input", "window %s", spot)
+	local page = current
+	if page and page.OnPad and page:OnPad(spot) then
+		return
+	end
+	if spot == "lb" or spot == "rb" then
+		local sections = {}
+		for _, section in ipairs(UI.SECTIONS) do
+			if #PagesOf(section) > 0 then
+				table.insert(sections, section)
+			end
+		end
+		UI.ShowSection(Step(sections, state.section, spot == "lb" and -1 or 1))
+	elseif spot == "lt" or spot == "rt" then
+		local pages = PagesOf(state.section)
+		if #pages > 1 then
+			UI.ShowPage(Step(pages, page, spot == "lt" and -1 or 1))
+		end
+	elseif spot == "menu" or (spot == "right" and not (page and page.back)) then
+		window:Hide()
+	elseif spot == "l3" then
+		ns.db.advanced = not ns.db.advanced
+		UI.ShowSection(state.section)
+	elseif UI.RowPad and page then
+		UI.RowPad(page, spot)
+	end
+end
+
+ns.defaults.advanced = false
+
+function UI.Toggle()
+	if not window then
+		Make()
+	end
+	if window:IsShown() then
+		window:Hide()
+	else
+		window:Show()
+		UI.ShowSection(state.section)
+	end
+end
+
+function UI.Open(section, tab)
+	if not window then
+		Make()
+	end
+	window:Show()
+	if tab then
+		state.tabs[section] = tab
+	end
+	UI.ShowSection(section)
+end

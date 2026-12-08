@@ -299,3 +299,30 @@ function GetActionInfo(slot)
 	end
 end
 function GetMacroInfo(id) return M.macroNames and M.macroNames[id] end
+
+-- Pad buttons reaching frames: a shown frame with EnableGamePadButton(true) gets
+-- OnGamePadButtonDown("PAD1"); the newest such frame first, as the topmost would.
+function Frame:EnableGamePadButton(enable) self.gamePadButton = enable end
+function Frame:SetPropagateGamePadInput(propagate) self.propagateGamePad = propagate end
+local function Visible(frame)
+	while frame do
+		if not frame.shown then
+			return false
+		end
+		frame = frame.parent
+	end
+	return true
+end
+function M.Pad(button)
+	for index = #M.frames, 1, -1 do
+		local frame = M.frames[index]
+		if frame.gamePadButton and Visible(frame) and frame.scripts.OnGamePadButtonDown then
+			frame.scripts.OnGamePadButtonDown(frame, button)
+			M.Flush()
+			if not frame.propagateGamePad then
+				return true
+			end
+		end
+	end
+	return M.Press(button)
+end
