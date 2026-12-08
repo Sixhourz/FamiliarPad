@@ -44,6 +44,7 @@ local FUNCTIONS = {
 	{ "Game's cast bar", "PlayerCastingBarFrame" }, { "Target cast bar", "TargetFrameSpellBar" },
 	{ "Cast info", "UnitCastingInfo" }, { "Latency", "GetNetStats" },
 	{ "Start menu", "GamepadRadial" }, { "Rumble", "C_GamePad.SetVibration" },
+	{ "Game Menu", "GameMenuFrame.buttonPool" },
 }
 
 -- Things to try with the pad, and what should happen.
@@ -58,6 +59,7 @@ ns.CHECK_STEPS = {
 	"Ring: put a ring on a button (Rings page), hold it, point the right stick, let go: the slice is cast.",
 	"Chat: Chat Keyboard (Special actions), type hi, Menu: it shows in Say. Then /dance with Menu: you dance.",
 	"Quest marks: near an enemy your quest needs, its nameplate shows a skull or bag with the count.",
+	"Game Menu: press Start, choose Game Menu. Padline is under Options; pick it with A: the Game Menu closes and Padline opens. Do it once with the mouse too.",
 	"Bar: hold LT, then RT: Padline's bar changes layer like the game's. The game's own bar stays hidden.",
 }
 

@@ -28,7 +28,8 @@ function Run(ns)
 	contains(text, "Game pictures:", "pictures are checked")
 	local report = ns.CheckReport()
 	contains(report, "1. Bags:", "the report lists things to try")
-	contains(report, "11. Bar:", "all eleven")
+	contains(report, "11. Game Menu:", "the Game Menu step")
+	contains(report, "12. Bar:", "all twelve")
 	contains(report, "Interact Button:", "the Interact Button step")
 	local kept = 0
 	for _, line in ipairs(ns.db.debug.lines) do

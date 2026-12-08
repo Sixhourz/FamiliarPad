@@ -37,6 +37,7 @@ UI\Bar.lua
 UI\Ring.lua
 UI\CastBar.lua
 UI\StartMenu.lua
+UI\GameMenu.lua
 UI\Pages\Keybindings.lua
 UI\Pages\KeyList.lua
 UI\Pages\Editor.lua

@@ -215,6 +215,9 @@ function Frame:Click(button, down)
 	if script then
 		script(self, button or "LeftButton", down)
 	end
+	if self.scripts.PostClick then
+		self.scripts.PostClick(self, button or "LeftButton", down)
+	end
 end
 function Frame:GetName() return self.name end
 

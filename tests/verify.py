@@ -29,7 +29,8 @@ ADDON = TESTS.parent
 
 # Globals Padline may create; anything else is a leak. Secure buttons the game must find by
 # name for SetOverrideBindingClick are named PadlineButton<n>, PadlineRing<id> and
-# PadlineBagUse (the bag window's A) and PadlineChatRun (the keyboard's slash commands).
+# PadlineBagUse (the bag window's A), PadlineChatRun (the keyboard's slash commands) and
+# PadlineGameMenu (the Game Menu's Padline button, which the game's controller cursor clicks).
 ALLOWED_GLOBALS = {"PadlineDB", "PadlineCharDB", "SLASH_PADLINE1"}
 
 HARNESS = r"""
@@ -250,7 +251,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton") and not name.startswith("PadlineRing") and name not in ("PadlineBagUse", "PadlineChatRun")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton") and not name.startswith("PadlineRing") and name not in ("PadlineBagUse", "PadlineChatRun", "PadlineGameMenu")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))

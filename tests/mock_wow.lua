@@ -689,6 +689,10 @@ function PanelTemplates_TabResize(tab, padding, absoluteSize, minWidth, maxWidth
 	tab:SetWidth(width)
 end
 
+-- The Game Menu's button look (mainmenuframetemplates.xml): 200 by 36.
+function TEMPLATES.MainMenuFrameButtonTemplate(frame)
+	frame:SetSize(200, 36)
+end
 -- Like Blizzard's UIButtonFitToTextBehaviorMixin: the text's width and 40 pixels.
 function TEMPLATES.UIPanelButtonTemplate(frame)
 	function frame:SetTextToFit(text)
