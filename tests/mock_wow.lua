@@ -258,6 +258,17 @@ function Region:SetTexture(texture)
 	return true
 end
 function Region:GetTextureFileID() return self.texture and 1 or nil end
+function Region:GetTexture() return self.texture end
+function Region:GetAtlas() return self.atlas end
+function Region:GetTexCoord()
+	local c = self.texCoord or { 0, 1, 0, 1 }
+	return unpack(c)
+end
+function Region:IsDesaturated() return self.desaturated == true end
+function Region:GetVertexColor()
+	local c = self.vertexColor or { 1, 1, 1 }
+	return c[1], c[2], c[3], 1
+end
 function Region:SetGradient(orientation, from, to) self.gradient = { orientation, from, to } end
 function Region:SetHorizTile() end
 function Region:SetVertTile() end
@@ -391,6 +402,12 @@ function Frame:SetFrameLevel(level) self.level = level end
 function Frame:GetFrameLevel() return self.level or 1 end
 function Frame:SetAlpha(alpha) self.alpha = alpha end
 function Frame:GetAlpha() return self.alpha or 1 end
+-- (A part that ignores its parent's alpha shows even under a see-through parent.)
+function Region:SetIgnoreParentAlpha(ignore) self.ignoreParentAlpha = ignore and true or false end
+function Region:IsIgnoringParentAlpha() return self.ignoreParentAlpha == true end
+function Frame:SetIgnoreParentAlpha(ignore) self.ignoreParentAlpha = ignore and true or false end
+function Frame:IsIgnoringParentAlpha() return self.ignoreParentAlpha == true end
+function Frame:IsProtected() return self.protected == true, self.protected == true end
 function Frame:SetScale(scale) self.scale = scale end
 function Frame:GetScale() return self.scale or 1 end
 function Frame:EnableMouse(enable) self.mouse = enable end

@@ -34,6 +34,12 @@
 -- SecureCmdOptionParse on the press: a case's macro (n-combat-i-<case>), or the game's Interact
 -- click (n-combat-g-..., the same attributes as any game button).
 --
+-- Forever's override bars: while the game shows one in place of a layer's bar (its targeting
+-- bars while LB or RB is held, its shortcuts, stance or vehicle bar), a taken button's press on
+-- that layer goes to that bar's button for the spot, down and up, as the game's own
+-- PressActionButton sends it (mainactionbarframe.lua). Padline's bar shows that bar's buttons
+-- meanwhile (UI/Bar.lua), so the button does what it shows.
+--
 -- Rings: a layer holding a ring opens it on the press; the release reads the stick and copies
 -- the picked slice's action from the ring's own button (Core/Rings.lua) onto this one.
 
@@ -91,6 +97,7 @@ local PRESS = [[
 		local p = (lt and rt and "lr-") or (lt and "l-") or (rt and "r-") or "n-"
 		self:SetAttribute("padline-now", p)
 		self:SetAttribute("padline-last", nil)
+		OVERRIDE
 		local ringButton = self:GetFrameRef(p .. "ring")
 		if ringButton or self:GetAttribute(p .. "hold-type") then
 			self:SetAttribute("useOnKeyDown", false)
@@ -202,6 +209,23 @@ do
 		end
 	]]
 	interact = interact:gsub("COPYTEXT", function() return copyText end)
+	-- While one of Forever's override bars covers this layer (LB or RB held: its targeting bars;
+	-- the shortcuts, stance or vehicle bar), the press is that bar's: its button for this spot,
+	-- as the game's own PressActionButton would send it (mainactionbarframe.lua).
+	local override = [[
+		for index = 1, self:GetAttribute(p .. "ovcount") or 0 do
+			local gameButton = self:GetFrameRef(p .. "ov" .. index)
+			if gameButton and gameButton:IsVisible() then
+				self:SetAttribute("useOnKeyDown", true)
+				local PFX = p .. "ov" .. index .. "-"
+				COPYTEXT
+				self:SetAttribute("padline-last", PFX)
+				return
+			end
+		end
+	]]
+	override = override:gsub("COPYTEXT", function() return copyText end)
+	PRESS = PRESS:gsub("OVERRIDE", function() return override end)
 	PRESS = PRESS:gsub("INTERACT", function() return interact end)
 	PRESS = PRESS:gsub("CLEAR", function() return table.concat(clear, "\n") end)
 	PRESS = PRESS:gsub("SLICE", function() return table.concat(slice, "\n") end)
@@ -251,6 +275,74 @@ function ns.GameButton(layer, spot)
 	local bar = bars and ({ [""] = bars.topBar, LT = bars.leftBar, RT = bars.rightBar, LTRT = bars.bottomBar })[layer]
 	local index = ns.IN_BAR and ns.IN_BAR[spot]
 	return bar and index and bar.GetActionButtonByIndex and bar:GetActionButtonByIndex(index) or nil
+end
+
+-- Forever's override bars: the bars the game shows in place of one of its four (the vehicle
+-- and stance bars, and the targeting bars while LB or RB is held, and the shortcuts bar). Each
+-- sits in the anchor of the bar it covers (pageunit.lua; the stance and vehicle bars move with
+-- their settings, GamepadStanceBarOverride and GamepadPossessBarOverride).
+local ANCHOR_LAYER = { TopCenteredAnchor = "", LeftCenteredAnchor = "LT", RightCenteredAnchor = "RT",
+	BottomCenteredAnchor = "LTRT" }
+local function PageUnit()
+	local main = _G.GamepadMainActionBarFrame
+	return main and main.PageUnit
+end
+
+function ns.OverrideBars()
+	local unit = PageUnit()
+	if not unit then
+		return {}
+	end
+	if type(unit.overrideBars) == "table" then
+		return unit.overrideBars
+	end
+	local list, top = {}, unit.TopCenteredAnchor
+	for _, bar in ipairs({ top and top.PossessBar or false, top and top.StanceBar or false,
+		unit.FriendlyTargetingActionBar or false, unit.HostileTargetingActionBar or false,
+		unit.ShortcutsActionBar or false }) do
+		if bar then
+			table.insert(list, bar)
+		end
+	end
+	return list
+end
+
+-- The layer an override bar covers now, or nil (the stance bar with its setting at None).
+function ns.OverrideLayer(bar)
+	local unit = PageUnit()
+	local parent = unit and bar.GetParent and bar:GetParent()
+	if not parent then
+		return nil
+	end
+	for key, layer in pairs(ANCHOR_LAYER) do
+		if unit[key] == parent then
+			return layer
+		end
+	end
+	return nil
+end
+
+-- The override bar covering a layer now, or nil. The game hides its own bar for that layer;
+-- Padline's bar shows what the override bar's buttons show (UI/Bar.lua), and its taken buttons
+-- press them.
+function ns.LayerCover(layer)
+	for _, bar in ipairs(ns.OverrideBars()) do
+		if bar.IsShown and bar:IsShown() and ns.OverrideLayer(bar) == layer then
+			return bar
+		end
+	end
+	return nil
+end
+
+-- An override bar's button for a spot. protected: only a protected one, for the press snippet,
+-- which may ask whether a frame shows in a fight only of a protected one (restrictedframes.lua).
+function ns.OverrideButton(bar, spot, protected)
+	local index = ns.IN_BAR and ns.IN_BAR[spot]
+	local button = index and bar.GetActionButtonByIndex and bar:GetActionButtonByIndex(index)
+	if button and protected and not (button.IsProtected and button:IsProtected()) then
+		return nil
+	end
+	return button
 end
 
 -- Game commands Padline can fire from its own button: those the game gives a slash command,
@@ -411,6 +503,30 @@ local function RingRef(button, prefix, ring)
 	end
 end
 
+-- The override bars covering a layer, for the press snippet: a ref to each one's button for
+-- this spot, and that button's click under "<prefix>ov<n>-".
+local OVERRIDE_MAX = 6
+local function OverrideRefs(button, prefix, layer, spot)
+	local count = 0
+	if layer then
+		for _, bar in ipairs(ns.OverrideBars()) do
+			local game = ns.OverrideLayer(bar) == layer and ns.OverrideButton(bar, spot, true)
+			if game and count < OVERRIDE_MAX then
+				count = count + 1
+				SecureHandlerSetFrameRef(button, prefix .. "ov" .. count, game)
+				SetMode(button, prefix .. "ov" .. count .. "-", { kind = "game", button = game })
+			end
+		end
+	end
+	for index = count + 1, OVERRIDE_MAX do
+		if button:GetAttribute("frameref-" .. prefix .. "ov" .. index) then
+			button:SetAttribute("frameref-" .. prefix .. "ov" .. index, nil)
+			SetMode(button, prefix .. "ov" .. index .. "-", nil)
+		end
+	end
+	button:SetAttribute(prefix .. "ovcount", count)
+end
+
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
 function ns.ApplyBinds(why)
 	if InCombatLockdown() then
@@ -454,6 +570,7 @@ function ns.ApplyBinds(why)
 				SetMode(button, prefix .. "hold-", hold)
 				anyHold = anyHold or hold ~= nil
 				RingRef(button, prefix, ring)
+				OverrideRefs(button, prefix, layer, spot)
 			end
 			if anyHold then
 				holds = holds + 1
@@ -466,6 +583,7 @@ function ns.ApplyBinds(why)
 					SetMode(button, PREFIX[layer] .. mode, nil)
 				end
 				RingRef(button, PREFIX[layer], nil)
+				OverrideRefs(button, PREFIX[layer], nil, spot)
 			end
 		end
 	end
@@ -512,6 +630,13 @@ end
 ns.On("PLAYER_LOGIN", function()
 	RegisterStateDriver(clock, "padlinehold", "idle")
 	ns.ApplyBinds("login")
+end)
+
+-- The stance and vehicle bars move to another layer when their settings change.
+ns.On("CVAR_UPDATE", function(_, name)
+	if name == "GamepadStanceBarOverride" or name == "GamepadPossessBarOverride" then
+		ns.ApplyBinds("game's bar setting " .. name)
+	end
 end)
 
 ns.On("ACTIVE_TALENT_GROUP_CHANGED", function()

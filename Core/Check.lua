@@ -26,7 +26,9 @@ ns.GAME_ATLASES = {
 	"gamepad-actionbar-squareslot-generic-dpadleft-normal", "gamepad-actionbar-squareslot-generic-dpadright-normal",
 	"gamepad-actionbar-fx-triggerL-top-ps", "gamepad-actionbar-fx-triggerL-top-switch",
 	"gamepad-actionbar-fx-triggerR-top", "gamepad-actionbar-fx-triggerR-top-ps",
-	"gamepad-actionbar-fx-triggerR-top-switch",
+	"gamepad-actionbar-fx-triggerR-top-switch", "gamepad-targeting-left-shoulder-bg",
+	"gamepad-targeting-right-shoulder-bg", "gamepad-targeting-left-shoulder-pressed",
+	"gamepad-targeting-right-shoulder-pressed", "gamepad-targeting-friendly", "gamepad-targeting-hostile",
 }
 
 -- Game functions Padline counts on, by where it uses them.

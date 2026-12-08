@@ -122,6 +122,14 @@ KNOWN_ATLASES = {
     "gamepad-ability-icon-jump",
     "crosshair_inspect_32",
     "128-redbutton-exit",
+    # mainactionbarframe.xml: the shoulder buttons' backs and their pressed look; mainactionbarframe.lua
+    # ResetShoulderIcons: the shoulder icons at rest (LB friendly, RB hostile)
+    "gamepad-targeting-left-shoulder-bg",
+    "gamepad-targeting-right-shoulder-bg",
+    "gamepad-targeting-left-shoulder-pressed",
+    "gamepad-targeting-right-shoulder-pressed",
+    "gamepad-targeting-friendly",
+    "gamepad-targeting-hostile",
     # actionbartemplates.xml (fdid 7050711)
     "gamepad-actionbar-bg",
     "gamepad-actionbar-focus-bg-section",

@@ -633,6 +633,13 @@ function EditMode.Save()
 	for piece in pairs(state.moved) do
 		if piece.game then
 			table.insert(moves, { piece:Frame(), state.places[piece][1], state.places[piece][2] })
+		elseif piece.id == "bar" then
+			-- (Padline's bar is the game's bar drawn again: the game's goes to the same place, so
+			-- its flyouts open there too.)
+			local game = _G.GamepadMainActionBarFrame
+			if game and game.system ~= nil then
+				table.insert(moves, { game, state.places[piece][1], state.places[piece][2] })
+			end
 		end
 	end
 	local name, why = nil, nil

@@ -20,6 +20,11 @@
 -- Combat action (if it has one) out of it, with the cooldown, the count, and the icon greyed
 -- when it can't be used, blue without the mana, red out of range.
 --
+-- Padline's bar is all of Forever's: while the game swaps one of its override bars in for a
+-- layer (the targeting bars on LB and RB, shortcuts, stance, vehicle), Padline's bar for that
+-- layer shows that bar's buttons; the shoulder icons and class action buttons are drawn too,
+-- and the bar sits where the game's is.
+--
 -- While the game's spellbook Bind is waiting for a button (GamepadActionBarEditFrame), the
 -- game's own bar is made see-through and this bar lights up instead, following LT and RT.
 
@@ -27,6 +32,7 @@ local _, ns = ...
 local UI = ns.UI
 
 ns.defaults.bar = {
+	-- (It sits where the game's bar is; x and y place it only when there's no game bar.)
 	show = true, when = "always", scale = 1, x = 0, y = 130, -- at = { x, y } once Edit Mode moves it
 	all = true, -- all four bars; off: only the held layer's (Forever's compact look)
 	empty = true, -- empty slots shown
@@ -199,6 +205,13 @@ local function MakeSlot(bar, spot)
 		slot.mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 		slot.icon:AddMaskTexture(slot.mask)
 	end
+	-- (The game's mark over some override bar icons: a party member's frame, the focus.)
+	slot.overlay = slot:CreateTexture(nil, "ARTWORK", nil, 2)
+	slot.overlay:SetAllPoints()
+	if slot.mask then
+		slot.overlay:AddMaskTexture(slot.mask)
+	end
+	slot.overlay:Hide()
 	slot.cooldown = CreateFrame("Cooldown", nil, slot, "CooldownFrameTemplate")
 	slot.cooldown:SetAllPoints()
 	slot.cooldown:SetDrawEdge(false)
@@ -310,7 +323,89 @@ local function Tint(slot)
 	end
 end
 
+-- One of the game's textures drawn again on Padline's: its atlas or file, the part of it shown,
+-- grey or not, its tint.
+local function CopyTexture(to, from)
+	local atlas = from.GetAtlas and from:GetAtlas()
+	to:SetTexCoord(0, 1, 0, 1)
+	if atlas then
+		to:SetAtlas(atlas)
+	else
+		to:SetTexture(from.GetTexture and from:GetTexture())
+		if from.GetTexCoord then
+			to:SetTexCoord(from:GetTexCoord())
+		end
+	end
+	to:SetDesaturated(from.IsDesaturated and from:IsDesaturated() or false)
+	if from.GetVertexColor then
+		local r, g, b = from:GetVertexColor()
+		to:SetVertexColor(r or 1, g or 1, b or 1)
+	else
+		to:SetVertexColor(1, 1, 1)
+	end
+end
+
+-- A game button's look on a Padline slot: the icon (a portrait for a unit's button), the mark
+-- over it, its cooldown, and see-through when the game greys it out. Used for Forever's
+-- override bars (the targeting bars on LB and RB, shortcuts, stance, vehicle) and its class
+-- action buttons, so Padline's bar shows exactly what Forever's would.
+local function MirrorSlot(slot, game)
+	slot.action = nil
+	slot.label:SetText("")
+	slot.count:SetText("")
+	slot.proc:Hide()
+	slot.holdMark:Hide()
+	slot.overlay:Hide()
+	slot.icon:Hide()
+	slot.cooldown:Clear()
+	slot.cooldown:Hide()
+	slot:SetAlpha(1)
+	if not game then
+		slot:SetShown(Set("empty"))
+		return
+	end
+	local special = game.SpecialActionIcon
+	local source = special and special:IsShown() and special or game.icon
+	if source and source:IsShown() then
+		local unit = game.GetAttribute and game:GetAttribute("type") == "target" and game:GetAttribute("unit")
+		if unit and source == special then
+			SetPortraitTexture(slot.icon, unit)
+			slot.icon:SetTexCoord(0, 1, 0, 1)
+			slot.icon:SetVertexColor(1, 1, 1)
+		else
+			CopyTexture(slot.icon, source)
+		end
+		slot.icon:Show()
+	end
+	local overlay = game.IconOverlay
+	if overlay and overlay:IsShown() and (overlay:GetAtlas() or overlay:GetTexture()) then
+		CopyTexture(slot.overlay, overlay)
+		slot.overlay:Show()
+	end
+	local cooldown = game.cooldown
+	if cooldown and cooldown.GetCooldownTimes then
+		local start, duration = cooldown:GetCooldownTimes()
+		if not ns.Secret(start) and not ns.Secret(duration) and start and duration and duration > 1500 then
+			slot.cooldown:SetCooldown(start / 1000, duration / 1000)
+			slot.cooldown:Show()
+		end
+	end
+	if game.IsEnabled and not game:IsEnabled() then
+		slot:SetAlpha(game:GetAlpha() or 0.3)
+	end
+	slot:Show()
+end
+Bar.MirrorSlot = MirrorSlot
+
 local function FillSlot(slot, layer)
+	local cover = ns.LayerCover and ns.LayerCover(layer)
+	if cover then
+		return MirrorSlot(slot, ns.OverrideButton(cover, slot.spot))
+	end
+	slot:SetAlpha(1)
+	slot.overlay:Hide()
+	slot.icon:SetDesaturated(false)
+	slot.icon:SetTexCoord(0, 1, 0, 1)
 	local action = Bar.Shows(layer, slot.spot)
 	slot.action = action
 	local icon = UI.ActionIcon(action)
@@ -478,6 +573,7 @@ function Bar.Refresh()
 		end
 	end
 	RangeChecks()
+	Bar.Extras()
 	Bar.Update(false)
 	Wake()
 end
@@ -505,6 +601,13 @@ function Bar.Place()
 	root:ClearAllPoints()
 	local scale = Set("scale")
 	local at = Set("at")
+	-- (Until Edit Mode moves it, it sits where the game's bar is: the same middle, so every part
+	-- lines up with the game's, flyouts too.)
+	local game = _G.GamepadMainActionBarFrame
+	if not at and game and game.GetNumPoints and game:GetNumPoints() > 0 and game:GetCenter() then
+		local x, y = ns.MiddleOf(game)
+		at = { x = x, y = y }
+	end
 	if at then
 		root:SetPoint("CENTER", UIParent, "CENTER", at.x / scale, at.y / scale)
 	else
@@ -528,6 +631,23 @@ end
 
 -- The game's own bar: see-through while Padline's shows (its alpha survives the game
 -- showing it again after the spellbook's Bind). Never hidden or moved, so nothing taints.
+--
+-- Padline's bar is the whole of Forever's: what the game's bar would show, Padline's shows in
+-- its place. Forever's override bars (the targeting bars on LB and RB, shortcuts, stance,
+-- vehicle) are drawn on Padline's bar for the layer they cover (MirrorSlot), and so are the
+-- shoulder buttons' icons and the class action buttons (Extras below). The game's stay
+-- see-through, and Padline's bar sits where the game's is, so the game's flyouts (which open
+-- from its own buttons) open in the right place.
+local hooked = {}
+local function Hook(frame, ...)
+	if frame and frame.HookScript and not hooked[frame] then
+		hooked[frame] = true
+		for _, script in ipairs({ ... }) do
+			frame:HookScript(script, function() Bar.Refresh() end)
+		end
+	end
+end
+
 function Bar.GameBar()
 	local game = _G.GamepadMainActionBarFrame
 	if not game or InCombatLockdown() then
@@ -537,6 +657,118 @@ function Bar.GameBar()
 	if game:GetAlpha() ~= alpha then
 		Try("game bar alpha", function() game:SetAlpha(alpha) end)
 		ns.Log("bar", "game's bar alpha %d", alpha)
+	end
+	-- (An override bar or class action button showing or hiding changes what Padline's shows.)
+	for _, bar in ipairs(ns.OverrideBars and ns.OverrideBars() or {}) do
+		Hook(bar, "OnShow", "OnHide")
+	end
+	local unit = game.PageUnit
+	if unit then
+		Hook(unit.LeftClassAction, "OnShow", "OnHide")
+		Hook(unit.RightClassAction, "OnShow", "OnHide")
+	end
+	if not hooked.shoulders and game.SetShoulderIcons then
+		hooked.shoulders = true
+		hooksecurefunc(game, "SetShoulderIcons", function() Bar.Extras() end)
+		if game.UpdateShoulderHighlight then
+			hooksecurefunc(game, "UpdateShoulderHighlight", function() Bar.Extras() end)
+		end
+	end
+end
+
+-- The shoulder buttons' icons above the Button bar and the class action buttons below the
+-- LT + RT bar, in Forever's places (mainactionbarframe.xml: the shoulders 108 out and 42 up
+-- from the top bar's middle; the class actions 138 out and 50 down from the bottom bar's, their
+-- LB + LT / RB + RT prompts 30 lower).
+local extras
+local SHOULDERS = {
+	{ key = "Left", point = "BOTTOMRIGHT", x = -108, bg = "gamepad-targeting-left-shoulder-bg",
+		lit = "gamepad-targeting-left-shoulder-pressed", icon = "gamepad-targeting-friendly" },
+	{ key = "Right", point = "BOTTOMLEFT", x = 108, bg = "gamepad-targeting-right-shoulder-bg",
+		lit = "gamepad-targeting-right-shoulder-pressed", icon = "gamepad-targeting-hostile" },
+}
+local CLASS_ACTIONS = {
+	{ key = "LeftClassAction", x = -138, keys = { "GAMEPAD_SHOULDER_LEFT", "GAMEPAD_TRIGGER_LEFT" } },
+	{ key = "RightClassAction", x = 138, keys = { "GAMEPAD_SHOULDER_RIGHT", "GAMEPAD_TRIGGER_RIGHT" } },
+}
+
+local function MakeExtras()
+	extras = { shoulders = {}, actions = {} }
+	Bar.extras = extras
+	local top, bottom = Bar.WHERE[""], Bar.WHERE.LTRT
+	for _, info in ipairs(SHOULDERS) do
+		local shoulder = {}
+		shoulder.bg = root:CreateTexture(nil, "BACKGROUND", nil, -1)
+		shoulder.bg:SetAtlas(info.bg, true)
+		shoulder.bg:SetPoint(info.point, root, "CENTER", top[1] + info.x, top[2] + 42)
+		shoulder.icon = root:CreateTexture(nil, "BACKGROUND")
+		shoulder.icon:SetAtlas(info.icon, true)
+		shoulder.icon:SetPoint("CENTER", shoulder.bg)
+		shoulder.lit = root:CreateTexture(nil, "OVERLAY")
+		shoulder.lit:SetAtlas(info.lit, true)
+		shoulder.lit:SetPoint("CENTER", shoulder.bg)
+		shoulder.lit:Hide()
+		shoulder.info = info
+		table.insert(extras.shoulders, shoulder)
+	end
+	for _, info in ipairs(CLASS_ACTIONS) do
+		local holder = CreateFrame("Frame", nil, root)
+		holder:SetSize(1, 1)
+		holder:SetPoint("CENTER", root, "CENTER", bottom[1] + info.x, bottom[2] - 50)
+		local slot = MakeSlot(holder, "left")
+		slot:ClearAllPoints()
+		slot:SetPoint("CENTER", holder)
+		slot:SetSize(Bar.CIRCLE.held, Bar.CIRCLE.held)
+		slot.shadow:SetPoint("TOPLEFT", -4, 4)
+		slot.shadow:SetPoint("BOTTOMRIGHT", 4, -4)
+		slot.focus:Hide()
+		slot.glyph:Hide()
+		-- (The game's own prompt template draws the LB + LT glyphs for the controller in use.)
+		if _G.InputPromptMixin then
+			Try("class action prompt", function()
+				local prompt = CreateFrame("Frame", nil, holder, "InputPromptTwoIconTemplate")
+				prompt:SetSize(72, 24)
+				prompt:SetPoint("CENTER", holder, "CENTER", 0, -30)
+				for index, key in ipairs(info.keys) do
+					if _G[key] then
+						prompt:SetPromptInputIconKey(index, _G[key])
+					end
+				end
+				slot.prompt = prompt
+			end)
+		end
+		slot.info = info
+		slot.holder = holder
+		table.insert(extras.actions, slot)
+	end
+end
+
+function Bar.Extras()
+	if not extras then
+		return
+	end
+	local game = _G.GamepadMainActionBarFrame
+	local unit = game and game.PageUnit
+	for _, shoulder in ipairs(extras.shoulders) do
+		local key = shoulder.info.key
+		local gameIcon = unit and unit[key .. "ShoulderIcon"]
+		local atlas = gameIcon and gameIcon.GetAtlas and gameIcon:GetAtlas()
+		if atlas then
+			shoulder.icon:SetAtlas(atlas, true)
+		end
+		local lit = unit and unit[key .. "ShoulderHighlight"]
+		shoulder.lit:SetShown(lit ~= nil and lit:IsShown() == true)
+		local shown = unit == nil or not unit[key .. "ShoulderBackground"] or unit[key .. "ShoulderBackground"]:IsShown()
+		shoulder.bg:SetShown(shown)
+		shoulder.icon:SetShown(shown)
+	end
+	for _, slot in ipairs(extras.actions) do
+		local button = unit and unit[slot.info.key]
+		local shows = button ~= nil and button:IsShown() == true
+		slot.holder:SetShown(shows)
+		if shows then
+			MirrorSlot(slot, button)
+		end
 	end
 end
 
@@ -661,6 +893,7 @@ function Bar.Make()
 	MakeTrigger("rt", "R", "RT", 0)
 	MakeTrigger("both1", "L", "LTRT", -18)
 	MakeTrigger("both2", "R", "LTRT", 18)
+	MakeExtras()
 	UI.AddRoot(root, true)
 	Glyphs()
 	Bar.Place()
@@ -710,6 +943,31 @@ for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ACTIO
 	ns.On(event, function() Bar.Refresh() end)
 end
 ns.On("PLAYER_REGEN_ENABLED", function() Bar.GameBar() end)
+-- The game's bar moved in the game's Edit Mode: follow it (unless Padline's Edit Mode placed
+-- this bar, which saves the game's bar to the same place).
+ns.On("EDIT_MODE_LAYOUTS_UPDATED", function()
+	if not InCombatLockdown() then
+		Bar.Place()
+	end
+end)
+-- What the override bars show changes with the target, raid marks, party, focus and forms. The
+-- game redraws its buttons on the same events, maybe after Padline: look again a moment later.
+local again = false
+local function RefreshSoon()
+	Bar.Refresh()
+	if not again and C_Timer and C_Timer.After then
+		again = true
+		C_Timer.After(0.05, function()
+			again = false
+			Bar.Refresh()
+		end)
+	end
+end
+for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "GROUP_ROSTER_UPDATE", "UNIT_PORTRAIT_UPDATE",
+	"PLAYER_FOCUS_CHANGED", "UPDATE_BONUS_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR", "PET_BAR_UPDATE",
+	"UPDATE_SHAPESHIFT_FORM" }) do
+	ns.On(event, RefreshSoon)
+end
 ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
 ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", function(_, spellID)
 	procs[spellID] = true
