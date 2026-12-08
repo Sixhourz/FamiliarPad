@@ -1,0 +1,59 @@
+-- Targeting: WoW Forever's own controller targeting settings, in the game's order, with its
+-- names and descriptions (blizzard_settingsdefinitions_shared/gamepad.lua: the Targeting and
+-- Raid Targeting Options sections; controls.lua: Interact Key Sound Cue). The English text is
+-- Forever's own GlobalStrings, only used if the game's are missing. Padline leaves Forever's
+-- targeting as it is: each row reads and writes the game's own setting, and its default is
+-- the game's.
+
+local _, ns = ...
+local UI = ns.UI
+
+local function Label(global, fallback)
+	local text = _G[global]
+	return type(text) == "string" and text or fallback
+end
+
+local function Toggle(global, fallback, cvar, tip, tipFallback)
+	local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(cvar)
+	return {
+		label = Label(global, fallback),
+		kind = "toggle",
+		get = function() return GetCVar(cvar) == "1" end,
+		set = function(value) SetCVar(cvar, value and "1" or "0") end,
+		default = default ~= nil and default == "1" or nil,
+		about = Label(tip, tipFallback),
+	}
+end
+
+UI.AddPage({
+	section = "Targeting",
+	tab = "Targeting",
+	title = "Targeting",
+	sub = "WoW Forever's own controller targeting settings, the same as in its Options.",
+	Build = function(page, frame)
+		UI.StandardPage(page, frame, {
+			{
+				{ Label("TARGETING_HEADER", "Targeting"), {
+					Toggle("GAMEPAD_PARTY_TARGETING_TOGGLE", "Fixed Party Targeting", "GamepadUsePartyTargeting",
+						"GAMEPAD_PARTY_TARGETING_TOGGLE_TOOLTIP", "While in a party, target specific party members with the directional pad rather than using it for directional targeting. One button becomes dedicated to party member 1, another for party member 2, and so on."),
+					Toggle("GAMEPAD_SWAP_TARGET_MODIFIERS", "Swap Target Modifier Sides", "GamepadSwapTargetModifiers",
+						"GAMEPAD_SWAP_TARGET_MODIFIERS_TOOLTIP", "Switch sides of the two targeting modifiers, putting friendly targeting on the right side, and hostile targeting on the left side."),
+					Toggle("GAMEPAD_SWAP_FRIENDLY_TARGET_ACTIONS", "Swap Friendly Targeting Action Sides", "GamepadSwapFriendlyTargetActions",
+						"GAMEPAD_SWAP_FRIENDLY_TARGET_ACTIONS_TOOLTIP", "Swaps the directional pad and face button actions when holding the friendly target modifier."),
+					Toggle("GAMEPAD_SWAP_HOSTILE_TARGET_ACTIONS", "Swap Hostile Targeting Action Sides", "GamepadSwapHostileTargetActions",
+						"GAMEPAD_SWAP_HOSTILE_TARGET_ACTIONS_TOOLTIP", "Swaps the directional pad and face button actions when holding the hostile target modifier."),
+				} },
+			},
+			{
+				{ Label("RAID_TARGETING_OPTIONS", "Raid Targeting Options"), {
+					Toggle("RAID_TARGETING_OPTIONS_HOVER_MODE", "Hover Mode", "GamepadRaidTargetingHoverMode",
+						"OPTIONS_TOOLTIP_RAID_TARGETING_OPTIONS_HOVER_MODE", "While raid targeting, spells will target the indicated player without changing the player's current target."),
+				} },
+				{ Label("BINDING_NAME_INTERACTTARGET", "Interact With Target"), {
+					Toggle("ENABLE_INTERACT_SOUND_OPTION", "Interact Key Sound Cue", "softTargettingInteractKeySound",
+						"ENABLE_INTERACT_SOUND_OPTION_TOOLTIP", "Plays a sound cue when you become able or unable to interact with a target."),
+				} },
+			},
+		})
+	end,
+})

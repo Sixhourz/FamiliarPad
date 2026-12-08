@@ -27,6 +27,7 @@ UI\Ring.lua
 UI\Pages\Keybindings.lua
 UI\Pages\KeyList.lua
 UI\Pages\Editor.lua
+UI\Pages\Targeting.lua
 UI\Pages\Camera.lua
 UI\Pages\Controller.lua
 UI\Pages\OnScreen.lua
