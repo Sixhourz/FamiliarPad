@@ -4,7 +4,7 @@
 -- the D-pad moves and changes, A chooses, X clears, Y puts the row back to its default.
 --
 -- A row: { label, kind, get = fn() value, set = fn(value), default, choices = { { value, text } },
---   min, max, step, format = fn(value) text, about = "text", open = fn(), clear = fn(),
+--   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn(),
 --   preview = fn(previewFrame) }
 
 local _, ns = ...
@@ -78,11 +78,17 @@ local function MakeRow(parent, row, index)
 		frame.value:SetPoint("RIGHT", -12, 0)
 	elseif row.kind == "choice" then
 		frame.box = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.box)
-		frame.box:SetSize(140, 24)
+		frame.box:SetSize(row.width or 140, row.width and 30 or 24)
 		frame.box:SetPoint("RIGHT", -24, 0)
 		frame.value:ClearAllPoints()
 		frame.value:SetPoint("CENTER", frame.box, "CENTER")
 		frame.value:SetJustifyH("CENTER")
+		if row.width then
+			-- A wide choice holds the game's long option text on up to two small lines.
+			frame.value:SetFontObject("GameFontHighlightSmall")
+			frame.value:SetWidth(row.width - 12)
+			frame.value:SetWordWrap(true)
+		end
 	else
 		frame.value:SetPoint("RIGHT", -12, 0)
 	end

@@ -1,7 +1,8 @@
--- Camera and feel: the game's own controller camera settings (Forever 1.60.1,
--- blizzard_settingsdefinitions_shared/gamepad.lua), shown here so they can be changed with
--- the pad. Labels are the game's own strings where it has them. Padline keeps no copy: each
--- row reads and writes the game's setting.
+-- Camera and feel: WoW Forever's own controller camera and movement settings, in the game's
+-- order, with its names, descriptions and defaults (blizzard_settingsdefinitions_shared/
+-- gamepad.lua, RegisterGamepadCameraSettings; the English text below is Forever's own
+-- GlobalStrings, only used if the game's are missing). Padline keeps no copy: each row reads
+-- and writes the game's setting.
 
 local _, ns = ...
 local UI = ns.UI
@@ -18,9 +19,26 @@ local function Bool(cvar)
 	return function() return GetCVar(cvar) == "1" end, function(value) SetCVar(cvar, value and "1" or "0") end
 end
 
-local function Row(kind, global, fallback, cvar, default, about, extra)
+-- The game's own default for a setting it gives none for in the panel (the checkboxes).
+local function GameDefault(cvar, kind)
+	local value = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(cvar)
+	if kind == "toggle" then
+		return value == "1"
+	end
+	return tonumber(value)
+end
+
+local function Row(kind, global, fallback, cvar, default, tip, tipFallback, extra)
 	local get, set = (kind == "toggle" and Bool or Number)(cvar)
-	local row = { label = Label(global, fallback), kind = kind, get = get, set = set, default = default, about = about }
+	if kind == "choice" then
+		get, set = Number(cvar)
+	end
+	local row = { label = Label(global, fallback), kind = kind, get = get, set = set, about = Label(tip, tipFallback) }
+	if default == nil then
+		row.default = GameDefault(cvar, kind)
+	else
+		row.default = default
+	end
 	for key, value in pairs(extra or {}) do
 		row[key] = value
 	end
@@ -30,32 +48,69 @@ end
 local function Decimal(value)
 	return value and ("%.1f"):format(value) or ""
 end
+local function Hundredths(value)
+	return value and ("%.2f"):format(value) or ""
+end
+local function Degrees(value)
+	return value and ("%d°"):format(value) or ""
+end
 
 UI.AddPage({
 	section = "Camera and feel",
 	tab = "Camera",
 	title = "Camera and feel",
-	sub = "How the camera and moving feel on the sticks. These are the game's own settings.",
+	sub = "WoW Forever's own controller camera and movement settings, the same as in its Options.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "Camera", {
-					Row("slider", "GAMEPAD_YAW_SPEED", "Turn Speed", "GamePadCameraYawSpeed", 1.3,
-						"How fast the right stick turns the camera left and right.", { min = 0.5, max = 5, step = 0.1, format = Decimal }),
-					Row("slider", "GAMEPAD_PITCH_SPEED", "Up and Down Speed", "GamePadCameraPitchSpeed", 1,
-						"How fast the right stick tilts the camera up and down.", { min = 0.5, max = 5, step = 0.1, format = Decimal }),
-					Row("toggle", "INVERT_GAMEPAD_YAW", "Invert Gamepad Yaw", "gamepadInvertYaw", false,
-						"Right stick left turns the camera right."),
-					Row("toggle", "INVERT_GAMEPAD_PITCH", "Invert Gamepad Pitch", "gamepadInvertPitch", false,
-						"Right stick up tilts the camera down, as in a flight game."),
+				{ Label("CAMERA_LABEL", "Camera"), {
+					Row("slider", "GAMEPAD_YAW_SPEED", "Horizontal Speed", "GamePadCameraYawSpeed", 1.3,
+						"GAMEPAD_YAW_SPEED_TOOLTIP", "Adjust the speed at which you turn the camera horizontally with the analog stick.",
+						{ min = 0.5, max = 5, step = 0.1, format = Decimal }),
+					Row("slider", "GAMEPAD_PITCH_SPEED", "Vertical Speed", "GamePadCameraPitchSpeed", 1,
+						"GAMEPAD_PITCH_SPEED_TOOLTIP", "Adjust the speed at which you turn the camera vertically with the analog stick.",
+						{ min = 0.5, max = 5, step = 0.1, format = Decimal }),
+					Row("toggle", "INVERT_GAMEPAD_YAW", "Invert Gamepad Yaw", "gamepadInvertYaw", nil,
+						"OPTION_TOOLTIP_INVERT_GAMEPAD_YAW", "Invert the direction the gamepad's right stick rotates the camera horizontally."),
+					Row("toggle", "INVERT_GAMEPAD_PITCH", "Invert Gamepad Pitch", "gamepadInvertPitch", nil,
+						"OPTION_TOOLTIP_INVERT_GAMEPAD_PITCH", "Invert the direction the gamepad's right stick rotates the camera vertically."),
+					Row("toggle", "GAMEPAD_FOLLOW_CAMERA", "Follow Camera", "GamepadCameraFollowOnStick", false,
+						"OPTION_TOOLTIP_GAMEPAD_FOLLOW_CAMERA", "Camera follows the player while remaining centered behind them."),
+					Row("slider", "GAMEPAD_FOLLOW_CAMERA_PITCH_OFFSET", "Follow Camera Pitch Offset", "GamepadCameraFollowPitchOffset", 15,
+						"OPTION_TOOLTIP_GAMEPAD_FOLLOW_CAMERA_PITCH_OFFSET", "Offset in degrees from character center that the follower camera will maintain.",
+						{ min = 0, max = 45, step = 1, format = Degrees }),
+					Row("choice", "GAMEPAD_TURN_WITH_CAMERA", "Turn Player with Camera", "GamePadTurnWithCamera", 3, nil, nil, {
+						choices = {
+							{ 0, Label("GAMEPAD_TURN_WITH_CAMERA_OPTION_MOVING", "Player turns with camera when moving") },
+							{ 1, Label("GAMEPAD_TURN_WITH_CAMERA_OPTION_MOVING_COMBAT", "Player turns with camera when moving or in combat") },
+							{ 3, Label("GAMEPAD_TURN_WITH_CAMERA_OPTION_MOVING_COMBAT_CASTING", "Player turns with camera when moving, in combat or casting") },
+							{ 2, Label("GAMEPAD_TURN_WITH_CAMERA_OPTION_ALWAYS", "Player always turns with camera") },
+						},
+						about = "When your character turns to face where the camera looks.",
+						width = 220,
+					}),
 				} },
 			},
 			{
 				{ "Moving", {
-					Row("slider", "GAMEPAD_RUN_THRESHOLD", "Run Threshold", "GamePadRunThreshold", 0.5,
-						"How far the left stick goes before you run instead of walk.", { min = 0, max = 1, step = 0.1, format = Decimal }),
-					Row("toggle", "FOLLOW_TERRAIN", "Follow Terrain", "cameraTerrainTilt", false,
-						"The camera tilts with hills and slopes."),
+					Row("slider", "GAMEPAD_MOVEMENT_FACE_ANGLE", "Movement Face Angle", "GamePadFaceMovementMaxAngle", 0,
+						"OPTION_TOOLTIP_GAMEPAD_MOVEMENT_FACE_ANGLE", "Stick angle past the set value will make the player face the stick movement; otherwise, the player strafes while facing the camera direction. Only applies when not in combat.",
+						{ min = 0, max = 180, step = 1, format = Degrees }),
+					Row("slider", "GAMEPAD_MOVEMENT_FACE_ANGLE_COMBAT", "Movement Face Angle Combat", "GamePadFaceMovementMaxAngleCombat", 105,
+						"OPTION_TOOLTIP_GAMEPAD_MOVEMENT_FACE_ANGLE_COMBAT", "Stick angle past the set value will make the player face the stick movement; otherwise, the player strafes while facing the camera direction. Only applies when in combat.",
+						{ min = 0, max = 180, step = 1, format = Degrees }),
+					Row("slider", "GAMEPAD_BACK_PEDAL_THRESHOLD", "Backpedal Stick Threshold", "GamePadBackPedalThreshold", 0.6,
+						"OPTION_TOOLTIP_GAMEPAD_BACK_PEDAL_THRESHOLD", "The stick magnitude must be greater than or equal to this value to face the direction of movement rather than backpedaling. A value of 0 is disabled.",
+						{ min = 0, max = 1, step = 0.05, format = Hundredths }),
+					Row("slider", "GAMEPAD_RUN_THRESHOLD", "Stick Run Threshold", "GamePadRunThreshold", 0.5,
+						"OPTION_TOOLTIP_GAMEPAD_RUN_THRESHOLD", "The stick magnitude must be greater than this value to run.",
+						{ min = 0, max = 1, step = 0.1, format = Decimal }),
+					Row("toggle", "GAMEPAD_FACE_MOVEMENT_MOUNTED", "Face Movement while Mounted", "GamePadFaceMovementMount", nil,
+						"OPTION_TOOLTIP_GAMEPAD_FACE_MOVEMENT_MOUNTED", "Always face the stick movement direction while on a mount, not in combat, and not gliding."),
+					Row("toggle", "GAMEPAD_FACE_MOVEMENT_SWIMMING", "Face Movement while Swimming", "GamePadFaceMovementSwimming", nil,
+						"OPTION_TOOLTIP_GAMEPAD_FACE_MOVEMENT_SWIMMING", "Always face the stick movement direction while swimming and not in combat."),
+					Row("toggle", "GAMEPAD_FACE_MOVEMENT_GLIDING", "Face Movement while Gliding", "GamePadFaceMovementFreeFlying", nil,
+						"OPTION_TOOLTIP_GAMEPAD_FACE_MOVEMENT_GLIDING", "Always face the stick movement direction while gliding and not in combat."),
 				} },
 			},
 		})
