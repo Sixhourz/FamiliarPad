@@ -1,0 +1,9 @@
+# Controller pictures
+
+`Xbox.blp`, `DS4.blp`, `DS5.blp`, `Switch.blp` and `Deck.blp` are copied unchanged from
+ConsolePort by Sebastian Lindfors (https://github.com/seblindfors/ConsolePort,
+`ConsolePort/Assets/Splash/Gamepad/`, commit b9696eb), under the Artistic License 2.0
+(`LICENSE-ConsolePort.md`). Thanks to ConsolePort for them.
+
+Where each button sits on each picture is Padline's own (`ns.PICTURES` in `Core/Devices.lua`).
+Controllers without a picture here (Steam Controller, Other) are drawn by Padline.

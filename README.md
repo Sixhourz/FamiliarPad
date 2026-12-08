@@ -23,3 +23,9 @@ They run Padline in a stand-in for the game (taken from Hitlist), with the layou
 
 GPL-3.0. Padline's own code only: nothing is copied from Controller Forever or ConsolePort.
 The ring core and the layout check come from the author's own addons (MiniPie, Hitlist).
+
+## Credits
+
+The controller pictures in `Media/Controllers` come from
+[ConsolePort](https://github.com/seblindfors/ConsolePort) by Sebastian Lindfors, under the
+Artistic License 2.0 (`Media/Controllers/LICENSE-ConsolePort.md`).

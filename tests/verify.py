@@ -158,6 +158,25 @@ KNOWN_ATLASES = {
     "gamepad-actionbar-fx-triggerR-top-switch",
 }
 ATLAS_CALL = re.compile(r"SetAtlas\(([^)]*)\)")
+# A path into Padline's own folder ("Interface\\AddOns\\Padline\\Media\\..."), whole or as the
+# start of one built at run time.
+OWN_MEDIA = re.compile(r'"Interface\\\\AddOns\\\\Padline\\\\([^"]*)"')
+
+
+def own_media_problems():
+    problems = []
+    for name in toc_files():
+        text = (ADDON / name.replace("\\", "/")).read_text(encoding="utf-8")
+        folders = [m.replace("\\\\", "/") for m in OWN_MEDIA.findall(text)]
+        for folder in folders:
+            if not (ADDON / folder).exists():
+                problems.append(f"{name}: {folder} isn't in the addon")
+        # Each file named from a folder path: MEDIA .. "Xbox" must be Xbox.blp or .tga there.
+        for folder in [f for f in folders if f.endswith("/")]:
+            for file in re.findall(r'MEDIA \.\. "([^"]+)"', text):
+                if not any((ADDON / folder / (file + ext)).exists() for ext in (".blp", ".tga")):
+                    problems.append(f"{name}: picture {folder}{file} isn't in the addon")
+    return problems
 
 
 def source_problems():
@@ -173,7 +192,7 @@ def source_problems():
                 for atlas in re.findall(r'"([^"]+)"', call):
                     if atlas not in KNOWN_ATLASES:
                         problems.append(f"{name}:{number}: atlas {atlas!r} isn't known to exist in WoW Forever")
-    return problems
+    return problems + own_media_problems()
 
 
 def run(test):

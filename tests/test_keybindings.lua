@@ -94,4 +94,20 @@ function Run(ns)
 	equal(UI.CurrentPage().tab, "List", "R3 swaps to the List view")
 	MOCK.Pad("PADRSTICK")
 	equal(UI.CurrentPage().tab, "Controller", "and back")
+	-- Each controller with a picture: the picture shows, and every button listed has a place on it.
+	for _, deviceType in ipairs({ "xbox", "ps", "deck", "switch", "steam" }) do
+		ns.db.device = deviceType
+		page:Show()
+		local picture = ns.DevicePicture(deviceType)
+		equal(page.pad.picture:IsShown(), picture ~= nil, deviceType .. ": picture shown only when there is one")
+		if picture then
+			for _, callout in ipairs(page.order) do
+				check(picture.spots[callout.spot] ~= nil, deviceType .. ": " .. callout.spot .. " has a place on the picture")
+			end
+		end
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+			check(false, deviceType .. " picture: " .. problem.text)
+		end
+	end
+	ns.db.device = "auto"
 end

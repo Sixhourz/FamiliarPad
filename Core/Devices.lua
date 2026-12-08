@@ -80,6 +80,45 @@ function ns.DeviceName()
 	return state and state.name or nil
 end
 
+-- Controller pictures (Media/Controllers, from ConsolePort; see its README) and where each
+-- button sits on them, in pixels of the 1024 x 1024 picture. Paddles sit on the grips.
+local MEDIA = "Interface\\AddOns\\Padline\\Media\\Controllers\\"
+ns.PICTURES = {
+	Xbox = { file = MEDIA .. "Xbox", spots = {
+		lt = { 230, 225 }, rt = { 794, 225 }, lb = { 300, 252 }, rb = { 724, 252 }, view = { 440, 410 }, menu = { 585, 410 },
+		l3 = { 258, 410 }, r3 = { 645, 562 }, up = { 380, 525 }, down = { 380, 615 }, dleft = { 335, 570 }, dright = { 425, 570 },
+		top = { 772, 345 }, left = { 705, 412 }, right = { 840, 418 }, bottom = { 772, 480 } } },
+	DS4 = { file = MEDIA .. "DS4", spots = {
+		lt = { 210, 212 }, rt = { 814, 212 }, lb = { 200, 238 }, rb = { 824, 238 }, view = { 310, 280 }, menu = { 720, 280 },
+		l3 = { 350, 544 }, r3 = { 670, 544 }, up = { 190, 358 }, down = { 190, 468 }, dleft = { 136, 412 }, dright = { 244, 412 },
+		top = { 830, 336 }, left = { 756, 414 }, right = { 900, 414 }, bottom = { 828, 486 } } },
+	DS5 = { file = MEDIA .. "DS5", spots = {
+		lt = { 220, 228 }, rt = { 804, 228 }, lb = { 212, 254 }, rb = { 812, 254 }, view = { 286, 300 }, menu = { 722, 300 },
+		l3 = { 346, 530 }, r3 = { 652, 530 }, up = { 216, 368 }, down = { 216, 452 }, dleft = { 174, 410 }, dright = { 258, 410 },
+		top = { 800, 336 }, left = { 736, 410 }, right = { 868, 410 }, bottom = { 800, 480 } } },
+	Switch = { file = MEDIA .. "Switch", spots = {
+		lt = { 170, 245 }, rt = { 834, 245 }, lb = { 162, 272 }, rb = { 842, 272 }, view = { 392, 354 }, menu = { 628, 354 },
+		l3 = { 232, 430 }, r3 = { 622, 550 }, up = { 368, 500 }, down = { 368, 590 }, dleft = { 324, 544 }, dright = { 412, 544 },
+		top = { 760, 366 }, left = { 682, 426 }, right = { 832, 426 }, bottom = { 760, 486 } } },
+	Deck = { file = MEDIA .. "Deck", spots = {
+		lt = { 300, 222 }, rt = { 724, 222 }, lb = { 190, 236 }, rb = { 834, 236 }, view = { 290, 262 }, menu = { 733, 262 },
+		l3 = { 362, 362 }, r3 = { 660, 362 }, up = { 188, 290 }, down = { 188, 382 }, dleft = { 142, 335 }, dright = { 234, 335 },
+		top = { 835, 285 }, left = { 782, 338 }, right = { 888, 338 }, bottom = { 835, 392 },
+		p1 = { 130, 700 }, p2 = { 894, 700 }, p3 = { 130, 780 }, p4 = { 894, 780 } } },
+}
+
+-- The picture for the controller in use, or nil when Padline draws it (Steam Controller, Other).
+-- PlayStation shows the DualShock 4 when the game names one, else the DualSense.
+function ns.DevicePicture(deviceType)
+	deviceType = deviceType or ns.DeviceType()
+	if deviceType == "ps" then
+		local name = (ns.DeviceName() or ""):lower()
+		return (name:find("dualshock") or name:find("ps4")) and ns.PICTURES.DS4 or ns.PICTURES.DS5
+	end
+	local key = ({ xbox = "Xbox", switch = "Switch", deck = "Deck" })[deviceType]
+	return key and ns.PICTURES[key] or nil
+end
+
 -- A spot's name on the controller in use: "A", "Cross", "Up", "LT".
 function ns.SpotName(spot, deviceType)
 	if DPAD[spot] then

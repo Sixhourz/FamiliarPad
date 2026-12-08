@@ -6,6 +6,10 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Keybindings shows a picture of your controller (Xbox, PlayStation, Switch Pro, Steam Deck),
+  with each button's line pointing at the real button. Pictures by ConsolePort.
+- Camera page: every one of WoW Forever's controller camera and movement settings, with the
+  game's names and defaults.
 - Debug mode: `/padline debug` records every layer (presses, binds, blocked actions,
   windows, speed, errors) in the saved file; `/padline debug copy` shows it.
 - `/padline debug layout`: checks everything Padline shows for overlaps, cut-off text and

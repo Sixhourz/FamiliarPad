@@ -12,13 +12,38 @@ local LEFT = { "lt", "lb", "view", "l3", "up", "dleft", "dright", "down", "p1", 
 local RIGHT = { "rt", "rb", "menu", "top", "left", "right", "bottom", "r3", "p2", "p4" }
 local PADDLES = { p1 = true, p2 = true, p3 = true, p4 = true }
 local HAS_PADDLES = { deck = true, steam = true }
--- Where each button's dot sits on the drawn pad, from its top left (the pad is 300 x 190).
+-- Where each button's dot sits on the drawn body (controllers without a picture), from its
+-- top left (the body is 300 x 190).
 local DOT = {
 	lt = { 70, -6 }, rt = { 230, -6 }, lb = { 70, -22 }, rb = { 230, -22 }, view = { 120, -64 }, menu = { 180, -64 },
 	l3 = { 80, -80 }, r3 = { 190, -122 }, up = { 110, -104 }, down = { 110, -136 }, dleft = { 94, -120 },
 	dright = { 126, -120 }, top = { 222, -62 }, left = { 206, -78 }, right = { 238, -78 }, bottom = { 222, -94 },
 	p1 = { 96, -176 }, p2 = { 204, -176 }, p3 = { 116, -176 }, p4 = { 184, -176 },
 }
+
+local PICTURE_SIZE = 320
+
+-- Places the controller picture (or the drawn body) and every button's dot on it.
+local function PlaceDots(pad, dots)
+	local picture = ns.DevicePicture()
+	pad.picture:SetShown(picture ~= nil)
+	pad.drawn:SetShown(picture == nil)
+	if picture then
+		pad.picture:SetTexture(picture.file)
+	end
+	local scale = PICTURE_SIZE / 1024
+	for spot, dot in pairs(dots) do
+		dot:ClearAllPoints()
+		local at = picture and picture.spots[spot]
+		if at then
+			dot:SetPoint("CENTER", pad, "TOPLEFT", at[1] * scale, -at[2] * scale)
+		else
+			-- The drawn body is 300 x 190 in the middle of the square.
+			local place = DOT[spot]
+			dot:SetPoint("CENTER", pad, "TOPLEFT", place[1] + (PICTURE_SIZE - 300) / 2, place[2] - (PICTURE_SIZE - 190) / 2)
+		end
+	end
+end
 
 local CALLOUT_W, CALLOUT_H = 320, 40
 local page = { section = "Keybindings", tab = "Controller", title = "Keybindings", layer = "",
@@ -142,15 +167,19 @@ function page:Build(frame)
 	self.board = board
 	local pad = CreateFrame("Frame", nil, board)
 	UI.Name(pad, "keybindings.pad")
-	pad:SetSize(300, 190)
+	pad:SetSize(PICTURE_SIZE, PICTURE_SIZE)
 	pad:SetPoint("CENTER", 0, -10)
-	UI.Fill(pad:CreateTexture(nil, "BACKGROUND"), { 0.2, 0.22, 0.25, 1 }):SetAllPoints()
+	-- The controller's picture; a controller without one gets a plain drawn body.
+	pad.picture = pad:CreateTexture(nil, "BACKGROUND")
+	pad.picture:SetAllPoints()
+	pad.drawn = UI.Fill(pad:CreateTexture(nil, "BACKGROUND"), { 0.2, 0.22, 0.25, 1 })
+	pad.drawn:SetSize(300, 190)
+	pad.drawn:SetPoint("CENTER")
 	self.pad = pad
 	self.dots = {}
-	for spot, place in pairs(DOT) do
+	for spot in pairs(DOT) do
 		local dot = pad:CreateTexture(nil, "ARTWORK")
 		dot:SetSize(10, 10)
-		dot:SetPoint("CENTER", pad, "TOPLEFT", place[1], place[2])
 		UI.Fill(dot, { 0.45, 0.48, 0.52, 1 })
 		self.dots[spot] = dot
 	end
@@ -174,6 +203,7 @@ function page:Show()
 		tab.label:SetText(ns.LayerTitle(layer))
 		UI.Fill(tab.bg, layer == self.layer and C.selected or C.box)
 	end
+	PlaceDots(self.pad, self.dots)
 	local left, right = Spots()
 	self.order = {}
 	for _, side in ipairs({ "left", "right" }) do
