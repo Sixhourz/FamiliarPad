@@ -95,7 +95,7 @@ function Run(ns)
 	MOCK.Pad("PADRSTICK")
 	equal(UI.CurrentPage().tab, "Controller", "and back")
 	-- Each controller with a picture: the picture shows, and every button listed has a place on it.
-	for _, deviceType in ipairs({ "xbox", "ps", "deck", "switch", "steam" }) do
+	for _, deviceType in ipairs({ "xbox", "ps", "deck", "switch", "steam", "other" }) do
 		ns.db.device = deviceType
 		page:Show()
 		local picture = ns.DevicePicture(deviceType)

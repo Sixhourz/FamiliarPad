@@ -2,6 +2,7 @@ package-as: Padline
 
 ignore:
   - tests
+  - tools
   - docs
   - CLAUDE.md
   - .github

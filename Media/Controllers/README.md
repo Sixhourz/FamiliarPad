@@ -6,4 +6,5 @@ ConsolePort by Sebastian Lindfors (https://github.com/seblindfors/ConsolePort,
 (`LICENSE-ConsolePort.md`). Thanks to ConsolePort for them.
 
 Where each button sits on each picture is Padline's own (`ns.PICTURES` in `Core/Devices.lua`).
-Controllers without a picture here (Steam Controller, Other) are drawn by Padline.
+`SteamController.tga` and `LegionGoS.tga` are Padline's own drawings (`tools/draw_controllers.py`).
+Other controllers get a plain drawn body.

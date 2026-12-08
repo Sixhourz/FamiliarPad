@@ -105,17 +105,32 @@ ns.PICTURES = {
 		l3 = { 362, 362 }, r3 = { 660, 362 }, up = { 188, 290 }, down = { 188, 382 }, dleft = { 142, 335 }, dright = { 234, 335 },
 		top = { 835, 285 }, left = { 782, 338 }, right = { 888, 338 }, bottom = { 835, 392 },
 		p1 = { 130, 700 }, p2 = { 894, 700 }, p3 = { 130, 780 }, p4 = { 894, 780 } } },
+	-- Padline's own drawings (tools/draw_controllers.py prints these places).
+	SteamController = { file = MEDIA .. "SteamController", spots = {
+		lt = { 200, 238 }, rt = { 824, 238 }, lb = { 300, 262 }, rb = { 724, 262 }, view = { 440, 330 }, menu = { 584, 330 },
+		l3 = { 240, 370 }, r3 = { 784, 370 }, up = { 380, 420 }, down = { 380, 520 }, dleft = { 330, 470 }, dright = { 430, 470 },
+		top = { 644, 426 }, left = { 600, 470 }, right = { 688, 470 }, bottom = { 644, 514 },
+		p1 = { 170, 690 }, p2 = { 854, 690 }, p3 = { 170, 760 }, p4 = { 854, 760 } } },
+	LegionGoS = { file = MEDIA .. "LegionGoS", spots = {
+		lt = { 150, 286 }, rt = { 874, 286 }, lb = { 210, 312 }, rb = { 814, 312 }, view = { 170, 670 }, menu = { 856, 680 },
+		l3 = { 170, 420 }, r3 = { 856, 590 }, up = { 170, 532 }, down = { 170, 628 }, dleft = { 122, 580 }, dright = { 218, 580 },
+		top = { 856, 378 }, left = { 814, 420 }, right = { 898, 420 }, bottom = { 856, 462 },
+		p1 = { 110, 520 }, p2 = { 914, 520 }, p3 = { 110, 600 }, p4 = { 914, 600 } } },
 }
 
--- The picture for the controller in use, or nil when Padline draws it (Steam Controller, Other).
--- PlayStation shows the DualShock 4 when the game names one, else the DualSense.
+-- The picture for the controller in use, or nil for Other (a plain drawn body). PlayStation
+-- shows the DualShock 4 when the game names one, else the DualSense; a Legion Go shows the
+-- Legion Go S rather than the Deck.
 function ns.DevicePicture(deviceType)
 	deviceType = deviceType or ns.DeviceType()
 	if deviceType == "ps" then
 		local name = (ns.DeviceName() or ""):lower()
 		return (name:find("dualshock") or name:find("ps4")) and ns.PICTURES.DS4 or ns.PICTURES.DS5
 	end
-	local key = ({ xbox = "Xbox", switch = "Switch", deck = "Deck" })[deviceType]
+	if deviceType == "deck" and (ns.DeviceName() or ""):lower():find("legion go") then
+		return ns.PICTURES.LegionGoS
+	end
+	local key = ({ xbox = "Xbox", switch = "Switch", deck = "Deck", steam = "SteamController" })[deviceType]
 	return key and ns.PICTURES[key] or nil
 end
 
