@@ -24,6 +24,7 @@ UI.AddPage({
 						set = function(value)
 							ns.db.device = value
 							ns.Log("ui", "controller %s (%s)", value, ns.DeviceType())
+							ns.Send("DEVICE_CHANGED")
 						end,
 						about = "Binds are saved by spot, not by name: Mortal Strike on the bottom button shows as A on Xbox and Cross on PlayStation." },
 					{ label = "Found by the Game", kind = "text", get = function() return ns.DeviceName() or "None yet" end,

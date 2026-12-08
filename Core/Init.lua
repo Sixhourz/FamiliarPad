@@ -59,6 +59,19 @@ function ns.On(event, fn)
 	table.insert(listeners[event], fn)
 end
 
+-- Padline's own messages between files (the game refuses names it doesn't know as events):
+-- ns.Listen("BINDS_APPLIED", fn) and ns.Send("BINDS_APPLIED", ...).
+local heard = {}
+function ns.Listen(message, fn)
+	heard[message] = heard[message] or {}
+	table.insert(heard[message], fn)
+end
+function ns.Send(message, ...)
+	for _, fn in ipairs(heard[message] or {}) do
+		fn(message, ...)
+	end
+end
+
 ns.On("ADDON_LOADED", function(_, name)
 	if name ~= addonName then
 		return

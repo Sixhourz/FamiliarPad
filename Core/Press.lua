@@ -52,6 +52,7 @@ local function Button(index)
 		button:Hide()
 		-- (Watching only: a hook can't change what the press does.)
 		button:HookScript("OnClick", function(self)
+			ns.Send("PRESSED", self:GetAttribute("padline-layer"), self:GetAttribute("padline-spot"))
 			if ns.Logging("press") then
 				lastPress = { at = debugprofilestop(), what = self:GetAttribute("padline-bind") }
 				local kind = self:GetAttribute("type")
@@ -118,6 +119,8 @@ function ns.ApplyBinds(why)
 				local button = Button(used)
 				button:SetAttribute("padline-key", ns.KeyFor(layer, entry.spot))
 				button:SetAttribute("padline-bind", ns.BindName(layer, entry.spot))
+				button:SetAttribute("padline-layer", layer)
+				button:SetAttribute("padline-spot", entry.spot)
 				SetMode(button, "combat-", combat)
 				SetMode(button, "idle-", bind and bind.idle)
 				header:SetFrameRef("b" .. used, button)
@@ -133,6 +136,7 @@ function ns.ApplyBinds(why)
 	header:SetAttribute("count", used)
 	header:Execute(("local newstate = %q; "):format(InCombatLockdown() and "combat" or "nocombat") .. SWAP)
 	ns.Log("bind", "%d buttons bound (%s)", used, why or "login")
+	ns.Send("BINDS_APPLIED")
 	return true
 end
 

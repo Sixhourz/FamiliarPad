@@ -117,6 +117,43 @@ def bad_escape(line):
 # keeps the old picture, so every atlas Padline uses is listed here with where it was found.
 KNOWN_ATLASES = {
     "common-search-clearbutton",  # seen drawing in Hitlist's search box
+    # Named in Forever 1.60.1's own bar code (blizzard_gamepadactionbars), not yet seen drawing from Padline:
+    # actionbartemplates.xml (fdid 7050711)
+    "gamepad-actionbar-bg",
+    "gamepad-actionbar-focus-bg-section",
+    "gamepad-actionbar-focus-keybind-bg",
+    "gamepad-actionbar-slot-bg-empty",
+    "gamepad-actionbar-fx-trigger-behind",
+    "gamepad-actionbar-fx-triggerL-top",
+    # actionbarbutton.xml (fdid 7050712)
+    "gamepad-actionbar-squareslot-dropshadow",
+    "gamepad-actionbar-circleslot-dropshadow",
+    "gamepad-actionbar-focus-bg-square",
+    "gamepad-actionbar-focus-bg-circ",
+    # actionbarstyles.lua (fdid 7050697) and actionbarbutton.lua
+    "gamepad-actionbar-squareslot-border-normal",
+    "gamepad-actionbar-squareslot-border-pressed",
+    "gamepad-actionbar-squareslot-border-selected",
+    "gamepad-actionbar-circleslot-border-normal",
+    "gamepad-actionbar-circleslot-border-pressed",
+    "gamepad-actionbar-circleslot-border-selected",
+    "gamepad-actionbar-circleslot-xbox-a-normal",
+    "gamepad-actionbar-circleslot-xbox-b-normal",
+    "gamepad-actionbar-circleslot-xbox-x-normal",
+    "gamepad-actionbar-circleslot-xbox-y-normal",
+    "gamepad-actionbar-circleslot-ps-cross-normal",
+    "gamepad-actionbar-circleslot-ps-circle-normal",
+    "gamepad-actionbar-circleslot-ps-square-normal",
+    "gamepad-actionbar-circleslot-ps-triangle-normal",
+    "gamepad-actionbar-squareslot-generic-dpadup-normal",
+    "gamepad-actionbar-squareslot-generic-dpaddown-normal",
+    "gamepad-actionbar-squareslot-generic-dpadleft-normal",
+    "gamepad-actionbar-squareslot-generic-dpadright-normal",
+    "gamepad-actionbar-fx-triggerL-top-ps",
+    "gamepad-actionbar-fx-triggerL-top-switch",
+    "gamepad-actionbar-fx-triggerR-top",
+    "gamepad-actionbar-fx-triggerR-top-ps",
+    "gamepad-actionbar-fx-triggerR-top-switch",
 }
 ATLAS_CALL = re.compile(r"SetAtlas\(([^)]*)\)")
 
@@ -129,6 +166,8 @@ def source_problems():
             if bad_escape(line):
                 problems.append(f"{name}:{number}: a backslash that isn't an escape (paths need \\\\): {line.strip()}")
             for call in ATLAS_CALL.findall(line):
+                if ".." in call:
+                    continue  # (a name built at run time: the tests check what it becomes)
                 for atlas in re.findall(r'"([^"]+)"', call):
                     if atlas not in KNOWN_ATLASES:
                         problems.append(f"{name}:{number}: atlas {atlas!r} isn't known to exist in WoW Forever")
@@ -163,6 +202,10 @@ def run(test):
         g.FAILURES[len(g.FAILURES) + 1] = "defines no Run(ns)"
     else:
         call(g.Run, ns)
+    # (Every atlas a test drew, names built at run time included, must be one the game has.)
+    for atlas in sorted(set(g.MOCK.atlasesUsed.values())):
+        if atlas not in KNOWN_ATLASES:
+            g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - {"BeforeLoad", "Run"}
     leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton")}
     failures = list(g.FAILURES.values())

@@ -384,6 +384,43 @@ function GetCursorInfo()
 	end
 end
 
+-- The bar's game calls: cooldowns, use, range and counts of action slots, by slot.
+M.cooldowns, M.unusable, M.noMana, M.outOfRange, M.counts = {}, {}, {}, {}, {}
+function GetActionCooldown(slot)
+	local cd = M.cooldowns[slot]
+	if cd then
+		return cd[1], cd[2], 1
+	end
+	return 0, 0, 1
+end
+function IsUsableAction(slot) return not M.unusable[slot], M.noMana[slot] == true end
+function IsActionInRange(slot)
+	if M.outOfRange[slot] then
+		return false
+	end
+	return nil
+end
+function GetActionCount(slot) return M.counts[slot] or 0 end
+C_Container = C_Container or {}
+function C_Container.GetItemCooldown() return 0, 0, 1 end
+function C_Item.GetItemCount(itemID) return M.counts["item" .. itemID] or 0 end
+M.TEMPLATES.CooldownFrameTemplate = function(frame)
+	function frame:SetCooldown(start, duration) self.cooldownStart, self.cooldownDuration = start, duration end
+	function frame:Clear() self.cooldownStart, self.cooldownDuration = nil, nil end
+	function frame:SetDrawEdge(on) self.drawEdge = on end
+end
+
+-- Every atlas drawn, so verify.py can check each one is the game's (names built at run time too).
+M.atlasesUsed = {}
+do
+	local Region = getmetatable(CreateFrame("Frame"):CreateTexture()).__index
+	local SetAtlas = Region.SetAtlas
+	function Region:SetAtlas(atlas, ...)
+		M.atlasesUsed[#M.atlasesUsed + 1] = atlas
+		return SetAtlas(self, atlas, ...)
+	end
+end
+
 -- The game's names for its commands (GlobalStrings).
 BINDING_NAME_JUMP = "Jump"
 BINDING_NAME_INTERACTTARGET = "Interact With Target"
