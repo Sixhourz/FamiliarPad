@@ -33,6 +33,7 @@ end
 
 UI.AddPage({
 	section = "Camera and feel",
+	tab = "Camera",
 	title = "Camera and feel",
 	sub = "How the camera and moving feel on the sticks. These are the game's own settings.",
 	Build = function(page, frame)

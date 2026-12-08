@@ -28,7 +28,7 @@ function Run(ns)
 		end
 	end
 
-	UI.Open("Camera and feel")
+	UI.Open("Camera and feel", "Camera")
 	local page = UI.CurrentPage()
 	equal(page.section, "Camera and feel", "Camera and feel open")
 	MOCK.Pad("PADDRIGHT")
