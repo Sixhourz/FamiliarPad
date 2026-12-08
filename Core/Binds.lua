@@ -57,6 +57,11 @@ function ns.SetBind(layer, spot, which, action, group)
 	local entry = binds[layer][spot] or {}
 	entry[which] = action and { kind = action.kind, id = action.id, name = action.name } or nil
 	binds[layer][spot] = next(entry) and entry or nil
+	-- The In Combat action of a button with a crossbar slot lives in that slot, so the game's
+	-- own bar and the spellbook's Bind agree with Padline.
+	if which == "combat" and ns.SetCrossbar then
+		ns.SetCrossbar(layer, spot, action)
+	end
 	ns.Log("bind", "%s %s: %s", ns.BindName(layer, spot), which, ns.ActionText(action))
 	if ns.ApplyBinds then
 		ns.ApplyBinds("bind changed")

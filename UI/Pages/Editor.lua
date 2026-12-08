@@ -1,0 +1,296 @@
+-- The button editor: what one button does on one layer. On the left, which action is being
+-- set (In Combat, Out of Combat, Hold) and what each is now; on the right, the actions to
+-- pick from, in tabs: Spells (by spellbook tab, with icons), Items (in your bags), Macros,
+-- Key Bindings (the game's own commands) and None. A sets the action, X unbinds it, D-pad
+-- left and right change which action is being set, LT and RT change tab, B goes back.
+
+local _, ns = ...
+local UI = ns.UI
+local S, C = UI.SIZES, UI.COLOR
+
+local TABS = { "Spells", "Items", "Macros", "Key Bindings", "None" }
+local WHICH_LABEL = { combat = "In Combat", idle = "Out of Combat", hold = "Hold" }
+local VISIBLE = 12
+local LIST_W = 600
+
+-- The game's commands a button can do, by their binding names.
+UI.COMMANDS = {
+	"JUMP", "INTERACTTARGET", "TARGETNEARESTENEMY", "TARGETPREVIOUSENEMY", "TARGETNEARESTFRIEND", "ASSISTTARGET",
+	"TARGETSELF", "FOLLOWTARGET", "TOGGLEAUTORUN", "SITORSTAND", "OPENALLBAGS", "TOGGLEWORLDMAP",
+	"TOGGLECHARACTER0", "TOGGLESPELLBOOK", "TOGGLETALENTS", "TOGGLEQUESTLOG", "TOGGLESOCIAL", "TOGGLEGAMEMENU",
+	"SCREENSHOT", "TOGGLEUI",
+}
+
+local page = { section = "Keybindings", tab = "Edit", hidden = true, which = "combat", tabIndex = 1, layer = "", spot = "bottom", at = 1, top = 1,
+	hints = { { "bottom", "Choose" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Tab" },
+		{ "dpad", "In Combat / Out of Combat" } } }
+
+-- The choices of a tab: a list of { action, text, icon } and { header = text, icon }.
+local function Spells()
+	local list = {}
+	local book = C_SpellBook
+	if not (book and book.GetNumSpellBookSkillLines) then
+		return list
+	end
+	local bank = Enum.SpellBookSpellBank.Player
+	for line = 1, book.GetNumSpellBookSkillLines() do
+		local info = book.GetSpellBookSkillLineInfo(line)
+		if info and info.numSpellBookItems > 0 then
+			table.insert(list, { header = info.name, icon = info.iconID })
+			for index = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
+				local item = book.GetSpellBookItemInfo(index, bank)
+				if item and item.spellID and not item.isPassive and item.itemType == Enum.SpellBookItemType.Spell then
+					table.insert(list, { action = { kind = "spell", id = item.spellID }, text = item.name, icon = item.iconID })
+				end
+			end
+		end
+	end
+	return list
+end
+
+local function Items()
+	local list, seen = {}, {}
+	for bag = 0, 4 do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			local link = C_Container.GetContainerItemLink(bag, slot)
+			local itemID = link and tonumber(link:match("item:(%d+)"))
+			if itemID and not seen[itemID] then
+				seen[itemID] = true
+				local action = { kind = "item", id = itemID }
+				table.insert(list, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action) })
+			end
+		end
+	end
+	table.sort(list, function(a, b) return a.text < b.text end)
+	return list
+end
+
+local function Macros()
+	local list = {}
+	local account, character = GetNumMacros()
+	local function Add(index)
+		local name, icon = GetMacroInfo(index)
+		if name then
+			table.insert(list, { action = { kind = "macro", name = name }, text = name, icon = icon })
+		end
+	end
+	for index = 1, account do
+		Add(index)
+	end
+	for index = 121, 120 + character do
+		Add(index)
+	end
+	return list
+end
+
+local function Commands()
+	local list = {}
+	for _, name in ipairs(UI.COMMANDS) do
+		local action = { kind = "command", name = name }
+		table.insert(list, { action = action, text = ns.ActionText(action) })
+	end
+	return list
+end
+local SOURCES = { Spells, Items, Macros, Commands, function() return {} end }
+
+local function MakeLine(parent)
+	local line = CreateFrame("Button", nil, parent)
+	UI.Name(line, "editor.row")
+	line:SetHeight(S.row)
+	line.bg = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
+	line.bg:SetAllPoints()
+	line.icon = line:CreateTexture(nil, "ARTWORK")
+	line.icon:SetSize(24, 24)
+	line.icon:SetPoint("LEFT", 10, 0)
+	line.text = UI.Text(line, "GameFontHighlight", C.text)
+	line.text:SetPoint("LEFT", line.icon, "RIGHT", 10, 0)
+	line.text:SetWidth(LIST_W - 60)
+	line.text:SetJustifyH("LEFT")
+	line.text:SetWordWrap(false)
+	return line
+end
+
+function page:Build(frame)
+	self.rows = {}
+	self.heading = UI.Text(frame, "GameFontNormalHuge", C.text)
+	self.heading:SetPoint("TOPLEFT", S.pad, -18)
+	self.sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	self.sub:SetPoint("TOPLEFT", self.heading, "BOTTOMLEFT", 0, -4)
+
+	local left = CreateFrame("Frame", nil, frame)
+	UI.Name(left, "editor.which")
+	left:SetPoint("TOPLEFT", S.pad, -80)
+	left:SetSize(360, 3 * S.row)
+	self.whichRows = {}
+	for index, which in ipairs(ns.WHICH) do
+		local row = CreateFrame("Button", nil, left)
+		UI.Name(row, "editor.which.row")
+		row:SetHeight(S.row)
+		row:SetPoint("TOPLEFT", 0, -(index - 1) * S.row)
+		row:SetPoint("TOPRIGHT", 0, -(index - 1) * S.row)
+		row.bg = UI.Fill(row:CreateTexture(nil, "BACKGROUND"), C.box)
+		row.bg:SetAllPoints()
+		row.label = UI.Text(row, "GameFontHighlight", C.text)
+		row.label:SetPoint("LEFT", 12, 0)
+		row.label:SetText(WHICH_LABEL[which])
+		row.value = UI.Text(row, "GameFontHighlight", C.muted)
+		row.value:SetPoint("RIGHT", -12, 0)
+		row.value:SetWidth(200)
+		row.value:SetJustifyH("RIGHT")
+		row.value:SetWordWrap(false)
+		row:SetScript("OnClick", function()
+			self.which = which
+			self:Show()
+		end)
+		self.whichRows[which] = row
+	end
+	local note = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	note:SetPoint("TOPLEFT", left, "BOTTOMLEFT", 0, -12)
+	note:SetWidth(360)
+	note:SetJustifyH("LEFT")
+	note:SetText("Out of Combat is empty: the button does its In Combat action out of a fight too.")
+
+	local right = CreateFrame("Frame", nil, frame)
+	UI.Name(right, "editor.picker")
+	right:SetPoint("TOPRIGHT", -S.pad, -80)
+	right:SetSize(LIST_W, 30 + VISIBLE * S.row)
+	self.tabs = {}
+	local previous
+	for index, name in ipairs(TABS) do
+		local tab = CreateFrame("Button", nil, right)
+		UI.Name(tab, "tabs.tab")
+		tab:SetSize(110, 28)
+		tab:SetPoint("TOPLEFT", previous or right, previous and "TOPRIGHT" or "TOPLEFT", previous and 1 or 0, 0)
+		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.box)
+		tab.bg:SetAllPoints()
+		tab.label = UI.Text(tab, "GameFontHighlight", C.text)
+		tab.label:SetPoint("CENTER")
+		tab.label:SetText(name)
+		tab:SetScript("OnClick", function()
+			self.tabIndex = index
+			self.at, self.top = 1, 1
+			self:Show()
+		end)
+		self.tabs[index] = tab
+		previous = tab
+	end
+	self.lines = {}
+	for index = 1, VISIBLE do
+		local line = MakeLine(right)
+		line:SetPoint("TOPLEFT", 0, -34 - (index - 1) * S.row)
+		line:SetPoint("TOPRIGHT", 0, -34 - (index - 1) * S.row)
+		line:SetScript("OnClick", function()
+			self.at = self.top + index - 1
+			self:Choose()
+		end)
+		self.lines[index] = line
+	end
+	self.empty = UI.Text(right, "GameFontHighlight", C.muted)
+	self.empty:SetPoint("TOPLEFT", 10, -50)
+	self.empty:SetWidth(LIST_W - 20)
+	self.empty:SetJustifyH("LEFT")
+end
+
+-- Opens the editor on a button; B returns to from.
+function UI.EditButton(layer, spot, from)
+	page.layer, page.spot, page.back = layer, spot, from
+	page.which, page.at, page.top = "combat", 1, 1
+	UI.ShowPage(page)
+end
+
+function page:Show()
+	self.heading:SetText("Edit: " .. ns.BindName(self.layer, self.spot))
+	self.sub:SetText(ns.CrossbarSlot(self.layer, self.spot) and "In Combat is also the game's own crossbar slot for this button."
+		or "This button has no crossbar slot: Padline keeps its action.")
+	local bind = ns.GetBind(self.layer, self.spot) or {}
+	for _, which in ipairs(ns.WHICH) do
+		local row = self.whichRows[which]
+		local action = which == "combat" and ns.CombatAction(self.layer, self.spot) or bind[which]
+		row.value:SetText(action and ns.ActionText(action) or "Not Bound")
+		UI.Fill(row.bg, which == self.which and C.selected or C.box)
+	end
+	for index, tab in ipairs(self.tabs) do
+		UI.Fill(tab.bg, index == self.tabIndex and C.selected or C.box)
+	end
+	self.list = SOURCES[self.tabIndex]()
+	-- (Headers can't be chosen: keep the cursor on a real choice.)
+	if self.list[self.at] and self.list[self.at].header then
+		self.at = self.at + 1
+	end
+	self.top = math.max(1, math.min(self.top or 1, (self.at or 1)))
+	if self.at > self.top + VISIBLE - 1 then
+		self.top = self.at - VISIBLE + 1
+	end
+	for index, line in ipairs(self.lines) do
+		local entry = self.list[self.top + index - 1]
+		line:SetShown(entry ~= nil)
+		if entry then
+			line.icon:SetShown(entry.icon ~= nil)
+			if entry.icon then
+				line.icon:SetTexture(entry.icon)
+			end
+			if entry.header then
+				line.text:SetText("|cff9aa3ad" .. entry.header:upper() .. "|r")
+				line.bg:Hide()
+			else
+				line.text:SetText(entry.text or "?")
+				line.bg:SetShown(self.top + index - 1 == self.at)
+			end
+		end
+	end
+	local emptyText = self.tabIndex == 5 and "None: A clears the action, so the button does nothing on this layer."
+		or "Nothing here yet."
+	self.empty:SetShown(#self.list == 0)
+	self.empty:SetText(emptyText)
+end
+
+function page:Choose()
+	local entry = self.list[self.at]
+	local action = entry and not entry.header and entry.action or nil
+	if self.tabIndex ~= 5 and not action then
+		return
+	end
+	ns.SetBind(self.layer, self.spot, self.which, action)
+	self:Show()
+end
+
+function page:OnPad(spot)
+	if spot == "up" or spot == "down" then
+		local step = spot == "up" and -1 or 1
+		local at = (self.at or 1) + step
+		if self.list[at] and self.list[at].header then
+			at = at + step
+		end
+		self.at = math.max(1, math.min(#self.list, at))
+		if self.at < self.top then
+			self.top = self.at
+		end
+		if self.list[self.at] and self.list[self.at].header then
+			self.at = self.at + 1
+		end
+	elseif spot == "dleft" or spot == "dright" then
+		local at = 1
+		for index, which in ipairs(ns.WHICH) do
+			if which == self.which then
+				at = index
+			end
+		end
+		self.which = ns.WHICH[math.max(1, math.min(#ns.WHICH, at + (spot == "dleft" and -1 or 1)))]
+	elseif spot == "lt" or spot == "rt" then
+		self.tabIndex = (self.tabIndex - 1 + (spot == "lt" and -1 or 1)) % #TABS + 1
+		self.at, self.top = 1, 1
+	elseif spot == "bottom" then
+		self:Choose()
+		return true
+	elseif spot == "left" then
+		ns.SetBind(self.layer, self.spot, self.which, nil)
+	elseif spot == "right" then
+		UI.ShowPage(self.back or UI.KeybindingsPage)
+		return true
+	else
+		return false
+	end
+	self:Show()
+	return true
+end
+UI.AddPage(page)

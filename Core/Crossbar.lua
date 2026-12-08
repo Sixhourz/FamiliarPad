@@ -91,3 +91,41 @@ ns.On("ACTIONBAR_SLOT_CHANGED", function(_, slot)
 		end
 	end
 end)
+
+-- Puts an action into the crossbar slot of a layer and spot (nil empties it), the way the
+-- game's own Bind does. Returns false if the spot has no slot. Out of a fight only.
+local PICKUP = {
+	spell = function(action) PickupSpell(action.id) end,
+	item = function(action) PickupItem(action.id) end,
+	macro = function(action) PickupMacro(action.name) end,
+}
+function ns.SetCrossbar(layer, spot, action)
+	local slot = ns.CrossbarSlot(layer, spot)
+	if not slot or InCombatLockdown() then
+		return false
+	end
+	if action and not PICKUP[action.kind] then
+		-- (A command can't live in an action slot: empty it, so Padline's bind is used.)
+		action = nil
+	end
+	local util = GamepadActionBarBindingUtil
+	if not action then
+		if HasAction(slot) then
+			if util and util.ClearActionFromGamepadSlot then
+				util.ClearActionFromGamepadSlot(slot)
+			else
+				PickupAction(slot)
+				ClearCursor()
+			end
+		end
+	elseif util and util.AssignActionToGamepadStandardSlot then
+		util.AssignActionToGamepadStandardSlot(slot, PICKUP[action.kind], action)
+	else
+		ClearCursor()
+		PICKUP[action.kind](action)
+		PlaceAction(slot)
+		ClearCursor()
+	end
+	ns.Log("bind", "crossbar slot %d: %s", slot, ns.ActionText(action))
+	return true
+end

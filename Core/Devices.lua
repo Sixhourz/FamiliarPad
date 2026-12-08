@@ -103,3 +103,16 @@ function ns.BindName(layer, spot, deviceType)
 	local prefix = layer == "LT" and lt or layer == "RT" and rt or (lt .. " + " .. rt)
 	return prefix .. " + " .. name
 end
+
+-- A layer's title in the pad's own names: "Button", "L2 + Button", "ZL + ZR + Button".
+function ns.LayerTitle(layer, deviceType)
+	local lt, rt = ns.SpotName("lt", deviceType), ns.SpotName("rt", deviceType)
+	if layer == "LT" then
+		return lt .. " + Button"
+	elseif layer == "RT" then
+		return rt .. " + Button"
+	elseif layer == "LTRT" then
+		return lt .. " + " .. rt .. " + Button"
+	end
+	return "Button"
+end

@@ -31,7 +31,7 @@ end
 local function PagesOf(section)
 	local list = {}
 	for _, page in ipairs(UI.pages) do
-		if page.section == section and (not page.advanced or ns.db.advanced) then
+		if page.section == section and not page.hidden and (not page.advanced or ns.db.advanced) then
 			table.insert(list, page)
 		end
 	end
@@ -260,7 +260,9 @@ function UI.Pad(spot)
 		if #pages > 1 then
 			UI.ShowPage(Step(pages, page, spot == "lt" and -1 or 1))
 		end
-	elseif spot == "menu" or (spot == "right" and not (page and page.back)) then
+	elseif spot == "right" and page and page.back then
+		UI.ShowPage(page.back)
+	elseif spot == "menu" or spot == "right" then
 		window:Hide()
 	elseif spot == "l3" then
 		ns.db.advanced = not ns.db.advanced

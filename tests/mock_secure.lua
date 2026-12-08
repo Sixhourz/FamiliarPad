@@ -326,3 +326,80 @@ function M.Pad(button)
 	end
 	return M.Press(button)
 end
+
+-- The spellbook, as C_SpellBook gives it: MOCK.spellbook = { { name, icon, { spellID, ... } }, ... }.
+M.spellbook = {}
+C_SpellBook = C_SpellBook or {}
+Enum = Enum or {}
+Enum.SpellBookSpellBank = Enum.SpellBookSpellBank or { Player = 0, Pet = 1 }
+Enum.SpellBookItemType = Enum.SpellBookItemType or { None = 0, Spell = 1, FutureSpell = 2, PetAction = 3, Flyout = 4 }
+function C_SpellBook.GetNumSpellBookSkillLines() return #M.spellbook end
+function C_SpellBook.GetSpellBookSkillLineInfo(index)
+	local line = M.spellbook[index]
+	if not line then
+		return nil
+	end
+	local offset = 0
+	for i = 1, index - 1 do
+		offset = offset + #M.spellbook[i][3]
+	end
+	return { name = line[1], iconID = line[2], itemIndexOffset = offset, numSpellBookItems = #line[3] }
+end
+function C_SpellBook.GetSpellBookItemInfo(index)
+	local count = 0
+	for _, line in ipairs(M.spellbook) do
+		for _, spellID in ipairs(line[3]) do
+			count = count + 1
+			if count == index then
+				local spell = M.spells[spellID]
+				return { spellID = spellID, itemType = Enum.SpellBookItemType.Spell, isPassive = false,
+					name = spell and spell[1], iconID = spell and spell[2] }
+			end
+		end
+	end
+end
+function C_Spell.GetSpellTexture(spellID)
+	local spell = M.spells[spellID]
+	return spell and spell[2]
+end
+
+-- Picking up and placing actions: MOCK.cursor holds { kind, id }.
+function PickupSpell(spellID) M.cursor = { "spell", spellID } end
+function PickupItem(itemID) M.cursor = { "item", itemID } end
+function PickupMacro(name) M.cursor = { "macro", name } end
+function PickupAction(slot)
+	M.cursor, M.actions[slot] = M.actions[slot], nil
+end
+function PlaceAction(slot)
+	if M.combat then
+		error("ADDON_ACTION_BLOCKED: PlaceAction", 2)
+	end
+	M.cursor, M.actions[slot] = M.actions[slot], M.cursor
+	M.Fire("ACTIONBAR_SLOT_CHANGED", slot)
+end
+function ClearCursor() M.cursor = nil end
+function GetCursorInfo()
+	if M.cursor then
+		return M.cursor[1], M.cursor[2]
+	end
+end
+
+-- The game's names for its commands (GlobalStrings).
+BINDING_NAME_JUMP = "Jump"
+BINDING_NAME_INTERACTTARGET = "Interact With Target"
+BINDING_NAME_TARGETNEARESTENEMY = "Target Nearest Enemy"
+BINDING_NAME_OPENALLBAGS = "Open All Bags"
+BINDING_NAME_TOGGLEWORLDMAP = "Toggle World Map"
+
+-- The layout problems a test fails on. CUT (a long name ending in "...") is how a box too
+-- narrow for a name is meant to look, so it's reported but doesn't fail.
+local FAILING = { OUT = true, OVER = true, ZERO = true, OFFGRID = true, TIGHT = true, OFFSCREEN = true }
+function LayoutFailures(problems)
+	local failing = {}
+	for _, problem in ipairs(problems) do
+		if FAILING[problem.flag] then
+			table.insert(failing, problem)
+		end
+	end
+	return failing
+end

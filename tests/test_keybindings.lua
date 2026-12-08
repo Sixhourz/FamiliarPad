@@ -1,0 +1,95 @@
+-- Keybindings: the controller page shows each button's actions; A opens the editor, where a
+-- spell from the spellbook is set as In Combat and a command as Out of Combat; X unbinds; the
+-- List view shows every layer; long names stay inside their boxes.
+
+local LONG = "Seal of the Exceptionally Long Spell Name Crusader"
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
+	MOCK.spells[20271] = { "Judgement", 135959 }
+	MOCK.spells[99999] = { LONG, 135961 }
+	MOCK.spellbook = { { "General", 135000, { 20271 } }, { "Retribution", 135001, { 20154, 99999 } } }
+end
+
+local function Find(list, text)
+	for index, entry in ipairs(list) do
+		if entry.text == text then
+			return index
+		end
+	end
+end
+
+function Run(ns)
+	local UI = ns.UI
+	UI.Open("Keybindings")
+	local page = UI.CurrentPage()
+	equal(page.tab, "Controller", "Keybindings opens on the controller view")
+	equal(page.order[1].spot, "lt", "the first callout is LT")
+
+	-- Pick the A callout (bottom) on the LT layer.
+	MOCK.Pad("PADRTRIGGER")
+	MOCK.Pad("PADLTRIGGER")
+	MOCK.Pad("PADLTRIGGER")
+	equal(page.layer, "LTRT", "LT from Button goes round to LT + RT")
+	MOCK.Pad("PADRTRIGGER")
+	equal(page.layer, "", "RT steps back to Button")
+	MOCK.Pad("PADRTRIGGER")
+	equal(page.layer, "LT", "RT again: LT + Button")
+	for index, callout in ipairs(page.order) do
+		if callout.spot == "bottom" then
+			page:Select(index)
+		end
+	end
+	MOCK.Pad("PAD1")
+	local editor = UI.CurrentPage()
+	equal(editor.tab, "Edit", "A opens the editor")
+	contains(editor.heading:GetText(), "LT + A", "for LT + A")
+	equal(editor.list[1].header, "General", "spells come under their spellbook tab")
+	local at = Find(editor.list, "Seal of Righteousness")
+	check(at ~= nil, "Retribution's spells listed")
+	editor.at = at
+	MOCK.Pad("PAD1")
+	local slot = ns.CrossbarSlot("LT", "bottom")
+	equal(MOCK.actions[slot] and MOCK.actions[slot][2], 20154, "A sets it, in the crossbar slot")
+
+	MOCK.Pad("PADDRIGHT")
+	equal(editor.which, "idle", "D-pad right: Out of Combat")
+	MOCK.Pad("PADLTRIGGER")
+	equal(editor.tabIndex, 5, "LT from Spells goes round to None")
+	MOCK.Pad("PADLTRIGGER")
+	equal(editor.tabIndex, 4, "then Key Bindings")
+	editor.at = Find(editor.list, ns.ActionText({ kind = "command", name = "INTERACTTARGET" }))
+	MOCK.Pad("PAD1")
+	equal(ns.GetBind("LT", "bottom").idle.name, "INTERACTTARGET", "Out of Combat: Interact")
+
+	-- A long name on the callout and in the editor stays in its box.
+	editor.tabIndex, editor.at, editor.which = 1, 1, "combat"
+	editor:Show()
+	editor.at = Find(editor.list, LONG)
+	editor:Show()
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+		check(false, "editor: " .. problem.text)
+	end
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD2")
+	equal(UI.CurrentPage().tab, "Controller", "B goes back to the controller view")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+		check(false, "controller view: " .. problem.text)
+	end
+
+	-- X unbinds the selected button.
+	MOCK.Pad("PAD3")
+	equal(MOCK.actions[slot], nil, "X empties the crossbar slot")
+	equal(ns.GetBind("LT", "bottom"), nil, "and Padline's bind")
+
+	-- R3: the List view.
+	MOCK.Pad("PADRSTICK")
+	equal(UI.CurrentPage().tab, "List", "R3 swaps to the List view")
+	MOCK.Pad("PADRSTICK")
+	equal(UI.CurrentPage().tab, "Controller", "and back")
+end

@@ -20,7 +20,7 @@ function Run(ns)
 			UI.ShowPage(page)
 			MOCK.Flush()
 			MOCK.ResolveLayout()
-			local problems = UI.CheckLayout(UI.window)
+			local problems = LayoutFailures(UI.CheckLayout(UI.window))
 			for _, problem in ipairs(problems) do
 				check(false, ("%s at %dx%d: %s"):format(page.title or page.section, size[1], size[2], problem.text))
 			end
@@ -41,7 +41,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(GetCVar("gamepadInvertPitch"), "1", "A on a toggle flips it")
 	MOCK.Pad("PADRSHOULDER")
-	equal(UI.CurrentPage().section, "Camera and feel", "RB with only one section stays")
+	equal(UI.CurrentPage().section, "Keybindings", "RB moves on to the next section with pages (round to the first)")
 	MOCK.Pad("PADFORWARD")
 	check(not UI.window:IsShown(), "Menu closes the window")
 end

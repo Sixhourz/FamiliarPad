@@ -1,0 +1,258 @@
+-- Keybindings: every button where it sits on the controller, for the layer shown (Button,
+-- LT + Button, RT + Button, LT + RT + Button). Each button's callout has its icon, its In
+-- Combat action and, in blue, its Out of Combat one. LT and RT change the layer shown; A
+-- edits a button; X unbinds it; R3 swaps to the List view (every layer in one table).
+
+local _, ns = ...
+local UI = ns.UI
+local S, C = UI.SIZES, UI.COLOR
+
+-- Callouts down each side, as the buttons sit on the pad.
+local LEFT = { "lt", "lb", "view", "l3", "up", "dleft", "dright", "down", "p1", "p3" }
+local RIGHT = { "rt", "rb", "menu", "top", "left", "right", "bottom", "r3", "p2", "p4" }
+local PADDLES = { p1 = true, p2 = true, p3 = true, p4 = true }
+local HAS_PADDLES = { deck = true, steam = true }
+-- Where each button's dot sits on the drawn pad, from its top left (the pad is 300 x 190).
+local DOT = {
+	lt = { 70, -6 }, rt = { 230, -6 }, lb = { 70, -22 }, rb = { 230, -22 }, view = { 120, -64 }, menu = { 180, -64 },
+	l3 = { 80, -80 }, r3 = { 190, -122 }, up = { 110, -104 }, down = { 110, -136 }, dleft = { 94, -120 },
+	dright = { 126, -120 }, top = { 222, -62 }, left = { 206, -78 }, right = { 238, -78 }, bottom = { 222, -94 },
+	p1 = { 96, -176 }, p2 = { 204, -176 }, p3 = { 116, -176 }, p4 = { 184, -176 },
+}
+
+local CALLOUT_W, CALLOUT_H = 320, 40
+local page = { section = "Keybindings", tab = "Controller", title = "Keybindings", layer = "",
+	hints = { { "bottom", "Edit" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Layer" },
+		{ "lbrb", "Section" }, { "r3", "List" } } }
+
+local function Spots()
+	local deviceType = ns.DeviceType()
+	local function Keep(list)
+		local kept = {}
+		for _, spot in ipairs(list) do
+			if not PADDLES[spot] or HAS_PADDLES[deviceType] then
+				table.insert(kept, spot)
+			end
+		end
+		return kept
+	end
+	return Keep(LEFT), Keep(RIGHT)
+end
+
+local function Describe(callout, layer, spot)
+	callout.glyph:SetText(ns.SpotName(spot))
+	if spot == "lt" or spot == "rt" then
+		local opens = (layer == "" and (spot == "lt" and "LT" or "RT")) or nil
+		callout.name:SetText(opens and ("Opens " .. ns.LayerTitle(opens)) or "Layer")
+		callout.sub:SetText("Hold to see that layer")
+		callout.icon:Hide()
+		callout.empty:Show()
+		return
+	end
+	local combat = ns.CombatAction(layer, spot)
+	local bind = ns.GetBind(layer, spot)
+	local idle = bind and bind.idle
+	local icon = UI.ActionIcon(combat)
+	callout.icon:SetShown(icon ~= nil)
+	callout.empty:SetShown(icon == nil)
+	if icon then
+		callout.icon:SetTexture(icon)
+	end
+	local name = ns.ActionText(combat)
+	callout.name:SetText(name)
+	local nameColor = combat and C.text or C.muted
+	callout.name:SetTextColor(nameColor[1], nameColor[2], nameColor[3], 1)
+	if idle then
+		callout.sub:SetText("|cff7fb6ffOut of Combat: " .. ns.ActionText(idle) .. "|r")
+	elseif bind and bind.hold then
+		callout.sub:SetText("Hold: " .. ns.ActionText(bind.hold))
+	else
+		callout.sub:SetText("")
+	end
+end
+
+local function MakeCallout(parent, side)
+	local callout = CreateFrame("Button", nil, parent)
+	UI.Name(callout, "keybindings.callout")
+	callout:SetSize(CALLOUT_W, CALLOUT_H)
+	callout.highlight = UI.Fill(callout:CreateTexture(nil, "BACKGROUND"), C.selected)
+	callout.highlight:SetAllPoints()
+	callout.glyph = UI.Text(callout, "GameFontHighlightSmall", C.text)
+	callout.icon = callout:CreateTexture(nil, "ARTWORK")
+	callout.icon:SetSize(26, 26)
+	callout.empty = UI.Fill(callout:CreateTexture(nil, "ARTWORK"), C.box)
+	callout.empty:SetSize(26, 26)
+	callout.name = UI.Text(callout, "GameFontHighlight", C.text)
+	callout.sub = UI.Text(callout, "GameFontHighlightSmall", C.muted)
+	for _, piece in ipairs({ callout.name, callout.sub }) do
+		piece:SetWordWrap(false)
+		piece:SetWidth(CALLOUT_W - 80)
+	end
+	if side == "left" then
+		callout.glyph:SetPoint("RIGHT", -6, 0)
+		callout.icon:SetPoint("RIGHT", -40, 0)
+		callout.name:SetJustifyH("RIGHT")
+		callout.sub:SetJustifyH("RIGHT")
+		callout.name:SetPoint("BOTTOMRIGHT", callout.icon, "LEFT", -8, 0)
+		callout.sub:SetPoint("TOPRIGHT", callout.icon, "LEFT", -8, -1)
+	else
+		callout.glyph:SetPoint("LEFT", 6, 0)
+		callout.icon:SetPoint("LEFT", 40, 0)
+		callout.name:SetJustifyH("LEFT")
+		callout.sub:SetJustifyH("LEFT")
+		callout.name:SetPoint("BOTTOMLEFT", callout.icon, "RIGHT", 8, 0)
+		callout.sub:SetPoint("TOPLEFT", callout.icon, "RIGHT", 8, -1)
+	end
+	callout.empty:SetAllPoints(callout.icon)
+	callout.line = parent:CreateLine(nil, "BORDER")
+	callout.line:SetThickness(1)
+	callout.line:SetColorTexture(C.line[1], C.line[2], C.line[3], 1)
+	return callout
+end
+
+function page:Build(frame)
+	self.rows = {}
+	local tabs = CreateFrame("Frame", nil, frame)
+	UI.Name(tabs, "keybindings.layers")
+	tabs:SetPoint("TOPLEFT", S.pad, -12)
+	tabs:SetSize(520, 30)
+	self.layerTabs = {}
+	local previous
+	for index, layer in ipairs(ns.LAYERS_ORDER) do
+		local tab = CreateFrame("Button", nil, tabs)
+		UI.Name(tab, "tabs.tab")
+		tab:SetSize(120, 28)
+		tab:SetPoint("LEFT", previous or tabs, previous and "RIGHT" or "LEFT", previous and 1 or 0, 0)
+		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.line)
+		tab.bg:SetAllPoints()
+		tab.label = UI.Text(tab, "GameFontHighlight", C.text)
+		tab.label:SetPoint("CENTER")
+		tab:SetScript("OnClick", function() self:SetLayer(layer) end)
+		self.layerTabs[index] = tab
+		previous = tab
+	end
+	local legend = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	legend:SetPoint("TOPRIGHT", -S.pad, -20)
+	legend:SetText("White: In Combat · |cff7fb6ffBlue: Out of Combat|r · dashed: Not Bound")
+
+	local board = CreateFrame("Frame", nil, frame)
+	UI.Name(board, "keybindings.board")
+	board:SetPoint("TOP", 0, -52)
+	board:SetSize(960, 440)
+	self.board = board
+	local pad = CreateFrame("Frame", nil, board)
+	UI.Name(pad, "keybindings.pad")
+	pad:SetSize(300, 190)
+	pad:SetPoint("CENTER", 0, -10)
+	UI.Fill(pad:CreateTexture(nil, "BACKGROUND"), { 0.2, 0.22, 0.25, 1 }):SetAllPoints()
+	self.pad = pad
+	self.dots = {}
+	for spot, place in pairs(DOT) do
+		local dot = pad:CreateTexture(nil, "ARTWORK")
+		dot:SetSize(10, 10)
+		dot:SetPoint("CENTER", pad, "TOPLEFT", place[1], place[2])
+		UI.Fill(dot, { 0.45, 0.48, 0.52, 1 })
+		self.dots[spot] = dot
+	end
+	self.callouts = { left = {}, right = {} }
+	for _, side in ipairs({ "left", "right" }) do
+		for index = 1, 10 do
+			self.callouts[side][index] = MakeCallout(board, side)
+		end
+	end
+end
+
+function page:SetLayer(layer)
+	self.layer = layer
+	ns.Log("ui", "keybindings layer %s", ns.LAYER_NAME[layer])
+	self:Show()
+end
+
+function page:Show()
+	for index, layer in ipairs(ns.LAYERS_ORDER) do
+		local tab = self.layerTabs[index]
+		tab.label:SetText(ns.LayerTitle(layer))
+		UI.Fill(tab.bg, layer == self.layer and C.selected or C.box)
+	end
+	local left, right = Spots()
+	self.order = {}
+	for _, side in ipairs({ "left", "right" }) do
+		local spots = side == "left" and left or right
+		local x = side == "left" and 0 or (960 - CALLOUT_W)
+		local step = math.floor(440 / #spots)
+		for index, callout in ipairs(self.callouts[side]) do
+			local spot = spots[index]
+			callout:SetShown(spot ~= nil)
+			callout.line:SetShown(spot ~= nil)
+			if spot then
+				callout.spot = spot
+				callout:ClearAllPoints()
+				callout:SetPoint("TOPLEFT", x, -(index - 1) * step)
+				Describe(callout, self.layer, spot)
+				local dot = self.dots[spot]
+				callout.line:SetStartPoint(side == "left" and "RIGHT" or "LEFT", callout, 0, 0)
+				callout.line:SetEndPoint("CENTER", dot, 0, 0)
+				table.insert(self.order, callout)
+				callout:SetScript("OnClick", function()
+					self.selected = #self.order
+					UI.EditButton(self.layer, spot, self)
+				end)
+			end
+		end
+	end
+	self:Select(self.selected or 1)
+end
+
+function page:Select(index)
+	index = math.max(1, math.min(#self.order, index))
+	self.selected = index
+	for i, callout in ipairs(self.order) do
+		callout.highlight:SetShown(i == index)
+	end
+end
+
+function page:OnPad(spot)
+	local callout = self.order[self.selected or 1]
+	if spot == "lt" or spot == "rt" then
+		local at = 1
+		for i, layer in ipairs(ns.LAYERS_ORDER) do
+			if layer == self.layer then
+				at = i
+			end
+		end
+		self:SetLayer(ns.LAYERS_ORDER[(at - 1 + (spot == "lt" and -1 or 1)) % 4 + 1])
+		return true
+	elseif spot == "up" or spot == "down" then
+		self:Select(self.selected + (spot == "up" and -1 or 1))
+		return true
+	elseif spot == "dleft" or spot == "dright" then
+		local leftCount = 0
+		for _, c in ipairs(self.callouts.left) do
+			if c:IsShown() then
+				leftCount = leftCount + 1
+			end
+		end
+		local inLeft = (self.selected or 1) <= leftCount
+		if spot == "dright" and inLeft then
+			self:Select(self.selected + leftCount)
+		elseif spot == "dleft" and not inLeft then
+			self:Select(self.selected - leftCount)
+		end
+		return true
+	elseif spot == "bottom" and callout then
+		if callout.spot ~= "lt" and callout.spot ~= "rt" then
+			UI.EditButton(self.layer, callout.spot, self)
+		end
+		return true
+	elseif spot == "left" and callout then
+		ns.SetBind(self.layer, callout.spot, "combat", nil)
+		ns.SetBind(self.layer, callout.spot, "idle", nil)
+		self:Show()
+		return true
+	elseif spot == "r3" then
+		UI.Open("Keybindings", "List")
+		return true
+	end
+end
+UI.AddPage(page)
+UI.KeybindingsPage = page

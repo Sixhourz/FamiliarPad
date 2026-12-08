@@ -19,4 +19,8 @@ UI\Layout.lua
 UI\Theme.lua
 UI\Shell.lua
 UI\Rows.lua
+UI\Icons.lua
+UI\Pages\Keybindings.lua
+UI\Pages\KeyList.lua
+UI\Pages\Editor.lua
 UI\Pages\Camera.lua
