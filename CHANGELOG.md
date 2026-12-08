@@ -6,6 +6,14 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Chat keyboard in the middle of the screen (`/padline chat`, or Chat Keyboard on any button
+  from Special actions); the game's chat window stays where it is. A types, X deletes, Y is
+  space, LB / RB move the cursor, L3 is Shift, LT / RT change channel (Say, Party, Raid, Guild,
+  Whisper to whoever whispered last), Menu sends. The channel's last two lines show above the
+  box, and words you may mean show above the keys. Slash commands work out of a fight.
+- Quick chat: a ring of short phrases and emotes (On my way, Pull now, Thanks!, /wave...) sent
+  with the stick, in a fight too, to raid, party or say. View on the keyboard shows the phrases
+  and People (who talked to you lately and your party): A whispers, Y invites.
 - Bags made for the pad: one row per item in big text, stacks in several bags added up, in
   groups (Gear, Use, Trade, Quest, Other, Junk) with tabs for each. The game's tooltip shows
   beside the row, with Currently Equipped beside gear. LB / RB jump between groups; A uses or

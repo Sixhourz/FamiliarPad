@@ -32,6 +32,8 @@ function UI.ActionIcon(action)
 	elseif action.kind == "special" then
 		local special = ns.SPECIALS and ns.SPECIALS[action.name]
 		return special and (special.Icon and special.Icon() or special.icon) or QUESTION
+	elseif action.kind == "chat" then
+		return action.icon or 134328 -- INV_Misc_Note_02
 	end
 	return nil
 end

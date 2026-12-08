@@ -121,7 +121,11 @@ M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 			local kind = self:GetAttribute("*typerelease-" .. slice)
 			local field = ({ spell = "spell", item = "item", macro = "macro", pet = "action", raidtarget = "marker" })[kind]
 			if field then
-				table.insert(M.fired, kind .. ":" .. tostring(self:GetAttribute("*" .. field .. "-" .. slice)))
+				local value = self:GetAttribute("*" .. field .. "-" .. slice)
+				if kind == "macro" and value == nil then
+					value = self:GetAttribute("*macrotext-" .. slice)
+				end
+				table.insert(M.fired, kind .. ":" .. tostring(value))
 			end
 			return
 		end
@@ -787,3 +791,21 @@ do
 	function Tooltip:SetPoint(...) self.points = self.points or {} table.insert(self.points, { ... }) end
 end
 function GameTooltip_ShowCompareItem() M.compared = M.compared + 1 end
+
+---------------------------------------------------------------------------
+-- Chat: messages sent land in MOCK.said ({ text, chatType, target }); MOCK.group is
+-- "party", "raid" or nil; MOCK.guild; MOCK.invited. A message arriving: MOCK.Chat(event, text, sender).
+M.said, M.invited = {}, {}
+function SendChatMessage(text, chatType, language, target) table.insert(M.said, { text, chatType, target }) end
+function IsInGroup() return M.group ~= nil end
+function IsInRaid() return M.group == "raid" end
+function IsInGuild() return M.guild == true end
+function Ambiguate(name) return (name:match("^[^-]+")) end
+C_PartyInfo = C_PartyInfo or {}
+function C_PartyInfo.InviteUnit(name) table.insert(M.invited, name) end
+ChatTypeInfo = { SAY = { r = 1, g = 1, b = 1 }, PARTY = { r = 0.67, g = 0.67, b = 1 }, GUILD = { r = 0.25, g = 1, b = 0.25 },
+	RAID = { r = 1, g = 0.5, b = 0 }, WHISPER = { r = 1, g = 0.5, b = 1 } }
+function M.Chat(event, text, sender)
+	M.Fire(event, text, sender)
+	M.Flush()
+end

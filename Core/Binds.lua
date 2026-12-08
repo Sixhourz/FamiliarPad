@@ -15,7 +15,7 @@ local _, ns = ...
 
 ns.charDefaults.binds = {}
 
-local KINDS = { spell = true, item = true, macro = true, command = true, ring = true, special = true }
+local KINDS = { spell = true, item = true, macro = true, command = true, ring = true, special = true, chat = true }
 ns.WHICH = { "combat", "idle", "hold" }
 
 function ns.ValidAction(action)
@@ -27,6 +27,9 @@ function ns.ValidAction(action)
 	end
 	if action.kind == "special" then
 		return ns.SPECIALS ~= nil and ns.SPECIALS[action.name] ~= nil
+	end
+	if action.kind == "chat" then -- a quick chat phrase: its label (name) and the macro text it runs
+		return type(action.name) == "string" and type(action.text) == "string" and action.text ~= ""
 	end
 	return type(action.name) == "string" and action.name ~= ""
 end
@@ -59,7 +62,7 @@ function ns.SetBind(layer, spot, which, action, group)
 	assert(action == nil or ns.ValidAction(action), "not an action")
 	local binds = ns.Binds(group)
 	local entry = binds[layer][spot] or {}
-	entry[which] = action and { kind = action.kind, id = action.id, name = action.name } or nil
+	entry[which] = action and { kind = action.kind, id = action.id, name = action.name, text = action.text } or nil
 	binds[layer][spot] = next(entry) and entry or nil
 	-- The In Combat action of a button with a crossbar slot lives in that slot, so the game's
 	-- own bar and the spellbook's Bind agree with Padline.
@@ -99,6 +102,8 @@ function ns.ActionText(action)
 	elseif action.kind == "special" then
 		local special = ns.SPECIALS and ns.SPECIALS[action.name]
 		return special and special.text or action.name
+	elseif action.kind == "chat" then
+		return action.name
 	end
 	-- A game face button ("game", shown only) is named by its binding or its own word: Inspect, Back.
 	local text = _G["BINDING_NAME_" .. action.name]

@@ -20,6 +20,10 @@ local ACTIONS = {
 		about = "Eats or drinks the best food or drink in your bags: the one for the highest level you can use, the biggest stack if two tie." },
 	{ action = { kind = "command", name = "SITORSTAND" }, which = "idle",
 		about = "The game's own Sit/Move Down." },
+	{ action = { kind = "command", name = "OPENALLBAGS" }, which = "idle",
+		about = "The game's own Open All Bags. With Use Padline's Bags on (Interface › Bags), it opens Padline's bags." },
+	{ action = { kind = "special", name = "CHAT" }, which = "idle",
+		about = "Opens Padline's chat keyboard in the middle of the screen. It works in a fight too." },
 }
 
 local function Same(a, b)

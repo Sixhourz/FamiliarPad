@@ -53,8 +53,13 @@ ns.SPECIALS = {
 			return id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or nil
 		end,
 	},
+	CHAT = {
+		text = "Chat Keyboard",
+		icon = "Interface\\Icons\\INV_Letter_15",
+		Macro = function() return "/padline chat" end,
+	},
 }
-ns.SPECIAL_ORDER = { "MOUNT", "EATDRINK" }
+ns.SPECIAL_ORDER = { "MOUNT", "EATDRINK", "CHAT" }
 
 function ns.SpecialMacro(name)
 	local special = ns.SPECIALS[name]

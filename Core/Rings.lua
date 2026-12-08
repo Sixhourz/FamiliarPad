@@ -110,6 +110,8 @@ local function Attributes(action)
 		return { type = "pet", action = action.id }
 	elseif action.kind == "marker" then
 		return { type = "raidtarget", action = "set", marker = action.id }
+	elseif action.kind == "chat" then
+		return { type = "macro", macrotext = action.text }
 	end
 end
 ns.SliceAttributes = Attributes
