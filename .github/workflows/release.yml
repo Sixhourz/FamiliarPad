@@ -20,5 +20,9 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install lupa
       - run: python tests/verify.py
+      # Keeps only the tag's section ("## 1.2.0" for tag v1.2.0) in CHANGELOG.md, which the
+      # packager uploads as the release notes (.pkgmeta manual-changelog). A tag with no section
+      # stops the release, so "## Unreleased" must be renamed before tagging.
+      - run: python tools/changelog_section.py "${GITHUB_REF_NAME#v}" CHANGELOG.md
       # Needs "## X-Curse-Project-ID:" in Padline.toc once the CurseForge project exists.
       - uses: BigWigsMods/packager@v2
