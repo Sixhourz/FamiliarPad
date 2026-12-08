@@ -10,7 +10,7 @@ function UI.ActionIcon(action)
 		return nil
 	end
 	if action.kind == "action" then
-		return action.shows and UI.ActionIcon(action.shows) or (GetActionTexture and GetActionTexture(action.slot))
+		return action.shows and UI.ActionIcon(action.shows) or ns.API.GetActionTexture(action.slot)
 	elseif action.kind == "spell" then
 		return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(action.id or action.name) or QUESTION
 	elseif action.kind == "item" then

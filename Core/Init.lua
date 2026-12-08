@@ -39,6 +39,61 @@ local function Fill(target, defaults)
 end
 ns.Fill = Fill
 
+-- WoW Forever runs on the modern client: many old game functions moved into C_ namespaces.
+-- The old names (HasAction, GetActionCooldown, SendChatMessage...) exist only while the game
+-- loads its "deprecation fallbacks" (Blizzard_Deprecated*, CVar loadDeprecationFallbacks, on by
+-- default, "removed at the next expansion"), and some are gone already (PickupSpell,
+-- PickupItem; GetActiveTalentGroup's fallback loads only for Classic and retail). ns.API calls
+-- the new one, else the old. Looked up at each call, so a stand-in can change them.
+local function Pick(space, name, old)
+	return function(...)
+		local namespace = _G[space]
+		local fn = namespace and namespace[name] or (old and _G[old])
+		if fn then
+			return fn(...)
+		end
+	end
+end
+ns.API = {
+	HasAction = Pick("C_ActionBar", "HasAction", "HasAction"),
+	GetActionTexture = Pick("C_ActionBar", "GetActionTexture", "GetActionTexture"),
+	IsUsableAction = Pick("C_ActionBar", "IsUsableAction", "IsUsableAction"),
+	IsActionInRange = Pick("C_ActionBar", "IsActionInRange", "IsActionInRange"),
+	PickupSpell = Pick("C_Spell", "PickupSpell", "PickupSpell"),
+	PickupItem = Pick("C_Item", "PickupItem", "PickupItem"),
+	SendChatMessage = Pick("C_ChatInfo", "SendChatMessage", "SendChatMessage"),
+	GetActiveSpecGroup = Pick("C_SpecializationInfo", "GetActiveSpecGroup", "GetActiveTalentGroup"),
+}
+-- C_ActionBar.GetActionCooldown gives a table; the old one gave start, duration.
+function ns.API.GetActionCooldown(slot)
+	local bar = C_ActionBar
+	if bar and bar.GetActionCooldown then
+		local info = bar.GetActionCooldown(slot)
+		if type(info) == "table" then
+			return info.startTime, info.duration
+		end
+		return info
+	end
+	if GetActionCooldown then
+		return GetActionCooldown(slot)
+	end
+end
+-- The count on an action (charges or items): GetActionUseCount replaced GetActionCount.
+function ns.API.GetActionCount(slot)
+	local bar = C_ActionBar
+	if bar and bar.GetActionUseCount then
+		return bar.GetActionUseCount(slot)
+	end
+	if GetActionCount then
+		return GetActionCount(slot)
+	end
+end
+-- A value the game hides from add-ons for now (a "secret": some cooldowns, ranges and chat in
+-- restricted fights): it can't be compared or tested, only skipped.
+function ns.Secret(value)
+	return issecretvalue ~= nil and value ~= nil and issecretvalue(value) or false
+end
+
 -- Account-wide settings. Files add their own defaults to ns.defaults before ADDON_LOADED.
 ns.defaults = ns.defaults or {}
 ns.charDefaults = ns.charDefaults or {}

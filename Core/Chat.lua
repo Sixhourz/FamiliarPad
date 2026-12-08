@@ -114,7 +114,7 @@ function ns.SendChat(text, chatType, target)
 	if #text > 255 then
 		text = text:sub(1, 255)
 	end
-	SendChatMessage(text, chatType, nil, chatType == "WHISPER" and target or nil)
+	ns.API.SendChatMessage(text, chatType, nil, chatType == "WHISPER" and target or nil)
 	ns.Log("ui", "chat sent to %s (%d letters)", chatType, #text)
 	return true
 end

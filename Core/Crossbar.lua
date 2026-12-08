@@ -55,7 +55,7 @@ end
 -- where shows is the spell, item or macro in it, or nil if the slot is empty.
 function ns.CrossbarAction(layer, spot)
 	local slot = ns.CrossbarSlot(layer, spot)
-	if not slot or not HasAction(slot) then
+	if not slot or not ns.API.HasAction(slot) then
 		return nil
 	end
 	local kind, id = GetActionInfo(slot)
@@ -96,8 +96,8 @@ end)
 -- Puts an action into the crossbar slot of a layer and spot (nil empties it), the way the
 -- game's own Bind does. Returns false if the spot has no slot. Out of a fight only.
 local PICKUP = {
-	spell = function(action) PickupSpell(action.id) end,
-	item = function(action) PickupItem(action.id) end,
+	spell = function(action) ns.API.PickupSpell(action.id) end,
+	item = function(action) ns.API.PickupItem(action.id) end,
 	macro = function(action) PickupMacro(action.name) end,
 }
 function ns.SetCrossbar(layer, spot, action)
@@ -111,7 +111,7 @@ function ns.SetCrossbar(layer, spot, action)
 	end
 	local util = GamepadActionBarBindingUtil
 	if not action then
-		if HasAction(slot) then
+		if ns.API.HasAction(slot) then
 			if util and util.ClearActionFromGamepadSlot then
 				util.ClearActionFromGamepadSlot(slot)
 			else

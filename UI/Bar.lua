@@ -246,7 +246,7 @@ local SHORT = { JUMP = "Jump", INTERACTTARGET = "Use", TARGETNEARESTENEMY = "Tab
 
 local function Cooldown(action)
 	if action.kind == "action" then
-		return GetActionCooldown(action.slot)
+		return ns.API.GetActionCooldown(action.slot)
 	elseif action.kind == "spell" and C_Spell and C_Spell.GetSpellCooldown then
 		local info = C_Spell.GetSpellCooldown(action.id)
 		if info then
@@ -259,7 +259,7 @@ end
 
 local function Usable(action)
 	if action.kind == "action" then
-		return IsUsableAction(action.slot)
+		return ns.API.IsUsableAction(action.slot)
 	elseif action.kind == "spell" and C_Spell and C_Spell.IsSpellUsable then
 		return C_Spell.IsSpellUsable(action.id)
 	end
@@ -270,7 +270,7 @@ local function Count(action)
 	if action.kind == "action" then
 		local shows = action.shows
 		if shows and shows.kind == "item" then
-			return GetActionCount(action.slot)
+			return ns.API.GetActionCount(action.slot)
 		end
 	elseif action.kind == "item" and C_Item and C_Item.GetItemCount then
 		return C_Item.GetItemCount(action.id)
@@ -290,7 +290,10 @@ local function Tint(slot)
 		return
 	end
 	local usable, noMana = Usable(action)
-	local range = action.kind == "action" and IsActionInRange and IsActionInRange(action.slot)
+	local range = action.kind == "action" and ns.API.IsActionInRange(action.slot)
+	if ns.Secret(usable) or ns.Secret(noMana) or ns.Secret(range) then
+		usable, noMana, range = nil, nil, nil
+	end
 	if range == false then
 		slot.icon:SetVertexColor(0.8, 0.1, 0.1)
 	elseif noMana then
@@ -319,10 +322,17 @@ local function FillSlot(slot, layer)
 	end
 	slot.label:SetText(text)
 	local count = action and Count(action)
+	if ns.Secret(count) then
+		count = nil
+	end
 	slot.count:SetText(count and count > 1 and count or "")
 	local start, duration = nil, nil
 	if action then
 		start, duration = Cooldown(action)
+	end
+	-- (A cooldown the game keeps secret in a restricted fight can't be compared: shown as none.)
+	if ns.Secret(start) or ns.Secret(duration) then
+		start, duration = nil, nil
 	end
 	if start and duration and duration > 1.5 then
 		slot.cooldown:SetCooldown(start, duration)

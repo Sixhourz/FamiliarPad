@@ -395,7 +395,10 @@ M.TEMPLATES.SecureFrameTemplate = function(frame) frame.protected = true end
 
 -- The talent group in use (1 or 2).
 M.talentGroup = 1
-function GetActiveTalentGroup() return M.talentGroup end
+-- (Forever has C_SpecializationInfo.GetActiveSpecGroup; GetActiveTalentGroup's fallback
+-- isn't loaded there.)
+C_SpecializationInfo = C_SpecializationInfo or {}
+function C_SpecializationInfo.GetActiveSpecGroup() return M.talentGroup end
 function GetSpecialization() return nil end
 
 -- The game's controller binds live in action slots (Core/Crossbar.lua): MOCK.actions[slot] =
@@ -495,8 +498,10 @@ function C_Spell.GetSpellTexture(spellID)
 end
 
 -- Picking up and placing actions: MOCK.cursor holds { kind, id }.
-function PickupSpell(spellID) M.cursor = { "spell", spellID } end
-function PickupItem(itemID) M.cursor = { "item", itemID } end
+-- (Forever has only the C_ versions: no global PickupSpell or PickupItem, and no deprecation
+-- fallback for them.)
+function C_Spell.PickupSpell(spellID) M.cursor = { "spell", spellID } end
+function C_Item.PickupItem(itemID) M.cursor = { "item", itemID } end
 function PickupMacro(name) M.cursor = { "macro", name } end
 function PickupAction(slot)
 	M.cursor, M.actions[slot] = M.actions[slot], nil

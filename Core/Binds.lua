@@ -35,7 +35,7 @@ function ns.ValidAction(action)
 end
 
 function ns.TalentGroup()
-	return GetActiveTalentGroup and GetActiveTalentGroup() or 1
+	return ns.API.GetActiveSpecGroup() or 1
 end
 
 -- The binds of a talent group (the one in use by default), made if missing.
