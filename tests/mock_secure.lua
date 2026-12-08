@@ -1,0 +1,288 @@
+-- More of the client for Padline, loaded after mock_wow.lua: CVars, override bindings, pad
+-- buttons, and the restricted ("secure") code that runs snippets on secure frames.
+--
+-- MOCK.Press(key[, up]) presses a pad key as the game would: it finds the key's override
+-- binding (the highest priority wins), clicks the bound button or runs the bound command.
+-- What happened goes into MOCK.fired: "spell:6343", "item:5512", "macro:Name",
+-- "command:JUMP". Snippets (a header's _onstate-*, Execute, a wrapped OnClick) run in a
+-- sandbox with only what the game's restricted environment offers
+-- (blizzard_restrictedaddonenvironment/restrictedenvironment.lua in Forever 1.60.1), and may
+-- change secure frames in combat, as real snippets may.
+
+local M = MOCK
+
+-- CVars as strings, the way the game keeps them.
+M.cvarValues = { GamePadEmulateShift = "none", GamePadEmulateCtrl = "none", GamePadEmulateAlt = "none", taintLog = "0" }
+function GetCVar(name) return M.cvarValues[name] end
+function SetCVar(name, value)
+	M.cvarValues[name] = value ~= nil and tostring(value) or nil
+	return true
+end
+
+-- Override bindings: M.bindings[key] = list of { owner, priority, kind, target }.
+M.bindings = {}
+local function Bind(owner, priority, key, kind, target)
+	key = key:upper()
+	local list = M.bindings[key] or {}
+	M.bindings[key] = list
+	for index = #list, 1, -1 do
+		if list[index].owner == owner then
+			table.remove(list, index)
+		end
+	end
+	if target then
+		table.insert(list, { owner = owner, priority = priority and true or false, kind = kind, target = target })
+	end
+end
+local function Insecure(name)
+	if M.combat and not M.restricted then
+		M.blocked = M.blocked + 1
+		error("ADDON_ACTION_BLOCKED: " .. name, 3)
+	end
+end
+function SetOverrideBindingClick(owner, priority, key, buttonName)
+	Insecure("SetOverrideBindingClick")
+	Bind(owner, priority, key, "click", buttonName)
+end
+function SetOverrideBinding(owner, priority, key, command)
+	Insecure("SetOverrideBinding")
+	Bind(owner, priority, key, "command", command)
+end
+function ClearOverrideBindings(owner)
+	Insecure("ClearOverrideBindings")
+	for _, list in pairs(M.bindings) do
+		for index = #list, 1, -1 do
+			if list[index].owner == owner then
+				table.remove(list, index)
+			end
+		end
+	end
+end
+-- The binding a key has now: the newest priority one, else the newest.
+function M.BindingOf(key)
+	local list = M.bindings[key:upper()] or {}
+	for index = #list, 1, -1 do
+		if list[index].priority then
+			return list[index]
+		end
+	end
+	return list[#list]
+end
+
+M.fired = {}
+function M.Press(key, up)
+	local binding = M.BindingOf(key)
+	if not binding then
+		return false
+	end
+	if binding.kind == "command" then
+		if not up then
+			table.insert(M.fired, "command:" .. binding.target)
+		end
+		return true
+	end
+	local button = _G[binding.target]
+	assert(button, "no button named " .. tostring(binding.target))
+	button:Click("LeftButton", not up)
+	return true
+end
+
+-- A secure action button fires its action: type and the matching attribute, as the client
+-- reads them (type1 before type).
+local ACTION_ATTRIBUTE = { spell = "spell", item = "item", macro = "macro", action = "action" }
+M.TEMPLATES.SecureActionButtonTemplate = function(frame)
+	frame.protected = true
+	frame.scripts.OnClick = function(self, button, down)
+		if down == false and not self.upClicks then
+			return
+		end
+		local kind = self:GetAttribute("type1") or self:GetAttribute("type")
+		local attribute = ACTION_ATTRIBUTE[kind]
+		if attribute then
+			local value = self:GetAttribute(attribute)
+			if kind == "macro" and not value then
+				value = self:GetAttribute("macrotext")
+			end
+			table.insert(M.fired, kind .. ":" .. tostring(value))
+		end
+	end
+end
+
+-- Frame:Click as the game does: runs OnClick (wrapped snippets first) with the mouse button
+-- and whether it's the down press.
+local Frame = getmetatable(CreateFrame("Frame")).__index
+function Frame:RegisterForClicks(...)
+	self.clicks = { ... }
+	for _, which in ipairs(self.clicks) do
+		if which:find("Up") or which == "AnyUp" or which == "AnyDown" and false then
+			self.upClicks = true
+		end
+	end
+end
+function Frame:Click(button, down)
+	if down == nil then
+		down = true
+	end
+	if self.preClick then
+		M.RunSnippet(self, self.preClick, button, down)
+	end
+	local script = self.scripts.OnClick
+	if script then
+		script(self, button or "LeftButton", down)
+	end
+end
+function Frame:GetName() return self.name end
+
+-- Restricted code: a snippet's globals are only these.
+local function Environment(frame)
+	return {
+		PlayerInCombat = function() return M.combat end,
+		IsGamePadEnabled = function() return true end,
+		GetGamePadState = function() return M.padState or { buttons = {} } end,
+		SecureCmdOptionParse = function(text) return M.ParseOptions(text) end,
+		tostring = tostring, tonumber = tonumber, type = type, pairs = pairs, ipairs = ipairs,
+		select = select, string = string, table = table, math = math, strsplit = strsplit, print = print,
+	}
+end
+-- What a snippet's self can do beyond a frame's own methods: frame refs and bindings it owns.
+function Frame:SetFrameRef(name, frame)
+	self.frameRefs = self.frameRefs or {}
+	self.frameRefs[name] = frame
+end
+function Frame:GetFrameRef(name) return self.frameRefs and self.frameRefs[name] end
+function Frame:SetBindingClick(priority, key, target)
+	Bind(self, priority, key, "click", type(target) == "table" and target:GetName() or target)
+end
+function Frame:SetBinding(priority, key, command)
+	Bind(self, priority, key, "command", command)
+end
+function Frame:ClearBindings()
+	for _, list in pairs(M.bindings) do
+		for index = #list, 1, -1 do
+			if list[index].owner == self then
+				table.remove(list, index)
+			end
+		end
+	end
+end
+
+function M.RunSnippet(frame, body, ...)
+	local fn = assert(loadstring("local self, a1, a2, a3 = ...; " .. body, "snippet"))
+	setfenv(fn, Environment(frame))
+	local before = M.restricted
+	M.restricted = true
+	local ok, err = pcall(fn, frame, ...)
+	M.restricted = before
+	if not ok then
+		error("snippet: " .. tostring(err), 2)
+	end
+end
+
+-- Secure frames may change in restricted code even in combat.
+local setAttribute = Frame.SetAttribute
+function Frame:SetAttribute(name, value)
+	if M.restricted then
+		self.attributes = self.attributes or {}
+		self.attributes[name] = value
+		return
+	end
+	return setAttribute(self, name, value)
+end
+
+function Frame:Execute(body)
+	Insecure("Execute")
+	M.RunSnippet(self, body)
+end
+
+-- State drivers: RegisterStateDriver(frame, "combat", "[combat] combat; nocombat").
+M.drivers = {}
+function M.ParseOptions(text)
+	for clause in (text .. ";"):gmatch("%s*(.-)%s*;") do
+		local conditions, value = clause:match("^%[(.-)%]%s*(.*)$")
+		if not conditions then
+			return clause
+		end
+		local all = true
+		for condition in conditions:gmatch("[^,]+") do
+			condition = condition:gsub("%s", "")
+			local negate = condition:sub(1, 2) == "no"
+			local name = negate and condition:sub(3) or condition
+			local truth
+			if name == "combat" then
+				truth = M.combat
+			elseif name == "mod:shift" then
+				truth = M.shift
+			elseif name == "mod:ctrl" then
+				truth = M.ctrl
+			else
+				truth = M.conditions and M.conditions[name] or false
+			end
+			if negate then
+				truth = not truth
+			end
+			all = all and truth
+		end
+		if all then
+			return value
+		end
+	end
+end
+function RegisterStateDriver(frame, state, condition)
+	Insecure("RegisterStateDriver")
+	M.drivers[frame] = M.drivers[frame] or {}
+	M.drivers[frame][state] = { condition = condition }
+	M.UpdateDrivers()
+end
+function UnregisterStateDriver(frame, state)
+	if M.drivers[frame] then
+		M.drivers[frame][state] = nil
+	end
+end
+function M.UpdateDrivers()
+	for frame, states in pairs(M.drivers) do
+		for state, driver in pairs(states) do
+			local value = M.ParseOptions(driver.condition)
+			if value ~= driver.value then
+				driver.value = value
+				local before = M.restricted
+				M.restricted = true
+				frame:SetAttribute("state-" .. state, value)
+				M.restricted = before
+				local body = frame:GetAttribute("_onstate-" .. state)
+				if body then
+					M.RunSnippet(frame, "local newstate = a1; " .. body, value)
+				end
+			end
+		end
+	end
+end
+-- Combat starts and ends: drivers update the moment it changes, before add-ons hear of it.
+local enter, leave = M.EnterCombat, M.LeaveCombat
+function M.EnterCombat()
+	M.combat = true
+	M.UpdateDrivers()
+	M.combat = false
+	enter()
+end
+function M.LeaveCombat()
+	leave()
+	M.UpdateDrivers()
+end
+local function SecureHandler(frame)
+	frame.protected = true
+end
+M.TEMPLATES.SecureHandlerStateTemplate = SecureHandler
+M.TEMPLATES.SecureHandlerBaseTemplate = SecureHandler
+M.TEMPLATES.SecureHandlerAttributeTemplate = SecureHandler
+-- Wrapping a script: SecureHandlerWrapScript(frame, "OnClick", header, preBody, postBody).
+function SecureHandlerWrapScript(frame, script, header, preBody)
+	Insecure("SecureHandlerWrapScript")
+	if script == "OnClick" then
+		frame.preClick = preBody
+	end
+end
+
+-- The talent group in use (1 or 2).
+M.talentGroup = 1
+function GetActiveTalentGroup() return M.talentGroup end
+function GetSpecialization() return nil end

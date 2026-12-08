@@ -11,4 +11,7 @@
 
 Core\Init.lua
 Core\Log.lua
+Core\Devices.lua
+Core\Binds.lua
+Core\Press.lua
 UI\Layout.lua

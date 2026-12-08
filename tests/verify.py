@@ -146,6 +146,7 @@ def run(test):
 
     run_file(TESTS / "widget_api.lua")
     run_file(TESTS / "mock_wow.lua")
+    run_file(TESTS / "mock_secure.lua")
     before = set(lua.globals().GlobalNames())
     run_file(test)
     g = lua.globals()
@@ -163,7 +164,7 @@ def run(test):
     else:
         call(g.Run, ns)
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))

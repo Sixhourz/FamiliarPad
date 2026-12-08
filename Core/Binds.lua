@@ -1,0 +1,82 @@
+-- Saved binds: for each talent group, each layer and each spot, what the button does.
+--
+--   PadlineCharDB.binds[group][layer][spot] = { combat = action, idle = action, hold = action }
+--
+-- combat is the In Combat action, and also what the button does out of a fight when idle is
+-- empty. idle is the Out of Combat action (Interact on A, Eat / Drink). hold fires after half a
+-- second held (built later). An action is a small table:
+--   { kind = "spell", id = 12294 }   { kind = "item", id = 5512 }
+--   { kind = "macro", name = "Mount" }   { kind = "command", name = "JUMP" }
+-- A command is a game binding (JUMP, INTERACTTARGET, TOGGLEWORLDMAP, TARGETNEARESTENEMY...).
+-- Nothing here calls the game but to read names; Core/Press.lua turns binds into buttons.
+
+local _, ns = ...
+
+ns.charDefaults.binds = {}
+
+local KINDS = { spell = true, item = true, macro = true, command = true }
+ns.WHICH = { "combat", "idle", "hold" }
+
+function ns.ValidAction(action)
+	if type(action) ~= "table" or not KINDS[action.kind] then
+		return false
+	end
+	if action.kind == "spell" or action.kind == "item" then
+		return type(action.id) == "number"
+	end
+	return type(action.name) == "string" and action.name ~= ""
+end
+
+function ns.TalentGroup()
+	return GetActiveTalentGroup and GetActiveTalentGroup() or 1
+end
+
+-- The binds of a talent group (the one in use by default), made if missing.
+function ns.Binds(group)
+	group = group or ns.TalentGroup()
+	local all = ns.char.binds
+	all[group] = all[group] or {}
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		all[group][layer] = all[group][layer] or {}
+	end
+	return all[group]
+end
+
+function ns.GetBind(layer, spot, group)
+	return ns.Binds(group)[layer][spot]
+end
+
+-- Sets one action of a button (which: "combat", "idle" or "hold"); nil clears it. Then the
+-- buttons are made again, now or once the fight is over.
+function ns.SetBind(layer, spot, which, action, group)
+	assert(ns.LAYER_PREFIX[layer], "no layer " .. tostring(layer))
+	assert(ns.SPOT[spot], "no spot " .. tostring(spot))
+	assert(which == "combat" or which == "idle" or which == "hold", "which is combat, idle or hold")
+	assert(action == nil or ns.ValidAction(action), "not an action")
+	local binds = ns.Binds(group)
+	local entry = binds[layer][spot] or {}
+	entry[which] = action and { kind = action.kind, id = action.id, name = action.name } or nil
+	binds[layer][spot] = next(entry) and entry or nil
+	ns.Log("bind", "%s %s: %s", ns.BindName(layer, spot), which, ns.ActionText(action))
+	if ns.ApplyBinds then
+		ns.ApplyBinds("bind changed")
+	end
+end
+
+-- An action's name for screens and the log: "Mortal Strike", "Hearthstone", "Jump".
+function ns.ActionText(action)
+	if not action then
+		return "Not Bound"
+	end
+	if action.kind == "spell" then
+		local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(action.id)
+		return name or ("spell " .. action.id)
+	elseif action.kind == "item" then
+		local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(action.id)
+		return name or ("item " .. action.id)
+	elseif action.kind == "macro" then
+		return action.name
+	end
+	local text = _G["BINDING_NAME_" .. action.name]
+	return type(text) == "string" and text or action.name
+end

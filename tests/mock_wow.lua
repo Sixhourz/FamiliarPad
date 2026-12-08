@@ -573,6 +573,7 @@ function GetPhysicalScreenSize()
 end
 
 local TEMPLATES = {}
+M.TEMPLATES = TEMPLATES
 
 function CreateFrame(kind, name, parent, templates)
 	local frame = setmetatable({
