@@ -13,5 +13,6 @@ Core\Init.lua
 Core\Log.lua
 Core\Devices.lua
 Core\Binds.lua
+Core\Crossbar.lua
 Core\Press.lua
 UI\Layout.lua

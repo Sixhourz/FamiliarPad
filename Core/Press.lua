@@ -6,7 +6,7 @@
 -- Every button fires on the down press.
 --
 -- Each button keeps both actions in attributes the snippet copies from:
---   combat-type / combat-spell / combat-item / combat-macro, or combat-command
+--   combat-type / combat-spell / combat-item / combat-macro / combat-action, or combat-command
 --   idle-type / ...                                           , or idle-command
 -- and its key in "padline-key".
 
@@ -16,6 +16,7 @@ local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 local buttons = {} -- every button made, reused by index
 local used = 0
 local pending -- why a rebuild waits for the fight to end
+local lastPress -- the last press, while debug is on: { at = ms, what = "LT:bottom" }
 
 -- Copies one mode's attributes onto the live ones, or binds the key to its command.
 local SWAP = [[
@@ -35,6 +36,7 @@ local SWAP = [[
 			button:SetAttribute("spell", button:GetAttribute(mode .. "spell"))
 			button:SetAttribute("item", button:GetAttribute(mode .. "item"))
 			button:SetAttribute("macro", button:GetAttribute(mode .. "macro"))
+			button:SetAttribute("action", button:GetAttribute(mode .. "action"))
 			self:SetBindingClick(true, key, button:GetName())
 		end
 		mode = newstate == "combat" and "combat-" or "idle-"
@@ -48,12 +50,21 @@ local function Button(index)
 		button = CreateFrame("Button", "PadlineButton" .. index, header, "SecureActionButtonTemplate")
 		button:RegisterForClicks("AnyDown")
 		button:Hide()
+		-- (Watching only: a hook can't change what the press does.)
+		button:HookScript("OnClick", function(self)
+			if ns.Logging("press") then
+				lastPress = { at = debugprofilestop(), what = self:GetAttribute("padline-bind") }
+				local kind = self:GetAttribute("type")
+				local value = kind and self:GetAttribute(kind)
+				ns.Log("press", "%s · %s %s", lastPress.what, tostring(kind), tostring(value))
+			end
+		end)
 		buttons[index] = button
 	end
 	return button
 end
 
-local FIELDS = { "type", "spell", "item", "macro", "command" }
+local FIELDS = { "type", "spell", "item", "macro", "action", "command" }
 local function SetMode(button, mode, action)
 	for _, field in ipairs(FIELDS) do
 		button:SetAttribute(mode .. field, nil)
@@ -72,6 +83,9 @@ local function SetMode(button, mode, action)
 	elseif action.kind == "macro" then
 		button:SetAttribute(mode .. "type", "macro")
 		button:SetAttribute(mode .. "macro", action.name)
+	elseif action.kind == "action" then
+		button:SetAttribute(mode .. "type", "action")
+		button:SetAttribute(mode .. "action", action.slot)
 	end
 end
 
@@ -98,13 +112,14 @@ function ns.ApplyBinds(why)
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		for _, entry in ipairs(ns.SPOTS) do
 			local bind = binds[layer][entry.spot]
-			if bind and (bind.combat or bind.idle) then
+			local combat = ns.CombatAction(layer, entry.spot)
+			if combat or (bind and bind.idle) then
 				used = used + 1
 				local button = Button(used)
 				button:SetAttribute("padline-key", ns.KeyFor(layer, entry.spot))
-				button:SetAttribute("padline-bind", layer .. ":" .. entry.spot)
-				SetMode(button, "combat-", bind.combat)
-				SetMode(button, "idle-", bind.idle)
+				button:SetAttribute("padline-bind", ns.BindName(layer, entry.spot))
+				SetMode(button, "combat-", combat)
+				SetMode(button, "idle-", bind and bind.idle)
 				header:SetFrameRef("b" .. used, button)
 			end
 		end
@@ -140,4 +155,13 @@ end)
 
 ns.On("ACTIVE_TALENT_GROUP_CHANGED", function()
 	ns.ApplyBinds("talent group changed")
+end)
+
+-- With debug on: how long from the press to the game sending the cast. A long gap is the
+-- game's spell queue or a busy frame, not Padline.
+ns.On("UNIT_SPELLCAST_SENT", function(_, unit, _, _, spellID)
+	if unit == "player" and lastPress and ns.Logging("cast") then
+		ns.Log("cast", "sent %s +%d ms after %s", tostring(spellID), debugprofilestop() - lastPress.at, lastPress.what)
+		lastPress = nil
+	end
 end)

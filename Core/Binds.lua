@@ -68,6 +68,9 @@ function ns.ActionText(action)
 	if not action then
 		return "Not Bound"
 	end
+	if action.kind == "action" then
+		return action.shows and ns.ActionText(action.shows) or "Not Bound"
+	end
 	if action.kind == "spell" then
 		local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(action.id)
 		return name or ("spell " .. action.id)

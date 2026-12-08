@@ -286,3 +286,16 @@ end
 M.talentGroup = 1
 function GetActiveTalentGroup() return M.talentGroup end
 function GetSpecialization() return nil end
+
+-- The game's controller binds live in action slots (Core/Crossbar.lua): MOCK.actions[slot] =
+-- { kind, id }. The first crossbar slot is 145 here, a made-up number.
+M.actions = {}
+C_GamepadUI = { GetFirstGamepadActionStorageSlotIndex = function() return 145 end }
+function HasAction(slot) return M.actions[slot] ~= nil end
+function GetActionInfo(slot)
+	local action = M.actions[slot]
+	if action then
+		return action[1], action[2]
+	end
+end
+function GetMacroInfo(id) return M.macroNames and M.macroNames[id] end

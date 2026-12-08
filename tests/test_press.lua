@@ -53,6 +53,11 @@ function Run(ns)
 	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED")
 	check(MOCK.BindingOf("PAD1") ~= nil, "back to group 1: A bound again")
 
+	SlashCmdList.PADLINE("debug")
+	MOCK.Press("PAD4")
+	MOCK.Fire("UNIT_SPELLCAST_SENT", "player", "", "", 5308)
+	contains(ns.LogText(), "press   Y · spell 5308", "debug: the press is logged")
+	contains(ns.LogText(), "cast    sent 5308 +", "and the time to the cast")
 	equal(ns.BindName("LT", "bottom", "ps"), "L2 + Cross", "names follow the controller")
 	equal(ns.BindName("LTRT", "p1", "deck"), "L2 + R2 + L4", "the Deck's back buttons")
 end
