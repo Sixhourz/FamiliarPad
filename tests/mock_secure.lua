@@ -651,7 +651,7 @@ end
 -- files don't say): a fresh install.
 for name, value in pairs({ nameplateShowAll = "0", nameplateShowEnemies = "1", nameplateShowEnemyMinions = "0",
 	nameplateShowEnemyMinus = "1", nameplateShowFriendlyPlayers = "1", nameplateShowFriendlyNpcs = "1",
-	nameplateShowOffscreen = "0", nameplateSize = "2", nameplateAuraScale = "1" }) do
+	nameplateShowOffscreen = "0", nameplateSize = "2", nameplateAuraScale = "1", nameplateStyle = "1" }) do
 	M.cvarValues[name], M.cvarDefaults[name] = value, value
 end
 for name, boxes in pairs({ nameplateStackingTypes = {}, nameplateInfoDisplay = {}, nameplateThreatDisplay = { 1 },

@@ -84,6 +84,24 @@ local function Groups(column)
 	return kept
 end
 
+-- Style: WoW Forever's own four (blizzard_settingsdefinitions_frame/camelot/nameplatesoverrides.lua).
+local function Style()
+	local cvar = "nameplateStyle"
+	if not ns.NameplateSettingExists(cvar) then
+		return nil
+	end
+	local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(cvar)
+	return {
+		label = Label("UNIT_NAMEPLATES_STYLE", "Style") .. GAME, kind = "choice",
+		choices = { { "1", Label("UNIT_NAMEPLATES_STYLE_THIN", "Default") }, { "0", Label("UNIT_NAMEPLATES_STYLE_MODERN", "Large") },
+			{ "2", Label("UNIT_NAMEPLATES_STYLE_BLOCK", "Block") }, { "4", Label("UNIT_NAMEPLATES_STYLE_CAST_FOCUS", "Cast Focus") } },
+		get = function() return GetCVar(cvar) end,
+		set = function(value) SetCVar(cvar, value) end,
+		default = default,
+		about = Label("UNIT_NAMEPLATES_STYLE_TOOLTIP", "Controls the way the contents of nameplates are displayed on the screen.") .. " Padline leaves it as the game has it.",
+	}
+end
+
 local function Percent(value)
 	return value and ("%d%%"):format(math.floor(value * 100 + 0.5)) or ""
 end
@@ -159,6 +177,7 @@ UI.AddPage({
 				"UNIT_NAMEPLATES_SHOW_FRIENDLY_NPCS_TOOLTIP", "Show Nameplates for friendly NPCs"),
 		})
 		local look = Rows({
+			Style(),
 			Number("nameplateSize", "UNIT_NAMEPLATES_GLOBAL_SCALE", "Size",
 				"UNIT_NAMEPLATES_GLOBAL_SCALE_TOOLTIP", "Controls the size nameplates are displayed on the screen.", 1, 5, 1, Whole),
 			Number("nameplateAuraScale", "UNIT_NAMEPLATES_DEBUFF_SCALE", "Buff/Debuff Scale",
