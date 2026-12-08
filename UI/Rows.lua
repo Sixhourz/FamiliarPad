@@ -36,6 +36,11 @@ local function Refresh(row)
 	if row.kind == "toggle" then
 		local on = row.get()
 		UI.Fill(frame.knob, on and C.gold or C.line)
+		-- (A switch: the dot sits right when On, left when Off. A plain filled box read as a
+		-- yellow square in the game, 8 Dec.)
+		UI.Fill(frame.dot, on and C.window or C.muted)
+		frame.dot:ClearAllPoints()
+		frame.dot:SetPoint(on and "RIGHT" or "LEFT", frame.knob, on and "RIGHT" or "LEFT", on and -3 or 3, 0)
 	elseif row.kind == "slider" then
 		local value = row.get() or row.min
 		local share = (value - row.min) / math.max(row.max - row.min, 0.0001)
@@ -67,6 +72,8 @@ local function MakeRow(parent, row, index)
 		frame.knob = frame:CreateTexture(nil, "ARTWORK")
 		frame.knob:SetSize(34, 18)
 		frame.knob:SetPoint("RIGHT", -12, 0)
+		frame.dot = frame:CreateTexture(nil, "OVERLAY")
+		frame.dot:SetSize(12, 12)
 		frame.value:SetPoint("RIGHT", frame.knob, "LEFT", -8, 0)
 	elseif row.kind == "slider" then
 		frame.track = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.line)

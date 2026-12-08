@@ -596,7 +596,7 @@ function itemsPage:Show()
 			else
 				line.text:SetText(entry.text or "?")
 				local inRing = own and ns.RingSpotOf(edit.id, entry.action)
-				line.count:SetText(inRing and "|cff7fd17f✓|r" or "")
+				line.count:SetText(inRing and "|cff7fd17fIn Ring|r" or "")
 				line.bg:SetShown(on)
 				line.edge:SetShown(on)
 			end

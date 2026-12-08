@@ -337,9 +337,11 @@ function Setup.Refresh()
 	local step = state.step
 	frame.strip:SetShown(step >= 1)
 	for index, text in ipairs(frame.stepTexts) do
-		local mark = state.done[index] == "Skipped" and "–" or state.done[index] and "✓" or tostring(index)
-		text:SetText(mark .. "  " .. text.name)
-		local color = index == step and C.gold or state.done[index] and C.text or C.muted
+		-- (Plain words: the game's font has no tick mark, it drew a box, 8 Dec.)
+		local mark = state.done[index] == "Skipped" and "  (skipped)" or state.done[index] and "  (done)" or ""
+		text:SetText(index .. "  " .. text.name .. mark)
+		local color = index == step and C.gold or state.done[index] == "Skipped" and C.muted
+			or state.done[index] and C.green or C.muted
 		text:SetTextColor(color[1], color[2], color[3], 1)
 	end
 	for _, chip in ipairs(frame.chips) do
@@ -372,6 +374,10 @@ function Setup.Refresh()
 		for index, spot in ipairs(TRY_SPOTS) do
 			local chip = frame.chips[index + 2]
 			chip:ClearAllPoints()
+			-- (Each chip sized here: chips 3 and 4 are 190 wide for step 2 and covered their
+			-- neighbours, seen 8 Dec.)
+			chip:SetSize(90, 40)
+			chip.text:SetWidth(80)
 			chip:SetPoint("TOPLEFT", S.pad + (index - 1) * 100, -150)
 			chip.text:SetText(ns.SpotName(spot, device))
 			UI.Fill(chip.bg, state.pressed[spot] and C.gold or C.box)
@@ -379,6 +385,8 @@ function Setup.Refresh()
 		end
 		local chip = frame.chips[1]
 		chip:ClearAllPoints()
+		chip:SetSize(190, 40)
+		chip.text:SetWidth(180)
 		chip:SetPoint("TOPLEFT", S.pad, -210)
 		chip.text:SetText(ns.DEVICE_LABEL[device] or device)
 		UI.Fill(chip.bg, C.selected)
@@ -397,8 +405,10 @@ function Setup.Refresh()
 		for index, chipInfo in ipairs(LAYER_CHIPS) do
 			local chip = frame.chips[index]
 			chip:ClearAllPoints()
+			chip:SetSize(190, 40)
+			chip.text:SetWidth(180)
 			chip:SetPoint("TOPLEFT", S.pad + (index - 1) * 200, -170)
-			chip.text:SetText((state.seen[chipInfo[1]] and "✓ " or "") .. chipInfo[2])
+			chip.text:SetText(chipInfo[2] .. (state.seen[chipInfo[1]] and "  (tried)" or ""))
 			UI.Fill(chip.bg, held == chipInfo[1] and C.gold or state.seen[chipInfo[1]] and C.selected or C.box)
 			chip:Show()
 		end

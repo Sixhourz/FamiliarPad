@@ -67,7 +67,25 @@ function ns.DeviceType()
 	elseif name:find("switch") or name:find("pro controller") or name:find("nintendo") then
 		return "switch"
 	end
+	-- The game's own pick for its button pictures (InputDeviceIconSetManager reads the same):
+	-- Shapes = PlayStation, Reverse = Nintendo, Letters = Xbox style. A PS5 pad's name can be
+	-- just "Wireless Controller", which the names above miss (seen 8 Dec: found as Xbox).
+	local style = ns.DeviceLabelStyle()
+	if style == "Shapes" then
+		return "ps"
+	elseif style == "Reverse" then
+		return "switch"
+	end
 	return "xbox"
+end
+
+-- The active pad's label style from the game ("Letters", "Shapes", "Reverse" or "Generic").
+function ns.DeviceLabelStyle()
+	if not (C_GamePad and C_GamePad.GetActiveDeviceID and C_GamePad.GetDeviceMappedState) then
+		return nil
+	end
+	local state = C_GamePad.GetDeviceMappedState(C_GamePad.GetActiveDeviceID())
+	return state and state.labelStyle or nil
 end
 
 -- The game's name for the active pad, if it gives one.
@@ -141,6 +159,49 @@ function ns.SpotName(spot, deviceType)
 	end
 	local names = NAMES[deviceType or ns.DeviceType()] or NAMES.xbox
 	return names[spot] or spot
+end
+
+-- The game's own button pictures, as its prompts draw them (InputIconTexture's Normal state,
+-- blizzard_sharedxml/shared/inputicons/inputicontexture.lua): one set per label style.
+local GLYPH_SETS = {
+	xbox = { prefix = "gamepad-xbox1-", bottom = "buttona", right = "buttonb", left = "buttonx", top = "buttony",
+		lb = "trigger-lb", rb = "trigger-rb", lt = "trigger-lt", rt = "trigger-rt", dpad = "dpadall",
+		up = "dpadup", down = "dpaddown", dleft = "dpadleft", dright = "dpadright", dpadlr = "dpadleftright",
+		dpadud = "dpadupdown", l3 = "stick-l3", r3 = "stick-r3", view = "view", menu = "menu", rstick = "stick-r" },
+	ps = { prefix = "gamepad-ps-", bottom = "buttoncrox", right = "buttoncircle", left = "buttonsquare",
+		top = "buttontriangle", lb = "triggerl1", rb = "triggerr1", lt = "triggerl2", rt = "triggerr2", dpad = "dpadall",
+		up = "dpadup", down = "dpaddown", dleft = "dpadleft", dright = "dpadright", dpadlr = "dpadleftright",
+		dpadud = "dpadupdown", l3 = "stickl3", r3 = "stickr3", view = "touchpad", menu = "menu", rstick = "stickr" },
+	switch = { prefix = "gamepad-switch-128x-", bottom = "face-b", right = "face-a", left = "face-y", top = "face-x",
+		lb = "shoulder-l", rb = "shoulder-r", lt = "zl", rt = "zr", dpad = "dpad-all", up = "dpad-up", down = "dpad-down",
+		dleft = "dpad-left", dright = "dpad-right", dpadlr = "dpad-leftright", dpadud = "dpad-updown", l3 = "stick-l3",
+		r3 = "stick-r3", view = "minus", menu = "plus", rstick = "stick-r" },
+}
+-- The atlas for a spot's picture on this pad, or nil (paddles and the like have none).
+function ns.SpotAtlas(spot, deviceType)
+	deviceType = deviceType or ns.DeviceType()
+	local set = GLYPH_SETS[deviceType] or GLYPH_SETS.xbox
+	local part = set[spot]
+	return part and (set.prefix .. part .. "-normal") or nil
+end
+-- The picture as text markup, size points high; nil where there's no picture.
+function ns.SpotGlyph(spot, deviceType, size)
+	local atlas = ns.SpotAtlas(spot, deviceType)
+	size = size or 18
+	return atlas and ("|A:%s:%d:%d|a"):format(atlas, size, size) or nil
+end
+-- Every glyph atlas, for the check and the tests' list of known pictures.
+function ns.GlyphAtlases()
+	local out = {}
+	for _, set in pairs(GLYPH_SETS) do
+		for key, part in pairs(set) do
+			if key ~= "prefix" then
+				table.insert(out, set.prefix .. part .. "-normal")
+			end
+		end
+	end
+	table.sort(out)
+	return out
 end
 
 -- "LT + A", "A", "LT + RT + Cross".

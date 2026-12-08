@@ -181,7 +181,11 @@ local function Hints()
 			name = Glyph(hint[1])
 		end
 		local color = C[UI.HINT_COLOR and UI.HINT_COLOR[hint[1]] or "text"] or C.text
-		text:SetText(("|cff%02x%02x%02x%s|r %s"):format(color[1] * 255, color[2] * 255, color[3] * 255, name, hint[2]))
+		if hint[1] ~= "ls" and UI.HintText then
+			text:SetText(UI.HintText(hint[1], hint[2]))
+		else
+			text:SetText(("|cff%02x%02x%02x%s|r %s"):format(color[1] * 255, color[2] * 255, color[3] * 255, name, hint[2]))
+		end
 		text:ClearAllPoints()
 		if previous then
 			text:SetPoint("LEFT", previous, "RIGHT", 24, 0)

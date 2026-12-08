@@ -125,15 +125,18 @@ local function ShowTooltip()
 	if entry.row then
 		local at = entry.row.slots[1]
 		GameTooltip:SetBagItem(at[1], at[2])
-		if GameTooltip_ShowCompareItem and C_Item.IsEquippableItem and C_Item.IsEquippableItem(entry.row.itemID) then
-			GameTooltip_ShowCompareItem(GameTooltip)
-		end
 	elseif entry.buy then
 		GameTooltip:SetMerchantItem(entry.buy.index)
 	elseif entry.buyback then
 		GameTooltip:SetBuybackItem(entry.buyback.index)
 	end
 	GameTooltip:Show()
+	-- Currently Equipped: beside the item's tooltip on the side away from the bags. With the bags
+	-- as its anchor the game's TooltipComparisonManager counts them in, so it never covers the
+	-- list (left to itself it went on the tooltip's left, over the bags: seen 8 Dec, 3440x1440).
+	if entry.row and GameTooltip_ShowCompareItem and C_Item.IsEquippableItem and C_Item.IsEquippableItem(entry.row.itemID) then
+		GameTooltip_ShowCompareItem(GameTooltip, frame)
+	end
 end
 
 local function Hints()

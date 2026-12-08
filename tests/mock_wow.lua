@@ -291,7 +291,7 @@ function Region:SetDrawLayer(layer, sublevel) self.drawLayer, self.subLevel = la
 -- 6 pixels a letter (a letter, not a byte: "›" is one). Colour codes take no room, and an
 -- inline texture (|T...|t) about as much as two letters.
 local function Letters(text)
-	text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "TT")
+	text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "TT"):gsub("|A.-|a", "TTT")
 	return #(text:gsub("[\128-\191]", ""))
 end
 function Region:GetStringWidth() return Letters(self.text) * 6 end

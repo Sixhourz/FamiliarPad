@@ -207,6 +207,25 @@ function UI.FitToScreen()
 	window:SetScale(scale)
 end
 
+-- One hint: the button's own picture, as the game's prompts show it, then what it does. A spot
+-- with no picture (a paddle) is named instead, in its colour.
+function UI.HintText(spot, label)
+	local glyph
+	if spot == "lbrb" then
+		glyph = ns.SpotGlyph("lb") and (ns.SpotGlyph("lb") .. " " .. ns.SpotGlyph("rb"))
+	elseif spot == "ltrt" then
+		glyph = ns.SpotGlyph("lt") and (ns.SpotGlyph("lt") .. " " .. ns.SpotGlyph("rt"))
+	else
+		glyph = ns.SpotGlyph(spot)
+	end
+	if glyph then
+		return glyph .. " " .. label
+	end
+	local color = C[UI.HINT_COLOR[spot] or "text"]
+	local name = spot == "dpad" and "D-pad" or ns.SpotName(spot)
+	return ("|cff%02x%02x%02x%s|r %s"):format(color[1] * 255, color[2] * 255, color[3] * 255, name, label)
+end
+
 -- A hint bar: { { "bottom", "Choose" }, { "right", "Back" }, ... } in the pad's own names, right
 -- to left from the bar's right edge. texts keeps the font strings between calls.
 function UI.DrawHints(bar, texts, list)
@@ -218,16 +237,7 @@ function UI.DrawHints(bar, texts, list)
 		local spot, label = list[index][1], list[index][2]
 		local text = texts[index] or UI.Text(bar, "GameFontHighlightSmall", C.text)
 		texts[index] = text
-		local color = C[UI.HINT_COLOR[spot] or "text"]
-		local name = ns.SpotName(spot)
-		if spot == "dpad" then
-			name = "D-pad"
-		elseif spot == "lbrb" then
-			name = ns.SpotName("lb") .. " / " .. ns.SpotName("rb")
-		elseif spot == "ltrt" then
-			name = ns.SpotName("lt") .. " / " .. ns.SpotName("rt")
-		end
-		text:SetText(("|cff%02x%02x%02x%s|r %s"):format(color[1] * 255, color[2] * 255, color[3] * 255, name, label))
+		text:SetText(UI.HintText(spot, label))
 		text:ClearAllPoints()
 		if previous then
 			text:SetPoint("RIGHT", previous, "LEFT", -22, 0)

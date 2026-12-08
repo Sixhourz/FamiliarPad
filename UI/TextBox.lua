@@ -33,6 +33,8 @@ local function Make()
 	local edit = CreateFrame("EditBox", nil, scroll)
 	UI.Name(edit, "textbox.edit")
 	edit:SetMultiLine(true)
+	-- (No length limit: the check's report and the log are thousands of letters.)
+	edit:SetMaxLetters(0)
 	edit:SetAutoFocus(false)
 	edit:SetFontObject("ChatFontNormal")
 	edit:SetWidth(650)
@@ -87,11 +89,13 @@ function UI.ShowText(title, text, note)
 	box.done = nil
 	box.title:SetText(title)
 	box.note:SetText(note or "The text is selected: copy it with Ctrl+C (on a Steam Deck, the Steam keyboard's copy).")
+	box.hints:SetText(Hints(false))
+	-- (Shown first, then the text: set while the box was hidden, the game drew none of it,
+	-- seen 8 Dec. Hitlist's copy box, which works in the game, does it in this order.)
+	box:Show()
 	box.edit:SetText(text or "")
 	box.edit:HighlightText()
 	box.edit:SetFocus()
-	box.hints:SetText(Hints(false))
-	box:Show()
 	return box
 end
 
@@ -102,10 +106,10 @@ function UI.AskText(title, note, done)
 	box.done = done
 	box.title:SetText(title)
 	box.note:SetText(note or "")
-	box.edit:SetText("")
-	box.edit:SetFocus()
 	box.hints:SetText(Hints(true))
 	box:Show()
+	box.edit:SetText("")
+	box.edit:SetFocus()
 	return box
 end
 
