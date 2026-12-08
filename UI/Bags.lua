@@ -1,7 +1,7 @@
 -- The bag window: one row per item, big text, in groups (Gear, Use, Trade, Quest, Other, Junk).
 -- The game's own tooltip shows beside the selected row, with Currently Equipped beside it.
 --   D-pad up/down item · LB/RB next group · LT/RT tab · A Use or Equip · X Mark as Junk
---   Y Item Menu (Inspect, Link in Chat, Put in Ring, Destroy Item) · Menu Sort · B Close
+--   Y Item Menu (Inspect, Link in Chat, Put in Ring, Bind, Destroy Item) · Menu Sort · B Close
 -- At a vendor the same window has Sell, Buy and Buyback tabs: X Sell Junk, Y Repair All, and
 -- anything that is not junk needs A twice to sell.
 --
@@ -138,7 +138,9 @@ end
 
 local function Hints()
 	local list
-	if state.menu then
+	if binding then
+		list = { { "menu", "Cancel" } }
+	elseif state.menu then
 		list = { { "bottom", "Choose" }, { "right", "Back" } }
 	elseif ns.atVendor then
 		local tab = TabName()
@@ -340,7 +342,36 @@ local function ChangeTab(delta)
 	Bags.Refresh()
 end
 
--- The item menu (Y): Inspect, Link in Chat, Put in Ring, Destroy Item.
+-- Bind, as the game's bag menu has it (containerframe.lua, CONTEXT_ACTION_LABEL_BIND_TO_GAMEPAD_ACTION_BAR):
+-- the item waits for a button, Padline's bar lights up as for the spellbook's Bind and follows
+-- LT and RT, and the button pressed (with LT or RT held for that layer) gets the item as its
+-- In Combat action, in the game's crossbar slot as the game's Bind would put it. Menu cancels.
+local binding, bindTicker
+local function StopBinding()
+	binding = nil
+	if bindTicker then
+		bindTicker:Cancel()
+		bindTicker = nil
+	end
+	if UI.Bar and UI.Bar.Binding and UI.Bar.root then
+		UI.Bar.Binding(false)
+	end
+end
+Bags.StopBinding = StopBinding
+
+local function StartBinding(row)
+	binding = row
+	if UI.Bar and UI.Bar.Binding and UI.Bar.root then
+		UI.Bar.Binding(true)
+		bindTicker = C_Timer.NewTicker(0.05, function() UI.Bar.Update(true) end)
+	end
+	ns.Log("ui", "bags: %s waits for a button", row.name)
+end
+
+function Bags.Binding()
+	return binding
+end
+
 local MENU = {
 	{ "Inspect", function(row)
 		if DressUpItemLink then DressUpItemLink(row.link) end
@@ -354,6 +385,9 @@ local MENU = {
 	end },
 	{ "Put in Ring", function(row)
 		ns.PutInRing({ kind = "item", id = row.itemID })
+	end },
+	{ type(_G.CONTEXT_ACTION_LABEL_BIND_TO_GAMEPAD_ACTION_BAR) == "string" and _G.CONTEXT_ACTION_LABEL_BIND_TO_GAMEPAD_ACTION_BAR or "Bind", function(row)
+		StartBinding(row)
 	end },
 	{ "Destroy Item", function(row)
 		return "confirm"
@@ -421,6 +455,24 @@ end
 -- A press, as a spot ("bottom", "up", "lt"...). Returns true when the press should go on to
 -- the binding (A on an item outside a vendor: the secure button uses it).
 function Bags.Pad(spot)
+	if binding then
+		-- (Every pad button can take the item, B too, so Menu cancels; LT and RT pick the layer.)
+		if spot == "menu" then
+			StopBinding()
+		elseif ns.SPOT[spot] and spot ~= "lt" and spot ~= "rt" then
+			local layer = UI.Bar and UI.Bar.HeldLayer() or ""
+			local row = binding
+			StopBinding()
+			ns.SetBind(layer, spot, "combat", { kind = "item", id = row.itemID })
+			ns.Log("ui", "bags: %s bound to %s", row.name, ns.BindName(layer, spot))
+			if ns.Print then
+				ns.Print("%s: %s", ns.BindName(layer, spot), row.name)
+			end
+		end
+		Hints()
+		Bags.Refresh()
+		return false
+	end
 	if state.menu then
 		MenuPad(spot)
 		return false
@@ -650,6 +702,9 @@ local function Make()
 	end)
 	frame:SetScript("OnHide", function()
 		state.menu = nil
+		if binding then
+			StopBinding()
+		end
 		GameTooltip:Hide()
 		ns.Log("ui", "close Bags")
 	end)
@@ -676,6 +731,9 @@ function Bags.Open()
 end
 
 function Bags.Close()
+	if binding then
+		StopBinding()
+	end
 	if frame and frame:IsShown() then
 		frame:Hide()
 		if ns.atVendor and CloseMerchant then

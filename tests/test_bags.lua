@@ -123,14 +123,36 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PAD1")
 	check(ns.char.rings.items and #ns.char.rings.items.slices == 1, "Put in Ring adds it to the Items ring")
+	-- Bind, as the game's bag menu: the item waits for a button, Padline's bar lights up, and
+	-- the button pressed (LT held: its LT layer) gets it as its In Combat action.
+	local bindRow = state.entries[state.at].row
 	MOCK.Pad("PAD4")
 	for _ = 1, 3 do MOCK.Pad("PADDDOWN") end
+	MOCK.Pad("PAD1")
+	check(Bags.Binding() == bindRow, "Bind: the item waits for a button")
+	check(not frame.menu:IsShown(), "the menu closes")
+	check(UI.Bar.root:GetFrameStrata() == "DIALOG", "Padline's bar lights up, as for the spellbook's Bind")
+	MOCK.Pad("PADFORWARD")
+	check(Bags.Binding() == nil, "Menu cancels")
+	MOCK.Pad("PAD4")
+	for _ = 1, 3 do MOCK.Pad("PADDDOWN") end
+	MOCK.Pad("PAD1")
+	MOCK.Triggers(true, false)
+	MOCK.Pad("PAD3")
+	MOCK.Triggers(false, false)
+	local bound = ns.GetBind("LT", "left")
+	check(bound and bound.combat and bound.combat.kind == "item" and bound.combat.id == bindRow.itemID,
+		"LT held + X: LT + X gets the item")
+	check(Bags.Binding() == nil and UI.Bar.root:GetFrameStrata() == "MEDIUM", "and the bar goes back")
+	check(not ns.db.bags.junk[bindRow.itemID], "the X press only bound it")
+	MOCK.Pad("PAD4")
+	for _ = 1, 4 do MOCK.Pad("PADDDOWN") end
 	MOCK.Pad("PAD1")
 	check(frame.menu:IsShown(), "Destroy Item asks first")
 	MOCK.Pad("PAD1")
 	equal(#MOCK.deleted, 0, "Keep It is picked first, so A twice keeps it")
 	MOCK.Pad("PAD4")
-	for _ = 1, 3 do MOCK.Pad("PADDDOWN") end
+	for _ = 1, 4 do MOCK.Pad("PADDDOWN") end
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PAD1")

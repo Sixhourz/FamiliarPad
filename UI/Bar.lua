@@ -106,10 +106,18 @@ end
 
 -- The layer the triggers make now: Forever's own crossbar modifiers (GamepadMode, in
 -- blizzard_gamepad/utility/bindings/holdbindings.lua).
+-- (While a Padline window holds the pad's keys, the game's modifiers don't hear LT and RT, so
+-- the pad itself is asked too.)
+local function PadDown(key)
+	local pad = C_GamePad
+	local index = pad and pad.ButtonBindingToIndex and pad.ButtonBindingToIndex(key)
+	local state = index and pad.GetDeviceMappedState and pad.GetDeviceMappedState()
+	return state and state.buttons and state.buttons[index + 1] == true or false
+end
 function Bar.HeldLayer()
 	local mode = _G.GamepadMode
-	local lt = mode and mode.IsLeftModifierDown and mode.IsLeftModifierDown()
-	local rt = mode and mode.IsRightModifierDown and mode.IsRightModifierDown()
+	local lt = mode and mode.IsLeftModifierDown and mode.IsLeftModifierDown() or PadDown("PADLTRIGGER")
+	local rt = mode and mode.IsRightModifierDown and mode.IsRightModifierDown() or PadDown("PADRTRIGGER")
 	return lt and rt and "LTRT" or lt and "LT" or rt and "RT" or ""
 end
 
