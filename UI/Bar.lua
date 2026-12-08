@@ -111,10 +111,17 @@ end
 -- action if it has one.
 -- (PLAYER_REGEN_DISABLED comes before the lockdown starts, so the bar keeps its own flag.)
 local fighting = false
-local GAME_FACE = {}
-for name, spot in pairs(ns.COMMAND_GAME_BUTTON or {}) do
-	GAME_FACE[spot] = { kind = "command", name = name }
-end
+-- The game's own face buttons on the bare layer, which Padline leaves alone until changed
+-- (blizzard_gamepadactionbars/mainactionbarframe.lua, the top bar's reserved slots): A Jump,
+-- X Interact, Y Inspect (the target's menu), B Back (stop casting or targeting, clear the
+-- target, land a flight). Shown with the game's own icons.
+local GAME_FACE = {
+	bottom = { kind = "game", name = "JUMP", atlas = "gamepad-ability-icon-jump" },
+	left = { kind = "game", name = "INTERACTTARGET", texture = "Interface\\Cursor\\Interact" },
+	top = { kind = "game", name = "INSPECT", atlas = "crosshair_inspect_32" },
+	right = { kind = "game", name = "BACK", atlas = "128-redbutton-exit" },
+}
+ns.GAME_FACE = GAME_FACE
 function Bar.Shows(layer, spot)
 	local combat = ns.CombatAction(layer, spot) or (layer == "" and GAME_FACE[spot]) or nil
 	if fighting or InCombatLockdown() then
@@ -299,7 +306,12 @@ local function FillSlot(slot, layer)
 	local action = Bar.Shows(layer, slot.spot)
 	slot.action = action
 	local icon = UI.ActionIcon(action)
-	slot.icon:SetTexture(icon)
+	if action and action.atlas then
+		slot.icon:SetAtlas(action.atlas)
+		icon = true
+	else
+		slot.icon:SetTexture(icon)
+	end
 	slot.icon:SetShown(icon ~= nil)
 	local text = ""
 	if action and action.kind == "command" then

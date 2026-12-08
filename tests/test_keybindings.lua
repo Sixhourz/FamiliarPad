@@ -26,6 +26,14 @@ function Run(ns)
 	local page = UI.CurrentPage()
 	equal(page.tab, "Controller", "Keybindings opens on the controller view")
 	equal(page.order[1].spot, "lt", "the first callout is LT")
+	-- Nothing changed yet: the bare face buttons show the game's own.
+	local shown = {}
+	for _, callout in ipairs(page.order) do
+		shown[callout.spot] = callout.name:GetText()
+	end
+	equal(shown.top, "Inspect", "Y starts as the game's Inspect")
+	equal(shown.right, "Back", "B starts as the game's Back")
+	check(shown.bottom ~= "Not Bound" and shown.left ~= "Not Bound", "A and X start as the game's Jump and Interact")
 
 	-- Pick the A callout (bottom) on the LT layer.
 	MOCK.Pad("PADRTRIGGER")

@@ -74,15 +74,19 @@ local function Describe(callout, layer, spot)
 		callout.empty:Show()
 		return
 	end
-	local combat = ns.CombatAction(layer, spot)
+	-- Unchanged bare face buttons keep the game's own: Jump, Interact, Inspect, Back.
+	local combat = ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]) or nil
 	local bind = ns.GetBind(layer, spot)
 	local idle = bind and bind.idle
 	local icon = UI.ActionIcon(combat)
-	callout.icon:SetShown(icon ~= nil)
-	callout.empty:SetShown(icon == nil)
-	if icon then
+	if combat and combat.atlas then
+		callout.icon:SetAtlas(combat.atlas)
+		icon = true
+	elseif icon then
 		callout.icon:SetTexture(icon)
 	end
+	callout.icon:SetShown(icon ~= nil)
+	callout.empty:SetShown(icon == nil)
 	local name = ns.ActionText(combat)
 	callout.name:SetText(name)
 	local nameColor = combat and C.text or C.muted

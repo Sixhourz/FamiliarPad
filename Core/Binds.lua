@@ -94,6 +94,10 @@ function ns.ActionText(action)
 	elseif action.kind == "marker" then
 		return _G["RAID_TARGET_" .. action.id] or ("Marker " .. action.id)
 	end
+	-- A game face button ("game", shown only) is named by its binding or its own word: Inspect, Back.
 	local text = _G["BINDING_NAME_" .. action.name]
+	if type(text) ~= "string" and action.kind == "game" then
+		text = _G[action.name] or (action.name:sub(1, 1) .. action.name:sub(2):lower())
+	end
 	return type(text) == "string" and text or action.name
 end

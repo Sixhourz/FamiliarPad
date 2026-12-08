@@ -118,6 +118,10 @@ def bad_escape(line):
 KNOWN_ATLASES = {
     "common-search-clearbutton",  # seen drawing in Hitlist's search box
     # Named in Forever 1.60.1's own bar code (blizzard_gamepadactionbars), not yet seen drawing from Padline:
+    # mainactionbarframe.lua (fdid 7050703): the game's own Jump, Inspect and Back face buttons
+    "gamepad-ability-icon-jump",
+    "crosshair_inspect_32",
+    "128-redbutton-exit",
     # actionbartemplates.xml (fdid 7050711)
     "gamepad-actionbar-bg",
     "gamepad-actionbar-focus-bg-section",

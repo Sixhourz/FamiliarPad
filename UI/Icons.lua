@@ -27,6 +27,8 @@ function UI.ActionIcon(action)
 		return texture and (isToken and _G[texture] or texture) or QUESTION
 	elseif action.kind == "marker" then
 		return "Interface\\TargetingFrame\\UI-RaidTargetingIcon_" .. action.id
+	elseif action.kind == "game" then
+		return action.texture
 	end
 	return nil
 end
