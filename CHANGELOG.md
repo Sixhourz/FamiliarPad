@@ -6,6 +6,10 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Search: View on any settings page finds a setting by name, from every page and in either
+  view. Type with the pad's keys above the results (A types, X deletes, Y is space) or a real
+  keyboard. On a result, the D-pad changes it right there, Y puts it back, A goes to it on its
+  page; B goes back to where you were.
 - A setup guide the first time Padline opens (and Help › Run Setup Again, `/padline setup`):
   your controller, the four sets on each button (hold LT, RT, both), a first spell, a ring,
   and which of Padline's screens you want. Every step can be skipped; Skip Setup changes

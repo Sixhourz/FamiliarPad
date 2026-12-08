@@ -234,6 +234,7 @@ local function Change(row, delta)
 	Refresh(row)
 	return true
 end
+UI.RowValue, UI.ChangeRow = ValueText, Change
 
 -- The pad on a page of rows.
 function UI.RowPad(page, spot)

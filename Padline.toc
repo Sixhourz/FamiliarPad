@@ -51,6 +51,7 @@ UI\Pages\EditMode.lua
 UI\Pages\Rings.lua
 UI\Pages\Profiles.lua
 UI\Pages\Help.lua
+UI\Pages\Search.lua
 UI\Bags.lua
 UI\Chat.lua
 UI\Setup.lua

@@ -182,14 +182,18 @@ local function Make()
 		ns.Log("ui", "open %s", state.section)
 	end)
 	window:SetScript("OnHide", function() ns.Log("ui", "close") end)
-	-- Escape closes it, as other windows; every other key goes on to the game.
+	-- Escape closes it, as other windows (or the search, when it shows); every other key goes on
+-- to the game, apart from the letters the search takes.
 	window:EnableKeyboard(true)
 	window:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
+		local typed = not escape and UI.Search and UI.Search.Key(key) -- (search takes letters)
 		if not InCombatLockdown() then
-			self:SetPropagateKeyboardInput(not escape)
+			self:SetPropagateKeyboardInput(not escape and not typed)
 		end
-		if escape then
+		if escape and UI.Search and UI.CurrentPage() == UI.Search.Page() then
+			UI.Search.Close()
+		elseif escape then
 			self:Hide()
 		end
 	end)
@@ -279,7 +283,7 @@ function UI.ShowPage(page)
 end
 
 UI.STANDARD_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
-	{ "lbrb", "Section" } }
+	{ "lbrb", "Section" }, { "view", "Search" } }
 
 function UI.ShowSection(section)
 	local pages = PagesOf(section)
@@ -311,7 +315,9 @@ function UI.Pad(spot)
 	if page and page.OnPad and page:OnPad(spot) then
 		return
 	end
-	if spot == "lb" or spot == "rb" then
+	if spot == "view" and UI.Search then
+		UI.Search.Open()
+	elseif spot == "lb" or spot == "rb" then
 		local sections = {}
 		for _, section in ipairs(UI.SECTIONS) do
 			if #PagesOf(section) > 0 then

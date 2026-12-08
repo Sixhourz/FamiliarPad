@@ -15,7 +15,6 @@ until it's done (then move it to Done with its commit).
 ## Mine
 
 Before v1 (the author picked "All five before v1" in the review, 8 Dec):
-- Search (View on any settings page).
 - Interface › Rings look, and the Start menu restyle.
 - Interface › Cast Bar.
 - Button rules (Advanced).
@@ -29,6 +28,7 @@ Also:
 
 ## Done
 
+- Search: View on any settings page (SEARCH_COMMIT).
 - Setup guide on first open; bags and chat close when a fight starts (a04d8a2).
 - Interact Button, and the new `/padline check` lines and steps (2e68d1e).
 
