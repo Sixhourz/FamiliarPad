@@ -119,21 +119,33 @@ function Run(ns)
 		end
 	end
 
-	-- The game's Start menu.
+	-- The game's Start menu: the ring look by default, at the game's own place and size.
 	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
 	GamepadRadial:Show()
 	MOCK.Flush()
 	equal(GamepadRadial.Background:GetAlpha(), 0, "the Start menu's wheel gives way to the ring background")
-	equal(GamepadRadial:GetScale(), 1.3, "at the rings' size")
+	equal(GamepadRadial:GetScale(), 1, "at the game's size")
 	local _, _, _, x = GamepadRadial:GetPoint(1)
+	equal(x, 312, "at the game's place, off the bar")
+	GamepadRadial:Hide()
+	look.startAt = "centre"
+	GamepadRadial:Show()
+	equal(GamepadRadial:GetScale(), 1.3, "in the middle: at the rings' size")
+	_, _, _, x = GamepadRadial:GetPoint(1)
 	equal(x, 0, "in the middle of the screen")
 	GamepadRadial:Hide()
-	look.startWhere = "rings"
+	look.startAt = "rings"
 	GamepadRadial:Show()
 	_, _, _, x = GamepadRadial:GetPoint(1)
 	equal(math.floor(x * 1.3 + 0.5), 100, "or where rings open")
 	GamepadRadial:Hide()
-	look.start = false
+	look.startAt = "game"
+	GamepadRadial:Show()
+	_, _, _, x = GamepadRadial:GetPoint(1)
+	equal(GamepadRadial:GetScale(), 1, "back at the game's place: the game's size")
+	equal(x, 312, "and place")
+	GamepadRadial:Hide()
+	look.startLook = false
 	GamepadRadial:Show()
 	equal(GamepadRadial.Background:GetAlpha(), 1, "Off: the game's own look")
 	equal(GamepadRadial:GetScale(), 1, "and size")

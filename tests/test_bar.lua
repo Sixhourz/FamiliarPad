@@ -45,6 +45,7 @@ function Run(ns)
 	end
 	local top = Bar.bars[""]
 	Near(top.back:GetWidth(), 266, "nothing held: the Button bar is the held one, 266 wide")
+	check(not top.back:IsShown() and not Bar.bars.LT.back:IsShown(), "no box behind the bars: Forever keeps that frame hidden")
 	local lt = Bar.bars.LT
 	Near(lt.back:GetWidth(), 208, "the LT bar rests too")
 	Near(lt.slots.up:GetWidth(), 32, "a resting D-pad slot is 32")

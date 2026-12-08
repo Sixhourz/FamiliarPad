@@ -21,9 +21,18 @@ function Run(ns)
 		MOCK.Triggers(false, false)
 	end
 
+	-- First login with Padline: the guide opens by itself a few seconds in.
+	check(not (Setup.Frame() and Setup.Frame():IsShown()), "not straight away at login")
+	MOCK.Advance(UI.WELCOME_DELAY)
+	local frame = Setup.Frame()
+	check(frame and frame:IsShown(), "the first login opens the setup guide by itself")
+	check(ns.db.welcomed, "only once")
+	frame:Hide()
+	ns.db.welcomed = false
+
 	-- First open: the guide, not the window.
 	UI.Toggle()
-	local frame = Setup.Frame()
+	frame = Setup.Frame()
 	check(frame and frame:IsShown(), "the first open shows the setup guide")
 	check(not (UI.window and UI.window:IsShown()), "not the settings window")
 	equal(state.step, 0, "on Welcome")

@@ -470,8 +470,12 @@ local function MakeBar(layer)
 	-- (Wider than the art: the D-pad's left slot reaches past the bar's back, as on Forever's.)
 	bar:SetSize(280, 100)
 	bar:SetPoint("CENTER", root, "CENTER", Bar.WHERE[layer][1], Bar.WHERE[layer][2])
+	-- (Forever's bar has this frame too, LeftButtonFrame / RightButtonFrame in
+	-- actionbartemplates.xml, but always hidden: both of actionbarstyles.lua's styles Hide it.
+	-- Shown, it drew a dark box behind each bar, seen in the game 8 Dec. Kept hidden, for its size.)
 	bar.back = Atlas(bar:CreateTexture(nil, "BACKGROUND"), "gamepad-actionbar-bg")
 	bar.back:SetPoint("CENTER")
+	bar.back:Hide()
 	bar.focus = Atlas(bar:CreateTexture(nil, "BACKGROUND", nil, -1), "gamepad-actionbar-focus-bg-section")
 	bar.focus:SetSize(512, 160)
 	bar.focus:SetPoint("CENTER")

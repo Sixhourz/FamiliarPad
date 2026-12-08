@@ -114,9 +114,9 @@ UI.AddPage({
 			},
 			{
 				{ "Game Start menu", {
-					Row("toggle", "Use the Ring Look", "start", "The game's Start menu gets a ring's background and size. It stays the game's own menu: Padline only changes its look and place.", P),
-					Row("choice", "Position", "startWhere", "Where the Start menu opens: the middle of the screen, where rings open, or the game's place (right of the middle).", {
-						width = 160, choices = { { "centre", "Screen centre" }, { "rings", "Where rings open" }, { "game", "The game's place" } } }),
+					Row("toggle", "Use the Ring Look", "startLook", "The game's Start menu gets a ring's background and size. It stays the game's own menu: Padline only changes its look and place.", P),
+					Row("choice", "Position", "startAt", "Where the Start menu opens: the game's place (right of the middle, at the game's size), the middle of the screen or where rings open (both at the rings' size, and over the bar).", {
+						width = 160, choices = { { "game", "The game's place" }, { "centre", "Screen centre" }, { "rings", "Where rings open" } } }),
 				} },
 			},
 		})

@@ -9,8 +9,11 @@
 local _, ns = ...
 local UI = ns.UI
 
-ns.defaults.ringLook.start = true -- the ring look on the game's Start menu
-ns.defaults.ringLook.startWhere = "centre" -- "centre", "rings" (where rings open) or "game"
+-- the author 8 Dec, seen in the game: in the middle of the screen at the rings' size it sat over his
+-- bar. He kept the ring look, at the game's own place and size. (New setting names, so the old
+-- saved "centre" doesn't carry over.)
+ns.defaults.ringLook.startLook = true -- the ring look on the game's Start menu
+ns.defaults.ringLook.startAt = "game" -- "game" (right of the middle, the game's size), "centre" or "rings"
 
 local Start = {}
 UI.StartMenu = Start
@@ -32,7 +35,12 @@ function Start.Apply()
 	if not menu or InCombatLockdown() then
 		return
 	end
-	local on = Look("start")
+	local on = Look("startLook")
+	-- (Never touched while Off: only put back if Padline changed it this session.)
+	if not on and not Start.changed then
+		return
+	end
+	Start.changed = on and true or nil
 	Try("look", function()
 		if not Start.back then
 			Start.back = menu:CreateTexture(nil, "BACKGROUND")
@@ -45,10 +53,16 @@ function Start.Apply()
 		if menu.Background then
 			menu.Background:SetAlpha(on and 0 or 1)
 		end
-		local scale = on and (ns.db.layout.ringScale or 1) or 1
+		local where = on and Look("startAt") or "game"
+		-- (At the game's place it keeps the game's size: bigger, it reaches over the bar.)
+		local scale = where ~= "game" and (ns.db.layout.ringScale or 1) or 1
+		-- (The game's place and size: left alone, unless Padline moved it before.)
+		if where == "game" and not Start.moved then
+			return
+		end
+		Start.moved = where ~= "game" or nil
 		menu:SetScale(scale)
 		menu:ClearAllPoints()
-		local where = on and Look("startWhere") or "game"
 		local at = ns.db.layout.ring
 		if where == "rings" and at then
 			menu:SetPoint("CENTER", UIParent, "CENTER", at.x / scale, at.y / scale)
@@ -58,7 +72,7 @@ function Start.Apply()
 			menu:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 		end
 	end)
-	ns.Log("ui", "start menu: %s, %s", on and "ring look" or "game's look", on and Look("startWhere") or "game")
+	ns.Log("ui", "start menu: %s, %s", on and "ring look" or "game's look put back", on and Look("startAt") or "game")
 end
 
 -- The menu loads with Blizzard_GamePad; it's restyled each time it shows, after the game set it up.

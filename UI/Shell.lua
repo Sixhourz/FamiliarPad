@@ -345,6 +345,24 @@ end
 ns.defaults.advanced = false
 -- The first time Padline opens it shows the setup guide (UI/Setup.lua), every step skippable.
 ns.defaults.welcomed = false
+-- And by itself on the first login with Padline (the author 8 Dec: he expected it there), a few
+-- seconds in, once the game has settled; after a fight if one is on. Only ever once.
+UI.WELCOME_DELAY = 4
+local function Welcome()
+	if ns.db.welcomed or (UI.window and UI.window:IsShown()) then
+		return
+	end
+	if InCombatLockdown() then
+		ns.On("PLAYER_REGEN_ENABLED", Welcome)
+		return
+	end
+	UI.Toggle()
+end
+ns.On("PLAYER_ENTERING_WORLD", function(_, isLogin, isReload)
+	if (isLogin or isReload) and not ns.db.welcomed then
+		C_Timer.After(UI.WELCOME_DELAY, Welcome)
+	end
+end)
 
 function UI.Toggle()
 	if not window then
