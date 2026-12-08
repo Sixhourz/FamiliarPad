@@ -92,6 +92,10 @@ local function Commands()
 			table.insert(list, { action = action, text = ns.ActionText(action) })
 		end
 	end
+	for _, name in ipairs(ns.SPECIAL_ORDER or {}) do
+		local action = { kind = "special", name = name }
+		table.insert(list, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action) })
+	end
 	return list
 end
 -- Rings open while the button is held (Core/Rings.lua); a ring with nothing in it says so.

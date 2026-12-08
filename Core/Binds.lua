@@ -15,7 +15,7 @@ local _, ns = ...
 
 ns.charDefaults.binds = {}
 
-local KINDS = { spell = true, item = true, macro = true, command = true, ring = true }
+local KINDS = { spell = true, item = true, macro = true, command = true, ring = true, special = true }
 ns.WHICH = { "combat", "idle", "hold" }
 
 function ns.ValidAction(action)
@@ -24,6 +24,9 @@ function ns.ValidAction(action)
 	end
 	if action.kind == "spell" or action.kind == "item" then
 		return type(action.id) == "number"
+	end
+	if action.kind == "special" then
+		return ns.SPECIALS ~= nil and ns.SPECIALS[action.name] ~= nil
 	end
 	return type(action.name) == "string" and action.name ~= ""
 end
@@ -93,6 +96,9 @@ function ns.ActionText(action)
 		return name and (_G[name] or name) or ("Pet Action " .. action.id)
 	elseif action.kind == "marker" then
 		return _G["RAID_TARGET_" .. action.id] or ("Marker " .. action.id)
+	elseif action.kind == "special" then
+		local special = ns.SPECIALS and ns.SPECIALS[action.name]
+		return special and special.text or action.name
 	end
 	-- A game face button ("game", shown only) is named by its binding or its own word: Inspect, Back.
 	local text = _G["BINDING_NAME_" .. action.name]

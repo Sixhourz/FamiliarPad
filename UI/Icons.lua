@@ -29,6 +29,9 @@ function UI.ActionIcon(action)
 		return "Interface\\TargetingFrame\\UI-RaidTargetingIcon_" .. action.id
 	elseif action.kind == "game" then
 		return action.texture
+	elseif action.kind == "special" then
+		local special = ns.SPECIALS and ns.SPECIALS[action.name]
+		return special and (special.Icon and special.Icon() or special.icon) or QUESTION
 	end
 	return nil
 end

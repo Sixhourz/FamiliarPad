@@ -247,6 +247,12 @@ local function SetMode(button, mode, action)
 	elseif kind == "macro" then
 		button:SetAttribute(mode .. "type", "macro")
 		button:SetAttribute(mode .. "macro", action.name)
+	elseif kind == "special" then
+		local text = ns.SpecialMacro(action.name)
+		if text then
+			button:SetAttribute(mode .. "type", "macro")
+			button:SetAttribute(mode .. "macrotext", text)
+		end
 	elseif kind == "action" then
 		button:SetAttribute(mode .. "type", "action")
 		button:SetAttribute(mode .. "action", action.slot)

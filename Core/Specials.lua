@@ -1,0 +1,89 @@
+-- Special actions: the two every class uses that the game gives no binding Padline can fire.
+-- Summon Random Favorite Mount (the Mount Journal's own button: C_MountJournal.SummonByID(0))
+-- and Eat / Drink (the best food or drink in your bags). Each is a macro Padline writes onto
+-- the button; Eat / Drink is written again when the bags change, out of a fight.
+
+local _, ns = ...
+
+local CONSUMABLE = Enum and Enum.ItemClass and Enum.ItemClass.Consumable or 0
+local FOOD = Enum and Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Fooddrink or 5
+
+-- The food or drink to use: the one for the highest level the player can use; the most in the
+-- bags breaks a tie. nil if the bags have none.
+function ns.BestFood()
+	local best, bestLevel, bestCount
+	local level = UnitLevel and UnitLevel("player") or 60
+	for bag = 0, (NUM_BAG_SLOTS or 4) do
+		local slots = C_Container and C_Container.GetContainerNumSlots and C_Container.GetContainerNumSlots(bag) or 0
+		for slot = 1, slots do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			local id = info and info.itemID
+			if id then
+				local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(id)
+				local minLevel = select(5, C_Item.GetItemInfo(id))
+				if classID == CONSUMABLE and subClassID == FOOD and (minLevel or 0) <= level then
+					local count = C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id) or info.stackCount or 1
+					minLevel = minLevel or 0
+					if not best or minLevel > bestLevel or (minLevel == bestLevel and count > bestCount) then
+						best, bestLevel, bestCount = id, minLevel, count
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+ns.SPECIALS = {
+	MOUNT = {
+		-- Blizzard's own name for the Mount Journal button (no global holds it alone).
+		text = "Summon Random Favorite Mount",
+		icon = "Interface\\Icons\\Ability_Mount_RidingHorse",
+		Macro = function() return "/run C_MountJournal.SummonByID(0)" end,
+	},
+	EATDRINK = {
+		text = "Eat / Drink",
+		icon = "Interface\\Icons\\INV_Misc_Food_15",
+		Macro = function()
+			local id = ns.BestFood()
+			return id and ("/use item:" .. id) or nil
+		end,
+		Icon = function()
+			local id = ns.BestFood()
+			return id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or nil
+		end,
+	},
+}
+ns.SPECIAL_ORDER = { "MOUNT", "EATDRINK" }
+
+function ns.SpecialMacro(name)
+	local special = ns.SPECIALS[name]
+	return special and special.Macro() or nil
+end
+
+-- Whether any bind uses Eat / Drink, so a bag change needs the buttons written again.
+local function UsesFood()
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for _, bind in pairs(ns.Binds()[layer]) do
+			for _, which in ipairs(ns.WHICH) do
+				local action = bind[which]
+				if action and action.kind == "special" and action.name == "EATDRINK" then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+local lastFood
+ns.On("BAG_UPDATE_DELAYED", function()
+	if not ns.char or not UsesFood() then
+		return
+	end
+	local food = ns.BestFood()
+	if food ~= lastFood then
+		lastFood = food
+		ns.ApplyBinds("food in bags changed")
+	end
+end)
