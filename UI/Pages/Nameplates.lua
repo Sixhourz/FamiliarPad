@@ -148,6 +148,15 @@ UI.AddPage({
 				set = function(value) ns.db.questMarks.side = value ns.RedrawQuestMarks() end,
 				default = "left", preview = PlatePreview,
 				about = "Which side of the nameplate the quest marks go." },
+			{ label = "Set Padline's Start Values", kind = "text",
+				get = function() return ns.db.nameplates.started and "Set" or "Not set" end,
+				open = function()
+					ns.StartNameplates(true)
+					for _, row in ipairs(page.rows) do
+						if row.frame then UI.RefreshRow(row) end
+					end
+				end,
+				about = "Sets the game's nameplate settings to values for a controller and a small screen (the setup guide offers the same). The game's own values are kept for Put Back." },
 			{ label = "Put Back the Game's Values", kind = "text",
 				get = function()
 					local count = 0
@@ -156,11 +165,12 @@ UI.AddPage({
 				end,
 				open = function()
 					ns.PutBackNameplates()
+					ns.db.nameplates.started = false
 					for _, row in ipairs(page.rows) do
 						if row.frame then UI.RefreshRow(row) end
 					end
 				end,
-				about = "Padline set the game's nameplate settings once, on its first load, to values for a controller and a small screen. A here puts back every value the game had before." },
+				about = "A puts back every value the game had before Padline's start values." },
 		}
 		local which = Rows({
 			Toggle("nameplateShowAll", "UNIT_NAMEPLATES_AUTOMODE", "Always Show Nameplates",

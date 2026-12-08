@@ -6,8 +6,10 @@
 --
 -- Start values: on Padline's first load, each setting the game has is set once to a value
 -- for a controller and a small screen (the table below, the author's ask: "defaults should be best
--- for controller and handheld"). The game's own values from before are kept, and Put Back the
--- Game's Values (on the Nameplates page) puts them all back.
+-- for controller and handheld"; the author, 8 Dec: fine on first load, not only when picked). The
+-- game's own values from before are kept: Put Back the Game's Values (Nameplates page, or Off
+-- in the setup guide's Screens step) puts them all back, and Set Padline's Start Values sets
+-- them again.
 
 local _, ns = ...
 
@@ -83,9 +85,9 @@ function ns.NameplateStart(cvar, box)
 	end
 end
 
-local function Start()
+local function Start(force)
 	local saved = ns.db.nameplates
-	if saved.started then
+	if saved.started and not force then
 		return
 	end
 	if InCombatLockdown() then
@@ -111,6 +113,7 @@ local function Start()
 	ns.Log("ui", "nameplates: start values set (%d)", count)
 end
 ns.StartNameplates = Start
+ns.On("PLAYER_LOGIN", function() Start() end)
 
 -- Puts back every value the game had before Padline's start values.
 function ns.PutBackNameplates()
@@ -123,4 +126,3 @@ function ns.PutBackNameplates()
 	return count
 end
 
-ns.On("PLAYER_LOGIN", Start)

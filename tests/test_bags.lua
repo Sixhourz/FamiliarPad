@@ -93,16 +93,18 @@ function Run(ns)
 	equal(state.at, at, "the D-pad still moves through the bindings")
 	MOCK.Pad("PAD1")
 	equal(MOCK.fired[1], "item:" .. use:GetAttribute("item1"), "A's binding clicks the secure button, which uses it")
+	-- A fight closes the bags before the lockdown, so the pad is the player's at once; in one
+	-- they don't open (the game's own bags do).
 	MOCK.EnterCombat()
-	equal(MOCK.BindingOf("PAD1"), nil, "a fight takes A back for the game before the lockdown")
-	MOCK.fired = {}
-	MOCK.Pad("PAD1")
-	equal(#MOCK.fired, 0, "A uses nothing in a fight")
-	check(frame.gamePadButton, "in a fight the window catches the pad itself")
-	MOCK.Pad("PADDDOWN")
-	check(frame:IsShown(), "the window still moves in a fight")
+	check(not frame:IsShown(), "a fight closes the bags")
+	equal(MOCK.BindingOf("PAD1"), nil, "and gives A back to the game before the lockdown")
+	equal(Bags.Open(), false, "they don't open in a fight")
+	check(not frame:IsShown(), "still shut")
 	MOCK.LeaveCombat()
-	check(MOCK.BindingOf("PAD1") ~= nil, "A comes back after the fight")
+	Bags.Open()
+	state.at = at
+	ns.UI.Bags.Refresh()
+	check(MOCK.BindingOf("PAD1") ~= nil, "after the fight they open again, with A")
 
 	-- X marks junk; Y opens the item menu; Menu sorts.
 	local selected = state.entries[state.at].row

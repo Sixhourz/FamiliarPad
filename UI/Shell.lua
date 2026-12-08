@@ -32,9 +32,9 @@ end
 -- "CLICK <button>:<spot>" (the secure spot with "LeftButton"). PreClick hands the spot to the
 -- window before the button acts, so the window can point the button first; only the
 -- "LeftButton" press finds the button's "type1", every other spot finds no action. The window
--- itself doesn't catch the pad then. In a fight bindings can't change: the bindings come off as
--- it starts (PLAYER_REGEN_DISABLED comes before the lockdown) and the window catches the pad
--- itself (OnGamePadButtonDown), without the secure press.
+-- itself doesn't catch the pad then. A fight closes the window (PLAYER_REGEN_DISABLED comes
+-- before the lockdown, so its bindings come off in time), and it doesn't open in one: the pad
+-- is the player's at once, as in Controller Forever.
 local PAD_FORMS = { "", "SHIFT-", "CTRL-", "ALT-" }
 function UI.PadKeys(frame, button, secureSpot, handler)
 	button:SetScript("PreClick", function(_, mouse)
@@ -52,18 +52,13 @@ function UI.PadKeys(frame, button, secureSpot, handler)
 				end
 			end
 		end
-		frame:EnableGamePadButton(not on or InCombatLockdown())
+		frame:EnableGamePadButton(false)
 	end
 	frame:HookScript("OnShow", function() Set(true) end)
 	frame:HookScript("OnHide", function() Set(false) end)
 	ns.On("PLAYER_REGEN_DISABLED", function()
 		if frame:IsShown() then
-			Set(false)
-		end
-	end)
-	ns.On("PLAYER_REGEN_ENABLED", function()
-		if frame:IsShown() then
-			Set(true)
+			frame:Hide()
 		end
 	end)
 	-- (Padline's own button bindings are set again after a fight and on spec changes; the
@@ -74,7 +69,9 @@ function UI.PadKeys(frame, button, secureSpot, handler)
 		end
 	end)
 	frame:SetScript("OnGamePadButtonDown", function(self, key)
-		self:SetPropagateKeyboardInput(false)
+		if not InCombatLockdown() then -- (blocked in a fight)
+			self:SetPropagateKeyboardInput(false)
+		end
 		handler(UI.KeySpot(key))
 	end)
 end
@@ -175,7 +172,9 @@ local function Make()
 	window.content = content
 
 	window:SetScript("OnGamePadButtonDown", function(self, key)
-		self:SetPropagateKeyboardInput(false) -- a pad press never goes on to the game
+		if not InCombatLockdown() then -- (blocked in a fight)
+			self:SetPropagateKeyboardInput(false) -- a pad press never goes on to the game
+		end
 		UI.Pad(KEY_SPOT[key] or key)
 	end)
 	window:SetScript("OnShow", function()
@@ -187,7 +186,9 @@ local function Make()
 	window:EnableKeyboard(true)
 	window:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
-		self:SetPropagateKeyboardInput(not escape)
+		if not InCombatLockdown() then
+			self:SetPropagateKeyboardInput(not escape)
+		end
 		if escape then
 			self:Hide()
 		end
@@ -278,7 +279,7 @@ function UI.ShowPage(page)
 end
 
 UI.STANDARD_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
-	{ "lbrb", "Section" }, { "view", "Search" } }
+	{ "lbrb", "Section" } }
 
 function UI.ShowSection(section)
 	local pages = PagesOf(section)
@@ -336,8 +337,7 @@ function UI.Pad(spot)
 end
 
 ns.defaults.advanced = false
--- The first time Padline opens it shows Your Controller, so the pictures and button names
--- match the pad from the start (it is found by itself; this is where to change it).
+-- The first time Padline opens it shows the setup guide (UI/Setup.lua), every step skippable.
 ns.defaults.welcomed = false
 
 function UI.Toggle()
@@ -346,7 +346,11 @@ function UI.Toggle()
 	end
 	if not ns.db.welcomed and not window:IsShown() then
 		ns.db.welcomed = true
-		UI.Open("Camera and feel", "Your Controller")
+		if UI.Setup then
+			UI.Setup.Open()
+		else
+			UI.Open("Camera and feel", "Your Controller")
+		end
 		return
 	end
 	if window:IsShown() then

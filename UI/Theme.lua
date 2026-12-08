@@ -4,7 +4,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-UI.SIZES = { row = 34, smallRow = 28, header = 22, rail = 40, hints = 34, top = 52, pad = 20, gap = 16 }
+UI.SIZES = { row = 34, smallRow = 28, tallRow = 44, header = 22, rail = 40, hints = 34, top = 52, pad = 20, gap = 16 }
 UI.WINDOW = { width = 1200, height = 720 }
 
 UI.COLOR = {

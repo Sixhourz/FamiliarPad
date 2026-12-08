@@ -6,6 +6,10 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- A setup guide the first time Padline opens (and Help › Run Setup Again, `/padline setup`):
+  your controller, the four sets on each button (hold LT, RT, both), a first spell, a ring,
+  and which of Padline's screens you want. Every step can be skipped; Skip Setup changes
+  nothing. A fight closes it.
 - Targeting › Interact Button (Off to start): X can cast a spell or use an item of your choice
   in the cases you pick (a living enemy targeted, in or out of a fight; a friendly or dead
   friendly target; your focus an enemy), and stays the game's Interact for everything else.
@@ -80,6 +84,8 @@ Plain words: what a player notices, not what the code does.
 
 ### Changed
 - The "On screen" section is now called "Interface", the game's own name for it.
+- Padline's bags and the chat keyboard close when a fight starts and don't open in one, so the
+  pad is yours at once (the game's own bags open instead; Quick Chat works in a fight).
 
 ### Known issues
 - Nothing has been tried in the game yet. Edit Mode's saving into the game's own layout, and

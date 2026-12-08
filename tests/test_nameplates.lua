@@ -18,7 +18,7 @@ end
 
 function Run(ns)
 	local UI = ns.UI
-	-- Start values, once.
+	-- Start values, once, on the first load.
 	equal(GetCVar("nameplateShowAll"), "1", "Always Show Nameplates starts On")
 	equal(GetCVar("nameplateShowFriendlyPlayers"), "0", "Friendly Player Nameplates start Off")
 	equal(GetCVar("nameplateSize"), "3", "Size starts one step above the game's own (2)")
@@ -29,7 +29,7 @@ function Run(ns)
 	equal(ns.db.nameplates.before.nameplateShowAll, "0", "the game's old value is kept")
 	SetCVar("nameplateShowAll", "0")
 	MOCK.Fire("PLAYER_LOGIN")
-	equal(GetCVar("nameplateShowAll"), "0", "only once: a later login leaves the player's choice alone")
+	equal(GetCVar("nameplateShowAll"), "0", "a later login leaves the player's choice alone")
 	equal(ns.DefaultBox("nameplateEnemyNpcAuraDisplay", 2), true, "the game's default of a box is read from its text")
 	equal(ns.DefaultBox("nameplateEnemyNpcAuraDisplay", 3), false, "and a box that's off")
 

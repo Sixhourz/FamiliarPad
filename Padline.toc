@@ -53,3 +53,4 @@ UI\Pages\Profiles.lua
 UI\Pages\Help.lua
 UI\Bags.lua
 UI\Chat.lua
+UI\Setup.lua

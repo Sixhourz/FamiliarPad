@@ -6,7 +6,8 @@
 --
 -- Text starting with "/" is a slash command: it runs through PadlineChatRun, a secure macro
 -- button that every pad key is bound to while the keyboard is open out of a fight (UI.PadKeys);
--- Menu's press sets its macro in PreClick and then runs it. In a fight, plain chat still sends.
+-- Menu's press sets its macro in PreClick and then runs it. A fight closes it; Quick Chat's
+-- ring works in one.
 
 local _, ns = ...
 local UI = ns.UI
@@ -454,7 +455,6 @@ local function Make()
 			frame:SetPropagateKeyboardInput(true)
 		end
 	end
-	frame:HookScript("OnShow", PassKeys)
 	ns.On("PLAYER_REGEN_DISABLED", PassKeys)
 	frame:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
@@ -468,6 +468,7 @@ local function Make()
 	frame:SetScript("OnShow", function()
 		local scale = math.min(1, (UIParent:GetWidth() * 0.9) / W, (UIParent:GetHeight() * 0.8) / H)
 		frame:SetScale(scale)
+		PassKeys()
 		ns.Log("ui", "open chat keyboard")
 	end)
 	frame:SetScript("OnHide", function()
@@ -488,7 +489,12 @@ local function Make()
 end
 
 -- Opens the keyboard; "reply" opens it on Whisper to whoever whispered last.
+-- Not in a fight: the pad must stay the player's (Quick Chat's ring works in one).
 function Chat.Open(how)
+	if InCombatLockdown() then
+		ns.Print("The chat keyboard opens after the fight; Quick Chat works now.")
+		return
+	end
 	if not frame then
 		Make()
 	end

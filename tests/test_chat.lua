@@ -123,14 +123,14 @@ function Run(ns)
 	equal(#MOCK.fired, 0, "other keys run nothing secure after a slash command")
 	Chat.Close()
 
-	-- In a fight: plain chat still sends, slash commands wait, and Menu is the game's again.
+	-- A fight closes the keyboard (Menu goes back to the game before the lockdown), and it
+	-- doesn't open in one: Quick Chat's ring does that job.
 	Chat.Open()
 	MOCK.EnterCombat()
-	equal(MOCK.BindingOf("PADFORWARD"), nil, "a fight takes Menu back for the game")
-	Type("inc")
-	local said = #MOCK.said
-	MOCK.Pad("PADFORWARD")
-	equal(#MOCK.said, said + 1, "plain chat sends in a fight")
+	check(not frame:IsShown(), "a fight closes the keyboard")
+	equal(MOCK.BindingOf("PADFORWARD"), nil, "and gives Menu back to the game")
+	Chat.Open()
+	check(not frame:IsShown(), "it doesn't open in a fight")
 	MOCK.LeaveCombat()
 
 	-- View: quick chat and people.

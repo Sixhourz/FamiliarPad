@@ -11,6 +11,7 @@ local SIZES = { { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }
 
 function Run(ns)
 	local UI = ns.UI
+	ns.db.welcomed = true -- (the first open is the setup guide: tests/test_setup.lua)
 	SlashCmdList.PADLINE("")
 	check(UI.window and UI.window:IsShown(), "/padline opens the window")
 	for _, size in ipairs(SIZES) do
@@ -45,11 +46,11 @@ function Run(ns)
 	MOCK.Pad("PADFORWARD")
 	check(not UI.window:IsShown(), "Menu closes the window")
 
-	-- The first open shows Your Controller, once.
+	-- The first open shows the setup guide, once.
 	ns.db.welcomed = false
 	UI.Toggle()
-	equal(UI.CurrentPage().tab, "Your Controller", "the first open shows Your Controller")
-	UI.Toggle()
+	check(UI.Setup.Frame():IsShown(), "the first open shows the setup guide")
+	UI.Setup.Finish()
 	UI.Toggle()
 	check(UI.window:IsShown(), "after that it opens as usual")
 	UI.Toggle()

@@ -7,8 +7,8 @@
 --
 -- Using an item has to go through the game's secure code: out of a fight every pad key is bound
 -- to PadlineBagUse (UI.PadKeys), a secure item button pointed at the selected row's first slot,
--- and only A's press finds its "type1". The bindings come off as a fight starts, so A never stops
--- jumping. In a fight the window still opens and moves, and items are used from a ring.
+-- and only A's press finds its "type1". A fight closes the window and it doesn't open in one
+-- (the game's own bags do): the pad stays the player's, and items are used from a ring.
 
 local _, ns = ...
 local UI = ns.UI
@@ -632,7 +632,6 @@ local function Make()
 			frame:SetPropagateKeyboardInput(true)
 		end
 	end
-	frame:HookScript("OnShow", PassKeys)
 	ns.On("PLAYER_REGEN_DISABLED", PassKeys)
 	frame:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
@@ -646,6 +645,7 @@ local function Make()
 	frame:SetScript("OnShow", function()
 		local scale = math.min(1, (UIParent:GetWidth() * 0.62) / W, (UIParent:GetHeight() * 0.94) / H)
 		frame:SetScale(scale)
+		PassKeys()
 		ns.Log("ui", "open Bags")
 	end)
 	frame:SetScript("OnHide", function()
@@ -661,7 +661,12 @@ local function Make()
 	UI.PadKeys(frame, use, "bottom", function(spot) Bags.Pad(spot) end)
 end
 
+-- Not in a fight: the pad must stay the player's (the game's own bags open instead, and items
+-- are used from a ring).
 function Bags.Open()
+	if InCombatLockdown() then
+		return false
+	end
 	if not frame then
 		Make()
 	end
@@ -726,7 +731,7 @@ end)
 -- Padline's Bags is on. The game's own bag frames are closed again right after they open.
 ns.AfterLoad(function()
 	local function Instead()
-		if not ns.db.bags.use or ns.atVendor then
+		if not ns.db.bags.use or ns.atVendor or InCombatLockdown() then
 			return
 		end
 		if CloseAllBags then
