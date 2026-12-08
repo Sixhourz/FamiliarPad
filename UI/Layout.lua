@@ -1,0 +1,318 @@
+-- Checking the layout without looking at it, taken from Hitlist (the author's own addon,
+-- UI/Debug.lua there). UI.CheckLayout(root) measures every shown part under root and says
+-- where something is wrong: OUT (a part reaching out of its parent), OVER (two pieces of text
+-- or buttons on top of each other), CUT (text cut short), TIGHT (neighbours closer than the
+-- spacing allows), ZERO (a part with no size), OFFGRID (a row of a height the theme doesn't
+-- have). UI.CheckOnScreen adds OFFSCREEN for pieces on the screen itself. /padline debug
+-- layout runs both on what is showing and writes the report to the debug log. The tests run
+-- the same check on their stand-in for the game (tests/test_layout.lua).
+--
+-- It asks the game only where things are and what they say (GetLeft, GetTop, GetWidth,
+-- GetHeight, IsShown, GetStringWidth, GetStringHeight, IsTruncated, GetText, GetJustifyH,
+-- GetParent, GetChildren, GetRegions, GetObjectType), so it reads the same in both.
+--
+-- UI.Name(frame, "keybindings.row") names a part for the report. UI.Name(frame, name,
+-- "overhang") is for a part meant to reach out of its parent (a badge), and "overlay" for one
+-- meant to lie over its neighbours: those aren't reported.
+
+local _, ns = ...
+local UI = ns.UI
+UI.SIZES = UI.SIZES or { row = 34, smallRow = 28, header = 22 }
+
+-- How far apart is too close, and how much out of line counts: a pixel either way is
+-- rounding, not a mistake.
+local SLACK = 1
+local TIGHT_GAP = 4
+-- Neighbours that share an edge (a switch's choices, each 1 over the last) overlap by a unit,
+-- a little more once the game rounds them to whole pixels: that's not on top of each other.
+local SHARED_EDGE = 1.5
+local ROUNDING = 0.5 -- a part narrower or shorter than this has no size
+
+-- Names a part (a frame or one of its textures or font strings) for the layout report; how is
+-- "overhang" or "overlay", or nil (see above).
+function UI.Name(object, name, how)
+	object.padlineName = name
+	object.padlineOverhang = how == "overhang" or nil
+	object.padlineOverlay = how == "overlay" or nil
+	-- (The window's tabs sit 1 apart on purpose, as Blizzard's own do: not too close.)
+	object.padlineTab = name == "rail.tab" or name == "tabs.tab" or nil
+	return object
+end
+
+-- The heights a row may be: every number in UI.SIZES.
+local function RowHeights()
+	local heights = {}
+	for _, value in pairs(UI.SIZES) do
+		if type(value) == "number" then
+			heights[value] = true
+		end
+	end
+	return heights
+end
+
+-- A part's rectangle, { left, top, right, bottom } in the game's units (y grows upward), or
+-- nil if nothing places it.
+local function Box(object)
+	local left, top = object:GetLeft(), object:GetTop()
+	if not left or not top then
+		return nil
+	end
+	local width, height = object:GetWidth() or 0, object:GetHeight() or 0
+	return { left = left, top = top, right = left + width, bottom = top - height, width = width, height = height }
+end
+
+-- Where a font string's letters are: as wide as its text (or the room it has, if less), set
+-- left, right or in the middle as it's justified, and as tall as its lines.
+local function Ink(object, box)
+	local width = math.min(box.width, object:GetStringWidth() or box.width)
+	local height = math.min(box.height, object.GetStringHeight and object:GetStringHeight() or box.height)
+	local justify = object.GetJustifyH and object:GetJustifyH() or "LEFT"
+	local left = box.left
+	if justify == "RIGHT" then
+		left = box.right - width
+	elseif justify == "CENTER" then
+		left = box.left + (box.width - width) / 2
+	end
+	local top = box.top - (box.height - height) / 2
+	return { left = left, top = top, right = left + width, bottom = top - height, width = width, height = height }
+end
+
+local function Inside(box, clip)
+	return box.left >= clip.left - SLACK and box.right <= clip.right + SLACK
+		and box.top <= clip.top + SLACK and box.bottom >= clip.bottom - SLACK
+end
+
+local function IsText(object)
+	return object:GetObjectType() == "FontString"
+end
+
+local function IsButton(object)
+	local kind = object:GetObjectType()
+	return kind == "Button" or kind == "CheckButton"
+end
+
+-- Whether a part is Padline's own, for OUT: one it named, or text on a frame it named. The
+-- art and pieces of Blizzard's templates (a window's frame, a close button, a checkbox's
+-- label beside it, a scroll bar's arrows) often reach out of their frames on purpose.
+local function OurPart(object)
+	if object.padlineName then
+		return true
+	end
+	local parent = object:GetParent()
+	return IsText(object) and parent ~= nil and parent.padlineName ~= nil and parent:GetObjectType() ~= "CheckButton"
+end
+
+local function Round(value)
+	return math.floor(value * 10 + 0.5) / 10
+end
+
+-- How the report names a piece: the nearest named part, then the piece's kind and its text.
+local function Label(object, owner)
+	local name = object.padlineName or owner or "?"
+	if not object.padlineName then
+		name = name .. "/" .. object:GetObjectType()
+	end
+	local text = object.GetText and object:GetText()
+	if (type(text) == "string" or type(text) == "number") and text ~= "" then
+		text = tostring(text)
+		text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("\n", " ")
+		if #text > 48 then
+			text = text:sub(1, 45) .. "..."
+		end
+		name = ("%s %q"):format(name, text)
+	end
+	return name
+end
+
+-- Checks the layout under root (the window, by default). Returns the problems, each
+-- { flag, text }, and the named parts' places, each a line of text, relative to root's top
+-- left. Flags: OUT (reaches out of its parent by more than a pixel), OVER (two pieces of text
+-- or buttons side by side overlap), CUT (text cut short, with "..."), TIGHT (neighbours on a
+-- row closer than 4, but for the window's tabs), ZERO (no width or height, or shown with no place at all), OFFGRID (a row of a height UI.SIZES lacks).
+function UI.CheckLayout(root)
+	root = root or ns.UI.window
+	local problems, parts = {}, {}
+	local rootBox = root and root:IsShown() and Box(root)
+	if not rootBox then
+		return problems, parts
+	end
+	local heights = RowHeights()
+
+	local function Report(flag, object, owner, box, detail)
+		table.insert(problems, {
+			flag = flag, name = object.padlineName or owner,
+			text = ("%-7s %s  %s,%s %sx%s%s"):format(flag, Label(object, owner), Round(box.left - rootBox.left),
+				Round(rootBox.top - box.top), Round(box.width), Round(box.height), detail and "  " .. detail or ""),
+		})
+	end
+
+	-- Text and buttons side by side under one parent: on top of each other, or too close.
+	local function Siblings(pieces)
+		for i = 1, #pieces do
+			local a = pieces[i]
+			for j = i + 1, #pieces do
+				local b = pieces[j]
+				local across = math.min(a.ink.right, b.ink.right) - math.max(a.ink.left, b.ink.left)
+				local down = math.min(a.ink.top, b.ink.top) - math.max(a.ink.bottom, b.ink.bottom)
+				if across > SHARED_EDGE and down > SLACK then
+					Report("OVER", a.object, a.owner, a.box, "under " .. Label(b.object, b.owner))
+				elseif down > SLACK and across <= 0 and -across < TIGHT_GAP and not (a.object.padlineTab and b.object.padlineTab) then
+					Report("TIGHT", a.object, a.owner, a.box, ("%s from %s"):format(Round(-across), Label(b.object, b.owner)))
+				end
+			end
+		end
+	end
+
+	-- One part: measured, checked against its parent's rectangle (clip: the scroll frame's view,
+	-- for what's in a scroll frame; parts not wholly in view are skipped).
+	local function Check(object, owner, parentBox, clip, isScrollChild)
+		local box = Box(object)
+		if not box then
+			-- Shown but nowhere: a named part or a button the game can't place (one anchor and
+			-- no size, or anchored to such a frame) isn't drawn at all.
+			if object.padlineName or IsButton(object) then
+				Report("ZERO", object, owner, { left = rootBox.left, top = rootBox.top, width = 0, height = 0 },
+					"shown, but has no place (no size, or anchored to a frame with none)")
+			end
+			return nil
+		end
+		if clip and not isScrollChild and not Inside(box, clip) then
+			return nil
+		end
+		if object.padlineName then
+			table.insert(parts, ("%s  %s,%s %sx%s"):format(object.padlineName, Round(box.left - rootBox.left),
+				Round(rootBox.top - box.top), Round(box.width), Round(box.height)))
+		end
+		local text = IsText(object) and object:GetText()
+		local empty = IsText(object) and (text == nil or text == "")
+		if not empty and (box.width < ROUNDING or box.height < ROUNDING) then
+			Report("ZERO", object, owner, box)
+		end
+		if parentBox and not isScrollChild and not object.padlineOverhang and not empty and OurPart(object) then
+			local past = math.max(parentBox.left - box.left, box.right - parentBox.right,
+				box.top - parentBox.top, parentBox.bottom - box.bottom)
+			if past > SLACK then
+				Report("OUT", object, owner, box, ("%s past its parent"):format(Round(past)))
+			end
+		end
+		if IsText(object) and not empty and object:IsTruncated() then
+			Report("CUT", object, owner, box)
+		end
+		local name = object.padlineName
+		if object.padlineOverhang then
+			name = nil -- (and its pieces, which hang out with it)
+		end
+		if name and name:match("row$") and not heights[math.floor(box.height + 0.5)] then
+			Report("OFFGRID", object, owner, box, "not a height in UI.SIZES")
+		end
+		return box
+	end
+
+	local function Walk(frame, owner, parentBox, clip, isScrollChild)
+		if not frame:IsShown() then
+			return
+		end
+		owner = frame.padlineName or owner
+		local box = Check(frame, owner, parentBox, clip, isScrollChild)
+		if not box then
+			return
+		end
+		local pieces = {}
+		for _, region in ipairs({ frame:GetRegions() }) do
+			if region:IsShown() then
+				local regionBox = Check(region, owner, box, clip)
+				if regionBox and IsText(region) and (region:GetText() or "") ~= "" then
+					table.insert(pieces, { object = region, owner = owner, box = regionBox, ink = Ink(region, regionBox) })
+				end
+			end
+		end
+		local scrolls = frame:GetObjectType() == "ScrollFrame"
+		for _, child in ipairs({ frame:GetChildren() }) do
+			if scrolls then
+				-- A scroll frame's child is as tall as what it holds: only what's in view counts.
+				Walk(child, owner, box, box, true)
+			else
+				if child:IsShown() and IsButton(child) and not child.padlineOverlay then
+					local childBox = Box(child)
+					if childBox and childBox.width >= ROUNDING and (not clip or Inside(childBox, clip)) then
+						table.insert(pieces, { object = child, owner = child.padlineName or owner, box = childBox, ink = childBox })
+					end
+				end
+				Walk(child, owner, box, clip)
+			end
+		end
+		Siblings(pieces)
+	end
+
+	Walk(root, nil, nil, nil)
+	return problems, parts
+end
+
+-- Pieces on the screen itself (the bar, a ring, a moved Edit Mode piece) must stay on it:
+-- OFFSCREEN for any named part reaching past UIParent by more than a pixel.
+function UI.CheckOnScreen(frames)
+	local problems = {}
+	local screen = { left = UIParent:GetLeft() or 0, top = UIParent:GetTop() or 0 }
+	screen.right = screen.left + UIParent:GetWidth()
+	screen.bottom = screen.top - UIParent:GetHeight()
+	for _, frame in ipairs(frames) do
+		if frame:IsShown() then
+			local box = Box(frame)
+			if box then
+				local past = math.max(screen.left - box.left, box.right - screen.right, box.top - screen.top,
+					screen.bottom - box.bottom)
+				if past > SLACK then
+					table.insert(problems, { flag = "OFFSCREEN", name = frame.padlineName,
+						text = ("OFFSCREEN %s  %s past the screen's edge"):format(frame.padlineName or "?", Round(past)) })
+				end
+			end
+		end
+	end
+	return problems
+end
+
+-- Every root Padline has shown: the window, and its on-screen pieces (UI.Roots, filled by each
+-- file that makes one).
+UI.roots = UI.roots or {}
+function UI.AddRoot(frame, onScreen)
+	table.insert(UI.roots, { frame = frame, onScreen = onScreen })
+end
+
+-- /padline debug layout: the check on everything Padline shows now, written to the debug log
+-- (and shown in a box when there is one). Returns the report's lines and how many problems.
+function UI.LayoutReport()
+	local width, height = GetPhysicalScreenSize()
+	local lines = { ("layout · screen %dx%d · UI scale %.2f"):format(width, height,
+		UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1) }
+	local total, screenPieces = 0, {}
+	for _, root in ipairs(UI.roots) do
+		local frame = root.frame
+		if frame:IsShown() then
+			if root.onScreen then
+				table.insert(screenPieces, frame)
+			end
+			local problems = UI.CheckLayout(frame)
+			table.insert(lines, ("%s: %d problems"):format(frame.padlineName or "?", #problems))
+			for _, problem in ipairs(problems) do
+				table.insert(lines, "  " .. problem.text)
+			end
+			total = total + #problems
+		end
+	end
+	for _, problem in ipairs(UI.CheckOnScreen(screenPieces)) do
+		table.insert(lines, "  " .. problem.text)
+		total = total + 1
+	end
+	return lines, total
+end
+
+function UI.DebugLayout()
+	local lines, total = UI.LayoutReport()
+	for _, line in ipairs(lines) do
+		ns.Log("layout", line)
+	end
+	ns.Print("layout: %d problems%s", total, ns.DebugOn() and " (details in the debug log)" or "; turn debug on for details")
+	if UI.ShowText then
+		UI.ShowText("Padline layout", table.concat(lines, "\n"))
+	end
+end

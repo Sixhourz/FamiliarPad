@@ -1,0 +1,169 @@
+-- Debug mode: one switch (Help › Debug, /padline debug) that writes down what Padline sees,
+-- decides and does at every layer, so a bug can be found from one file. Off, ns.Log returns
+-- at once and keeps nothing.
+--
+-- Each line: seconds since login, the layer, and a short labelled text:
+--   "  12.418 input   A down · Button · tap"
+-- Layers: header, input, press, cast, bind, taint, ui, layout, speed, error. Each but header
+-- and error can be turned off on its own (PadlineDB.debug.layers).
+--
+-- The lines live in PadlineDB.debug.lines (the newest MAX_LINES), so they survive a reload or
+-- a crash and the author can send the saved file. /padline debug copy shows them in a box to copy.
+-- Nothing personal is kept: no chat text, no other players' names.
+
+local _, ns = ...
+
+ns.LAYERS = { "input", "press", "cast", "bind", "taint", "ui", "layout", "speed" }
+local ALWAYS = { header = true, error = true }
+local MAX_LINES = 3000
+
+ns.defaults.debug = {
+	on = false,
+	taintLog = true, -- also turn on the game's own taint log (Logs\taint.log) while on
+	layers = { input = true, press = true, cast = true, bind = true, taint = true, ui = true, layout = true, speed = true },
+	lines = {},
+}
+
+local start = GetTime()
+local function Settings()
+	return ns.db and ns.db.debug
+end
+
+function ns.DebugOn()
+	local settings = Settings()
+	return settings ~= nil and settings.on
+end
+
+-- Whether lines of this layer are kept now.
+function ns.Logging(layer)
+	local settings = Settings()
+	if not (settings and settings.on) then
+		return false
+	end
+	return ALWAYS[layer] or settings.layers[layer] == true
+end
+
+-- Adds a line: ns.Log("input", "%s down · %s", button, layer). Formats only when kept.
+function ns.Log(layer, text, ...)
+	if not ns.Logging(layer) then
+		return
+	end
+	if select("#", ...) > 0 then
+		text = text:format(...)
+	end
+	local lines = Settings().lines
+	table.insert(lines, ("%8.3f %-7s %s"):format(GetTime() - start, layer, text))
+	local extra = #lines - MAX_LINES
+	if extra > 0 then
+		for _ = 1, extra do
+			table.remove(lines, 1)
+		end
+	end
+end
+
+-- The header: what Padline is and where, so a log read later says what it ran on.
+function ns.Header()
+	local version, build, _, interface = GetBuildInfo()
+	local width, height = GetPhysicalScreenSize()
+	local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+	local device = ns.DeviceName and ns.DeviceName() or "?"
+	return ("Padline %s · game %s.%s · %s · %s · %dx%d @%.2f"):format(ns.Version(), version, build, interface,
+		device, width, height, scale)
+end
+
+-- Other add-ons turned on, Controller Forever first and flagged: two controller add-ons
+-- fight over the pad's buttons.
+function ns.OtherAddons()
+	local names, rival = {}, nil
+	local count = C_AddOns and C_AddOns.GetNumAddOns and C_AddOns.GetNumAddOns() or 0
+	for index = 1, count do
+		local name = C_AddOns.GetAddOnInfo(index)
+		if name and name ~= ns.name and C_AddOns.IsAddOnLoaded(index) then
+			if name:lower():find("controllerforever", 1, true) then
+				rival = name
+			else
+				table.insert(names, name)
+			end
+		end
+	end
+	table.sort(names)
+	local text = "Addons: " .. (#names > 0 and table.concat(names, ", ") or "none")
+	return text .. (rival and (" · " .. rival .. " ON (fights over the pad)") or "")
+end
+
+-- Turns debug mode on or off. On writes the header lines and turns on the game's taint log.
+function ns.SetDebug(on)
+	local settings = Settings()
+	settings.on = on and true or false
+	if settings.on then
+		ns.Log("header", ns.Header())
+		ns.Log("header", ns.OtherAddons())
+		if settings.taintLog and SetCVar then
+			settings.taintLogBefore = settings.taintLogBefore or (GetCVar and GetCVar("taintLog")) or "0"
+			SetCVar("taintLog", "1")
+		end
+	elseif settings.taintLogBefore and SetCVar then
+		SetCVar("taintLog", settings.taintLogBefore)
+		settings.taintLogBefore = nil
+	end
+end
+
+function ns.ClearLog()
+	wipe(Settings().lines)
+end
+
+function ns.LogText()
+	return table.concat(Settings().lines, "\n")
+end
+
+-- Blocked and forbidden actions: the game names the add-on and what it called.
+for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+	ns.On(event, function(name, addon, call)
+		ns.Log("taint", "%s %s (%s)", name == "ADDON_ACTION_BLOCKED" and "BLOCKED" or "FORBIDDEN", tostring(call),
+			tostring(addon))
+	end)
+end
+
+-- Padline's own errors: a handler wrapped with ns.Safe(fn, where) logs the error and its stack
+-- and passes it on to the game as before.
+function ns.Safe(fn, where)
+	return function(...)
+		local results = { xpcall(fn, function(err)
+			ns.Log("error", "%s: %s", where or "?", tostring(err))
+			ns.Log("error", (debugstack and debugstack(2, 6, 0) or ""):gsub("\n", " | "))
+			return err
+		end, ...) }
+		if not results[1] then
+			error(results[2], 0)
+		end
+		return unpack(results, 2)
+	end
+end
+
+ns.AfterLoad(function()
+	if ns.DebugOn() then
+		ns.Log("header", ns.Header())
+		ns.Log("header", ns.OtherAddons())
+	end
+end)
+
+ns.Command("debug", function(rest)
+	rest = rest:lower()
+	if rest == "copy" then
+		if ns.UI.ShowText then
+			ns.UI.ShowText("Padline debug log", ns.LogText())
+		else
+			ns.Print("%d lines kept, in PadlineDB.debug.lines", #Settings().lines)
+		end
+	elseif rest == "clear" then
+		ns.ClearLog()
+		ns.Print("log cleared")
+	elseif rest == "layout" then
+		if ns.UI.DebugLayout then
+			ns.UI.DebugLayout()
+		end
+	else
+		ns.SetDebug(not ns.DebugOn())
+		ns.Print("debug %s", ns.DebugOn() and "on: recording every layer" or "off")
+	end
+end, "debug on or off; debug copy, debug clear, debug layout")

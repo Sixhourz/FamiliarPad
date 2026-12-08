@@ -1,0 +1,111 @@
+-- Padline's start: the namespace every file shares, saved settings and their defaults,
+-- events, and /padline. Every other file adds to ns; nothing else is global but PadlineDB,
+-- PadlineCharDB and SLASH_PADLINE1 (the tests fail on any other).
+
+local addonName, ns = ...
+ns.name = addonName
+ns.UI = ns.UI or {}
+
+-- The version the packager writes into the TOC; "dev" in a checkout.
+function ns.Version()
+	local version = C_AddOns and C_AddOns.GetAddOnMetadata(addonName, "Version") or nil
+	if not version or version:find("@", 1, true) then
+		return "dev"
+	end
+	return version
+end
+
+function ns.Print(text, ...)
+	if select("#", ...) > 0 then
+		text = text:format(...)
+	end
+	print("|cfff0b44cPadline|r: " .. text)
+end
+
+-- Fills target with every default it lacks, tables inside tables too, so a saved file from
+-- an older version gains new settings and keeps the player's own.
+local function Fill(target, defaults)
+	for key, value in pairs(defaults) do
+		if type(value) == "table" then
+			if type(target[key]) ~= "table" then
+				target[key] = {}
+			end
+			Fill(target[key], value)
+		elseif target[key] == nil then
+			target[key] = value
+		end
+	end
+	return target
+end
+ns.Fill = Fill
+
+-- Account-wide settings. Files add their own defaults to ns.defaults before ADDON_LOADED.
+ns.defaults = ns.defaults or {}
+ns.charDefaults = ns.charDefaults or {}
+
+-- Events: ns.On(event, fn) calls fn(event, ...) each time; several files may listen to one.
+local listeners = {}
+local events = CreateFrame("Frame")
+events:SetScript("OnEvent", function(_, event, ...)
+	for _, fn in ipairs(listeners[event]) do
+		fn(event, ...)
+	end
+end)
+function ns.On(event, fn)
+	if not listeners[event] then
+		listeners[event] = {}
+		events:RegisterEvent(event)
+	end
+	table.insert(listeners[event], fn)
+end
+
+ns.On("ADDON_LOADED", function(_, name)
+	if name ~= addonName then
+		return
+	end
+	PadlineDB = Fill(type(PadlineDB) == "table" and PadlineDB or {}, ns.defaults)
+	PadlineCharDB = Fill(type(PadlineCharDB) == "table" and PadlineCharDB or {}, ns.charDefaults)
+	ns.db, ns.char = PadlineDB, PadlineCharDB
+	if ns.OnLoad then
+		for _, fn in ipairs(ns.OnLoad) do
+			fn()
+		end
+	end
+end)
+
+-- Code to run once the saved settings are in: ns.AfterLoad(fn).
+function ns.AfterLoad(fn)
+	ns.OnLoad = ns.OnLoad or {}
+	table.insert(ns.OnLoad, fn)
+end
+
+-- /padline words: each first word is a command a file adds with ns.Command(word, fn, help).
+local commands, order = {}, {}
+function ns.Command(word, fn, help)
+	if not commands[word] then
+		table.insert(order, word)
+	end
+	commands[word] = { fn = fn, help = help }
+end
+
+ns.Command("version", function()
+	ns.Print("version %s", ns.Version())
+end, "the version you have")
+
+SLASH_PADLINE1 = "/padline"
+SlashCmdList.PADLINE = function(text)
+	local word, rest = (text or ""):match("^%s*(%S*)%s*(.-)%s*$")
+	word = word:lower()
+	local command = commands[word]
+	if command then
+		command.fn(rest)
+		return
+	end
+	if ns.UI.Toggle then
+		ns.UI.Toggle()
+		return
+	end
+	for _, name in ipairs(order) do
+		ns.Print("/padline %s: %s", name, commands[name].help)
+	end
+end

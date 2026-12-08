@@ -1,0 +1,211 @@
+"""Padline tests: run the addon in a stand-in for the WoW Forever client and click through it.
+
+Usage:  python tests/verify.py [words]
+(With words, only the test files whose names contain one: verify.py quests zones.)
+Needs the lupa Python package (python -m pip install lupa).
+
+Each tests/test_*.lua gets a fresh Lua 5.1 runtime holding:
+  widget_api.lua   the widget arguments the client refuses as nil (from Hitlist)
+  mock_wow.lua     the client stand-in (from Hitlist, grown for Padline)
+  Padline's files, in TOC order and sharing one namespace
+A test may define BeforeLoad() to set up saved variables or the game state before the
+addon loads, and must define Run(ns). ADDON_LOADED, PLAYER_LOGIN and
+PLAYER_ENTERING_WORLD fire in between.
+
+Layout is checked with MOCK.geometry on (tests/test_layout.lua): the stand-in works out each
+piece's rectangle, and UI.CheckLayout reports what overlaps, is cut short or leaves the screen.
+"""
+import pathlib
+import re
+import sys
+
+try:
+    from lupa import lua51
+except ImportError:
+    sys.exit("Padline's tests need the lupa package: python -m pip install lupa")
+
+TESTS = pathlib.Path(__file__).resolve().parent
+ADDON = TESTS.parent
+
+# Globals Padline may create; anything else is a leak. Secure buttons the game must find by
+# name for SetOverrideBindingClick are named PadlineButton<n> and listed by the test that
+# makes them.
+ALLOWED_GLOBALS = {"PadlineDB", "PadlineCharDB", "SLASH_PADLINE1"}
+
+HARNESS = r"""
+FAILURES, CHECKS = {}, 0
+local function Fail(message)
+	table.insert(FAILURES, message)
+end
+function check(condition, message)
+	CHECKS = CHECKS + 1
+	if not condition then Fail(message) end
+end
+function equal(actual, expected, message)
+	CHECKS = CHECKS + 1
+	if actual ~= expected then
+		Fail(("%s: expected %s, got %s"):format(message, tostring(expected), tostring(actual)))
+	end
+end
+function near(actual, expected, tolerance, message)
+	CHECKS = CHECKS + 1
+	if type(actual) ~= "number" or math.abs(actual - expected) > tolerance then
+		Fail(("%s: expected about %s, got %s"):format(message, tostring(expected), tostring(actual)))
+	end
+end
+function contains(text, part, message)
+	CHECKS = CHECKS + 1
+	if not (type(text) == "string" and text:find(part, 1, true)) then
+		Fail(("%s: %q not in %q"):format(message, part, tostring(text)))
+	end
+end
+function lacks(text, part, message)
+	CHECKS = CHECKS + 1
+	if type(text) == "string" and text:find(part, 1, true) then
+		Fail(("%s: %q shouldn't be in %q"):format(message, part, text))
+	end
+end
+function GlobalNames()
+	local names = {}
+	for name in pairs(_G) do names[name] = true end
+	return names
+end
+function Call(fn, ...)
+	-- Lua 5.1's xpcall passes no arguments, so wrap them in.
+	local args, count = { ... }, select("#", ...)
+	local ok, err = xpcall(function() return fn(unpack(args, 1, count)) end, debug.traceback)
+	if not ok then Fail("Lua error: " .. tostring(err)) end
+	return ok
+end
+"""
+
+
+OPTIONAL = set()
+
+
+def toc_files():
+    toc = (ADDON / "Padline.toc").read_text(encoding="utf-8")
+    names = [line.strip() for line in toc.splitlines() if line.strip() and not line.startswith("#")]
+    return [name for name in names if name not in OPTIONAL or (ADDON / name.replace("\\", "/")).exists()]
+
+
+# A backslash in a Lua string must start a real escape. A texture path written with single
+# backslashes, like Interface\Icons\X, reaches WoW's Lua 5.1 as a broken path.
+VALID_ESCAPES = set("abfnrtv0123456789'\"\\")
+
+
+def bad_escape(line):
+    quote, i = None, 0
+    while i < len(line):
+        char = line[i]
+        if quote is None:
+            if line.startswith("--", i):
+                return False
+            if char in "\"'":
+                quote = char
+        elif char == "\\":
+            if i + 1 >= len(line) or line[i + 1] not in VALID_ESCAPES:
+                return True
+            i += 1
+        elif char == quote:
+            quote = None
+        i += 1
+    return False
+
+
+# Built-in atlases known to exist in WoW Forever 1.60.1. SetAtlas with a name it lacks quietly
+# keeps the old picture, so every atlas Padline uses is listed here with where it was found.
+KNOWN_ATLASES = {
+    "common-search-clearbutton",  # seen drawing in Hitlist's search box
+}
+ATLAS_CALL = re.compile(r"SetAtlas\(([^)]*)\)")
+
+
+def source_problems():
+    problems = []
+    for name in toc_files():
+        path = ADDON / name.replace("\\", "/")
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if bad_escape(line):
+                problems.append(f"{name}:{number}: a backslash that isn't an escape (paths need \\\\): {line.strip()}")
+            for call in ATLAS_CALL.findall(line):
+                for atlas in re.findall(r'"([^"]+)"', call):
+                    if atlas not in KNOWN_ATLASES:
+                        problems.append(f"{name}:{number}: atlas {atlas!r} isn't known to exist in WoW Forever")
+    return problems
+
+
+def run(test):
+    lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+    lua.execute(HARNESS)
+    load = lua.eval("function(code, name) return assert(loadstring(code, '@' .. name)) end")
+    call = lua.globals().Call
+
+    def run_file(path, *args):
+        return call(load(path.read_text(encoding="utf-8"), path.name), *args)
+
+    run_file(TESTS / "widget_api.lua")
+    run_file(TESTS / "mock_wow.lua")
+    before = set(lua.globals().GlobalNames())
+    run_file(test)
+    g = lua.globals()
+    if g.BeforeLoad:
+        call(g.BeforeLoad)
+    ns = lua.table()
+    for name in toc_files():
+        run_file(ADDON / name.replace("\\", "/"), "Padline", ns)
+    mock = g.MOCK
+    for event, *args in (("ADDON_LOADED", "Padline"), ("PLAYER_LOGIN",), ("PLAYER_ENTERING_WORLD", True, False)):
+        call(mock.Fire, event, *args)
+    call(mock.Advance, 2)
+    if not g.Run:
+        g.FAILURES[len(g.FAILURES) + 1] = "defines no Run(ns)"
+    else:
+        call(g.Run, ns)
+    leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - {"BeforeLoad", "Run"}
+    leaks = {name for name in leaks if not name.startswith("Test")}
+    failures = list(g.FAILURES.values())
+    if leaks:
+        failures.append("globals leaked: " + ", ".join(sorted(leaks)))
+    return failures, g.CHECKS
+
+
+def run_python(test):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(test.stem, test)
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+        return module.run()
+    except Exception as error:  # (a broken tool is a failed test, not a stopped run)
+        return [f"{type(error).__name__}: {error}"], 0
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    # (A test_*.py is a test of a tool in tools/: its run() gives its failures and its checks.)
+    tests = sorted(TESTS.glob("test_*.lua")) + sorted(TESTS.glob("test_*.py"))
+    # verify.py quests zones: only the test files with any of those words in their names.
+    if len(sys.argv) > 1:
+        tests = [test for test in tests if any(word in test.stem for word in sys.argv[1:])]
+    failed = 0
+    problems = source_problems()
+    for problem in problems:
+        print("FAIL", problem)
+    failed += 1 if problems else 0
+    for test in tests:
+        failures, checks = run(test) if test.suffix == ".lua" else run_python(test)
+        if failures:
+            failed += 1
+            print(f"FAIL {test.name}")
+            for failure in failures:
+                print("   ", failure)
+        else:
+            print(f"ok   {test.name} ({checks} checks)")
+    print(f"\n{len(tests) - failed} of {len(tests)} test files passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

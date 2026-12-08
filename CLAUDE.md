@@ -1,0 +1,37 @@
+# Padline
+
+the author's controller addon for WoW Forever (1.60.1, interface 16001). Public on CurseForge, GPL-3.0.
+
+## Read first
+
+- `docs/SPEC.md`: links to the spec doc and mockups, and the build order.
+- `README.md`: what it is and how to test.
+
+## Working with the author
+
+- Plain words. Product choices (what he sees, how much of his time) are his; technical
+  choices are yours: decide and tell him.
+- Wording: Blizzard's exact strings in Title Case (Keybindings, Unbind Key, Not Bound,
+  In Combat, Out of Combat, Edit Mode).
+- Nothing counts as working until it is seen in the game. Say exactly what was tested where.
+
+## Rules
+
+1. Own code only. Controller Forever is All Rights Reserved: read it for facts, never copy.
+   MiniPie and Hitlist are the author's: their code may be reused.
+2. Globals: only `PadlineDB`, `PadlineCharDB`, `SLASH_PADLINE1`, and named secure buttons
+   the tests list. The tests fail on any other.
+3. Never re-bind pad buttons during a fight; the press decides in secure code.
+4. Every screen passes the layout check (`tests/test_layout*.lua`) at 1280x800, 1920x1080 and
+   3440x1440, with the longest names.
+5. Every atlas is in `KNOWN_ATLASES` in `tests/verify.py` with where it was seen.
+6. Commits: author the author with his GitHub no-reply email, plus a Co-Authored-By line for Claude.
+   Work goes to `main` once tests pass. Commits made on the author's PC need his written go-ahead.
+7. Never ask for, print or write the CurseForge token; it lives only in GitHub secrets.
+
+## Commands
+
+```
+python -m pip install lupa
+python tests/verify.py
+```

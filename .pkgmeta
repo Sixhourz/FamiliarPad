@@ -1,0 +1,7 @@
+package-as: Padline
+
+ignore:
+  - tests
+  - docs
+  - CLAUDE.md
+  - .github
