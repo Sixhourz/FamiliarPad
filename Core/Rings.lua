@@ -230,7 +230,7 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 	end
 end)
 ns.On("PLAYER_ENTERING_WORLD", function() ns.CloseRings() end)
-for _, event in ipairs({ "SPELLS_CHANGED", "BAG_UPDATE_DELAYED", "UNIT_PET", "PET_BAR_UPDATE", "LEARNED_SPELL_IN_TAB" }) do
+for _, event in ipairs({ "SPELLS_CHANGED", "BAG_UPDATE_DELAYED", "UNIT_PET", "PET_BAR_UPDATE" }) do
 	ns.On(event, function(_, unit)
 		if event ~= "UNIT_PET" or unit == "player" then
 			ns.RebuildRings(event)

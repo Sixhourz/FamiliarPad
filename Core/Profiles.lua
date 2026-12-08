@@ -33,9 +33,17 @@ ns.CopyTable = Copy
 function ns.SpecName(group)
 	group = group or ns.TalentGroup()
 	local best, bestPoints
-	local tabs = GetNumTalentTabs and GetNumTalentTabs() or 0
+	-- (Forever has the modern C_SpecializationInfo with GetNumSpecializations; the old
+	-- GetNumTalentTabs and GetTalentTabInfo are kept for other clients.)
+	local info = C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo
+	local tabs = (GetNumSpecializations and GetNumSpecializations()) or (GetNumTalentTabs and GetNumTalentTabs()) or 0
 	for tab = 1, tabs do
-		local ok, name, _, points = pcall(GetTalentTabInfo, tab, false, false, group)
+		local ok, name, points, _
+		if info then
+			ok, _, name, _, _, _, _, points = pcall(info, tab, false, false, nil, nil, group)
+		elseif GetTalentTabInfo then
+			ok, name, _, points = pcall(GetTalentTabInfo, tab, false, false, group)
+		end
 		if ok and type(name) == "string" and type(points) == "number" and (not bestPoints or points > bestPoints) then
 			best, bestPoints = name, points
 		end
