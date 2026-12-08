@@ -223,8 +223,15 @@ function ns.SaveGameLayout(moves)
 			end
 			layout.layoutType = Enum.EditModeLayoutType.Account
 			layout.layoutName = LAYOUT_NAME
-			table.insert(saved.layouts, layout)
-			active = #presets + #saved.layouts
+			-- The game keeps account layouts before character ones: go after the last account one.
+			local at = 1
+			for index, other in ipairs(saved.layouts) do
+				if other.layoutType == Enum.EditModeLayoutType.Account then
+					at = index + 1
+				end
+			end
+			table.insert(saved.layouts, at, layout)
+			active = #presets + at
 			added = active
 		end
 	else
@@ -238,8 +245,10 @@ function ns.SaveGameLayout(moves)
 		local frame = move[1]
 		for _, system in ipairs(layout.systems or {}) do
 			if system.system == frame.system and system.systemIndex == frame.systemIndex then
+				-- The game sets these offsets on the frame itself, so they are in the frame's own scale.
+				local scale = frame:GetScale() or 1
 				system.anchorInfo = { point = "CENTER", relativeTo = "UIParent", relativePoint = "CENTER",
-					offsetX = Round(move[2]), offsetY = Round(move[3]) }
+					offsetX = Round(move[2] / scale), offsetY = Round(move[3] / scale) }
 				system.isInDefaultPosition = false
 				count = count + 1
 			end

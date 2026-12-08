@@ -218,4 +218,21 @@ function Run(ns)
 		end
 		EM.Leave(true)
 	end
+	-- With a character layout saved, the "Padline" copy goes before it (the game keeps account
+	-- layouts first), and a frame at scale 0.5 saves its offsets in its own scale.
+	local getLayouts = C_EditMode.GetLayouts
+	C_EditMode.GetLayouts = function()
+		return { activeLayout = 2, layouts = { { layoutName = "Mine", layoutType = 2, systems = {} } } }
+	end
+	TargetFrame:SetScale(0.5)
+	local before = #saves
+	ns.SaveGameLayout({ { TargetFrame, 100, 50 } })
+	local info = saves[before + 1]
+	equal(info.layouts[3].layoutName .. ", " .. info.layouts[4].layoutName, "Padline, Mine",
+		"the Padline copy goes before a character layout")
+	equal(info.activeLayout, 3, "and is the one in use")
+	local scaled = info.layouts[3].systems[2].anchorInfo
+	equal(scaled.offsetX .. " " .. scaled.offsetY, "200 100", "offsets in the frame's own scale")
+	TargetFrame:SetScale(1)
+	C_EditMode.GetLayouts = getLayouts
 end
