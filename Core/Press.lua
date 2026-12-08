@@ -38,7 +38,11 @@ ns.defaults.holdTicks = 3 -- clock counts for a Hold: about 0.2 s each
 
 local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-" }
 ns.LAYER_ATTRIBUTE = PREFIX
-local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "clickbutton", "marker", "unit" }
+local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "clickbutton", "marker", "unit",
+	"typerelease", "pressAndHoldAction", "tapmacro" }
+-- (The last three only for a click of one of the game's own buttons, GameClick below.)
+local SLICE_FIELDS = { type = true, spell = true, item = true, macro = true, macrotext = true, action = true,
+	clickbutton = true, marker = true, unit = true }
 
 local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
 local clock = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
@@ -145,6 +149,12 @@ local PRESS = [[
 		end
 	end
 	COPY(p .. mode)
+	local tap = self:GetAttribute("tapmacro")
+	if tap then
+		self:SetAttribute("macrotext", tap)
+		self:SetAttribute("typerelease", nil)
+		self:SetAttribute("pressAndHoldAction", nil)
+	end
 	self:SetAttribute("padline-last", p .. mode)
 ]]
 
@@ -154,7 +164,11 @@ do
 	for _, field in ipairs(FIELDS) do
 		table.insert(clear, ("self:SetAttribute(%q, nil)"):format(field))
 		local from = field == "type" and '"*typerelease-s"' or ('"*%s-s"'):format(field)
-		table.insert(slice, ("self:SetAttribute(%q, slice and ringButton:GetAttribute(%s .. slice))"):format(field, from))
+		if SLICE_FIELDS[field] then
+			table.insert(slice, ("self:SetAttribute(%q, slice and ringButton:GetAttribute(%s .. slice))"):format(field, from))
+		else
+			table.insert(slice, ("self:SetAttribute(%q, nil)"):format(field))
+		end
 		table.insert(copy, ("self:SetAttribute(%q, self:GetAttribute(PFX .. %q))"):format(field, field))
 	end
 	local copyText = table.concat(copy, "\n")
@@ -221,6 +235,29 @@ function ns.CanFireCommand(name)
 	return ns.COMMAND_MACRO[name] ~= nil or ns.COMMAND_GAME_BUTTON[name] ~= nil
 end
 
+-- A click of one of the game's own buttons (its Jump, Interact, Inspect and Back, or a crossbar
+-- button). The game's "click" action passes no down press (SECURE_ACTIONS.click in
+-- securetemplates.lua calls Click(button)), and these buttons act on the down press
+-- (mainactionbarframe.lua: Jump runs JUMP down/up, Back acts on down, Interact is a hold
+-- handler that needs both). So the press runs "/click <name> LeftButton 1" (the down), and
+-- the release clicks it plainly (the up) through the game's press-and-hold path. A Hold's tap
+-- fires on the release, so it sends both at once (tapmacro).
+local function GameClick(button, mode, game)
+	local name = game.GetName and game:GetName()
+	if not name then
+		button:SetAttribute(mode .. "type", "click")
+		button:SetAttribute(mode .. "clickbutton", game)
+		return
+	end
+	local down = "/click " .. name .. " LeftButton 1"
+	button:SetAttribute(mode .. "type", "macro")
+	button:SetAttribute(mode .. "macrotext", down)
+	button:SetAttribute(mode .. "typerelease", "click")
+	button:SetAttribute(mode .. "clickbutton", game)
+	button:SetAttribute(mode .. "pressAndHoldAction", true)
+	button:SetAttribute(mode .. "tapmacro", down .. "\n/click " .. name .. " LeftButton")
+end
+
 local function SetMode(button, mode, action)
 	for _, field in ipairs(FIELDS) do
 		button:SetAttribute(mode .. field, nil)
@@ -236,13 +273,11 @@ local function SetMode(button, mode, action)
 		elseif ns.COMMAND_GAME_BUTTON[action.name] then
 			local game = ns.GameButton("", ns.COMMAND_GAME_BUTTON[action.name])
 			if game then
-				button:SetAttribute(mode .. "type", "click")
-				button:SetAttribute(mode .. "clickbutton", game)
+				GameClick(button, mode, game)
 			end
 		end
 	elseif kind == "game" then
-		button:SetAttribute(mode .. "type", "click")
-		button:SetAttribute(mode .. "clickbutton", action.button)
+		GameClick(button, mode, action.button)
 	elseif kind == "spell" then
 		button:SetAttribute(mode .. "type", "spell")
 		button:SetAttribute(mode .. "spell", action.name or action.id)
@@ -310,6 +345,17 @@ local function RingSettings()
 end
 ns.Listen("RINGS_CHANGED", RingSettings)
 
+-- A layer's ring for the press snippet. (A SecureActionButtonTemplate button has no SetFrameRef
+-- method, and the game's SecureHandlerSetFrameRef refuses nil, so a cleared ref is a cleared
+-- attribute: the snippet's GetFrameRef reads "frameref-<label>".)
+local function RingRef(button, prefix, ring)
+	if ring and ring.button then
+		SecureHandlerSetFrameRef(button, prefix .. "ring", ring.button)
+	else
+		button:SetAttribute("frameref-" .. prefix .. "ring", nil)
+	end
+end
+
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
 function ns.ApplyBinds(why)
 	if InCombatLockdown() then
@@ -318,7 +364,9 @@ function ns.ApplyBinds(why)
 		return false
 	end
 	RestoreOldCVars()
-	header:ClearBindings()
+	-- (ClearBindings and SetBindingClick are only methods of a frame handle inside a snippet;
+	-- out here they are the game's global functions.)
+	ClearOverrideBindings(header)
 	header:SetAttribute("lt", TriggerIndex("PADLTRIGGER", 7))
 	header:SetAttribute("rt", TriggerIndex("PADRTRIGGER", 8))
 	RingSettings()
@@ -348,19 +396,19 @@ function ns.ApplyBinds(why)
 				local hold = ns.HoldAction(layer, spot)
 				SetMode(button, prefix .. "hold-", hold)
 				anyHold = anyHold or hold ~= nil
-				button:SetFrameRef(prefix .. "ring", ring and ring.button or nil)
+				RingRef(button, prefix, ring)
 			end
 			if anyHold then
 				holds = holds + 1
 				clock:SetFrameRef("h" .. holds, button)
 			end
-			header:SetBindingClick(true, entry.key, button:GetName())
+			SetOverrideBindingClick(header, true, entry.key, button:GetName())
 		elseif button then
 			for _, layer in ipairs(ns.LAYERS_ORDER) do
 				for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
 					SetMode(button, PREFIX[layer] .. mode, nil)
 				end
-				button:SetFrameRef(PREFIX[layer] .. "ring", nil)
+				RingRef(button, PREFIX[layer], nil)
 			end
 		end
 	end

@@ -5,8 +5,24 @@
 
 local MS, OP, EAT, HEAL, SEAL = 12294, 7384, 5512, 635, 20154
 
+-- The game's own bare-layer face buttons (mainactionbarframe.lua): each acts on the down press
+-- and some on the release too (Jump: JUMP down, then up), so a click must bring both.
+local gameClicks = {}
+local function GameFaceButton(name)
+	local button = CreateFrame("Button", name, UIParent)
+	button:SetScript("OnClick", function(_, mouse, down)
+		table.insert(gameClicks, name .. (down and " down" or " up"))
+	end)
+	return button
+end
+
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
+	local right = { [5] = GameFaceButton("GameInteract"), [8] = GameFaceButton("GameJump") }
+	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
+	GamepadMainActionBarFrame.PageUnit = { actionBars = { topBar = {
+		GetActionButtonByIndex = function(_, index) return right[index] end,
+	} } }
 end
 
 local function Press(key, lt, rt)
@@ -82,6 +98,34 @@ function Run(ns)
 	MOCK.Press("PAD2", true)
 	MOCK.Triggers(false, false)
 
+	-- X gets only an Out of Combat action: in a fight bare X still does the game's Interact,
+	-- with both its down and its up (the game's "click" action alone would send only the up).
+	ns.SetBind("", "left", "idle", { kind = "command", name = "TARGETNEARESTFRIEND" })
+	check(MOCK.BindingOf("PAD3") ~= nil, "X taken once it has an Out of Combat action")
+	MOCK.EnterCombat()
+	wipe(gameClicks)
+	MOCK.Triggers(false, false)
+	MOCK.Press("PAD3")
+	equal(gameClicks[1], "GameInteract down", "in a fight X presses the game's Interact down")
+	equal(gameClicks[2], nil, "and holds it")
+	MOCK.Press("PAD3", true)
+	equal(gameClicks[2], "GameInteract up", "and lets go of it on the release")
+	MOCK.LeaveCombat()
+	MOCK.fired = {}
+	Press("PAD3")
+	equal(MOCK.fired[1], "macro:/targetfriend", "out of a fight X does its Out of Combat action")
+	-- Jump as an action of Padline's own, on a Hold's tap: down and up together on the release.
+	ns.SetBind("", "dleft", "combat", { kind = "command", name = "JUMP" })
+	ns.SetBind("", "dleft", "hold", { kind = "spell", id = HEAL })
+	wipe(gameClicks)
+	MOCK.Press("PADDLEFT")
+	equal(gameClicks[1], nil, "a Hold's button waits")
+	MOCK.Press("PADDLEFT", true)
+	equal(table.concat(gameClicks, ", "), "GameJump down, GameJump up", "the tap jumps on the release")
+	ns.SetBind("", "dleft", "hold", nil)
+	ns.SetBind("", "dleft", "combat", nil)
+	ns.SetBind("", "left", "idle", nil)
+
 	-- Clearing a button's Padline actions gives it back to the game.
 	ns.SetBind("", "right", "hold", nil)
 	ns.SetBind("", "right", "combat", nil)
@@ -104,4 +148,5 @@ function Run(ns)
 	contains(ns.LogText(), "cast    sent " .. MS .. " +", "and the time to the cast")
 	equal(ns.BindName("LT", "bottom", "ps"), "L2 + Cross", "names follow the controller")
 	equal(ns.BindName("LTRT", "p1", "deck"), "L2 + R2 + L4", "the Deck's back buttons")
+	GamepadMainActionBarFrame, GameInteract, GameJump = nil, nil, nil
 end

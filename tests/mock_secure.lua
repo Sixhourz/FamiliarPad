@@ -142,7 +142,17 @@ M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 			end
 			return
 		end
-		local kind = ButtonAttribute(self, "type", button)
+		-- (The release of a press-and-hold button reads "typerelease" instead of "type".)
+		local kind = ButtonAttribute(self, (hold and not down) and "typerelease" or "type", button)
+		if kind == "click" then
+			-- (SECURE_ACTIONS.click: delegate:Click(button), with no down press.)
+			local delegate = ButtonAttribute(self, "clickbutton", button)
+			table.insert(M.fired, "click:" .. tostring(delegate and delegate:GetName()) .. (down and " down" or " up"))
+			if delegate then
+				delegate:Click(button)
+			end
+			return
+		end
 		local attribute = ACTION_ATTRIBUTE[kind]
 		if attribute then
 			local value = ButtonAttribute(self, attribute, button)
@@ -150,6 +160,16 @@ M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 				value = ButtonAttribute(self, "macrotext", button)
 			end
 			table.insert(M.fired, kind .. ":" .. tostring(value))
+			-- (/click <name> [mouse button] [down], as the game's CLICK slash command runs it.)
+			if kind == "macro" and type(value) == "string" then
+				for line in value:gmatch("[^\n]+") do
+					local name, mouse, pressed = line:match("^/click%s+(%S+)%s*(%S*)%s*(%S*)")
+					local target = name and _G[name]
+					if target then
+						target:Click(mouse ~= "" and mouse or "LeftButton", pressed == "1" or pressed == "true")
+					end
+				end
+			end
 		end
 	end
 end
@@ -160,10 +180,10 @@ local Frame = getmetatable(CreateFrame("Frame")).__index
 function Frame:RegisterForClicks(...)
 	self.clicks = { ... }
 end
+-- (Like the game's Button:Click, down is false unless given: SECURE_ACTIONS.click and a plain
+-- Click() reach a button as its release.)
 function Frame:Click(button, down)
-	if down == nil then
-		down = true
-	end
+	down = down and true or false
 	if self.preClick then
 		M.runAs = self.preClickOwner
 		local ok, result = pcall(M.RunSnippet, self, self.preClick, button, down, self.preClickOwner)
@@ -208,18 +228,27 @@ local function Environment(frame)
 	return environment
 end
 -- What a snippet's self can do beyond a frame's own methods: frame refs and bindings it owns.
-function Frame:SetFrameRef(name, frame)
-	self.frameRefs = self.frameRefs or {}
-	self.frameRefs[name] = frame
+-- In the game these are methods of a frame HANDLE only (restrictedframes.lua HANDLE:*): out of
+-- a snippet a frame has none of them, so calling one there stops with an error, as it would.
+local function HandleOnly(name)
+	if not M.restricted then
+		error("attempt to call method '" .. name .. "' (a nil value): only a frame handle inside a snippet has it", 3)
+	end
 end
-function Frame:GetFrameRef(name) return self.frameRefs and self.frameRefs[name] end
+function Frame:GetFrameRef(name)
+	HandleOnly("GetFrameRef")
+	return self.attributes and self.attributes["frameref-" .. name]
+end
 function Frame:SetBindingClick(priority, key, target, mouse)
+	HandleOnly("SetBindingClick")
 	Bind(self, priority, key, "click", type(target) == "table" and target:GetName() or target, mouse)
 end
 function Frame:SetBinding(priority, key, command)
+	HandleOnly("SetBinding")
 	Bind(self, priority, key, "command", command)
 end
 function Frame:ClearBindings()
+	HandleOnly("ClearBindings")
 	for _, list in pairs(M.bindings) do
 		for index = #list, 1, -1 do
 			if list[index].owner == self then
@@ -253,10 +282,7 @@ function Frame:SetAttribute(name, value)
 	return setAttribute(self, name, value)
 end
 
-function Frame:Execute(body)
-	Insecure("Execute")
-	M.RunSnippet(self, body)
-end
+
 
 -- State drivers: RegisterStateDriver(frame, "combat", "[combat] combat; nocombat").
 M.drivers = {}
@@ -334,8 +360,16 @@ function M.LeaveCombat()
 	leave()
 	M.UpdateDrivers()
 end
+-- SecureHandler_OnLoad gives these templates Execute, WrapScript and SetFrameRef; other frames
+-- have none of them (securehandlers.lua).
 local function SecureHandler(frame)
 	frame.protected = true
+	frame.SetFrameRef = function(self, name, target) SecureHandlerSetFrameRef(self, name, target) end
+	frame.Execute = function(self, body)
+		Insecure("Execute")
+		M.RunSnippet(self, body)
+	end
+	frame.WrapScript = function(self, target, script, preBody) SecureHandlerWrapScript(target, script, self, preBody) end
 end
 M.TEMPLATES.SecureHandlerStateTemplate = SecureHandler
 M.TEMPLATES.SecureHandlerBaseTemplate = SecureHandler
@@ -351,11 +385,11 @@ function SecureHandlerWrapScript(frame, script, header, preBody)
 	end
 end
 
-function Frame:WrapScript(frame, script, preBody)
-	SecureHandlerWrapScript(frame, script, self, preBody)
-end
+-- (The game's refuses a missing frame: "Invalid reference frame".)
 function SecureHandlerSetFrameRef(frame, name, target)
-	frame:SetFrameRef(name, target)
+	assert(type(target) == "table", "Invalid reference frame")
+	frame.attributes = frame.attributes or {}
+	frame.attributes["frameref-" .. name] = target
 end
 M.TEMPLATES.SecureFrameTemplate = function(frame) frame.protected = true end
 
