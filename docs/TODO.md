@@ -25,7 +25,7 @@ Also:
 
 ## Done
 
-- Button rules, Advanced view (RULES_COMMIT).
+- Button rules, Advanced view (810ea08).
 - Interface › Rings look and the Start menu restyle (86bc14a).
 - Interface › Cast Bar; Advanced rows on a page (7a4c135).
 - Search: View on any settings page (96f1adc).
