@@ -50,7 +50,7 @@ end
 -- Sets one action of a button (which: "combat", "idle" or "hold"); nil clears it. Then the
 -- buttons are made again, now or once the fight is over.
 function ns.SetBind(layer, spot, which, action, group)
-	assert(ns.LAYER_PREFIX[layer], "no layer " .. tostring(layer))
+	assert(ns.LAYER_NAME[layer], "no layer " .. tostring(layer))
 	assert(ns.SPOT[spot], "no spot " .. tostring(spot))
 	assert(which == "combat" or which == "idle" or which == "hold", "which is combat, idle or hold")
 	assert(action == nil or ns.ValidAction(action), "not an action")

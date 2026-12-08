@@ -1,32 +1,54 @@
--- Turning binds into presses. Out of a fight, each bound layer and spot gets a secure button
--- of its own (PadlineButton<n>), and its key is bound to it once. During a fight nothing is
--- bound again: one secure header watches the fight start and end (a state driver) and, in
--- restricted code, sets each button to its In Combat or Out of Combat action. A command (Jump,
--- Interact) can't be a button's action, so the header binds the key to the command instead.
--- Every button fires on the down press.
+-- Turning binds into presses, without changing anything of the game's until the player changes
+-- a button (the author, 8 Dec: first enable overrides nothing; turning Padline off gives every
+-- button back as it was).
 --
--- Each button keeps both actions in attributes the snippet copies from:
---   combat-type / combat-spell / combat-item / combat-macro / combat-action, or combat-command
---   idle-type / ...                                           , or idle-command
--- and its key in "padline-key".
+-- WoW Forever's own controller setup stays as it is: LT and RT are its crossbar modifiers
+-- (GAMEPADLEFTMOD / GAMEPADRIGHTMOD in blizzard_gamepad/bindings.xml), the face buttons and
+-- D-pad press its crossbar buttons, and the spellbook's Bind fills its crossbar slots. A
+-- button whose every layer is only what the crossbar holds needs nothing from Padline.
 --
--- Hold. A button with a Hold action keeps it in hold-type / hold-spell / ... and acts on the
--- release instead of the press (its "useOnKeyDown" is off, which the game's secure button
--- reads). On the press its wrapped click snippet starts the hold clock; on the release it
--- picks Hold if the clock counted far enough, else the tap's In Combat or Out of Combat
--- action, and the game's button fires that. The clock is a state driver that always says
--- "idle": the snippet sets it to "tick", the game's driver manager puts it back on its next
--- check (every 0.2 s, SecureStateDriver.lua in Forever 1.60.1) and each put-back counts one.
--- Three counts is about half a second. A command (Jump) or a ring can't be a Hold, nor the tap
--- of a button with a Hold: the key would have to be bound to the command or ring, not the button.
+-- A button the player changes in Padline (an Out of Combat action, a Hold, a ring, an action
+-- on a button the crossbar has no slot for) gets one secure button of its own,
+-- PadlineButton<spot number>, and its key is bound to it once, out of a fight. Its wrapped
+-- click snippet runs on each press: it reads which triggers are held (GetGamePadState, the
+-- way the spec says) and whether there's a fight (PlayerInCombat), and copies that layer's
+-- action onto the button, which the game's secure code then fires in the same frame. Nothing
+-- is bound again during play.
+--
+-- A layer of that button that Padline has nothing for does what the game would: the
+-- crossbar slot's action, or for the game's own face buttons (Jump, Interact) a click of the
+-- game's own crossbar button.
+--
+-- Attributes, per layer prefix (n- Button, l- LT, r- RT, lr- LT + RT) and mode:
+--   n-combat-type / n-combat-spell / ... , n-idle-..., n-hold-..., n-ring (a ring's button)
+--
+-- Hold: a layer with a Hold acts on the release (useOnKeyDown off for that press, which the
+-- game's secure button reads after the snippet). The press starts the hold clock; the
+-- release picks Hold after three counts, else the tap. The clock is a state driver that
+-- always says "idle": the snippet sets it to "tick" and the game's driver manager puts it
+-- back on its next check (every 0.2 s, SecureStateDriver.lua in Forever 1.60.1); each
+-- put-back counts one. Three is about half a second.
+--
+-- Rings: a layer holding a ring opens it on the press; the release reads the stick and copies
+-- the picked slice's action from the ring's own button (Core/Rings.lua) onto this one.
 
 local _, ns = ...
 
 ns.defaults.holdTicks = 3 -- clock counts for a Hold: about 0.2 s each
 
-local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-" }
+ns.LAYER_ATTRIBUTE = PREFIX
+local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "clickbutton", "marker", "unit" }
+
+local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
 local clock = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+ns.pressHeader = header
 header:SetFrameRef("clock", clock)
+
+local buttons = {} -- by spot
+local bound = {} -- the spots bound now
+local pending -- why a rebuild waits for the fight to end
+local lastPress -- the last press, while debug is on: { at = ms, what = "LT + A" }
 
 local TICK = [[
 	if newstate ~= "idle" then
@@ -50,97 +72,150 @@ local TICK = [[
 ]]
 clock:SetAttribute("_onstate-padlinehold", TICK)
 
--- Before the game's button acts: nothing for a button without a Hold; for one with, the press
--- starts the clock and the release picks Hold or the tap.
-local HOLD = [[
-	if not self:GetAttribute("hold-type") then
-		return
-	end
-	local clock = control:GetFrameRef("clock")
+-- (Restricted snippets may not contain the word "function" or curly braces.)
+local PRESS = [[
 	if down then
-		self:SetAttribute("padline-ticks", 0)
-		self:SetAttribute("padline-pending", true)
-		clock:SetAttribute("state-padlinehold", "tick")
+		local state = GetGamePadState()
+		local pressed = state and state.buttons
+		local lt = pressed and pressed[control:GetAttribute("lt") or 0]
+		local rt = pressed and pressed[control:GetAttribute("rt") or 0]
+		local p = (lt and rt and "lr-") or (lt and "l-") or (rt and "r-") or "n-"
+		self:SetAttribute("padline-now", p)
+		self:SetAttribute("padline-last", nil)
+		local ringButton = self:GetFrameRef(p .. "ring")
+		if ringButton or self:GetAttribute(p .. "hold-type") then
+			self:SetAttribute("useOnKeyDown", false)
+			CLEAR
+			if ringButton then
+				local ring = ringButton:GetFrameRef("ring")
+				ring:SetAttribute("picked", nil)
+				ring:Show()
+			else
+				self:SetAttribute("padline-ticks", 0)
+				self:SetAttribute("padline-pending", true)
+				control:GetFrameRef("clock"):SetAttribute("state-padlinehold", "tick")
+			end
+			return
+		end
+		self:SetAttribute("useOnKeyDown", true)
+		local mode = PlayerInCombat() and "combat-" or "idle-"
+		if mode == "idle-" and not self:GetAttribute(p .. "idle-type") then
+			mode = "combat-"
+		end
+		COPY(p .. mode)
+		self:SetAttribute("padline-last", p .. mode)
 		return
 	end
-	local held = (self:GetAttribute("padline-ticks") or 0) >= (clock:GetAttribute("ticks") or 3)
+	local p = self:GetAttribute("padline-now")
+	if not p or self:GetAttribute("useOnKeyDown") then
+		return
+	end
+	local ringButton = self:GetFrameRef(p .. "ring")
+	if ringButton then
+		local ring = ringButton:GetFrameRef("ring")
+		local count = ringButton:GetAttribute("slices") or 0
+		local slice
+		local state = GetGamePadState()
+		local stick = state and state.sticks and state.sticks[control:GetAttribute("stick") or 2]
+		if count > 0 and stick and (stick.len or 0) >= (control:GetAttribute("stickmin") or 0.45) then
+			local angle = math.atan2(stick.x, stick.y)
+			if angle < 0 then
+				angle = angle + 2 * math.pi
+			end
+			slice = math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
+		end
+		ring:SetAttribute("picked", slice)
+		ring:Hide()
+		SLICE
+		self:SetAttribute("padline-last", slice and ("ring " .. slice) or "ring: nothing")
+		return
+	end
 	self:SetAttribute("padline-pending", nil)
+	local held = (self:GetAttribute("padline-ticks") or 0) >= (control:GetFrameRef("clock"):GetAttribute("ticks") or 3)
 	local mode = "hold-"
 	if not held then
 		mode = PlayerInCombat() and "combat-" or "idle-"
-		if mode == "idle-" and not self:GetAttribute("idle-type") then
+		if mode == "idle-" and not self:GetAttribute(p .. "idle-type") then
 			mode = "combat-"
 		end
 	end
-	self:SetAttribute("padline-last", held and "hold" or "tap")
-	self:SetAttribute("type", self:GetAttribute(mode .. "type"))
-	self:SetAttribute("spell", self:GetAttribute(mode .. "spell"))
-	self:SetAttribute("item", self:GetAttribute(mode .. "item"))
-	self:SetAttribute("macro", self:GetAttribute(mode .. "macro"))
-	self:SetAttribute("action", self:GetAttribute(mode .. "action"))
+	COPY(p .. mode)
+	self:SetAttribute("padline-last", p .. mode)
 ]]
-local buttons = {} -- every button made, reused by index
-local used = 0
-local pending -- why a rebuild waits for the fight to end
-local lastPress -- the last press, while debug is on: { at = ms, what = "LT:bottom" }
 
--- Copies one mode's attributes onto the live ones, or binds the key to its command.
-local SWAP = [[
-	local mode = newstate == "combat" and "combat-" or "idle-"
-	for index = 1, self:GetAttribute("count") or 0 do
-		local button = self:GetFrameRef("b" .. index)
-		local key = button:GetAttribute("padline-key")
-		local command = not button:GetAttribute("hold-type") and button:GetAttribute(mode .. "command")
-		local ring = button:GetAttribute(mode .. "ring")
-		if not command and not ring and mode == "idle-" and not button:GetAttribute("idle-type") then
-			mode = "combat-"
-			command = button:GetAttribute("combat-command")
-			ring = button:GetAttribute("combat-ring")
-		end
-		if ring then
-			self:SetBindingClick(true, key, ring, "pad")
-		elseif command then
-			self:SetBinding(true, key, command)
-		else
-			button:SetAttribute("type", button:GetAttribute(mode .. "type"))
-			button:SetAttribute("spell", button:GetAttribute(mode .. "spell"))
-			button:SetAttribute("item", button:GetAttribute(mode .. "item"))
-			button:SetAttribute("macro", button:GetAttribute(mode .. "macro"))
-			button:SetAttribute("action", button:GetAttribute(mode .. "action"))
-			self:SetBindingClick(true, key, button:GetName())
-		end
-		mode = newstate == "combat" and "combat-" or "idle-"
+-- The snippet's copies, one line per attribute (restricted code has no safe loop over a list).
+do
+	local clear, slice, copy = {}, {}, {}
+	for _, field in ipairs(FIELDS) do
+		table.insert(clear, ("self:SetAttribute(%q, nil)"):format(field))
+		local from = field == "type" and '"*typerelease-s"' or ('"*%s-s"'):format(field)
+		table.insert(slice, ("self:SetAttribute(%q, slice and ringButton:GetAttribute(%s .. slice))"):format(field, from))
+		table.insert(copy, ("self:SetAttribute(%q, self:GetAttribute(PFX .. %q))"):format(field, field))
 	end
-]]
-header:SetAttribute("_onstate-combat", SWAP)
+	local copyText = table.concat(copy, "\n")
+	PRESS = PRESS:gsub("CLEAR", function() return table.concat(clear, "\n") end)
+	PRESS = PRESS:gsub("SLICE", function() return table.concat(slice, "\n") end)
+	PRESS = PRESS:gsub("COPY%(p %.%. mode%)", function() return "local PFX = p .. mode\n" .. copyText end)
+end
 
-local function Button(index)
-	local button = buttons[index]
+local function Button(spot)
+	local button = buttons[spot]
 	if not button then
-		button = CreateFrame("Button", "PadlineButton" .. index, header, "SecureActionButtonTemplate")
+		button = CreateFrame("Button", "PadlineButton" .. ns.SPOT[spot].index, header, "SecureActionButtonTemplate")
 		button:RegisterForClicks("AnyDown", "AnyUp")
 		button:Hide()
-		SecureHandlerWrapScript(button, "OnClick", header, HOLD)
+		SecureHandlerWrapScript(button, "OnClick", header, PRESS)
 		-- (Watching only: a hook can't change what the press does. It counts the click that
-		-- acts: the press of a button without a Hold, the release of one with.)
+		-- acts: the press, or the release of a Hold or a ring.)
 		button:HookScript("OnClick", function(self, _, down)
 			if down ~= (self:GetAttribute("useOnKeyDown") ~= false) then
 				return
 			end
-			ns.Send("PRESSED", self:GetAttribute("padline-layer"), self:GetAttribute("padline-spot"))
+			local layer = ns.LAYER_OF_ATTRIBUTE[self:GetAttribute("padline-now") or "n-"]
+			ns.Send("PRESSED", layer, spot)
 			if ns.Logging("press") then
-				lastPress = { at = debugprofilestop(), what = self:GetAttribute("padline-bind") }
+				lastPress = { at = debugprofilestop(), what = ns.BindName(layer, spot) }
 				local kind = self:GetAttribute("type")
-				local value = kind and self:GetAttribute(kind)
-				ns.Log("press", "%s · %s %s", lastPress.what, tostring(kind), tostring(value))
+				local value = kind and self:GetAttribute(kind == "click" and "clickbutton" or kind)
+				ns.Log("press", "%s · %s %s (%s)", lastPress.what, tostring(kind),
+					type(value) == "table" and (value.GetName and value:GetName() or "frame") or tostring(value),
+					tostring(self:GetAttribute("padline-last")))
 			end
 		end)
-		buttons[index] = button
+		buttons[spot] = button
 	end
 	return button
 end
+ns.LAYER_OF_ATTRIBUTE = {}
+for layer, prefix in pairs(PREFIX) do
+	ns.LAYER_OF_ATTRIBUTE[prefix] = layer
+end
 
-local FIELDS = { "type", "spell", "item", "macro", "action", "command", "ring" }
+-- What the game's own setup does on a layer and spot, when Padline has nothing there: the
+-- crossbar slot's action, or a click of the game's own crossbar button (its face buttons with
+-- no layer: Jump, Interact and the like). nil if neither.
+function ns.GameButton(layer, spot)
+	local main = _G.GamepadMainActionBarFrame
+	local unit = main and main.PageUnit
+	local bars = unit and unit.actionBars
+	local bar = bars and ({ [""] = bars.topBar, LT = bars.leftBar, RT = bars.rightBar, LTRT = bars.bottomBar })[layer]
+	local index = ns.IN_BAR and ns.IN_BAR[spot]
+	return bar and index and bar.GetActionButtonByIndex and bar:GetActionButtonByIndex(index) or nil
+end
+
+-- Game commands Padline can fire from its own button: those the game gives a slash command,
+-- and Jump and Interact, which are the game's own face buttons (the author: A Jump, X Interact).
+ns.COMMAND_MACRO = {
+	TARGETNEARESTENEMY = "/targetenemy", TARGETNEARESTFRIEND = "/targetfriend",
+	TARGETNEARESTENEMYPLAYER = "/targetenemyplayer", TARGETNEARESTFRIENDPLAYER = "/targetfriendplayer",
+	ASSISTTARGET = "/assist", FOCUSTARGET = "/focus", TARGETSELF = "/target player", SITORSTAND = "/sit",
+}
+ns.COMMAND_GAME_BUTTON = { JUMP = "bottom", INTERACTTARGET = "left" }
+
+function ns.CanFireCommand(name)
+	return ns.COMMAND_MACRO[name] ~= nil or ns.COMMAND_GAME_BUTTON[name] ~= nil
+end
+
 local function SetMode(button, mode, action)
 	for _, field in ipairs(FIELDS) do
 		button:SetAttribute(mode .. field, nil)
@@ -148,32 +223,70 @@ local function SetMode(button, mode, action)
 	if not action then
 		return
 	end
-	if action.kind == "command" then
-		button:SetAttribute(mode .. "command", action.name)
-	elseif action.kind == "ring" then
-		button:SetAttribute(mode .. "ring", ns.RingButtonName and ns.RingButtonName(action.name))
-	elseif action.kind == "spell" then
+	local kind = action.kind
+	if kind == "command" then
+		if ns.COMMAND_MACRO[action.name] then
+			button:SetAttribute(mode .. "type", "macro")
+			button:SetAttribute(mode .. "macrotext", ns.COMMAND_MACRO[action.name])
+		elseif ns.COMMAND_GAME_BUTTON[action.name] then
+			local game = ns.GameButton("", ns.COMMAND_GAME_BUTTON[action.name])
+			if game then
+				button:SetAttribute(mode .. "type", "click")
+				button:SetAttribute(mode .. "clickbutton", game)
+			end
+		end
+	elseif kind == "game" then
+		button:SetAttribute(mode .. "type", "click")
+		button:SetAttribute(mode .. "clickbutton", action.button)
+	elseif kind == "spell" then
 		button:SetAttribute(mode .. "type", "spell")
-		button:SetAttribute(mode .. "spell", action.id)
-	elseif action.kind == "item" then
+		button:SetAttribute(mode .. "spell", action.name or action.id)
+	elseif kind == "item" then
 		button:SetAttribute(mode .. "type", "item")
 		button:SetAttribute(mode .. "item", "item:" .. action.id)
-	elseif action.kind == "macro" then
+	elseif kind == "macro" then
 		button:SetAttribute(mode .. "type", "macro")
 		button:SetAttribute(mode .. "macro", action.name)
-	elseif action.kind == "action" then
+	elseif kind == "action" then
 		button:SetAttribute(mode .. "type", "action")
 		button:SetAttribute(mode .. "action", action.slot)
 	end
 end
 
--- The game's Shift and Ctrl for pad buttons become LT and RT, so each layer is its own key.
-local function Triggers()
-	ns.db.cvarsBefore = ns.db.cvarsBefore or {
-		GamePadEmulateShift = GetCVar("GamePadEmulateShift"), GamePadEmulateCtrl = GetCVar("GamePadEmulateCtrl"),
-	}
-	SetCVar("GamePadEmulateShift", "PADLTRIGGER")
-	SetCVar("GamePadEmulateCtrl", "PADRTRIGGER")
+-- Whether Padline needs the spot's key: any layer has something the game's own setup
+-- can't do (an Out of Combat action, a Hold, a ring, or Padline's own In Combat action).
+local function Changed(binds, spot)
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		local bind = binds[layer][spot]
+		if bind and (bind.idle or bind.hold) then
+			return true
+		end
+		-- (An In Combat spell the crossbar slot holds is the game's own: nothing to take.)
+		local combat = ns.CombatAction(layer, spot)
+		if combat and combat.kind ~= "action" then
+			return true
+		end
+	end
+	return false
+end
+ns.SpotChanged = function(spot) return Changed(ns.Binds(), spot) end
+
+-- The pad's LT and RT, as the game numbers the buttons in GetGamePadState.
+local function TriggerIndex(key, fallback)
+	local index = C_GamePad and C_GamePad.ButtonBindingToIndex and C_GamePad.ButtonBindingToIndex(key)
+	return index and index + 1 or fallback
+end
+
+-- Padline used to make LT and RT the pad's Shift and Ctrl; that is put back as it was.
+local function RestoreOldCVars()
+	local before = ns.db.cvarsBefore
+	if before then
+		for name, value in pairs(before) do
+			SetCVar(name, value)
+		end
+		ns.db.cvarsBefore = nil
+		ns.Log("bind", "LT and RT given back to the game")
+	end
 end
 
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
@@ -183,54 +296,69 @@ function ns.ApplyBinds(why)
 		ns.Log("bind", "rebuild queued until the fight ends (%s)", pending)
 		return false
 	end
-	Triggers()
+	RestoreOldCVars()
 	header:ClearBindings()
+	header:SetAttribute("lt", TriggerIndex("PADLTRIGGER", 7))
+	header:SetAttribute("rt", TriggerIndex("PADRTRIGGER", 8))
+	if ns.RingStick then
+		header:SetAttribute("stick", ns.RingStick())
+		header:SetAttribute("stickmin", ns.db.rings.stickMin)
+	end
 	local binds = ns.Binds()
-	used = 0
+	wipe(bound)
 	local holds = 0
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		for _, entry in ipairs(ns.SPOTS) do
-			local bind = binds[layer][entry.spot]
-			local combat = ns.CombatAction(layer, entry.spot)
-			if combat or (bind and bind.idle) then
-				used = used + 1
-				local button = Button(used)
-				button:SetAttribute("padline-key", ns.KeyFor(layer, entry.spot))
-				button:SetAttribute("padline-bind", ns.BindName(layer, entry.spot))
-				button:SetAttribute("padline-layer", layer)
-				button:SetAttribute("padline-spot", entry.spot)
-				SetMode(button, "combat-", combat)
-				SetMode(button, "idle-", bind and bind.idle)
-				local hold = ns.HoldAction(layer, entry.spot)
-				SetMode(button, "hold-", hold)
-				button:SetAttribute("useOnKeyDown", not hold)
-				button:SetAttribute("padline-pending", nil)
-				if hold then
-					holds = holds + 1
-					clock:SetFrameRef("h" .. holds, button)
+	for _, entry in ipairs(ns.SPOTS) do
+		local spot = entry.spot
+		local button = buttons[spot]
+		if Changed(binds, spot) then
+			button = Button(spot)
+			bound[spot] = true
+			button:SetAttribute("padline-pending", nil)
+			local anyHold = false
+			for _, layer in ipairs(ns.LAYERS_ORDER) do
+				local prefix = PREFIX[layer]
+				local bind = binds[layer][spot]
+				local combat = ns.CombatAction(layer, spot)
+				if not combat then
+					local game = ns.GameButton(layer, spot)
+					combat = game and { kind = "game", button = game } or nil
 				end
-				header:SetFrameRef("b" .. used, button)
+				local ring = combat and combat.kind == "ring" and ns.RingButtonName and ns.rings[combat.name]
+				SetMode(button, prefix .. "combat-", not ring and combat or nil)
+				local idle = bind and bind.idle
+				SetMode(button, prefix .. "idle-", idle and idle.kind ~= "ring" and idle or nil)
+				local hold = ns.HoldAction(layer, spot)
+				SetMode(button, prefix .. "hold-", hold)
+				anyHold = anyHold or hold ~= nil
+				button:SetFrameRef(prefix .. "ring", ring and ring.button or nil)
+			end
+			if anyHold then
+				holds = holds + 1
+				clock:SetFrameRef("h" .. holds, button)
+			end
+			header:SetBindingClick(true, entry.key, button:GetName())
+		elseif button then
+			for _, layer in ipairs(ns.LAYERS_ORDER) do
+				for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
+					SetMode(button, PREFIX[layer] .. mode, nil)
+				end
+				button:SetFrameRef(PREFIX[layer] .. "ring", nil)
 			end
 		end
 	end
-	for index = used + 1, #buttons do
-		local button = buttons[index]
-		SetMode(button, "combat-", nil)
-		SetMode(button, "idle-", nil)
-		SetMode(button, "hold-", nil)
-		button:SetAttribute("type", nil)
-	end
-	header:SetAttribute("count", used)
 	clock:SetAttribute("count", holds)
 	clock:SetAttribute("ticks", ns.db.holdTicks)
-	header:Execute(("local newstate = %q; "):format(InCombatLockdown() and "combat" or "nocombat") .. SWAP)
-	ns.Log("bind", "%d buttons bound (%s)", used, why or "login")
+	ns.Log("bind", "%d buttons taken from the game (%s)", ns.BoundButtons(), why or "login")
 	ns.Send("BINDS_APPLIED")
 	return true
 end
 
 function ns.BoundButtons()
-	return used
+	local count = 0
+	for _ in pairs(bound) do
+		count = count + 1
+	end
+	return count
 end
 
 ns.On("PLAYER_REGEN_ENABLED", function()
@@ -241,18 +369,18 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 	end
 end)
 
--- The Hold action a button really gets: none if it or any tap of the button is a command.
+-- The Hold action a layer really gets: none if the layer holds a ring.
 function ns.HoldAction(layer, spot)
 	local bind = ns.GetBind(layer, spot)
 	local hold = bind and bind.hold
-	if not hold then
+	if not hold or hold.kind == "ring" then
 		return nil
 	end
 	local combat = ns.CombatAction(layer, spot)
-	local function Key(action)
-		return action and (action.kind == "command" or action.kind == "ring")
+	if (combat and combat.kind == "ring") or (bind.idle and bind.idle.kind == "ring") then
+		return nil
 	end
-	if Key(hold) or Key(combat) or Key(bind.idle) then
+	if hold.kind == "command" and not ns.CanFireCommand(hold.name) then
 		return nil
 	end
 	return hold
@@ -260,7 +388,6 @@ end
 
 ns.On("PLAYER_LOGIN", function()
 	RegisterStateDriver(clock, "padlinehold", "idle")
-	RegisterStateDriver(header, "combat", "[combat] combat; nocombat")
 	ns.ApplyBinds("login")
 end)
 

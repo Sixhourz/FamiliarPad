@@ -28,7 +28,8 @@ function Run(ns)
 	equal(ns.ActionText({ kind = "ring", name = "auras" }), "Ring: Auras", "a ring bind's name")
 	MOCK.fired = {}
 	MOCK.Stick(0, 0)
-	MOCK.Press("SHIFT-PAD4")
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD4")
 	check(auras.frame:IsShown(), "LT + Y down: the Auras ring opens")
 	check(auras.display:IsShown(), "and is drawn")
 	equal(#MOCK.fired, 0, "nothing cast on the press")
@@ -37,22 +38,24 @@ function Run(ns)
 	MOCK.Stick(0.9, -0.4)
 	auras.display:GetScript("OnUpdate")(auras.display, 0.02)
 	equal(auras.display.name:GetText(), "Retribution Aura", "the middle names the slice pointed at")
-	MOCK.Press("SHIFT-PAD4", true)
+	MOCK.Press("PAD4", true)
 	equal(MOCK.fired[1], "spell:Retribution Aura", "let go: Retribution Aura, cast by name")
 	check(not auras.frame:IsShown(), "the ring closes")
 	equal(auras.frame:GetAttribute("picked"), 2, "slice 2 picked")
 
 	MOCK.fired = {}
-	MOCK.Press("SHIFT-PAD4")
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD4")
 	MOCK.Stick(0.1, 0.1)
-	MOCK.Press("SHIFT-PAD4", true)
+	MOCK.Press("PAD4", true)
 	equal(#MOCK.fired, 0, "the stick in the middle: nothing cast")
 
 	MOCK.fired = {}
 	MOCK.EnterCombat()
-	MOCK.Press("SHIFT-PAD4")
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD4")
 	MOCK.Stick(0, 1)
-	MOCK.Press("SHIFT-PAD4", true)
+	MOCK.Press("PAD4", true)
 	equal(MOCK.fired[1], "spell:Devotion Aura", "in a fight too: up is Devotion")
 	MOCK.LeaveCombat()
 
@@ -64,7 +67,8 @@ function Run(ns)
 	-- On the screen at every size.
 	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
 		MOCK.uiParentSize = { size[1], size[2] }
-		MOCK.Press("SHIFT-PAD4")
+		MOCK.Triggers(true, false)
+	MOCK.Press("PAD4")
 		MOCK.Flush()
 		MOCK.ResolveLayout()
 		for _, problem in ipairs(LayoutFailures(ns.UI.CheckOnScreen({ auras.display }))) do
@@ -74,7 +78,7 @@ function Run(ns)
 			check(false, ("%dx%d: %s"):format(size[1], size[2], problem.text))
 		end
 		MOCK.Stick(0, 0)
-		MOCK.Press("SHIFT-PAD4", true)
+		MOCK.Press("PAD4", true)
 	end
 
 	-- A warlock's stones come from the bags.

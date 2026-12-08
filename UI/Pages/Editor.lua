@@ -8,7 +8,7 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-local TABS = { "Spells", "Items", "Macros", "Key Bindings", "Rings", "None" }
+local TABS = { "Spells", "Items", "Macros", "Key Bindings", "Rings", "Game Default" }
 local NONE = #TABS
 local WHICH_LABEL = { combat = "In Combat", idle = "Out of Combat", hold = "Hold" }
 local VISIBLE = 12
@@ -16,10 +16,8 @@ local LIST_W = 600
 
 -- The game's commands a button can do, by their binding names.
 UI.COMMANDS = {
-	"JUMP", "INTERACTTARGET", "TARGETNEARESTENEMY", "TARGETPREVIOUSENEMY", "TARGETNEARESTFRIEND", "ASSISTTARGET",
-	"TARGETSELF", "FOLLOWTARGET", "TOGGLEAUTORUN", "SITORSTAND", "OPENALLBAGS", "TOGGLEWORLDMAP",
-	"TOGGLECHARACTER0", "TOGGLESPELLBOOK", "TOGGLETALENTS", "TOGGLEQUESTLOG", "TOGGLESOCIAL", "TOGGLEGAMEMENU",
-	"SCREENSHOT", "TOGGLEUI",
+	"JUMP", "INTERACTTARGET", "TARGETNEARESTENEMY", "TARGETNEARESTFRIEND", "TARGETNEARESTENEMYPLAYER",
+	"TARGETNEARESTFRIENDPLAYER", "ASSISTTARGET", "FOCUSTARGET", "TARGETSELF", "SITORSTAND",
 }
 
 local page = { section = "Keybindings", tab = "Edit", hidden = true, which = "combat", tabIndex = 1, layer = "", spot = "bottom", at = 1, top = 1,
@@ -87,8 +85,12 @@ end
 local function Commands()
 	local list = {}
 	for _, name in ipairs(UI.COMMANDS) do
-		local action = { kind = "command", name = name }
-		table.insert(list, { action = action, text = ns.ActionText(action) })
+		-- (Only those Padline's button can fire: a slash command, or the game's own Jump and
+		-- Interact buttons.)
+		if ns.CanFireCommand(name) then
+			local action = { kind = "command", name = name }
+			table.insert(list, { action = action, text = ns.ActionText(action) })
+		end
 	end
 	return list
 end
@@ -264,7 +266,7 @@ function page:Show()
 			end
 		end
 	end
-	local emptyText = self.tabIndex == NONE and "None: A clears the action, so the button does nothing on this layer."
+	local emptyText = self.tabIndex == NONE and "Game Default: A gives this layer back to WoW Forever's own controller setup."
 		or "Nothing here yet."
 	self.empty:SetShown(#self.list == 0)
 	self.empty:SetText(emptyText)

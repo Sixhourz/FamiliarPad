@@ -14,19 +14,25 @@ function Run(ns)
 	local slot = ns.CrossbarSlot("LT", "bottom")
 	MOCK.actions[slot] = { "spell", 12294 }
 	MOCK.Fire("ACTIONBAR_SLOT_CHANGED", slot)
+	equal(MOCK.BindingOf("PAD1"), nil, "a slot the game filled is the game's to fire: A isn't taken")
+	contains(ns.ActionText(ns.CombatAction("LT", "bottom").shows), "12294", "Padline shows its spell")
+
+	-- A taken for another layer: LT + A still fires the game's slot.
+	ns.SetBind("", "bottom", "idle", { kind = "command", name = "TARGETNEARESTENEMY" })
 	MOCK.fired = {}
-	MOCK.Press("SHIFT-PAD1")
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD1")
+	MOCK.Triggers(false, false)
 	equal(MOCK.fired[1], "action:" .. slot, "LT + A fires the crossbar slot the game filled")
-	contains(ns.ActionText(ns.CombatAction("LT", "bottom").shows), "12294", "and shows its spell")
 
 	ns.SetBind("LT", "bottom", "combat", { kind = "spell", id = 7384 })
-	MOCK.fired = {}
-	MOCK.Press("SHIFT-PAD1")
-	equal(MOCK.fired[1], "action:" .. slot, "the crossbar wins over Padline's own bind")
+	equal(MOCK.actions[slot][2], 7384, "setting In Combat in Padline fills the game's slot, as its Bind would")
 
 	MOCK.actions[slot] = nil
 	MOCK.Fire("ACTIONBAR_SLOT_CHANGED", slot)
 	MOCK.fired = {}
-	MOCK.Press("SHIFT-PAD1")
-	equal(MOCK.fired[1], "spell:7384", "slot emptied: Padline's bind fires")
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD1")
+	MOCK.Triggers(false, false)
+	equal(MOCK.fired[1], "spell:7384", "slot emptied: Padline's own bind fires")
 end

@@ -52,10 +52,9 @@ function Run(ns)
 	check(not lt.slots.bottom.glyph:IsShown(), "resting bars show no button glyphs")
 
 	-- Hold LT (the game's Shift for pad buttons).
-	MOCK.shift = true
-	MOCK.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+	MOCK.Triggers(true, false)
 	Settle()
-	equal(Bar.HeldLayer(), "LT", "Shift held is LT")
+	equal(Bar.HeldLayer(), "LT", "LT held (the game's crossbar modifier)")
 	Near(lt.back:GetWidth(), 266, "held: the LT bar grows to 266")
 	Near(lt.back:GetHeight(), 86, "and 86 tall")
 	Near(top.back:GetWidth(), 208, "the Button bar rests")
@@ -95,8 +94,7 @@ function Run(ns)
 	equal(Bar.root:GetScript("OnUpdate"), nil, "nothing fading, no target: no code runs each frame")
 
 	-- Let go.
-	MOCK.shift = false
-	MOCK.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
+	MOCK.Triggers(false, false)
 	Settle()
 	Near(lt.back:GetWidth(), 208, "let go: the LT bar rests again")
 	Near(top.back:GetWidth(), 266, "and the Button bar is held")
@@ -104,13 +102,11 @@ function Run(ns)
 	Near(trigger.behind:GetAlpha(), 0, "the trigger's glow is gone 0.33 s after letting go")
 
 	-- LT + RT.
-	MOCK.shift, MOCK.ctrl = true, true
-	MOCK.Fire("MODIFIER_STATE_CHANGED", "LCTRL", 1)
+	MOCK.Triggers(true, true)
 	Settle()
 	equal(Bar.HeldLayer(), "LTRT", "both held: LT + RT")
 	Near(Bar.bars.LTRT.back:GetWidth(), 266, "the bottom bar grows")
-	MOCK.shift, MOCK.ctrl = false, false
-	MOCK.Fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
+	MOCK.Triggers(false, false)
 
 	-- What a slot shows.
 	ns.SetBind("LT", "bottom", "combat", { kind = "spell", id = 20154 })

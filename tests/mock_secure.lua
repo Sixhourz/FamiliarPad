@@ -524,7 +524,8 @@ C_GamePad.IsEnabled = C_GamePad.IsEnabled or function() return true end
 C_GamePad.GetDeviceMappedState = C_GamePad.GetDeviceMappedState or function() return M.padState end
 function M.Stick(x, y)
 	local len = math.sqrt(x * x + y * y)
-	M.padState = { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = x, y = y, len = len } }, buttons = {} }
+	M.padState = { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = x, y = y, len = len } },
+		buttons = M.padState and M.padState.buttons or {} }
 end
 
 -- Restricted code may show, hide and place protected frames in a fight (a ring opening).
@@ -541,5 +542,22 @@ for _, name in ipairs({ "Show", "Hide", "SetPoint", "ClearAllPoints", "SetAllPoi
 			return unpack(results, 2)
 		end
 		return guarded(self, ...)
+	end
+end
+
+-- Forever's own crossbar modifiers: MOCK.Triggers(lt, rt) holds LT and/or RT, as the game's
+-- GamepadMode reports them and as GetGamePadState shows them (buttons 7 and 8 here).
+local triggerCallbacks = {}
+GamepadMode = {
+	IsLeftModifierDown = function() return M.lt == true end,
+	IsRightModifierDown = function() return M.rt == true end,
+	RegisterCrossBarModifierStateChanged = function(callback, owner) triggerCallbacks[owner] = callback end,
+}
+function M.Triggers(lt, rt)
+	M.lt, M.rt = lt or false, rt or false
+	M.padState = M.padState or { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } } }
+	M.padState.buttons = { [7] = M.lt, [8] = M.rt }
+	for _, callback in pairs(triggerCallbacks) do
+		callback()
 	end
 end

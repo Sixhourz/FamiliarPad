@@ -3,8 +3,8 @@
 -- type gives the spots their names (A on Xbox is Cross on PlayStation and B on Switch).
 --
 -- key: the game's binding key for the spot. LT and RT are the layer triggers, never bound
--- to an action themselves: Padline makes them the game's Shift and Ctrl for pad buttons
--- (GamePadEmulateShift / GamePadEmulateCtrl), so "LT + A" is the key SHIFT-PAD1.
+-- to an action themselves: they stay WoW Forever's own crossbar modifiers, and Padline's
+-- press snippet reads which are held (Core/Press.lua).
 
 local _, ns = ...
 
@@ -25,14 +25,10 @@ for index, entry in ipairs(ns.SPOTS) do
 	ns.SPOT[entry.spot] = entry
 end
 
--- The four layers, in the order the window shows them, with the modifiers that make each.
+-- The four layers, in the order the window shows them.
 ns.LAYERS_ORDER = { "", "LT", "RT", "LTRT" }
-ns.LAYER_PREFIX = { [""] = "", LT = "SHIFT-", RT = "CTRL-", LTRT = "CTRL-SHIFT-" }
 ns.LAYER_NAME = { [""] = "Button", LT = "LT + Button", RT = "RT + Button", LTRT = "LT + RT + Button" }
 
-function ns.KeyFor(layer, spot)
-	return ns.LAYER_PREFIX[layer] .. ns.SPOT[spot].key
-end
 
 -- Names per controller type, by spot. Paddles: the Deck's L4 R4 L5 R5, the Steam
 -- Controller's back buttons, Xbox Elite's P1 to P4.

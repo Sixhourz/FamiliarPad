@@ -98,18 +98,25 @@ local function Set(key)
 	return ns.db.bar[key]
 end
 
--- The layer the triggers make now: LT is the game's Shift for pad buttons, RT its Ctrl.
+-- The layer the triggers make now: Forever's own crossbar modifiers (GamepadMode, in
+-- blizzard_gamepad/utility/bindings/holdbindings.lua).
 function Bar.HeldLayer()
-	local shift, ctrl = IsShiftKeyDown(), IsControlKeyDown()
-	return shift and ctrl and "LTRT" or shift and "LT" or ctrl and "RT" or ""
+	local mode = _G.GamepadMode
+	local lt = mode and mode.IsLeftModifierDown and mode.IsLeftModifierDown()
+	local rt = mode and mode.IsRightModifierDown and mode.IsRightModifierDown()
+	return lt and rt and "LTRT" or lt and "LT" or rt and "RT" or ""
 end
 
 -- What a slot shows now: in a fight its In Combat action, out of one its Out of Combat
 -- action if it has one.
 -- (PLAYER_REGEN_DISABLED comes before the lockdown starts, so the bar keeps its own flag.)
 local fighting = false
+local GAME_FACE = {}
+for name, spot in pairs(ns.COMMAND_GAME_BUTTON or {}) do
+	GAME_FACE[spot] = { kind = "command", name = name }
+end
 function Bar.Shows(layer, spot)
-	local combat = ns.CombatAction(layer, spot)
+	local combat = ns.CombatAction(layer, spot) or (layer == "" and GAME_FACE[spot]) or nil
 	if fighting or InCombatLockdown() then
 		return combat
 	end
@@ -635,8 +642,12 @@ ns.On("PLAYER_LOGIN", function()
 	Bar.Make()
 	Bar.GameBar()
 end)
-ns.On("MODIFIER_STATE_CHANGED", function()
-	Bar.Update(true)
+-- The game says when LT or RT goes down or up.
+ns.On("PLAYER_LOGIN", function()
+	local mode = _G.GamepadMode
+	if mode and mode.RegisterCrossBarModifierStateChanged then
+		mode.RegisterCrossBarModifierStateChanged(function() Bar.Update(true) end, Bar)
+	end
 end)
 ns.On("PLAYER_REGEN_DISABLED", function() fighting = true end)
 ns.On("PLAYER_REGEN_ENABLED", function() fighting = false end)

@@ -14,6 +14,7 @@ local _, ns = ...
 
 local BAR = { [""] = 1, LT = 2, RT = 3, LTRT = 4 }
 local IN_BAR = { dleft = 1, up = 2, dright = 3, down = 4, left = 5, top = 6, right = 7, bottom = 8 }
+ns.IN_BAR = IN_BAR
 local SLOTS_PER_BAR, RESERVED_FIRST, RESERVED = 8, 5, 4
 local SLOTS_PER_PAGE = 32
 
