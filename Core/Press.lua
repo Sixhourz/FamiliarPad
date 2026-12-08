@@ -126,7 +126,7 @@ local PRESS = [[
 		local count = ringButton:GetAttribute("slices") or 0
 		local slice
 		local state = GetGamePadState()
-		local stick = state and state.sticks and state.sticks[control:GetAttribute("stick") or 2]
+		local stick = state and state.sticks and state.sticks[ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2]
 		if count > 0 and stick and (stick.len or 0) >= (control:GetAttribute("stickmin") or 0.45) then
 			local angle = math.atan2(stick.x, stick.y)
 			if angle < 0 then
@@ -134,9 +134,15 @@ local PRESS = [[
 			end
 			slice = math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
 		end
+		local remember = ringButton:GetAttribute("padline-remember")
+		if remember then
+			remember = remember == "on"
+		else
+			remember = control:GetAttribute("remember")
+		end
 		if slice then
 			ring:SetAttribute("lastpick", slice)
-		elseif control:GetAttribute("remember") and (ring:GetAttribute("lastpick") or 0) <= count then
+		elseif remember and (ring:GetAttribute("lastpick") or 0) <= count then
 			slice = ring:GetAttribute("lastpick")
 		end
 		ring:SetAttribute("picked", slice)

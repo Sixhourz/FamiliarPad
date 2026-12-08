@@ -18,6 +18,10 @@ local _, ns = ...
 -- as Forever's own rings (their pick clears on hide) and ConsolePort's Sticky Selection.
 ns.defaults.rings = { stickMin = 0.45, stick = "Right", remember = false }
 ns.charDefaults.rings = {} -- the player's own rings, by id: { name, slices = { action } }
+-- Each ring's own options (any ring, Padline's too), by id: { stick = "Right" | "Left",
+-- remember = "on" | "off" }; a missing one follows Every Ring (ns.db.rings).
+ns.charDefaults.ringOptions = {}
+ns.RING_MAX = 12 -- slices in one ring, at most
 
 ns.rings = {} -- every ring in use, by id
 ns.RING_ORDER = {}
@@ -51,7 +55,7 @@ local CLICK = [[
 	local count = self:GetAttribute("slices") or 0
 	local slice
 	local state = GetGamePadState()
-	local stick = state and state.sticks and state.sticks[control:GetAttribute("stick") or 2]
+	local stick = state and state.sticks and state.sticks[self:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2]
 	if count > 0 and stick and (stick.len or 0) >= (control:GetAttribute("stickmin") or 0.45) then
 		local angle = math.atan2(stick.x, stick.y)
 		if angle < 0 then
@@ -59,9 +63,15 @@ local CLICK = [[
 		end
 		slice = math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
 	end
+	local remember = self:GetAttribute("padline-remember")
+	if remember then
+		remember = remember == "on"
+	else
+		remember = control:GetAttribute("remember")
+	end
 	if slice then
 		ring:SetAttribute("lastpick", slice)
-	elseif control:GetAttribute("remember") and (ring:GetAttribute("lastpick") or 0) <= count then
+	elseif remember and (ring:GetAttribute("lastpick") or 0) <= count then
 		slice = ring:GetAttribute("lastpick")
 	end
 	ring:SetAttribute("picked", slice)
@@ -88,9 +98,23 @@ function ns.SliceAngle(index, count)
 	return (index - 1) * 2 * math.pi / count
 end
 
--- Which stick aims: the game's "Right" stick by its own mapping, else stick 2.
-function ns.RingStick()
-	local wanted = ns.db.rings.stick
+-- A ring's own option, or Every Ring's: "stick" ("Right" / "Left") or "remember" (true / false).
+function ns.RingOption(id, key)
+	local own = id and ns.char and ns.char.ringOptions and ns.char.ringOptions[id]
+	local value = own and own[key]
+	if key == "remember" then
+		if value == "on" or value == "off" then
+			return value == "on"
+		end
+		return ns.db.rings.remember
+	end
+	return value or ns.db.rings[key]
+end
+
+-- Which stick aims: the game's "Right" stick by its own mapping, else stick 2. wanted: "Right"
+-- or "Left", Every Ring's when left out.
+function ns.RingStick(wanted)
+	wanted = wanted or ns.db.rings.stick
 	local index = wanted == "Left" and 1 or 2
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 	if state and state.stickCount and C_GamePad.StickIndexToConfigName then
@@ -119,6 +143,11 @@ local function Attributes(action)
 		return { type = "raidtarget", action = "set", marker = action.id }
 	elseif action.kind == "chat" then
 		return { type = "macro", macrotext = action.text }
+	elseif action.kind == "toy" then
+		return { type = "toy", toy = action.id }
+	elseif action.kind == "special" then
+		local text = ns.SpecialMacro and ns.SpecialMacro(action.name)
+		return text and { type = "macro", macrotext = text } or nil
 	end
 end
 ns.SliceAttributes = Attributes
@@ -161,6 +190,10 @@ local function Apply(ring)
 		end
 	end
 	button:SetAttribute("slices", count)
+	-- This ring's own options (the snippets fall back to Every Ring's on the header).
+	local options = ns.char.ringOptions[ring.id] or {}
+	button:SetAttribute("padline-stick", options.stick and ns.RingStick(options.stick) or nil)
+	button:SetAttribute("padline-remember", options.remember)
 	if ns.UI.RingLayout then
 		ns.UI.RingLayout(ring)
 	end
@@ -182,26 +215,217 @@ function ns.RebuildRings(why)
 	header:SetAttribute("stick", ns.RingStick())
 	header:SetAttribute("stickmin", ns.db.rings.stickMin)
 	header:SetAttribute("remember", ns.db.rings.remember)
-	for id, own in pairs(ns.char.rings) do
+	-- The player's own rings, read from the saved file each time (a profile can swap the table).
+	local owned = {}
+	for id in pairs(ns.char.rings) do
+		table.insert(owned, id)
+	end
+	table.sort(owned, function(a, b) return tostring(a) < tostring(b) end)
+	for _, id in ipairs(owned) do
 		if not sources[id] then
-			ns.AddRingSource(id, own.name, function() return own.slices end)
+			ns.AddRingSource(id, ns.char.rings[id].name, function()
+				local own = ns.char.rings[id]
+				return own and own.slices or {}
+			end)
 			sources[id].own = true
+		end
+	end
+	-- An own ring that's gone (deleted, or not in this profile) leaves the list; its secure
+	-- button stays (the game can't remove one) but holds nothing.
+	for index = #ns.RING_ORDER, 1, -1 do
+		local id = ns.RING_ORDER[index]
+		if sources[id].own and not ns.char.rings[id] then
+			table.remove(ns.RING_ORDER, index)
+			sources[id] = nil
+			local ring = ns.rings[id]
+			if ring then
+				ring.slices = {}
+				Apply(ring)
+				ring.frame:Hide()
+				ns.rings[id] = nil
+				ns.gone = ns.gone or {}
+				ns.gone[id] = ring
+			end
 		end
 	end
 	for _, id in ipairs(ns.RING_ORDER) do
 		local source = sources[id]
-		local ring = ns.rings[id]
+		local ring = ns.rings[id] or (ns.gone and ns.gone[id])
+		if ns.gone then
+			ns.gone[id] = nil
+		end
 		if not ring then
-			ring = { id = id, name = source.name, about = source.about, own = source.own }
-			ns.rings[id] = ring
+			ring = { id = id, about = source.about, own = source.own }
 			MakeSecure(ring)
 		end
+		ns.rings[id] = ring
+		ring.name = source.own and ns.char.rings[id].name or source.name
 		ring.slices = source.Make() or {}
 		Apply(ring)
 	end
 	ns.Log("ring", "rings made again (%s)", why or "login")
 	ns.Send("RINGS_CHANGED")
 	return true
+end
+
+-- Editing the player's own rings (the Rings page). Each change is saved, then the rings are
+-- made again (after the fight if one is on; the saved file changes at once).
+function ns.IsOwnRing(id)
+	return id ~= nil and ns.char.rings[id] ~= nil
+end
+
+-- Two actions are the same thing: the same spell, item or toy by id, else by name.
+local function SameAction(a, b)
+	if not (a and b and a.kind == b.kind) then
+		return false
+	end
+	if a.id ~= nil or b.id ~= nil then
+		return a.id == b.id
+	end
+	return a.name == b.name
+end
+ns.SameAction = SameAction
+
+local function Changed(why)
+	ns.RebuildRings(why)
+	return true
+end
+
+-- A new empty ring, "Ring 1", "Ring 2"...; returns its id.
+function ns.NewRing(name)
+	local number, id = 1, nil
+	repeat
+		id = "own" .. number
+		number = number + 1
+	until not ns.char.rings[id] and not ns.rings[id]
+	if not name then
+		local used = {}
+		for _, own in pairs(ns.char.rings) do
+			used[own.name] = true
+		end
+		local n = 1
+		while used["Ring " .. n] do
+			n = n + 1
+		end
+		name = "Ring " .. n
+	end
+	ns.char.rings[id] = { name = name, slices = {} }
+	Changed("new ring")
+	return id
+end
+
+-- Takes a ring away, and off every button that opened it (every spec's binds).
+function ns.DeleteRing(id)
+	if not ns.IsOwnRing(id) then
+		return false
+	end
+	ns.char.rings[id] = nil
+	ns.char.ringOptions[id] = nil
+	for group in pairs(ns.char.binds) do
+		for _, layer in ipairs(ns.LAYERS_ORDER) do
+			for spot, bind in pairs(ns.Binds(group)[layer]) do
+				for _, which in ipairs(ns.WHICH) do
+					local action = bind[which]
+					if action and action.kind == "ring" and action.name == id then
+						ns.SetBind(layer, spot, which, nil, group)
+					end
+				end
+			end
+		end
+	end
+	return Changed("ring deleted")
+end
+
+function ns.RenameRing(id, name)
+	if not ns.IsOwnRing(id) or type(name) ~= "string" or not name:match("%S") then
+		return false
+	end
+	ns.char.rings[id].name = name:match("^%s*(.-)%s*$"):sub(1, 32)
+	return Changed("ring renamed")
+end
+
+function ns.ClearRing(id)
+	if not ns.IsOwnRing(id) then
+		return false
+	end
+	wipe(ns.char.rings[id].slices)
+	return Changed("ring cleared")
+end
+
+-- Where an action is in a ring (its spot), or nil.
+function ns.RingSpotOf(id, action)
+	local ring = ns.char.rings[id] or ns.rings[id]
+	for index, slice in ipairs(ring and ring.slices or {}) do
+		if SameAction(slice, action) then
+			return index
+		end
+	end
+end
+
+-- Puts an action in spot n (n past the last spot adds it at the end). An action already in
+-- the ring moves there. Returns the spot, or nil and why.
+function ns.SetRingSlice(id, index, action)
+	if not ns.IsOwnRing(id) then
+		return nil, "not yours"
+	end
+	local slices = ns.char.rings[id].slices
+	local copy = { kind = action.kind, id = action.id, name = action.name, text = action.text }
+	if copy.kind == "spell" and not copy.name and C_Spell then
+		-- (A spell in a ring is cast by name, so its highest rank: the same as Padline's rings.)
+		local info = C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(copy.id)
+		copy.name = C_Spell.GetSpellName and C_Spell.GetSpellName(copy.id) or info and info.name
+	end
+	local already = ns.RingSpotOf(id, action)
+	if already then
+		table.remove(slices, already)
+		if already < index then
+			index = index - 1
+		end
+	elseif index > #slices and #slices >= ns.RING_MAX then
+		return nil, "full"
+	end
+	if index > #slices then
+		table.insert(slices, copy)
+		index = #slices
+	elseif already then
+		table.insert(slices, index, copy)
+	else
+		slices[index] = copy
+	end
+	Changed("ring slice")
+	return index
+end
+
+function ns.RemoveRingSlice(id, index)
+	if not ns.IsOwnRing(id) or not ns.char.rings[id].slices[index] then
+		return false
+	end
+	table.remove(ns.char.rings[id].slices, index)
+	return Changed("ring slice removed")
+end
+
+-- Adds an action to the first free spot, or takes it out if it's there. Returns "added" or
+-- "removed" and the spot, or nil and why.
+function ns.ToggleRingAction(id, action)
+	local at = ns.RingSpotOf(id, action)
+	if at and ns.IsOwnRing(id) then
+		ns.RemoveRingSlice(id, at)
+		return "removed", at
+	end
+	local spot, why = ns.SetRingSlice(id, math.huge, action)
+	if not spot then
+		return nil, why
+	end
+	return "added", spot
+end
+
+-- One option of one ring: key "stick" ("Right" / "Left") or "remember" ("on" / "off"); nil
+-- follows Every Ring.
+function ns.SetRingOption(id, key, value)
+	local options = ns.char.ringOptions[id] or {}
+	options[key] = value
+	ns.char.ringOptions[id] = next(options) and options or nil
+	return Changed("ring option " .. key)
 end
 
 -- The ring button a bind clicks, by ring id.

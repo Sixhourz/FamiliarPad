@@ -86,7 +86,7 @@ function ns.ActionText(action)
 	if action.kind == "spell" then
 		local name = action.name or C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(action.id)
 		return name or ("spell " .. tostring(action.id))
-	elseif action.kind == "item" then
+	elseif action.kind == "item" or action.kind == "toy" then
 		local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(action.id)
 		return name or ("item " .. action.id)
 	elseif action.kind == "macro" then

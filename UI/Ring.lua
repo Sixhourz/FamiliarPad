@@ -15,7 +15,7 @@ end
 
 local function Aim(ring)
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
-	local stick = state and state.sticks and state.sticks[ns.RingStick()]
+	local stick = state and state.sticks and state.sticks[ns.RingStick(ns.RingOption(ring.id, "stick"))]
 	if stick and (stick.len or 0) >= ns.db.rings.stickMin then
 		return stick.x, stick.y
 	end

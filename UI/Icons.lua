@@ -13,7 +13,7 @@ function UI.ActionIcon(action)
 		return action.shows and UI.ActionIcon(action.shows) or ns.API.GetActionTexture(action.slot)
 	elseif action.kind == "spell" then
 		return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(action.id or action.name) or QUESTION
-	elseif action.kind == "item" then
+	elseif action.kind == "item" or action.kind == "toy" then
 		return C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(action.id) or QUESTION
 	elseif action.kind == "macro" then
 		local _, icon = GetMacroInfo(action.name)

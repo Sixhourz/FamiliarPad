@@ -66,6 +66,7 @@ function ns.Snapshot()
 		version = 1,
 		binds = Copy(ns.Binds()),
 		rings = Copy(ns.char.rings),
+		ringOptions = Copy(ns.char.ringOptions),
 		bar = Copy(ns.db.bar),
 		layout = { ring = Copy(ns.db.layout.ring), ringScale = ns.db.layout.ringScale, locked = Copy(ns.db.layout.locked),
 			snap = ns.db.layout.snap },
@@ -104,6 +105,7 @@ function ns.ApplyProfile(snapshot, why)
 	end
 	if type(snapshot.rings) == "table" then
 		ns.char.rings = Copy(snapshot.rings)
+		ns.char.ringOptions = type(snapshot.ringOptions) == "table" and Copy(snapshot.ringOptions) or {}
 		if ns.RebuildRings then ns.RebuildRings("profile") end
 	end
 	if type(snapshot.bar) == "table" then
@@ -225,6 +227,38 @@ local function Decode(text, at, depth)
 	error("bad text")
 end
 
+-- A shared text can't carry code: a ring's chat slice runs its text as a macro, so from a
+-- text only Padline's own say / chat lines and one-word emotes (/wave) are kept; other slices
+-- keep only their kind, id and name.
+local SLICE_KINDS = { spell = true, item = true, macro = true, pet = true, marker = true, toy = true, special = true }
+local function SafeChat(text)
+	return type(text) == "string" and not text:find("[\r\n]")
+		and (text:match("^/padline say [^/]") or text:match("^/padline chat") or text:match("^/%a+$")) ~= nil
+end
+local function SafeRings(rings)
+	if type(rings) ~= "table" then
+		return nil
+	end
+	local safe = {}
+	for id, ring in pairs(rings) do
+		if type(id) == "string" and type(ring) == "table" and type(ring.name) == "string" and type(ring.slices) == "table" then
+			local slices = {}
+			for _, slice in ipairs(ring.slices) do
+				if type(slice) == "table" and slice.kind == "chat" and SafeChat(slice.text) and type(slice.name) == "string" then
+					table.insert(slices, { kind = "chat", name = slice.name, text = slice.text,
+						icon = tonumber(slice.icon) })
+				elseif type(slice) == "table" and SLICE_KINDS[slice.kind] then
+					table.insert(slices, { kind = slice.kind, id = tonumber(slice.id),
+						name = type(slice.name) == "string" and slice.name or nil })
+				end
+			end
+			safe[id] = { name = ring.name:sub(1, 32), slices = slices }
+		end
+	end
+	return safe
+end
+ns.SafeRings = SafeRings
+
 -- The profile in a shared text, or nil and why not.
 function ns.ReadProfileText(text)
 	text = (text or ""):gsub("%s", "")
@@ -235,6 +269,7 @@ function ns.ReadProfileText(text)
 	if not ok or type(value) ~= "table" or type(value.binds) ~= "table" then
 		return nil, "the text is damaged"
 	end
+	value.rings = SafeRings(value.rings)
 	return value
 end
 
