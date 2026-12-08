@@ -390,6 +390,9 @@ local function SetMode(button, mode, action)
 	for _, when in ipairs(ns.INTERACT_WHEN) do
 		button:SetAttribute(mode .. "i-" .. when.key, nil)
 	end
+	for index = 1, ns.RULES_MAX do
+		button:SetAttribute(mode .. "i-r" .. index, nil)
+	end
 	if not action then
 		return
 	end
@@ -437,6 +440,25 @@ local function SetMode(button, mode, action)
 	end
 end
 
+-- Button rules (Core/Rules.lua): the rules' macro options go first, then what the layer did
+-- without them ("g": its In Combat action, copied under g-; or the Interact Button's own cases,
+-- after its "something in front of you" check).
+local function Rules(button, mode, combat, rules)
+	local options = ns.RulesOptions(rules)
+	if combat and combat.kind == "interact" then
+		local cases = ns.InteractCondition()
+		local first, rest = cases:match("^(%[@softinteract,exists%] g;%s*)(.*)$")
+		options = first and (first .. options .. "; " .. rest) or (options .. "; " .. cases)
+	else
+		SetMode(button, mode .. "g-", combat)
+		options = options .. "; g"
+	end
+	button:SetAttribute(mode .. "interact", options)
+	for index, rule in ipairs(rules) do
+		button:SetAttribute(mode .. "i-r" .. index, ns.RuleMacro(rule))
+	end
+end
+
 -- Whether Padline needs the spot's key: any layer has something the game's own setup
 -- can't do (an Out of Combat action, a Hold, a ring, or Padline's own In Combat action).
 -- X's bare layer when the Interact Button stands in for the game's Interact there.
@@ -451,7 +473,7 @@ local function Changed(binds, spot)
 	end
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		local bind = binds[layer][spot]
-		if bind and (bind.idle or bind.hold) then
+		if bind and (bind.idle or bind.hold or bind.rules) then
 			return true
 		end
 		-- (An In Combat spell the crossbar slot holds is the game's own: nothing to take.)
@@ -564,6 +586,9 @@ function ns.ApplyBinds(why)
 				end
 				local ring = combat and combat.kind == "ring" and ns.RingButtonName and ns.rings[combat.name]
 				SetMode(button, prefix .. "combat-", not ring and combat or nil)
+				if bind and bind.rules and not ring then
+					Rules(button, prefix .. "combat-", combat, bind.rules)
+				end
 				local idle = bind and bind.idle
 				SetMode(button, prefix .. "idle-", idle and idle.kind ~= "ring" and idle or nil)
 				local hold = ns.HoldAction(layer, spot)

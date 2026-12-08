@@ -88,6 +88,9 @@ function ns.ApplyProfile(snapshot, why)
 					ns.SetBind(layer, spot, which, nil)
 				end
 			end
+			if binds[layer][spot] and binds[layer][spot].rules then
+				ns.SetRules(layer, spot, nil)
+			end
 		end
 	end
 	for layer, spots in pairs(snapshot.binds or {}) do
@@ -98,6 +101,9 @@ function ns.ApplyProfile(snapshot, why)
 						if ns.ValidAction(entry[which]) then
 							ns.SetBind(layer, spot, which, entry[which])
 						end
+					end
+					if type(entry.rules) == "table" then -- (Button rules; SetRules drops any it can't use)
+						ns.SetRules(layer, spot, entry.rules)
 					end
 				end
 			end

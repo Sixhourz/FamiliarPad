@@ -6,6 +6,11 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Button rules (Advanced view; R3 in the button editor): one button does different things by
+  what's going on, checked top to bottom at the press: a form or stance, in or out of a fight,
+  the target an enemy, a friend, dead or none, the focus an enemy, mounted, swimming, in a
+  group, stealthed. Otherwise it does its In Combat action. Up to eight rules a button; they
+  work in a fight, and each spec and profile keeps its own.
 - Interface › Rings look: one look for every ring. Size (the same as Edit Mode's), Centre Text
   (the ring's name then the pick's, only the pick's, or nothing), Background, Highlight (bigger
   and lit, lit edge, bigger), Rumble on Pick (Off, Light, Strong), Sound on Cast. Advanced:

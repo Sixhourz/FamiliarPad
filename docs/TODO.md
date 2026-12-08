@@ -15,7 +15,6 @@ until it's done (then move it to Done with its commit).
 ## Mine
 
 Before v1 (the author picked "All five before v1" in the review, 8 Dec):
-- Button rules (Advanced).
 - (The review thread builds the Rings manager with its Items and Options tabs.)
 
 Also:
@@ -26,7 +25,8 @@ Also:
 
 ## Done
 
-- Interface › Rings look and the Start menu restyle (RINGLOOK_COMMIT).
+- Button rules, Advanced view (RULES_COMMIT).
+- Interface › Rings look and the Start menu restyle (86bc14a).
 - Interface › Cast Bar; Advanced rows on a page (7a4c135).
 - Search: View on any settings page (96f1adc).
 - Setup guide on first open; bags and chat close when a fight starts (a04d8a2).

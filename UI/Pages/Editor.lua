@@ -114,6 +114,7 @@ end
 local SOURCES = { Spells, Items, Macros, Commands, Rings, function() return {} end }
 -- (The Interact Button's picker offers the same spells and items.)
 UI.SpellChoices, UI.ItemChoices = Spells, Items
+UI.EditorChoices = SOURCES -- (and Button rules' picker: Spells, Items, Macros, Key Bindings)
 
 local function MakeLine(parent)
 	local line = CreateFrame("Button", nil, parent)
@@ -176,6 +177,11 @@ function page:Build(frame)
 	self.holdNote:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -8)
 	self.holdNote:SetWidth(360)
 	self.holdNote:SetJustifyH("LEFT")
+	-- (Advanced view: the button's rules, opened with R3.)
+	self.rulesNote = UI.Text(frame, "GameFontHighlightSmall", C.text)
+	self.rulesNote:SetPoint("TOPLEFT", self.holdNote, "BOTTOMLEFT", 0, -8)
+	self.rulesNote:SetWidth(360)
+	self.rulesNote:SetJustifyH("LEFT")
 
 	local right = CreateFrame("Frame", nil, frame)
 	UI.Name(right, "editor.picker")
@@ -242,6 +248,14 @@ function page:Show()
 		self.holdNote:SetText("Hold is off: a key binding (Jump, Interact) can't share a button with Hold.")
 	else
 		self.holdNote:SetText("No Hold: this button acts the moment it goes down.")
+	end
+	local rules = #ns.Rules(self.layer, self.spot)
+	self.rulesNote:SetShown(ns.db.advanced and true or false)
+	self.rulesNote:SetText(("Rules: %s (%s opens them)"):format(rules > 0 and rules or "none", ns.SpotName("r3")))
+	self.hints = { { "bottom", "Choose" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Tab" },
+		{ "dpad", "In Combat / Out of Combat" } }
+	if ns.db.advanced then
+		table.insert(self.hints, { "r3", "Rules" })
 	end
 	for index, tab in ipairs(self.tabs) do
 		UI.Fill(tab.bg, index == self.tabIndex and C.selected or C.box)
@@ -320,6 +334,9 @@ function page:OnPad(spot)
 		ns.SetBind(self.layer, self.spot, self.which, nil)
 	elseif spot == "right" then
 		UI.ShowPage(self.back or UI.KeybindingsPage)
+		return true
+	elseif spot == "r3" and ns.db.advanced then
+		UI.EditRules(self.layer, self.spot, self)
 		return true
 	else
 		return false
