@@ -49,7 +49,12 @@ function Run(ns)
 	equal(Press("PAD1"), "macro:/cast Revenge", "In Stance 2: Revenge")
 	MOCK.units.target, MOCK.hostile.target = "Player-1", false
 	equal(Press("PAD1"), "macro:/cast Revenge", "the first true rule wins")
+	local barSlot = UI.Bar.bars[""].slots.bottom
+	UI.Bar.Refresh()
+	equal(barSlot.action and barSlot.action.id, REVENGE, "the bar shows what a press does now: Revenge")
 	MOCK.conditions = {}
+	UI.Bar.Refresh()
+	equal(barSlot.action and barSlot.action.id, INTERVENE, "the stance goes: the bar shows Intervene")
 	equal(Press("PAD1"), "macro:/cast Intervene", "a friend targeted: Intervene")
 	MOCK.units.target = nil
 	MOCK.units.focus, MOCK.hostile.focus = "Creature-1", true

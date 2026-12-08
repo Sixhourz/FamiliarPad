@@ -130,3 +130,15 @@ function ns.RuleMacro(rule)
 	end
 	return ""
 end
+
+-- The rule a press would pick now, for the on-screen bar: its action, or nil when no rule is
+-- true (the In Combat action then). The same macro conditions the press snippet reads.
+function ns.RulePick(layer, spot, group)
+	local rules = ns.Rules(layer, spot, group)
+	if #rules == 0 or not SecureCmdOptionParse then
+		return nil
+	end
+	local pick = SecureCmdOptionParse(ns.RulesOptions(rules))
+	local index = pick and tonumber(pick:match("^r(%d+)$"))
+	return index and rules[index] and rules[index].action or nil
+end

@@ -139,9 +139,12 @@ ns.GAME_FACE = GAME_FACE
 function Bar.Shows(layer, spot)
 	local combat = ns.CombatAction(layer, spot) or (layer == "" and GAME_FACE[spot]) or nil
 	-- (The Interact Button: X shows what its next press picks, a case's spell or the game's.)
-	if ns.InteractHere and ns.InteractHere(layer, spot) then
-		local case = ns.InteractPick()
-		combat = case and case.action or combat
+	local case = ns.InteractHere and ns.InteractHere(layer, spot) and ns.InteractPick()
+	if case then
+		combat = case.action or combat
+	else
+		-- (Button rules: the rule a press would pick now, else the In Combat action.)
+		combat = ns.RulePick and ns.RulePick(layer, spot) or combat
 	end
 	if fighting or InCombatLockdown() then
 		return combat
@@ -973,7 +976,7 @@ local function RefreshSoon()
 end
 for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "GROUP_ROSTER_UPDATE", "UNIT_PORTRAIT_UPDATE",
 	"PLAYER_FOCUS_CHANGED", "UPDATE_BONUS_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR", "PET_BAR_UPDATE",
-	"UPDATE_SHAPESHIFT_FORM" }) do
+	"UPDATE_SHAPESHIFT_FORM", "PLAYER_MOUNT_DISPLAY_CHANGED", "UPDATE_STEALTH", "ZONE_CHANGED_INDOORS" }) do
 	ns.On(event, RefreshSoon)
 end
 ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
