@@ -6,6 +6,12 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Interface › Cast Bar: Padline's own cast bar (above the bar, where Edit Mode puts the game's,
+  or the middle of the screen; width, spell name, time left), the game's, or none. The
+  target's cast bar gets an orange edge while its spell can be interrupted. Advanced: Hide
+  Game Cast Bar, and Latency Shading (the end of the bar where the next spell already queues).
+- Settings pages can have Advanced rows that show only in the Advanced view; going to one from
+  Search turns the Advanced view on.
 - Search: View on any settings page finds a setting by name, from every page and in either
   view. Type with the pad's keys above the results (A types, X deletes, Y is space) or a real
   keyboard. On a result, the D-pad changes it right there, Y puts it back, A goes to it on its

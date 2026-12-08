@@ -6,6 +6,7 @@
 --   Y Reset To Default · X deletes a letter
 --   Down from the last row of keys reaches the results, up from the first result the keys.
 --   B or View closes the search and goes back to the page it was opened from.
+-- Going to an Advanced setting from the Simple view turns the Advanced view on.
 -- A row matches when every word typed is in its label or its page's name; a row whose About
 -- text has the words comes after those.
 
@@ -293,6 +294,9 @@ function page:OnPad(spot)
 		end
 	elseif spot == "bottom" then
 		ns.Log("ui", "search: go to %s › %s", Path(result.page), result.row.label)
+		if (result.row.advanced or result.page.advanced) and not ns.db.advanced then
+			ns.db.advanced = true -- (an Advanced setting: the view changes so it shows)
+		end
 		result.page.selected = result.row.index
 		UI.ShowPage(result.page)
 		return true

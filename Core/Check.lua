@@ -39,6 +39,8 @@ local FUNCTIONS = {
 	{ "Invite", "C_PartyInfo.InviteUnit" }, { "Crossbar slots", "GamepadActionBarBindingUtil" },
 	{ "Game's bar", "GamepadMainActionBarFrame" }, { "Spellbook Bind", "GamepadActionBarEditFrame" },
 	{ "Mount", "C_MountJournal.SummonByID" }, { "Controller state", "C_GamePad.GetDeviceMappedState" },
+	{ "Game's cast bar", "PlayerCastingBarFrame" }, { "Target cast bar", "TargetFrameSpellBar" },
+	{ "Cast info", "UnitCastingInfo" }, { "Latency", "GetNetStats" },
 }
 
 -- Things to try with the pad, and what should happen.

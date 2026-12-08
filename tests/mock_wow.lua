@@ -1603,6 +1603,22 @@ M.hostile, M.fighting = {}, {}
 function UnitCanAttack(_, unit) return M.hostile[unit] == true end
 function UnitAffectingCombat(unit) return M.fighting[unit] == true end
 function GetRaidTargetIndex(unit) return M.raidTargets[unit] end
+-- Casts: MOCK.casting[unit] = { name, texture, startMS, endMS, notInterruptible, spellID } and
+-- MOCK.channeling[unit] the same; MOCK.latency in ms (GetNetStats).
+M.casting, M.channeling, M.latency = {}, {}, 0
+function UnitCastingInfo(unit)
+	local c = M.casting[unit]
+	if c then
+		return c[1], c[1], c[2], c[3], c[4], false, 1, c[5] or false, c[6]
+	end
+end
+function UnitChannelInfo(unit)
+	local c = M.channeling[unit]
+	if c then
+		return c[1], c[1], c[2], c[3], c[4], false, c[5] or false, c[6]
+	end
+end
+function GetNetStats() return 0, 0, M.latency, M.latency end
 function SetRaidTarget(unit, index) M.raidTargets[unit] = index ~= 0 and index or nil end
 function IsInInstance()
 	return M.instance ~= nil, M.instance and (M.instance.type or "party") or "none"

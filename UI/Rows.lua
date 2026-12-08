@@ -101,7 +101,9 @@ local function MakeRow(parent, row, index)
 end
 
 -- A titled group of rows under parent, width wide; returns the group frame and its height.
-function UI.Group(page, parent, title, rows, width)
+-- An Advanced group (advanced = true) shows only in the Advanced view, and the D-pad skips its
+-- rows in the Simple view; it goes last in its column so nothing moves when it hides.
+function UI.Group(page, parent, title, rows, width, advanced)
 	local group = CreateFrame("Frame", nil, parent)
 	UI.Name(group, "setting.group")
 	group:SetWidth(width)
@@ -113,8 +115,13 @@ function UI.Group(page, parent, title, rows, width)
 	box:SetPoint("TOPLEFT", 0, -S.header)
 	box:SetPoint("TOPRIGHT", 0, -S.header)
 	box:SetHeight(#rows * S.row)
+	if advanced then
+		page.advancedGroups = page.advancedGroups or {}
+		table.insert(page.advancedGroups, group)
+	end
 	for index, row in ipairs(rows) do
 		row.page = page
+		row.advanced = advanced or nil
 		table.insert(page.rows, row)
 		row.index = #page.rows
 		local frame = MakeRow(box, row, index)
@@ -171,7 +178,7 @@ function UI.StandardPage(page, frame, columns)
 	for c, column in ipairs(columns) do
 		local y = 0
 		for _, group in ipairs(column) do
-			local frameGroup, height = UI.Group(page, body, group[1], group[2], width)
+			local frameGroup, height = UI.Group(page, body, group[1], group[2], width, group.advanced)
 			frameGroup:SetPoint("TOPLEFT", (c - 1) * (width + S.gap), -y)
 			y = y + height + 12
 		end
@@ -198,11 +205,36 @@ local function Describe(page, row)
 	end
 end
 
-function UI.Select(page, index)
+local function Shown(row)
+	return not row.advanced or ns.db.advanced
+end
+UI.RowShown = Shown
+
+function UI.Select(page, index, step)
 	if #page.rows == 0 then
 		return
 	end
+	for _, group in ipairs(page.advancedGroups or {}) do
+		group:SetShown(ns.db.advanced and true or false)
+	end
 	index = math.max(1, math.min(#page.rows, index))
+	if not Shown(page.rows[index]) then
+		-- (the nearest row the view shows, the way the D-pad went first)
+		local found
+		for _, direction in ipairs({ step or 1, -(step or 1) }) do
+			local at = index
+			while not found and page.rows[at] do
+				if Shown(page.rows[at]) then
+					found = at
+				end
+				at = at + direction
+			end
+		end
+		if not found then
+			return
+		end
+		index = found
+	end
 	page.selected = index
 	for i, row in ipairs(page.rows) do
 		local on = i == index
@@ -240,7 +272,14 @@ UI.RowValue, UI.ChangeRow = ValueText, Change
 function UI.RowPad(page, spot)
 	local row = page.rows[page.selected or 1]
 	if spot == "up" or spot == "down" then
-		UI.Select(page, (page.selected or 1) + (spot == "up" and -1 or 1))
+		local step = spot == "up" and -1 or 1
+		local at = (page.selected or 1) + step
+		while page.rows[at] and not Shown(page.rows[at]) do
+			at = at + step
+		end
+		if page.rows[at] then
+			UI.Select(page, at, step)
+		end
 	elseif not row then
 		return
 	elseif spot == "dleft" or spot == "dright" then
