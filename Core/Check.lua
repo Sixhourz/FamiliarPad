@@ -41,6 +41,7 @@ local FUNCTIONS = {
 	{ "Mount", "C_MountJournal.SummonByID" }, { "Controller state", "C_GamePad.GetDeviceMappedState" },
 	{ "Game's cast bar", "PlayerCastingBarFrame" }, { "Target cast bar", "TargetFrameSpellBar" },
 	{ "Cast info", "UnitCastingInfo" }, { "Latency", "GetNetStats" },
+	{ "Start menu", "GamepadRadial" }, { "Rumble", "C_GamePad.SetVibration" },
 }
 
 -- Things to try with the pad, and what should happen.

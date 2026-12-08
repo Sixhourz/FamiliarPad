@@ -626,6 +626,10 @@ Enum.ItemConsumableSubclass = Enum.ItemConsumableSubclass or { Potion = 1, Foodd
 C_GamePad = C_GamePad or {}
 C_GamePad.IsEnabled = C_GamePad.IsEnabled or function() return true end
 C_GamePad.GetDeviceMappedState = C_GamePad.GetDeviceMappedState or function() return M.padState end
+-- Rumbles: MOCK.rumbles gets { type, strength } for each, and "stop" for each StopVibration.
+M.rumbles = {}
+C_GamePad.SetVibration = C_GamePad.SetVibration or function(kind, strength) table.insert(M.rumbles, { kind, strength }) end
+C_GamePad.StopVibration = C_GamePad.StopVibration or function() table.insert(M.rumbles, "stop") end
 function M.Stick(x, y)
 	local len = math.sqrt(x * x + y * y)
 	M.padState = { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = x, y = y, len = len } },

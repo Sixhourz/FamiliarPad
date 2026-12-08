@@ -6,6 +6,11 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Interface › Rings look: one look for every ring. Size (the same as Edit Mode's), Centre Text
+  (the ring's name then the pick's, only the pick's, or nothing), Background, Highlight (bigger
+  and lit, lit edge, bigger), Rumble on Pick (Off, Light, Strong), Sound on Cast. Advanced:
+  Where Rings Open, Open Animation. The game's Start menu gets the ring look too (Use the Ring
+  Look, Position); it stays the game's own menu.
 - Interface › Cast Bar: Padline's own cast bar (above the bar, where Edit Mode puts the game's,
   or the middle of the screen; width, spell name, time left), the game's, or none. The
   target's cast bar gets an orange edge while its spell can be interrupted. Advanced: Hide

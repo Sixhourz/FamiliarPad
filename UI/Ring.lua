@@ -2,9 +2,38 @@
 -- round crossbar slots, the one the stick points at bigger and lit, and its name in the
 -- middle. A plain frame over the ring's secure frame (Core/Rings.lua): it shows and hides
 -- with it and never touches anything protected. Its OnUpdate runs only while a ring is open.
+-- Interface › Rings look sets how it looks (ns.db.ringLook): what the middle says, how dark the
+-- background is, how the pick shows, a rumble on each new pick, a sound when a slice is cast,
+-- and a fade in as it opens. Its size and where it opens are Edit Mode's (ns.db.layout).
 
 local _, ns = ...
 local UI = ns.UI
+
+ns.defaults.ringLook = {
+	centre = "both", -- "both" (the ring's name, then the pick's), "pick" (only the pick's), "none"
+	back = 0.6, -- the background's alpha
+	highlight = "both", -- "both" (bigger and lit), "lit", "grow"
+	rumble = "light", -- "off", "light", "strong": a short rumble on each new pick
+	sound = false, -- a click when a slice is cast
+	open = 0.1, -- the fade in, in seconds (0: none)
+}
+local RUMBLE = { light = 0.25, strong = 0.6 }
+
+local function Look(key)
+	return ns.db and ns.db.ringLook and ns.db.ringLook[key]
+end
+
+-- A short rumble (C_GamePad.SetVibration, then StopVibration a moment later).
+function UI.RingRumble()
+	local strength = RUMBLE[Look("rumble")]
+	if not strength or not (C_GamePad and C_GamePad.SetVibration) then
+		return
+	end
+	pcall(C_GamePad.SetVibration, "Low", strength)
+	C_Timer.After(0.08, function()
+		if C_GamePad.StopVibration then pcall(C_GamePad.StopVibration) end
+	end)
+end
 
 local SLOT, GROW, GAP = 44, 1.2, 10
 
@@ -21,22 +50,47 @@ local function Aim(ring)
 	end
 end
 
-local function Point(display)
+local function CentreText(display, action)
+	local centre = Look("centre")
+	if centre == "none" then
+		return ""
+	elseif action then
+		return ns.ActionText(action)
+	elseif centre == "pick" then
+		return ""
+	end
+	return display.ring.name
+end
+
+local function Point(display, elapsed)
 	local ring = display.ring
+	if display.fade then
+		display.fade = display.fade + (elapsed or 0)
+		local time = Look("open") or 0
+		display:SetAlpha(time > 0 and math.min(1, display.fade / time) or 1)
+		if display.fade >= time then
+			display.fade = nil
+		end
+	end
 	local count = #display.used
 	local dx, dy = Aim(ring)
 	local at = dx and count > 0 and ns.SliceAt(dx, dy, count) or nil
 	if at == display.at then
 		return
 	end
+	if at and display.at ~= false then
+		UI.RingRumble()
+	end
 	display.at = at
+	local highlight = Look("highlight")
 	for index, slot in ipairs(display.slots) do
 		local on = index == at
-		slot:SetSize(on and SLOT * GROW or SLOT, on and SLOT * GROW or SLOT)
-		slot.border:SetAtlas(on and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
+		local grow = on and highlight ~= "lit"
+		local lit = on and highlight ~= "grow"
+		slot:SetSize(grow and SLOT * GROW or SLOT, grow and SLOT * GROW or SLOT)
+		slot.border:SetAtlas(lit and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
 	end
-	local action = at and display.used[at]
-	display.name:SetText(action and ns.ActionText(action) or ring.name)
+	display.name:SetText(CentreText(display, at and display.used[at]))
 end
 
 local function MakeSlot(display)
@@ -77,13 +131,19 @@ function UI.RingLayout(ring)
 		ring.display = display
 		ring.frame:HookScript("OnShow", function()
 			display.at = false
-			Point(display)
+			display.fade = (Look("open") or 0) > 0 and 0 or nil
+			display:SetAlpha(display.fade and 0 or 1)
+			display.back:SetAlpha(Look("back") or 0.6)
+			Point(display, 0)
 			display:SetScript("OnUpdate", Point)
 			ns.Log("ring", "open %s", ring.name)
 		end)
 		ring.frame:HookScript("OnHide", function()
 			display:SetScript("OnUpdate", nil)
 			local picked = ring.frame:GetAttribute("picked")
+			if picked and display.used[picked] and Look("sound") and PlaySound then
+				PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
+			end
 			ns.Log("ring", "close %s: %s", ring.name, picked and ns.ActionText(display.used[picked]) or "nothing")
 		end)
 		UI.AddRoot(display, true)
@@ -115,5 +175,6 @@ function UI.RingLayout(ring)
 	for index = count + 1, #display.slots do
 		display.slots[index]:Hide()
 	end
-	display.name:SetText(count > 0 and ring.name or (ring.name .. ": empty"))
+	display.back:SetAlpha(Look("back") or 0.6)
+	display.name:SetText(count > 0 and CentreText(display) or (ring.name .. ": empty"))
 end

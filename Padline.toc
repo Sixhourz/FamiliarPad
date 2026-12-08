@@ -35,6 +35,7 @@ UI\TextBox.lua
 UI\Bar.lua
 UI\Ring.lua
 UI\CastBar.lua
+UI\StartMenu.lua
 UI\Pages\Keybindings.lua
 UI\Pages\KeyList.lua
 UI\Pages\Editor.lua
@@ -47,6 +48,7 @@ UI\Pages\OnScreen.lua
 UI\Pages\Nameplates.lua
 UI\Pages\Bags.lua
 UI\Pages\Chat.lua
+UI\Pages\RingsLook.lua
 UI\Pages\CastBar.lua
 UI\EditMode.lua
 UI\Pages\EditMode.lua
