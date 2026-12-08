@@ -5,7 +5,8 @@
 -- Each line: seconds since login, the layer, and a short labelled text:
 --   "  12.418 input   A down · Button · tap"
 -- Layers: header, input, press, cast, bind, taint, ui, layout, speed, error. Each but header
--- and error can be turned off on its own (PadlineDB.debug.layers).
+-- and error can be turned off on its own (PadlineDB.debug.layers). The in-game check's
+-- results (layer "check") are kept even with Debug off: they are asked for.
 --
 -- The lines live in PadlineDB.debug.lines (the newest 3,000, or as set), so they survive a reload or
 -- a crash and the author can send the saved file. /padline debug copy shows them in a box to copy.
@@ -38,6 +39,9 @@ end
 -- Whether lines of this layer are kept now.
 function ns.Logging(layer)
 	local settings = Settings()
+	if layer == "check" and settings then
+		return true
+	end
 	if not (settings and settings.on) then
 		return false
 	end

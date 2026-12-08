@@ -24,6 +24,7 @@ Core\QuestMarks.lua
 Core\Profiles.lua
 Core\Bags.lua
 Core\Chat.lua
+Core\Check.lua
 UI\Layout.lua
 UI\Theme.lua
 UI\Shell.lua

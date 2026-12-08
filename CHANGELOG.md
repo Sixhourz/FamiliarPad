@@ -6,6 +6,9 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- `/padline check` (also Help › Check In Game): checks what Padline needs from the game (the
+  Gamepad setting, game functions, pictures, nameplate settings, what secure code gets) and
+  lists nine things to try with the pad. The results also go in the saved file.
 - Chat keyboard in the middle of the screen (`/padline chat`, or Chat Keyboard on any button
   from Special actions); the game's chat window stays where it is. A types, X deletes, Y is
   space, LB / RB move the cursor, L3 is Shift, LT / RT change channel (Say, Party, Raid, Guild,

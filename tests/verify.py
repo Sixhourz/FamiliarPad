@@ -161,6 +161,16 @@ KNOWN_ATLASES = {
     "gamepad-actionbar-fx-triggerR-top-ps",
     "gamepad-actionbar-fx-triggerR-top-switch",
 }
+def atlas_list_problems():
+    """Core/Check.lua's GAME_ATLASES (what /padline check looks for) and KNOWN_ATLASES agree."""
+    text = (ADDON / "Core" / "Check.lua").read_text(encoding="utf-8")
+    block = text.split("ns.GAME_ATLASES = {", 1)[1].split("}", 1)[0]
+    listed = set(re.findall(r'"([^"]+)"', block))
+    problems = [f"Core/Check.lua: atlas {a!r} is in KNOWN_ATLASES but not in GAME_ATLASES" for a in sorted(set(KNOWN_ATLASES) - listed)]
+    problems += [f"Core/Check.lua: atlas {a!r} is in GAME_ATLASES but not in KNOWN_ATLASES" for a in sorted(listed - set(KNOWN_ATLASES))]
+    return problems
+
+
 ATLAS_CALL = re.compile(r"SetAtlas\(([^)]*)\)")
 # A path into Padline's own folder ("Interface\\AddOns\\Padline\\Media\\..."), whole or as the
 # start of one built at run time.
@@ -196,7 +206,7 @@ def source_problems():
                 for atlas in re.findall(r'"([^"]+)"', call):
                     if atlas not in KNOWN_ATLASES:
                         problems.append(f"{name}:{number}: atlas {atlas!r} isn't known to exist in WoW Forever")
-    return problems + own_media_problems()
+    return problems + own_media_problems() + atlas_list_problems()
 
 
 def run(test):

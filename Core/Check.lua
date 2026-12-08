@@ -1,0 +1,188 @@
+-- The in-game check (`/padline check`, or Help › Check In Game): what the tests outside the
+-- game can't prove. Part is automatic (does the game have each function, setting and picture
+-- Padline counts on, does the secure code get what it needs); part is a short list of things
+-- to try with the pad, each saying what should happen. The report shows in a box to copy and
+-- goes into the debug log (layer "check"), so it is in the saved file too.
+
+local _, ns = ...
+
+-- Every game picture (atlas) Padline draws. tests/verify.py keeps this list and its own
+-- KNOWN_ATLASES (with where each was seen) the same.
+ns.GAME_ATLASES = {
+	"common-search-clearbutton", "gamepad-ability-icon-jump", "crosshair_inspect_32", "128-redbutton-exit",
+	"gamepad-actionbar-bg", "gamepad-actionbar-focus-bg-section", "gamepad-actionbar-focus-keybind-bg",
+	"gamepad-actionbar-slot-bg-empty", "gamepad-actionbar-fx-trigger-behind", "gamepad-actionbar-fx-triggerL-top",
+	"gamepad-actionbar-squareslot-dropshadow", "gamepad-actionbar-circleslot-dropshadow",
+	"gamepad-actionbar-focus-bg-square", "gamepad-actionbar-focus-bg-circ",
+	"gamepad-actionbar-squareslot-border-normal", "gamepad-actionbar-squareslot-border-pressed",
+	"gamepad-actionbar-squareslot-border-selected", "gamepad-actionbar-circleslot-border-normal",
+	"gamepad-actionbar-circleslot-border-pressed", "gamepad-actionbar-circleslot-border-selected",
+	"gamepad-actionbar-circleslot-border-hover", "gamepad-actionbar-squareslot-border-hover",
+	"gamepad-actionbar-circleslot-xbox-a-normal", "gamepad-actionbar-circleslot-xbox-b-normal",
+	"gamepad-actionbar-circleslot-xbox-x-normal", "gamepad-actionbar-circleslot-xbox-y-normal",
+	"gamepad-actionbar-circleslot-ps-cross-normal", "gamepad-actionbar-circleslot-ps-circle-normal",
+	"gamepad-actionbar-circleslot-ps-square-normal", "gamepad-actionbar-circleslot-ps-triangle-normal",
+	"gamepad-actionbar-squareslot-generic-dpadup-normal", "gamepad-actionbar-squareslot-generic-dpaddown-normal",
+	"gamepad-actionbar-squareslot-generic-dpadleft-normal", "gamepad-actionbar-squareslot-generic-dpadright-normal",
+	"gamepad-actionbar-fx-triggerL-top-ps", "gamepad-actionbar-fx-triggerL-top-switch",
+	"gamepad-actionbar-fx-triggerR-top", "gamepad-actionbar-fx-triggerR-top-ps",
+	"gamepad-actionbar-fx-triggerR-top-switch",
+}
+
+-- Game functions Padline counts on, by where it uses them.
+local FUNCTIONS = {
+	{ "Edit Mode saving", "C_EditMode.SaveLayouts" }, { "Edit Mode layouts", "C_EditMode.GetLayouts" },
+	{ "Nameplate boxes", "C_CVar.SetCVarBitfield" }, { "Quest marks", "C_TooltipInfo.GetUnit" },
+	{ "Quest objectives", "C_QuestLog.GetQuestObjectives" }, { "Bag sort", "C_Container.SortBags" },
+	{ "Bag items", "C_Container.GetContainerItemInfo" }, { "Vendor items", "C_MerchantFrame.GetItemInfo" },
+	{ "Compare tooltip", "GameTooltip_ShowCompareItem" }, { "Speed check", "C_AddOnProfiler.GetAddOnMetric" },
+	{ "Invite", "C_PartyInfo.InviteUnit" }, { "Crossbar slots", "GamepadActionBarBindingUtil" },
+	{ "Game's bar", "GamepadMainActionBarFrame" }, { "Spellbook Bind", "GamepadActionBarEditFrame" },
+	{ "Mount", "C_MountJournal.SummonByID" }, { "Controller state", "C_GamePad.GetDeviceMappedState" },
+}
+
+-- Things to try with the pad, and what should happen.
+ns.CHECK_STEPS = {
+	"Bags: press the game's bag button. Padline's bags open. Pick the Hearthstone and press A: it starts casting (B stops it).",
+	"Bags at a vendor: talk to one. Padline's bags open on Sell. X sells junk; Buyback has it.",
+	"Edit Mode: /padline edit. Pick up a piece with A; the left stick moves the box, not your character.",
+	"Interact: walk to an NPC out of a fight and press X: you talk to it.",
+	"Spellbook: open it, pick a spell, A, Bind. Padline's bar lights up; hold LT and press A: the spell lands on LT + A.",
+	"Ring: put a ring on a button (Rings page), hold it, point the right stick, let go: the slice is cast.",
+	"Chat: Chat Keyboard (Special actions), type hi, Menu: it shows in Say. Then /dance with Menu: you dance.",
+	"Quest marks: near an enemy your quest needs, its nameplate shows a skull or bag with the count.",
+	"Bar: hold LT, then RT: Padline's bar changes layer like the game's. The game's own bar stays hidden.",
+}
+
+local function Find(path)
+	local value = _G
+	for part in path:gmatch("[^%.]+") do
+		if type(value) ~= "table" then
+			return nil
+		end
+		value = value[part]
+	end
+	return value
+end
+
+-- What the secure code gets: run a snippet and see what it can call.
+local probe
+local function Restricted()
+	if InCombatLockdown() then
+		return nil
+	end
+	probe = probe or CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
+	probe:SetAttribute("seen", nil)
+	probe:Execute([[
+		local seen = ""
+		if type(GetGamePadState) == "function" then seen = seen .. "GetGamePadState " end
+		if type(PlayerInCombat) == "function" then seen = seen .. "PlayerInCombat " end
+		self:SetAttribute("seen", seen)
+	]])
+	return probe:GetAttribute("seen") or ""
+end
+
+-- The automatic part: a list of { ok = true/false/nil (just facts), text }.
+function ns.CheckGame()
+	local lines = {}
+	local function Add(ok, text, ...)
+		table.insert(lines, { ok = ok, text = text:format(...) })
+	end
+	local version, build, _, interface = GetBuildInfo()
+	Add(nil, "Game %s (%s), interface %s, Padline %s", tostring(version), tostring(build), tostring(interface), ns.Version())
+	local padOn = C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()
+	Add(padOn == true, "The game's Gamepad setting is %s", padOn and "on" or "off (Padline needs it on)")
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	if state then
+		Add(nil, "Controller: %s buttons, %s sticks, %s axes", tostring(state.buttonCount or (state.buttons and #state.buttons)),
+			tostring(state.stickCount), tostring(state.axisCount))
+	end
+	Add(nil, "Controller type: %s", tostring(ns.DeviceType and ns.DeviceType() or "?"))
+
+	local seen = Restricted()
+	if seen then
+		Add(seen:find("GetGamePadState") ~= nil and seen:find("PlayerInCombat") ~= nil,
+			"Secure snippets can call: %s", seen == "" and "neither GetGamePadState nor PlayerInCombat" or seen)
+	else
+		Add(nil, "Secure snippets: not checked (in a fight)")
+	end
+
+	local missing = {}
+	for _, entry in ipairs(FUNCTIONS) do
+		if Find(entry[2]) == nil then
+			table.insert(missing, entry[1] .. " (" .. entry[2] .. ")")
+		end
+	end
+	Add(#missing == 0, "Game functions: %d of %d there%s", #FUNCTIONS - #missing, #FUNCTIONS,
+		#missing > 0 and (", missing: " .. table.concat(missing, ", ")) or "")
+	local frame = CreateFrame("Frame")
+	Add(frame.EnableGamePadStick ~= nil and frame.SetPropagateKeyboardInput ~= nil,
+		"Frames take the stick (EnableGamePadStick) and can pass a press on (SetPropagateKeyboardInput)")
+
+	local noAtlas = {}
+	if C_Texture and C_Texture.GetAtlasInfo then
+		for _, atlas in ipairs(ns.GAME_ATLASES) do
+			if not C_Texture.GetAtlasInfo(atlas) then
+				table.insert(noAtlas, atlas)
+			end
+		end
+		Add(#noAtlas == 0, "Game pictures: %d of %d there%s", #ns.GAME_ATLASES - #noAtlas, #ns.GAME_ATLASES,
+			#noAtlas > 0 and (", missing: " .. table.concat(noAtlas, ", ")) or "")
+	end
+
+	local settings, absent = {}, {}
+	local seenSetting = {}
+	for _, entry in ipairs(ns.NAMEPLATE_START) do
+		if not seenSetting[entry[1]] then
+			seenSetting[entry[1]] = true
+			table.insert(settings, entry[1])
+		end
+	end
+	for _, name in ipairs({ "nameplateStyle", "nameplateShowOffscreen" }) do
+		table.insert(settings, name)
+	end
+	local defaults = {}
+	for _, name in ipairs(settings) do
+		if ns.NameplateSettingExists(name) then
+			local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(name)
+			table.insert(defaults, name:gsub("^nameplate", "") .. "=" .. tostring(default))
+		else
+			table.insert(absent, name)
+		end
+	end
+	Add(#absent == 0, "Nameplate settings: %d of %d there%s", #settings - #absent, #settings,
+		#absent > 0 and (", missing: " .. table.concat(absent, ", ")) or "")
+	Add(nil, "Nameplate defaults: %s", table.concat(defaults, " "))
+
+	local blocked = 0
+	for _, line in ipairs(ns.db.debug.lines or {}) do
+		if tostring(line):find("BLOCKED") then
+			blocked = blocked + 1
+		end
+	end
+	Add(blocked == 0, "Blocked actions in the log: %d", blocked)
+	return lines
+end
+
+function ns.CheckReport()
+	local out = { "Padline check", "" }
+	for _, line in ipairs(ns.CheckGame()) do
+		local mark = line.ok == true and "OK  " or line.ok == false and "NO  " or "    "
+		table.insert(out, mark .. line.text)
+		ns.Log("check", "%s%s", mark, line.text)
+	end
+	table.insert(out, "")
+	table.insert(out, "Try with the pad (say which did not happen):")
+	for index, step in ipairs(ns.CHECK_STEPS) do
+		table.insert(out, ("%d. %s"):format(index, step))
+	end
+	return table.concat(out, "\n")
+end
+
+ns.Command("check", function()
+	if ns.UI and ns.UI.ShowText then
+		ns.UI.ShowText("Padline check", ns.CheckReport(), "Copy it, or send the saved file: the results are in the debug log too.")
+	else
+		ns.Print(ns.CheckReport())
+	end
+end, "check what Padline needs from the game, and a list to try")

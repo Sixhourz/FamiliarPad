@@ -4,11 +4,31 @@ A simpler controller addon for World of Warcraft: Forever (1.60.1, interface 160
 consistent window you drive with the pad, an on-screen bar that changes layer the way
 Forever's own does, rings, an Edit Mode made for handhelds, bags and chat.
 
-Status: being built. Nothing has been seen in the game yet.
+Status: every part of version 1 is built and passes its tests outside the game. Nothing has
+been seen in the game yet: run `/padline check` first (below).
+
+Needs the game's own Gamepad setting on (Options › Controls › Gamepad).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/padline` | Opens the window (Keybindings, Rings, Targeting, Special actions, Interface, Edit Mode, Camera and feel, Profiles, Help) |
+| `/padline check` | Checks what Padline needs from the game and lists nine things to try with the pad; the results also go in the saved file |
+| `/padline edit` | Edit Mode for the pad |
+| `/padline bags` | Padline's bags (the game's bag button opens them too) |
+| `/padline chat` | The chat keyboard (`/padline chat reply`: on Whisper to the last whisper) |
+| `/padline profile save` | Saves the profile in use; `/padline profile undo` undoes the last copy or reset |
+| `/padline perf` | What Padline costs each frame, from the game's profiler |
+| `/padline debug` | Records every layer for bug reports; `/padline debug copy` shows it, `/padline debug layout` checks for overlaps and cut-off text |
+
+## First time in the game
+
+1. `/padline check`. Any line starting with NO is something the game doesn't give Padline.
+2. Try the nine steps it lists, and note any that didn't happen.
+3. Copy the box (or send `WTF\Account\<account>\SavedVariables\Padline.lua`).
 
 - Design and promises: the spec (linked in `docs/SPEC.md`) and the screen mockups.
-- `/padline` opens the window; `/padline debug` records every layer for bug reports;
-  `/padline debug layout` checks what is showing for overlaps and cut-off text.
 
 ## Tests
 
