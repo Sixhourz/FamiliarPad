@@ -6,13 +6,19 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Targeting › Interact Button (Off to start): X can cast a spell or use an item of your choice
+  in the cases you pick (a living enemy targeted, in or out of a fight; a friendly or dead
+  friendly target; your focus an enemy), and stays the game's Interact for everything else.
+  What's in front of you (loot, herbs, chests, NPCs) always goes to the game first. Start
+  Attack Too (On to start) starts auto attack with the spell, as the game's Attack does. Each
+  spec keeps its own cases, and the bar's X shows what the next press does.
 - Hold L3 + R3 for a second to open or close Padline from anywhere, in a fight too (Help, Hold
   L3 + R3 to Open). The first time Padline opens it shows Your Controller.
 - Rings › Remember Last Pick (Off to start): letting go in the middle casts the slice picked
   last time in that ring.
 - `/padline check` (also Help › Check In Game): checks what Padline needs from the game (the
   Gamepad setting, game functions, pictures, nameplate settings, what secure code gets) and
-  lists nine things to try with the pad. The results also go in the saved file.
+  lists eleven things to try with the pad. The results also go in the saved file.
 - Chat keyboard in the middle of the screen (`/padline chat`, or Chat Keyboard on any button
   from Special actions); the game's chat window stays where it is. A types, X deletes, Y is
   space, LB / RB move the cursor, L3 is Shift, LT / RT change channel (Say, Party, Raid, Guild,

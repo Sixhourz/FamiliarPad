@@ -9,20 +9,27 @@ end
 function Run(ns)
 	local UI = ns.UI
 	check(not ns.DebugOn(), "Debug starts off")
+	MOCK.units.player = "Player-1"
+	MOCK.units.softinteract = "Creature-0-9"
+	MOCK.unitNames.softinteract = "Plainstrider"
 	local lines = ns.CheckGame()
 	local text = {}
 	for _, line in ipairs(lines) do
 		table.insert(text, line.text)
 	end
 	text = table.concat(text, "\n")
-	contains(text, "Secure snippets can call: GetGamePadState PlayerInCombat", "the secure code's functions are checked in a snippet")
+	contains(text, "Secure snippets can call: GetGamePadState PlayerInCombat SecureCmdOptionParse @unit", "the secure code's functions are checked in a snippet")
+	contains(text, "Soft interact: Plainstrider (the macro check [@softinteract,exists] says yes)", "what soft interact points at, and what the macro check says")
+	contains(text, "Bags take the pad's keys: A = CLICK PadlineBagUse:LeftButton, X = CLICK PadlineBagUse:left", "the bags' bindings win over Padline's own")
+	check(not UI.Bags.Frame():IsShown(), "and the bags close again")
 	contains(text, "Nameplate settings:", "nameplate settings are checked")
 	contains(text, "Nameplate defaults: ShowAll=", "with the game's defaults")
 	contains(text, "Game functions:", "game functions are checked")
 	contains(text, "Game pictures:", "pictures are checked")
 	local report = ns.CheckReport()
 	contains(report, "1. Bags:", "the report lists things to try")
-	contains(report, "9. Bar:", "all nine")
+	contains(report, "11. Bar:", "all eleven")
+	contains(report, "Interact Button:", "the Interact Button step")
 	local kept = 0
 	for _, line in ipairs(ns.db.debug.lines) do
 		if line:find(" check ") then kept = kept + 1 end

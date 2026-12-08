@@ -14,6 +14,7 @@ Core\Log.lua
 Core\Devices.lua
 Core\Binds.lua
 Core\Crossbar.lua
+Core\Interact.lua
 Core\Press.lua
 Core\Specials.lua
 Core\Rings.lua
@@ -37,6 +38,7 @@ UI\Pages\Keybindings.lua
 UI\Pages\KeyList.lua
 UI\Pages\Editor.lua
 UI\Pages\Targeting.lua
+UI\Pages\Interact.lua
 UI\Pages\Specials.lua
 UI\Pages\Camera.lua
 UI\Pages\Controller.lua

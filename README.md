@@ -14,7 +14,7 @@ Needs the game's own Gamepad setting on (Options › Controls › Gamepad).
 | Command | What it does |
 | --- | --- |
 | `/padline` | Opens the window (Keybindings, Rings, Targeting, Special actions, Interface, Edit Mode, Camera and feel, Profiles, Help) |
-| `/padline check` | Checks what Padline needs from the game and lists nine things to try with the pad; the results also go in the saved file |
+| `/padline check` | Checks what Padline needs from the game and lists eleven things to try with the pad; the results also go in the saved file |
 | `/padline edit` | Edit Mode for the pad |
 | `/padline bags` | Padline's bags (the game's bag button opens them too) |
 | `/padline chat` | The chat keyboard (`/padline chat reply`: on Whisper to the last whisper) |
@@ -25,7 +25,7 @@ Needs the game's own Gamepad setting on (Options › Controls › Gamepad).
 ## First time in the game
 
 1. `/padline check`. Any line starting with NO is something the game doesn't give Padline.
-2. Try the nine steps it lists, and note any that didn't happen.
+2. Try the eleven steps it lists, and note any that didn't happen.
 3. Copy the box (or send `WTF\Account\<account>\SavedVariables\Padline.lua`).
 
 - Design and promises: the spec (linked in `docs/SPEC.md`) and the screen mockups.

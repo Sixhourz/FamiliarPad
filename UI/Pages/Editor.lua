@@ -112,6 +112,8 @@ local function Rings()
 	return list
 end
 local SOURCES = { Spells, Items, Macros, Commands, Rings, function() return {} end }
+-- (The Interact Button's picker offers the same spells and items.)
+UI.SpellChoices, UI.ItemChoices = Spells, Items
 
 local function MakeLine(parent)
 	local line = CreateFrame("Button", nil, parent)

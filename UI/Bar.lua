@@ -124,6 +124,11 @@ local GAME_FACE = {
 ns.GAME_FACE = GAME_FACE
 function Bar.Shows(layer, spot)
 	local combat = ns.CombatAction(layer, spot) or (layer == "" and GAME_FACE[spot]) or nil
+	-- (The Interact Button: X shows what its next press picks, a case's spell or the game's.)
+	if ns.InteractHere and ns.InteractHere(layer, spot) then
+		local case = ns.InteractPick()
+		combat = case and case.action or combat
+	end
 	if fighting or InCombatLockdown() then
 		return combat
 	end
@@ -690,10 +695,12 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 end)
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ACTIONBAR_SLOT_CHANGED",
 	"ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "ACTIONBAR_UPDATE_USABLE", "SPELL_UPDATE_USABLE",
-	"BAG_UPDATE_DELAYED", "PLAYER_TARGET_CHANGED", "UPDATE_BINDINGS" }) do
+	"BAG_UPDATE_DELAYED", "PLAYER_TARGET_CHANGED", "UPDATE_BINDINGS",
+	"PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_FOCUS_CHANGED" }) do
 	ns.On(event, function() Bar.Refresh() end)
 end
 ns.On("PLAYER_REGEN_ENABLED", function() Bar.GameBar() end)
+ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
 ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", function(_, spellID)
 	procs[spellID] = true
 	Bar.Refresh()

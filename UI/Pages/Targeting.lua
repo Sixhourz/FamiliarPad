@@ -27,7 +27,7 @@ end
 
 UI.AddPage({
 	section = "Targeting",
-	tab = "Targeting",
+	tab = "Game's Targeting",
 	title = "Targeting",
 	sub = "WoW Forever's own controller targeting settings, the same as in its Options.",
 	Build = function(page, frame)

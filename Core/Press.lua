@@ -29,6 +29,11 @@
 -- back on its next check (every 0.2 s, SecureStateDriver.lua in Forever 1.60.1); each
 -- put-back counts one. Three is about half a second.
 --
+-- Interact Button (Core/Interact.lua): X's bare layer with no action of its own and the Interact
+-- Button on gets n-combat-interact, macro options naming a case or "g". The snippet picks with
+-- SecureCmdOptionParse on the press: a case's macro (n-combat-i-<case>), or the game's Interact
+-- click (n-combat-g-..., the same attributes as any game button).
+--
 -- Rings: a layer holding a ring opens it on the press; the release reads the stick and copies
 -- the picked slice's action from the ring's own button (Core/Rings.lua) onto this one.
 
@@ -107,6 +112,7 @@ local PRESS = [[
 			mode = "combat-"
 		end
 		COPY(p .. mode)
+		INTERACT
 		self:SetAttribute("padline-last", p .. mode)
 		return
 	end
@@ -149,6 +155,7 @@ local PRESS = [[
 		end
 	end
 	COPY(p .. mode)
+	INTERACT
 	local tap = self:GetAttribute("tapmacro")
 	if tap then
 		self:SetAttribute("macrotext", tap)
@@ -172,6 +179,24 @@ do
 		table.insert(copy, ("self:SetAttribute(%q, self:GetAttribute(PFX .. %q))"):format(field, field))
 	end
 	local copyText = table.concat(copy, "\n")
+	local interact = [[
+		local icond = self:GetAttribute(PFX .. "interact")
+		if icond then
+			local pick = SecureCmdOptionParse(icond)
+			self:SetAttribute("padline-pick", pick)
+			if pick == "g" then
+				PFX = PFX .. "g-"
+				COPYTEXT
+			elseif pick then
+				local text = self:GetAttribute(PFX .. "i-" .. pick)
+				CLEAR
+				self:SetAttribute("type", "macro")
+				self:SetAttribute("macrotext", text)
+			end
+		end
+	]]
+	interact = interact:gsub("COPYTEXT", function() return copyText end)
+	PRESS = PRESS:gsub("INTERACT", function() return interact end)
 	PRESS = PRESS:gsub("CLEAR", function() return table.concat(clear, "\n") end)
 	PRESS = PRESS:gsub("SLICE", function() return table.concat(slice, "\n") end)
 	PRESS = PRESS:gsub("COPY%(p %.%. mode%)", function() return "local PFX = p .. mode\n" .. copyText end)
@@ -261,6 +286,11 @@ end
 local function SetMode(button, mode, action)
 	for _, field in ipairs(FIELDS) do
 		button:SetAttribute(mode .. field, nil)
+		button:SetAttribute(mode .. "g-" .. field, nil)
+	end
+	button:SetAttribute(mode .. "interact", nil)
+	for _, when in ipairs(ns.INTERACT_WHEN) do
+		button:SetAttribute(mode .. "i-" .. when.key, nil)
 	end
 	if not action then
 		return
@@ -278,6 +308,16 @@ local function SetMode(button, mode, action)
 		end
 	elseif kind == "game" then
 		GameClick(button, mode, action.button)
+	elseif kind == "interact" then
+		local game = ns.GameButton("", "left")
+		if game then
+			GameClick(button, mode, game)
+			GameClick(button, mode .. "g-", game)
+		end
+		button:SetAttribute(mode .. "interact", ns.InteractCondition())
+		for _, entry in ipairs(ns.InteractCases()) do
+			button:SetAttribute(mode .. "i-" .. entry.when.key, ns.InteractMacro(entry.when.key, entry.case))
+		end
 	elseif kind == "spell" then
 		button:SetAttribute(mode .. "type", "spell")
 		button:SetAttribute(mode .. "spell", action.name or action.id)
@@ -301,7 +341,16 @@ end
 
 -- Whether Padline needs the spot's key: any layer has something the game's own setup
 -- can't do (an Out of Combat action, a Hold, a ring, or Padline's own In Combat action).
+-- X's bare layer when the Interact Button stands in for the game's Interact there.
+local function InteractHere(layer, spot)
+	return layer == "" and spot == "left" and ns.InteractActive() and not ns.CombatAction(layer, spot)
+end
+ns.InteractHere = InteractHere
+
 local function Changed(binds, spot)
+	if InteractHere("", spot) then
+		return true
+	end
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		local bind = binds[layer][spot]
 		if bind and (bind.idle or bind.hold) then
@@ -385,7 +434,9 @@ function ns.ApplyBinds(why)
 				local prefix = PREFIX[layer]
 				local bind = binds[layer][spot]
 				local combat = ns.CombatAction(layer, spot)
-				if not combat then
+				if InteractHere(layer, spot) then
+					combat = { kind = "interact" }
+				elseif not combat then
 					local game = ns.GameButton(layer, spot)
 					combat = game and { kind = "game", button = game } or nil
 				end

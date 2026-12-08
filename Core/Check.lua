@@ -47,6 +47,8 @@ ns.CHECK_STEPS = {
 	"Bags at a vendor: talk to one. Padline's bags open on Sell. X sells junk; Buyback has it.",
 	"Edit Mode: /padline edit. Pick up a piece with A; the left stick moves the box, not your character.",
 	"Interact: walk to an NPC out of a fight and press X: you talk to it.",
+	"Interact Button: Targeting › Interact Button, turn it on, Add Case › Living enemy targeted, pick a spell. Target a living enemy and press X: the spell casts and you start attacking. Kill it, stand on the corpse with it still targeted and press X: you loot it; hold X: Loot All.",
+	"Soft interact distance: clear your target and walk slowly toward a corpse, typing /padline check every few steps: note how far away the Soft interact line first names it.",
 	"Spellbook: open it, pick a spell, A, Bind. Padline's bar lights up; hold LT and press A: the spell lands on LT + A.",
 	"Ring: put a ring on a button (Rings page), hold it, point the right stick, let go: the slice is cast.",
 	"Chat: Chat Keyboard (Special actions), type hi, Menu: it shows in Say. Then /dance with Menu: you dance.",
@@ -77,6 +79,10 @@ local function Restricted()
 		local seen = ""
 		if type(GetGamePadState) == "function" then seen = seen .. "GetGamePadState " end
 		if type(PlayerInCombat) == "function" then seen = seen .. "PlayerInCombat " end
+		if type(SecureCmdOptionParse) == "function" then
+			seen = seen .. "SecureCmdOptionParse "
+			if SecureCmdOptionParse("[@player,exists] yes; no") == "yes" then seen = seen .. "@unit " end
+		end
 		self:SetAttribute("seen", seen)
 	]])
 	return probe:GetAttribute("seen") or ""
@@ -101,10 +107,31 @@ function ns.CheckGame()
 
 	local seen = Restricted()
 	if seen then
-		Add(seen:find("GetGamePadState") ~= nil and seen:find("PlayerInCombat") ~= nil,
-			"Secure snippets can call: %s", seen == "" and "neither GetGamePadState nor PlayerInCombat" or seen)
+		Add(seen:find("GetGamePadState") ~= nil and seen:find("PlayerInCombat") ~= nil and seen:find("@unit") ~= nil,
+			"Secure snippets can call: %s", seen == "" and "none of GetGamePadState, PlayerInCombat, SecureCmdOptionParse" or seen)
 	else
 		Add(nil, "Secure snippets: not checked (in a fight)")
+	end
+
+	-- The Interact Button asks the game's macro conditions about soft interact; Padline can't
+	-- ask the game's in-range check, so this line also measures how far soft interact reaches.
+	if SecureCmdOptionParse then
+		local under = UnitExists("softinteract") and (UnitName("softinteract") or "something") or "nothing"
+		local says = SecureCmdOptionParse("[@softinteract,exists] yes; no")
+		Add(nil, "Soft interact: %s (the macro check [@softinteract,exists] says %s)", under, tostring(says))
+	end
+
+	-- Bags and chat bind every pad key while open: their bindings must win over Padline's own
+	-- buttons (both are priority override bindings; the newest should win).
+	if not InCombatLockdown() and ns.UI and ns.UI.Bags and GetBindingAction then
+		local wasOpen = ns.UI.Bags.Frame() and ns.UI.Bags.Frame():IsShown()
+		ns.UI.Bags.Open()
+		local a, x = GetBindingAction("PAD1", true), GetBindingAction("PAD3", true)
+		if not wasOpen then
+			ns.UI.Bags.Close()
+		end
+		Add(a == "CLICK PadlineBagUse:LeftButton" and x == "CLICK PadlineBagUse:left",
+			"Bags take the pad's keys: A = %s, X = %s", tostring(a), tostring(x))
 	end
 
 	local missing = {}

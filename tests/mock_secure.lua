@@ -44,6 +44,17 @@ function SetOverrideBindingClick(owner, priority, key, buttonName, mouse)
 	Insecure("SetOverrideBindingClick")
 	Bind(owner, priority, key, "click", buttonName, mouse)
 end
+-- What a key does now, overrides included: "CLICK Name:Button" or the command.
+function GetBindingAction(key)
+	local binding = M.BindingOf(key)
+	if not binding then
+		return ""
+	end
+	if binding.kind == "click" then
+		return "CLICK " .. binding.target .. ":" .. (binding.mouse or "LeftButton")
+	end
+	return binding.target
+end
 function SetOverrideBinding(owner, priority, key, command)
 	Insecure("SetOverrideBinding")
 	Bind(owner, priority, key, "command", command)
@@ -293,12 +304,23 @@ function M.ParseOptions(text)
 			return clause
 		end
 		local all = true
+		local unit = "target"
 		for condition in conditions:gmatch("[^,]+") do
 			condition = condition:gsub("%s", "")
 			local negate = condition:sub(1, 2) == "no"
 			local name = negate and condition:sub(3) or condition
 			local truth
-			if name == "combat" then
+			if condition:sub(1, 1) == "@" then
+				unit, truth, negate = condition:sub(2), true, false
+			elseif name == "exists" then
+				truth = M.units[unit] ~= nil
+			elseif name == "harm" then
+				truth = M.units[unit] ~= nil and M.hostile[unit] == true
+			elseif name == "help" then
+				truth = M.units[unit] ~= nil and not M.hostile[unit]
+			elseif name == "dead" then
+				truth = M.units[unit] ~= nil and M.dead[unit] == true
+			elseif name == "combat" then
 				truth = M.combat
 			elseif name == "mod:shift" then
 				truth = M.shift
@@ -317,6 +339,9 @@ function M.ParseOptions(text)
 		end
 	end
 end
+-- Units in macro options: [@unit] picks who the next conditions ask about (the target by
+-- default); exists, harm, help and dead read MOCK.units, MOCK.hostile and MOCK.dead.
+SecureCmdOptionParse = function(text) return M.ParseOptions(text) end
 function RegisterStateDriver(frame, state, condition)
 	Insecure("RegisterStateDriver")
 	M.drivers[frame] = M.drivers[frame] or {}
