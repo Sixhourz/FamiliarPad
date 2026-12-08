@@ -55,7 +55,9 @@ local function Make()
 		if box.done then Done() end
 	end)
 	box:SetScript("OnGamePadButtonDown", function(self, key)
-		self:SetPropagateKeyboardInput(false)
+		if not InCombatLockdown() then -- blocked in combat
+			self:SetPropagateKeyboardInput(false)
+		end
 		local spot = UI.KeySpot(key)
 		if spot == "right" or spot == "menu" then
 			box:Hide()

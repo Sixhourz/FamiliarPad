@@ -550,7 +550,9 @@ local function Make()
 	overlay.options = options
 
 	overlay:SetScript("OnGamePadButtonDown", function(self, key)
-		self:SetPropagateKeyboardInput(false)
+		if not InCombatLockdown() then -- blocked in combat
+			self:SetPropagateKeyboardInput(false)
+		end
 		EditMode.Pad(UI.KeySpot(key))
 	end)
 	overlay:SetScript("OnGamePadStick", function(_, stick, x, y, len)
@@ -562,7 +564,9 @@ local function Make()
 	overlay:EnableKeyboard(true)
 	overlay:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
-		self:SetPropagateKeyboardInput(not escape)
+		if not InCombatLockdown() then -- blocked in combat
+			self:SetPropagateKeyboardInput(not escape)
+		end
 		if escape then
 			EditMode.Leave(true)
 		end

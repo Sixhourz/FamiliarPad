@@ -447,9 +447,20 @@ local function Make()
 	frame.hintTexts = {}
 
 	frame:EnableKeyboard(true)
+	-- Keys go on to the game unless it is Escape; in a fight that can't be changed, so it is
+	-- set to "go on" before one starts (PLAYER_REGEN_DISABLED comes before the lockdown).
+	local function PassKeys()
+		if not InCombatLockdown() then
+			frame:SetPropagateKeyboardInput(true)
+		end
+	end
+	frame:HookScript("OnShow", PassKeys)
+	ns.On("PLAYER_REGEN_DISABLED", PassKeys)
 	frame:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
-		self:SetPropagateKeyboardInput(not escape)
+		if not InCombatLockdown() then -- blocked in combat
+			self:SetPropagateKeyboardInput(not escape)
+		end
 		if escape then
 			Chat.Close()
 		end
