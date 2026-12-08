@@ -21,11 +21,13 @@ Core\RingSources.lua
 Core\Pieces.lua
 Core\Nameplates.lua
 Core\QuestMarks.lua
+Core\Profiles.lua
 UI\Layout.lua
 UI\Theme.lua
 UI\Shell.lua
 UI\Rows.lua
 UI\Icons.lua
+UI\TextBox.lua
 UI\Bar.lua
 UI\Ring.lua
 UI\Pages\Keybindings.lua
@@ -40,3 +42,5 @@ UI\Pages\Nameplates.lua
 UI\EditMode.lua
 UI\Pages\EditMode.lua
 UI\Pages\Rings.lua
+UI\Pages\Profiles.lua
+UI\Pages\Help.lua

@@ -1,0 +1,129 @@
+-- Help: the controls map, a speed check, what's new, and Debug (the log that finds bugs).
+
+local _, ns = ...
+local UI = ns.UI
+
+-- What's new in this version, as the changelog says it (CHANGELOG.md), in short.
+ns.WHATS_NEW = table.concat({
+	"Padline 1.0 (first version)",
+	"",
+	"- Keybindings with a picture of your controller; A, X, Y and B start as the game's own.",
+	"- Each button: In Combat, Out of Combat and Hold actions, and rings.",
+	"- Targeting, Camera and Nameplates: WoW Forever's own settings, with the game's names.",
+	"- Special actions: Mount, Eat / Drink and more on any button.",
+	"- Padline's bar changes layer like the game's.",
+	"- Edit Mode made for the pad.",
+	"- Profiles: one per spec, saved, shared and imported.",
+	"- Bags and chat made for the pad.",
+	"- Debug: records everything Padline does, to find a bug from one file.",
+}, "\n")
+
+UI.AddPage({
+	section = "Help",
+	tab = "Help",
+	title = "Help",
+	sub = "The controls, a speed check and what's new.",
+	Build = function(page, frame)
+		UI.StandardPage(page, frame, {
+			{
+				{ "Help", {
+					{ label = "Controls Map", kind = "text", get = function() return "Keybindings" end,
+						open = function() UI.Open("Keybindings") end,
+						about = "Every button on a picture of your controller, with what it does." },
+					{ label = "Speed Check", kind = "text", get = function() return "/padline perf" end,
+						open = function() UI.ShowText("Speed check", table.concat(ns.SpeedReport(), "\n")) end,
+						about = "What Padline costs each frame, from the game's own add-on profiler." },
+					{ label = "Something Not Working", kind = "text", get = function() return "Debug" end,
+						open = function() UI.Open("Help", "Debug") end,
+						about = "Debug writes down everything Padline does. Turn it on, play until the bug happens, then copy the log." },
+					{ label = "What's New", kind = "text", get = function() return ns.Version() end,
+						open = function() UI.ShowText("What's new", ns.WHATS_NEW, "Changes in this version.") end,
+						about = "The changes in this version." },
+				} },
+			},
+			{
+				{ "About", {
+					{ label = "Version", kind = "text", get = function() return ns.Version() end,
+						about = "Padline is the author's own addon, free under the GPL-3.0 licence. Most controller pictures are ConsolePort's, used with credit." },
+				} },
+			},
+		})
+	end,
+})
+
+-- Debug: Help › Debug (also /padline debug).
+local GROUPS = {
+	{ "Controller (presses, delay to cast)", { "input", "press", "cast" } },
+	{ "Binds", { "bind" } },
+	{ "Taint (blocked actions)", { "taint" } },
+	{ "Interface (windows, focus, layout)", { "ui", "layout" } },
+	{ "Speed (draw times, profiler)", { "speed" } },
+}
+
+local function LayerRow(entry)
+	return {
+		label = entry[1], kind = "toggle", default = true,
+		get = function() return ns.db.debug.layers[entry[2][1]] == true end,
+		set = function(value)
+			for _, layer in ipairs(entry[2]) do
+				ns.db.debug.layers[layer] = value
+			end
+		end,
+		about = "Whether the log keeps these lines. Errors are always kept.",
+	}
+end
+
+UI.AddPage({
+	section = "Help",
+	tab = "Debug",
+	title = "Help › Debug",
+	sub = "Writes down everything Padline sees and does, so a bug can be found from one file. Off costs nothing.",
+	Build = function(page, frame)
+		local lines = {}
+		for _, count in ipairs(ns.LINES_KEPT) do
+			table.insert(lines, { count, BreakUpLargeNumbers and BreakUpLargeNumbers(count) or tostring(count) })
+		end
+		local what = {}
+		for _, entry in ipairs(GROUPS) do
+			table.insert(what, LayerRow(entry))
+		end
+		local logRows
+		logRows = {
+			{ label = "Check Layout Now", kind = "text", get = function() return "Run" end,
+				open = function() UI.DebugLayout() end,
+				about = "Checks everything Padline shows for overlaps, cut-off text and pieces off the screen, and shows the report." },
+			{ label = "Copy Log", kind = "text", get = function() return "Open Box" end,
+				open = function() UI.ShowText("Padline debug log", ns.LogText()) end,
+				about = "Shows the log in a box, selected, to copy and send." },
+			{ label = "Clear Log", kind = "text", get = function() return #ns.db.debug.lines .. " lines" end,
+				open = function()
+					ns.ClearLog()
+					for _, row in ipairs(page.rows) do UI.RefreshRow(row) end
+				end,
+				clear = function() ns.ClearLog() end,
+				about = "Empties the log." },
+		}
+		UI.StandardPage(page, frame, {
+			{
+				{ "Debug", {
+					{ label = "Debug", kind = "toggle", default = false,
+						get = function() return ns.DebugOn() end,
+						set = function(value) ns.SetDebug(value) end,
+						about = "Turn it on, play until the bug happens, then Copy Log, or send the saved file (SavedVariables\\Padline.lua). It survives a reload or crash. No chat text or other players' names are kept." },
+					{ label = "Lines Kept", kind = "choice", choices = lines, default = 3000,
+						get = function() return ns.db.debug.max end,
+						set = function(value) ns.db.debug.max = value end,
+						about = "How many of the newest lines the log keeps." },
+					{ label = "Game's Taint Log Too", kind = "toggle", default = true,
+						get = function() return ns.db.debug.taintLog end,
+						set = function(value) ns.db.debug.taintLog = value end,
+						about = "While Debug is on, the game also writes its own taint log (Logs\\taint.log), which names what blocked an action." },
+				} },
+				{ "Log", logRows },
+			},
+			{
+				{ "What to record", what },
+			},
+		})
+	end,
+})

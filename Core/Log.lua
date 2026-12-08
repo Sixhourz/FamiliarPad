@@ -7,7 +7,7 @@
 -- Layers: header, input, press, cast, bind, taint, ui, layout, speed, error. Each but header
 -- and error can be turned off on its own (PadlineDB.debug.layers).
 --
--- The lines live in PadlineDB.debug.lines (the newest MAX_LINES), so they survive a reload or
+-- The lines live in PadlineDB.debug.lines (the newest 3,000, or as set), so they survive a reload or
 -- a crash and the author can send the saved file. /padline debug copy shows them in a box to copy.
 -- Nothing personal is kept: no chat text, no other players' names.
 
@@ -15,10 +15,11 @@ local _, ns = ...
 
 ns.LAYERS = { "input", "press", "cast", "bind", "taint", "ui", "layout", "speed" }
 local ALWAYS = { header = true, error = true }
-local MAX_LINES = 3000
+ns.LINES_KEPT = { 1000, 3000, 10000 }
 
 ns.defaults.debug = {
 	on = false,
+	max = 3000, -- lines kept (Help › Debug › Lines Kept)
 	taintLog = true, -- also turn on the game's own taint log (Logs\taint.log) while on
 	layers = { input = true, press = true, cast = true, bind = true, taint = true, ui = true, layout = true, speed = true },
 	lines = {},
@@ -53,7 +54,7 @@ function ns.Log(layer, text, ...)
 	end
 	local lines = Settings().lines
 	table.insert(lines, ("%8.3f %-7s %s"):format(GetTime() - start, layer, text))
-	local extra = #lines - MAX_LINES
+	local extra = #lines - (Settings().max or 3000)
 	if extra > 0 then
 		for _ = 1, extra do
 			table.remove(lines, 1)
@@ -167,3 +168,32 @@ ns.Command("debug", function(rest)
 		ns.Print("debug %s", ns.DebugOn() and "on: recording every layer" or "off")
 	end
 end, "debug on or off; debug copy, debug clear, debug layout")
+
+-- /padline perf: what Padline costs, from the game's own add-on profiler (C_AddOnProfiler).
+function ns.SpeedReport()
+	local profiler, metrics = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
+	if not (profiler and profiler.GetAddOnMetric and metrics) then
+		return { "The game's add-on profiler isn't available." }
+	end
+	local function Metric(name)
+		local ok, value = pcall(profiler.GetAddOnMetric, ns.name, metrics[name])
+		return ok and value or nil
+	end
+	local lines = { ("Padline %s, the game's add-on profiler:"):format(ns.Version()) }
+	for _, entry in ipairs({ { "RecentAverageTime", "Recent average: %.3f ms a frame" },
+		{ "SessionAverageTime", "Since login: %.3f ms a frame" }, { "PeakTime", "Peak: %.2f ms" },
+		{ "CountTimeOver5Ms", "Frames over 5 ms: %d" } }) do
+		local value = Metric(entry[1])
+		if value then
+			table.insert(lines, entry[2]:format(value))
+		end
+	end
+	ns.Log("speed", table.concat(lines, " · "))
+	return lines
+end
+
+ns.Command("perf", function()
+	for _, line in ipairs(ns.SpeedReport()) do
+		ns.Print(line)
+	end
+end, "what Padline costs a frame, from the game's profiler")

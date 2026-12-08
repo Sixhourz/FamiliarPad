@@ -41,7 +41,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(GetCVar("gamepadInvertPitch"), "1", "A on a toggle flips it")
 	MOCK.Pad("PADRSHOULDER")
-	equal(UI.CurrentPage().section, "Keybindings", "RB moves on to the next section with pages (round to the first)")
+	equal(UI.CurrentPage().section, "Profiles", "RB moves on to the next section")
 	MOCK.Pad("PADFORWARD")
 	check(not UI.window:IsShown(), "Menu closes the window")
 end

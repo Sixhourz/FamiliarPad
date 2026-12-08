@@ -1,0 +1,111 @@
+-- A box of text to copy or paste: the debug log, the layout report, a profile to share or
+-- one to import. UI.ShowText(title, text) shows text already selected, so Ctrl+C (or the
+-- Steam keyboard's copy) takes it. UI.AskText(title, note, done) shows an empty box; A (or
+-- Enter) passes what was pasted to done(text). B or Escape closes it.
+
+local _, ns = ...
+local UI = ns.UI
+local C = UI.COLOR
+
+local box
+
+local function Make()
+	box = CreateFrame("Frame", nil, UIParent)
+	UI.Name(box, "textbox")
+	box:SetSize(720, 460)
+	box:SetPoint("CENTER")
+	box:SetFrameStrata("FULLSCREEN_DIALOG")
+	box:EnableMouse(true)
+	box:EnableGamePadButton(true)
+	UI.Background(box, C.window)
+	box:Hide()
+	box.title = UI.Text(box, "GameFontNormalLarge", C.gold)
+	box.title:SetPoint("TOPLEFT", 20, -16)
+	box.note = UI.Text(box, "GameFontHighlightSmall", C.muted)
+	box.note:SetPoint("TOPLEFT", box.title, "BOTTOMLEFT", 0, -6)
+	box.note:SetWidth(680)
+	box.note:SetJustifyH("LEFT")
+
+	local scroll = CreateFrame("ScrollFrame", nil, box, "ScrollFrameTemplate")
+	UI.Name(scroll, "textbox.scroll")
+	scroll:SetPoint("TOPLEFT", 20, -64)
+	scroll:SetPoint("BOTTOMRIGHT", -40, 50)
+	local edit = CreateFrame("EditBox", nil, scroll)
+	UI.Name(edit, "textbox.edit")
+	edit:SetMultiLine(true)
+	edit:SetAutoFocus(false)
+	edit:SetFontObject("ChatFontNormal")
+	edit:SetWidth(650)
+	edit:SetHeight(380)
+	scroll:SetScrollChild(edit)
+	box.edit = edit
+
+	box.hints = UI.Text(box, "GameFontHighlight", C.text)
+	box.hints:SetPoint("BOTTOMRIGHT", -20, 16)
+
+	local function Done()
+		local done = box.done
+		box:Hide()
+		if done then
+			done(edit:GetText() or "")
+		end
+	end
+	edit:SetScript("OnEscapePressed", function() box:Hide() end)
+	edit:SetScript("OnEnterPressed", function()
+		if box.done then Done() end
+	end)
+	box:SetScript("OnGamePadButtonDown", function(_, key)
+		local spot = UI.KeySpot(key)
+		if spot == "right" or spot == "menu" then
+			box:Hide()
+		elseif spot == "bottom" and box.done then
+			Done()
+		end
+	end)
+	box.Done = Done
+	UI.AddRoot(box)
+end
+
+local function Hints(asking)
+	local green, red = C.green, C.red
+	local function Glyph(spot, color)
+		return ("|cff%02x%02x%02x%s|r"):format(color[1] * 255, color[2] * 255, color[3] * 255, ns.SpotName(spot))
+	end
+	if asking then
+		return Glyph("bottom", green) .. " Import    " .. Glyph("right", red) .. " Back"
+	end
+	return Glyph("right", red) .. " Back"
+end
+
+function UI.ShowText(title, text, note)
+	if not box then
+		Make()
+	end
+	box.done = nil
+	box.title:SetText(title)
+	box.note:SetText(note or "The text is selected: copy it with Ctrl+C (on a Steam Deck, the Steam keyboard's copy).")
+	box.edit:SetText(text or "")
+	box.edit:HighlightText()
+	box.edit:SetFocus()
+	box.hints:SetText(Hints(false))
+	box:Show()
+	return box
+end
+
+function UI.AskText(title, note, done)
+	if not box then
+		Make()
+	end
+	box.done = done
+	box.title:SetText(title)
+	box.note:SetText(note or "")
+	box.edit:SetText("")
+	box.edit:SetFocus()
+	box.hints:SetText(Hints(true))
+	box:Show()
+	return box
+end
+
+function UI.TextBox()
+	return box
+end

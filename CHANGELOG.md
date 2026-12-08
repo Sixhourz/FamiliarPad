@@ -6,6 +6,15 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Profiles: each spec keeps its own buttons, rings, bar and layout. Save As Profile keeps the
+  one in use under a name; Copy Profile puts a saved one in (X deletes it); Undo puts back
+  what was there for 10 minutes; Reset To Default starts the spec again. Copy To Clipboard
+  and Import share a profile as text starting with Padline1: (the text is only read, never
+  run). Nothing changes during a fight.
+- Help: Controls Map, Speed Check (`/padline perf`, the game's own numbers), Something Not
+  Working, What's New and Version. Help › Debug: the Debug switch (with the game's taint log),
+  Lines Kept (1,000, 3,000 or 10,000), Check Layout Now, Copy Log, Clear Log, and what to
+  record, layer by layer.
 - Interface › Nameplates: quest marks on enemy nameplates (a skull and 5/12 for a kill your
   quest needs, a bag and 2/8 for an item it drops, a ! for anything else; two at most, gone
   once done), and WoW Forever's own nameplate settings marked Game, with the game's names.

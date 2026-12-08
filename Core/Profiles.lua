@@ -1,0 +1,241 @@
+-- Profiles: a profile is everything Padline sets up, kept together: the binds of a spec, the
+-- player's own rings, the bar and the Edit Mode places.
+--
+-- Each spec of each character is a profile of its own and is used automatically when that
+-- spec is (its binds are PadlineCharDB.binds[spec]). Saved profiles (PadlineDB.profiles, by
+-- name) are copies any character can take: Save As Profile keeps the one in use; Copy Profile
+-- puts a saved one into the spec in use, and Undo puts back what was there for 10 minutes.
+-- Share: a profile as text (Copy To Clipboard), and Import reads such text back, keeping only
+-- actions Padline knows. Reset To Default empties the spec's binds, so every button is the
+-- game's own again. All of it waits for the end of a fight.
+
+local _, ns = ...
+
+ns.defaults.profiles = {} -- name -> snapshot
+ns.charDefaults.undo = nil -- { at = time, snapshot } before the last copy or reset
+
+local UNDO_SECONDS = 600
+local PREFIX = "Padline1:"
+
+local function Copy(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, inner in pairs(value) do
+		copy[key] = Copy(inner)
+	end
+	return copy
+end
+ns.CopyTable = Copy
+
+-- The spec's name: its talent tree with the most points, or "Spec n".
+function ns.SpecName(group)
+	group = group or ns.TalentGroup()
+	local best, bestPoints
+	local tabs = GetNumTalentTabs and GetNumTalentTabs() or 0
+	for tab = 1, tabs do
+		local ok, name, _, points = pcall(GetTalentTabInfo, tab, false, false, group)
+		if ok and type(name) == "string" and type(points) == "number" and (not bestPoints or points > bestPoints) then
+			best, bestPoints = name, points
+		end
+	end
+	if best and bestPoints and bestPoints > 0 then
+		return best
+	end
+	return "Spec " .. group
+end
+
+function ns.ProfileName(group)
+	local _, class = UnitClass("player")
+	local className = (LOCALIZED_CLASS_NAMES_MALE and class and LOCALIZED_CLASS_NAMES_MALE[class]) or UnitClass("player") or "?"
+	return ("%s · %s · %s"):format(UnitName("player") or "?", className, ns.SpecName(group))
+end
+
+-- What's in use now, as a profile.
+function ns.Snapshot()
+	return {
+		version = 1,
+		binds = Copy(ns.Binds()),
+		rings = Copy(ns.char.rings),
+		bar = Copy(ns.db.bar),
+		layout = { ring = Copy(ns.db.layout.ring), ringScale = ns.db.layout.ringScale, locked = Copy(ns.db.layout.locked),
+			snap = ns.db.layout.snap },
+	}
+end
+
+-- Puts a profile into the spec in use. Out of a fight only; returns false if not.
+function ns.ApplyProfile(snapshot, why)
+	if InCombatLockdown() then
+		ns.Print("Profiles change after the fight.")
+		return false
+	end
+	ns.char.undo = { at = GetTime(), snapshot = ns.Snapshot() }
+	local binds = ns.Binds()
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for spot in pairs(Copy(binds[layer])) do
+			for _, which in ipairs(ns.WHICH) do
+				if binds[layer][spot] and binds[layer][spot][which] then
+					ns.SetBind(layer, spot, which, nil)
+				end
+			end
+		end
+	end
+	for layer, spots in pairs(snapshot.binds or {}) do
+		if ns.LAYER_NAME[layer] then
+			for spot, entry in pairs(spots) do
+				if ns.SPOT[spot] and type(entry) == "table" then
+					for _, which in ipairs(ns.WHICH) do
+						if ns.ValidAction(entry[which]) then
+							ns.SetBind(layer, spot, which, entry[which])
+						end
+					end
+				end
+			end
+		end
+	end
+	if type(snapshot.rings) == "table" then
+		ns.char.rings = Copy(snapshot.rings)
+		if ns.RebuildRings then ns.RebuildRings("profile") end
+	end
+	if type(snapshot.bar) == "table" then
+		for key, value in pairs(snapshot.bar) do
+			if ns.defaults.bar[key] ~= nil or key == "at" then
+				ns.db.bar[key] = Copy(value)
+			end
+		end
+		if ns.UI.Bar and ns.UI.Bar.Place then ns.UI.Bar.Place() end
+	end
+	if type(snapshot.layout) == "table" then
+		ns.db.layout.ring = Copy(snapshot.layout.ring)
+		ns.db.layout.ringScale = tonumber(snapshot.layout.ringScale) or 1
+		ns.db.layout.locked = type(snapshot.layout.locked) == "table" and Copy(snapshot.layout.locked) or {}
+		if ns.PlaceRings then ns.PlaceRings() end
+	end
+	ns.Log("bind", "profile: %s", why or "applied")
+	return true
+end
+
+function ns.SaveProfile(name)
+	ns.db.profiles[name] = ns.Snapshot()
+	ns.Log("ui", "profile saved: %s", name)
+	return name
+end
+
+function ns.CopyProfile(name)
+	local snapshot = ns.db.profiles[name]
+	return snapshot ~= nil and ns.ApplyProfile(snapshot, "copied " .. name)
+end
+
+function ns.DeleteProfile(name)
+	ns.db.profiles[name] = nil
+end
+
+-- Reset To Default: no binds, so every button is the game's own again.
+function ns.ResetProfile()
+	return ns.ApplyProfile({ binds = {} }, "reset")
+end
+
+function ns.CanUndo()
+	local undo = ns.char.undo
+	return undo ~= nil and GetTime() - undo.at <= UNDO_SECONDS
+end
+
+function ns.UndoProfile()
+	if not ns.CanUndo() then
+		return false
+	end
+	local snapshot = ns.char.undo.snapshot
+	local done = ns.ApplyProfile(snapshot, "undo")
+	ns.char.undo = nil
+	return done
+end
+
+-- Profiles as text: numbers, words (as hex, so any letter survives a paste), true / false and
+-- tables, with a short prefix. Read back by its own reader, never run as code.
+local function Encode(value, out)
+	local kind = type(value)
+	if kind == "number" then
+		table.insert(out, "n" .. tostring(value) .. ";")
+	elseif kind == "string" then
+		table.insert(out, "s" .. value:gsub(".", function(c) return ("%02x"):format(c:byte()) end) .. ";")
+	elseif kind == "boolean" then
+		table.insert(out, value and "t" or "f")
+	elseif kind == "table" then
+		table.insert(out, "{")
+		local keys = {}
+		for key in pairs(value) do
+			if type(key) == "string" or type(key) == "number" then
+				table.insert(keys, key)
+			end
+		end
+		table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+		for _, key in ipairs(keys) do
+			Encode(key, out)
+			Encode(value[key], out)
+		end
+		table.insert(out, "}")
+	end
+end
+
+function ns.ProfileText(snapshot)
+	local out = {}
+	Encode(snapshot, out)
+	return PREFIX .. table.concat(out)
+end
+
+local function Decode(text, at, depth)
+	if depth > 20 then
+		error("too deep")
+	end
+	local c = text:sub(at, at)
+	if c == "n" then
+		local stop = text:find(";", at, true)
+		local number = stop and tonumber(text:sub(at + 1, stop - 1))
+		if not number then error("bad number") end
+		return number, stop + 1
+	elseif c == "s" then
+		local stop = text:find(";", at, true)
+		local hex = stop and text:sub(at + 1, stop - 1)
+		if not hex or #hex % 2 == 1 or hex:find("[^%x]") then error("bad word") end
+		return (hex:gsub("%x%x", function(pair) return string.char(tonumber(pair, 16)) end)), stop + 1
+	elseif c == "t" or c == "f" then
+		return c == "t", at + 1
+	elseif c == "{" then
+		local result = {}
+		at = at + 1
+		while text:sub(at, at) ~= "}" do
+			if at > #text then error("unfinished") end
+			local key, value
+			key, at = Decode(text, at, depth + 1)
+			value, at = Decode(text, at, depth + 1)
+			if type(key) == "table" or type(key) == "boolean" then error("bad key") end
+			result[key] = value
+		end
+		return result, at + 1
+	end
+	error("bad text")
+end
+
+-- The profile in a shared text, or nil and why not.
+function ns.ReadProfileText(text)
+	text = (text or ""):gsub("%s", "")
+	if text:sub(1, #PREFIX) ~= PREFIX then
+		return nil, "not a Padline profile"
+	end
+	local ok, value = pcall(Decode, text, #PREFIX + 1, 0)
+	if not ok or type(value) ~= "table" or type(value.binds) ~= "table" then
+		return nil, "the text is damaged"
+	end
+	return value
+end
+
+ns.Command("profile", function(rest)
+	if rest == "save" then
+		ns.Print("saved as %s", ns.SaveProfile(ns.ProfileName()))
+	elseif rest == "undo" then
+		ns.Print(ns.UndoProfile() and "undone" or "nothing to undo")
+	else
+		ns.Print("profile in use: %s", ns.ProfileName())
+	end
+end, "the profile in use; profile save, profile undo")
