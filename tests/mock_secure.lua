@@ -360,7 +360,8 @@ function GetMacroInfo(id) return M.macroNames and M.macroNames[id] end
 -- Pad buttons reaching frames: a shown frame with EnableGamePadButton(true) gets
 -- OnGamePadButtonDown("PAD1"); the newest such frame first, as the topmost would.
 function Frame:EnableGamePadButton(enable) self.gamePadButton = enable end
-function Frame:SetPropagateGamePadInput(propagate) self.propagateGamePad = propagate end
+-- (The game has no pad-only switch: SetPropagateKeyboardInput is the one that lets a press go on
+-- to the bindings, and Padline counts on it covering pad buttons too: to prove in game.)
 function Frame:EnableGamePadStick(enable) self.gamePadStick = enable end
 -- A stick reaching the newest shown frame that takes sticks: OnGamePadStick(stick, x, y, len).
 function M.PadStick(stick, x, y)
@@ -395,7 +396,7 @@ function M.Pad(button)
 		if frame.gamePadButton and Visible(frame) and frame.scripts.OnGamePadButtonDown then
 			frame.scripts.OnGamePadButtonDown(frame, button)
 			M.Flush()
-			if not frame.propagateGamePad then
+			if not frame.propagate then
 				return true
 			end
 		end
@@ -668,3 +669,121 @@ C_NamePlate = C_NamePlate or {}
 C_NamePlate.GetNamePlateForUnit = function(unit) return M.plates[unit] end
 C_TooltipInfo.GetUnit = function(unit) return M.unitTips[unit] and { lines = M.unitTips[unit] } end
 C_QuestLog.GetQuestObjectives = function(questID) return M.questObjectives[questID] end
+
+---------------------------------------------------------------------------
+-- Bags and vendors, as Padline's bag window reads them.
+-- MOCK.bagLinks[bag][slot] = link (false for an empty slot); MOCK.bagSizes[bag] its slots;
+-- MOCK.stacks["bag:slot"] a stack's count; MOCK.newSlots["bag:slot"] the game's new mark;
+-- MOCK.questItems[itemID]; MOCK.money; a vendor's prices MOCK.vendorPrices[index].
+-- Selling (UseContainerItem at a vendor) empties the slot and adds it to MOCK.buyback.
+M.bagSizes, M.stacks, M.newSlots, M.questItems, M.money = {}, {}, {}, {}, 0
+M.used, M.sold, M.buyback, M.bought, M.deleted, M.dressed, M.compared = {}, {}, {}, {}, {}, {}, 0
+M.vendorPrices, M.repairCost, M.repaired, M.canRepair = {}, 0, 0, true
+local function SlotLink(bag, slot)
+	local link = (M.bagLinks[bag] or {})[slot]
+	return link or nil
+end
+function C_Container.GetContainerNumSlots(bag) return M.bagSizes[bag] or #(M.bagLinks[bag] or {}) end
+function C_Container.GetContainerItemLink(bag, slot) return SlotLink(bag, slot) end
+function C_Container.GetContainerNumFreeSlots(bag)
+	local free = 0
+	for slot = 1, C_Container.GetContainerNumSlots(bag) do
+		if not SlotLink(bag, slot) then free = free + 1 end
+	end
+	return free, 0
+end
+function C_Container.GetContainerItemInfo(bag, slot)
+	local link = SlotLink(bag, slot)
+	local itemID = link and tonumber(link:match("item:(%d+)"))
+	if itemID then
+		return { itemID = itemID, itemName = link:match("%[(.-)%]"), iconFileID = 134400, hyperlink = link,
+			stackCount = M.stacks[bag .. ":" .. slot] or 1, quality = M.qualities[itemID] or 1, hasNoValue = false,
+			isLocked = false }
+	end
+end
+function C_Container.GetContainerItemQuestInfo(bag, slot)
+	local link = SlotLink(bag, slot)
+	local itemID = link and tonumber(link:match("item:(%d+)"))
+	return { isQuestItem = itemID and M.questItems[itemID] or false, isActive = false }
+end
+C_NewItems = { IsNewItem = function(bag, slot) return M.newSlots[bag .. ":" .. slot] == true end }
+function C_Container.UseContainerItem(bag, slot)
+	Insecure("UseContainerItem")
+	local link = SlotLink(bag, slot)
+	table.insert(M.used, bag .. ":" .. slot)
+	if link and M.atVendor then
+		table.insert(M.sold, link:match("%[(.-)%]"))
+		table.insert(M.buyback, { link = link, count = M.stacks[bag .. ":" .. slot] or 1 })
+		M.bagLinks[bag][slot] = false
+	end
+end
+function C_Container.SortBags() M.sorted = true end
+function C_Container.PickupContainerItem(bag, slot) M.cursor = { "bag", bag, slot } end
+function DeleteCursorItem()
+	if M.cursor and M.cursor[1] == "bag" then
+		local bag, slot = M.cursor[2], M.cursor[3]
+		table.insert(M.deleted, (M.bagLinks[bag][slot] or ""):match("%[(.-)%]"))
+		M.bagLinks[bag][slot] = false
+	end
+	M.cursor = nil
+end
+function C_Item.IsEquippableItem(item)
+	local itemID = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
+	local class = itemID and select(6, C_Item.GetItemInfoInstant(itemID))
+	return class == 2 or class == 4
+end
+function GetMoney() return M.money end
+function DressUpItemLink(link) table.insert(M.dressed, link) end
+function CanMerchantRepair() return M.atVendor and M.canRepair end
+function GetRepairAllCost() return M.repairCost, M.repairCost > 0 end
+function RepairAllItems() M.repaired = M.repaired + 1 M.repairCost = 0 end
+C_MerchantFrame = C_MerchantFrame or {}
+function C_MerchantFrame.GetItemInfo(index)
+	local link = M.vendorLinks[index]
+	if link then
+		return { name = link:match("%[(.-)%]"), texture = 134400, price = M.vendorPrices[index] or 0, stackCount = 1,
+			isUsable = true }
+	end
+end
+function BuyMerchantItem(index, count) table.insert(M.bought, { index, count }) end
+function GetNumBuybackItems() return #M.buyback end
+function GetBuybackItemInfo(index)
+	local entry = M.buyback[index]
+	if entry then
+		return entry.link:match("%[(.-)%]"), 134400, 10, entry.count
+	end
+end
+function GetBuybackItemLink(index) return M.buyback[index] and M.buyback[index].link end
+function BuybackItem(index) table.remove(M.buyback, index) end
+function CloseMerchant()
+	M.atVendor = false
+	M.Fire("MERCHANT_CLOSED")
+	M.Flush()
+end
+do
+	local open = M.OpenVendor
+	function M.OpenVendor(...)
+		M.atVendor = true
+		open(...)
+	end
+end
+-- The game's bag keys and frames.
+M.gameBagsOpen = false
+function ToggleAllBags() M.gameBagsOpen = not M.gameBagsOpen end
+function ToggleBackpack() M.gameBagsOpen = not M.gameBagsOpen end
+function CloseAllBags() M.gameBagsOpen = false end
+MerchantFrame = CreateFrame("Frame")
+-- The tooltip beside a bag row.
+do
+	local Tooltip = getmetatable(GameTooltip).__index
+	function Tooltip:SetBagItem(bag, slot)
+		self.bagSlot = bag .. ":" .. slot
+		local link = SlotLink(bag, slot)
+		self.itemID = link and tonumber(link:match("item:(%d+)"))
+	end
+	function Tooltip:SetMerchantItem(index) self.merchantIndex = index end
+	function Tooltip:SetBuybackItem(index) self.buybackIndex = index end
+	function Tooltip:ClearAllPoints() self.points = {} end
+	function Tooltip:SetPoint(...) self.points = self.points or {} table.insert(self.points, { ... }) end
+end
+function GameTooltip_ShowCompareItem() M.compared = M.compared + 1 end

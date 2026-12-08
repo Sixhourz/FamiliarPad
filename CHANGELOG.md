@@ -6,6 +6,15 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Bags made for the pad: one row per item in big text, stacks in several bags added up, in
+  groups (Gear, Use, Trade, Quest, Other, Junk) with tabs for each. The game's tooltip shows
+  beside the row, with Currently Equipped beside gear. LB / RB jump between groups; A uses or
+  equips (out of a fight), X marks as junk, Y opens Inspect, Link in Chat, Put in Ring and
+  Destroy Item (asks first); Menu sorts with the game's own sort. The game's bag key opens them
+  (Interface › Bags, Use Padline's Bags).
+- At a vendor the same window opens on Sell with junk on top: X Sell Junk, Y Repair All, and
+  anything that isn't junk needs A twice. Buy and Buyback tabs. Sell Junk on Its Own and Repair
+  All Items on Its Own are there, both Off.
 - Profiles: each spec keeps its own buttons, rings, bar and layout. Save As Profile keeps the
   one in use under a name; Copy Profile puts a saved one in (X deletes it); Undo puts back
   what was there for 10 minutes; Reset To Default starts the spec again. Copy To Clipboard

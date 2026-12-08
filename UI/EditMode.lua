@@ -549,7 +549,8 @@ local function Make()
 	options:Hide()
 	overlay.options = options
 
-	overlay:SetScript("OnGamePadButtonDown", function(_, key)
+	overlay:SetScript("OnGamePadButtonDown", function(self, key)
+		self:SetPropagateKeyboardInput(false)
 		EditMode.Pad(UI.KeySpot(key))
 	end)
 	overlay:SetScript("OnGamePadStick", function(_, stick, x, y, len)

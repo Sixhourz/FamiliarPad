@@ -121,7 +121,8 @@ local function Make()
 	content:SetPoint("BOTTOMRIGHT", hints, "TOPRIGHT")
 	window.content = content
 
-	window:SetScript("OnGamePadButtonDown", function(_, key)
+	window:SetScript("OnGamePadButtonDown", function(self, key)
+		self:SetPropagateKeyboardInput(false) -- a pad press never goes on to the game
 		UI.Pad(KEY_SPOT[key] or key)
 	end)
 	window:SetScript("OnShow", function()
@@ -148,16 +149,17 @@ function UI.FitToScreen()
 	window:SetScale(scale)
 end
 
--- The hint bar: { { "bottom", "Choose" }, { "right", "Back" }, ... } in the pad's own names.
-function UI.SetHints(list)
-	for _, text in ipairs(window.hintTexts) do
+-- A hint bar: { { "bottom", "Choose" }, { "right", "Back" }, ... } in the pad's own names, right
+-- to left from the bar's right edge. texts keeps the font strings between calls.
+function UI.DrawHints(bar, texts, list)
+	for _, text in ipairs(texts) do
 		text:Hide()
 	end
 	local previous
 	for index = #list, 1, -1 do
 		local spot, label = list[index][1], list[index][2]
-		local text = window.hintTexts[index] or UI.Text(window.hintBar, "GameFontHighlightSmall", C.text)
-		window.hintTexts[index] = text
+		local text = texts[index] or UI.Text(bar, "GameFontHighlightSmall", C.text)
+		texts[index] = text
 		local color = C[UI.HINT_COLOR[spot] or "text"]
 		local name = ns.SpotName(spot)
 		if spot == "dpad" then
@@ -177,6 +179,10 @@ function UI.SetHints(list)
 		text:Show()
 		previous = text
 	end
+end
+
+function UI.SetHints(list)
+	UI.DrawHints(window.hintBar, window.hintTexts, list)
 end
 
 local current -- the page showing

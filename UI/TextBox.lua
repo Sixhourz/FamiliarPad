@@ -54,7 +54,8 @@ local function Make()
 	edit:SetScript("OnEnterPressed", function()
 		if box.done then Done() end
 	end)
-	box:SetScript("OnGamePadButtonDown", function(_, key)
+	box:SetScript("OnGamePadButtonDown", function(self, key)
+		self:SetPropagateKeyboardInput(false)
 		local spot = UI.KeySpot(key)
 		if spot == "right" or spot == "menu" then
 			box:Hide()
