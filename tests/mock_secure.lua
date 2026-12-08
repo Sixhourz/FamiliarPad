@@ -605,3 +605,66 @@ for _, entry in ipairs({ { "PlayerFrame", 1, -300 }, { "TargetFrame", 2, 300 } }
 	frame:SetPoint("CENTER", UIParent, "CENTER", entry[3], 250)
 	frame.system, frame.systemIndex = 3, entry[2]
 end
+
+-- C_CVar: the same values as GetCVar, the game's defaults in MOCK.cvarDefaults, and
+-- bitfield settings (one setting, several boxes) kept the game's way: a version letter, then
+-- 6 boxes a letter (blizzard_sharedxmlbase/cvarutil.lua), each letter 64 + its boxes.
+M.cvarDefaults = {}
+C_CVar = C_CVar or {}
+C_CVar.GetCVar = function(name) return M.cvarValues[name] end
+C_CVar.GetCVarDefault = function(name) return M.cvarDefaults[name] end
+local function Boxes(text)
+	local boxes = {}
+	for index = 2, #(text or "") do
+		local byte = text:byte(index) - 64
+		for bit = 0, 5 do
+			if math.floor(byte / 2 ^ bit) % 2 == 1 then
+				boxes[(index - 2) * 6 + bit + 1] = true
+			end
+		end
+	end
+	return boxes
+end
+function M.Bitfield(...)
+	local wanted, bytes = { ... }, {}
+	for _, box in ipairs(wanted) do
+		local index = math.floor((box - 1) / 6) + 1
+		bytes[index] = (bytes[index] or 0) + 2 ^ ((box - 1) % 6)
+	end
+	local text = "A"
+	for index = 1, math.max(1, #bytes) do
+		text = text .. string.char(64 + (bytes[index] or 0))
+	end
+	return text
+end
+C_CVar.GetCVarBitfield = function(name, index) return Boxes(M.cvarValues[name])[index] == true end
+C_CVar.SetCVarBitfield = function(name, index, value)
+	local boxes = Boxes(M.cvarValues[name])
+	boxes[index] = value and true or nil
+	local list = {}
+	for box in pairs(boxes) do table.insert(list, box) end
+	M.cvarValues[name] = M.Bitfield(unpack(list))
+	return true
+end
+
+-- WoW Forever's nameplate settings with the game's own start values (made-up where the game
+-- files don't say): a fresh install.
+for name, value in pairs({ nameplateShowAll = "0", nameplateShowEnemies = "1", nameplateShowEnemyMinions = "0",
+	nameplateShowEnemyMinus = "1", nameplateShowFriendlyPlayers = "1", nameplateShowFriendlyNpcs = "1",
+	nameplateShowOffscreen = "0", nameplateSize = "2", nameplateAuraScale = "1" }) do
+	M.cvarValues[name], M.cvarDefaults[name] = value, value
+end
+for name, boxes in pairs({ nameplateStackingTypes = {}, nameplateInfoDisplay = {}, nameplateThreatDisplay = { 1 },
+	nameplateCastBarDisplay = { 1 }, nameplateEnemyNpcAuraDisplay = { 1, 2 } }) do
+	M.cvarValues[name] = M.Bitfield(unpack(boxes))
+	M.cvarDefaults[name] = M.cvarValues[name]
+end
+
+-- Nameplates: MOCK.plates[unit] is the plate frame the game made for it; MOCK.unitTips[unit]
+-- the tooltip lines C_TooltipInfo.GetUnit gives; MOCK.questObjectives[questID] the quest
+-- log's objectives.
+M.plates, M.unitTips, M.questObjectives = {}, {}, {}
+C_NamePlate = C_NamePlate or {}
+C_NamePlate.GetNamePlateForUnit = function(unit) return M.plates[unit] end
+C_TooltipInfo.GetUnit = function(unit) return M.unitTips[unit] and { lines = M.unitTips[unit] } end
+C_QuestLog.GetQuestObjectives = function(questID) return M.questObjectives[questID] end

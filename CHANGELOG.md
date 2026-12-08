@@ -6,6 +6,13 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Interface › Nameplates: quest marks on enemy nameplates (a skull and 5/12 for a kill your
+  quest needs, a bag and 2/8 for an item it drops, a ! for anything else; two at most, gone
+  once done), and WoW Forever's own nameplate settings marked Game, with the game's names.
+  Padline sets them once, on its first load, to values for a controller and a small screen
+  (always shown, enemies and their minions only, one size bigger, stacked, health
+  percentage, aggro as a colour and a flash). Put Back the Game's Values undoes that.
+  Aggro, cast bar and buff settings are on the Advanced tab Nameplate details.
 - Edit Mode made for the pad (`/padline edit`, or the Edit Mode section): every piece that can
   move gets a box with its name. The D-pad or right stick jumps to the nearest piece that way;
   A picks it up, the left stick slides it, the D-pad nudges it, and it snaps to the middle of

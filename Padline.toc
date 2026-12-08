@@ -19,6 +19,8 @@ Core\Specials.lua
 Core\Rings.lua
 Core\RingSources.lua
 Core\Pieces.lua
+Core\Nameplates.lua
+Core\QuestMarks.lua
 UI\Layout.lua
 UI\Theme.lua
 UI\Shell.lua
@@ -34,6 +36,7 @@ UI\Pages\Specials.lua
 UI\Pages\Camera.lua
 UI\Pages\Controller.lua
 UI\Pages\OnScreen.lua
+UI\Pages\Nameplates.lua
 UI\EditMode.lua
 UI\Pages\EditMode.lua
 UI\Pages\Rings.lua
