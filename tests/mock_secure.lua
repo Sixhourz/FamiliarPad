@@ -40,9 +40,9 @@ local function Insecure(name)
 		error("ADDON_ACTION_BLOCKED: " .. name, 3)
 	end
 end
-function SetOverrideBindingClick(owner, priority, key, buttonName)
+function SetOverrideBindingClick(owner, priority, key, buttonName, mouse)
 	Insecure("SetOverrideBindingClick")
-	Bind(owner, priority, key, "click", buttonName)
+	Bind(owner, priority, key, "click", buttonName, mouse)
 end
 function SetOverrideBinding(owner, priority, key, command)
 	Insecure("SetOverrideBinding")
@@ -99,6 +99,19 @@ end
 -- (else the ActionButtonUseKeyDown setting) says so, otherwise on the release
 -- (SecureActionButton_OnClick, securetemplates.lua in Forever 1.60.1).
 local ACTION_ATTRIBUTE = { spell = "spell", item = "item", macro = "macro", action = "action" }
+-- An attribute for the clicked mouse button, as SecureButton_GetModifiedAttribute reads it: the
+-- button's suffix ("1" LeftButton, "2" RightButton, "-<name>" any other) first, then none.
+local function ButtonAttribute(self, name, button)
+	local suffix = button == "LeftButton" and "1" or button == "RightButton" and "2" or ("-" .. tostring(button))
+	local value = self:GetAttribute(name .. suffix)
+	if value == nil then
+		value = self:GetAttribute("*" .. name .. suffix)
+	end
+	if value == nil then
+		value = self:GetAttribute(name)
+	end
+	return value
+end
 M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 	frame.protected = true
 	frame.scripts.OnClick = function(self, button, down)
@@ -129,12 +142,12 @@ M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 			end
 			return
 		end
-		local kind = self:GetAttribute("type1") or self:GetAttribute("type")
+		local kind = ButtonAttribute(self, "type", button)
 		local attribute = ACTION_ATTRIBUTE[kind]
 		if attribute then
-			local value = self:GetAttribute(attribute)
+			local value = ButtonAttribute(self, attribute, button)
 			if kind == "macro" and not value then
-				value = self:GetAttribute("macrotext")
+				value = ButtonAttribute(self, "macrotext", button)
 			end
 			table.insert(M.fired, kind .. ":" .. tostring(value))
 		end
@@ -163,6 +176,9 @@ function Frame:Click(button, down)
 		elseif type(result) == "string" then
 			button = result
 		end
+	end
+	if self.scripts.PreClick then
+		self.scripts.PreClick(self, button or "LeftButton", down)
 	end
 	local script = self.scripts.OnClick
 	if script then
@@ -364,8 +380,8 @@ function GetMacroInfo(id) return M.macroNames and M.macroNames[id] end
 -- Pad buttons reaching frames: a shown frame with EnableGamePadButton(true) gets
 -- OnGamePadButtonDown("PAD1"); the newest such frame first, as the topmost would.
 function Frame:EnableGamePadButton(enable) self.gamePadButton = enable end
--- (The game has no pad-only switch: SetPropagateKeyboardInput is the one that lets a press go on
--- to the bindings, and Padline counts on it covering pad buttons too: to prove in game.)
+-- (The game has no pad-only switch, so Padline never lets a caught pad press go on to the
+-- bindings: a window that needs a binding binds every key instead, UI.PadKeys.)
 function Frame:EnableGamePadStick(enable) self.gamePadStick = enable end
 -- A stick reaching the newest shown frame that takes sticks: OnGamePadStick(stick, x, y, len).
 function M.PadStick(stick, x, y)

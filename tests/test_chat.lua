@@ -109,11 +109,19 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	Type("dance")
 	equal(state.text, "/dance", "typed /dance")
+	check(not frame.gamePadButton, "out of a fight the keyboard's keys are bindings, not caught by the window")
 	MOCK.fired = {}
 	MOCK.Pad("PADFORWARD")
-	equal(MOCK.fired[1], "macro:/dance", "Menu runs a slash command through the secure button")
+	equal(MOCK.fired[1], "macro:/dance", "Menu's binding sets the macro in PreClick and the secure button runs it")
+	equal(#MOCK.fired, 1, "it runs once")
 	MOCK.Advance(0.2)
 	check(not frame:IsShown(), "and the keyboard closes right after")
+	Chat.Open()
+	MOCK.fired = {}
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PAD1")
+	equal(#MOCK.fired, 0, "other keys run nothing secure after a slash command")
+	Chat.Close()
 
 	-- In a fight: plain chat still sends, slash commands wait, and Menu is the game's again.
 	Chat.Open()

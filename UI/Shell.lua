@@ -26,6 +26,59 @@ function UI.KeySpot(key)
 	return KEY_SPOT[key] or key
 end
 
+-- Bags and chat need the game's secure code for one press (bags' A uses an item, chat's Menu
+-- runs a slash command), so out of a fight they take the pad the way Controller Forever and
+-- ConsolePort do: every pad key is an override binding that clicks the window's secure button,
+-- "CLICK <button>:<spot>" (the secure spot with "LeftButton"). PreClick hands the spot to the
+-- window before the button acts, so the window can point the button first; only the
+-- "LeftButton" press finds the button's "type1", every other spot finds no action. The window
+-- itself doesn't catch the pad then. In a fight bindings can't change: the bindings come off as
+-- it starts (PLAYER_REGEN_DISABLED comes before the lockdown) and the window catches the pad
+-- itself (OnGamePadButtonDown), without the secure press.
+local PAD_FORMS = { "", "SHIFT-", "CTRL-", "ALT-" }
+function UI.PadKeys(frame, button, secureSpot, handler)
+	button:SetScript("PreClick", function(_, mouse)
+		handler(mouse == "LeftButton" and secureSpot or mouse)
+	end)
+	local function Set(on)
+		if not InCombatLockdown() then
+			ClearOverrideBindings(button)
+			if on then
+				for key, spot in pairs(KEY_SPOT) do
+					for _, form in ipairs(PAD_FORMS) do
+						SetOverrideBindingClick(button, true, form .. key, button:GetName(),
+							spot == secureSpot and "LeftButton" or spot)
+					end
+				end
+			end
+		end
+		frame:EnableGamePadButton(not on or InCombatLockdown())
+	end
+	frame:HookScript("OnShow", function() Set(true) end)
+	frame:HookScript("OnHide", function() Set(false) end)
+	ns.On("PLAYER_REGEN_DISABLED", function()
+		if frame:IsShown() then
+			Set(false)
+		end
+	end)
+	ns.On("PLAYER_REGEN_ENABLED", function()
+		if frame:IsShown() then
+			Set(true)
+		end
+	end)
+	-- (Padline's own button bindings are set again after a fight and on spec changes; the
+	-- window's go on top again so they stay the newest.)
+	ns.Listen("BINDS_APPLIED", function()
+		if frame:IsShown() then
+			Set(true)
+		end
+	end)
+	frame:SetScript("OnGamePadButtonDown", function(self, key)
+		self:SetPropagateKeyboardInput(false)
+		handler(UI.KeySpot(key))
+	end)
+end
+
 function UI.AddPage(page)
 	page.rows = page.rows or {}
 	table.insert(UI.pages, page)

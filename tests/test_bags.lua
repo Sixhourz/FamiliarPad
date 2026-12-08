@@ -82,15 +82,23 @@ function Run(ns)
 	local hearth = state.entries[state.at].row
 	equal(hearth.name, "Conjured Sourdough", "Use group, by name")
 	local use = _G.PadlineBagUse
-	equal(use:GetAttribute("item"), hearth.slots[1][1] .. " " .. hearth.slots[1][2], "the secure button points at the row's slot")
+	equal(use:GetAttribute("item1"), hearth.slots[1][1] .. " " .. hearth.slots[1][2], "the secure button points at the row's slot")
+	check(not frame.gamePadButton, "out of a fight the window doesn't catch the pad: its keys are bindings")
+	equal(MOCK.BindingOf("PADDDOWN").target, "PadlineBagUse", "the D-pad is bound to the bag button too")
 	MOCK.fired = {}
+	local at = state.at
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDUP")
+	equal(#MOCK.fired, 0, "moving uses nothing: only A's press finds the button's action")
+	equal(state.at, at, "the D-pad still moves through the bindings")
 	MOCK.Pad("PAD1")
-	equal(MOCK.fired[1], "item:" .. use:GetAttribute("item"), "A goes on to the secure button, which uses it")
+	equal(MOCK.fired[1], "item:" .. use:GetAttribute("item1"), "A's binding clicks the secure button, which uses it")
 	MOCK.EnterCombat()
 	equal(MOCK.BindingOf("PAD1"), nil, "a fight takes A back for the game before the lockdown")
 	MOCK.fired = {}
 	MOCK.Pad("PAD1")
 	equal(#MOCK.fired, 0, "A uses nothing in a fight")
+	check(frame.gamePadButton, "in a fight the window catches the pad itself")
 	MOCK.Pad("PADDDOWN")
 	check(frame:IsShown(), "the window still moves in a fight")
 	MOCK.LeaveCombat()

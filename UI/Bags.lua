@@ -5,10 +5,10 @@
 -- At a vendor the same window has Sell, Buy and Buyback tabs: X Sell Junk, Y Repair All, and
 -- anything that is not junk needs A twice to sell.
 --
--- Using an item has to go through the game's secure code: A goes on to a binding that clicks
--- PadlineBagUse, a secure item button pointed at the selected row's first slot. The binding is
--- set only while the window is open out of a fight and taken off as a fight starts, so A never
--- stops jumping. In a fight the window still opens and moves, and items are used from a ring.
+-- Using an item has to go through the game's secure code: out of a fight every pad key is bound
+-- to PadlineBagUse (UI.PadKeys), a secure item button pointed at the selected row's first slot,
+-- and only A's press finds its "type1". The bindings come off as a fight starts, so A never stops
+-- jumping. In a fight the window still opens and moves, and items are used from a ring.
 
 local _, ns = ...
 local UI = ns.UI
@@ -105,21 +105,11 @@ local function PointUse()
 	local entry = Selected()
 	local row = entry and entry.row
 	if row and not ns.atVendor then
-		use:SetAttribute("type", "item")
-		use:SetAttribute("item", row.slots[1][1] .. " " .. row.slots[1][2])
+		use:SetAttribute("type1", "item")
+		use:SetAttribute("item1", row.slots[1][1] .. " " .. row.slots[1][2])
 	else
-		use:SetAttribute("type", nil)
-		use:SetAttribute("item", nil)
-	end
-end
-
-local function SetBinding(on)
-	if InCombatLockdown() then
-		return
-	end
-	ClearOverrideBindings(use)
-	if on then
-		SetOverrideBindingClick(use, true, ns.SPOT.bottom.key, "PadlineBagUse", "LeftButton")
+		use:SetAttribute("type1", nil)
+		use:SetAttribute("item1", nil)
 	end
 end
 
@@ -500,7 +490,6 @@ local function Make()
 	frame:SetPoint("CENTER", -180, 0)
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(true)
-	frame:EnableGamePadButton(true)
 	UI.Background(frame, C.window)
 	frame:Hide()
 	UI.AddRoot(frame, true)
@@ -635,10 +624,6 @@ local function Make()
 	menu:Hide()
 	frame.menu = menu
 
-	frame:SetScript("OnGamePadButtonDown", function(self, key)
-		local goOn = Bags.Pad(UI.KeySpot(key))
-		self:SetPropagateKeyboardInput(goOn == true)
-	end)
 	frame:EnableKeyboard(true)
 	frame:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
@@ -650,11 +635,9 @@ local function Make()
 	frame:SetScript("OnShow", function()
 		local scale = math.min(1, (UIParent:GetWidth() * 0.62) / W, (UIParent:GetHeight() * 0.94) / H)
 		frame:SetScale(scale)
-		SetBinding(true)
 		ns.Log("ui", "open Bags")
 	end)
 	frame:SetScript("OnHide", function()
-		SetBinding(false)
 		state.menu = nil
 		GameTooltip:Hide()
 		ns.Log("ui", "close Bags")
@@ -664,6 +647,7 @@ local function Make()
 	use:RegisterForClicks("AnyDown")
 	use:SetAttribute("useOnKeyDown", true)
 	use:Hide()
+	UI.PadKeys(frame, use, "bottom", function(spot) Bags.Pad(spot) end)
 end
 
 function Bags.Open()
@@ -700,16 +684,9 @@ function Bags.State()
 	return state
 end
 
--- A fight: the A binding comes off before the lockdown (PLAYER_REGEN_DISABLED comes first) and
--- goes back after.
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if frame and frame:IsShown() then
-		SetBinding(false)
-	end
-end)
+-- After a fight the secure button follows the selected row again.
 ns.On("PLAYER_REGEN_ENABLED", function()
 	if frame and frame:IsShown() then
-		SetBinding(true)
 		Bags.Refresh()
 	end
 end)

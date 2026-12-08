@@ -5,8 +5,8 @@
 -- Above the text box: the last two lines of the channel you're typing in.
 --
 -- Text starting with "/" is a slash command: it runs through PadlineChatRun, a secure macro
--- button, by letting Menu go on to a binding set only while the keyboard is open out of a
--- fight (taken off as a fight starts). In a fight, plain chat still sends.
+-- button that every pad key is bound to while the keyboard is open out of a fight (UI.PadKeys);
+-- Menu's press sets its macro in PreClick and then runs it. In a fight, plain chat still sends.
 
 local _, ns = ...
 local UI = ns.UI
@@ -54,16 +54,6 @@ local function Suggestions()
 		return {}
 	end
 	return ns.ChatSuggestions(Partial())
-end
-
-local function SetBinding(on)
-	if InCombatLockdown() or not run then
-		return
-	end
-	ClearOverrideBindings(run)
-	if on then
-		SetOverrideBindingClick(run, true, ns.SPOT.menu.key, "PadlineChatRun", "LeftButton")
-	end
 end
 
 local function Hints()
@@ -197,18 +187,18 @@ local function NextChannel(delta)
 	end
 end
 
--- Menu: send. Returns true when the press should go on to the slash-command button.
+-- Menu: send. A slash command is left on the secure button for this press to run.
 local function Send()
 	local text = state.text
 	if text:find("^/") then
 		if InCombatLockdown() then
 			return false
 		end
-		run:SetAttribute("type", "macro")
-		run:SetAttribute("macrotext", text)
+		run:SetAttribute("type1", "macro")
+		run:SetAttribute("macrotext1", text)
 		ns.Log("ui", "chat ran a slash command")
 		state.text, state.cursor, state.shift = "", 0, true
-		-- Closed a moment later: the binding the press goes on to must still be there.
+		-- Closed a moment later, once the button has run it.
 		C_Timer.After(0.1, Chat.Close)
 		return true
 	end
@@ -334,7 +324,6 @@ local function Make()
 	frame:SetPoint("CENTER", 0, -40)
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(true)
-	frame:EnableGamePadButton(true)
 	UI.Background(frame, C.window)
 	frame:Hide()
 	UI.AddRoot(frame, true)
@@ -457,10 +446,6 @@ local function Make()
 	UI.Line(frame.hints, "TOP")
 	frame.hintTexts = {}
 
-	frame:SetScript("OnGamePadButtonDown", function(self, key)
-		local goOn = Chat.Pad(UI.KeySpot(key))
-		self:SetPropagateKeyboardInput(goOn == true)
-	end)
 	frame:EnableKeyboard(true)
 	frame:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
@@ -472,11 +457,9 @@ local function Make()
 	frame:SetScript("OnShow", function()
 		local scale = math.min(1, (UIParent:GetWidth() * 0.9) / W, (UIParent:GetHeight() * 0.8) / H)
 		frame:SetScale(scale)
-		SetBinding(true)
 		ns.Log("ui", "open chat keyboard")
 	end)
 	frame:SetScript("OnHide", function()
-		SetBinding(false)
 		ns.Log("ui", "close chat keyboard")
 	end)
 
@@ -484,6 +467,13 @@ local function Make()
 	run:RegisterForClicks("AnyDown")
 	run:SetAttribute("useOnKeyDown", true)
 	run:Hide()
+	-- (Menu's press runs "type1" only when Send has just set it for a slash command.)
+	UI.PadKeys(frame, run, "menu", function(spot)
+		if not InCombatLockdown() then
+			run:SetAttribute("type1", nil)
+		end
+		Chat.Pad(spot)
+	end)
 end
 
 -- Opens the keyboard; "reply" opens it on Whisper to whoever whispered last.
@@ -522,16 +512,5 @@ end
 function Chat.State()
 	return state
 end
-
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if frame and frame:IsShown() then
-		SetBinding(false)
-	end
-end)
-ns.On("PLAYER_REGEN_ENABLED", function()
-	if frame and frame:IsShown() then
-		SetBinding(true)
-	end
-end)
 
 ns.Command("chat", function(rest) Chat.Open(rest) end, "open the chat keyboard (reply: on Whisper to the last whisper)")
