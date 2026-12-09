@@ -61,6 +61,43 @@ function Run(ns)
 	equal(GameTooltip.itemID, first.row.itemID, "the game's tooltip shows the selected item")
 	check(MOCK.compared > 0, "with Currently Equipped beside gear")
 	check(GameTooltip.points[1][2] == frame, "beside the window")
+	-- The item's tooltip and Currently Equipped sit in a line, never on each other or the list.
+	-- (Seen stacked in the game, 8 Dec: the game's own placing put one on the other.)
+	MOCK.ResolveLayout()
+	local equipped, second = GameTooltip.shoppingTooltips[1], GameTooltip.shoppingTooltips[2]
+	local function Beside(tip, point, other, otherPoint, message)
+		local at = tip.points[1]
+		check(#tip.points == 1 and at[1] == point and at[2] == other and at[3] == otherPoint,
+			("%s (%s to %s of %s)"):format(message, tostring(at[1]), tostring(at[3]), tostring(at[2] and at[2].name or at[2])))
+	end
+	local room = UIParent:GetWidth() - frame:GetRight() - 8
+	check(room >= 600, ("(room for two tooltips on the right here: %d)"):format(room))
+	check(equipped:IsShown(), "Currently Equipped shows")
+	Beside(GameTooltip, "TOPLEFT", frame, "TOPRIGHT", "room on the right: the item's tooltip is right of the bags")
+	Beside(equipped, "TOPLEFT", GameTooltip, "TOPRIGHT", "and Currently Equipped right of that, not on it")
+	-- (Two equipped, a ring or a trinket: three in a line.)
+	MOCK.equippedTwo = true
+	MOCK.tooltipWidth = 200
+	Bags.Refresh()
+	Beside(second, "TOPLEFT", equipped, "TOPRIGHT", "a second equipped item goes right of the first")
+	-- No room on the right (the bags near the screen's right edge): the whole line goes left.
+	frame:ClearAllPoints()
+	frame:SetPoint("RIGHT", UIParent, "RIGHT", -100, 0)
+	MOCK.ResolveLayout()
+	Bags.Refresh()
+	Beside(GameTooltip, "TOPRIGHT", frame, "TOPLEFT", "no room on the right: the item's tooltip is left of the bags")
+	Beside(equipped, "TOPRIGHT", GameTooltip, "TOPLEFT", "Currently Equipped left of that")
+	Beside(second, "TOPRIGHT", equipped, "TOPLEFT", "and the second left of that")
+	-- (The game places them again by itself, a held Shift say: Padline's placing follows.)
+	TooltipComparisonManager:AnchorShoppingTooltips(true, true)
+	Beside(equipped, "TOPRIGHT", GameTooltip, "TOPLEFT", "the game draws it again: still in its place")
+	MOCK.equippedTwo, MOCK.tooltipWidth = nil, nil
+	frame:ClearAllPoints()
+	frame:SetPoint("CENTER", -180, 0)
+	MOCK.ResolveLayout()
+	Bags.Refresh()
+	Beside(equipped, "TOPLEFT", GameTooltip, "TOPRIGHT", "(back to the right)")
+	check(not second:IsShown(), "(one equipped item again)")
 
 	-- Moving.
 	MOCK.Pad("PADDDOWN")

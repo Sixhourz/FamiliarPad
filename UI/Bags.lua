@@ -113,11 +113,57 @@ local function PointUse()
 	end
 end
 
+-- Where the item's tooltip and Currently Equipped go: in a line beside the bags, the item's
+-- first, on the right if there is room for all of them there, else on the left. Never on each
+-- other and never on the list.
+-- (The game's own placing, TooltipComparisonManager:AnchorShoppingTooltips, can't do this for a
+-- tooltip that hangs beside a window: left to itself it put Currently Equipped over the bags,
+-- and given the bags as its anchor it put it on the item's tooltip. Both seen 8 Dec, 3440x1440.)
+local function PlaceTooltips()
+	if not (frame and frame:IsShown() and GameTooltip:IsShown() and GameTooltip:GetOwner() == frame) then
+		return
+	end
+	local compared = {}
+	for _, tip in ipairs(GameTooltip.shoppingTooltips or {}) do
+		if tip:IsShown() then
+			table.insert(compared, tip)
+		end
+	end
+	local scale = GameTooltip:GetEffectiveScale() or 1
+	local wide = (GameTooltip:GetWidth() or 0) * scale
+	for _, tip in ipairs(compared) do
+		wide = wide + (tip:GetWidth() or 0) * (tip:GetEffectiveScale() or scale)
+	end
+	local frameScale = frame:GetEffectiveScale() or 1
+	local screen = (UIParent:GetWidth() or 0) * (UIParent:GetEffectiveScale() or 1)
+	local right = ((frame:GetRight() or 0) + 8) * frameScale + wide <= screen
+	-- (If neither side has the room, the right: the tooltips may run off the screen, not over the list.)
+	if not right and ((frame:GetLeft() or 0) - 8) * frameScale - wide < 0 then
+		right = true
+	end
+	GameTooltip:ClearAllPoints()
+	GameTooltip:SetPoint(right and "TOPLEFT" or "TOPRIGHT", frame, right and "TOPRIGHT" or "TOPLEFT", right and 8 or -8, 0)
+	local beside = GameTooltip
+	for _, tip in ipairs(compared) do
+		tip:ClearAllPoints()
+		tip:SetPoint(right and "TOPLEFT" or "TOPRIGHT", beside, right and "TOPRIGHT" or "TOPLEFT", 0, 0)
+		beside = tip
+	end
+end
+Bags.PlaceTooltips = PlaceTooltips
+
+local comparing = false
 local function ShowTooltip()
 	local entry = Selected()
 	if not (frame:IsShown() and entry and not entry.header) then
 		GameTooltip:Hide()
 		return
+	end
+	-- (The game places Currently Equipped again whenever it draws it again, a held Shift, say:
+	-- Padline's placing follows each time.)
+	if not comparing and TooltipComparisonManager and TooltipComparisonManager.AnchorShoppingTooltips then
+		comparing = true
+		hooksecurefunc(TooltipComparisonManager, "AnchorShoppingTooltips", PlaceTooltips)
 	end
 	GameTooltip:SetOwner(frame, "ANCHOR_NONE")
 	GameTooltip:ClearAllPoints()
@@ -131,12 +177,15 @@ local function ShowTooltip()
 		GameTooltip:SetBuybackItem(entry.buyback.index)
 	end
 	GameTooltip:Show()
-	-- Currently Equipped: beside the item's tooltip on the side away from the bags. With the bags
-	-- as its anchor the game's TooltipComparisonManager counts them in, so it never covers the
-	-- list (left to itself it went on the tooltip's left, over the bags: seen 8 Dec, 3440x1440).
+	-- Currently Equipped, for gear: the game draws it, Padline places it.
 	if entry.row and GameTooltip_ShowCompareItem and C_Item.IsEquippableItem and C_Item.IsEquippableItem(entry.row.itemID) then
-		GameTooltip_ShowCompareItem(GameTooltip, frame)
+		GameTooltip_ShowCompareItem(GameTooltip)
+	else
+		for _, tip in ipairs(GameTooltip.shoppingTooltips or {}) do
+			tip:Hide()
+		end
 	end
+	PlaceTooltips()
 end
 
 local function Hints()

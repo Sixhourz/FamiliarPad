@@ -1091,8 +1091,29 @@ do
 	function Tooltip:SetBuybackItem(index) self.buybackIndex = index end
 	function Tooltip:ClearAllPoints() self.points = {} end
 	function Tooltip:SetPoint(...) self.points = self.points or {} table.insert(self.points, { ... }) end
+	-- (Sizes: MOCK.tooltipWidth each, 300 if not set.)
+	function Tooltip:GetWidth() return M.tooltipWidth or 300 end
+	function Tooltip:GetEffectiveScale() return M.uiScale or 1 end
 end
-function GameTooltip_ShowCompareItem() M.compared = M.compared + 1 end
+-- Currently Equipped: the game draws it on GameTooltip's two shopping tooltips (one for most
+-- gear; MOCK.equippedTwo: two, a ring or a trinket) and places them itself
+-- (TooltipComparisonManager:AnchorShoppingTooltips): beside the anchor it is given, which for a
+-- tooltip hanging beside a window is on the tooltip itself. Padline places them again after.
+GameTooltip.shoppingTooltips = { M.NewTooltip("ShoppingTooltip1"), M.NewTooltip("ShoppingTooltip2") }
+TooltipComparisonManager = {}
+function TooltipComparisonManager:AnchorShoppingTooltips(primaryShown, secondaryShown)
+	local first, second = GameTooltip.shoppingTooltips[1], GameTooltip.shoppingTooltips[2]
+	first.shown, second.shown = primaryShown, secondaryShown
+	first:ClearAllPoints()
+	first:SetPoint("LEFT", self.anchorFrame, "RIGHT")
+	second:ClearAllPoints()
+	second:SetPoint("TOPLEFT", first, "TOPRIGHT")
+end
+function GameTooltip_ShowCompareItem(tooltip, anchorFrame)
+	M.compared = M.compared + 1
+	TooltipComparisonManager.anchorFrame = anchorFrame or tooltip
+	TooltipComparisonManager:AnchorShoppingTooltips(true, M.equippedTwo == true)
+end
 
 ---------------------------------------------------------------------------
 -- Chat: messages sent land in MOCK.said ({ text, chatType, target }); MOCK.group is
