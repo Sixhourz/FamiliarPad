@@ -214,6 +214,21 @@ function Run(ns)
 	ns.ApplyStickButtons("test")
 	ns.RebuildRings("test")
 
+	-- the author's log of 9 Dec: at login the binds were applied before the rings were made, so a
+	-- button bound to a ring did nothing. A ring made after its bind must still open.
+	ns.Binds().RT = ns.Binds().RT or {}
+	ns.Binds().RT.left = { combat = { kind = "ring", name = "own1" } }
+	local made = ns.NewRing("Late")
+	equal(made, "own1", "a ring made after a bind names it")
+	ns.SetRingSlice(made, 1, { kind = "spell", id = DEVOTION })
+	MOCK.Stick(0, 0)
+	MOCK.Triggers(false, true)
+	MOCK.Press("PAD3")
+	check(ns.rings.own1.frame:IsShown(), "a ring made after the binds were applied still opens")
+	MOCK.Press("PAD3", true)
+	MOCK.Triggers(false, false)
+	ns.DeleteRing(made)
+
 	-- A warlock's stones come from the bags.
 	MOCK.class = "WARLOCK"
 	MOCK.bagLinks[0] = { MOCK.Link(5512, "Healthstone"), MOCK.Link(2589, "Linen Cloth") }

@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- A button set to a ring could do nothing after logging in (the ring was made after the button was set up). Fixed.
 - The button editor, redone: three cards on top (In Combat, Out of Combat, Hold) with what
   each does now; one row of tabs on LT / RT with General and each spec as its own tab, then
   Items, Macros, Key Bindings, Rings and Game Default; the tab's actions as a grid of icons,

@@ -749,7 +749,27 @@ local function RingSettings()
 		end
 	end
 end
-ns.Listen("RINGS_CHANGED", RingSettings)
+
+-- Which rings had a button when the binds were last applied. A ring made after that (at login
+-- the binds are applied before the rings exist) has no ref on its button yet: seen in the author's
+-- log of 9 Dec, where the ring's button did nothing until something else re-applied the binds.
+local ringsApplied = ""
+local function RingsNow()
+	local ids = {}
+	for id, ring in pairs(ns.rings or {}) do
+		if ring.button then
+			table.insert(ids, tostring(id))
+		end
+	end
+	table.sort(ids)
+	return table.concat(ids, "\n")
+end
+ns.Listen("RINGS_CHANGED", function()
+	RingSettings()
+	if RingsNow() ~= ringsApplied and ns.ApplyBinds then
+		ns.ApplyBinds("rings made")
+	end
+end)
 
 -- A layer's ring for the press snippet. (A SecureActionButtonTemplate button has no SetFrameRef
 -- method, and the game's SecureHandlerSetFrameRef refuses nil, so a cleared ref is a cleared
@@ -820,6 +840,7 @@ function ns.ApplyBinds(why)
 	header:SetAttribute("lb", TriggerIndex("PADLSHOULDER", 5))
 	header:SetAttribute("rb", TriggerIndex("PADRSHOULDER", 6))
 	RingSettings()
+	ringsApplied = RingsNow()
 	local binds = ns.Binds()
 	wipe(bound)
 	local holds = 0
