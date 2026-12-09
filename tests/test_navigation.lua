@@ -66,8 +66,9 @@ function Run(ns)
 	end
 	equal(railOn, "Special actions", "the rail marks the section")
 
-	-- 2, 4. The editor.
-	UI.Open("Keybindings", "Controller")
+	-- 2, 4. The editor (as its own page, from the List view; from the controller view it opens in
+	-- place, test_keybindings).
+	UI.Open("Keybindings", "List")
 	UI.EditButton("LT", "bottom", UI.CurrentPage())
 	local editor = UI.CurrentPage()
 	names = ShownTabs(UI)

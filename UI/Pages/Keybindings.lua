@@ -1,7 +1,12 @@
--- Keybindings: every button where it sits on the controller, for the layer shown (Button,
--- LT + Button, RT + Button, LT + RT + Button, and the shoulder layers LB + Button, RB + Button). Each button's callout has its icon, its In
--- Combat action and, in blue, its Out of Combat one. LT and RT change the layer shown; A
--- edits a button; X unbinds it; R3 swaps to the List view (every layer in one table).
+-- Keybindings: every button where it sits on the controller, laid out as ConsolePort's binding
+-- overview is (the author, 8 Dec: "way too condensed"; ConsolePort_Config/View/Guide/OverviewSplash.lua):
+-- a big picture in the middle, the buttons down each side spread over the whole page, each with
+-- its picture, the shown layer's action by name, and a row of round icons, one for each layer,
+-- the shown layer's ringed in gold (a blue dot: it has an Out of Combat action). LT and RT
+-- change the layer shown; A opens that button's editor right here, as ConsolePort's
+-- OverviewEditor does (the picture steps aside, the buttons shrink to their pictures down the
+-- sides, the editor takes the middle; B puts the overview back); X unbinds; R3 swaps to the
+-- List view (every layer in one table).
 
 local _, ns = ...
 local UI = ns.UI
@@ -21,7 +26,7 @@ local DOT = {
 	p1 = { 96, -176 }, p2 = { 204, -176 }, p3 = { 116, -176 }, p4 = { 184, -176 },
 }
 
-local PICTURE_SIZE = 320
+local PICTURE_SIZE = 400
 
 -- Places the controller picture (or the drawn body) and every button's dot on it.
 local function PlaceDots(pad, dots)
@@ -45,8 +50,11 @@ local function PlaceDots(pad, dots)
 	end
 end
 
-local CALLOUT_W, CALLOUT_H = 320, 40
-local MINI = 14
+local CALLOUT_W, CALLOUT_H = 380, 70
+local CHORD, CHORD_ON, CHORD_STEP = 28, 34, 38
+local BOARD_W, BOARD_H = 1240, 580
+local EDITOR_W = 1020
+local SIDE_W = (BOARD_W - EDITOR_W) / 2 - 8
 local TAB_W = 132
 local page = { section = "Keybindings", tab = "Controller", title = "Keybindings", layer = "",
 	hints = { { "bottom", "Edit" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Layer" },
@@ -66,22 +74,45 @@ local function Spots()
 	return Keep(LEFT), Keep(RIGHT)
 end
 
-local function Minis(callout, layer, spot)
-	local show = spot ~= "lt" and spot ~= "rt" and ns.CanBind("", spot)
-	for index, each in ipairs(ns.LAYERS_ORDER) do
-		local mini = callout.minis[index]
-		mini:SetShown(show)
-		if show then
-			local action = ns.CombatAction(each, spot) or (each == "" and ns.GAME_FACE and ns.GAME_FACE[spot]) or nil
-			mini.icon:SetShown(UI.ShowIcon(mini.icon, action))
-			mini.edge:SetShown(each == layer)
+-- A layer's action on a button, for its round icon: what it does In Combat, or the game's own
+-- on the bare face buttons.
+local function ChordAction(layer, spot)
+	return ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]) or nil
+end
+
+-- The round icons, one for each layer the button can hold, in the layers' order (the tabs'),
+-- the shown layer's bigger and ringed in gold, as ConsolePort's chords are.
+local function Chords(callout, layer, spot, only)
+	local show = spot ~= "lt" and spot ~= "rt"
+	local at = 0
+	for index, each in ipairs(ns.BIND_LAYERS) do
+		local chord = callout.chords[index]
+		local here = show and ns.CanBind(each, spot) and spot ~= ns.SHOULDER_SPOT[each] and (not only or each == layer)
+		chord:SetShown(here)
+		if here then
+			local on = each == layer
+			local size = on and CHORD_ON or CHORD
+			chord:SetSize(size, size)
+			chord:ClearAllPoints()
+			local x = 50 + at * CHORD_STEP + CHORD_ON / 2
+			if callout.side == "left" then
+				chord:SetPoint("CENTER", callout, "BOTTOMRIGHT", -x, CHORD_ON / 2 + 2)
+			else
+				chord:SetPoint("CENTER", callout, "BOTTOMLEFT", x, CHORD_ON / 2 + 2)
+			end
+			at = at + 1
+			local action = ChordAction(each, spot)
+			chord.icon:SetShown(UI.ShowIcon(chord.icon, action))
+			chord.ring:SetAtlas(on and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
+			local bind = ns.GetBind(each, spot)
+			chord.idle:SetShown(bind and bind.idle and true or false)
 		end
 	end
 end
 
-local function Describe(callout, layer, spot)
+local function Describe(callout, layer, spot, only)
 	callout.glyph:SetText("{" .. spot .. "}")
-	Minis(callout, layer, spot)
+	Chords(callout, layer, spot, only)
 	local muted = C.muted
 	if spot == "lt" or spot == "rt" or spot == ns.SHOULDER_SPOT[layer] then
 		-- (The button's own picture is beside it: no need to name it again.)
@@ -134,66 +165,68 @@ end
 local function MakeCallout(parent, side)
 	local callout = CreateFrame("Button", nil, parent)
 	UI.Name(callout, "keybindings.callout")
+	callout.side = side
 	callout:SetSize(CALLOUT_W, CALLOUT_H)
 	callout.highlight = UI.Fill(callout:CreateTexture(nil, "BACKGROUND"), C.selected)
 	callout.highlight:SetAllPoints()
 	callout.glyph = UI.Text(callout, "GameFontHighlightSmall", C.text)
-	callout.glyph.keySize = 22
+	callout.glyph.keySize = 26
+	-- (The shown layer's action: its icon stands with the round ones below; here its name.)
 	callout.icon = callout:CreateTexture(nil, "ARTWORK")
-	callout.icon:SetSize(26, 26)
-	callout.empty = UI.Fill(callout:CreateTexture(nil, "ARTWORK"), C.box)
-	callout.empty:SetSize(26, 26)
+	callout.icon:SetSize(1, 1)
+	callout.icon:SetAlpha(0)
+	callout.empty = callout:CreateTexture(nil, "ARTWORK")
+	callout.empty:SetSize(1, 1)
+	callout.empty:SetAlpha(0)
 	callout.name = UI.Text(callout, "GameFontHighlight", C.text)
 	callout.sub = UI.Text(callout, "GameFontHighlightSmall", C.muted)
 	for _, piece in ipairs({ callout.name, callout.sub }) do
 		piece:SetWordWrap(false)
-		piece:SetWidth(CALLOUT_W - 80)
 	end
+	callout.name:SetWidth(CALLOUT_W - 60)
+	callout.sub:SetWidth(CALLOUT_W - 60)
 	if side == "left" then
-		callout.glyph:SetPoint("RIGHT", -6, 0)
-		callout.icon:SetPoint("RIGHT", -40, 0)
+		callout.glyph:SetPoint("BOTTOMRIGHT", -6, 4)
 		callout.name:SetJustifyH("RIGHT")
 		callout.sub:SetJustifyH("RIGHT")
-		callout.name:SetPoint("BOTTOMRIGHT", callout.icon, "LEFT", -8, 0)
-		callout.sub:SetPoint("TOPRIGHT", callout.icon, "LEFT", -8, -1)
+		callout.name:SetPoint("TOPRIGHT", -50, -4)
+		callout.sub:SetPoint("TOPRIGHT", callout.name, "BOTTOMRIGHT", 0, -2)
 	else
-		callout.glyph:SetPoint("LEFT", 6, 0)
-		callout.icon:SetPoint("LEFT", 40, 0)
+		callout.glyph:SetPoint("BOTTOMLEFT", 6, 4)
 		callout.name:SetJustifyH("LEFT")
 		callout.sub:SetJustifyH("LEFT")
-		callout.name:SetPoint("BOTTOMLEFT", callout.icon, "RIGHT", 8, 0)
-		callout.sub:SetPoint("TOPLEFT", callout.icon, "RIGHT", 8, -1)
+		callout.name:SetPoint("TOPLEFT", 50, -4)
+		callout.sub:SetPoint("TOPLEFT", callout.name, "BOTTOMLEFT", 0, -2)
 	end
-	callout.empty:SetAllPoints(callout.icon)
-	-- Every layer's action on this button, small, in the layers' order, the one shown edged in
-	-- gold (as ConsolePort's binding view shows all of a button's actions on its line).
-	callout.minis = {}
-	local previous
-	for index = 1, #ns.LAYERS_ORDER do
-		local mini = CreateFrame("Frame", nil, callout)
-		mini:SetSize(MINI, MINI)
-		mini.edge = UI.Fill(mini:CreateTexture(nil, "BACKGROUND"), C.gold)
-		mini.edge:SetPoint("TOPLEFT", -1, 1)
-		mini.edge:SetPoint("BOTTOMRIGHT", 1, -1)
-		mini.box = UI.Fill(mini:CreateTexture(nil, "BORDER"), C.box)
-		mini.box:SetAllPoints()
-		mini.icon = mini:CreateTexture(nil, "ARTWORK")
-		mini.icon:SetAllPoints()
-		if side == "left" then
-			mini:SetPoint("TOPRIGHT", previous or callout.icon, previous and "TOPLEFT" or "LEFT", previous and -3 or -8, previous and 0 or -2)
-		else
-			mini:SetPoint("TOPLEFT", previous or callout.icon, previous and "TOPRIGHT" or "RIGHT", previous and 3 or 8, previous and 0 or -2)
-		end
-		callout.minis[index] = mini
-		previous = mini
+	callout.icon:SetPoint("CENTER")
+	callout.empty:SetPoint("CENTER")
+	-- One round icon for each layer, the game's round slot look (circle mask, a ring).
+	callout.chords = {}
+	for index = 1, #ns.BIND_LAYERS do
+		local chord = CreateFrame("Frame", nil, callout)
+		chord:SetSize(CHORD, CHORD)
+		chord.back = UI.Fill(chord:CreateTexture(nil, "BACKGROUND"), C.box)
+		chord.back:SetAllPoints()
+		chord.icon = chord:CreateTexture(nil, "ARTWORK")
+		chord.icon:SetAllPoints()
+		chord.mask = chord:CreateMaskTexture()
+		chord.mask:SetAllPoints()
+		chord.mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		chord.icon:AddMaskTexture(chord.mask)
+		chord.back:AddMaskTexture(chord.mask)
+		chord.ring = chord:CreateTexture(nil, "OVERLAY")
+		chord.ring:SetPoint("TOPLEFT", -3, 3)
+		chord.ring:SetPoint("BOTTOMRIGHT", 3, -3)
+		chord.ring:SetAtlas("gamepad-actionbar-circleslot-border-normal")
+		chord.idle = UI.Fill(chord:CreateTexture(nil, "OVERLAY", nil, 2), { 0.5, 0.71, 1, 1 })
+		chord.idle:SetSize(8, 8)
+		chord.idle:SetPoint("TOPRIGHT", 1, 1)
+		local dotMask = chord:CreateMaskTexture()
+		dotMask:SetAllPoints(chord.idle)
+		dotMask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		chord.idle:AddMaskTexture(dotMask)
+		callout.chords[index] = chord
 	end
-	callout.sub:ClearAllPoints()
-	if side == "left" then
-		callout.sub:SetPoint("RIGHT", previous, "LEFT", -6, 0)
-	else
-		callout.sub:SetPoint("LEFT", previous, "RIGHT", 6, 0)
-	end
-	callout.sub:SetWidth(CALLOUT_W - 80 - #ns.LAYERS_ORDER * (MINI + 3) - 6)
 	callout.line = parent:CreateLine(nil, "BORDER")
 	callout.line:SetThickness(1)
 	callout.line:SetColorTexture(C.line[1], C.line[2], C.line[3], 1)
@@ -224,17 +257,18 @@ function page:Build(frame)
 	end
 	local legend = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	legend:SetPoint("TOPRIGHT", -S.pad, -20)
-	legend:SetText("White: In Combat · |cff7fb6ffBlue: Out of Combat|r · dashed: Not Bound")
+	legend:SetText("Gold ring: the layer shown · |cff7fb6ffblue dot: has an Out of Combat action|r")
+	self.legend = legend
 
 	local board = CreateFrame("Frame", nil, frame)
 	UI.Name(board, "keybindings.board")
-	board:SetPoint("TOP", 0, -52)
-	board:SetSize(960, 440)
+	board:SetPoint("TOP", 0, -50)
+	board:SetSize(BOARD_W, BOARD_H)
 	self.board = board
 	local pad = CreateFrame("Frame", nil, board)
 	UI.Name(pad, "keybindings.pad")
 	pad:SetSize(PICTURE_SIZE, PICTURE_SIZE)
-	pad:SetPoint("CENTER", 0, -10)
+	pad:SetPoint("CENTER", 0, 0)
 	-- The controller's picture; a controller without one gets a plain drawn body.
 	pad.picture = pad:CreateTexture(nil, "BACKGROUND")
 	pad.picture:SetAllPoints()
@@ -261,6 +295,41 @@ function page:Build(frame)
 			self.callouts[side][index] = MakeCallout(board, side)
 		end
 	end
+	-- Where a button's editor opens, in the middle (ConsolePort's OverviewEditor is 820 wide in
+	-- its 1280 window; Padline's editor needs its two columns).
+	local host = CreateFrame("Frame", nil, board)
+	UI.Name(host, "keybindings.editor")
+	host:SetPoint("TOP", 0, 0)
+	host:SetSize(EDITOR_W, BOARD_H)
+	UI.Background(host, C.panel)
+	host:Hide()
+	self.editHost = host
+end
+
+-- A opens the button's editor right here (ConsolePort's OverviewEditor): the picture and lines
+-- step aside, the buttons shrink to their pictures down the sides, the editor takes the middle.
+function page:EditInPlace(layer, spot)
+	local editor = self.editor
+	if not editor then
+		editor = setmetatable({ host = self }, { __index = UI.EditorPage })
+		editor.frame = CreateFrame("Frame", nil, self.editHost)
+		UI.Name(editor.frame, "page")
+		editor.frame:SetAllPoints()
+		editor:Build(editor.frame)
+		self.editor = editor
+	end
+	editor.layer, editor.spot, editor.back = layer, spot, self
+	editor.which, editor.at, editor.top = "combat", 1, 1
+	self.editing = true
+	ns.Log("ui", "keybindings edit %s here", ns.BindName(layer, spot))
+	self:Show()
+end
+
+function page:CloseEdit()
+	self.editing = false
+	self:Show()
+	UI.SetHints(self.hints)
+	return true
 end
 
 function page:SetLayer(layer)
@@ -275,34 +344,68 @@ function page:Show()
 		tab.label:SetText(ns.LayerTitle(layer))
 		UI.Fill(tab.bg, layer == self.layer and C.selected or C.box)
 	end
+	local editing = self.editing and self.editor
 	PlaceDots(self.pad, self.dots)
+	self.pad:SetShown(not editing)
+	self.legend:SetShown(not editing)
+	self.editHost:SetShown(editing and true or false)
 	local left, right = Spots()
 	self.order = {}
 	for _, side in ipairs({ "left", "right" }) do
 		local spots = side == "left" and left or right
-		local x = side == "left" and 0 or (960 - CALLOUT_W)
-		local step = math.floor(440 / #spots)
+		-- (Spread over the board's height, as ConsolePort spreads its own; with paddles the
+		-- callouts are shorter and leave out the Out of Combat line, which the round icons'
+		-- blue dot and the editor still show.)
+		local step = math.floor(BOARD_H / #spots)
+		local height = math.min(CALLOUT_H, step - 4)
+		local x = side == "left" and 0 or (BOARD_W - CALLOUT_W)
 		for index, callout in ipairs(self.callouts[side]) do
 			local spot = spots[index]
 			callout:SetShown(spot ~= nil)
-			callout.line:SetShown(spot ~= nil)
+			callout.line:SetShown(spot ~= nil and not editing)
 			if spot then
 				callout.spot = spot
+				callout:SetHeight(height)
 				callout:ClearAllPoints()
-				callout:SetPoint("TOPLEFT", x, -(index - 1) * step)
-				Describe(callout, self.layer, spot)
+				callout:SetPoint("TOPLEFT", x, -(index - 1) * step - math.floor((step - height) / 2))
+				-- (Editing: down the sides only each button's picture and the shown layer's icon,
+				-- as ConsolePort's guides fold away.)
+				callout:SetWidth(editing and SIDE_W or CALLOUT_W)
+				if editing and side == "right" then
+					callout:ClearAllPoints()
+					callout:SetPoint("TOPLEFT", BOARD_W - SIDE_W, -(index - 1) * step - math.floor((step - height) / 2))
+				end
+				Describe(callout, self.layer, spot, editing and true or false)
+				callout.sub:SetShown(height >= CALLOUT_H and not editing)
+				callout.name:SetShown(not editing)
 				local dot = self.dots[spot]
 				callout.line:SetStartPoint(side == "left" and "RIGHT" or "LEFT", callout, 0, 0)
 				callout.line:SetEndPoint("CENTER", dot, 0, 0)
 				table.insert(self.order, callout)
+				local at = #self.order
 				callout:SetScript("OnClick", function()
-					self.selected = #self.order
-					UI.EditButton(self.layer, spot, self)
+					self:Select(at)
+					if ns.CanBind(self.layer, spot) and spot ~= ns.SHOULDER_SPOT[self.layer] and spot ~= "lt" and spot ~= "rt" then
+						self:EditInPlace(self.layer, spot)
+					end
 				end)
 			end
 		end
 	end
 	self:Select(self.selected or 1)
+	if editing then
+		-- The editing button stays picked; its chord moves next to it.
+		for index, callout in ipairs(self.order) do
+			if callout.spot == editing.spot then
+				self:Select(index)
+			end
+		end
+		editing:Show()
+		self.hints = nil
+		UI.SetHints(editing.hints)
+	else
+		self.hints = self.baseHints
+	end
 end
 
 function page:Select(index)
@@ -322,6 +425,13 @@ function page:Select(index)
 end
 
 function page:OnPad(spot)
+	if self.editing and self.editor then
+		local handled = self.editor:OnPad(spot)
+		if self.editing then
+			UI.SetHints(self.editor.hints)
+		end
+		return handled
+	end
 	local callout = self.order[self.selected or 1]
 	if spot == "lt" or spot == "rt" then
 		local at = 1
@@ -350,8 +460,9 @@ function page:OnPad(spot)
 		end
 		return true
 	elseif spot == "bottom" and callout then
-		if ns.CanBind(self.layer, callout.spot) and callout.spot ~= ns.SHOULDER_SPOT[self.layer] then
-			UI.EditButton(self.layer, callout.spot, self)
+		if ns.CanBind(self.layer, callout.spot) and callout.spot ~= ns.SHOULDER_SPOT[self.layer]
+			and callout.spot ~= "lt" and callout.spot ~= "rt" then
+			self:EditInPlace(self.layer, callout.spot)
 		end
 		return true
 	elseif spot == "left" and callout then
@@ -367,5 +478,6 @@ function page:OnPad(spot)
 		return true
 	end
 end
+page.baseHints = page.hints
 UI.AddPage(page)
 UI.KeybindingsPage = page

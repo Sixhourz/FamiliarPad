@@ -35,15 +35,22 @@ function Run(ns)
 	equal(shown.right, "Back", "B starts as the game's Back")
 	check(shown.bottom ~= "Not Bound" and shown.left ~= "Not Bound", "A and X start as the game's Jump and Interact")
 
-	-- Each button shows every layer's action small, the layer shown edged (as ConsolePort's).
+	-- Each button shows every layer's action as a round icon, the layer shown ringed in gold (as
+	-- ConsolePort's chords).
 	local calloutA
 	for _, callout in ipairs(page.order) do
 		if callout.spot == "bottom" then calloutA = callout end
 	end
-	equal(#calloutA.minis, 4, "A shows its four layers small")
-	check(calloutA.minis[1]:IsShown() and calloutA.minis[1].edge:IsShown() and not calloutA.minis[2].edge:IsShown(),
-		"the Button layer's is edged")
-	check(calloutA.minis[1].icon.atlas == "gamepad-ability-icon-jump", "with the game's Jump picture")
+	local shownChords = 0
+	for _, chord in ipairs(calloutA.chords) do
+		if chord:IsShown() then shownChords = shownChords + 1 end
+	end
+	equal(shownChords, 6, "A shows all six layers, the shoulders' too")
+	equal(calloutA.chords[1].ring.atlas, "gamepad-actionbar-circleslot-border-selected", "the Button layer's is ringed in gold")
+	equal(calloutA.chords[2].ring.atlas, "gamepad-actionbar-circleslot-border-normal", "the others not")
+	check(calloutA.chords[1]:GetWidth() > calloutA.chords[2]:GetWidth(), "and bigger")
+	check(calloutA.chords[1].icon.atlas == "gamepad-ability-icon-jump", "with the game's Jump picture")
+	check(calloutA:GetHeight() >= 60, "room for the name, the Out of Combat line and the icons (not condensed)")
 	local dot = page.dots.bottom
 	check(dot:GetWidth() < 10, "a button's dot is a small round end, not a square")
 
@@ -67,8 +74,11 @@ function Run(ns)
 		end
 	end
 	MOCK.Pad("PAD1")
-	local editor = UI.CurrentPage()
-	equal(editor.tab, "Edit", "A opens the editor")
+	local editor = page.editor
+	equal(UI.CurrentPage(), page, "A opens the editor right here, as ConsolePort's does")
+	check(editor and editor.frame:IsVisible(), "the editor shows in the middle")
+	check(not page.pad:IsShown(), "the controller picture steps aside")
+	check(calloutA:IsShown() and not calloutA.name:IsShown(), "the buttons stay down the sides, as pictures only")
 	contains(editor.heading:GetText(), "trigger-lt-normal", "for LT + A: the trigger's picture")
 	contains(editor.heading:GetText(), "buttona-normal", "and the button's")
 	equal(editor.list[1].header, "General", "spells come under their spellbook tab")
@@ -104,6 +114,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PAD2")
 	equal(UI.CurrentPage().tab, "Controller", "B goes back to the controller view")
+	check(page.pad:IsShown() and not editor.frame:IsVisible(), "the picture is back and the editor gone")
 	MOCK.Flush()
 	MOCK.ResolveLayout()
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do

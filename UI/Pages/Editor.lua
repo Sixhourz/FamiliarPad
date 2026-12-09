@@ -269,8 +269,13 @@ function page:Build(frame)
 	self.empty:SetJustifyH("LEFT")
 end
 
--- Opens the editor on a button; B returns to from.
+-- Opens the editor on a button; B returns to from. From Keybindings' controller view it opens
+-- right there (that page's EditInPlace, as ConsolePort's OverviewEditor); from anywhere else, as
+-- its own page.
 function UI.EditButton(layer, spot, from)
+	if from and from.EditInPlace and from.frame and from.frame:IsShown() then
+		return from:EditInPlace(layer, spot)
+	end
 	page.layer, page.spot, page.back = layer, spot, from
 	page.which, page.at, page.top = "combat", 1, 1
 	UI.ShowPage(page)
@@ -384,10 +389,13 @@ function page:OnPad(spot)
 	elseif spot == "left" then
 		ns.SetBind(self.layer, self.spot, self.which, nil)
 	elseif spot == "right" then
+		if self.host then
+			return self.host:CloseEdit()
+		end
 		UI.ShowPage(self.back or UI.KeybindingsPage)
 		return true
 	elseif spot == "r3" and ns.db.advanced then
-		UI.EditRules(self.layer, self.spot, self)
+		UI.EditRules(self.layer, self.spot, self.host or self)
 		return true
 	else
 		return false
@@ -396,3 +404,4 @@ function page:OnPad(spot)
 	return true
 end
 UI.AddPage(page)
+UI.EditorPage = page
