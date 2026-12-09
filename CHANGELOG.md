@@ -148,6 +148,9 @@ Plain words: what a player notices, not what the code does.
 - The editor's Spells tab shows each spell once, at its highest rank.
 
 ### Fixed
+- Cast On: Stick Release no longer leaves a ring open on the picked slice: letting the stick
+  come back casts it.
+- Your Controller: Found by the Game names the pad (it said None yet with a pad connected).
 - The stick that aims a ring no longer turns the camera while the ring is open.
 - B on Help › Debug goes back to Help, and closes a text box even while its text is selected.
 - Rings are drawn as a wheel, like WoW Forever's own: a dark fill, a bronze rim and hub, a

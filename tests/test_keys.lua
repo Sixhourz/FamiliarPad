@@ -100,4 +100,25 @@ function Run(ns)
 		found = found or problem.flag == "RAWKEY"
 	end
 	check(found, "a token left as text is reported by the layout check")
+	-- The pad's name (the author, 8 Dec: "None yet" while the game itself named the DualSense). The
+	-- active device can be the game's combined one, which has no name: a connected pad's then.
+	local pad = C_GamePad
+	local saved = { pad.GetActiveDeviceID, pad.GetDeviceRawState, pad.GetAllDeviceIDs }
+	pad.GetActiveDeviceID = function() return 1000 end
+	pad.GetAllDeviceIDs = function() return { 0, 1 } end
+	pad.GetDeviceRawState = function(id)
+		return id == 1 and { name = "DualSense Wireless Controller" } or nil
+	end
+	equal(ns.DeviceName(), "DualSense Wireless Controller", "the combined device has no name: the connected pad's")
+	ns.db.device = "auto"
+	equal(ns.DeviceType(), "ps", "and Automatic knows it as a PlayStation pad")
+	pad.GetDeviceRawState = function(id)
+		return id == 1000 and { name = "Xbox Wireless Controller" } or { name = "Other" }
+	end
+	equal(ns.DeviceName(), "Xbox Wireless Controller", "the active device's own name comes first")
+	pad.GetAllDeviceIDs = function() return {} end
+	pad.GetDeviceRawState = function() return nil end
+	equal(ns.DeviceName(), nil, "no pad at all: none")
+	pad.GetActiveDeviceID, pad.GetDeviceRawState, pad.GetAllDeviceIDs = saved[1], saved[2], saved[3]
+	ns.db.device = "xbox"
 end

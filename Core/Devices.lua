@@ -107,14 +107,30 @@ function ns.DeviceLabelStyle()
 	return state and state.labelStyle or nil
 end
 
--- The game's name for the active pad, if it gives one.
+-- The game's name for the pad in use, if it gives one. The active device can be the game's
+-- "combined" one (every pad read as one, its default), which has no name of its own (the author,
+-- 8 Dec: "None yet" with a DualSense the game itself named). So: the active device's name, else
+-- the first connected pad's (C_GamePad.GetAllDeviceIDs, as ConsolePort lists them).
 function ns.DeviceName()
-	if not (C_GamePad and C_GamePad.GetActiveDeviceID and C_GamePad.GetDeviceRawState) then
+	local pad = C_GamePad
+	if not (pad and pad.GetDeviceRawState) then
 		return nil
 	end
-	local id = C_GamePad.GetActiveDeviceID()
-	local state = id and C_GamePad.GetDeviceRawState(id)
-	return state and state.name or nil
+	local function Name(id)
+		if id == nil then
+			return nil
+		end
+		local ok, state = pcall(pad.GetDeviceRawState, id)
+		local name = ok and state and state.name
+		return type(name) == "string" and name ~= "" and name or nil
+	end
+	local name = Name(pad.GetActiveDeviceID and pad.GetActiveDeviceID())
+	if not name and pad.GetAllDeviceIDs then
+		for _, id in ipairs(pad.GetAllDeviceIDs() or {}) do
+			name = name or Name(id)
+		end
+	end
+	return name
 end
 
 -- Controller pictures (Media/Controllers, from ConsolePort; see its README) and where each

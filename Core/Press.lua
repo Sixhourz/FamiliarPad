@@ -112,7 +112,8 @@ clock:SetAttribute("_onstate-padlinehold", TICK)
 
 -- (Restricted snippets may not contain the word "function" or curly braces.)
 local PRESS = [[
-	if button == "Stick" then
+	local stickKey = button and control:GetAttribute("sk-" .. button)
+	if stickKey then
 		STICK
 	end
 	if self:GetAttribute("padline-done") then
@@ -147,11 +148,24 @@ local PRESS = [[
 				local ring = ringButton:GetFrameRef("ring")
 				ring:SetAttribute("picked", nil)
 				ring:Show()
-				self:SetAttribute("padline-aim", nil)
+				-- (A stick already pushed as the ring opens aims at once: its keys went down
+				-- before they were this button's, so their release may never be seen here.)
+				local aim
+				local count = ringButton:GetAttribute("slices") or 0
+				local stick = state and state.sticks and state.sticks[ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2]
+				if count > 0 and stick and (stick.len or 0) >= (control:GetAttribute("stickmin") or 0.45) then
+					local angle = math.atan2(stick.x, stick.y)
+					if angle < 0 then
+						angle = angle + 2 * math.pi
+					end
+					aim = math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
+				end
+				self:SetAttribute("padline-aim", aim)
 				for index = 1, 8 do
+					self:SetAttribute("padline-sk" .. index, nil)
 					local key = control:GetAttribute("stickkey" .. index)
 					if key then
-						self:SetBindingClick(true, key, self, "Stick")
+						self:SetBindingClick(true, key, self, "Stick" .. index)
 					end
 				end
 			else
@@ -196,6 +210,11 @@ local PRESS = [[
 		else
 			remember = control:GetAttribute("remember")
 		end
+		-- (Cast on Stick Release whose release was never seen, the stick back in the middle by
+		-- now: the spot it pointed at last.)
+		if not slice and control:GetAttribute("stickkey1") then
+			slice = self:GetAttribute("padline-aim")
+		end
 		if slice then
 			ring:SetAttribute("lastpick", slice)
 		elseif remember and (ring:GetAttribute("lastpick") or 0) <= count then
@@ -231,7 +250,12 @@ local PRESS = [[
 -- a ring is open its stick's four directions are bound to the button ("Stick" clicks; the game's
 -- GamePadStickAxisButtons makes them keys). Each one going down or up notes the slice pointed
 -- at; the last one coming up, the stick back in the middle, casts it, on that release, and the
--- pad button's own release afterwards does nothing.
+-- pad button's own release afterwards does nothing. Each direction clicks with its own name
+-- ("Stick1" to "Stick8", the header's "sk-" attributes) so the snippet knows which are still
+-- down: "back in the middle" is none of them down, the game's own measure. (It used to be the
+-- stick's length under Stick Distance, read as the key came up; but the game lets a direction
+-- go at half way, above the default 45%, so the ring stayed open on the picked slice: the author,
+-- 8 Dec.)
 local STICK = [[
 	local p = self:GetAttribute("padline-now")
 	local ringButton = p and self:GetFrameRef(p .. "ring")
@@ -244,6 +268,7 @@ local STICK = [[
 	local state = GetGamePadState()
 	local stick = state and state.sticks and state.sticks[ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2]
 	local len = stick and stick.len or 0
+	self:SetAttribute("padline-sk" .. stickKey, down or nil)
 	if count > 0 and len >= 0.15 then
 		local angle = math.atan2(stick.x, stick.y)
 		if angle < 0 then
@@ -251,8 +276,13 @@ local STICK = [[
 		end
 		self:SetAttribute("padline-aim", math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1)
 	end
-	if down or len >= (control:GetAttribute("stickmin") or 0.45) then
+	if down then
 		return false
+	end
+	for index = 1, 8 do
+		if self:GetAttribute("padline-sk" .. index) then
+			return false
+		end
 	end
 	local slice = self:GetAttribute("padline-aim")
 	if not slice then
@@ -642,6 +672,7 @@ local function RingSettings()
 		-- (Cast on Stick Release: the aiming stick's four direction keys.)
 		local keys = ns.RingStickKeys and ns.RingStickKeys() or {}
 		for index = 1, 8 do
+			header:SetAttribute("sk-Stick" .. index, index)
 			header:SetAttribute("stickkey" .. index, keys[index])
 		end
 	end

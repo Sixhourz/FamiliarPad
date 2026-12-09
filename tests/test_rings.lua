@@ -46,6 +46,7 @@ function Run(ns)
 
 	MOCK.fired = {}
 	MOCK.Triggers(true, false)
+	MOCK.Stick(0, 0)
 	MOCK.Press("PAD4")
 	MOCK.Stick(0.1, 0.1)
 	MOCK.Press("PAD4", true)
@@ -115,13 +116,38 @@ function Run(ns)
 	auras.display:GetScript("OnUpdate")(auras.display, 0.02)
 	check(auras.display.wheel.slice:IsShown(), "the slice pointed at lights up as a whole (no needle)")
 	equal(#MOCK.fired, 0, "pushing the stick casts nothing")
-	MOCK.Stick(0.3, -0.12)
+	-- (The game lets a direction go at half way: the stick is still past Stick Distance, 45%,
+	-- as the key comes up. the author, 8 Dec: the ring stayed open on the picked slice.)
+	MOCK.Stick(0.5, -0.22)
 	MOCK.Press("PADRSTICKRIGHT", true)
 	equal(MOCK.fired[1], "spell:Retribution Aura", "the stick back to the middle: the spot pointed at is cast")
 	check(not auras.frame:IsShown(), "and the ring closes")
 	equal(MOCK.BindingOf("PADRSTICKRIGHT"), nil, "its directions are let go")
 	MOCK.Press("PAD4", true)
 	equal(#MOCK.fired, 1, "the button let go afterwards casts nothing more")
+	-- Two directions down (a diagonal): one let go casts nothing, the last one does.
+	MOCK.fired = {}
+	MOCK.Press("PAD4")
+	MOCK.Stick(0.7, 0.7)
+	MOCK.Press("PADRSTICKRIGHT")
+	MOCK.Press("PADRSTICKUP")
+	MOCK.Stick(0.45, 0.6)
+	MOCK.Press("PADRSTICKRIGHT", true)
+	equal(#MOCK.fired, 0, "a diagonal: one direction let go, the other still down, casts nothing")
+	check(auras.frame:IsShown(), "the ring stays open")
+	MOCK.Stick(0.3, 0.45)
+	MOCK.Press("PADRSTICKUP", true)
+	equal(#MOCK.fired, 1, "the last direction let go casts")
+	check(not auras.frame:IsShown(), "and the ring closes")
+	MOCK.Press("PAD4", true)
+	-- A release that was never seen (the stick was pushed before the ring opened): the button
+	-- let go casts the spot the stick pointed at.
+	MOCK.fired = {}
+	MOCK.Stick(0, 1)
+	MOCK.Press("PAD4")
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD4", true)
+	equal(MOCK.fired[1], "spell:Devotion Aura", "a stick pushed before the ring opened, then let go: the button's release casts that spot")
 	-- The button let go first: the spot pointed at now, as before.
 	MOCK.fired = {}
 	MOCK.Press("PAD4")
