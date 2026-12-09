@@ -1,12 +1,35 @@
--- The bag window: one row per item, big text, in groups (Gear, Use, Trade, Quest, Other, Junk).
--- The game's own tooltip shows beside the selected row, with Currently Equipped beside it.
---   D-pad up/down item · LB/RB next group · LT/RT tab · A Use or Equip · X Mark as Junk
---   Y Item Menu (Inspect, Link in Chat, Put in Ring, Bind, Destroy Item) · Menu Sort · B Close
+-- The bag window: a grid of your items, 8 a row (the author, 9 Dec: "change from a list to a grid for
+-- All and for every other section", Bag Idea 1's grid only, no side panel). The game's own
+-- tooltip shows beside the selected item, with Currently Equipped beside it.
+--   D-pad item (up, down, left, right) · LB/RB next group · LT/RT tab · A Use or Equip ·
+--   X Mark as Junk · Y Item Menu (Inspect, Link in Chat, Put in Ring, Bind, Destroy Item) ·
+--   Menu Sort · B Close
 -- At a vendor the same window has Sell, Buy and Buyback tabs: X Sell Junk, Y Repair All, and
--- anything that is not junk needs A twice to sell.
+-- anything that is not junk needs A twice to sell. Sell is the grid, junk first; Buy and
+-- Buyback stay lists, where the names and prices matter more than the pictures.
+--
+-- Where they open (Interface › Bags › Position): Left, Middle, Right, Bottom Right, or where Edit
+-- Mode puts them (the piece "Bags", Core/Pieces.lua), at a Size of their own; always whole on
+-- the screen.
+--
+-- Promises (scope and done test: the spec doc, "Bags as a grid, and where they open"):
+--  1. Every bag tab and Sell show the items as a grid, 8 a row; Buy and Buyback are lists.
+--  2. A cell shows the item's picture, its quality colour round it, how many (more than one),
+--     the new mark, the quest mark, junk greyed with a coin, and a cooldown's swipe and time left.
+--     A stack across bags is one cell, as the list's row was.
+--  3. All: the groups in order (Gear, Use, Trade, Quest, Other, Junk), then the free slots as
+--     empty cells. The D-pad never lands on an empty cell.
+--  4. The line above the grid names the selected item's group and the item; LB / RB go to the
+--     next group; the selection stays on its item through a change, a close and a reopen.
+--  5. A, X, Y, Menu, B and the vendor's presses do what they did in the list.
+--  6. The bags open where Position says, at their Size, whole on the screen at every size.
+--  7. In Edit Mode the bags are a piece: moved and saved, Position says "Where Edit Mode puts
+--     it"; sized, Size follows; Reset To Default is Middle at 100%; leaving without saving
+--     changes nothing.
+--  8. The tooltips open on the side of the bags with room for them.
 --
 -- Using an item has to go through the game's secure code: out of a fight every pad key is bound
--- to PadlineBagUse (UI.PadKeys), a secure item button pointed at the selected row's first slot,
+-- to PadlineBagUse (UI.PadKeys), a secure item button pointed at the selected item's first slot,
 -- and only A's press finds its "type1". A fight closes the window and it doesn't open in one
 -- (the game's own bags do): the pad stays the player's, and items are used from a ring.
 
@@ -17,13 +40,18 @@ local S, C = UI.SIZES, UI.COLOR
 local Bags = {}
 UI.Bags = Bags
 
-local W, H, ROW_H = 760, 600, 30
+local W, H, ROW_H = 680, 600, 30
 local TOP, TABS, HEAD, FOOT = 58, 34, 24, 30
-local COLUMNS = { { "Item", 30 }, { "Count", 420 }, { "Note", 490 }, { "Sells For", 610 } }
+local COLS, CELL, GAP = 8, 58, 8
+local COLUMNS = { { "Item", 30 }, { "Count", 360 }, { "Note", 420 }, { "Price", 530 } }
 local VENDOR_TABS = { "Sell", "Buy", "Buyback" }
+local LIST_TABS = { Buy = true, Buyback = true }
+local MARGIN, ABOVE_BAG_BAR = 24, 100 -- from the screen's edge; Bottom Right sits this far up
+local POSITIONS = { left = true, middle = true, right = true, bottomright = true, edit = true }
 
 local frame, use
-local state = { tab = 1, vendorTab = 1, at = 1, offset = 0, entries = {}, armed = nil, menu = nil }
+local binding, bindTicker
+local state = { tab = 1, vendorTab = 1, at = 1, offset = 0, entries = {}, free = 0, armed = nil, menu = nil }
 
 local function Money(copper)
 	if not copper or copper <= 0 then
@@ -43,14 +71,91 @@ local function TabName()
 	return Tabs()[ns.atVendor and state.vendorTab or state.tab]
 end
 
+-- Buy and Buyback are lists; everything else is the grid.
+local function IsList()
+	return ns.atVendor and LIST_TABS[TabName()] or false
+end
+
 local function VisibleRows()
 	return math.floor((H - TOP - TABS - HEAD - FOOT - S.hints - 8) / ROW_H)
 end
 
--- The list showing now: headers ({ header = name, count }) and rows ({ row = item }).
+local function GridRows()
+	return math.floor((H - TOP - TABS - HEAD - FOOT - S.hints - 8 + GAP) / (CELL + GAP))
+end
+
+---------------------------------------------------------------------------
+-- Where they open.
+
+-- Their scale: the Size setting, but never bigger than leaves room for the tooltips beside
+-- them and fits the screen's height.
+function Bags.Scale()
+	local fit = math.min(UIParent:GetWidth() * 0.62 / W, UIParent:GetHeight() * 0.94 / H)
+	return math.min(ns.db.bags.scale or 1, fit)
+end
+
+-- Their size on the screen, in UIParent's units.
+function Bags.Size()
+	local scale = Bags.Scale()
+	return W * scale, H * scale
+end
+
+-- Their middle, from the middle of the screen in UIParent's units (as Edit Mode counts), for
+-- the Position set; always whole on the screen.
+function Bags.Spot()
+	local scale = Bags.Scale()
+	local width, height = W * scale, H * scale
+	local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
+	local where, at = ns.db.bags.where, ns.db.bags.at
+	local x, y
+	if where == "left" then
+		x, y = -halfW + MARGIN + width / 2, 0
+	elseif where == "right" then
+		x, y = halfW - MARGIN - width / 2, 0
+	elseif where == "bottomright" then
+		x, y = halfW - MARGIN - width / 2, -halfH + ABOVE_BAG_BAR + height / 2
+	elseif where == "edit" and at then
+		x, y = at.x, at.y
+	else
+		x, y = -180 * scale, 0 -- (Middle: a little left of it, so the tooltips have room on the right)
+	end
+	x = math.max(-halfW + width / 2, math.min(halfW - width / 2, x))
+	y = math.max(-halfH + height / 2, math.min(halfH - height / 2, y))
+	return x, y
+end
+
+local PlaceTooltips
+function Bags.Place()
+	if not frame then
+		return
+	end
+	local scale = Bags.Scale()
+	frame:SetScale(scale)
+	local x, y = Bags.Spot()
+	frame:ClearAllPoints()
+	frame:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
+	if frame:IsShown() then
+		PlaceTooltips()
+	end
+end
+
+-- Interface › Bags › Position.
+function Bags.SetPosition(where)
+	assert(POSITIONS[where], "no position " .. tostring(where))
+	ns.db.bags.where = where
+	ns.Log("ui", "bags position = %s", where)
+	Bags.Place()
+end
+
+---------------------------------------------------------------------------
+-- What shows.
+
+-- The items showing now: { row = item, group } (or { buy } / { buyback } on those tabs), in
+-- group order; state.free is how many empty cells follow them (All only).
 local function Build()
 	local entries = {}
 	local tab = TabName()
+	state.free = 0
 	if tab == "Buy" then
 		for _, item in ipairs(ns.VendorItems()) do
 			table.insert(entries, { buy = item })
@@ -62,28 +167,24 @@ local function Build()
 		end
 		return entries
 	end
-	local rows = ns.BagItems()
-	local groups, order = {}, {}
-	for _, row in ipairs(rows) do
-		local group = row.group
+	local later = {}
+	for _, row in ipairs(ns.BagItems()) do
 		if tab == "Sell" then
-			group = row.group == "Junk" and "Junk" or "Everything else"
-		end
-		if tab == "All" or tab == "Sell" or tab == row.group then
-			if not groups[group] then
-				groups[group] = {}
-				table.insert(order, group)
+			if row.group == "Junk" then
+				table.insert(entries, { row = row, group = "Junk" })
+			else
+				table.insert(later, { row = row, group = "Everything else" })
 			end
-			table.insert(groups[group], row)
+		elseif tab == "All" or tab == row.group then
+			table.insert(entries, { row = row, group = row.group })
 		end
 	end
-	if tab == "Sell" then
-		table.sort(order, function(a) return a == "Junk" end)
+	for _, entry in ipairs(later) do
+		table.insert(entries, entry)
 	end
-	for _, group in ipairs(order) do
-		table.insert(entries, { header = group, count = #groups[group] })
-		for _, row in ipairs(groups[group]) do
-			table.insert(entries, { row = row })
+	if tab == "All" then
+		for _, bag in ipairs(ns.BagSpace()) do
+			state.free = state.free + bag.free
 		end
 	end
 	return entries
@@ -93,11 +194,18 @@ local function Selected()
 	return state.entries[state.at]
 end
 
-local function Selectable(entry)
-	return entry and not entry.header
+-- How many items share the selected one's group, and where it sits among all.
+local function GroupCount(group)
+	local count = 0
+	for _, entry in ipairs(state.entries) do
+		if entry.group == group then
+			count = count + 1
+		end
+	end
+	return count
 end
 
--- The secure button follows the selected row (out of a fight only).
+-- The secure button follows the selected item (out of a fight only).
 local function PointUse()
 	if InCombatLockdown() then
 		return
@@ -112,14 +220,13 @@ local function PointUse()
 		use:SetAttribute("item1", nil)
 	end
 end
-
 -- Where the item's tooltip and Currently Equipped go: in a line beside the bags, the item's
 -- first, on the right if there is room for all of them there, else on the left. Never on each
 -- other and never on the list.
 -- (The game's own placing, TooltipComparisonManager:AnchorShoppingTooltips, can't do this for a
 -- tooltip that hangs beside a window: left to itself it put Currently Equipped over the bags,
 -- and given the bags as its anchor it put it on the item's tooltip. Both seen 8 Dec, 3440x1440.)
-local function PlaceTooltips()
+function PlaceTooltips()
 	if not (frame and frame:IsShown() and GameTooltip:IsShown() and GameTooltip:GetOwner() == frame) then
 		return
 	end
@@ -164,7 +271,7 @@ Bags.PlaceTooltips = PlaceTooltips
 local comparing = false
 local function ShowTooltip()
 	local entry = Selected()
-	if not (frame:IsShown() and entry and not entry.header) then
+	if not (frame:IsShown() and entry) then
 		GameTooltip:Hide()
 		return
 	end
@@ -213,8 +320,11 @@ local function Hints()
 		if tab == "Sell" and entry and entry.row and state.armed == entry.row.itemID then
 			action = "Sell (press again)"
 		end
-		list = { { "bottom", action }, { "right", "Close" }, { "left", "Sell Junk" }, { "top", "Repair All" },
-			{ "lbrb", "Group" }, { "ltrt", "Tab" } }
+		list = { { "bottom", action }, { "right", "Close" }, { "left", "Sell Junk" }, { "top", "Repair All" } }
+		if not IsList() then
+			table.insert(list, { "lbrb", "Group" })
+		end
+		table.insert(list, { "ltrt", "Tab" })
 	else
 		local entry = Selected()
 		local row = entry and entry.row
@@ -229,9 +339,10 @@ local function Hints()
 	UI.DrawHints(frame.hints, frame.hintTexts, list)
 end
 
+
 -- An item's cooldown, as the game's bags show it: the dark swipe over its picture, and the time
--- left written in the row (the picture is too small for the game's numbers). Read from the
--- game each time; a number the game hides (a secret one) shows the swipe's absence, not a guess.
+-- left written on it. Read from the game each time; a number the game hides (a secret one)
+-- shows the swipe's absence, not a guess. view: a cell, or a list row.
 local function TimeLeft(seconds)
 	if seconds >= 3600 then
 		return ("%d hr"):format(math.ceil(seconds / 3600))
@@ -241,8 +352,8 @@ local function TimeLeft(seconds)
 	return ("%d sec"):format(math.ceil(seconds))
 end
 
-local function DrawCooldown(line)
-	local row = line.entry and line.entry.row
+local function DrawCooldown(view)
+	local row = view.entry and view.entry.row
 	local start, duration, enable
 	if row and C_Container and C_Container.GetItemCooldown then
 		start, duration, enable = C_Container.GetItemCooldown(row.itemID)
@@ -252,69 +363,100 @@ local function DrawCooldown(line)
 	end
 	local left = start and duration and duration > 0 and enable ~= 0 and (start + duration - GetTime()) or 0
 	if left > 0 then
-		if line.cooldownStart ~= start or line.cooldownLength ~= duration then
-			line.cooldown:SetCooldown(start, duration)
-			line.cooldownStart, line.cooldownLength = start, duration
+		if view.cooldownStart ~= start or view.cooldownLength ~= duration then
+			view.cooldown:SetCooldown(start, duration)
+			view.cooldownStart, view.cooldownLength = start, duration
 		end
-		line.cooldown:Show()
-		line.cells[3]:SetText(line.note ~= "" and (line.note .. " · " .. TimeLeft(left)) or TimeLeft(left))
-	elseif line.cooldownStart then
-		line.cooldown:Clear()
-		line.cooldown:Hide()
-		line.cooldownStart, line.cooldownLength = nil, nil
-		line.cells[3]:SetText(line.note or "")
+		view.cooldown:Show()
+		view.time:SetText(TimeLeft(left))
+	elseif view.cooldownStart then
+		view.cooldown:Clear()
+		view.cooldown:Hide()
+		view.cooldownStart, view.cooldownLength = nil, nil
+		view.time:SetText("")
 	end
 	return left > 0
 end
 
-local function DrawRow(line, entry)
-	line.entry = entry
-	line.note = ""
-	line.icon:Hide()
-	line.header:Hide()
-	for _, text in ipairs(line.cells) do
-		text:SetText("")
-	end
-	if entry.header then
-		line.header:SetText(("%s  |cff9aa3ad%d|r"):format(entry.header, entry.count))
-		line.header:Show()
-		line.bg:Hide()
-		return
-	end
-	local name, count, note, money, icon, quality
-	if entry.row then
-		local row = entry.row
-		name, count, icon, quality = row.name, row.count, row.icon, row.quality
-		local notes = {}
-		if row.new then table.insert(notes, "New") end
-		if row.group == "Quest" then table.insert(notes, "Quest") end
-		if ns.db.bags.junk[row.itemID] then table.insert(notes, "Junk") end
-		note = table.concat(notes, " · ")
-		money = Money(row.sell * row.count)
-	else
-		local item = entry.buy or entry.buyback
-		name, count, icon, money = item.name, item.quantity, item.icon, Money(item.price)
-		note = entry.buy and item.usable == false and "Can't Use" or ""
-	end
-	line.cells[1]:SetText(name)
+local function QualityColor(quality)
 	local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
 	if color then
-		line.cells[1]:SetTextColor(color.r, color.g, color.b)
+		return { color.r, color.g, color.b, 1 }
+	end
+end
+
+-- A cell of the grid: an item (entry), an empty slot (empty = true) or nothing.
+local function DrawCell(cell, entry, empty)
+	cell.entry = entry
+	cell:SetShown(entry ~= nil or empty)
+	if not entry then
+		cell.icon:Hide()
+		cell.count:SetText("")
+		cell.time:SetText("")
+		cell.new:Hide()
+		cell.quest:Hide()
+		cell.junk:Hide()
+		cell.selected:SetShown(false)
+		cell.cooldown:Hide()
+		cell.cooldownStart, cell.cooldownLength = nil, nil
+		for _, edge in ipairs(cell.edges) do
+			UI.Fill(edge, C.line)
+		end
+		cell:SetAlpha(1)
+		return
+	end
+	local row = entry.row
+	cell.icon:SetTexture(row.icon)
+	cell.icon:Show()
+	local junk = row.group == "Junk"
+	cell.icon:SetDesaturated(junk)
+	cell.count:SetText(row.count > 1 and row.count or "")
+	cell.new:SetShown(row.new and true or false)
+	cell.quest:SetShown(row.group == "Quest")
+	cell.junk:SetShown(junk)
+	local color = QualityColor(row.quality)
+	if not color or row.quality == 1 then
+		color = C.line -- (white items: a plain edge, as in the game)
+	end
+	for _, edge in ipairs(cell.edges) do
+		UI.Fill(edge, color)
+	end
+	DrawCooldown(cell)
+	local dim = ns.atVendor and entry.group ~= "Junk" and state.armed ~= row.itemID
+	cell:SetAlpha(dim and 0.45 or 1)
+end
+
+-- A row of the Buy and Buyback lists.
+local function DrawRow(line, entry)
+	line.entry = entry
+	local item = entry.buy or entry.buyback
+	line.cells[1]:SetText(item.name)
+	line.cells[1]:SetTextColor(C.text[1], C.text[2], C.text[3])
+	line.cells[2]:SetText(item.quantity and item.quantity > 1 and item.quantity or "")
+	line.cells[3]:SetText(entry.buy and item.usable == false and "Can't Use" or "")
+	line.cells[4]:SetText(Money(item.price))
+	line.icon:SetTexture(item.icon)
+	line.icon:SetShown(item.icon ~= nil)
+end
+
+-- The selected item's line above the grid: its group and how many, its name and where it sits
+-- (at Sell, what the stack sells for).
+local function DrawLabel()
+	local entry = Selected()
+	if not entry or not entry.row then
+		frame.group:SetText("")
+		frame.where:SetText("")
+		return
+	end
+	frame.group:SetText(("%s  |cff9aa3ad%d|r"):format(entry.group:upper(), GroupCount(entry.group)))
+	local color = QualityColor(entry.row.quality) or C.text
+	local name = ("|cff%02x%02x%02x%s|r"):format(color[1] * 255, color[2] * 255, color[3] * 255, entry.row.name)
+	if ns.atVendor then
+		local money = Money(entry.row.sell * entry.row.count)
+		frame.where:SetText(money ~= "" and (name .. " · Sells For " .. money) or name)
 	else
-		line.cells[1]:SetTextColor(C.text[1], C.text[2], C.text[3])
+		frame.where:SetText(("%s · %d of %d"):format(name, state.at, #state.entries))
 	end
-	line.cells[2]:SetText(count and count > 1 and count or "")
-	line.note = note or ""
-	line.cells[3]:SetText(line.note)
-	line.cells[4]:SetText(money or "")
-	if icon then
-		line.icon:SetTexture(icon)
-		line.icon:Show()
-	end
-	line.bg:Show()
-	DrawCooldown(line)
-	local dim = ns.atVendor and TabName() == "Sell" and entry.row and entry.row.group ~= "Junk"
-	line:SetAlpha(dim and state.armed ~= entry.row.itemID and 0.6 or 1)
 end
 
 function Bags.Refresh()
@@ -324,23 +466,29 @@ function Bags.Refresh()
 	local keep = Selected()
 	local keepID = keep and keep.row and keep.row.itemID or ns.db.bags.last
 	state.entries = Build()
-	state.at = nil
+	state.at = 1
 	for index, entry in ipairs(state.entries) do
 		if entry.row and entry.row.itemID == keepID then
 			state.at = index
 		end
 	end
-	if not state.at then
-		state.at = 1
-		while state.entries[state.at] and state.entries[state.at].header do
-			state.at = state.at + 1
+	local list = IsList()
+	-- What shows: the grid (by rows) or the list (by lines), kept in view.
+	if list then
+		local visible = VisibleRows()
+		if state.at > state.offset + visible then
+			state.offset = state.at - visible
+		elseif state.at <= state.offset then
+			state.offset = math.max(0, state.at - 2)
 		end
-	end
-	local visible = VisibleRows()
-	if state.at > state.offset + visible then
-		state.offset = state.at - visible
-	elseif state.at <= state.offset then
-		state.offset = math.max(0, state.at - 2)
+	else
+		local rows = GridRows()
+		local row = math.floor((state.at - 1) / COLS)
+		if row >= state.offset + rows then
+			state.offset = row - rows + 1
+		elseif row < state.offset then
+			state.offset = row
+		end
 	end
 	frame.title:SetText(ns.atVendor and "Bags · At a Vendor" or "Bags")
 	for index, tab in ipairs(frame.tabs) do
@@ -358,22 +506,39 @@ function Bags.Refresh()
 		frame.sub:SetText(("Sell Junk: %d items · %s     Repair All Items: %s"):format(#junk, money > 0 and Money(money) or "nothing",
 			cost and Money(cost) or "nothing to repair"))
 	else
-		frame.sub:SetText("Stacks add up across bags. The game's tooltip shows beside the row.")
+		frame.sub:SetText("Stacks add up across bags. The game's tooltip shows beside the item.")
 	end
-	frame.columns[4]:SetText(ns.atVendor and TabName() ~= "Sell" and "Price" or "Sells For")
-	frame.scroll = frame.scroll or UI.ScrollBar(frame.lines[1], frame.lines[visible])
-	frame.scroll:Set(state.offset + 1, visible, #state.entries)
-	for index, line in ipairs(frame.lines) do
-		local entry = state.entries[state.offset + index]
-		if entry then
-			DrawRow(line, entry)
-			local on = state.offset + index == state.at and not entry.header
-			line.selected:SetShown(on)
-			line.bar:SetShown(on)
-			line:Show()
-		else
-			line:Hide()
+	for _, column in ipairs(frame.columns) do
+		column:SetShown(list)
+	end
+	frame.listArea:SetShown(list)
+	frame.gridArea:SetShown(not list)
+	if list then
+		local visible = VisibleRows()
+		frame.scroll = frame.scroll or UI.ScrollBar(frame.lines[1], frame.lines[visible])
+		frame.scroll:Set(state.offset + 1, visible, #state.entries)
+		for index, line in ipairs(frame.lines) do
+			local entry = state.entries[state.offset + index]
+			if entry then
+				DrawRow(line, entry)
+				local on = state.offset + index == state.at
+				line.selected:SetShown(on)
+				line.bar:SetShown(on)
+				line:Show()
+			else
+				line:Hide()
+			end
 		end
+	else
+		local rows = GridRows()
+		local total = math.ceil((#state.entries + state.free) / COLS)
+		frame.gridScroll:Set(state.offset + 1, rows, total)
+		for index, cell in ipairs(frame.cells) do
+			local at = state.offset * COLS + index
+			DrawCell(cell, state.entries[at], at > #state.entries and at <= #state.entries + state.free)
+			cell.selected:SetShown(at == state.at and state.entries[at] ~= nil)
+		end
+		DrawLabel()
 	end
 	frame.empty:SetShown(#state.entries == 0)
 	local space = {}
@@ -391,12 +556,8 @@ function Bags.Refresh()
 	ShowTooltip()
 end
 
-local function Move(delta)
-	local at = state.at
-	repeat
-		at = at + delta
-	until not state.entries[at] or Selectable(state.entries[at])
-	if state.entries[at] then
+local function Select(at)
+	if state.entries[at] and at ~= state.at then
 		state.at = at
 		state.armed = nil
 		local selected = state.entries[at]
@@ -407,35 +568,56 @@ local function Move(delta)
 	end
 end
 
+-- The D-pad: in the list up and down; in the grid all four ways, never onto an empty cell
+-- (down from a row with nothing under it: the last item, if it is on a lower row).
+local function Move(spot)
+	local at, count = state.at, #state.entries
+	if IsList() then
+		if spot == "up" or spot == "down" then
+			Select(at + (spot == "up" and -1 or 1))
+		end
+		return
+	end
+	local column = (at - 1) % COLS
+	if spot == "dleft" and column > 0 then
+		Select(at - 1)
+	elseif spot == "dright" and column < COLS - 1 and at < count then
+		Select(at + 1)
+	elseif spot == "up" and at > COLS then
+		Select(at - COLS)
+	elseif spot == "down" then
+		if at + COLS <= count then
+			Select(at + COLS)
+		elseif math.floor((count - 1) / COLS) > math.floor((at - 1) / COLS) then
+			Select(count)
+		end
+	end
+end
+
 -- LB / RB: the first item of the next or previous group.
 local function JumpGroup(delta)
-	local at = state.at
-	local headers = {}
-	for index, entry in ipairs(state.entries) do
-		if entry.header then
-			table.insert(headers, index)
-		end
+	local entries, at = state.entries, state.at
+	if not entries[at] or IsList() then
+		return
 	end
-	local target
+	local function Start(index)
+		local group = entries[index].group
+		while index > 1 and entries[index - 1].group == group do
+			index = index - 1
+		end
+		return index
+	end
 	if delta > 0 then
-		for _, index in ipairs(headers) do
-			if index > at then target = index break end
+		local group, index = entries[at].group, at
+		while entries[index] and entries[index].group == group do
+			index = index + 1
 		end
+		Select(index)
 	else
-		local current
-		for _, index in ipairs(headers) do
-			if index < at then current = index end
+		local start = Start(at)
+		if start > 1 then
+			Select(Start(start - 1))
 		end
-		for _, index in ipairs(headers) do
-			if current and index < current then target = index end
-		end
-	end
-	if target and state.entries[target + 1] then
-		state.at = target + 1
-		state.armed = nil
-		local entry = state.entries[state.at]
-		ns.db.bags.last = entry.row and entry.row.itemID
-		Bags.Refresh()
 	end
 end
 
@@ -454,7 +636,6 @@ end
 -- the item waits for a button, Padline's bar lights up as for the spellbook's Bind and follows
 -- LT and RT, and the button pressed (with LT or RT held for that layer) gets the item as its
 -- In Combat action, in the game's crossbar slot as the game's Bind would put it. Menu cancels.
-local binding, bindTicker
 local function StopBinding()
 	binding = nil
 	if bindTicker then
@@ -589,10 +770,8 @@ function Bags.Pad(spot)
 		return false
 	end
 	local entry = Selected()
-	if spot == "up" then
-		Move(-1)
-	elseif spot == "down" then
-		Move(1)
+	if spot == "up" or spot == "down" or spot == "dleft" or spot == "dright" then
+		Move(spot)
 	elseif spot == "lb" then
 		JumpGroup(-1)
 	elseif spot == "rb" then
@@ -650,7 +829,6 @@ local function Make()
 	frame = CreateFrame("Frame", nil, UIParent)
 	UI.Name(frame, "bags")
 	frame:SetSize(W, H)
-	frame:SetPoint("CENTER", -180, 0)
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(true)
 	UI.Background(frame, C.window)
@@ -699,10 +877,12 @@ local function Make()
 		frame.columns[index] = text
 	end
 
+	-- Buy and Buyback: a list.
 	local list = CreateFrame("Frame", nil, frame)
 	UI.Name(list, "bags.list")
 	list:SetPoint("TOPLEFT", S.pad, -(TOP + TABS + HEAD))
 	list:SetSize(W - 2 * S.pad, VisibleRows() * ROW_H)
+	frame.listArea = list
 	frame.lines = {}
 	for index = 1, VisibleRows() do
 		local line = CreateFrame("Frame", nil, list)
@@ -720,14 +900,6 @@ local function Make()
 		line.icon = line:CreateTexture(nil, "ARTWORK")
 		line.icon:SetSize(22, 22)
 		line.icon:SetPoint("LEFT", 4, 0)
-		line.cooldown = CreateFrame("Cooldown", nil, line, "CooldownFrameTemplate")
-		line.cooldown:SetAllPoints(line.icon)
-		line.cooldown:SetDrawEdge(false)
-		line.cooldown:SetDrawBling(false)
-		line.cooldown:SetHideCountdownNumbers(true)
-		line.cooldown:Hide()
-		line.header = UI.Text(line, "GameFontNormal", C.gold)
-		line.header:SetPoint("LEFT", 4, 0)
 		line.cells = {}
 		for column, spec in ipairs(COLUMNS) do
 			local text = UI.Text(line, column == 1 and "GameFontHighlight" or "GameFontHighlightSmall", C.text)
@@ -740,8 +912,86 @@ local function Make()
 		end
 		frame.lines[index] = line
 	end
-	frame.empty = UI.Text(list, "GameFontHighlight", C.muted)
-	frame.empty:SetPoint("TOP", 0, -40)
+
+	-- Every other tab: the grid, with the selected item's line above it.
+	local grid = CreateFrame("Frame", nil, frame)
+	UI.Name(grid, "bags.grid")
+	grid:SetPoint("TOPLEFT", S.pad, -(TOP + TABS))
+	grid:SetSize(W - 2 * S.pad, HEAD + GridRows() * (CELL + GAP) - GAP)
+	frame.gridArea = grid
+	local left = (W - 2 * S.pad - (COLS * CELL + (COLS - 1) * GAP)) / 2
+	frame.group = UI.Text(grid, "GameFontNormalSmall", C.muted)
+	frame.group:SetPoint("TOPLEFT", left, -6)
+	frame.group:SetWidth(170)
+	frame.group:SetJustifyH("LEFT")
+	frame.group:SetWordWrap(false)
+	frame.where = UI.Text(grid, "GameFontHighlightSmall", C.muted)
+	frame.where:SetPoint("TOPRIGHT", -left, -6)
+	frame.where:SetWidth(COLS * CELL + (COLS - 1) * GAP - 180)
+	frame.where:SetJustifyH("RIGHT")
+	frame.where:SetWordWrap(false)
+	local rows = CreateFrame("Frame", nil, grid)
+	UI.Name(rows, "bags.cells")
+	rows:SetPoint("TOPLEFT", 0, -HEAD)
+	rows:SetPoint("BOTTOMRIGHT")
+	frame.cells = {}
+	for index = 1, GridRows() * COLS do
+		local cell = CreateFrame("Frame", nil, rows)
+		UI.Name(cell, "bags.cell")
+		cell:SetSize(CELL, CELL)
+		local column, row = (index - 1) % COLS, math.floor((index - 1) / COLS)
+		cell:SetPoint("TOPLEFT", left + column * (CELL + GAP), -row * (CELL + GAP))
+		cell.bg = UI.Fill(cell:CreateTexture(nil, "BACKGROUND"), C.box)
+		cell.bg:SetAllPoints()
+		cell.icon = cell:CreateTexture(nil, "ARTWORK")
+		cell.icon:SetPoint("TOPLEFT", 2, -2)
+		cell.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+		-- (Its quality colour, along the four edges.)
+		cell.edges = {}
+		for _, edge in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+			local line = cell:CreateTexture(nil, "BORDER")
+			if edge == "TOP" or edge == "BOTTOM" then
+				line:SetPoint(edge .. "LEFT")
+				line:SetPoint(edge .. "RIGHT")
+				line:SetHeight(2)
+			else
+				line:SetPoint("TOP" .. edge)
+				line:SetPoint("BOTTOM" .. edge)
+				line:SetWidth(2)
+			end
+			table.insert(cell.edges, line)
+		end
+		cell.cooldown = CreateFrame("Cooldown", nil, cell, "CooldownFrameTemplate")
+		cell.cooldown:SetAllPoints(cell.icon)
+		cell.cooldown:SetDrawEdge(false)
+		cell.cooldown:SetDrawBling(false)
+		cell.cooldown:SetHideCountdownNumbers(true)
+		cell.cooldown:Hide()
+		-- (Marks and numbers above the swipe.)
+		local over = CreateFrame("Frame", nil, cell)
+		over:SetAllPoints()
+		over:SetFrameLevel(cell.cooldown:GetFrameLevel() + 1)
+		cell.selected = UI.Outline(over, 3)
+		cell.new = UI.Fill(over:CreateTexture(nil, "OVERLAY"), C.gold)
+		cell.new:SetSize(9, 9)
+		cell.new:SetPoint("TOPLEFT", 4, -4)
+		cell.quest = UI.Text(over, "GameFontNormalLarge", C.yellow)
+		cell.quest:SetPoint("TOPRIGHT", -5, -3)
+		cell.quest:SetText("!")
+		cell.junk = over:CreateTexture(nil, "OVERLAY")
+		cell.junk:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+		cell.junk:SetSize(12, 12)
+		cell.junk:SetPoint("BOTTOMLEFT", 4, 4)
+		cell.count = UI.Text(over, "NumberFontNormal", C.text)
+		cell.count:SetPoint("BOTTOMRIGHT", -4, 4)
+		cell.count:SetJustifyH("RIGHT")
+		cell.time = UI.Text(over, "GameFontHighlightSmall", C.text)
+		cell.time:SetPoint("CENTER")
+		frame.cells[index] = cell
+	end
+	frame.gridScroll = UI.ScrollBar(rows, rows)
+	frame.empty = UI.Text(frame, "GameFontHighlight", C.muted)
+	frame.empty:SetPoint("TOP", 0, -(TOP + TABS + HEAD + 40))
 	frame.empty:SetText("Nothing here.")
 
 	local foot = CreateFrame("Frame", nil, frame)
@@ -812,8 +1062,7 @@ local function Make()
 		end
 	end)
 	frame:SetScript("OnShow", function()
-		local scale = math.min(1, (UIParent:GetWidth() * 0.62) / W, (UIParent:GetHeight() * 0.94) / H)
-		frame:SetScale(scale)
+		Bags.Place()
 		PassKeys()
 		ns.Log("ui", "open Bags")
 	end)
@@ -884,15 +1133,15 @@ end)
 ns.On("BAG_UPDATE_DELAYED", function() Bags.Refresh() end)
 
 -- Cooldowns: drawn again when the game says one changed, and the time left counted down twice
--- a second while any row has one (nothing runs while none does, or the bag is closed).
+-- a second while any item has one (nothing runs while none does, or the bag is closed).
 local counting
 local function Cooldowns()
 	if not (frame and frame:IsShown()) then
 		return false
 	end
 	local any = false
-	for _, line in ipairs(frame.lines) do
-		if line:IsShown() and DrawCooldown(line) then
+	for _, cell in ipairs(frame.cells) do
+		if cell:IsShown() and cell.entry and DrawCooldown(cell) then
 			any = true
 		end
 	end

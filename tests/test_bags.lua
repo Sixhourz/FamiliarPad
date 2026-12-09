@@ -1,8 +1,11 @@
--- Bags: one row per item (stacks in several bags add up), in groups; the D-pad moves, LB / RB
--- jump groups, LT / RT change tab; A goes on to the secure button pointed at the row (and
--- never in a fight); X marks junk; Y opens the item menu; Menu sorts. The game's bag key opens
--- Padline's bags. At a vendor: Sell tab with junk first, X Sell Junk, Y Repair All, A twice
--- for anything that isn't junk, Buy and Buyback tabs.
+-- Bags (promises at the top of UI/Bags.lua): a grid, 8 a row, one cell per item (stacks in
+-- several bags add up), in groups, then the free slots (All); the D-pad moves four ways and never
+-- onto an empty cell, LB / RB jump groups, LT / RT change tab; A goes on to the secure button
+-- pointed at the item (and never in a fight); X marks junk; Y opens the item menu; Menu sorts.
+-- The game's bag key opens Padline's bags. At a vendor: Sell is the grid with junk first, X
+-- Sell Junk, Y Repair All, A twice for anything that isn't junk; Buy and Buyback are lists.
+-- Where they open: Position (Left, Middle, Right, Bottom Right, Edit Mode's place) and Size,
+-- whole on the screen at every size; the bags are a piece of Edit Mode.
 
 local BREAD, SWORD, HELM, FANG, PELT, HEARTH, SCROLL = 8075, 6469, 3392, 3300, 4865, 6948, 1712
 
@@ -59,7 +62,7 @@ function Run(ns)
 	check(not MOCK.gameBagsOpen, "and the game's own bags close again")
 	local state = Bags.State()
 	local first = state.entries[state.at]
-	check(first.row and first.row.group == "Gear", "the first item is selected, not a header")
+	check(first.row and first.row.group == "Gear", "the first item is selected")
 	equal(GameTooltip.itemID, first.row.itemID, "the game's tooltip shows the selected item")
 	check(MOCK.compared > 0, "with Currently Equipped beside gear")
 	check(GameTooltip.points[1][2] == frame, "beside the window")
@@ -94,17 +97,54 @@ function Run(ns)
 	TooltipComparisonManager:AnchorShoppingTooltips(true, true)
 	Beside(equipped, "TOPRIGHT", GameTooltip, "TOPLEFT", "the game draws it again: still in its place")
 	MOCK.equippedTwo, MOCK.tooltipWidth = nil, nil
-	frame:ClearAllPoints()
-	frame:SetPoint("CENTER", -180, 0)
+	Bags.Place()
 	MOCK.ResolveLayout()
 	Bags.Refresh()
 	Beside(equipped, "TOPLEFT", GameTooltip, "TOPRIGHT", "(back to the right)")
 	check(not second:IsShown(), "(one equipped item again)")
 
+	-- The grid: 8 a row, the items in group order, then the free slots as empty cells.
+	local cells = frame.cells
+	equal(cells[1].entry, state.entries[1], "the first cell is the first item")
+	local _, y1 = cells[1]:GetCenter()
+	local _, y8 = cells[8]:GetCenter()
+	local _, y9 = cells[9]:GetCenter()
+	check(y1 == y8 and y9 < y1, "8 a row")
+	local count = #state.entries
+	equal(count, 7, "seven items (the bread's two stacks are one cell)")
+	local free = 0
+	for _, bag in ipairs(ns.BagSpace()) do free = free + bag.free end
+	check(free > 0, "(some free slots here)")
+	for index = count + 1, count + free do
+		check(cells[index]:IsShown() and cells[index].entry == nil, "a free slot is an empty cell: " .. index)
+	end
+	check(not cells[count + free + 1]:IsShown(), "and nothing after them")
+	local function CellOf(name)
+		for _, cell in ipairs(cells) do
+			if cell.entry and cell.entry.row.name == name then return cell end
+		end
+	end
+	equal(CellOf("Conjured Sourdough").count:GetText(), 12, "how many, on the cell")
+	equal(CellOf("Raider's Helm").count:GetText(), "", "nothing for one")
+	check(CellOf(MOCK.cached[SWORD]).new:IsShown(), "the new mark")
+	check(not CellOf("Raider's Helm").new:IsShown(), "only on new items")
+	local fang = CellOf("Broken Fang")
+	check(fang.junk:IsShown() and fang.icon.desaturated, "junk: the coin and a grey picture")
+	check(cells[state.at].selected:IsShown(), "the selected cell has the gold edge")
+	contains(frame.group:GetText(), "GEAR", "the line above the grid names the group")
+	contains(frame.where:GetText(), first.row.name, "and the item")
+
 	-- Moving.
-	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDRIGHT")
 	local second = state.entries[state.at]
-	check(second.row and second.row ~= first.row, "D-pad down: the next item")
+	check(second.row and second.row ~= first.row and state.at == 2, "D-pad right: the next item")
+	MOCK.Pad("PADDLEFT")
+	equal(state.at, 1, "D-pad left: back")
+	MOCK.Pad("PADDLEFT")
+	equal(state.at, 1, "nothing left of the first column")
+	MOCK.Pad("PADDDOWN")
+	equal(state.at, 1, "nothing under it (the row below is free slots): it stays")
+	MOCK.Pad("PADDRIGHT")
 	MOCK.Pad("PADRSHOULDER")
 	equal(state.entries[state.at].row.group, "Use", "RB jumps to the first item of the next group")
 	MOCK.Pad("PADLSHOULDER")
@@ -112,8 +152,9 @@ function Run(ns)
 	MOCK.Pad("PADRTRIGGER")
 	equal(state.tab, 2, "RT: the next tab")
 	for _, entry in ipairs(state.entries) do
-		check(entry.header or entry.row.group == "Gear", "the Gear tab shows only gear")
+		check(entry.row.group == "Gear", "the Gear tab shows only gear")
 	end
+	check(not cells[#state.entries + 1]:IsShown(), "and no empty cells on a tab")
 	MOCK.Pad("PADLTRIGGER")
 
 	-- A uses the item through the secure button; not in a fight.
@@ -126,8 +167,8 @@ function Run(ns)
 	equal(MOCK.BindingOf("PADDDOWN").target, "PadlineBagUse", "the D-pad is bound to the bag button too")
 	MOCK.fired = {}
 	local at = state.at
-	MOCK.Pad("PADDDOWN")
-	MOCK.Pad("PADDUP")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PADDLEFT")
 	equal(#MOCK.fired, 0, "moving uses nothing: only A's press finds the button's action")
 	equal(state.at, at, "the D-pad still moves through the bindings")
 	MOCK.Pad("PAD1")
@@ -223,7 +264,11 @@ function Run(ns)
 	check(frame:IsShown(), "a vendor opens the bags")
 	equal(MerchantFrame:GetAlpha(), 0, "the game's vendor window steps aside")
 	equal(MerchantFrame.navIgnored, true, "and the game's controller pointer is told to leave it alone")
-	equal(state.entries[1].header, "Junk", "Sell: junk on top")
+	equal(state.entries[1].group, "Junk", "Sell: junk on top")
+	check(frame.gridArea:IsShown() and not frame.listArea:IsShown(), "Sell is the grid")
+	check(frame.cells[1].entry.row.name == "Broken Fang" and frame.cells[1]:GetAlpha() == 1, "junk first, bright")
+	check(frame.cells[2]:GetAlpha() < 1, "everything else dimmed")
+	contains(frame.where:GetText(), "Sells For", "the line above says what it sells for")
 	contains(frame.sub:GetText(), "Sell Junk: 1 items", "the strip says what Sell Junk sells")
 	local useWas = #MOCK.used
 	MOCK.Pad("PADRSHOULDER")
@@ -239,6 +284,8 @@ function Run(ns)
 	equal(MOCK.repaired, 1, "Y: Repair All")
 	MOCK.Pad("PADRTRIGGER")
 	equal(state.entries[1].buy.name, "Raider's Helm", "Buy tab: the vendor's list")
+	check(frame.listArea:IsShown() and not frame.gridArea:IsShown(), "Buy is a list")
+	equal(frame.lines[1].cells[1]:GetText(), "Raider's Helm", "a row with its name")
 	MOCK.Pad("PAD1")
 	equal(MOCK.bought[1][1], 1, "A buys one")
 	MOCK.Pad("PADRTRIGGER")
@@ -269,18 +316,97 @@ function Run(ns)
 	MOCK.itemCooldowns[HEARTH] = { GetTime() - 60, 1800 }
 	Bags.Open()
 	local hearth
-	for _, line in ipairs(Bags.Frame().lines) do
-		if line:IsShown() and line.entry and line.entry.row and line.entry.row.itemID == HEARTH then
-			hearth = line
+	for _, cell in ipairs(Bags.Frame().cells) do
+		if cell:IsShown() and cell.entry and cell.entry.row.itemID == HEARTH then
+			hearth = cell
 		end
 	end
-	check(hearth ~= nil, "the Hearthstone has a row")
+	check(hearth ~= nil, "the Hearthstone has a cell")
 	if hearth then
 		check(hearth.cooldown:IsShown(), "an item on cooldown has the swipe over its picture")
-		contains(hearth.cells[3]:GetText() or "", "29 min", "and the time left in its row")
+		contains(hearth.time:GetText() or "", "29 min", "and the time left on it")
 		MOCK.itemCooldowns[HEARTH] = nil
 		Bags.Cooldowns()
 		check(not hearth.cooldown:IsShown(), "and neither once it is ready")
-		lacks(hearth.cells[3]:GetText() or "", "min", "the row's note is its own again")
+		lacks(hearth.time:GetText() or "", "min", "the time is gone")
 	end
+
+	-- Where they open (Interface › Bags › Position), whole on the screen at every size; the
+	-- tooltips on the side with room.
+	local PRESETS = { "left", "middle", "right", "bottomright" }
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = size
+		for _, where in ipairs(PRESETS) do
+			Bags.SetPosition(where)
+			frame:Hide()
+			frame:Show()
+			Bags.Refresh()
+			MOCK.ResolveLayout()
+			local off = UI.CheckOnScreen({ frame })
+			check(#off == 0, ("%s at %dx%d: whole on the screen %s"):format(where, size[1], size[2], off[1] and off[1].text or ""))
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	local function Middle()
+		MOCK.ResolveLayout()
+		local x, y = frame:GetCenter()
+		local scale = frame:GetScale()
+		return x * scale - UIParent:GetWidth() / 2, y * scale - UIParent:GetHeight() / 2
+	end
+	Bags.SetPosition("left")
+	frame:Hide() frame:Show() Bags.Refresh()
+	check(Middle() < -200, "Left: left of the middle")
+	Beside(GameTooltip, "TOPLEFT", frame, "TOPRIGHT", "at Left the tooltip opens right of the bags")
+	Bags.SetPosition("right")
+	frame:Hide() frame:Show() Bags.Refresh()
+	check(Middle() > 200, "Right: right of the middle")
+	Beside(GameTooltip, "TOPRIGHT", frame, "TOPLEFT", "at Right the tooltip opens left of the bags")
+	Bags.SetPosition("bottomright")
+	local _, low = Middle()
+	check(low < 0, "Bottom Right: below the middle")
+	-- (Size: bigger, never past what fits.)
+	local small = select(1, Bags.Size())
+	ns.db.bags.scale = 1.5
+	Bags.Place()
+	check(select(1, Bags.Size()) > small, "Size 150%: bigger")
+	MOCK.uiParentSize = { 1280, 800 }
+	Bags.Place()
+	check(select(1, Bags.Size()) <= 1280 * 0.62 + 1, "but never past what leaves the tooltip room")
+	MOCK.uiParentSize = { 1920, 1080 }
+	ns.db.bags.scale = 1
+	frame:Hide()
+
+	-- In Edit Mode the bags are a piece: moved and saved, Position is Edit Mode's place.
+	Bags.SetPosition("middle")
+	local EM = UI.EditMode
+	check(EM.Enter(), "Edit Mode opens")
+	EM.Focus("bags")
+	local piece = EM.State().at
+	equal(piece and piece.id, "bags", "the bags are a piece")
+	local w, h = Bags.Size()
+	local box = EM.State().boxes[piece]
+	MOCK.ResolveLayout()
+	check(math.abs(box:GetWidth() - w) < 2 and math.abs(box:GetHeight() - h) < 2, "its box is the bags' size")
+	MOCK.Pad("PAD1")
+	EM.MoveBy(300, 0)
+	MOCK.Pad("PAD1")
+	equal(ns.db.bags.where, "edit", "moved: Position is Where Edit Mode puts it")
+	EM.Leave()
+	EM.Leave()
+	equal(ns.db.bags.where, "middle", "left without saving: Middle again")
+	EM.Enter()
+	EM.Focus("bags")
+	MOCK.Pad("PAD1")
+	EM.MoveBy(300, 0)
+	MOCK.Pad("PAD1")
+	local saved = ns.db.bags.at and ns.db.bags.at.x
+	MOCK.Pad("PADFORWARD")
+	equal(ns.db.bags.where, "edit", "saved: Where Edit Mode puts it")
+	Bags.Open()
+	check(math.abs(Middle() - saved) < 2, "they open there")
+	Bags.Close()
+	-- (Interface › Bags has the setting, and a way into Edit Mode on the bags.)
+	UI.Open("Interface", "Bags")
+	local page = UI.CurrentPage()
+	equal(page.tab, "Bags", "Interface › Bags")
 end

@@ -36,7 +36,7 @@ local function ChatOnView()
 	return bind and bind.hold and bind.hold.kind == "special" and bind.hold.name == "CHAT" or false
 end
 local SCREENS = {
-	{ "Bags made for the pad", "One row per item, the tooltip beside it, Sell Junk at a vendor.",
+	{ "Bags made for the pad", "A grid of your items, the tooltip beside it, Sell Junk at a vendor.",
 		function() return ns.db.bags.use end, function(on) ns.db.bags.use = on end },
 	{ "Chat keyboard on {view} (held)", "A keyboard in the middle of the screen; hold {view} to open it. {view} then stops focusing the game's pop-ups.",
 		ChatOnView, function(on)

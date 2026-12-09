@@ -1,12 +1,15 @@
--- Bags: what is in them, one row per item. Stacks of the same item add up wherever they sit
--- (12 Conjured Bread in three bags is one row of 12). Each row knows its slots, its group
+-- Bags: what is in them, one row per item (one cell in the grid, UI/Bags.lua). Stacks of the same
+-- item add up wherever they sit (12 Conjured Bread in three bags is one row of 12). Each row knows its slots, its group
 -- (Gear, Use, Trade, Quest, Other, Junk), whether the game marks it new, and what a vendor pays.
 -- Junk is every grey item plus anything marked as junk (PadlineDB.bags.junk[itemID]).
 -- At a vendor: Sell Junk, Repair All, Buy and Buyback, all with the game's own functions.
 
 local _, ns = ...
 
-ns.defaults.bags = { use = true, autoSell = false, autoRepair = false, junk = {}, last = nil }
+ns.defaults.bags = { use = true, autoSell = false, autoRepair = false, junk = {}, last = nil,
+	where = "middle", -- Interface › Bags › Position: "left", "middle", "right", "bottomright" or "edit"
+	at = nil, -- { x, y }: where Edit Mode put them (their middle, from the middle of the screen)
+	scale = 1 } -- Size
 
 ns.BAG_GROUPS = { "Gear", "Use", "Trade", "Quest", "Other", "Junk" }
 ns.BAG_TABS = { "All", "Gear", "Use", "Trade", "Quest", "Junk" }

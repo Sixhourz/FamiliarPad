@@ -23,6 +23,18 @@ until it's done (then move it to Done with its commit).
     last two act at once; Profiles, Undo puts things back for 10 minutes).
   - Auto Loot is under Targeting now.
 
+- Bags as a grid, and where they open (built 9 Dec on the author's "Looks good", unseen in the game;
+  the promises are at the top of `UI/Bags.lua`). Try:
+  - Open the bags: 8 a row, the quality colour round each, the count, the new / quest / junk
+    marks; on All the free slots at the end. The D-pad goes all four ways and never onto an
+    empty cell; LB / RB jump group; the line above the grid names the item.
+  - A, X, Y, Menu as before. A Hearthstone on cooldown shows the swipe and the time left.
+  - At a vendor: Sell is the grid, junk first, the rest dimmed; Buy and Buyback are lists.
+  - Interface › Bags › Position: try each. Bottom Right should sit where the game's own bags
+    open (a guess at the height above the bag bar: say if it's off). Size 70% to 150%.
+  - Move in Edit Mode: the bags' box is their size; move, save: Position says Where Edit Mode
+    puts it, and they open there. Leave without saving: nothing changes.
+
 - Interact as the game's own list, Attack swappable (built 9 Dec on the author's "Just one for now",
   unseen in the game; the promises are at the top of `Core/Interact.lua`, the done test in the
   spec doc). Try, on the paladin:

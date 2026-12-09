@@ -76,6 +76,9 @@ local function Box(piece)
 end
 
 local function Size(piece)
+	if piece.Size then
+		return piece.Size() -- (a piece that knows its size on the screen: the bags)
+	end
 	local frame = piece:Frame()
 	local scale = piece.scale and piece.scale.get() or 1
 	if frame then
@@ -559,7 +562,7 @@ local function Remember(piece)
 			bar[key] = value
 		end
 		return { bar = bar, layout = { ring = ns.db.layout.ring,
-			ringScale = ns.db.layout.ringScale } }
+			ringScale = ns.db.layout.ringScale }, own = piece.Remember and piece.Remember() }
 	end
 	local frame = piece:Frame()
 	local points = {}
@@ -581,6 +584,8 @@ local function PutAllBack()
 			elseif piece.id == "ring" then
 				ns.db.layout.ring, ns.db.layout.ringScale = before.layout.ring, before.layout.ringScale
 				ns.PlaceRings()
+			elseif piece.Restore then
+				piece.Restore(before.own)
 			end
 		elseif state.moved[piece] and not InCombatLockdown() then
 			local frame = piece:Frame()
@@ -745,8 +750,14 @@ local function Close()
 	overlay:Hide()
 	state = nil
 	if EditMode.reopen and UI.Open then
+		local back = EditMode.reopen
 		EditMode.reopen = nil
-		UI.Open("Edit Mode")
+		-- (Back where it was opened from: a page's own row, Interface › Bags say; else Edit Mode's page.)
+		if type(back) == "table" then
+			UI.Open(back[1], back[2])
+		else
+			UI.Open("Edit Mode")
+		end
 	end
 end
 
