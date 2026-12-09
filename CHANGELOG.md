@@ -197,6 +197,7 @@ Plain words: what a player notices, not what the code does.
 - The editor's Spells tab shows each spell once, at its highest rank.
 
 ### Fixed
+- Mashing buttons no longer stops the bar's animations: the game's own buttons on the bar (Interact, Jump, Back, Inspect, the targeting bars, the class action buttons) were drawn again from scratch at every press, which restarted their attack flash (so it stayed lit) and their cooldown swipe.
 - Rings on Stick Release: resting in a slice, or moving the stick on a slant, could leave the
   ring stuck open, and letting go of its button then did nothing. Only the aiming stick's
   directions count now (the stick you move with no longer does), and every direction's

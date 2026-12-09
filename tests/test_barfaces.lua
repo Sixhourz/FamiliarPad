@@ -123,6 +123,35 @@ function Run(ns)
 	check(tick ~= nil, "the game's Interact flashes: Padline's does")
 	tick(Bar.root, 0.05)
 	check(slots.left.flash:IsShown(), "the flash is on")
+	-- Buttons mashed while it flashes (the author, 9 Dec: "visually the animations stop"). Each press
+	-- brings the game's cooldown, state and cast-changed events; the flash keeps its 0.4 s beat
+	-- and the slot's cooldown isn't cleared and set again each time.
+	local function Mash(seconds, step)
+		local seen = { on = 0, off = 0 }
+		local cleared = 0
+		local clear = slots.left.cooldown.Clear
+		slots.left.cooldown.Clear = function(self, ...)
+			cleared = cleared + 1
+			return clear(self, ...)
+		end
+		for _ = 1, math.floor(seconds / step + 0.5) do
+			main:PressActionButton(5, "LeftButton", true)
+			for _, event in ipairs({ "CURRENT_SPELL_CAST_CHANGED", "SPELL_UPDATE_COOLDOWN", "ACTIONBAR_UPDATE_COOLDOWN",
+				"ACTIONBAR_UPDATE_STATE", "SPELL_UPDATE_USABLE" }) do
+				MOCK.Fire(event)
+			end
+			main:PressActionButton(5, "LeftButton", false)
+			MOCK.Fire("ACTIONBAR_UPDATE_STATE")
+			tick(Bar.root, step)
+			local shown = slots.left.flash:IsShown() and "on" or "off"
+			seen[shown] = seen[shown] + 1
+		end
+		slots.left.cooldown.Clear = clear
+		return seen, cleared
+	end
+	local seen, cleared = Mash(1.2, 0.1)
+	check(seen.on >= 4 and seen.off >= 4, ("mashed for 1.2 s: the flash still goes on and off (on %d, off %d of 12)"):format(seen.on, seen.off))
+	equal(cleared, 0, "and the slot's cooldown isn't cleared at each press")
 	faces.x.flashingNow = false
 	main:RefreshAttackFlash()
 	check(not slots.left.flash:IsShown(), "the attack stops: no flash")

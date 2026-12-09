@@ -890,6 +890,8 @@ end
 function Slot.Mirror(slot, game)
 	if not slot.mirrored then
 		Quiet(slot)
+		slot.cooldown:Clear()
+		slot.mirroredStart, slot.mirroredDuration = nil, nil
 	end
 	slot.mirrored = game or true
 	slot.action, slot.kind, slot.id, slot.spell = nil, nil, nil, nil
@@ -901,14 +903,19 @@ function Slot.Mirror(slot, game)
 	slot.icon:Hide()
 	slot.icon:ClearAllPoints()
 	slot.icon:SetAllPoints()
-	slot.cooldown:Clear()
+	-- (Drawn again on every cooldown event, which each press brings: the swipe and the flash
+	-- change only when the game's do, or a mashed button stops them. the author, 9 Dec.)
 	slot.chargeCooldown:Clear()
 	slot.locCooldown:Clear()
 	slot.checked:Hide()
-	Flash(slot, false)
 	slot:SetAlpha(1)
 	slot.unusable = false
 	if not game then
+		if slot.mirroredStart then
+			slot.cooldown:Clear()
+		end
+		slot.mirroredStart, slot.mirroredDuration = nil, nil
+		Flash(slot, false)
 		PromptState(slot)
 		return false
 	end
@@ -957,13 +964,22 @@ function Slot.Mirror(slot, game)
 		slot.overlay:Show()
 	end
 	local cooldown = game.cooldown
+	local start, duration
 	if cooldown and cooldown.GetCooldownTimes then
-		local start, duration = cooldown:GetCooldownTimes()
+		start, duration = cooldown:GetCooldownTimes()
 		start, duration = Plain(start), Plain(duration)
-		if start and duration and duration > 0 then
+	end
+	if start and duration and duration > 0 then
+		if slot.mirroredStart ~= start or slot.mirroredDuration ~= duration then
 			slot.cooldown:SetCooldown(start / 1000, duration / 1000)
 		end
+	else
+		if slot.mirroredStart then
+			slot.cooldown:Clear()
+		end
+		start, duration = nil, nil
 	end
+	slot.mirroredStart, slot.mirroredDuration = start, duration
 	local count = game.Count
 	if count and count.GetText then
 		-- (The game's own words for the count; it may be hidden, and text may be given a hidden value.)

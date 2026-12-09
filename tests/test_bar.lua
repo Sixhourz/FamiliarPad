@@ -240,6 +240,22 @@ function Run(ns)
 	check(left.cast.move.offset[1] > 0, "moving to the right")
 	equal(left.cooldown.swipeColor[4], 0, "the cooldown's swipe hides while it casts")
 	check(not lt.slots.bottom.cast:IsShown(), "other slots don't show it")
+	-- The button mashed while it casts (the author, 9 Dec): each extra press fails ("another action
+	-- is in progress") and brings the cooldown and state events; the fill goes on crossing.
+	MOCK.Fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 20271)
+	MOCK.FinishAnimation(left.alert.starting)
+	for press = 1, 10 do
+		ns.Send("PRESS", "RT", "left", true)
+		for _, event in ipairs({ "CURRENT_SPELL_CAST_CHANGED", "SPELL_UPDATE_COOLDOWN", "ACTIONBAR_UPDATE_COOLDOWN",
+			"ACTIONBAR_UPDATE_STATE", "SPELL_UPDATE_USABLE" }) do
+			MOCK.Fire(event)
+		end
+		MOCK.Fire("UNIT_SPELLCAST_FAILED", "player", "cast-x" .. press, 20271)
+		ns.Send("PRESS", "RT", "left", false)
+	end
+	check(left.cast.sweep:IsPlaying() and left.cast.sweep.plays == 1, "mashed while casting: the fill goes on, never started again")
+	check(left.alert.looping:IsPlaying() and left.alert.looping.plays == 1, "and the glow goes on")
+	MOCK.Fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 20271)
 	MOCK.Fire("UNIT_SPELLCAST_START", "target", "cast-2", 20271)
 	equal(left.cast.sweep.plays, 1, "someone else's cast changes nothing")
 	MOCK.casting.player = nil
