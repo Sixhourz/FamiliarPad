@@ -25,6 +25,27 @@ local function Row(kind, label, key, about, extra)
 	return row
 end
 
+-- The game's own Show Numbers for Cooldowns (CVar countdownForCooldowns), which Padline's
+-- slots follow as the game's do. Left out where the game has no such setting.
+local function CooldownNumbers()
+	local cvar = "countdownForCooldowns"
+	if GetCVar(cvar) == nil then
+		return nil
+	end
+	local label = type(_G.COUNTDOWN_FOR_COOLDOWNS_TEXT) == "string" and _G.COUNTDOWN_FOR_COOLDOWNS_TEXT or "Show Numbers for Cooldowns"
+	local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(cvar)
+	if default ~= nil then
+		default = default == "1"
+	end
+	return {
+		label = label .. " · Game", kind = "toggle",
+		get = function() return GetCVar(cvar) == "1" end,
+		set = function(value) SetCVar(cvar, value and "1" or "0") end,
+		default = default,
+		about = "The seconds left counted down on a slot's cooldown. The game's own setting: its bars and Padline's follow it.",
+	}
+end
+
 local function Seconds(value)
 	return value and ("%.2f s"):format(value) or ""
 end
@@ -127,6 +148,7 @@ UI.AddPage({
 					Row("toggle", "Cast Effects", "castEffects",
 						"A cast crosses its slot and bursts when it lands; an interrupt turns it red; an area spell waiting for its place is ringed. As Forever's."),
 					Row("toggle", "Spell Alerts", "alerts", "A spell the game lights up glows on its slot."),
+					CooldownNumbers(),
 				} },
 			},
 			{

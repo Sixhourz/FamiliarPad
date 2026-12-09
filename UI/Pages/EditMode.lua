@@ -81,6 +81,20 @@ UI.AddPage({
 					end,
 					default = "padline",
 					about = "What Edit Mode in the game's Game Menu opens. Padline's: this Edit Mode, made for the pad. The Game's: WoW's own, which is where the game's pieces are sized." },
+				{ label = "Move Speed", kind = "choice",
+					choices = { { "slow", "Slow" }, { "normal", "Normal" }, { "fast", "Fast" } },
+					get = function() return ns.db.layout.speed end,
+					set = function(value) ns.db.layout.speed = value end,
+					default = "normal",
+					about = "How fast {lstick} slides a piece at a full push. {dpad} still nudges one step at a time." },
+				{ label = "Window Size", kind = "slider", min = 0.8, max = 1.3, step = 0.05,
+					get = function() return ns.db.layout.window end,
+					set = function(value)
+						ns.db.layout.window = value
+						UI.FitToScreen()
+					end,
+					default = 1, format = function(value) return value and ("%d%%"):format(math.floor(value * 100 + 0.5)) or "" end,
+					about = "How big this window is. It never grows past the screen: on a small screen it stays as big as fits." },
 			} },
 			{ "Padline's pieces", PieceRows(false) },
 		}

@@ -57,6 +57,7 @@ local function Preview(preview)
 	p.time:SetText(cast.time == "total" and "1.2 / 3.0 s" or "1.2 s")
 	local width = math.floor((cast.width or 300) / 3)
 	p.cast:SetWidth(width)
+	p.cast:SetHeight(math.floor((cast.height or 18) * 0.45 + 0.5))
 	p.fill:SetWidth(width * 0.6)
 	p.cast:ClearAllPoints()
 	if cast.where == "centre" then
@@ -86,6 +87,8 @@ UI.AddPage({
 						preview = Preview, width = 160, choices = { { "bar", "Above the bar" }, { "game", "Where Edit Mode puts it" }, { "centre", "Screen centre" } } }),
 					Row("slider", "Width", "width", "How wide Padline's cast bar is.", {
 						preview = Preview, min = 150, max = 600, step = 10, format = function(value) return value and ("%d px"):format(value) or "" end }),
+					Row("slider", "Height", "height", "How tall Padline's cast bar is.", {
+						preview = Preview, min = 12, max = 32, step = 2, format = function(value) return value and ("%d px"):format(value) or "" end }),
 					Row("toggle", "Show Spell Name", "name", "The spell's name above the bar.", P),
 					Row("choice", "Show Time Left", "time", "The time left above the bar, with or without the cast's whole time.", {
 						preview = Preview, choices = { { "left", "1.2 s" }, { "total", "1.2 / 3.0 s" }, { "off", "Off" } } }),

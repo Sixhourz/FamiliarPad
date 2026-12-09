@@ -60,6 +60,15 @@ local _, ns = ...
 
 ns.defaults.holdTicks = 3 -- clock counts for a Hold: about 0.2 s each
 
+-- Hold Time (Camera and feel › Your Controller): how many clock counts make a Hold. The
+-- clock is secure, so a change waits for the fight to end (it is only an attribute).
+function ns.SetHoldTicks(ticks)
+	ns.db.holdTicks = ticks
+	if not InCombatLockdown() then
+		ns.pressClock:SetAttribute("ticks", ticks)
+	end
+end
+
 local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-", LB = "lb-", RB = "rb-" }
 ns.LAYER_ATTRIBUTE = PREFIX
 local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "clickbutton", "marker", "unit",
@@ -71,6 +80,7 @@ local SLICE_FIELDS = { type = true, spell = true, item = true, macro = true, mac
 local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
 local clock = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 ns.pressHeader = header
+ns.pressClock = clock
 header:SetFrameRef("clock", clock)
 
 local buttons = {} -- by spot
@@ -789,6 +799,9 @@ function ns.BoundButtons()
 end
 
 ns.On("PLAYER_REGEN_ENABLED", function()
+	if clock:GetAttribute("ticks") ~= ns.db.holdTicks then
+		clock:SetAttribute("ticks", ns.db.holdTicks) -- (Hold Time changed in the fight)
+	end
 	if pending then
 		local why = pending
 		pending = nil

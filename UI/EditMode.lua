@@ -19,7 +19,7 @@ local EditMode = {}
 UI.EditMode = EditMode
 
 local SNAP = 10 -- how close (screen units) a middle has to come to snap
-local SLIDE = 420 -- screen units a second at full stick
+local SLIDE = { slow = 220, normal = 420, fast = 760 } -- screen units a second at full stick (Move Speed)
 local STICK_DEAD = 0.25
 local JUMP_STICK, JUMP_WAIT = 0.6, 0.3
 local SCALE_STEP, SCALE_MIN, SCALE_MAX = 0.05, 0.5, 2
@@ -871,7 +871,7 @@ function EditMode.Update(elapsed)
 	if state.held and not state.options then
 		local x, y, len = state.stick[1], state.stick[2], state.stick[3]
 		if len > STICK_DEAD then
-			local speed = SLIDE * ((len - STICK_DEAD) / (1 - STICK_DEAD)) * elapsed / len
+			local speed = (SLIDE[ns.db.layout.speed] or SLIDE.normal) * ((len - STICK_DEAD) / (1 - STICK_DEAD)) * elapsed / len
 			EditMode.MoveBy(x * speed, y * speed)
 		end
 	elseif not state.held then

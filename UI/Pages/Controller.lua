@@ -32,6 +32,13 @@ UI.AddPage({
 					{ label = "Names in use", kind = "text", get = function() return ns.DEVICE_LABEL[ns.DeviceType()] end,
 						about = "Automatic picks this from the name above. Other controller uses Xbox names." },
 				} },
+				{ "Buttons", {
+					{ label = "Hold Time", kind = "choice", default = 3,
+						choices = { { 2, "0.4 s" }, { 3, "0.6 s" }, { 4, "0.8 s" } },
+						get = function() return ns.db.holdTicks end,
+						set = function(value) ns.SetHoldTicks(value) end,
+						about = "How long a button is held before its Hold action fires in place of its press. Changed in a fight, it takes effect once the fight ends." },
+				} },
 			},
 		})
 	end,

@@ -23,6 +23,8 @@ ns.defaults.layout = {
 	snap = true, -- Edit Mode lines pieces up with each other and the middle of the screen
 	grid = false, -- Show Grid: lines across the screen while Edit Mode is open (the author, 8 Dec)
 	gridSize = 40, -- the grid's spacing, in screen units; with Snap on, pieces snap to it too
+	speed = "normal", -- Move Speed: how fast {lstick} slides a piece ("slow", "normal", "fast")
+	window = 1, -- Window Size: Padline's window, as a share of its own size (it still fits the screen)
 }
 
 local LAYOUT_NAME = "Padline"

@@ -7,7 +7,7 @@
 
 local _, ns = ...
 
-ns.defaults.questMarks = { show = true, side = "left" }
+ns.defaults.questMarks = { show = true, side = "left", size = 1 } -- size: Mark Size, a scale
 
 local LINE = { title = 17, objective = 8 } -- Enum.TooltipDataLineType.QuestTitle / QuestObjective
 local MAX = 2
@@ -106,6 +106,7 @@ local function Draw(unit)
 		return
 	end
 	local holder = Holder(plate)
+	holder:SetScale(settings.size or 1)
 	holder:ClearAllPoints()
 	if settings.side == "right" then
 		holder:SetPoint("LEFT", plate, "RIGHT", 2, 0)

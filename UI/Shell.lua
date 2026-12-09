@@ -229,7 +229,8 @@ end
 -- UI scale), never past the screen's edge.
 function UI.FitToScreen()
 	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-	local scale = math.min(1, (width * 0.96) / UI.WINDOW.width, (height * 0.94) / UI.WINDOW.height)
+	local wanted = ns.db and ns.db.layout and ns.db.layout.window or 1 -- Window Size (Edit Mode page)
+	local scale = math.min(wanted, (width * 0.96) / UI.WINDOW.width, (height * 0.94) / UI.WINDOW.height)
 	window:SetScale(scale)
 end
 

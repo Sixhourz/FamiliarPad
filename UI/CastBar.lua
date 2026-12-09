@@ -17,6 +17,7 @@ ns.defaults.cast = {
 	show = "padline", -- "padline", "game" or "none"
 	where = "bar", -- "bar" (above Padline's bar), "game" (where the game's Cast Bar is), "centre"
 	width = 300,
+	height = 18,
 	name = true,
 	time = "left", -- "left" (1.2 s), "total" (1.2 / 3.0 s) or "off"
 	target = "game", -- "game" (on the Target Frame) or "off"
@@ -28,7 +29,6 @@ ns.defaults.cast = {
 local CastBar = {}
 UI.CastBar = CastBar
 
-local HEIGHT = 18
 local ORANGE = { 1, 0.604, 0.235, 1 }
 local CAST = { 0.941, 0.706, 0.298, 1 }
 local CHANNEL = { 0.498, 0.820, 0.498, 1 }
@@ -154,6 +154,7 @@ function CastBar.Place()
 	end
 	frame:ClearAllPoints()
 	frame:SetWidth(Set("width") or 300)
+	frame:SetHeight(Set("height") or 18)
 	local where = Set("where")
 	local game = _G.PlayerCastingBarFrame or _G.CastingBarFrame
 	local bar = UI.Bar and UI.Bar.root
@@ -172,7 +173,7 @@ end
 local function Make()
 	frame = CreateFrame("Frame", nil, UIParent)
 	UI.Name(frame, "castbar")
-	frame:SetHeight(HEIGHT)
+	frame:SetHeight(18)
 	frame:SetFrameStrata("MEDIUM")
 	UI.Background(frame, C.box)
 	frame.edgeLines = { UI.Line(frame, "TOP"), UI.Line(frame, "BOTTOM"), UI.Line(frame, "LEFT"), UI.Line(frame, "RIGHT") }
