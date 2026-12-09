@@ -20,6 +20,8 @@ ns.defaults.layout = {
 	ringScale = 1,
 	locked = {}, -- piece id -> true: Edit Mode won't pick it up
 	snap = true, -- Edit Mode lines pieces up with each other and the middle of the screen
+	grid = false, -- Show Grid: lines across the screen while Edit Mode is open (the author, 8 Dec)
+	gridSize = 40, -- the grid's spacing, in screen units; with Snap on, pieces snap to it too
 }
 
 local LAYOUT_NAME = "Padline"
@@ -122,6 +124,13 @@ local GAME = {
 	{ "minimap", "MinimapCluster", "HUD_EDIT_MODE_MINIMAP_LABEL", "Minimap" },
 	{ "quests", "ObjectiveTrackerFrame", "HUD_EDIT_MODE_OBJECTIVE_TRACKER_LABEL", "Objective Tracker" },
 	{ "chat", "ChatFrame1", "HUD_EDIT_MODE_CHAT_FRAME_LABEL", "Chat Frame" },
+	-- The Cooldown Manager's four (the author, 8 Dec, missing). They are pieces of the game's Edit Mode
+	-- (Enum.EditModeSystem.CooldownViewer, editmodesystemtemplates.xml) and show here only when
+	-- the game has made them (its Cooldown Manager turned on).
+	{ "essential", "EssentialCooldownViewer", "HUD_EDIT_MODE_COOLDOWN_VIEWER_ESSENTIAL_LABEL", "Essential Cooldowns" },
+	{ "utility", "UtilityCooldownViewer", "HUD_EDIT_MODE_COOLDOWN_VIEWER_UTILITY_LABEL", "Utility Cooldowns" },
+	{ "bufficons", "BuffIconCooldownViewer", "HUD_EDIT_MODE_COOLDOWN_VIEWER_BUFF_ICON_LABEL", "Tracked Buffs" },
+	{ "buffbars", "BuffBarCooldownViewer", "HUD_EDIT_MODE_COOLDOWN_VIEWER_BUFF_BAR_LABEL", "Tracked Bars" },
 }
 
 -- A game piece's frame is moved only while Edit Mode is open (to show where it goes) and then
@@ -130,7 +139,7 @@ for _, entry in ipairs(GAME) do
 	local id, global, label, fallback = entry[1], entry[2], entry[3], entry[4]
 	table.insert(ns.PIECES, {
 		id = id, game = true,
-		name = _G[label] or fallback,
+		name = type(_G[label]) == "string" and _G[label] or fallback,
 		Frame = function() return _G[global] end,
 		Get = function(piece) return ns.MiddleOf(piece:Frame()) end,
 		Set = function(piece, x, y)

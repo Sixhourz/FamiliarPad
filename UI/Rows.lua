@@ -207,8 +207,115 @@ local function Describe(page, row)
 	else
 		page.default:SetText("")
 	end
-	if row and row.preview and page.preview then
-		row.preview(page.preview)
+	if page.preview then
+		-- Every setting has a preview (the author's rule, 8 Dec: many boxes showed nothing). Each
+		-- drawing has its own frame in the box, so one never shows through another: the row's own,
+		-- else the page's, else the setting's value drawn big (UI.ValuePreview).
+		local draw = row and (row.preview or page.Preview or UI.ValuePreview)
+		page.previewParts = page.previewParts or {}
+		for _, part in pairs(page.previewParts) do
+			part:Hide()
+		end
+		if draw then
+			local part = page.previewParts[draw]
+			if not part then
+				part = CreateFrame("Frame", nil, page.preview)
+				UI.Name(part, "preview.part")
+				part:SetAllPoints()
+				page.previewParts[draw] = part
+			end
+			part:Show()
+			draw(part, row)
+		end
+	end
+end
+
+-- A setting's value drawn big, for a setting with no picture of its own: a switch, a slider's
+-- track with where the default sits, or each choice with the one picked lit.
+function UI.ValuePreview(part, row)
+	if not part.value then
+		part.title = UI.Text(part, "GameFontNormal", C.gold)
+		part.title:SetPoint("TOPLEFT", 12, -12)
+		part.title:SetPoint("TOPRIGHT", -12, -12)
+		part.title:SetJustifyH("LEFT")
+		part.title:SetWordWrap(false)
+		part.value = UI.Text(part, "GameFontHighlightLarge", C.text)
+		part.value:SetPoint("TOPLEFT", part.title, "BOTTOMLEFT", 0, -10)
+		part.value:SetPoint("TOPRIGHT", part.title, "BOTTOMRIGHT", 0, -10)
+		part.value:SetJustifyH("LEFT")
+		part.value:SetWordWrap(false)
+		part.track = UI.Fill(part:CreateTexture(nil, "ARTWORK"), C.line)
+		part.track:SetPoint("BOTTOMLEFT", 12, 34)
+		part.track:SetPoint("BOTTOMRIGHT", -12, 34)
+		part.track:SetHeight(8)
+		part.fill = UI.Fill(part:CreateTexture(nil, "ARTWORK", nil, 1), C.gold)
+		part.fill:SetPoint("TOPLEFT", part.track)
+		part.fill:SetPoint("BOTTOMLEFT", part.track)
+		part.tick = UI.Fill(part:CreateTexture(nil, "OVERLAY"), C.text)
+		part.tick:SetSize(2, 16)
+		part.tickText = UI.Text(part, "GameFontHighlightSmall", C.muted)
+		part.tickText:SetPoint("TOP", part.tick, "BOTTOM", 0, -2)
+		part.knob = UI.Fill(part:CreateTexture(nil, "ARTWORK"), C.line)
+		part.knob:SetSize(64, 30)
+		part.knob:SetPoint("BOTTOMLEFT", 12, 24)
+		part.dot = UI.Fill(part:CreateTexture(nil, "OVERLAY"), C.muted)
+		part.dot:SetSize(24, 24)
+		part.choices = {}
+	end
+	part.title:SetText(row.label or "")
+	part.value:SetText(ValueText(row))
+	local kind = row.kind
+	local slider = kind == "slider" and row.min and row.max
+	part.track:SetShown(slider and true or false)
+	part.fill:SetShown(slider and true or false)
+	part.tick:SetShown(slider and row.default ~= nil)
+	part.tickText:SetShown(slider and row.default ~= nil)
+	if slider then
+		local width = math.max(1, (part:GetWidth() or 200) - 24)
+		local function At(value)
+			return math.max(0, math.min(1, ((value or row.min) - row.min) / math.max(row.max - row.min, 0.0001))) * width
+		end
+		part.fill:SetWidth(math.max(1, At(row.get())))
+		if row.default ~= nil then
+			part.tick:ClearAllPoints()
+			part.tick:SetPoint("CENTER", part.track, "LEFT", At(row.default), 0)
+			part.tickText:SetText("Default")
+		end
+	end
+	local toggle = kind == "toggle"
+	part.knob:SetShown(toggle)
+	part.dot:SetShown(toggle)
+	if toggle then
+		local on = row.get() and true or false
+		UI.Fill(part.knob, on and C.gold or C.line)
+		UI.Fill(part.dot, on and C.window or C.muted)
+		part.dot:ClearAllPoints()
+		part.dot:SetPoint(on and "RIGHT" or "LEFT", part.knob, on and "RIGHT" or "LEFT", on and -3 or 3, 0)
+	end
+	local choices = kind == "choice" and row.choices or {}
+	part.value:SetShown(kind ~= "choice")
+	local value = kind == "choice" and row.get() or nil
+	local previous
+	for index = 1, math.max(#choices, #part.choices) do
+		local choice = choices[index]
+		local text = part.choices[index]
+		if choice and index <= 5 then
+			if not text then
+				text = UI.Text(part, "GameFontHighlight", C.text)
+				text:SetJustifyH("LEFT")
+				text:SetWordWrap(false)
+				part.choices[index] = text
+			end
+			text:ClearAllPoints()
+			text:SetPoint("TOPLEFT", previous or part.title, "BOTTOMLEFT", previous and 0 or 0, previous and -6 or -10)
+			text:SetPoint("RIGHT", part, "RIGHT", -12, 0)
+			local on = choice[1] == value
+			text:SetText((on and "|cfff0b44c> " or "|cff6b7480  ") .. choice[2] .. "|r")
+			text:Show()
+			previous = text
+		elseif text then
+			text:Hide()
+		end
 	end
 end
 

@@ -383,6 +383,32 @@ function Run(ns)
 	end
 	ns.db.bar.scale = 1
 
+	-- Layouts (the author, 8 Dec: compact and other layouts are in v1).
+	local function Where(layer)
+		local _, _, _, x, y = Bar.bars[layer]:GetPoint(1)
+		return x, y
+	end
+	equal(ns.db.bar.layout, "cross", "the bar starts as Forever's cross")
+	ns.db.bar.layout = "row"
+	ns.db.bar.all = true
+	Bar.Apply()
+	local x1, y1 = Where("")
+	local x2, y2 = Where("LTRT")
+	check(y1 == y2 and x1 < x2, "Row: the bars side by side")
+	equal(Bar.root:GetWidth(), Bar.LAYOUTS.row.size[1], "and the bar's box as wide as the row, for Edit Mode")
+	ns.db.bar.layout = "compact"
+	Bar.Apply()
+	MOCK.Triggers(false, false)
+	Bar.Update(false)
+	check(Bar.bars[""]:IsShown() and not Bar.bars.LT:IsShown(), "Compact: one bar, the Button bar with nothing held")
+	MOCK.Triggers(true, false)
+	Bar.Update(false)
+	check(Bar.bars.LT:IsShown() and not Bar.bars[""]:IsShown(), "and the LT bar while LT is held, in the same place")
+	equal(select(4, Bar.bars.LT:GetPoint(1)), select(4, Bar.bars[""]:GetPoint(1)), "the same place")
+	MOCK.Triggers(false, false)
+	ns.db.bar.layout = "cross"
+	Bar.Apply()
+
 	ns.db.bar.show = false
 	Bar.Apply()
 	check(not Bar.root:IsShown(), "Show Bar off: no bar")

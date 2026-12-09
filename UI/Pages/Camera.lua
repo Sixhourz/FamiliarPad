@@ -33,7 +33,7 @@ local function Row(kind, global, fallback, cvar, default, tip, tipFallback, extr
 	if kind == "choice" then
 		get, set = Number(cvar)
 	end
-	local row = { label = Label(global, fallback), kind = kind, get = get, set = set, about = Label(tip, tipFallback) }
+	local row = { label = Label(global, fallback), kind = kind, get = get, set = set, about = Label(tip, tipFallback), cvar = cvar }
 	if default == nil then
 		row.default = GameDefault(cvar, kind)
 	else
@@ -55,10 +55,85 @@ local function Degrees(value)
 	return value and ("%d°"):format(value) or ""
 end
 
+-- The preview (the author, 8 Dec: it showed nothing): the stick, and what the camera or the character
+-- does when it is pushed, drawn from the settings as they are now. Speed sets the arrow's length,
+-- Invert flips it, Follow Camera's offset tilts the view, the face angles show as a wedge.
+local function Arrow(part, key)
+	local arrow = part[key]
+	if not arrow then
+		arrow = { line = part:CreateLine(nil, "ARTWORK"), head1 = part:CreateLine(nil, "ARTWORK"), head2 = part:CreateLine(nil, "ARTWORK") }
+		for _, line in pairs(arrow) do
+			line:SetThickness(3)
+			line:SetColorTexture(UI.COLOR.gold[1], UI.COLOR.gold[2], UI.COLOR.gold[3], 1)
+		end
+		part[key] = arrow
+	end
+	return arrow
+end
+local function DrawArrow(arrow, part, x, y, dx, dy)
+	local len = math.sqrt(dx * dx + dy * dy)
+	for _, line in pairs(arrow) do
+		line:SetShown(len > 1)
+	end
+	if len <= 1 then
+		return
+	end
+	local ux, uy = dx / len, dy / len
+	arrow.line:SetStartPoint("CENTER", part, x, y)
+	arrow.line:SetEndPoint("CENTER", part, x + dx, y + dy)
+	for index, side in ipairs({ 1, -1 }) do
+		local head = index == 1 and arrow.head1 or arrow.head2
+		head:SetStartPoint("CENTER", part, x + dx, y + dy)
+		head:SetEndPoint("CENTER", part, x + dx - 9 * ux + 6 * side * uy, y + dy - 9 * uy - 6 * side * ux)
+	end
+end
+local function CameraPreview(part, row)
+	if not part.stick then
+		part.stick = UI.Text(part, "GameFontHighlightLarge", UI.COLOR.text)
+		part.stick.keySize = 34
+		part.stick:SetPoint("CENTER", part, "CENTER", -70, 0)
+		part.view = UI.Fill(part:CreateTexture(nil, "BACKGROUND", nil, 1), UI.COLOR.selected)
+		part.view:SetSize(110, 80)
+		part.view:SetPoint("CENTER", part, "CENTER", 50, 0)
+		part.horizon = part:CreateLine(nil, "ARTWORK")
+		part.horizon:SetThickness(1)
+		part.horizon:SetColorTexture(UI.COLOR.muted[1], UI.COLOR.muted[2], UI.COLOR.muted[3], 1)
+		part.me = UI.Fill(part:CreateTexture(nil, "ARTWORK", nil, 2), UI.COLOR.text)
+		part.me:SetSize(8, 14)
+		part.note = UI.Text(part, "GameFontHighlightSmall", UI.COLOR.muted)
+		part.note:SetPoint("BOTTOMLEFT", 8, 8)
+		part.note:SetPoint("BOTTOMRIGHT", -8, 8)
+		part.note:SetWordWrap(false)
+	end
+	local moving = row and row.cvar and row.cvar:find("Face") or (row and row.cvar and row.cvar:find("Threshold"))
+	part.stick:SetText(moving and "{lstick}" or "{rstick}")
+	local yaw = tonumber(GetCVar("GamePadCameraYawSpeed")) or 1.3
+	local pitch = tonumber(GetCVar("GamePadCameraPitchSpeed")) or 1
+	local invertYaw = GetCVar("gamepadInvertYaw") == "1"
+	local invertPitch = GetCVar("gamepadInvertPitch") == "1"
+	local offset = tonumber(GetCVar("GamepadCameraFollowPitchOffset")) or 15
+	local follow = GetCVar("GamepadCameraFollowOnStick") == "1"
+	local horizon = follow and (offset - 15) * 0.8 or 0
+	part.horizon:SetStartPoint("CENTER", part.view, -55, horizon)
+	part.horizon:SetEndPoint("CENTER", part.view, 55, horizon)
+	part.me:ClearAllPoints()
+	part.me:SetPoint("BOTTOM", part.view, "BOTTOM", 0, 10)
+	-- Stick pushed right and up: where the view turns.
+	DrawArrow(Arrow(part, "yawArrow"), part, 50, 0, (invertYaw and -1 or 1) * yaw * 9, 0)
+	DrawArrow(Arrow(part, "pitchArrow"), part, 50, 0, 0, (invertPitch and -1 or 1) * pitch * 7)
+	if moving then
+		part.note:SetText("Push the stick: you move and face it")
+	else
+		part.note:SetText(("Right: turns %s · Up: looks %s"):format(invertYaw and "left" or "right",
+			invertPitch and "down" or "up"))
+	end
+end
+
 UI.AddPage({
 	section = "Camera and feel",
 	tab = "Camera",
 	title = "Camera and feel",
+	Preview = CameraPreview,
 	sub = "WoW Forever's own controller camera and movement settings, the same as in its Options.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {

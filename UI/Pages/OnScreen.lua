@@ -41,25 +41,69 @@ end
 local TIME = { min = 0, max = 1, step = 0.01, format = Seconds }
 local ALPHA = { min = 0, max = 1, step = 0.05, format = Share }
 
--- The preview: one bar drawn small with the game's art, resting and held side by side.
-local function BarPreview(preview)
-	if preview.padlineBar then
-		return
+-- The preview: Padline's bar as it is set now, small: the layout picked (Cross, Row, Compact),
+-- each bar with its slots in the game's art, the held one (LT here) grown and lit as Layer change
+-- says, the size scaled, and empty slots shown or not. (the author, 8 Dec: it looked odd before.)
+local SHOWN_HELD = "LT"
+local function BarPreview(part)
+	local Bar = UI.Bar
+	local bar = ns.db.bar
+	if not part.bars then
+		part.bars = {}
+		for _, layer in ipairs(ns.LAYERS_ORDER) do
+			local piece = { slots = {} }
+			piece.focus = part:CreateTexture(nil, "BACKGROUND", nil, 1)
+			piece.focus:SetAtlas("gamepad-actionbar-focus-bg-section")
+			piece.back = part:CreateTexture(nil, "ARTWORK")
+			piece.back:SetAtlas("gamepad-actionbar-bg")
+			for index, spot in ipairs(Bar.SLOTS) do
+				local slot = part:CreateTexture(nil, "ARTWORK", nil, 2)
+				slot:SetAtlas(index <= 4 and "gamepad-actionbar-squareslot-border-normal" or "gamepad-actionbar-circleslot-border-normal")
+				piece.slots[spot] = slot
+			end
+			part.bars[layer] = piece
+		end
+		part.note = UI.Text(part, "GameFontHighlightSmall", UI.COLOR.muted)
+		part.note:SetPoint("BOTTOM", 0, 6)
 	end
-	preview.padlineBar = true
-	for index, state in ipairs({ "rest", "held" }) do
-		local size = UI.Bar.SIZE[state]
-		local back = preview:CreateTexture(nil, "ARTWORK")
-		back:SetAtlas("gamepad-actionbar-bg")
-		back:SetSize(size[1] * 0.45, size[2] * 0.45)
-		back:SetPoint("CENTER", preview, "CENTER", index == 1 and -60 or 60, 0)
+	local layout = Bar.Layout()
+	local width, height = (part:GetWidth() or 240) - 12, (part:GetHeight() or 150) - 28
+	local fit = math.min(width / layout.size[1], height / layout.size[2]) * math.min(bar.scale or 1, 1.25)
+	local compact = bar.layout == "compact"
+	for layer, piece in pairs(part.bars) do
+		local held = layer == SHOWN_HELD
+		local shown = bar.show ~= false and (held or (bar.all and not compact))
+		local state = held and bar.expand and "held" or "rest"
+		local size = Bar.SIZE[state]
+		local x, y = layout.where[layer][1] * fit, layout.where[layer][2] * fit + 8
+		piece.back:SetShown(shown)
+		piece.back:SetSize(size[1] * fit, size[2] * fit)
+		piece.back:ClearAllPoints()
+		piece.back:SetPoint("CENTER", part, "CENTER", x, y)
+		piece.focus:SetShown(shown and held and bar.highlight and true or false)
+		piece.focus:SetSize(512 * fit, 160 * fit)
+		piece.focus:ClearAllPoints()
+		piece.focus:SetPoint("CENTER", piece.back)
+		piece.focus:SetAlpha(bar.focusAlpha or 0.375)
+		for spot, slot in pairs(piece.slots) do
+			local place = Bar.PLACES[state][spot]
+			local slotSize = ((spot == "dleft" or spot == "up" or spot == "dright" or spot == "down") and Bar.SQUARE or Bar.CIRCLE)[state]
+			-- (Empty slots shown or not: here the D-pad's are taken as empty.)
+			local empty = spot == "dleft" or spot == "dright"
+			slot:SetShown(shown and (bar.empty or not empty))
+			slot:SetSize(slotSize * fit, slotSize * fit)
+			slot:ClearAllPoints()
+			slot:SetPoint("CENTER", part, "CENTER", x + place[1] * fit, y + place[2] * fit)
+		end
 	end
+	part.note:SetText(bar.show == false and "Bar off" or "{lt} held")
 end
 
 UI.AddPage({
 	section = "Interface",
 	tab = "Bar",
 	title = "Interface",
+	Preview = BarPreview,
 	sub = "Padline's bar: four bars of eight, one for each layer, like Forever's.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
@@ -69,8 +113,12 @@ UI.AddPage({
 						{ preview = BarPreview }),
 					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times, preview = BarPreview }),
-					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the layer held, as Forever's compact bar."),
-					Row("toggle", "Show Empty Slots", "empty", "Slots with nothing bound still show, so you can see where things go."),
+					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's, Button above, {lt} left, {rt} right, {lt} + {rt} below. Row: side by side. Compact: one bar, the layer held.",
+						{ choices = { { "cross", "Cross" }, { "row", "Row" }, { "compact", "Compact" } }, preview = BarPreview }),
+					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the layer held. (Compact always shows one.)",
+						{ preview = BarPreview }),
+					Row("toggle", "Show Empty Slots", "empty", "Slots with nothing bound still show, so you can see where things go.",
+						{ preview = BarPreview }),
 					Row("toggle", "Button Prompts", "prompts", "Each button's picture on its slot, on the bar held."),
 				} },
 				{ "Slots", {
@@ -97,6 +145,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Layer change",
 	title = "Interface",
+	Preview = BarPreview,
 	sub = "How the bar changes when {lt} or {rt} is held. The start values are Forever's own.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {

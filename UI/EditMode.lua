@@ -61,6 +61,7 @@ local function Box(piece)
 			line:SetPoint("BOTTOM" .. edge)
 			line:SetWidth(2)
 		end
+		line.thick = true
 		box.edges[edge] = line
 	end
 	box.name = UI.Text(box, "GameFontNormal", C.text)
@@ -101,10 +102,25 @@ local function Paint(box)
 	box:ClearAllPoints()
 	box:SetPoint("CENTER", overlay, "CENTER", x, y)
 	box:SetSize(math.max(width, 40), math.max(height, 24))
-	local color = Hidden(piece) and C.red or (state.held == piece and C.gold) or (state.at == piece and C.text) or C.blue
-	for _, line in pairs(box.edges) do
+	-- (the author, 8 Dec: the box picked must stand out. Picked or held: a gold edge three times as
+	-- thick and a gold wash; the others: a thin blue edge and a faint fill.)
+	local on = state.held == piece or state.at == piece
+	local color = Hidden(piece) and C.red or (on and C.gold) or C.blue
+	for edge, line in pairs(box.edges) do
 		UI.Fill(line, color)
+		local thick = on and 4 or 1
+		if edge == "TOP" or edge == "BOTTOM" then
+			line:SetHeight(thick)
+		else
+			line:SetWidth(thick)
+		end
 	end
+	if on then
+		UI.Fill(box.fill, { C.gold[1], C.gold[2], C.gold[3], state.held == piece and 0.35 or 0.22 })
+	else
+		UI.Fill(box.fill, { 0.30, 0.55, 1, 0.10 })
+	end
+	box:SetFrameLevel(overlay:GetFrameLevel() + (on and 20 or 5))
 	local name = piece.name
 	if Hidden(piece) then
 		name = name .. " · Hidden"
@@ -144,7 +160,7 @@ local function Hints()
 		list = { { "dpad", "Change" }, { "lbrb", "By 10" }, { "right", "Back" } }
 	elseif state.held then
 		list = { { "dpad", "Nudge" }, { "bottom", "Put Down" }, { "right", "Put Back" }, { "top", "Options" },
-			{ "l3", "Snap" } }
+			{ "l3", "Snap" }, { "r3", "Grid" } }
 		if state.held.scale then
 			table.insert(list, 2, { "ltrt", "Size" })
 		end
@@ -159,6 +175,7 @@ local function Hints()
 			table.insert(list, { "top", piece.own and "Reset To Default" or "Undo" })
 		end
 		table.insert(list, { "view", "Next Piece" })
+		table.insert(list, { "r3", "Grid" })
 		table.insert(list, { "right", "Leave" })
 		table.insert(list, { "menu", "Save" })
 	end
@@ -260,6 +277,56 @@ local function PaintOptions()
 end
 
 ---------------------------------------------------------------------------
+-- The grid (Show Grid): lines from the middle of the screen out, every Grid Size; the middle
+-- two brighter, as the game's own Edit Mode grid.
+local function Grid()
+	overlay.gridLines = overlay.gridLines or {}
+	local lines = overlay.gridLines
+	for _, line in ipairs(lines) do
+		line:Hide()
+	end
+	if not ns.db.layout.grid then
+		return
+	end
+	local step = math.max(10, ns.db.layout.gridSize or 40)
+	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+	local used = 0
+	local function Line(vertical, at)
+		used = used + 1
+		local line = lines[used]
+		if not line then
+			line = overlay:CreateTexture(nil, "BACKGROUND", nil, 1)
+			lines[used] = line
+		end
+		local middle = at == 0
+		UI.Fill(line, middle and { 0.9, 0.75, 0.3, 0.45 } or { 1, 1, 1, 0.10 })
+		line:ClearAllPoints()
+		if vertical then
+			line:SetPoint("TOP", overlay, "TOP", at, 0)
+			line:SetPoint("BOTTOM", overlay, "BOTTOM", at, 0)
+			line:SetWidth(middle and 2 or 1)
+		else
+			line:SetPoint("LEFT", overlay, "LEFT", 0, at)
+			line:SetPoint("RIGHT", overlay, "RIGHT", 0, at)
+			line:SetHeight(middle and 2 or 1)
+		end
+		line:Show()
+	end
+	for x = 0, width / 2, step do
+		Line(true, x)
+		if x > 0 then Line(true, -x) end
+	end
+	for y = 0, height / 2, step do
+		Line(false, y)
+		if y > 0 then Line(false, -y) end
+	end
+end
+EditMode.Grid = Grid
+function EditMode.GridLines()
+	return overlay and overlay.gridLines or {}
+end
+
+---------------------------------------------------------------------------
 -- Moving.
 
 -- Lines a held piece's middle up with the middle of the screen or another piece's middle.
@@ -280,6 +347,12 @@ local function Snap(piece, x, y)
 		end
 	end
 	Try(0, 0, "the middle of the screen")
+	-- (With the grid shown, its nearest line too.)
+	if ns.db.layout.grid then
+		local step = math.max(10, ns.db.layout.gridSize or 40)
+		local gx, gy = math.floor(x / step + 0.5) * step, math.floor(y / step + 0.5) * step
+		Try(gx, gy, "the grid")
+	end
 	for other, place in pairs(state.places) do
 		if other ~= piece then
 			Try(place[1], place[2], other.name)
@@ -599,6 +672,7 @@ function EditMode.Enter()
 	end
 	state.at = state.pieces[1]
 	overlay:Show()
+	Grid()
 	Say("")
 	PaintAll()
 	Hints()
@@ -712,6 +786,10 @@ function EditMode.Pad(spot)
 		elseif spot == "l3" then
 			ns.db.layout.snap = not ns.db.layout.snap
 			PaintAll()
+		elseif spot == "r3" then
+			ns.db.layout.grid = not ns.db.layout.grid
+			Grid()
+			PaintAll()
 		end
 		return
 	end
@@ -751,6 +829,10 @@ function EditMode.Pad(spot)
 		Hints()
 	elseif spot == "l3" then
 		ns.db.layout.snap = not ns.db.layout.snap
+		PaintAll()
+	elseif spot == "r3" then
+		ns.db.layout.grid = not ns.db.layout.grid
+		Grid()
 		PaintAll()
 	elseif spot == "right" then
 		EditMode.Leave()

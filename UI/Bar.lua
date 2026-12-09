@@ -41,6 +41,10 @@ ns.defaults.bar = {
 	-- (It sits where the game's bar is; x and y place it only when there's no game bar.)
 	show = true, when = "always", scale = 1, x = 0, y = 130, -- at = { x, y } once Edit Mode moves it
 	all = true, -- all four bars; off: only the held layer's (Forever's compact look)
+	-- How the four bars sit (the author, 8 Dec: compact and other layouts are in v1): "cross" as
+	-- Forever's (Button above, LT left, RT right, LT + RT below); "row" side by side; "compact"
+	-- one bar in one place, the layer held (Controller Forever's three layouts, own code).
+	layout = "cross",
 	empty = true, -- empty slots shown
 	prompts = true, -- the button glyphs on the held bar
 	hideGame = true, -- the game's own bar made see-through
@@ -73,6 +77,14 @@ local PLACES = {
 }
 Bar.PLACES = PLACES
 Bar.WHERE = { [""] = { 0, 58 }, LT = { -195, 0 }, RT = { 195, 0 }, LTRT = { 0, -58 } }
+Bar.LAYOUTS = {
+	cross = { where = Bar.WHERE, size = { 680, 220 } },
+	row = { where = { [""] = { -420, 0 }, LT = { -140, 0 }, RT = { 140, 0 }, LTRT = { 420, 0 } }, size = { 1140, 130 } },
+	compact = { where = { [""] = { 0, 0 }, LT = { 0, 0 }, RT = { 0, 0 }, LTRT = { 0, 0 } }, size = { 300, 130 } },
+}
+function Bar.Layout()
+	return Bar.LAYOUTS[ns.db and ns.db.bar and ns.db.bar.layout or "cross"] or Bar.LAYOUTS.cross
+end
 Bar.SLOTS = { "dleft", "up", "dright", "down", "left", "top", "right", "bottom" }
 
 -- The flash over a trigger's picture when its bar is held (actionbarfocusfx.lua).
@@ -356,7 +368,8 @@ local function ShowBar(bar, isHeld, animate)
 			slot.shadow:SetAlpha(1)
 		end
 	end
-	bar:SetShown(isHeld or Set("all") or binding)
+	local compact = Set("layout") == "compact"
+	bar:SetShown(isHeld or ((Set("all") or binding) and not compact))
 end
 
 local function TriggerHeld(trigger, isHeld, animate)
@@ -439,6 +452,13 @@ Bar.Glyphs = Glyphs
 function Bar.Place()
 	if not root then
 		return
+	end
+	-- (The layout: where each bar sits in the bar's box, and the box's size for Edit Mode.)
+	local layout = Bar.Layout()
+	root:SetSize(layout.size[1], layout.size[2])
+	for layer, bar in pairs(bars) do
+		bar:ClearAllPoints()
+		bar:SetPoint("CENTER", root, "CENTER", layout.where[layer][1], layout.where[layer][2])
 	end
 	root:ClearAllPoints()
 	local scale = Set("scale")
@@ -581,12 +601,11 @@ local CLASS_ACTIONS = {
 local function MakeExtras()
 	extras = { shoulders = {}, actions = {} }
 	Bar.extras = extras
-	local top, bottom = Bar.WHERE[""], Bar.WHERE.LTRT
 	for _, info in ipairs(SHOULDERS) do
 		local shoulder = {}
 		shoulder.bg = root:CreateTexture(nil, "BACKGROUND", nil, -1)
 		shoulder.bg:SetAtlas(info.bg, true)
-		shoulder.bg:SetPoint(info.point, root, "CENTER", top[1] + info.x, top[2] + 42)
+		shoulder.bg:SetPoint(info.point, bars[""], "CENTER", info.x, 42)
 		shoulder.icon = root:CreateTexture(nil, "BACKGROUND")
 		shoulder.icon:SetAtlas(info.icon, true)
 		shoulder.icon:SetPoint("CENTER", shoulder.bg)
@@ -604,7 +623,7 @@ local function MakeExtras()
 		local holder = CreateFrame("Frame", nil, root)
 		UI.Name(holder, "bar.classaction", "overhang")
 		holder:SetSize(64, size / 2 + 30 + 12)
-		holder:SetPoint("TOP", root, "CENTER", bottom[1] + info.x, bottom[2] - 50 + size / 2)
+		holder:SetPoint("TOP", bars.LTRT, "CENTER", info.x, -50 + size / 2)
 		local slot = Slot.Make(holder, nil, false)
 		slot:SetPoint("TOP", holder, "TOP")
 		Slot.Size(slot, size, "rest")

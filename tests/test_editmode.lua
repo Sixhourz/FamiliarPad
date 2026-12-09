@@ -41,6 +41,20 @@ function Run(ns)
 	check(state.boxes[player] and state.boxes[target] and state.boxes[bar], "every piece has a box")
 	contains(state.boxes[target].name:GetText(), "Target Frame", "with its name")
 
+	-- The piece picked stands out: a thick gold edge (the author, 8 Dec: clearer), the others thin.
+	check(state.boxes[bar].edges.TOP:GetHeight() >= 4, "the picked box has a thick edge")
+	check(state.boxes[player].edges.TOP:GetHeight() <= 1, "the others a thin one")
+	-- Show Grid: R3 turns it on; lines cross the screen.
+	equal(ns.db.layout.grid, false, "the grid starts off")
+	MOCK.Pad("PADRSTICK")
+	local overlayLines = 0
+	for _, line in ipairs(UI.EditMode.GridLines and UI.EditMode.GridLines() or {}) do
+		if line:IsShown() then overlayLines = overlayLines + 1 end
+	end
+	check(ns.db.layout.grid == true and overlayLines > 20, "R3 shows the grid: " .. overlayLines .. " lines")
+	MOCK.Pad("PADRSTICK")
+	equal(ns.db.layout.grid, false, "R3 again hides it")
+
 	-- The D-pad jumps toward a piece.
 	local ring = ns.Piece("ring")
 	MOCK.Pad("PADDUP")

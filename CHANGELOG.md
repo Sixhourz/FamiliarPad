@@ -6,6 +6,14 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Interface › Bar › Layout: Cross (Forever's), Row (side by side) or Compact (one bar, the
+  layer held).
+- Edit Mode: Show Grid and Grid Size (R3 in Edit Mode turns the grid on and off); with Snap on,
+  pieces line up with the grid too. The Cooldown Manager's pieces are in Edit Mode when the game
+  has them.
+- Every setting has a preview: the bar pages draw the bar as set (layout, size, held bar, empty
+  slots), Camera and feel draws the stick and where the view turns, and any other setting shows
+  its value big (a switch, a slider with its default marked, or its choices).
 - Rings › Options › Cast On: Stick Release (the default, as the game's own rings: point at a
   spot and let the stick come back to the middle) or Button Release. Stick Release turns on the
   game's GamePadStickAxisButtons setting while chosen and puts it back otherwise.
@@ -112,6 +120,7 @@ Plain words: what a player notices, not what the code does.
   pieces off the screen.
 
 ### Changed
+- Edit Mode: the piece picked has a thick gold edge and a gold wash; the others a thin blue one.
 - Keybindings, as ConsolePort's binding view: each button's callout also shows its action on
   every layer as small icons, the layer showing edged in gold; the button picked has a gold
   line and dot. The grey squares on the controller picture are now small round line ends.
