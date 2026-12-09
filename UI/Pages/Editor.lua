@@ -32,17 +32,25 @@ local function Spells()
 		return list
 	end
 	local bank = Enum.SpellBookSpellBank.Player
+	-- Every skill line the game's own spellbook shows (Forever's Blizzard_SpellBookFrame, camelot:
+	-- every line not shouldHide), and the same rank filter it uses with Show All Spell Ranks off
+	-- (C_SpellBook.IsSpellBookItemLowRank). the author, 8 Dec: only General and one spec showed, and
+	-- ranks repeated. The lines seen go to the debug log (layer "ui").
+	local seen, byName = {}, {}
 	for line = 1, book.GetNumSpellBookSkillLines() do
 		local info = book.GetSpellBookSkillLineInfo(line)
-		if info and info.numSpellBookItems > 0 and not info.isGuild and not info.shouldHide then
+		if info then
+			table.insert(seen, ("%s %d%s"):format(tostring(info.name), info.numSpellBookItems or 0,
+				info.shouldHide and " hidden" or ""))
+		end
+		if info and (info.numSpellBookItems or 0) > 0 and not info.shouldHide then
 			local header = { header = info.name, icon = info.iconID }
 			table.insert(list, header)
-			-- (The spellbook holds every rank learned: one row a spell, its highest rank. the author,
-			-- 8 Dec: Blessing of Might showed four times.)
-			local byName = {}
+			-- (One row a spell, its highest rank. the author, 8 Dec: Blessing of Might showed four times.)
 			for index = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
 				local item = book.GetSpellBookItemInfo(index, bank)
-				if item and item.spellID and not item.isPassive and item.itemType == Enum.SpellBookItemType.Spell then
+				local low = book.IsSpellBookItemLowRank and book.IsSpellBookItemLowRank(index, bank)
+				if item and item.spellID and not item.isPassive and not low and item.itemType == Enum.SpellBookItemType.Spell then
 					local rank = tonumber((item.subName or ""):match("%d+")) or 0
 					local entry = byName[item.name]
 					if not entry then
@@ -61,6 +69,7 @@ local function Spells()
 			end
 		end
 	end
+	ns.Log("ui", "spells tab: skill lines %s", table.concat(seen, ", "))
 	return list
 end
 

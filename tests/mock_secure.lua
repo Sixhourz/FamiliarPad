@@ -527,6 +527,21 @@ function C_SpellBook.GetSpellBookItemInfo(index)
 		end
 	end
 end
+-- (The game's own rank filter: an item is low rank when the book holds a higher rank of it.)
+function C_SpellBook.IsSpellBookItemLowRank(index)
+	local item = C_SpellBook.GetSpellBookItemInfo(index)
+	local rank = item and tonumber((item.subName or ""):match("%d+")) or 0
+	for other = 1, 400 do
+		local each = C_SpellBook.GetSpellBookItemInfo(other)
+		if not each then
+			break
+		end
+		if each.name == item.name and (tonumber((each.subName or ""):match("%d+")) or 0) > rank then
+			return true
+		end
+	end
+	return false
+end
 function C_Spell.GetSpellTexture(spellID)
 	local spell = M.spells[spellID]
 	return spell and spell[2]
