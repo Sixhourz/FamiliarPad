@@ -12,7 +12,8 @@
 local M = MOCK
 
 -- CVars as strings, the way the game keeps them.
-M.cvarValues = { ActionButtonUseKeyDown = "1", GamePadEmulateShift = "none", GamePadEmulateCtrl = "none", GamePadEmulateAlt = "none", taintLog = "0", countdownForCooldowns = "0" }
+M.cvarValues = { ActionButtonUseKeyDown = "1", GamePadEmulateShift = "none", GamePadEmulateCtrl = "none", GamePadEmulateAlt = "none", taintLog = "0", countdownForCooldowns = "0",
+	cooldownViewerEnabled = "0", showSwingTimer = "0", damageMeterEnabled = "0", damageMeterResetOnNewInstance = "1" }
 function GetCVar(name) return M.cvarValues[name] end
 function SetCVar(name, value)
 	M.cvarValues[name] = value ~= nil and tostring(value) or nil

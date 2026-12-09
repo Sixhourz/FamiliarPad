@@ -6,6 +6,8 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Interface › Combat Tools: the game's own Enable Cooldown Manager, Enable Swing Timer, Enable
+  Damage Meter and Auto Reset Damage Meter, marked Game.
 - Bags: an item on cooldown shows the game's dark swipe over its picture and the time left in
   its row.
 - LB + RB held together is a layer of its own (LB + RB + Button), as LB and RB are: bind a
