@@ -260,7 +260,7 @@ end
 -- A page laid out the usual way: its title and line, then columns of groups, then the aside.
 -- columns = { { { title, rows }, ... }, ... }.
 function UI.StandardPage(page, frame, columns)
-	if page.live then
+	if page.docking then
 		return DockedPage(page, frame, columns)
 	end
 	page.rows = {}
@@ -289,6 +289,16 @@ function UI.StandardPage(page, frame, columns)
 	local aboutTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	aboutTitle:SetPoint("TOPLEFT", page.preview, "BOTTOMLEFT", 0, -18)
 	aboutTitle:SetText("ABOUT THIS SETTING")
+	if page.live then
+		-- (the author, 8 Dec: the page keeps its layout; a button starts the live preview, on the screen
+		-- itself, and Back leaves it.)
+		page.liveHint = UI.Text(aside, "GameFontNormal", C.gold)
+		page.liveHint:SetPoint("TOPLEFT", page.preview, "BOTTOMLEFT", 0, -12)
+		page.liveHint:SetWidth(ASIDE_WIDTH - 2 * S.pad)
+		page.liveHint:SetJustifyH("LEFT")
+		page.liveHint:SetText("{r3} Live Preview: see it on your screen as you change it")
+		aboutTitle:SetPoint("TOPLEFT", page.liveHint, "BOTTOMLEFT", 0, -18)
+	end
 	page.about = UI.Text(aside, "GameFontHighlight", C.text)
 	page.about:SetPoint("TOPLEFT", aboutTitle, "BOTTOMLEFT", 0, -8)
 	page.about:SetWidth(ASIDE_WIDTH - 2 * S.pad)
@@ -317,7 +327,7 @@ local function Describe(page, row)
 		return
 	end
 	page.about:SetText(row and row.about or "")
-	if page.live and UI.Live then
+	if page.docking and UI.Live then
 		UI.Live.Label(page, row and (row.label .. ": " .. ValueText(row)) or nil)
 	end
 	if row and row.default ~= nil then

@@ -330,7 +330,7 @@ local function DrawPageTabs(page)
 		-- Docked: the tab showing by name, and how many there are, between the two buttons.
 		local at = 1
 		for index, each in ipairs(pages) do
-			if each == page then at = index end
+			if each == page or each == page.normal then at = index end
 		end
 		for _, tab in ipairs(window.pageTabs) do
 			tab:Hide()
@@ -394,7 +394,7 @@ function UI.ShowPage(page)
 		UI.Live.Stop()
 	end
 	-- (By page, never by row: the author, 8 Dec, didn't want the window to snap about mid-page.)
-	local side = page.live and (page.live.side or "left") or nil
+	local side = page.docking and (page.live.side or "left") or nil
 	if window.docked ~= side then
 		window.docked = side
 		UI.FitToScreen()
@@ -429,11 +429,11 @@ function UI.ShowPage(page)
 	window.nextGlyph:SetText("{rb}")
 	window.view:SetText(ns.db.advanced and "Advanced" or "Simple")
 	window.profile:SetText("Profile: " .. (UnitName and UnitName("player") or "?"))
-	UI.SetHints(page.hints or (window.docked and UI.DOCKED_HINTS) or UI.STANDARD_HINTS)
+	UI.SetHints(page.hints or (window.docked and UI.DOCKED_HINTS) or (page.live and UI.LIVE_HINTS) or UI.STANDARD_HINTS)
 	if UI.Select then
 		UI.Select(page, page.selected or 1)
 	end
-	if page.live and UI.Live then
+	if page.docking and UI.Live then
 		UI.Live.Start(page)
 	end
 	ns.Log("ui", "page %s%s", page.section, page.tab and (" › " .. page.tab) or "")
@@ -442,6 +442,25 @@ end
 UI.DOCKED_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" } }
 UI.STANDARD_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
 	{ "lbrb", "Section" }, { "view", "Search" } }
+UI.LIVE_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
+	{ "r3", "Live Preview" }, { "lbrb", "Section" }, { "view", "Search" } }
+
+-- A live page's live view (the author, 8 Dec: "Keep the current layout, but instead of the interface
+-- changing when you goto the section, there needs to be a button to start editing and it shows
+-- the current live preview"): the same page built again as one column down a side of the
+-- screen, the real thing marked. R3 on the page opens it; Back, LB / RB or LT / RT leave it
+-- for the normal pages. Made once per page, the first time.
+local function LiveView(page)
+	if not page.liveView then
+		local view = setmetatable({ docking = true, normal = page, back = page, frame = false, rows = false,
+			items = false, preview = false, previewParts = false, advancedGroups = false, liveHint = false,
+			liveView = false }, { __index = page })
+		page.liveView = view
+	end
+	page.liveView.selected = page.selected
+	return page.liveView
+end
+UI.LiveView = LiveView
 
 function UI.ShowSection(section)
 	local pages = PagesOf(section)
@@ -486,15 +505,24 @@ function UI.Pad(spot)
 	elseif spot == "lt" or spot == "rt" then
 		local pages = PagesOf(state.section)
 		if #pages > 1 then
-			UI.ShowPage(Step(pages, page, spot == "lt" and -1 or 1))
+			UI.ShowPage(Step(pages, page.normal or page, spot == "lt" and -1 or 1))
 		end
+	elseif spot == "r3" and page and page.live and not page.docking then
+		UI.ShowPage(LiveView(page))
 	elseif spot == "right" and page and page.back then
+		if page.normal then
+			page.normal.selected = page.selected
+		end
 		UI.ShowPage(page.back)
 	elseif spot == "menu" or spot == "right" then
 		window:Hide()
 	elseif spot == "l3" then
 		ns.db.advanced = not ns.db.advanced
-		UI.ShowSection(state.section)
+		if page and page.docking then
+			UI.ShowPage(page) -- (the live view stays the live view)
+		else
+			UI.ShowSection(state.section)
+		end
 	elseif UI.RowPad and page then
 		UI.RowPad(page, spot)
 	end

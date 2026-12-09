@@ -10,7 +10,8 @@ local page
 
 local function Changed(key)
 	if ns.PlaceRings then ns.PlaceRings() end
-	if UI.Live.Showing() == page then
+	local showing = UI.Live.Showing()
+	if showing and (showing == page or showing.normal == page) then
 		-- (The ring held open follows; Open Animation plays again, the rumble is felt.)
 		UI.RingDemo(true, key == "open")
 		if key == "rumble" then

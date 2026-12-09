@@ -1,5 +1,5 @@
--- Live preview (UI/Live.lua): a page whose settings show on the screen itself opens docked, one
--- column down a side of the screen for the whole page, and marks the real thing with a gold edge
+-- Live preview (UI/Live.lua): a page whose settings show on the screen itself opens as any page;
+-- R3 starts its live view, docked as one column down a side of the screen (Back leaves it), and marks the real thing with a gold edge
 -- and a tag naming the row picked. Things that only show in use get a stand-in while the page
 -- shows: the bar playing its layer change, a test cast, a ring held open. Leaving the page, or
 -- closing the window, undoes all of it. Docked pages fit every screen.
@@ -13,6 +13,12 @@ end
 
 function Run(ns)
 	local UI, Live = ns.UI, ns.UI.Live
+	-- A live page opens as any page; R3 starts its live view (the author, 8 Dec).
+	local function OpenLive(section, tab)
+		UI.Open(section, tab)
+		MOCK.Pad("PADRSTICK")
+		return UI.CurrentPage()
+	end
 	ns.db.welcomed = true
 	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
 	MOCK.uiParentSize = { 1920, 1080 }
@@ -23,9 +29,21 @@ function Run(ns)
 	equal(UI.window:GetWidth(), UI.WINDOW.width, "and keeps its width")
 	check(Live.Showing() == nil, "nothing live")
 
-	-- Interface › Bar: docked left, the bar marked.
+	-- Interface › Bar opens as any page: its layout, no docking, nothing live, a hint for R3.
 	UI.Open("Interface", "Bar")
+	local normal = UI.CurrentPage()
+	check(not UI.window.docked, "Interface › Bar opens in the window's own layout")
+	check(Live.Showing() == nil, "with nothing live")
+	check(normal.preview ~= nil, "its Preview box")
+	check(normal.liveHint and normal.liveHint:GetText():find("Live Preview", 1, true), "and a line saying R3 starts the live preview")
+	MOCK.Pad("PADDDOWN")
+	local picked = normal.selected
+
+	-- R3: docked left, the bar marked, on the row that was picked.
+	MOCK.Pad("PADRSTICK")
 	local page = UI.CurrentPage()
+	check(page ~= normal and page.normal == normal, "R3: the page's live view")
+	equal(page.selected, picked, "on the row picked on the page")
 	equal(page.tab, "Bar", "Interface › Bar opens")
 	equal(UI.window.docked, "left", "docked down the left side")
 	equal(UI.window:GetWidth(), UI.DOCK.width, "one column wide")
@@ -41,11 +59,21 @@ function Run(ns)
 	check(second ~= first, "the D-pad moves down the one column")
 	equal(mark.text:GetText(), "Live · " .. second.label .. ": " .. UI.RowValue(second), "and the tag follows")
 	equal(UI.window.docked, "left", "still docked: by page, never by row")
-	check(page.preview == nil, "no Preview box on a live page")
+	check(not page.preview, "no Preview box in the live view")
+	-- Back: the page as it was.
+	MOCK.Pad("PADDDOWN")
+	local now = page.selected
+	MOCK.Pad("PAD2")
+	check(UI.CurrentPage() == normal, "Back: the page again")
+	check(not UI.window.docked, "not docked")
+	equal(UI.window:GetWidth(), UI.WINDOW.width, "the window's own width")
+	check(Live.Showing() == nil, "nothing live")
+	equal(normal.selected, now, "on the row picked in the live view")
+	page = OpenLive("Interface", "Bar")
+	check(UI.CurrentPage() == page and UI.window.docked == "left", "R3 again: the same live view")
 
 	-- Interface › Layer change: the bar plays the change by itself.
-	UI.Open("Interface", "Layer change")
-	page = UI.CurrentPage()
+	page = OpenLive("Interface", "Layer change")
 	check(Live.Showing() == page, "Layer change: live")
 	equal(UI.Bar.HeldLayer(), "", "nothing held to begin with")
 	MOCK.Advance(1)
@@ -56,8 +84,7 @@ function Run(ns)
 	equal(UI.Bar.HeldLayer(), "LT", "and so on")
 
 	-- Interface › Cast Bar: a test cast, over and over.
-	UI.Open("Interface", "Cast Bar")
-	page = UI.CurrentPage()
+	page = OpenLive("Interface", "Cast Bar")
 	equal(UI.Bar.HeldLayer(), "", "leaving Layer change stops the bar's play")
 	local cast = UI.CastBar.Frame()
 	check(cast and cast:IsShown(), "Cast Bar: a test cast shows on the real bar")
@@ -76,8 +103,7 @@ function Run(ns)
 	check(cast:IsShown(), "back to Padline's: the test cast is back")
 
 	-- Interface › Rings look: a ring held open where rings open, at their size.
-	UI.Open("Interface", "Rings look")
-	page = UI.CurrentPage()
+	page = OpenLive("Interface", "Rings look")
 	check(not cast:IsShown(), "leaving Cast Bar ends the test cast")
 	local ring = UI.RingDemoFrame()
 	check(ring and ring:IsShown(), "Rings look: a ring is held open")
@@ -103,14 +129,12 @@ function Run(ns)
 	RowNamed("Size").set(1)
 
 	-- Nameplates and Camera: docked, a note, nothing to mark.
-	UI.Open("Interface", "Nameplates")
-	page = UI.CurrentPage()
+	page = OpenLive("Interface", "Nameplates")
 	check(not ring:IsShown(), "leaving Rings look closes the ring")
 	equal(UI.window.docked, "left", "Nameplates: docked")
 	check(not mark:IsShown(), "nothing to mark: the nameplates around you are the preview")
 	check(page.liveNote:GetText():find("nameplates around you", 1, true), "and the page says so")
-	UI.Open("Camera and feel", "Camera")
-	page = UI.CurrentPage()
+	page = OpenLive("Camera and feel", "Camera")
 	equal(UI.window.docked, "left", "Camera: docked, so the world shows")
 	check(page.liveNote:GetText():find("feel it", 1, true), "its note says to feel it")
 
@@ -121,7 +145,7 @@ function Run(ns)
 			MOCK.uiParentSize = { size[1], size[2] }
 			for _, view in ipairs({ false, true }) do
 				ns.db.advanced = view
-				UI.Open(where[1], where[2])
+				OpenLive(where[1], where[2])
 				UI.FitToScreen()
 				page = UI.CurrentPage()
 				check(UI.window:GetWidth() * UI.window:GetScale() <= size[1] * 0.45,
@@ -141,7 +165,7 @@ function Run(ns)
 	MOCK.uiParentSize = { 1920, 1080 }
 
 	-- Back to a page with nothing live: the window as it was, nothing left running.
-	UI.Open("Interface", "Cast Bar")
+	OpenLive("Interface", "Cast Bar")
 	UI.Open("Keybindings")
 	check(not UI.window.docked, "back on Keybindings: not docked")
 	equal(UI.window:GetWidth(), UI.WINDOW.width, "its own width again")
@@ -149,7 +173,7 @@ function Run(ns)
 	check(not cast:IsShown(), "no test cast")
 
 	-- Closing the window stops it too.
-	UI.Open("Interface", "Rings look")
+	OpenLive("Interface", "Rings look")
 	check(UI.RingDemoFrame() ~= nil, "Rings look again: the ring is open")
 	UI.window:Hide()
 	check(UI.RingDemoFrame() == nil, "closing the window closes it")

@@ -84,13 +84,14 @@ function Run(ns)
 	-- The page: Advanced rows only in the Advanced view.
 	ns.db.advanced = false
 	UI.Open("Interface", "Cast Bar")
+	MOCK.Pad("PADRSTICK")
 	local page = UI.CurrentPage()
-	equal(page.tab, "Cast Bar", "Interface › Cast Bar opens")
+	equal(page.tab, "Cast Bar", "Interface › Cast Bar opens (its live view, R3)")
 	local last
 	for _ = 1, 12 do MOCK.Pad("PADDDOWN") end
 	last = page.rows[page.selected]
 	equal(last.label, "Interruptible Spells", "Simple view: the D-pad stops before the Advanced rows")
-	-- (The page is docked, live preview: its rows are one list that follows the row picked.)
+	-- (The live view is docked: its rows are one list that follows the row picked.)
 	local function RowShows(label)
 		for _, item in ipairs(page.items) do
 			if item.row and item.row.label == label then

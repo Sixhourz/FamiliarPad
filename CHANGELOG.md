@@ -26,12 +26,13 @@ Plain words: what a player notices, not what the code does.
 - Edit Mode: Show Grid and Grid Size (R3 in Edit Mode turns the grid on and off); with Snap on,
   pieces line up with the grid too. The Cooldown Manager's pieces are in Edit Mode when the game
   has them.
-- Live preview: pages whose settings show on the screen itself (Interface › Bar, Layer change,
-  Nameplates, Nameplate details, Rings look, Cast Bar, and Camera and feel › Camera) open as one
-  column down the left of the screen, for the whole page, so the game shows beside them. The real
-  thing changes as a row changes and wears a gold edge and a Live tag naming the row. Layer
-  change plays the bar's change by itself, Cast Bar runs a test cast over and over, and Rings
-  look holds a ring open where rings open (the stick picks, nothing is cast).
+- Live preview: pages whose settings show on the screen itself (Interface › Bar, Layer
+  change, Nameplates, Nameplate details, Rings look, Cast Bar, and Camera and feel › Camera)
+  open as any page; R3 starts the live preview: the page as one column down the left of the
+  screen, so the game shows beside it, and the real thing changes as a row changes, with a gold
+  edge and a Live tag naming the row. Layer change plays the bar's change by itself, Cast Bar
+  runs a test cast over and over, and Rings look holds a ring open where rings open. Back
+  leaves it.
 - Every other setting has a preview in the window: its value big (a switch, a slider with its
   default marked, or its choices), or a drawing of its own.
 - Rings › Options › Cast On: Stick Release (the default, as the game's own rings: point at a
