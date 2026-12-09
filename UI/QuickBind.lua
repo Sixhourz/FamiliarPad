@@ -1,11 +1,19 @@
 -- Quick Bind (the author, 9 Dec: the Keybindings page "still feels very confusing ... it's difficult
 -- to know at a glance where that really sits on the screen"): binding on the real screen, on
--- the real bar, the way the spellbook's Bind works.
+-- the real bar. It is the game's own Edit Action Bars (the spellbook's Bind, then Y:
+-- actionbareditframe.lua), press for press, and extended (the author, 9 Dec: Padline "is creating a
+-- conflicting flow from WoW Forever's ... match it and extend it"; the one rule: "this is good").
 --
--- Scope. Padline's window closes and the bar lights up where it sits. The pad only picks: the
--- button pressed, with the triggers or shoulders held for its layer as in play, opens the
--- button editor for that one button, beside the bar, with the button marked on the bar.
--- Choosing an action applies it, closes the editor and comes back here for the next button.
+-- Scope. Padline's window closes and the bar lights up where it sits. One rule for every
+-- button: press it, with the triggers or shoulders held for its layer as in play, and it is
+-- selected. What is on it is in hand, its slot empty, as in the game.
+--   As the game:   another button pressed takes what is in hand; what was there comes into
+--                  hand. With no layer held, X is Unbind and B is Cancel (what is in hand goes
+--                  to the button first selected, if that is where it isn't).
+--   Padline adds:  with no layer held, Y is Choose Action: the Keybindings page's own editor
+--                  for the button selected, empty or not. Every button takes part: the shoulder
+--                  layers and the buttons the bar has no slot for too. An empty button can be
+--                  selected (the game only says it has nothing to move).
 -- Menu leaves. Opened from Keybindings, the Quick Bind special action and /padline bind.
 --
 -- Promises.
@@ -13,16 +21,24 @@
 --     doesn't move, nothing is cast and no game window opens.
 --  2. The bar is the real bar in its real place; a layer held shows as it does in play.
 --  3. It doesn't open in a fight and closes when one starts.
---  4. Leaving puts the bar and the window back as they were; only the binds chosen changed.
---  5. The buttons the bar has no slot for (the stick clicks, View, a tap of a shoulder, the
---     paddles a controller has) can be picked too, from a row shown only here. Menu is the
---     way out, so Menu itself is changed on the Keybindings page.
---  6. The editor is the Keybindings page's own (UI.HostEditor): one editor, not a copy.
+--  4. A press the game's Edit Action Bars gave a meaning means the same here. Padline only
+--     adds where the game does nothing.
+--  5. Nothing is ever lost: an action in hand is written when it lands, and one with no
+--     button under it (what a landing pushed out) goes to the empty button first selected
+--     on Cancel, on leaving and when a fight starts. Only Unbind takes an action off.
+--  6. What moves is everything the player put on the button: In Combat, Out of Combat, Hold.
+--     The game's own action on a button (Jump, a targeting default) isn't moved; Choose
+--     Action replaces it.
+--  7. With something selected and no layer held, the face buttons are the commands, as in
+--     the game; they take an action from the list (Choose Action), not from the hand.
+--  8. The editor is the Keybindings page's own (UI.HostEditor): one editor, not a copy.
 --
 -- Done when seen in the game: open it: the window is gone, the bar is lit, the left stick
--- doesn't move the character. Hold LT: the left bar grows. Press X: the editor opens and that
--- slot is marked. Choose a spell: the editor closes, the slot shows it, Quick Bind is still
--- open. Menu: play is back, and LT + X casts the spell. Start a fight with it open: it closes.
+-- doesn't move the character. Hold LT, press X: that slot is empty and marked, the banner
+-- names the spell. Hold LT, press A: the spell is on LT + A and what was there is in hand.
+-- B: it goes to LT + X (the two swapped). Hold LT, press D-pad down (empty): it is selected;
+-- Y: the editor opens for it; choose a spell: it is on the slot and Quick Bind is still open.
+-- Menu: play is back and the buttons cast what they show. Start a fight with it open: it closes.
 --
 -- Unproven until seen in the game: that a full-screen frame with EnableGamePadButton and
 -- EnableGamePadStick holds the character still (Edit Mode's overlay takes the pad the same way).
@@ -35,7 +51,12 @@ local Quick = {}
 UI.QuickBind = Quick
 
 local overlay
-local state -- { layer = the layer shown, editing = { layer, spot } or nil, reopen = the window was open }
+-- state: layer = the layer shown; sel = the button selected, { layer, spot, own, loose };
+-- editing = { layer, spot } while the editor is open; reopen = the window was open.
+-- sel.own is what is in hand (ns.ButtonOwn), nil for a button with nothing to move. sel.loose:
+-- what is in hand has no button under it (a landing pushed it out); sel's button is the empty
+-- one it goes to on Cancel.
+local state
 
 -- The buttons the bar has no slot for, in the pad's own order (Menu is the way out).
 local function Extras()
@@ -49,11 +70,27 @@ local function Extras()
 end
 Quick.Extras = Extras
 
+-- (The game's own words for its Edit Action Bars, where it has them.)
+local PICK_HOW = _G.GAMEPAD_EDIT_FRAME_EDIT_ACTION_BARS_INFO_FRAME_PICKUP_INSTRUCTION or "Press the button combination you want to change."
+local UNBIND, CANCEL = _G.FRAME_ACTION_UNBIND or "Unbind", _G.FRAME_ACTION_CANCEL or "Cancel"
 local HINTS_PICK = { { "ltrt", "Hold: That Set" }, { "lbrb", "Hold: That Set" }, { "menu", "Leave" } }
+local HINTS_HAND = { { "left", UNBIND }, { "right", CANCEL }, { "top", "Choose Action" }, { "ltrt", "Hold: That Set" }, { "menu", "Leave" } }
+local HINTS_EMPTY = { { "top", "Choose Action" }, { "right", CANCEL }, { "ltrt", "Hold: That Set" }, { "menu", "Leave" } }
 
-local function Say(title, sub)
+-- The banner: what is selected or in hand (its picture too), and what to press.
+local function Say(title, sub, action)
+	local icon = overlay.hand
+	local shown = action ~= nil and UI.ShowIcon(icon, action) ~= false
+	icon:SetShown(shown)
+	overlay.tag:SetPoint("TOPLEFT", shown and 70 or 16, -10)
+	overlay.title:SetWidth(shown and 594 or 648)
+	overlay.sub:SetWidth(shown and 594 or 648)
 	overlay.title:SetText(title)
 	overlay.sub:SetText(sub or "")
+end
+local NEXT = "Press the next button to change, or leave."
+local function SayPick()
+	Say(PICK_HOW, UI.BIND_HOW)
 end
 
 local EXTRA, EXTRA_STEP = 34, 52
@@ -122,12 +159,22 @@ end
 
 Quick.PlaceEditor = PlaceEditor
 
-local function Mark(layer, spot, text)
-	local slot = UI.Bar and UI.Bar.SlotOf and UI.Bar.SlotOf(layer, spot)
+local TRIGGER_LAYER = { LT = true, RT = true, LTRT = true }
+-- Whether a layer's buttons are on screen now: the trigger bars always, the Button bar's
+-- place holds the shoulder layer held (and the row off the bar follows the layer shown).
+local function OnScreen(layer, spot)
 	if not ns.IN_BAR[spot] then
+		return layer == state.layer
+	end
+	return TRIGGER_LAYER[layer] or layer == (TRIGGER_LAYER[state.layer] and "" or state.layer)
+end
+
+local function Mark(layer, spot, text)
+	local slot = layer and OnScreen(layer, spot) and UI.Bar and UI.Bar.SlotOf and UI.Bar.SlotOf(layer, spot) or nil
+	if layer and not ns.IN_BAR[spot] then
 		slot = nil
 		for _, extra in ipairs(overlay.extraList) do
-			if extra.spot == spot and extra:IsShown() then
+			if extra.spot == spot and extra:IsShown() and OnScreen(layer, spot) then
 				slot = extra
 			end
 		end
@@ -137,8 +184,24 @@ local function Mark(layer, spot, text)
 	end
 end
 
+-- The mark for what is going on: the button edited, the one selected, or the one just changed.
+local function MarkNow()
+	local editing, sel, changed = state.editing, state.sel, state.changed
+	if editing then
+		Mark(editing.layer, editing.spot, "Changing")
+	elseif sel then
+		Mark(sel.layer, sel.spot, sel.loose and "From Here" or sel.own and "In Hand" or "Selected")
+	elseif changed then
+		Mark(changed.layer, changed.spot, "Changed")
+	else
+		Mark(nil)
+	end
+end
+
 local function Draw()
-	local editing = state.editing
+	local editing, sel = state.editing, state.sel
+	-- (What is in hand has left its slot, as in the game: UI/Bar.lua draws it empty.)
+	UI.Bar.lifted = not editing and sel and sel.own and not sel.loose and sel or nil
 	UI.Bar.Quick(editing and editing.layer or state.layer)
 	overlay.host:SetShown(editing ~= nil)
 	overlay.banner:SetShown(editing == nil)
@@ -147,31 +210,150 @@ local function Draw()
 		PlaceEditor()
 		overlay.editor:Show()
 		UI.DrawHints(overlay.hintBar, overlay.hints, overlay.editor.hints)
-		Mark(editing.layer, editing.spot, "Changing")
 	else
-		UI.DrawHints(overlay.hintBar, overlay.hints, HINTS_PICK)
-		if not state.changed then
-			Mark(nil)
-		end
+		UI.DrawHints(overlay.hintBar, overlay.hints, sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or HINTS_PICK)
 	end
+	MarkNow()
+end
+
+local function Text(own)
+	return ns.ActionText(own and (own.combat or own.idle or own.hold) or nil)
+end
+local function Icon(own)
+	return own and (own.combat or own.idle or own.hold) or nil
+end
+
+-- A button pressed with nothing in hand: it is selected, and what the player has on it is
+-- in hand.
+local function Select(layer, spot)
+	if spot == "menu" or not ns.CanBind(layer, spot) then
+		return
+	end
+	local own, fixed = ns.ButtonOwn(layer, spot)
+	state.sel, state.changed = { layer = layer, spot = spot, own = own }, nil
+	local keys = ns.BindKeys(layer, spot)
+	if own then
+		Say(("%s, from %s"):format(Text(own), keys), "Press the button to move it to, with its layer held.", Icon(own))
+	else
+		local shows = ns.ButtonAction(layer, spot)
+		Say(("%s: %s"):format(keys, ns.ActionText(shows)),
+			fixed and "The game's own: move it from the spellbook. {top} puts something else here."
+			or shows and "The game's own action. {top} puts something else here." or "{top} puts something here.", shows)
+	end
+	ns.Log("ui", "quick bind: select %s (%s)", ns.BindName(layer, spot), own and Text(own) or "nothing to move")
+	Draw()
+end
+
+-- What is in hand goes back under a button, if it has none: the empty one first selected.
+local function Settle()
+	local sel = state and state.sel
+	if sel and sel.loose and sel.own then
+		ns.SetButton(sel.layer, sel.spot, sel.own)
+		ns.Log("ui", "quick bind: %s back on %s", Text(sel.own), ns.BindName(sel.layer, sel.spot))
+	end
+	if state then
+		state.sel = nil
+	end
+end
+
+-- Another button pressed with something in hand: it lands there, and what was there is in hand.
+local function Land(layer, spot)
+	local sel = state.sel
+	if not ns.CanBind(layer, spot) or spot == "menu" then
+		return
+	end
+	if layer == sel.layer and spot == sel.spot then
+		-- (Its own button: back where it was, as in the game.)
+		Settle()
+		SayPick()
+		Draw()
+		return
+	end
+	local there, fixed = ns.ButtonOwn(layer, spot)
+	if fixed then
+		Say(("%s, from %s"):format(Text(sel.own), ns.BindKeys(sel.layer, sel.spot)),
+			"That button holds something of the game's that Padline can't move. Press another.", Icon(sel.own))
+		return
+	end
+	if not sel.loose then
+		ns.SetButton(sel.layer, sel.spot, nil)
+	end
+	ns.SetButton(layer, spot, sel.own)
+	ns.Log("ui", "quick bind: %s to %s", Text(sel.own), ns.BindName(layer, spot))
+	local keys = ns.BindKeys(layer, spot)
+	if there then
+		-- (As the game: stay holding, now the action that was there.)
+		Say(("%s in hand"):format(Text(there)), ("%s is on %s now. Press the button to move this one to."):format(Text(sel.own), keys), Icon(there))
+		state.sel = { layer = sel.layer, spot = sel.spot, own = there, loose = true }
+	else
+		Say(("%s: %s"):format(keys, Text(sel.own)), "Moved. " .. NEXT, Icon(sel.own))
+		state.sel, state.changed = nil, { layer = layer, spot = spot }
+	end
+	Draw()
+end
+
+local function Unbind()
+	local sel = state.sel
+	if not sel.own then
+		return -- (nothing of the player's on it)
+	end
+	if not sel.loose then
+		ns.SetButton(sel.layer, sel.spot, nil)
+	end
+	ns.Log("ui", "quick bind: unbind %s", Text(sel.own))
+	Say(("%s: %s"):format(Text(sel.own), UNBIND), "It is off the bar. " .. NEXT)
+	state.sel, state.changed = nil, not sel.loose and { layer = sel.layer, spot = sel.spot } or nil
+	Draw()
+end
+
+local function Cancel()
+	Settle()
+	SayPick()
+	Draw()
 end
 
 local function Edit(layer, spot)
 	if spot == "menu" or not ns.CanBind(layer, spot) then
 		return
 	end
+	Settle()
 	state.editing, state.changed = { layer = layer, spot = spot }, nil
 	UI.AimEditor(overlay.editor, layer, spot)
 	ns.Log("ui", "quick bind: edit %s", ns.BindName(layer, spot))
 	Draw()
 end
 
+-- With a button selected and no layer held, the face buttons are the commands, as in the game.
+local COMMANDS = {
+	left = Unbind,
+	right = Cancel,
+	top = function()
+		Edit(state.sel.layer, state.sel.spot)
+	end,
+	bottom = function() end, -- (the game gives it nothing here either)
+}
+
+-- A button is known (now, or when a lone shoulder is let go: UI.BindPress).
+local function Press(layer, spot)
+	local sel = state.sel
+	if not sel then
+		Select(layer, spot)
+	elseif layer == "" and COMMANDS[spot] then
+		COMMANDS[spot]()
+	elseif sel.own then
+		Land(layer, spot)
+	else
+		Select(layer, spot) -- (nothing in hand: the selection moves)
+	end
+end
+
 -- The editor's host.
 local host = { noRules = true }
 function host:CloseEdit()
+	-- (Back: the button is still the one selected.)
+	local editing = state.editing
 	state.editing = nil
-	Say("Press the button to change", UI.BIND_HOW)
-	Draw()
+	Select(editing.layer, editing.spot)
 	return true
 end
 function host:Chosen(which, action, text)
@@ -179,10 +361,9 @@ function host:Chosen(which, action, text)
 	state.editing, state.changed = nil, editing
 	state.layer = UI.HeldLayer()
 	Say(("%s: %s"):format(ns.BindKeys(editing.layer, editing.spot), text or action and ns.ActionText(action) or "Game Default"),
-		"Applied. Press the next button to change, or leave.")
+		"Applied. " .. NEXT, action)
 	ns.Log("ui", "quick bind: %s %s = %s", ns.BindName(editing.layer, editing.spot), which, action and ns.ActionText(action) or "nothing")
 	Draw()
-	Mark(editing.layer, editing.spot, "Changed")
 end
 
 function Quick.Pad(spot)
@@ -205,7 +386,7 @@ function Quick.Pad(spot)
 		return
 	end
 	-- (The buttons held pick the layer; a shoulder by itself waits to be let go: UI.BindPress.)
-	UI.BindPress(spot, Edit)
+	UI.BindPress(spot, Press)
 end
 
 -- The layer shown follows the buttons held, as the bar does in play.
@@ -216,12 +397,10 @@ function Quick.Update()
 	local layer = UI.HeldLayer()
 	if layer ~= state.layer then
 		state.layer = layer
-		if state.changed then
-			state.changed = nil
-			Mark(nil)
-		end
+		state.changed = nil
 		UI.Bar.Quick(layer)
 		ShowExtras()
+		MarkNow() -- (the mark shows only while its button is on screen)
 	end
 end
 
@@ -250,6 +429,12 @@ local function Make()
 	local tag = UI.Text(banner, "GameFontNormalSmall", C.gold)
 	tag:SetPoint("TOPLEFT", 16, -10)
 	tag:SetText("QUICK BIND")
+	overlay.tag = tag
+	-- (What is selected or in hand, as its picture.)
+	overlay.hand = banner:CreateTexture(nil, "ARTWORK")
+	overlay.hand:SetSize(44, 44)
+	overlay.hand:SetPoint("LEFT", 14, 0)
+	overlay.hand:Hide()
 	overlay.title = UI.Text(banner, "GameFontNormalLarge", C.text)
 	overlay.title.keySize = 22
 	overlay.title:SetPoint("TOPLEFT", tag, "BOTTOMLEFT", 0, -4)
@@ -347,7 +532,7 @@ function Quick.Enter()
 	overlay:Show()
 	-- (Asked of the pad itself, as Padline's window does for a layer held: UI.HeldLayer.)
 	state.ticker = C_Timer.NewTicker(0.05, Quick.Update)
-	Say("Press the button to change", UI.BIND_HOW)
+	SayPick()
 	Draw()
 	ns.Log("ui", "quick bind: open")
 	return true
@@ -359,7 +544,9 @@ function Quick.Leave(quiet)
 	end
 	local reopen = state.reopen and not quiet
 	state.ticker:Cancel()
+	Settle() -- (what is in hand with no button under it goes back: nothing is lost)
 	state = nil
+	UI.Bar.lifted = nil
 	UI.BindCancel()
 	if UI.Live then
 		UI.Live.Mark(nil)
@@ -389,4 +576,4 @@ end)
 
 ns.Command("bind", function()
 	Quick.Enter()
-end, "Quick Bind: change buttons on your real bar")
+end, "Quick Bind: move and change buttons on your real bar")
