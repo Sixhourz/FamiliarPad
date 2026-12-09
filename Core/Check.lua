@@ -192,11 +192,13 @@ local function Restricted()
 	end
 	probe = probe or CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
 	probe:SetAttribute("seen", nil)
+	-- (The game refuses a snippet with the word "function" anywhere in it, even in a string:
+	-- the author's check failed on it, 8 Dec. So: "not nil".)
 	probe:Execute([[
 		local seen = ""
-		if type(GetGamePadState) == "function" then seen = seen .. "GetGamePadState " end
-		if type(PlayerInCombat) == "function" then seen = seen .. "PlayerInCombat " end
-		if type(SecureCmdOptionParse) == "function" then
+		if GetGamePadState ~= nil then seen = seen .. "GetGamePadState " end
+		if PlayerInCombat ~= nil then seen = seen .. "PlayerInCombat " end
+		if SecureCmdOptionParse ~= nil then
 			seen = seen .. "SecureCmdOptionParse "
 			if SecureCmdOptionParse("[@player,exists] yes; no") == "yes" then seen = seen .. "@unit " end
 		end

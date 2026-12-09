@@ -274,6 +274,14 @@ function Frame:ClearBindings()
 end
 
 function M.RunSnippet(frame, body, ...)
+	-- (The game's restricted code refuses the word "function" anywhere, strings too, and
+	-- curly braces: RestrictedExecution.lua.)
+	if body:find("function", 1, true) then
+		error("snippet: The function keyword is not permitted", 2)
+	end
+	if body:find("[{}]") then
+		error("snippet: curly braces are not permitted", 2)
+	end
 	local fn = assert(loadstring("local self, a1, a2, a3 = ...; " .. body, "snippet"))
 	setfenv(fn, Environment(M.runAs or frame))
 	local before = M.restricted
