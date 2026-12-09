@@ -16,7 +16,9 @@ local _, ns = ...
 
 -- remember: Remember Last Pick, letting go in the middle casts the slice picked last time. Off,
 -- as Forever's own rings (their pick clears on hide) and ConsolePort's Sticky Selection.
-ns.defaults.rings = { stickMin = 0.45, stick = "Right", remember = false }
+-- castOn: when a ring casts. "stick": when the stick comes back to the middle, as the game's own
+-- rings do (the author, 8 Dec); "button": when the button that opened it is let go.
+ns.defaults.rings = { stickMin = 0.45, stick = "Right", remember = false, castOn = "stick" }
 ns.charDefaults.rings = {} -- the player's own rings, by id: { name, slices = { action } }
 -- Each ring's own options (any ring, Padline's too), by id: { stick = "Right" | "Left",
 -- remember = "on" | "off" }; a missing one follows Every Ring (ns.db.rings).
@@ -128,6 +130,35 @@ function ns.RingStick(wanted)
 	return index
 end
 
+-- Cast on Stick Release needs the sticks' directions as keys, which the game makes only with its
+-- setting GamePadStickAxisButtons on (off by default). Padline turns it on while that choice is
+-- in use, keeps what it was, and puts it back when the choice changes or Padline is off.
+local STICK_KEYS = { "PADRSTICKUP", "PADRSTICKRIGHT", "PADRSTICKDOWN", "PADRSTICKLEFT",
+	"PADLSTICKUP", "PADLSTICKRIGHT", "PADLSTICKDOWN", "PADLSTICKLEFT" }
+function ns.RingStickKeys()
+	if ns.db.rings.castOn ~= "stick" or not (ns.Active and ns.Active()) then
+		return {}
+	end
+	return STICK_KEYS
+end
+function ns.ApplyStickButtons(why)
+	local wanted = ns.db.rings.castOn == "stick" and ns.Active and ns.Active()
+	local now = GetCVar and GetCVar("GamePadStickAxisButtons")
+	if wanted and now ~= "1" then
+		if ns.db.stickButtonsBefore == nil then
+			ns.db.stickButtonsBefore = now or "0"
+		end
+		SetCVar("GamePadStickAxisButtons", "1")
+		ns.Log("ring", "stick directions on as keys (%s)", why or "")
+	elseif not wanted and ns.db.stickButtonsBefore ~= nil then
+		SetCVar("GamePadStickAxisButtons", ns.db.stickButtonsBefore)
+		ns.db.stickButtonsBefore = nil
+		ns.Log("ring", "stick directions given back (%s)", why or "")
+	end
+end
+ns.On("PLAYER_LOGIN", function() ns.ApplyStickButtons("login") end)
+ns.Listen("ACTIVE_CHANGED", function() ns.ApplyStickButtons("Gamepad mode") end)
+
 -- A slice's attributes for the game's secure button: "type" becomes "typerelease", which
 -- the game's press-and-hold path runs on the release whatever "cast on key down" says.
 local function Attributes(action)
@@ -160,6 +191,17 @@ local function MakeSecure(ring)
 	if ns.PlaceRings then ns.PlaceRings() end -- where Edit Mode put rings (Core/Pieces.lua)
 	ring.frame:SetSize(300, 300)
 	ring.frame:SetFrameStrata("DIALOG")
+	-- While the ring shows, the stick that aims is the ring's: the camera doesn't turn with it
+	-- (the author, 8 Dec). The game's own ring does the same (its axis listener takes the stick,
+	-- blizzard_gamepadsharedutility inputaxisbinding.lua). Set once, out of a fight; a hidden
+	-- frame takes nothing. The other stick goes on to the game (true: not handled here).
+	if ring.frame.EnableGamePadStick then
+		ring.frame:EnableGamePadStick(true)
+		ring.frame:SetScript("OnGamePadStick", function(_, stick)
+			local aim = ns.RingOption(ring.id, "stick") == "Left" and "Movement" or "Camera"
+			return stick ~= aim
+		end)
+	end
 	ring.frame:Hide()
 	-- (Like the game's own binding buttons: no size or place, only key bindings click it.)
 	ring.button = CreateFrame("Button", "PadlineRing" .. index, UIParent, "SecureActionButtonTemplate")

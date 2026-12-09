@@ -1,7 +1,8 @@
 -- Rings: the ring manager, in three tabs (as ConsolePort's Ring Manager).
---   Rings:   the ring list on the left (From the game, Filled by Padline, Yours, + New Ring),
---            the ring drawn big in the middle as it looks in the game, and what it is on the
---            right. The right stick (or D-pad left / right) picks a spot; A Replace (or Add on
+--   Rings:   as ConsolePort's (the author, 8 Dec): what the ring is and its options on the left, the
+--            ring drawn big in the middle as it looks in the game (with a pointer where the
+--            stick leans), and the ring list on the right (From the game, Filled by Padline,
+--            Yours, + New Ring). The right stick (or D-pad left / right) picks a spot; A Replace (or Add on
 --            the + spot) goes to Items to choose what goes there; X Remove.
 --   Items:   everything a ring can hold, by kind (Spells, Items, Mounts, Macros, Special
 --            actions, Toys); A puts it in the first free spot, or takes it out if ticked.
@@ -179,6 +180,15 @@ local function Draw(drawing, ring, plus, at)
 	end
 end
 
+-- The ring's aim stick as it leans now, for the pointer.
+local function StickLean()
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	local stick = state and state.sticks and state.sticks[ns.RingStick(ns.RingOption(edit.id, "stick"))]
+	if stick then
+		return stick.x, stick.y
+	end
+end
+
 -- The stick that picks a spot on the page: the ring's own aim stick, pushed far enough.
 local function StickSpot(count)
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
@@ -221,14 +231,15 @@ local function Heading(frame, page)
 	page.subText:SetText(page.sub or "")
 end
 
-local function Aside(frame)
+local function Aside(frame, left)
 	local aside = CreateFrame("Frame", nil, frame)
 	UI.Name(aside, "aside")
-	aside:SetPoint("TOPRIGHT")
-	aside:SetPoint("BOTTOMRIGHT")
+	local side = left and "LEFT" or "RIGHT"
+	aside:SetPoint("TOP" .. side)
+	aside:SetPoint("BOTTOM" .. side)
 	aside:SetWidth(ASIDE_W)
 	UI.Background(aside, C.panel)
-	UI.Line(aside, "LEFT")
+	UI.Line(aside, left and "RIGHT" or "LEFT")
 	return aside
 end
 
@@ -249,13 +260,12 @@ local ringsPage, itemsPage, optionsPage
 -- Rings tab
 ---------------------------------------------------------------------------------------------
 ringsPage = { section = "Rings", tab = "Rings", title = "Rings",
-	sub = "Pick a ring on the left. It is drawn as it will look in the game." }
+	sub = "Pick a ring on the right. It is drawn as it will look in the game." }
 
 function ringsPage:Build(frame)
-	Heading(frame, self)
 	local list = CreateFrame("Frame", nil, frame)
 	UI.Name(list, "rings.list")
-	list:SetPoint("TOPLEFT", S.pad, -76)
+	list:SetPoint("TOPRIGHT", -S.pad, -76)
 	list:SetSize(LIST_W, VISIBLE * S.row)
 	self.lines = {}
 	for index = 1, VISIBLE do
@@ -273,9 +283,13 @@ function ringsPage:Build(frame)
 		self.lines[index] = line
 	end
 
-	local aside = Aside(frame)
+	local aside = Aside(frame, true)
+	Heading(aside, self)
+	self.heading:SetFontObject("GameFontNormalLarge")
+	self.subText:SetWidth(ASIDE_W - 2 * S.pad)
+	self.subText:SetJustifyH("LEFT")
 	self.ringName = UI.Text(aside, "GameFontNormalLarge", C.gold)
-	self.ringName:SetPoint("TOPLEFT", S.pad, -18)
+	self.ringName:SetPoint("TOPLEFT", self.subText, "BOTTOMLEFT", 0, -18)
 	self.ringName:SetWidth(ASIDE_W - 2 * S.pad)
 	self.ringName:SetJustifyH("LEFT")
 	self.ringName:SetWordWrap(false)
@@ -293,16 +307,17 @@ function ringsPage:Build(frame)
 
 	local middle = CreateFrame("Frame", nil, frame)
 	UI.Name(middle, "rings.middle")
-	middle:SetPoint("TOPLEFT", list, "TOPRIGHT", S.gap, 0)
-	middle:SetPoint("BOTTOMRIGHT", aside, "BOTTOMLEFT", -S.gap, S.pad)
+	middle:SetPoint("TOPLEFT", aside, "TOPRIGHT", S.gap, -76)
+	middle:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -(S.pad + LIST_W + S.gap), S.pad)
 	self.drawing = MakeDrawing(middle, SLOT)
 	self.drawing.frame:SetPoint("CENTER", 0, 16)
 	self.aim = UI.Text(middle, "GameFontHighlightSmall", C.muted)
 	self.aim:SetPoint("BOTTOM", 0, 4)
 	self.aim:SetWidth(360)
 
-	-- The stick picks a spot while the page shows.
+	-- The stick picks a spot while the page shows; the pointer shows where it leans.
 	frame:SetScript("OnUpdate", function()
+		self.drawing.wheel:Point(StickLean())
 		local spot = StickSpot(SpotCount())
 		if spot and spot ~= edit.spot then
 			edit.spot = spot
@@ -692,7 +707,10 @@ end
 -- Options tab
 ---------------------------------------------------------------------------------------------
 optionsPage = { section = "Rings", tab = "Options", title = "Rings",
-	sub = "How a ring opens and picks. This ring first, then every ring." }
+	sub = "How a ring opens and picks. This ring first, then every ring.",
+	-- (X unbinds Key Binding and Y puts a setting back: the author, 8 Dec, X wasn't shown.)
+	hints = { { "dpad", "Change" }, { "bottom", "Choose" }, { "right", "Back" }, { "left", "Unbind Key" },
+		{ "top", "Reset To Default" }, { "ltrt", "Tab" }, { "lbrb", "Section" } } }
 
 local function Global(key)
 	return function() return ns.db.rings[key] end, function(value)
@@ -815,9 +833,17 @@ function optionsPage:Build(frame)
 	local stickGet, stickSet = Global("stick")
 	local minGet, minSet = Global("stickMin")
 	local rememberGet, rememberSet = Global("remember")
+	local castGet, castSet = Global("castOn")
 	UI.StandardPage(self, frame, {
 		{ { "This ring", { ringRow, bindRow, stickRow, rememberRow, renameRow, clearRow, deleteRow } } },
 		{ { "Every ring", {
+			{ label = "Cast On", kind = "choice", get = castGet, default = ns.defaults.rings.castOn,
+				set = function(value)
+					castSet(value)
+					ns.ApplyStickButtons("Cast On")
+				end,
+				choices = { { "stick", "Stick Release" }, { "button", "Button Release" } },
+				about = "Stick Release: point at a spot and let the stick go back to the middle; it casts then, as the game's own rings do, and the button can stay held. Button Release: it casts when you let go of the button that opened the ring." },
 			{ label = "Aim Stick", kind = "choice", get = stickGet, set = stickSet, default = ns.defaults.rings.stick,
 				choices = { { "Right", "{rstick}" }, { "Left", "{lstick}" } },
 				about = "The stick that points at a spot while a ring is open." },

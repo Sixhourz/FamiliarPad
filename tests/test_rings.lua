@@ -7,6 +7,7 @@ local DEVOTION, RETRIBUTION, CONCENTRATION = 10290, 7294, 19746
 
 function BeforeLoad()
 	MOCK.geometry = true
+	MOCK.cvarValues.GamePadStickAxisButtons = "0"
 	MOCK.class = "PALADIN"
 	MOCK.spells[DEVOTION] = { "Devotion Aura", 135893 }
 	MOCK.spells[RETRIBUTION] = { "Retribution Aura", 135873 }
@@ -97,6 +98,51 @@ function Run(ns)
 		MOCK.Stick(0, 0)
 		MOCK.Press("PAD4", true)
 	end
+
+	-- Cast On: Stick Release (the default, as the game's own rings). The stick's directions are
+	-- keys while a ring is open (the game's GamePadStickAxisButtons, turned on for it); the last
+	-- one let go, the stick back in the middle, casts the spot pointed at.
+	equal(ns.db.rings.castOn, "stick", "Cast On starts as Stick Release")
+	equal(GetCVar("GamePadStickAxisButtons"), "1", "so the stick's directions are keys")
+	check(auras.frame.gamePadStick == true, "an open ring takes its stick: the camera doesn't turn")
+	MOCK.fired = {}
+	MOCK.Stick(0, 0)
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD4")
+	check(MOCK.BindingOf("PADRSTICKRIGHT") ~= nil, "the ring open: the stick's directions are bound")
+	MOCK.Stick(0.9, -0.4)
+	MOCK.Press("PADRSTICKRIGHT")
+	auras.display:GetScript("OnUpdate")(auras.display, 0.02)
+	check(auras.display.wheel.needle:IsShown(), "the pointer shows where the stick leans")
+	equal(#MOCK.fired, 0, "pushing the stick casts nothing")
+	MOCK.Stick(0.3, -0.12)
+	MOCK.Press("PADRSTICKRIGHT", true)
+	equal(MOCK.fired[1], "spell:Retribution Aura", "the stick back to the middle: the spot pointed at is cast")
+	check(not auras.frame:IsShown(), "and the ring closes")
+	equal(MOCK.BindingOf("PADRSTICKRIGHT"), nil, "its directions are let go")
+	MOCK.Press("PAD4", true)
+	equal(#MOCK.fired, 1, "the button let go afterwards casts nothing more")
+	-- The button let go first: the spot pointed at now, as before.
+	MOCK.fired = {}
+	MOCK.Press("PAD4")
+	MOCK.Stick(0, 1)
+	MOCK.Press("PADRSTICKUP")
+	MOCK.Press("PAD4", true)
+	equal(MOCK.fired[1], "spell:Devotion Aura", "the button let go while pointing: that spot")
+	equal(MOCK.BindingOf("PADRSTICKUP"), nil, "and the directions are let go")
+	-- Button Release: no stick keys; the game's setting goes back.
+	ns.db.rings.castOn = "button"
+	ns.ApplyStickButtons("test")
+	ns.RebuildRings("test")
+	equal(GetCVar("GamePadStickAxisButtons"), "0", "Button Release: the game's setting goes back")
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD4")
+	equal(MOCK.BindingOf("PADRSTICKRIGHT"), nil, "and nothing is bound to the stick")
+	MOCK.Press("PAD4", true)
+	MOCK.Triggers(false, false)
+	ns.db.rings.castOn = "stick"
+	ns.ApplyStickButtons("test")
+	ns.RebuildRings("test")
 
 	-- A warlock's stones come from the bags.
 	MOCK.class = "WARLOCK"

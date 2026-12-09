@@ -6,6 +6,10 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Rings › Options › Cast On: Stick Release (the default, as the game's own rings: point at a
+  spot and let the stick come back to the middle) or Button Release. Stick Release turns on the
+  game's GamePadStickAxisButtons setting while chosen and puts it back otherwise.
+- A ring shows a pointer where the stick leans, in the game and on the Rings page.
 - Two more layers: LB + Button and RB + Button. While LB or RB is held the game shows its
   targeting buttons; a button given an action there does that instead, and the rest stay the
   game's. Wherever Padline says "press the button for this", hold LB or RB first, as with LT
@@ -108,6 +112,8 @@ Plain words: what a player notices, not what the code does.
   pieces off the screen.
 
 ### Changed
+- The Rings page is laid out as ConsolePort's ring manager: the ring's details on the left, the
+  ring in the middle, the ring list on the right. Rings › Options shows its Unbind Key hint.
 - The window shows the pages of a section as tabs under the top rail, with the buttons that
   change them; the section showing is filled in. The button editor says which buttons change
   In Combat / Out of Combat / Hold and the list, and marks the one being set.
@@ -117,6 +123,7 @@ Plain words: what a player notices, not what the code does.
 - The editor's Spells tab shows each spell once, at its highest rank.
 
 ### Fixed
+- The stick that aims a ring no longer turns the camera while the ring is open.
 - B on Help › Debug goes back to Help, and closes a text box even while its text is selected.
 - Rings are drawn as a wheel, like WoW Forever's own: a dark fill, a bronze rim and hub, a
   divider between each two slices, and a light behind the slice picked, so a ring stands off

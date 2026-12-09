@@ -102,6 +102,16 @@ clock:SetAttribute("_onstate-padlinehold", TICK)
 
 -- (Restricted snippets may not contain the word "function" or curly braces.)
 local PRESS = [[
+	if button == "Stick" then
+		STICK
+	end
+	if self:GetAttribute("padline-done") then
+		self:SetAttribute("padline-done", nil)
+		self:ClearBindings()
+		if not down then
+			return false
+		end
+	end
 	if down then
 		local state = GetGamePadState()
 		local pressed = state and state.buttons
@@ -127,6 +137,13 @@ local PRESS = [[
 				local ring = ringButton:GetFrameRef("ring")
 				ring:SetAttribute("picked", nil)
 				ring:Show()
+				self:SetAttribute("padline-aim", nil)
+				for index = 1, 8 do
+					local key = control:GetAttribute("stickkey" .. index)
+					if key then
+						self:SetBindingClick(true, key, self, "Stick")
+					end
+				end
 			else
 				self:SetAttribute("padline-ticks", 0)
 				self:SetAttribute("padline-pending", true)
@@ -150,6 +167,7 @@ local PRESS = [[
 	end
 	local ringButton = self:GetFrameRef(p .. "ring")
 	if ringButton then
+		self:ClearBindings()
 		local ring = ringButton:GetFrameRef("ring")
 		local count = ringButton:GetAttribute("slices") or 0
 		local slice
@@ -197,6 +215,48 @@ local PRESS = [[
 	self:SetAttribute("typerelease", nil)
 	self:SetAttribute("pressAndHoldAction", nil)
 	self:SetAttribute("padline-last", p .. mode)
+]]
+
+-- Cast on Stick Release (the game's own rings pick when the stick comes back, the author, 8 Dec): while
+-- a ring is open its stick's four directions are bound to the button ("Stick" clicks; the game's
+-- GamePadStickAxisButtons makes them keys). Each one going down or up notes the slice pointed
+-- at; the last one coming up, the stick back in the middle, casts it, on that release, and the
+-- pad button's own release afterwards does nothing.
+local STICK = [[
+	local p = self:GetAttribute("padline-now")
+	local ringButton = p and self:GetFrameRef(p .. "ring")
+	local ring = ringButton and ringButton:GetFrameRef("ring")
+	if not ring or not ring:IsShown() then
+		self:ClearBindings()
+		return false
+	end
+	local count = ringButton:GetAttribute("slices") or 0
+	local state = GetGamePadState()
+	local stick = state and state.sticks and state.sticks[ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2]
+	local len = stick and stick.len or 0
+	if count > 0 and len >= 0.15 then
+		local angle = math.atan2(stick.x, stick.y)
+		if angle < 0 then
+			angle = angle + 2 * math.pi
+		end
+		self:SetAttribute("padline-aim", math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1)
+	end
+	if down or len >= (control:GetAttribute("stickmin") or 0.45) then
+		return false
+	end
+	local slice = self:GetAttribute("padline-aim")
+	if not slice then
+		return false
+	end
+	ring:SetAttribute("lastpick", slice)
+	ring:SetAttribute("picked", slice)
+	ring:Hide()
+	self:ClearBindings()
+	SLICE
+	self:SetAttribute("useOnKeyDown", false)
+	self:SetAttribute("padline-done", true)
+	self:SetAttribute("padline-last", "ring " .. slice .. " (stick)")
+	return
 ]]
 
 -- The snippet's copies, one line per attribute (restricted code has no safe loop over a list).
@@ -252,6 +312,7 @@ do
 		end
 	]]
 	override = override:gsub("COPYTEXT", function() return copyText end)
+	PRESS = PRESS:gsub("STICK", function() return STICK end, 1)
 	PRESS = PRESS:gsub("OVERRIDE", function() return override end)
 	PRESS = PRESS:gsub("INTERACT", function() return interact end)
 	PRESS = PRESS:gsub("CLEAR", function() return table.concat(clear, "\n") end)
@@ -568,6 +629,11 @@ local function RingSettings()
 		header:SetAttribute("stick", ns.RingStick())
 		header:SetAttribute("stickmin", ns.db.rings.stickMin)
 		header:SetAttribute("remember", ns.db.rings.remember)
+		-- (Cast on Stick Release: the aiming stick's four direction keys.)
+		local keys = ns.RingStickKeys and ns.RingStickKeys() or {}
+		for index = 1, 8 do
+			header:SetAttribute("stickkey" .. index, keys[index])
+		end
 	end
 end
 ns.Listen("RINGS_CHANGED", RingSettings)

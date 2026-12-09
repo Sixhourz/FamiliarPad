@@ -9,6 +9,7 @@
 --   local wheel = UI.Wheel(parent)       drawn in the middle of parent
 --   wheel:Set(radius, count, darkness)   radius: the wheel's outer edge; count: its slices
 --   wheel:Light(index, size)             lights slice index (nil: none); size: the light's width
+--   wheel:Point(x, y)                    the pointer: where the stick leans (nil: hidden)
 --
 -- Its parts are parent's own textures, in the layers under OVERLAY: so parent's child frames (a
 -- ring's slices) and its OVERLAY texts (the name in the hub) are always on top of the wheel,
@@ -85,6 +86,30 @@ local function Light(wheel, index, size)
 	wheel.glow:Show()
 end
 
+-- The pointer (the author, 8 Dec: nothing showed where the stick points): a gold needle out of the hub,
+-- as long as the stick leans, with a dot at its tip.
+local function Point(wheel, x, y)
+	local len = x and math.sqrt(x * x + y * y) or 0
+	if len < 0.05 or not wheel.radius then
+		wheel.needle:Hide()
+		wheel.tip:Hide()
+		return
+	end
+	local W = UI.WHEEL
+	local dx, dy = x / len, y / len
+	local from = W.hubOut * wheel.radius
+	local to = from + math.min(1, len) * (W.rimIn - W.hubOut) * wheel.radius * 0.9
+	wheel.needle:SetThickness(math.max(2, 0.02 * wheel.radius))
+	wheel.needle:SetStartPoint("CENTER", wheel.parent, from * dx, from * dy)
+	wheel.needle:SetEndPoint("CENTER", wheel.parent, to * dx, to * dy)
+	wheel.needle:Show()
+	local size = math.max(6, 0.06 * wheel.radius)
+	wheel.tip:SetSize(size, size)
+	wheel.tip:ClearAllPoints()
+	wheel.tip:SetPoint("CENTER", wheel.parent, "CENTER", to * dx, to * dy)
+	wheel.tip:Show()
+end
+
 function UI.Wheel(parent)
 	local wheel = { parent = parent, spokes = {} }
 	wheel.fill = parent:CreateTexture(nil, "BACKGROUND")
@@ -103,6 +128,17 @@ function UI.Wheel(parent)
 	wheel.rim = parent:CreateTexture(nil, "ARTWORK", nil, -8)
 	wheel.rim:SetTexture(MEDIA .. "Wheel")
 	wheel.rim:SetPoint("CENTER")
-	wheel.Set, wheel.Light = Set, Light
+	local gold = UI.COLOR.gold
+	wheel.needle = parent:CreateLine(nil, "ARTWORK", nil, 6)
+	wheel.needle:SetColorTexture(gold[1], gold[2], gold[3], 0.9)
+	wheel.needle:Hide()
+	wheel.tip = parent:CreateTexture(nil, "ARTWORK", nil, 7)
+	wheel.tip:SetColorTexture(gold[1], gold[2], gold[3], 1)
+	wheel.tipMask = parent:CreateMaskTexture()
+	wheel.tipMask:SetAllPoints(wheel.tip)
+	wheel.tipMask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	wheel.tip:AddMaskTexture(wheel.tipMask)
+	wheel.tip:Hide()
+	wheel.Set, wheel.Light, wheel.Point = Set, Light, Point
 	return wheel
 end
