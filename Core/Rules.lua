@@ -6,7 +6,7 @@
 --
 -- How they run (technical): the rules become macro options, "[stance:2] r1; [@target,help] r2;
 -- g", which the press snippet reads with SecureCmdOptionParse in the game's secure code, the
--- same way as the Interact Button (Core/Press.lua): a rule's pick runs its macro (i-r1 ...),
+-- same way as Interact's pick (Core/Press.lua): a rule's pick runs its macro (i-r1 ...),
 -- "g" does the In Combat action. So they cost nothing between presses and work in a fight. An
 -- Out of Combat action, when the button has one, still comes first out of a fight; a ring
 -- opens on the press, so a layer holding a ring has no rules.

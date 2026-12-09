@@ -34,7 +34,7 @@ function Run(ns)
 	contains(report, "12. Quick Bind:", "the Quick Bind step")
 	contains(report, "13. Keybindings › Binds:", "the Binds step")
 	contains(report, "14. Bar:", "all fourteen")
-	contains(report, "Interact Button:", "the Interact Button step")
+	contains(report, "Interact's Attack line:", "the step for Interact's Attack line")
 	local kept = 0
 	for _, line in ipairs(ns.db.debug.lines) do
 		if line:find(" check ") then kept = kept + 1 end

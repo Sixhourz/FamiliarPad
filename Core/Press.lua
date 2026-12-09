@@ -29,10 +29,11 @@
 -- back on its next check (every 0.2 s, SecureStateDriver.lua in Forever 1.60.1); each
 -- put-back counts one. Three is about half a second.
 --
--- Interact Button (Core/Interact.lua): X's bare layer with no action of its own and the Interact
--- Button on gets n-combat-interact, macro options naming a case or "g". The snippet picks with
--- SecureCmdOptionParse on the press: a case's macro (n-combat-i-<case>), or the game's Interact
--- click (n-combat-g-..., the same attributes as any game button).
+-- Interact (Core/Interact.lua): X's bare layer with no action of its own, once the player has put
+-- a spell in Attack's place, gets n-combat-interact: macro options naming "s" (the pick's macro,
+-- n-combat-i-s), "c" (the game's Interact tapped, then the pick: n-combat-i-c), "g" (the game's
+-- Interact click, n-combat-g-..., the same attributes as any game button) or "m" (out of a
+-- fight: what Lua marked on the button, padline-imark). The snippet picks on the press.
 --
 -- Forever's override bars: while the game shows one in place of a layer's bar (its targeting
 -- bars while LB or RB is held, its shortcuts, stance or vehicle bar), a taken button's press on
@@ -367,6 +368,9 @@ do
 		local icond = self:GetAttribute(PFX .. "interact")
 		if icond then
 			local pick = SecureCmdOptionParse(icond)
+			if pick == "m" then
+				pick = self:GetAttribute("padline-imark") or "g"
+			end
 			self:SetAttribute("padline-pick", pick)
 			if pick == "g" then
 				PFX = PFX .. "g-"
@@ -723,9 +727,8 @@ local function SetMode(button, mode, action)
 		button:SetAttribute(mode .. "g-" .. field, nil)
 	end
 	button:SetAttribute(mode .. "interact", nil)
-	for _, when in ipairs(ns.INTERACT_WHEN) do
-		button:SetAttribute(mode .. "i-" .. when.key, nil)
-	end
+	button:SetAttribute(mode .. "i-s", nil)
+	button:SetAttribute(mode .. "i-c", nil)
 	for index = 1, ns.RULES_MAX do
 		button:SetAttribute(mode .. "i-r" .. index, nil)
 	end
@@ -753,10 +756,11 @@ local function SetMode(button, mode, action)
 			GameClick(button, mode, game)
 			GameClick(button, mode .. "g-", game)
 		end
-		button:SetAttribute(mode .. "interact", ns.InteractCondition())
-		for _, entry in ipairs(ns.InteractCases()) do
-			button:SetAttribute(mode .. "i-" .. entry.when.key, ns.InteractMacro(entry.when.key, entry.case))
-		end
+		-- (Core/Interact.lua: "s" the pick, "c" the game's press and then the pick, "g" above.)
+		local after = ns.InteractAfterMacro(game and game.GetName and game:GetName())
+		button:SetAttribute(mode .. "interact", ns.InteractCondition(after ~= nil))
+		button:SetAttribute(mode .. "i-s", ns.InteractMacro())
+		button:SetAttribute(mode .. "i-c", after)
 	elseif kind == "spell" then
 		button:SetAttribute(mode .. "type", "spell")
 		button:SetAttribute(mode .. "spell", action.name or action.id)
@@ -779,14 +783,13 @@ local function SetMode(button, mode, action)
 end
 
 -- Button rules (Core/Rules.lua): the rules' macro options go first, then what the layer did
--- without them ("g": its In Combat action, copied under g-; or the Interact Button's own cases,
--- after its "something in front of you" check).
+-- without them ("g": its In Combat action, copied under g-; or Interact's own list, after
+-- its "something in front of you" check).
 local function Rules(button, mode, combat, rules)
 	local options = ns.RulesOptions(rules)
 	if combat and combat.kind == "interact" then
-		local cases = ns.InteractCondition()
-		local first, rest = cases:match("^(%[@softinteract,exists%] g;%s*)(.*)$")
-		options = first and (first .. options .. "; " .. rest) or (options .. "; " .. cases)
+		-- (What is in front of you stays the game's; then the rules; then Interact's own list.)
+		options = "[@softinteract,exists] g; " .. options .. "; " .. button:GetAttribute(mode .. "interact")
 	else
 		SetMode(button, mode .. "g-", combat)
 		options = options .. "; g"
@@ -799,11 +802,21 @@ end
 
 -- Whether Padline needs the spot's key: any layer has something the game's own setup
 -- can't do (an Out of Combat action, a Hold, a ring, or Padline's own In Combat action).
--- X's bare layer when the Interact Button stands in for the game's Interact there.
+-- X's bare layer when Padline's Interact stands in for the game's there (Core/Interact.lua).
 local function InteractHere(layer, spot)
 	return layer == "" and spot == "left" and ns.InteractActive() and not ns.CombatAction(layer, spot)
 end
 ns.InteractHere = InteractHere
+
+-- Out of a fight, what the game's Interact would do now (Core/Interact.lua's mark): "s" where it
+-- would Attack. The press snippet reads it; a fight leaves it be and doesn't read it.
+function ns.InteractMarked(mark)
+	local button = buttons.left
+	if button and not InCombatLockdown() and button:GetAttribute("padline-imark") ~= mark then
+		button:SetAttribute("padline-imark", mark)
+		ns.Send("INTERACT_MARK", mark)
+	end
+end
 
 local function Changed(binds, spot)
 	if InteractHere("", spot) then

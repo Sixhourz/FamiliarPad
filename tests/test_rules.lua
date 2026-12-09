@@ -1,7 +1,7 @@
 -- Button rules: checked top to bottom at the press in the game's macro conditions; the first
 -- true one runs, else the In Combat action; a rule about the focus casts on the focus; an Out of
--- Combat action still comes first out of a fight; with the Interact Button, what's in front of
--- you still comes first; R3 in Choose Action opens them in the Advanced view; A adds (when, then
+-- Combat action still comes first out of a fight; with Interact's Attack line changed, what's in
+-- front of you still comes first; R3 in Choose Action opens them in the Advanced view; A adds (when, then
 -- do), X deletes, LT / RT move; a profile keeps them; the pages fit.
 
 local HEROIC, REVENGE, INTERVENE, PUMMEL, HAMSTRING = 78, 6572, 3411, 6552, 1715
@@ -85,9 +85,9 @@ function Run(ns)
 	ns.SetRules("", "right", nil)
 	equal(ns.GetBind("", "right"), nil, "no rules: nothing kept")
 
-	-- With the Interact Button: what's in front of you first, then the rules, then its cases.
-	ns.SetInteractOn(true)
-	ns.SetInteractCase("enemy", { kind = "spell", id = HAMSTRING })
+	-- With Interact's Attack line changed (Core/Interact.lua): what's in front of you first, then
+	-- the rules, then Interact's own press.
+	ns.SetInteractSpell({ kind = "spell", id = HAMSTRING })
 	ns.SetRules("", "left", { { when = "mounted", action = { kind = "spell", id = REVENGE } } })
 	MOCK.conditions = { mounted = true }
 	equal(Press("PAD3"), "macro:/cast Revenge", "X: the rule")
@@ -97,10 +97,12 @@ function Run(ns)
 	MOCK.units.softinteract = nil
 	MOCK.conditions = {}
 	MOCK.units.target, MOCK.hostile.target = "Creature-3", true
-	equal(Press("PAD3"), "macro:/startattack [@target]\n/cast [@target] Hamstring", "no rule true: the Interact Button's case")
+	ns.InteractLook() -- (the game's list, as Lua reads it out of a fight)
+	equal(Press("PAD3"), "macro:/target [@target,harm,nodead][@mouseover,harm,nodead][@softenemy,harm,nodead]\n/startattack\n/cast Hamstring",
+		"no rule true: Interact's pick for Attack")
 	MOCK.units.target = nil
 	ns.SetRules("", "left", nil)
-	ns.SetInteractOn(false)
+	ns.ResetInteract()
 
 	-- A profile keeps the rules.
 	local snapshot = ns.Snapshot()

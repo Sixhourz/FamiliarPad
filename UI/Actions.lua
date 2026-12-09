@@ -1,6 +1,6 @@
 -- Everything you can bind, as one set of lists (rule 9; the author, 9 Dec: "a full list of everything
 -- that can be bound"). Quick Bind's Choose Action shows them as its tabs, Keybindings › Binds as
--- its sections, and the Interact Button, Button rules, the Rings manager and the setup guide
+-- its sections, and Interact's Attack line, Button rules, the Rings manager and the setup guide
 -- pick from the same ones.
 --   UI.ActionTabs(): { { name, icon, entries, special = true for Special actions }, ... }:
 --     General and each spec of the spellbook, then Items, Macros, Special actions, Rings.
@@ -118,7 +118,7 @@ local function Rings()
 	end
 	return list
 end
--- (The Interact Button's picker and the setup guide offer the same spells and items; Button
+-- (Interact's Attack line and the setup guide offer the same spells and items; Button
 -- rules' picker Spells, Items, Macros and Special actions, in this order.)
 UI.SpellChoices, UI.ItemChoices = Spells, Items
 UI.EditorChoices = { Spells, Items, Macros, Commands, Rings }

@@ -6,6 +6,9 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Changed
+- Targeting › Interact (it was Interact Button) is the game's own list for {left}, top to bottom: what is in reach in front of you, a target with loot, a target to talk to, Attack, and so on. The game's lines can't be changed. One can: Attack. {bottom} (Change) on it opens Choose Action from {left} on your real bar, and the spell or item chosen takes Attack's place, both with an enemy targeted and with none targeted and one in front of you. It stays on its own button too. Start Attack Too (On to start) is under the line; {top} is Reset To Default. There is no On / Off: while the line says Attack, {left} is the game's own button.
+- {left} with Attack changed follows the game's list as the game does. Something in reach in front of you (a corpse, a chest, ore, an NPC) is still looted or used first, and held {left} is still Loot All. In a fight with no enemy targeted, one press does the game's Interact and then your spell, if that left an enemy targeted. The picture on {left} is your spell's when the press ends in it, the game's own otherwise.
+- The Interact Button's other cases (a friendly or dead friendly target, your focus an enemy) are gone from that page: Button rules has them (Target is a friend, Target is dead, Focus is an enemy). A case for a living enemy carries over as the Attack line's choice.
 - Keybindings is two tabs, Binds and Config. A button is changed on your real bar, in Quick Bind, not in the window.
 - Special actions are a section of the Binds list, with Everyday, Targeting, Party and Combat and Game Windows inside it. The window no longer has a Special actions section.
 - Auto Loot (the game's setting) moved to Targeting. Hold Time moved from Your Controller, and Reset To Default from Profiles, to Keybindings › Config. Undo stays under Profiles and puts back a Reset To Default or a Copy From Another Spec for 10 minutes.

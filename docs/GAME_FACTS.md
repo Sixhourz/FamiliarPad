@@ -134,12 +134,17 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   melee. The list is local to its file: it can be read around, not changed.
 - **CF.** The macro condition `[@softinteract,exists]` sees units only, never a world object
   (ore, a chest, a mailbox). Controller Forever reads the game's pick from Lua out of a fight
-  and marks its button; in a fight it can't. (Padline's Interact Button doesn't do this yet:
-  with an enemy targeted its case wins over an object in reach.)
+  and marks its button; in a fight it can't. (Padline does the same since 9 Dec:
+  `ns.GameInteractLine` in `Core/Interact.lua` reads the game's questions, and the mark is the
+  attribute `padline-imark` on X. Tests only, unseen in the game.)
 - **CF.** For "maybe an object" in a fight, Controller Forever's press runs the game's Interact
   first (`/click <the game's Interact button> LeftButton 1` and `LeftButton 0`, a tap) and its
   own lines after it, in one macro. The game's press uses the object if one is in reach. The
   game's Interact button's name is long (69 letters, CF's note): a macro holds 255.
+  (Padline does this since 9 Dec for "in a fight, no living enemy targeted, no unit in front":
+  the two clicks, then `/cast [@target,harm,nodead] <the pick>`; `ns.InteractAfterMacro`. If
+  the text is over 255 the press is the game's own. Unseen in the game: that the cast line sees
+  the target the game's press just made, and that the swing isn't toggled off by it.)
 - **Seen.** For an NPC with its own cursor (vendor, innkeeper, trainer's book) the game draws X's
   picture with `SetUnitCursorTexture(texture, unit)`. (Unseen: Padline drawing it the same way.)
 - **File.** L1 held shows the friendly targeting bar, R1 the hostile one, both the Shortcuts bar

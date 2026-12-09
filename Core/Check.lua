@@ -164,7 +164,7 @@ ns.CHECK_STEPS = {
 	"Bags at a vendor: talk to one. Padline's bags open on Sell. {left} sells junk; Buyback has it.",
 	"Edit Mode: /padline edit. Pick up a piece with {bottom}; {lstick} moves the box, not your character.",
 	"Interact: walk to an NPC out of a fight and press {left}: you talk to it.",
-	"Interact Button: Targeting › Interact Button, turn it on, Add Case › Living enemy targeted, pick a spell. Target a living enemy and press {left}: the spell casts and you start attacking. Kill it, stand on the corpse with it still targeted and press {left}: you loot it; hold {left}: Loot All.",
+	"Interact's Attack line: Targeting › Interact, pick Target is an enemy, {bottom} Change, choose a spell. Target a living enemy and press {left}: the spell casts and you start attacking. In a fight with nothing targeted and an enemy in front of you, one press of {left} targets it, starts your attack and casts the spell. Stand at a corpse or a chest and press {left}: it is looted or opened and nothing is cast; hold {left}: Loot All.",
 	"Soft interact distance: clear your target and walk slowly toward a corpse, typing /padline check every few steps: note how far away the Soft interact line first names it.",
 	"Spellbook: open it, pick a spell, {bottom}, Bind. Padline's bar lights up; hold {lt} and press {bottom}: the spell lands on {lt} + {bottom}.",
 	"Ring: put a ring on a button (Rings page), hold it, point {rstick}, let go: the slice is cast.",
@@ -249,12 +249,16 @@ function ns.CheckGame()
 	end)
 
 	Try("soft interact", function()
-		-- The Interact Button asks the game's macro conditions about soft interact; Padline can't
-		-- ask the game's in-range check, so this line also measures how far soft interact reaches.
+		-- Padline's Interact asks the game's macro conditions about soft interact in a fight, and
+		-- the game's own questions out of one (Core/Interact.lua): both answers, to compare.
 		if SecureCmdOptionParse then
 			local under = UnitExists("softinteract") and (UnitName("softinteract") or "something") or "nothing"
 			local says = SecureCmdOptionParse("[@softinteract,exists] yes; no")
 			Add(nil, "Soft interact: %s (the macro check [@softinteract,exists] says %s)", under, tostring(says))
+			if ns.GameInteractLine then
+				Add(nil, "Interact: the game's list is on its line \"%s\" now; Padline's next press: %s", ns.GameInteractLine(),
+					ns.InteractActive() and ns.InteractNext() or "the game's own (Attack unchanged)")
+			end
 		end
 	end)
 

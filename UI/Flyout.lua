@@ -29,6 +29,7 @@ local INFO_H = 30
 local HEIGHT = -GRID_Y + ROWS * CELL_H + 6 + INFO_H + 6
 local KEY_W = 34
 local CHIP_W = { combat = 86, idle = 110, hold = 56 }
+local SLOT_CHIP_W = 150 -- (a slot's one chip: "In Place of Attack")
 
 local UNBIND = type(_G.FRAME_ACTION_UNBIND) == "string" and _G.FRAME_ACTION_UNBIND or "Unbind"
 UI.UNBIND = UNBIND
@@ -184,6 +185,9 @@ end
 
 -- What this button does now for which.
 function Fly:Current(which)
+	if self.slot then
+		return self.slot.current
+	end
 	local bind = ns.GetBind(self.layer, self.spot) or {}
 	if which == "combat" then
 		return ns.CombatAction(self.layer, self.spot)
@@ -192,9 +196,29 @@ function Fly:Current(which)
 end
 
 -- Points the flyout at a button: In Combat, on the tab and the icon of what it does now.
-function Fly:Aim(layer, spot)
-	self.layer, self.spot, self.which = layer, spot, "combat"
+-- slot: the flyout picks for one place that is not a button's bind (Interact's Attack line,
+-- UI/Pages/Interact.lua) = { heading, said, current, accept(action), here, Choose(entry) }. Then
+-- only the tabs with something the place accepts show, there is no In Combat / Out of Combat /
+-- Hold to pick, and choosing moves nothing.
+function Fly:Aim(layer, spot, slot)
+	self.layer, self.spot, self.which, self.slot = layer, spot, "combat", slot
 	self.tabList = UI.ActionTabs()
+	if slot then
+		local tabs = {}
+		for _, tab in ipairs(self.tabList) do
+			local entries = {}
+			for _, entry in ipairs(tab.entries) do
+				if slot.accept(entry.action) then
+					table.insert(entries, entry)
+				end
+			end
+			if #entries > 0 or tab.spells then
+				tab.entries = entries
+				table.insert(tabs, tab)
+			end
+		end
+		self.tabList = tabs
+	end
 	self.tabIndex, self.at, self.topRow = 1, 1, 1
 	local current = self:Current("combat")
 	for tabIndex, tab in ipairs(self.tabList) do
@@ -210,6 +234,21 @@ end
 local WHICH_SAID = ns.WHICH_SAID
 
 function Fly:ShowWhich()
+	self.chipNext:SetShown(not self.slot)
+	self.chipPrev:SetShown(not self.slot)
+	if self.slot then
+		-- (One place, so one chip that says which: no picking.)
+		for _, which in ipairs(ns.WHICH) do
+			self.chips[which]:SetShown(which == "combat")
+		end
+		local chip = self.chips.combat
+		chip:ClearAllPoints()
+		chip:SetPoint("RIGHT", self.chipRow, "RIGHT", 0, 0)
+		chip:SetWidth(SLOT_CHIP_W)
+		UI.TabShow(chip, self.slot.said, true)
+		return
+	end
+	self.chips.combat:SetWidth(CHIP_W.combat)
 	local list = Whichs()
 	local on = false
 	for _, which in ipairs(list) do
@@ -295,7 +334,7 @@ function Fly:Tip(entry)
 end
 
 function Fly:Show()
-	self.heading:SetText(ns.BindKeys(self.layer, self.spot))
+	self.heading:SetText(self.slot and self.slot.heading or ns.BindKeys(self.layer, self.spot))
 	self:ShowWhich()
 	self.tabIndex = math.max(1, math.min(self.tabIndex, #self.tabList))
 	local tab = self.tabList[self.tabIndex]
@@ -343,7 +382,12 @@ function Fly:Show()
 				fixed = fixed or place
 			end
 		end
-		if here then
+		if self.slot then
+			local on = other or fixed
+			where = ns.SameAction(entry.action, self.slot.current) and self.slot.here
+				or (on and ("Also on %s. It stays there too."):format(ns.BindKeys(on.layer, on.spot)))
+				or "Not on a button yet."
+		elseif here then
 			where = ("%s on this button now."):format(said)
 		elseif other then
 			where = ("Now on %s. Choosing it here moves it."):format(ns.BindKeys(other.layer, other.spot))
@@ -360,7 +404,9 @@ function Fly:Show()
 
 	self.hints = { { "bottom", "Choose" }, { "right", "Back" }, { "left", UNBIND }, { "dpad", "Move" }, { "ltrt", "Tab" },
 		{ "lbrb", ns.db.idleButtons and "In Combat / Out of Combat / Hold" or "In Combat / Hold" } }
-	if ns.db.advanced and self.host.Rules then
+	if self.slot then
+		self.hints = { { "bottom", "Choose" }, { "right", "Back" }, { "dpad", "Move" }, { "ltrt", "Tab" } }
+	elseif ns.db.advanced and self.host.Rules then
 		table.insert(self.hints, { "r3", "Rules" })
 	end
 end
@@ -376,6 +422,11 @@ end
 function Fly:Choose()
 	local entry = self.list and self.list[self.at]
 	if not (entry and entry.action) then
+		return
+	end
+	if self.slot then
+		self.slot.Choose(entry)
+		self.host:Chosen(self.which, entry.action, entry.text, nil)
 		return
 	end
 	local from
@@ -425,6 +476,8 @@ function Fly:OnPad(spot)
 	elseif spot == "lt" or spot == "rt" then
 		self.tabIndex = (self.tabIndex - 1 + (spot == "lt" and -1 or 1)) % #self.tabList + 1
 		self.at, self.topRow = 1, 1
+	elseif self.slot and (spot == "lb" or spot == "rb" or spot == "left" or spot == "r3") then
+		return true -- (one place: nothing to switch, unbind or rule)
 	elseif spot == "lb" or spot == "rb" then
 		self.which = Step(Whichs(), self.which, spot == "lb" and -1 or 1)
 	elseif spot == "bottom" then

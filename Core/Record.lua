@@ -91,12 +91,10 @@ function ns.InteractState()
 		table.insert(parts, key .. "->" .. tostring(GetBindingAction(key, true)))
 	end
 	if ns.InteractActive then
-		local case, when = nil, nil
-		if ns.InteractActive() then
-			case, when = ns.InteractPick()
-		end
-		table.insert(parts, "Interact Button=" .. (ns.InteractActive() and "on" or "off")
-			.. (when and (" picks " .. when.key) or ""))
+		-- (Padline's Interact: whether Attack is the player's, and what the next press does:
+		-- s the pick, g the game's own, c the game's and then the pick.)
+		table.insert(parts, "Padline's Attack=" .. (ns.InteractActive() and ("set, next press " .. ns.InteractNext()) or "the game's")
+			.. " · game line=" .. ns.GameInteractLine())
 	end
 	return table.concat(parts, " · ")
 end

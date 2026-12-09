@@ -143,7 +143,7 @@ function Bar.Shows(layer, spot)
 		return nil
 	end
 	local combat = ns.ButtonAction(layer, spot)
-	-- (The Interact Button: X shows what its next press picks, a case's spell or the game's.)
+	-- (Interact, Core/Interact.lua: X shows the player's pick where the next press casts it.)
 	local case = ns.InteractHere and ns.InteractHere(layer, spot) and ns.InteractPick()
 	if case then
 		combat = case.action or combat
@@ -995,7 +995,7 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 end)
 -- What a slot holds may have changed: fill them all again.
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ACTIONBAR_SLOT_CHANGED",
-	"BAG_UPDATE_DELAYED", "UPDATE_BINDINGS", "PLAYER_SOFT_INTERACT_CHANGED", "SPELLS_CHANGED",
+	"BAG_UPDATE_DELAYED", "UPDATE_BINDINGS", "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_EQUIPMENT_CHANGED" }) do
 	ns.On(event, function() Bar.Refresh() end)
 end
@@ -1027,6 +1027,7 @@ for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "GROUP_R
 end
 ns.Listen("ACTIVE_CHANGED", function() Bar.Apply() end)
 ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
+ns.Listen("INTERACT_MARK", function() Bar.Refresh() end)
 ns.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
 ns.Listen("DEVICE_CHANGED", function() Glyphs() end)
 

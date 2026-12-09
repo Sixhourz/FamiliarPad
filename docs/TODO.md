@@ -23,6 +23,22 @@ until it's done (then move it to Done with its commit).
     last two act at once; Profiles, Undo puts things back for 10 minutes).
   - Auto Loot is under Targeting now.
 
+- Interact as the game's own list, Attack swappable (built 9 Dec on the author's "Just one for now",
+  unseen in the game; the promises are at the top of `Core/Interact.lua`, the done test in the
+  spec doc). Try, on the paladin:
+  - Targeting, Interact: the game's lines top to bottom. Cross on "Target is an enemy": the
+    window closes and Choose Action opens from Square on the bar, spells and items only.
+    Choose Judgement: the page is back, lines 5 and 6 show it, Start Attack Too is under
+    line 5, and Judgement is still on its own button.
+  - Out of a fight: target a living enemy, press Square: Judgement, and the swing starts.
+    With no target and an enemy in front: Square targets it and casts. At a vendor, a
+    mailbox, ore, a corpse: the game's own, nothing cast, and held Square loots all.
+  - In a fight with nothing targeted and an enemy in front: ONE press targets it, starts the
+    swing and casts Judgement (the unproven part: the cast following the game's press in
+    the same macro). The same with a chest in reach: it opens, nothing is cast.
+  - Square's picture: Judgement where the press ends in it, the game's own otherwise.
+  - Triangle on line 5: Attack is back and Square is the game's own button again.
+
 - Padline's own targeting (built 9 Dec, unseen in the game): tap L1 with a friend near, hold
   L1 and press Cross (yourself; letting go of L1 targets nobody else), tap R1 at an enemy,
   hold L2 and press L1 (Padline's Auras ring, no pop-up of the game's). Not matched from
@@ -56,7 +72,8 @@ Also:
 - Interface › Cast Bar; Advanced rows on a page (7a4c135).
 - Search: View on any settings page (96f1adc).
 - Setup guide on first open; bags and chat close when a fight starts (a04d8a2).
-- Interact Button, and the new `/padline check` lines and steps (2e68d1e).
+- Interact Button, and the new `/padline check` lines and steps (2e68d1e). Replaced 9 Dec by
+  Interact as the game's own list with the Attack line swappable (see Waiting on the author).
 
 - Bags and chat take the pad through bindings out of a fight (2cc383e).
 - Release notes from the tag's CHANGELOG section, `docs/CURSEFORGE.md` (613ef76).
@@ -72,11 +89,11 @@ Folded together (9 Dec, on the author's go):
   kinds. One look.
 - The round cut: `UI.Round` for the ring's slices, the Rings manager's, Quick Bind's row of buttons off the bar,
   and the wheel. (The bar's slots keep the game's own slot masks.)
-- Pick lists: `UI.PickLines` / `UI.PickDraw` / `UI.PickMove` (UI/Rows.lua) for the Interact picker, the Rule picker and
-  the Rings Items page.
+- Pick lists: `UI.PickLines` / `UI.PickDraw` / `UI.PickMove` (UI/Rows.lua) for the Rule picker and the Rings Items page (the Interact
+  picker went 9 Dec: Change opens Choose Action).
 - The setup guide's four sets show the buttons held (`ns.LayerHeld`), not "Button".
 
 Rule from here: before a list, a helper or a widget is written, look for the one that exists and extend it.
 
 Still near copies:
-- The Rings page's own ring list, the Interact page's and the Rules page's case rows (each has columns of its own).
+- The Rings page's own ring list, the Interact page's lines and the Rules page's case rows (each has columns of its own).

@@ -362,10 +362,14 @@ local function Choose(layer, spot)
 	end
 	Settle()
 	state.choosing, state.changed = { layer = layer, spot = spot }, nil
-	overlay.flyout:Aim(layer, spot)
+	overlay.flyout:Aim(layer, spot, state.slot)
 	local shows = ns.ButtonAction(layer, spot)
-	Say(("Choose Action for %s"):format(ns.BindKeys(layer, spot)),
-		shows and ("%s is on it now. Pick what goes there."):format(ns.ActionText(shows)) or "Pick what goes there.", shows)
+	if state.slot then
+		Say(state.slot.title, state.slot.sub, state.slot.current)
+	else
+		Say(("Choose Action for %s"):format(ns.BindKeys(layer, spot)),
+			shows and ("%s is on it now. Pick what goes there."):format(ns.ActionText(shows)) or "Pick what goes there.", shows)
+	end
 	ns.Log("ui", "quick bind: choose for %s", ns.BindName(layer, spot))
 	Draw()
 end
@@ -591,7 +595,8 @@ end
 
 -- Opens it. how.carry: an entry of the lists (UI.ActionTabs) in hand; how.choose = { layer,
 -- spot }: Choose Action for that button and nothing else; how.back: the page of Padline's
--- window to show again after (Keybindings › Binds if none).
+-- window to show again after (Keybindings › Binds if none); how.slot, with how.choose: the flyout
+-- picks for a place that is not the button's bind (UI.Flyout's Aim).
 function Quick.Enter(how)
 	if ns.Asleep() or state then
 		return false
@@ -607,7 +612,7 @@ function Quick.Enter(how)
 		Make()
 	end
 	state = { layer = UI.HeldLayer(), carry = how and how.carry or nil, back = how and how.back or nil,
-		once = how and how.choose and true or nil }
+		once = how and how.choose and true or nil, slot = how and how.choose and how.slot or nil }
 	if UI.window and UI.window:IsShown() then
 		state.reopen = true
 		UI.window:Hide()
@@ -648,9 +653,13 @@ function Quick.Leave(quiet)
 	overlay:Hide()
 	ns.Log("ui", "quick bind: closed")
 	if reopen and UI.Open then
-		UI.Open("Keybindings", "Binds")
-		if back then
-			UI.ShowPage(back)
+		if back and back.section and back.tab and not back.hidden then
+			UI.Open(back.section, back.tab)
+		else
+			UI.Open("Keybindings", "Binds")
+			if back then
+				UI.ShowPage(back)
+			end
 		end
 	end
 end
