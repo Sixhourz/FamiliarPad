@@ -5,7 +5,7 @@ local _, ns = ...
 local UI = ns.UI
 
 UI.SIZES = { row = 34, smallRow = 28, tallRow = 44, header = 22, rail = 40, tabs = 34, hints = 34, top = 52, pad = 20, gap = 16 }
-UI.WINDOW = { width = 1200, height = 720 }
+UI.WINDOW = { width = 1280, height = 800 } -- (ConsolePort's size; the author picked a bigger window, 8 Dec)
 
 UI.COLOR = {
 	window = { 0.082, 0.102, 0.125, 0.97 },
