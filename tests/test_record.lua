@@ -55,4 +55,15 @@ function Run(ns)
 	Frame()
 	MOCK.Fire("PLAYER_TARGET_CHANGED")
 	equal(#PadlineDB.debug.lines, count, "off: nothing more is kept")
+	-- /padline wheeltest: the modifier forms of LB go to a probe that writes what arrived; plain
+	-- LB is left alone.
+	SlashCmdList.PADLINE("wheeltest")
+	equal(GetBindingAction("SHIFT-PADLSHOULDER"), "CLICK PadlineProbe:SHIFT-PADLSHOULDER", "wheeltest binds LT's form of LB to the probe")
+	check(GetBindingAction("PADLSHOULDER") ~= "CLICK PadlineProbe:PADLSHOULDER", "plain LB is left alone")
+	MOCK.Press("SHIFT-PADLSHOULDER")
+	local found
+	for _, line in ipairs(ns.db.debug.lines) do
+		if tostring(line):find("wheeltest: SHIFT-PADLSHOULDER DOWN arrived", 1, true) then found = true end
+	end
+	check(found, "a press that arrives is written down")
 end

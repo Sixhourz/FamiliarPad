@@ -226,7 +226,7 @@ local function Poll()
 			local mods = (IsShiftKeyDown and IsShiftKeyDown() and "SHIFT-" or "") .. (IsControlKeyDown and IsControlKeyDown() and "CTRL-" or "")
 				.. (IsAltKeyDown and IsAltKeyDown() and "ALT-" or "")
 			ns.Log("input", "%s %s -> %s%s%s%s", key, pressed and "DOWN" or "up", bound ~= "" and bound or "(nothing)",
-				#held > 0 and (" · held: " .. table.concat(held, " ")) or "", mods ~= "" and (" · mods: " .. mods) or "",
+				#held > 0 and (" · held: " .. table.concat(held, " ")) or "", " · mods: " .. (mods ~= "" and mods or "none"),
 				InCombatLockdown() and " · fight" or "")
 			if pressed and ns.SPOT.left and key == ns.SPOT.left.key then
 				ns.Log("input", "interact at that press: %s", ns.InteractState())
@@ -371,3 +371,46 @@ ns.On("PLAYER_LOGIN", function()
 		ns.LogState("login")
 	end
 end)
+
+
+-- /padline wheeltest: does LT + LB reach a binding as its own key? For 60 seconds (out of a
+-- fight) every modifier form of LB and RB is bound to a plain button that only writes what
+-- arrived, in chat and in the log. Plain LB and RB are left alone. the author, 9 Dec: the answer
+-- decides whether the class wheel combo can be Padline's without taking LB from the game.
+local probe
+local FORMS = { "SHIFT-", "CTRL-", "ALT-", "CTRL-SHIFT-", "ALT-SHIFT-", "ALT-CTRL-", "ALT-CTRL-SHIFT-" }
+ns.Command("wheeltest", function()
+	if InCombatLockdown() then
+		ns.Print("wheeltest: not in a fight.")
+		return
+	end
+	if not probe then
+		probe = CreateFrame("Button", "PadlineProbe", UIParent)
+		probe:RegisterForClicks("AnyDown", "AnyUp")
+		probe:SetScript("OnClick", function(_, form, down)
+			local mods = (IsShiftKeyDown() and "SHIFT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsAltKeyDown() and "ALT-" or "")
+			local line = ("wheeltest: %s %s arrived (game says held: %s)"):format(tostring(form), down and "DOWN" or "up", mods ~= "" and mods or "none")
+			ns.Log("check", "%s", line)
+			if down then
+				ns.Print("%s", line)
+			end
+		end)
+	end
+	for _, key in ipairs({ "PADLSHOULDER", "PADRSHOULDER" }) do
+		for _, form in ipairs(FORMS) do
+			SetOverrideBindingClick(probe, true, form .. key, "PadlineProbe", form .. key)
+		end
+	end
+	ns.Log("check", "wheeltest: on for 60 seconds")
+	ns.Print("wheeltest: on for 60 seconds. Close every window, then hold {lt} and press {lb}; then hold {lb} and press {lt}. A line prints here if the game sends the pair as its own key.")
+	local function Over()
+		if InCombatLockdown() then
+			C_Timer.After(5, Over) -- (bindings can't change in a fight: again after it)
+			return
+		end
+		ClearOverrideBindings(probe)
+		ns.Log("check", "wheeltest: over")
+		ns.Print("wheeltest: over.")
+	end
+	C_Timer.After(60, Over)
+end, "test whether {lt} + {lb} arrives as its own key (60 seconds)")
