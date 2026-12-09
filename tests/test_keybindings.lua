@@ -35,6 +35,23 @@ function Run(ns)
 	equal(shown.right, "Back", "B starts as the game's Back")
 	check(shown.bottom ~= "Not Bound" and shown.left ~= "Not Bound", "A and X start as the game's Jump and Interact")
 
+	-- K1: each button's action on the button itself, on the picture.
+	local pinA = page.pins.bottom
+	check(pinA:IsShown() and pinA.icon.atlas == "gamepad-ability-icon-jump", "A's pin on the picture shows the game's Jump")
+	equal(page.pins.lt.word:GetText(), "", "LT on the Button layer is a layer key, not held")
+	check(not page.order[1]:IsShown(), "the callouts down the sides are folded away: the picture carries the actions")
+	page:Select(7)
+	local pickedSpot = page.order[7].spot
+	check(page.pins[pickedSpot]:GetWidth() > pinA:GetWidth() or pickedSpot == "bottom", "the button picked is bigger, ringed in gold")
+	equal(page.pins[pickedSpot].ring.atlas, "gamepad-actionbar-circleslot-border-selected", "gold ring on the button picked")
+	check(page.panel.lines[1].label:GetText() == "In Combat", "the panel names what it does In Combat")
+	equal(#page.panel.layers, #ns.BIND_LAYERS, "and what it does on every layer")
+	page:SetLayer("LT")
+	equal(page.pins.lt.word:GetText(), "Layer", "LT layer shown: LT lights as the key held for it")
+	equal(page.pins.lt.ring.atlas, "gamepad-actionbar-circleslot-border-selected", "ringed gold")
+	page:SetLayer("")
+	page:Select(1)
+
 	-- Each button shows every layer's action as a round icon, the layer shown ringed in gold (as
 	-- ConsolePort's chords).
 	local calloutA

@@ -8,6 +8,10 @@ Plain words: what a player notices, not what the code does.
 ### Added
 - Interface › Combat Tools: the game's own Enable Cooldown Manager, Enable Swing Timer, Enable
   Damage Meter and Auto Reset Damage Meter, marked Game.
+- Keybindings: each button's action is drawn on the button itself on the controller's
+  picture, for the layer shown (LT / RT change it); the buttons held for that layer light
+  gold, and a panel beside the picture says what the button picked does In Combat, Out of
+  Combat, on Hold, and on every layer. A still edits it in place.
 - Bags: an item on cooldown shows the game's dark swipe over its picture and the time left in
   its row.
 - LB + RB held together is a layer of its own (LB + RB + Button), as LB and RB are: bind a

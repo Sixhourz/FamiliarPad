@@ -7,6 +7,11 @@
 -- OverviewEditor does (the picture steps aside, the buttons shrink to their pictures down the
 -- sides, the editor takes the middle; B puts the overview back); X unbinds; R3 swaps to the
 -- List view (every layer in one table).
+--
+-- Board K1 (the author approved, 9 Dec: "K1 mockup looks good"): each button's action is drawn ON its
+-- button on the controller's picture, the shown layer's, so the button that will change is
+-- plain to see; the buttons held for the layer light gold; the button picked wears a gold
+-- ring, and a panel beside the picture names what it does on this layer and on every other.
 
 local _, ns = ...
 local UI = ns.UI
@@ -26,7 +31,8 @@ local DOT = {
 	p1 = { 96, -176 }, p2 = { 204, -176 }, p3 = { 116, -176 }, p4 = { 184, -176 },
 }
 
-local PICTURE_SIZE = 400
+local PICTURE_SIZE = 560
+local PIN = 38
 
 -- Places the controller picture (or the drawn body) and every button's dot on it.
 local function PlaceDots(pad, dots)
@@ -37,15 +43,16 @@ local function PlaceDots(pad, dots)
 		pad.picture:SetTexture(picture.file)
 	end
 	local scale = PICTURE_SIZE / 1024
+	pad.drawn:SetSize(300 * PICTURE_SIZE / 400, 190 * PICTURE_SIZE / 400)
 	for spot, dot in pairs(dots) do
 		dot:ClearAllPoints()
 		local at = picture and picture.spots[spot]
 		if at then
 			dot:SetPoint("CENTER", pad, "TOPLEFT", at[1] * scale, -at[2] * scale)
 		else
-			-- The drawn body is 300 x 190 in the middle of the square.
-			local place = DOT[spot]
-			dot:SetPoint("CENTER", pad, "TOPLEFT", place[1] + (PICTURE_SIZE - 300) / 2, place[2] - (PICTURE_SIZE - 190) / 2)
+			-- The drawn body is 300 x 190 (at 400) in the middle of the square.
+			local place, k = DOT[spot], PICTURE_SIZE / 400
+			dot:SetPoint("CENTER", pad, "TOPLEFT", place[1] * k + (PICTURE_SIZE - 300 * k) / 2, place[2] * k - (PICTURE_SIZE - 190 * k) / 2)
 		end
 	end
 end
@@ -233,6 +240,151 @@ local function MakeCallout(parent, side)
 	return callout
 end
 
+-- A round icon on a button of the picture: the game's round slot look.
+local function Round(parent, size)
+	local pin = CreateFrame("Button", nil, parent)
+	pin:SetSize(size, size)
+	pin.back = UI.Fill(pin:CreateTexture(nil, "BACKGROUND"), { 0.06, 0.07, 0.09, 1 })
+	pin.back:SetAllPoints()
+	pin.icon = pin:CreateTexture(nil, "ARTWORK")
+	pin.icon:SetAllPoints()
+	pin.mask = pin:CreateMaskTexture()
+	pin.mask:SetAllPoints()
+	pin.mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	pin.icon:AddMaskTexture(pin.mask)
+	pin.back:AddMaskTexture(pin.mask)
+	pin.ring = pin:CreateTexture(nil, "OVERLAY")
+	pin.ring:SetPoint("TOPLEFT", -4, 4)
+	pin.ring:SetPoint("BOTTOMRIGHT", 4, -4)
+	pin.ring:SetAtlas("gamepad-actionbar-circleslot-border-normal")
+	return pin
+end
+
+local function Badge(pin, color, point)
+	local badge = UI.Fill(pin:CreateTexture(nil, "OVERLAY", nil, 2), color)
+	badge:SetSize(11, 11)
+	badge:SetPoint(point, pin, point, point:find("RIGHT") and 3 or -3, -3)
+	local mask = pin:CreateMaskTexture()
+	mask:SetAllPoints(badge)
+	mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	badge:AddMaskTexture(mask)
+	return badge
+end
+
+-- What a button shows on the picture for a layer: "layer" (held for it), "off" (no place on it),
+-- "game" (the game's targeting, unchanged), or its action (nil: nothing).
+local function PinShows(layer, spot)
+	for _, held in ipairs(ns.LAYER_SPOTS[layer] or {}) do
+		if held == spot then
+			return "layer"
+		end
+	end
+	if spot == "lt" or spot == "rt" then
+		return "key"
+	end
+	if not ns.CanBind(layer, spot) or spot == ns.SHOULDER_SPOT[layer] then
+		return "off"
+	end
+	local shoulderLayer = ns.SHOULDER_SPOT[layer] ~= nil
+	if (shoulderLayer or (layer == "" and (spot == "lb" or spot == "rb"))) and not ns.GetBind(layer, spot) then
+		return "game"
+	end
+	return "action", ChordAction(layer, spot)
+end
+
+-- Where a button sits on the pad frame (x right, y down), as PlaceDots puts its dot.
+local function SpotXY(spot)
+	local picture = ns.DevicePicture()
+	local at = picture and picture.spots[spot]
+	if at then
+		local scale = PICTURE_SIZE / 1024
+		return at[1] * scale, at[2] * scale
+	end
+	local place, k = DOT[spot], PICTURE_SIZE / 400
+	return place[1] * k + (PICTURE_SIZE - 300 * k) / 2, -(place[2] * k - (PICTURE_SIZE - 190 * k) / 2)
+end
+
+-- Buttons that sit close together on a controller (the D-pad, the four face buttons, a
+-- shoulder and its trigger) are spread out from their middle until their icons have room,
+-- so each icon still sits where its button is, only further apart.
+local GROUPS = { { "up", "down", "dleft", "dright" }, { "top", "left", "right", "bottom" },
+	{ "lt", "lb" }, { "rt", "rb" }, { "view", "menu" } }
+local GAP = PIN + 12
+local function PinPlaces(present)
+	local places = {}
+	for spot in pairs(DOT) do
+		places[spot] = { SpotXY(spot) }
+	end
+	for _, group in ipairs(GROUPS) do
+		local members, cx, cy = {}, 0, 0
+		for _, spot in ipairs(group) do
+			if present[spot] then
+				table.insert(members, spot)
+				cx, cy = cx + places[spot][1], cy + places[spot][2]
+			end
+		end
+		if #members > 1 then
+			cx, cy = cx / #members, cy / #members
+			local nearest = math.huge
+			for i = 1, #members do
+				for j = i + 1, #members do
+					local a, b = places[members[i]], places[members[j]]
+					-- (Boxes: the icons must clear each other across and down, not only in a line.)
+					nearest = math.min(nearest, math.max(math.abs(a[1] - b[1]), math.abs(a[2] - b[2])))
+				end
+			end
+			local spread = nearest > 0 and math.max(1, GAP / nearest) or 1
+			for _, spot in ipairs(members) do
+				local p = places[spot]
+				p[1], p[2] = cx + (p[1] - cx) * spread, cy + (p[2] - cy) * spread
+			end
+		end
+	end
+	-- Then any two icons still too close (a stick beside the spread D-pad, say) push each other
+	-- apart, a little at a time, along the way they overlap least.
+	local spots = {}
+	for spot in pairs(present) do
+		if places[spot] then
+			table.insert(spots, spot)
+		end
+	end
+	table.sort(spots)
+	local need = GAP + 2
+	for _ = 1, 80 do
+		local moved = false
+		for i = 1, #spots do
+			for j = i + 1, #spots do
+				local a, b = places[spots[i]], places[spots[j]]
+				local dx, dy = b[1] - a[1], b[2] - a[2]
+				local ox, oy = need - math.abs(dx), need - math.abs(dy)
+				if ox > 0 and oy > 0 then
+					moved = true
+					if ox < oy then
+						local push = (ox / 2 + 0.5) * (dx >= 0 and 1 or -1)
+						a[1], b[1] = a[1] - push, b[1] + push
+					else
+						local push = (oy / 2 + 0.5) * (dy >= 0 and 1 or -1)
+						a[2], b[2] = a[2] - push, b[2] + push
+					end
+				end
+			end
+		end
+		if not moved then
+			break
+		end
+	end
+	local half = PIN / 2 + 6
+	for _, spot in ipairs(spots) do
+		local p = places[spot]
+		p[1] = math.max(half, math.min(PICTURE_SIZE - half, p[1]))
+		p[2] = math.max(half, math.min(PICTURE_SIZE - half, p[2]))
+	end
+	return places
+end
+
+local PANEL_X = 40 + PICTURE_SIZE + 40
+local PANEL_W = BOARD_W - PANEL_X
+
 function page:Build(frame)
 	self.rows = {}
 	local tabs = CreateFrame("Frame", nil, frame)
@@ -257,7 +409,7 @@ function page:Build(frame)
 	end
 	local legend = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	legend:SetPoint("TOPRIGHT", -S.pad, -20)
-	legend:SetText("Gold ring: the layer shown · |cff7fb6ffblue dot: has an Out of Combat action|r")
+	legend:SetText("Gold: the button picked and the ones held for the layer · |cff7fb6ffblue dot: Out of Combat|r · white dot: Hold")
 	self.legend = legend
 
 	local board = CreateFrame("Frame", nil, frame)
@@ -268,7 +420,7 @@ function page:Build(frame)
 	local pad = CreateFrame("Frame", nil, board)
 	UI.Name(pad, "keybindings.pad")
 	pad:SetSize(PICTURE_SIZE, PICTURE_SIZE)
-	pad:SetPoint("CENTER", 0, 0)
+	pad:SetPoint("LEFT", 40, 0)
 	-- The controller's picture; a controller without one gets a plain drawn body.
 	pad.picture = pad:CreateTexture(nil, "BACKGROUND")
 	pad.picture:SetAllPoints()
@@ -287,8 +439,79 @@ function page:Build(frame)
 		mask:SetAllPoints(dot)
 		mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 		dot:AddMaskTexture(mask)
+		dot:Hide()
 		self.dots[spot] = dot
 	end
+	-- Each button's action, drawn on the button itself (K1).
+	self.pins = {}
+	for spot in pairs(DOT) do
+		local pin = Round(pad, PIN)
+		UI.Name(pin, "keybindings.pin")
+		pin.spot = spot
+		pin.idle = Badge(pin, { 0.5, 0.71, 1, 1 }, "BOTTOMRIGHT")
+		pin.hold = Badge(pin, { 0.9, 0.91, 0.92, 1 }, "BOTTOMLEFT")
+		pin.word = UI.Text(pin, "GameFontHighlightSmall", C.text)
+		pin.word:SetPoint("CENTER")
+		pin.word:SetWidth(PIN - 4)
+		pin.word:SetWordWrap(false)
+		self.pins[spot] = pin
+	end
+	-- The panel beside the picture: the button picked, what it does here and on every layer.
+	local panel = CreateFrame("Frame", nil, board)
+	UI.Name(panel, "keybindings.panel")
+	panel:SetPoint("TOPLEFT", PANEL_X, -10)
+	panel:SetSize(PANEL_W, BOARD_H - 20)
+	UI.Background(panel, C.panel)
+	panel.glyph = UI.Text(panel, "GameFontNormalHuge", C.text)
+	panel.glyph.keySize = 40
+	panel.glyph:SetPoint("TOPLEFT", 18, -16)
+	panel.title = UI.Text(panel, "GameFontNormalLarge", C.gold)
+	panel.title:SetPoint("LEFT", panel.glyph, "RIGHT", 12, 0)
+	panel.title:SetWidth(PANEL_W - 110)
+	panel.title:SetJustifyH("LEFT")
+	panel.title:SetWordWrap(false)
+	panel.lines = {}
+	for index = 1, 3 do
+		local line = CreateFrame("Frame", nil, panel)
+		line:SetSize(PANEL_W - 36, 40)
+		line:SetPoint("TOPLEFT", 18, -70 - (index - 1) * 44)
+		line.icon = Round(line, 32)
+		line.icon:SetPoint("LEFT", 4, 0)
+		line.label = UI.Text(line, "GameFontHighlightSmall", C.muted)
+		line.label:SetPoint("TOPLEFT", 48, -2)
+		line.name = UI.Text(line, "GameFontHighlight", C.text)
+		line.name:SetPoint("BOTTOMLEFT", 48, 3)
+		line.name:SetWidth(PANEL_W - 90)
+		line.name:SetJustifyH("LEFT")
+		line.name:SetWordWrap(false)
+		panel.lines[index] = line
+	end
+	panel.every = UI.Text(panel, "GameFontNormalSmall", C.muted)
+	panel.every:SetPoint("TOPLEFT", 18, -210)
+	panel.every:SetText("EVERY LAYER")
+	panel.layers = {}
+	for index = 1, #ns.BIND_LAYERS do
+		local line = CreateFrame("Frame", nil, panel)
+		line:SetSize(PANEL_W - 36, 30)
+		line:SetPoint("TOPLEFT", 18, -228 - (index - 1) * 32)
+		line.bg = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
+		line.bg:SetAllPoints()
+		line.icon = Round(line, 24)
+		line.icon:SetPoint("LEFT", 4, 0)
+		line.layer = UI.Text(line, "GameFontHighlightSmall", C.muted)
+		line.layer.keySize = 14
+		line.layer:SetPoint("LEFT", 38, 0)
+		line.layer:SetWidth(170)
+		line.layer:SetJustifyH("LEFT")
+		line.layer:SetWordWrap(false)
+		line.name = UI.Text(line, "GameFontHighlightSmall", C.text)
+		line.name:SetPoint("LEFT", 214, 0)
+		line.name:SetWidth(PANEL_W - 36 - 220)
+		line.name:SetJustifyH("LEFT")
+		line.name:SetWordWrap(false)
+		panel.layers[index] = line
+	end
+	self.panel = panel
 	self.callouts = { left = {}, right = {} }
 	for _, side in ipairs({ "left", "right" }) do
 		for index = 1, 10 do
@@ -332,6 +555,71 @@ function page:CloseEdit()
 	return true
 end
 
+-- The pins: every button's action on the shown layer, on the button itself.
+local function DrawPin(pin, layer, selected)
+	local what, action = PinShows(layer, pin.spot)
+	local on = pin.spot == selected
+	pin.word:SetText("")
+	pin.idle:Hide()
+	pin.hold:Hide()
+	pin:SetAlpha(1)
+	local shown = false
+	if what == "action" then
+		shown = UI.ShowIcon(pin.icon, action)
+		local bind = ns.GetBind(layer, pin.spot)
+		pin.idle:SetShown(bind and bind.idle and true or false)
+		pin.hold:SetShown(bind and bind.hold and true or false)
+	elseif what == "layer" then
+		pin.word:SetText("Layer")
+	elseif what == "game" then
+		pin.word:SetText("Game")
+	elseif what == "off" then
+		pin:SetAlpha(0.35)
+	end
+	pin.icon:SetShown(shown)
+	pin.ring:SetAtlas((on or what == "layer") and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
+	local size = on and PIN + 8 or PIN
+	pin:SetSize(size, size)
+end
+
+-- The panel: the button picked, its three actions on this layer, and what it does on each.
+local function DrawPanel(panel, layer, spot)
+	panel.glyph:SetText("{" .. spot .. "}")
+	local title = layer == "" and ns.SpotName(spot) or (ns.LayerTitle(layer):gsub("Button$", "{" .. spot .. "}"))
+	panel.title:SetText(title)
+	local what, action = PinShows(layer, spot)
+	local bind = ns.GetBind(layer, spot) or {}
+	local rows = {
+		{ "In Combat", what == "action" and action or nil },
+		{ "Out of Combat", bind.idle },
+		{ "Hold", bind.hold },
+	}
+	local note = what == "layer" and "Held for this layer" or what == "key" and "A layer: hold it to see its buttons"
+		or what == "game" and "The game's targeting, until changed" or what == "off" and "Not on this layer" or nil
+	for index, line in ipairs(panel.lines) do
+		local row = rows[index]
+		line.label:SetText(row[1])
+		local shown = UI.ShowIcon(line.icon.icon, row[2])
+		line.icon.icon:SetShown(shown)
+		if index == 1 and note then
+			line.name:SetText(note)
+		else
+			line.name:SetText(row[2] and ns.ActionText(row[2]) or "Not Bound")
+		end
+		local color = (row[2] or (index == 1 and note)) and C.text or C.muted
+		line.name:SetTextColor(color[1], color[2], color[3], 1)
+	end
+	for index, each in ipairs(ns.BIND_LAYERS) do
+		local line = panel.layers[index]
+		local kind, act = PinShows(each, spot)
+		line.bg:SetShown(each == layer)
+		line.layer:SetText(ns.LayerTitle(each))
+		line.icon.icon:SetShown(kind == "action" and UI.ShowIcon(line.icon.icon, act) or false)
+		line.name:SetText(kind == "action" and (act and ns.ActionText(act) or "Not Bound") or kind == "layer" and "Layer"
+			or kind == "key" and "Layer" or kind == "game" and "Game's Targeting" or "-")
+	end
+end
+
 function page:SetLayer(layer)
 	self.layer = layer
 	ns.Log("ui", "keybindings layer %s", ns.LAYER_NAME[layer])
@@ -347,9 +635,23 @@ function page:Show()
 	local editing = self.editing and self.editor
 	PlaceDots(self.pad, self.dots)
 	self.pad:SetShown(not editing)
+	self.panel:SetShown(not editing)
 	self.legend:SetShown(not editing)
-	self.editHost:SetShown(editing and true or false)
+	local picture = ns.DevicePicture()
 	local left, right = Spots()
+	local present = {}
+	for _, list in ipairs({ left, right }) do
+		for _, spot in ipairs(list) do
+			present[spot] = true
+		end
+	end
+	local places = PinPlaces(present)
+	for spot, pin in pairs(self.pins) do
+		pin:ClearAllPoints()
+		pin:SetPoint("CENTER", self.pad, "TOPLEFT", places[spot][1], -places[spot][2])
+		pin:SetShown(present[spot] and (not picture or picture.spots[spot] ~= nil) and true or false)
+	end
+	self.editHost:SetShown(editing and true or false)
 	self.order = {}
 	for _, side in ipairs({ "left", "right" }) do
 		local spots = side == "left" and left or right
@@ -361,8 +663,9 @@ function page:Show()
 		local x = side == "left" and 0 or (BOARD_W - CALLOUT_W)
 		for index, callout in ipairs(self.callouts[side]) do
 			local spot = spots[index]
-			callout:SetShown(spot ~= nil)
-			callout.line:SetShown(spot ~= nil and not editing)
+			-- (K1: the picture carries the actions; the callouts show only beside the editor.)
+			callout:SetShown(spot ~= nil and editing and true or false)
+			callout.line:Hide()
 			if spot then
 				callout.spot = spot
 				callout:SetHeight(height)
@@ -383,6 +686,12 @@ function page:Show()
 				callout.line:SetEndPoint("CENTER", dot, 0, 0)
 				table.insert(self.order, callout)
 				local at = #self.order
+				self.pins[spot]:SetScript("OnClick", function()
+					self:Select(at)
+					if ns.CanBind(self.layer, spot) and spot ~= ns.SHOULDER_SPOT[self.layer] and spot ~= "lt" and spot ~= "rt" then
+						self:EditInPlace(self.layer, spot)
+					end
+				end)
 				callout:SetScript("OnClick", function()
 					self:Select(at)
 					if ns.CanBind(self.layer, spot) and spot ~= ns.SHOULDER_SPOT[self.layer] and spot ~= "lt" and spot ~= "rt" then
@@ -411,6 +720,7 @@ end
 function page:Select(index)
 	index = math.max(1, math.min(#self.order, index))
 	self.selected = index
+	local picked = self.order[index] and self.order[index].spot
 	for i, callout in ipairs(self.order) do
 		local on = i == index
 		callout.highlight:SetShown(on)
@@ -419,8 +729,12 @@ function page:Select(index)
 			UI.Fill(dot, on and C.gold or C.line)
 			dot:SetSize(on and 9 or 7, on and 9 or 7)
 		end
-		local color = on and C.gold or C.line
-		callout.line:SetColorTexture(color[1], color[2], color[3], 1)
+	end
+	for _, pin in pairs(self.pins) do
+		DrawPin(pin, self.layer, picked)
+	end
+	if picked then
+		DrawPanel(self.panel, self.layer, picked)
 	end
 end
 
