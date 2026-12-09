@@ -182,12 +182,76 @@ function ns.SameAction(a, b)
 	return key ~= nil and key == ActionKey(b)
 end
 
+-- Where every action is now, asked once for a whole screen: map[ns.ActionKey(action)] = a list
+-- of { layer, spot, which, own }, in the layers' and the pad's order. own: the player put it
+-- there (a bind of Padline's or the crossbar slot), so it can be taken off; not own: Padline's
+-- default targeting, which comes back by itself.
+function ns.BoundMap()
+	local map = {}
+	local function Add(action, layer, spot, which, own)
+		local key = ActionKey(action)
+		if key then
+			map[key] = map[key] or {}
+			table.insert(map[key], { layer = layer, spot = spot, which = which, own = own })
+		end
+	end
+	for _, layer in ipairs(ns.BIND_LAYERS) do
+		for _, entry in ipairs(ns.SPOTS) do
+			local spot = entry.spot
+			if ns.CanBind(layer, spot) and ns.HasSpot(spot) then
+				local bind = ns.GetBind(layer, spot) or {}
+				local combat = ns.CombatAction(layer, spot)
+				local crossbar = combat and combat.kind == "action"
+				Add(combat, layer, spot, "combat", (crossbar or bind.combat ~= nil) and true or false)
+				Add(bind.idle, layer, spot, "idle", true)
+				Add(bind.hold, layer, spot, "hold", true)
+			end
+		end
+	end
+	return map
+end
+-- The places of one action (nil: none). map: a ns.BoundMap() already asked for.
+function ns.Places(action, map)
+	local key = ActionKey(action)
+	return key and (map or ns.BoundMap())[key] or nil
+end
+
+-- "Out of Combat: {lt} + {bottom}, In Combat: {left}" (tokens: the buttons' pictures), or "Not Bound".
+local WHICH_SAID = { combat = "In Combat", idle = "Out of Combat", hold = "Hold" }
+ns.WHICH_SAID = WHICH_SAID
+function ns.WhereBound(action, gameSpot, map)
+	local found = {}
+	for _, place in ipairs(ns.Places(action, map) or {}) do
+		table.insert(found, WHICH_SAID[place.which] .. ": " .. ns.BindKeys(place.layer, place.spot))
+	end
+	-- The game's own button for it, while that button is unchanged.
+	if gameSpot and not ns.CombatAction("", gameSpot) then
+		table.insert(found, 1, "{" .. gameSpot .. "} (game)")
+	end
+	return #found > 0 and table.concat(found, ", ") or "Not Bound"
+end
+
+-- Takes an action off every button the player put it on (the game's own buttons and Padline's
+-- default targeting keep theirs). Returns how many it came off. but: { layer, spot, which } to
+-- leave alone (the button it was just put on).
+function ns.UnbindAction(action, but)
+	local count = 0
+	for _, place in ipairs(ns.Places(action) or {}) do
+		local kept = but and place.layer == but.layer and place.spot == but.spot and place.which == but.which
+		if place.own and not kept then
+			ns.SetBind(place.layer, place.spot, place.which, nil)
+			count = count + 1
+		end
+	end
+	return count
+end
+
 -- THE list of fixed actions (the author, 9 Dec: Special actions and the editor's tab were two lists,
--- and didn't hold the same). One list, in one order, used by the Special actions page, the
--- button editor's Special actions tab, the Button rules picker and the Rings manager.
+-- and didn't hold the same). One list, in one order, used by Keybindings › Binds (its Special
+-- actions section), Choose Action's Special actions tab, the Button rules picker and the Rings manager.
 -- Each action, and which of the button's actions it becomes: the ones for between fights go
 -- on Out of Combat, so the button keeps its fight action.
--- The groups, in order: each is a tab of the Special actions page and a heading elsewhere.
+-- The groups, in order: each is a section inside Special actions in the Binds list, and a heading elsewhere.
 ns.SPECIAL_GROUPS = { "Everyday", "Targeting", "Party and Combat", "Game Windows" }
 ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "command", name = "INTERACTTARGET" }, group = "Everyday", which = "idle", game = "left",
@@ -215,7 +279,7 @@ ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "special", name = "CHAT" }, group = "Everyday", which = "idle",
 		about = "Opens Padline's chat keyboard in the middle of the screen. It works in a fight too." },
 	{ action = { kind = "special", name = "QUICKBIND" }, group = "Everyday", which = "idle",
-		about = "Opens Quick Bind: Padline's window closes, your bar lights up where it sits, and the next button you press is the one you change. Out of a fight only." },
+		about = "Opens Quick Bind: Padline's window closes and your bar lights up where it sits. Press a button to select it, then another to move what is on it there. Out of a fight only." },
 	-- The game's other face buttons and its targeting.
 	{ action = { kind = "command", name = "INSPECT" }, group = "Targeting", which = "combat", game = "top",
 		about = "The game's own Inspect, which starts on {top}: the target's menu." },

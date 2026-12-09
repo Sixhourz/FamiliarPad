@@ -94,6 +94,24 @@ function UI.Line(frame, edge)
 	return line
 end
 
+-- THE outline (Quick Bind's banner, its flyout and the flyout's cells, the Binds page's Quick
+-- Bind row): a line along all four edges, gold unless told, size thick. Returns { SetShown, IsShown }.
+function UI.Outline(frame, size, color)
+	local lines = {}
+	for _, edge in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+		local line = UI.Line(frame, edge)
+		UI.Fill(line, color or UI.COLOR.gold)
+		if edge == "TOP" or edge == "BOTTOM" then line:SetHeight(size or 1) else line:SetWidth(size or 1) end
+		table.insert(lines, line)
+	end
+	return {
+		SetShown = function(_, shown)
+			for _, line in ipairs(lines) do line:SetShown(shown and true or false) end
+		end,
+		IsShown = function() return lines[1]:IsShown() end,
+	}
+end
+
 -- Hint colours by button, as on the hint bar: A green, B red, X blue, Y yellow.
 UI.HINT_COLOR = { bottom = "green", right = "red", left = "blue", top = "yellow" }
 
@@ -166,7 +184,7 @@ function UI.ScrollBar(first, last)
 end
 
 -- THE tab (the author, 9 Dec: four strips each built their own): the window's rail and its pages'
--- strip, the editor's tabs, the Rings Items kinds and the Keybindings layers. One look: the one
+-- strip, Choose Action's tabs and chips and the Rings Items kinds. One look: the one
 -- showing is filled, gold and underlined. UI.Tab makes one; UI.TabShow says what it shows.
 --   name: its name for the layout check; plain: no fill when it isn't the one showing.
 local TAB_ICON = 18
@@ -191,17 +209,29 @@ function UI.Tab(parent, onClick, name, plain)
 	return tab
 end
 -- text (nil keeps it), whether it is the one showing, a picture left of the name, and fit =
--- true to keep the name inside the tab's width on one line.
-function UI.TabShow(tab, text, on, icon, fit)
+-- true to keep the name inside the tab's width on one line. tall: the picture, bigger, over
+-- the name (Quick Bind's Choose Action: the author, 9 Dec, a tab must say what it is).
+local TAB_ICON_TALL = 28
+function UI.TabShow(tab, text, on, icon, fit, tall)
 	local C = UI.COLOR
 	tab.icon:SetShown(icon ~= nil)
 	tab.icon:SetTexture(icon)
-	local room = icon and (TAB_ICON + 4) or 0
+	local room = icon and not tall and (TAB_ICON + 4) or 0
 	tab.label:ClearAllPoints()
-	tab.label:SetPoint("CENTER", icon and room / 2 + 2 or 0, 0)
+	tab.icon:ClearAllPoints()
+	if tall then
+		tab.icon:SetSize(TAB_ICON_TALL, TAB_ICON_TALL)
+		tab.icon:SetPoint("TOP", 0, -4)
+		tab.label:SetFontObject("GameFontHighlightSmall")
+		tab.label:SetPoint("BOTTOM", 0, 5)
+	else
+		tab.icon:SetSize(TAB_ICON, TAB_ICON)
+		tab.icon:SetPoint("LEFT", 6, 0)
+		tab.label:SetPoint("CENTER", icon and room / 2 + 2 or 0, 0)
+	end
 	if fit then
 		tab.label:SetWordWrap(false)
-		tab.label:SetWidth(tab:GetWidth() - 8 - room)
+		tab.label:SetWidth(tab:GetWidth() - (tall and 4 or 8) - room)
 	end
 	if text then
 		tab.label:SetText(text)

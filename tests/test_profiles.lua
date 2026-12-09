@@ -51,9 +51,9 @@ function Run(ns)
 	equal(ns.GetBind("RT", "left").combat.id, 12294, "all of it")
 
 	-- Reset To Default, then Undo.
-	UI.Select(page, RowOf(page, "Reset To Default"))
-	MOCK.Pad("PAD1")
-	equal(ns.GetBind("RT", "left"), nil, "Reset To Default takes every bind off")
+	equal(RowOf(page, "Reset To Default"), nil, "Reset To Default is under Keybindings › Config now (tests/test_keybindings.lua)")
+	check(ns.ResetProfile(), "Reset To Default")
+	equal(ns.GetBind("RT", "left"), nil, "it takes every bind off")
 	ns.UndoProfile()
 	equal(ns.GetBind("RT", "left").combat.id, 12294, "and Undo brings them back")
 

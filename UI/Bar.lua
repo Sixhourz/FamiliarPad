@@ -137,6 +137,11 @@ local fighting = false
 -- target, land a flight). Shown with the game's own icons.
 -- (The table and ns.ButtonAction are in Core/Crossbar.lua: every screen asks the same one.)
 function Bar.Shows(layer, spot)
+	-- (Quick Bind: the action in hand has left its slot, as in the game's Edit Action Bars.)
+	local lifted = Bar.lifted
+	if lifted and lifted.layer == layer and lifted.spot == spot then
+		return nil
+	end
 	local combat = ns.ButtonAction(layer, spot)
 	-- (The Interact Button: X shows what its next press picks, a case's spell or the game's.)
 	local case = ns.InteractHere and ns.InteractHere(layer, spot) and ns.InteractPick()
@@ -150,7 +155,7 @@ function Bar.Shows(layer, spot)
 		return combat
 	end
 	local bind = ns.GetBind(layer, spot)
-	return bind and bind.idle or combat
+	return ns.db.idleButtons and bind and bind.idle or combat
 end
 
 -- Fades: { texture, from, to, time, at, after }. One OnUpdate runs them, and stops when

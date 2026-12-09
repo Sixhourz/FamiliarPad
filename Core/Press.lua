@@ -59,8 +59,15 @@
 local _, ns = ...
 
 ns.defaults.holdTicks = 3 -- clock counts for a Hold: about 0.2 s each
+-- Out of Combat Buttons (Keybindings › Config): off, no button uses its Out of Combat action.
+-- The actions stay saved. The buttons are written again now, or once the fight is over.
+ns.defaults.idleButtons = true
+function ns.SetIdleButtons(on)
+	ns.db.idleButtons = on and true or false
+	ns.ApplyBinds("Out of Combat Buttons " .. (on and "on" or "off"))
+end
 
--- Hold Time (Camera and feel › Your Controller): how many clock counts make a Hold. The
+-- Hold Time (Keybindings › Config): how many clock counts make a Hold. The
 -- clock is secure, so a change waits for the fight to end (it is only an attribute).
 function ns.SetHoldTicks(ticks)
 	ns.db.holdTicks = ticks
@@ -990,7 +997,8 @@ function ns.ApplyBinds(why)
 				if bind and bind.rules and not ring then
 					Rules(button, prefix .. "combat-", combat, bind.rules)
 				end
-				local idle = bind and bind.idle
+				-- (Out of Combat Buttons off, Keybindings › Config: every button does its In Combat action.)
+				local idle = ns.db.idleButtons and bind and bind.idle
 				SetMode(button, prefix .. "idle-", idle and idle.kind ~= "ring" and idle or nil)
 				local hold = ns.HoldAction(layer, spot)
 				SetMode(button, prefix .. "hold-", hold)

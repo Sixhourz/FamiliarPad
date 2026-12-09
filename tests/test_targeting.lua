@@ -208,21 +208,30 @@ function Run(ns)
 	local Bar = UI.Bar
 	equal(ns.ActionText(Bar.Shows("LB", "bottom")), ns.ActionText({ kind = "command", name = "TARGETSELF" }), "the bar's LB layer: A is Target Self")
 	equal(Bar.Shows("RB", "up"), nil, "RB + D-pad up: empty")
-	UI.Open("Keybindings", "Controller")
+	UI.Open("Keybindings", "Binds")
 	local keys = UI.CurrentPage()
-	keys:SetLayer("LB")
-	local names = {}
-	for _, callout in ipairs(keys.order) do
-		names[callout.spot] = callout.name:GetText()
+	local function Open(name)
+		for index, entry in ipairs(keys.list) do
+			if entry.fold and entry.text == name and not entry.open then
+				keys.at = index
+				MOCK.Pad("PAD1")
+			end
+		end
 	end
-	equal(names.bottom, ns.ActionText({ kind = "command", name = "TARGETSELF" }), "Keybindings, LB layer: A says Target Self")
-	equal(names.up, ns.ActionText({ kind = "command", name = "TARGETPARTYMEMBER1" }), "D-pad up: party member 1")
-	keys:SetLayer("")
-	names = {}
-	for _, callout in ipairs(keys.order) do
-		names[callout.spot] = callout.name:GetText()
+	Open("Special actions")
+	Open("Targeting")
+	Open("Party and Combat")
+	local where = {}
+	for _, entry in ipairs(keys.list) do
+		if entry.action then
+			where[entry.action.name or ""] = UI.PlaceKeys(ns.Places(entry.action, keys.map), entry.game)
+		end
 	end
-	equal(names.lb, ns.ActionText({ kind = "command", name = "TARGETNEARESTFRIEND" }), "LB itself: Target Nearest Friend")
+	equal(where.TARGETSELF, "{lb} + {bottom}", "Keybindings: Target Self says LB + A")
+	equal(where.TARGETPARTYMEMBER1, "{lb} + {up}", "party member 1: LB + D-pad up")
+	equal(where.TARGETNEARESTFRIEND, "{lb}", "Target Nearest Friend: LB itself")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 		check(false, "keybindings with Padline's targeting: " .. problem.text)
 	end

@@ -5,14 +5,23 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
-- Quick Bind (built 9 Dec, unseen in the game; `UI/QuickBind.lua` has the promises). Try:
-  Keybindings, Triangle: the window closes and the bar lights up. Move the left stick: the
-  character must not move (this is the unproven part). Hold L2, press Square: the editor opens
-  and that slot is marked. Choose a spell: it lands, the editor closes, Quick Bind stays.
-  Hold L1: the top bar shows the L1 set. Menu leaves. Start a fight with it open: it closes.
-- The Keybindings page now that Quick Bind does the binding: proposed as a setup list (mock
-  board C: Quick Bind, a row per set, spells not on any button, how buttons behave, reset and
-  copy; spell-first Quick Bind is board Q5). Not built: the page stays as it is until the author says.
+- The Keybindings rethink (built 9 Dec on the author's "Build it.", unseen in the game; the promises
+  and done tests are at the top of `UI/QuickBind.lua` and `UI/Pages/Keybindings.lua`). Try:
+  - Quick Bind: Keybindings, Triangle: the window closes and the bar lights up. Move the left
+    stick: the character must not move (the unproven part). Hold L2, press Square: that slot
+    is empty and marked, the banner names its spell. Hold L2, press Cross: the spell is there
+    and what was there is in hand; Circle (nothing held) puts that where the first came from.
+    Square with nothing held: Unbind.
+  - Choose Action: select a button, Triangle: the small list opens over the bar, pointing at
+    the button, with the game's tooltip beside it. L2 / R2 change the tab, L1 / R1 change In
+    Combat / Out of Combat / Hold. Cross puts it on; Quick Bind stays open. Do the tab
+    pictures for Macros and Rings show (unseen icons)? Does the tooltip show a spell?
+  - Binds: Not on a button yet lists spells on no button. Cross on one: the bar lights with
+    it in hand; hold L2, press Circle: the list is back and its row shows L2 + Circle. Square
+    on that row: Not Bound. Special actions opens to its four groups.
+  - Config: Hold Time, Out of Combat Buttons, Copy From Another Spec, Reset To Default (the
+    last two act at once; Profiles, Undo puts things back for 10 minutes).
+  - Auto Loot is under Targeting now.
 
 - Padline's own targeting (built 9 Dec, unseen in the game): tap L1 with a friend near, hold
   L1 and press Cross (yourself; letting go of L1 targets nobody else), tap R1 at an enemy,
@@ -59,9 +68,9 @@ Shared now: the special actions list (`ns.SPECIAL_ACTIONS`, Core/Specials.lua), 
 `ns.LayerTitle(layer, spot)`.
 
 Folded together (9 Dec, on the author's go):
-- Tabs: `UI.Tab` / `UI.TabShow` (UI/Theme.lua) for the window's rail and page strip, the editor's tabs, the Rings Items
-  kinds and the Keybindings layers. One look.
-- The round cut: `UI.Round` for the ring's slices, the Rings manager's, the Keybindings pins, chords, dots and badges,
+- Tabs: `UI.Tab` / `UI.TabShow` (UI/Theme.lua) for the window's rail and page strip, Choose Action's tabs and chips, the Rings Items
+  kinds. One look.
+- The round cut: `UI.Round` for the ring's slices, the Rings manager's, Quick Bind's row of buttons off the bar,
   and the wheel. (The bar's slots keep the game's own slot masks.)
 - Pick lists: `UI.PickLines` / `UI.PickDraw` / `UI.PickMove` (UI/Rows.lua) for the Interact picker, the Rule picker and
   the Rings Items page.

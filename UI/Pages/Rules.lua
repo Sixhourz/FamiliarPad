@@ -1,10 +1,10 @@
 -- Button rules (Advanced view): what one button does on one layer, by what's going on, checked
--- top to bottom at the press (Core/Rules.lua). Reached from the button editor with R3.
+-- top to bottom at the press (Core/Rules.lua). Reached from Quick Bind's Choose Action with R3.
 --   Rows: each rule (When, Do), Otherwise (the In Combat action), + Add Rule.
 --   A changes a rule (when, then what) or Otherwise; X deletes a rule; LT / RT move it up or
---   down; B goes back to the editor.
--- The picker asks when (the conditions you can use), then what: Spells, Items, Macros or Key
--- Bindings, with LT / RT.
+--   down; B goes back to Keybindings. Otherwise is chosen on the real bar (Quick Bind).
+-- The picker asks when (the conditions you can use), then what: Spells, Items, Macros or
+-- Special actions, with LT / RT.
 
 local _, ns = ...
 local UI = ns.UI
@@ -18,7 +18,7 @@ local LINES = ns.RULES_MAX + 2
 local VISIBLE = 13
 local PICK_TABS = { "Spells", "Items", "Macros", "Special actions" }
 
--- Opens the rules of a button; B goes back to from (the editor).
+-- Opens the rules of a button; B goes back to from (Keybindings › Binds).
 function UI.EditRules(layer, spot, from)
 	page.layer, page.spot, page.back, page.at = layer, spot, from, 1
 	UI.ShowPage(page)
@@ -175,7 +175,8 @@ function page:OnPad(spot)
 		self.at = self.at + (spot == "up" and -1 or 1)
 	elseif spot == "bottom" and entry then
 		if entry.otherwise then
-			UI.EditButton(self.layer, self.spot, self)
+			-- (What the button does when no rule fits: chosen on the real bar, then back here.)
+			UI.QuickBind.Enter({ choose = { layer = self.layer, spot = self.spot }, back = self })
 			return true
 		end
 		UI.PickRule(entry.rule)
@@ -191,7 +192,7 @@ function page:OnPad(spot)
 			self.at = to
 		end
 	elseif spot == "right" then
-		UI.ShowPage(self.back or UI.KeybindingsPage)
+		UI.ShowPage(self.back or UI.BindsPage)
 		return true
 	elseif spot == "lb" or spot == "rb" or spot == "menu" or spot == "l3" or spot == "view" then
 		return false

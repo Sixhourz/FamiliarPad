@@ -1,6 +1,7 @@
--- Special actions: Interact and Jump start on the game's own X and A; A on a row waits for a
--- button (LT held picks the LT layer); Mount and Eat / Drink become macros on that button;
--- Eat / Drink follows the bags; Menu cancels; X takes an action off every button.
+-- Special actions (Keybindings › Binds, the Special actions section): Interact and Jump start on
+-- the game's own X and A; A on a row puts it in hand and the next button takes it (LT held picks
+-- the LT layer); Mount and Eat / Drink become macros on that button; Eat / Drink follows the
+-- bags; Menu leaves; X takes an action off every button.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -28,27 +29,39 @@ function BeforeLoad()
 	}
 end
 
-local function RowOf(page, text)
-	for index, row in ipairs(page.rows) do
-		if row.label == text then
-			return index, row
-		end
-	end
-end
-
 function Run(ns)
 	local UI = ns.UI
-	UI.Open("Special actions")
+	ns.db.welcomed = true
+	UI.Open("Keybindings", "Binds")
 	local page = UI.CurrentPage()
-	equal(page.section, "Special actions", "the Special actions page opens")
-	local _, interact = RowOf(page, "Interact With Target")
-	check(interact and interact.get():find("%(game%)"), "Interact starts on the game's own button")
+	-- Opens Special actions and its group, and picks the row.
+	local function Row(group, text)
+		for _, name in ipairs({ "Special actions", group }) do
+			for index, entry in ipairs(page.list) do
+				if entry.fold and entry.text == name and not entry.open then
+					page.at = index
+					MOCK.Pad("PAD1")
+				end
+			end
+		end
+		for index, entry in ipairs(page.list) do
+			if not entry.fold and entry.text == text then
+				page.at = index
+				MOCK.Pad("PADDUP")
+				MOCK.Pad("PADDDOWN")
+				return entry
+			end
+		end
+		error("no row " .. text)
+	end
+	local interact = Row("Everyday", "Interact With Target")
+	check(ns.WhereBound(interact.action, interact.game):find("%(game%)"), "Interact starts on the game's own button")
+	contains(page.where:GetText(), "(game)", "and its row's panel says so")
 
 	-- Mount: A on its row, hold LT, press A.
-	local index = RowOf(page, "Summon Random Favorite Mount")
-	UI.Select(page, index)
+	Row("Everyday", "Summon Random Favorite Mount")
 	MOCK.Pad("PAD1")
-	check(page.waiting ~= nil, "A waits for a button")
+	check(UI.QuickBind.IsOpen(), "A: the bar lights up with it in hand")
 	MOCK.Triggers(true, false)
 	MOCK.Pad("PAD1")
 	MOCK.Triggers(false, false)
@@ -59,12 +72,13 @@ function Run(ns)
 	equal(button and button:GetAttribute("l-idle-macrotext"), "/cast [nomounted] Pinto\n/dismount [mounted]",
 		"the button casts the favourite mount that can be used here, by name, and gets off again")
 	equal(ns.PickMount(function(count) return count end).name, "Pinto", "one favourite that can be used: always that one")
-	check(page.rows[index].get():find("Out of Combat: {lt} + {bottom}", 1, true), "the row says where it went")
+	check(UI.window:IsShown() and UI.CurrentPage() == page, "the list is back")
+	local mount = Row("Everyday", "Summon Random Favorite Mount")
+	check(ns.WhereBound(mount.action):find("Out of Combat: {lt} + {bottom}", 1, true), "the row says where it went")
 
 	-- Eat / Drink: on RT + B; uses the best food, and follows the bags.
 	MOCK.bagLinks[0] = { MOCK.Link(117, "Tough Jerky"), MOCK.Link(4599, "Cured Ham Steak"), MOCK.Link(8952, "Roasted Quail") }
-	index = RowOf(page, "Eat / Drink")
-	UI.Select(page, index)
+	Row("Everyday", "Eat / Drink")
 	MOCK.Pad("PAD1")
 	MOCK.Triggers(false, true)
 	MOCK.Pad("PAD2")
@@ -75,14 +89,18 @@ function Run(ns)
 	MOCK.Fire("BAG_UPDATE_DELAYED")
 	equal(button:GetAttribute("r-idle-macrotext"), "/use item:117", "and the next best once that's gone")
 
-	-- Menu cancels waiting; X takes the mount off every button.
-	UI.Select(page, RowOf(page, "Summon Random Favorite Mount"))
+	-- Menu leaves with nothing changed; X takes the mount off every button.
+	Row("Everyday", "Summon Random Favorite Mount")
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PADFORWARD")
-	check(page.waiting == nil, "Menu stops waiting")
+	check(not UI.QuickBind.IsOpen(), "Menu stops waiting")
+	equal(ns.GetBind("LT", "bottom").idle.name, "MOUNT", "and the mount stays where it was")
+	Row("Everyday", "Summon Random Favorite Mount")
 	MOCK.Pad("PAD3")
 	equal(ns.GetBind("LT", "bottom"), nil, "X takes the mount off LT + A")
 
+	MOCK.Flush()
+	MOCK.ResolveLayout()
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 		check(false, "special actions: " .. problem.text)
 	end

@@ -2345,5 +2345,8 @@ function C_Spell.GetSpellName(spellID)
 	if spellID > 900000 and spellID < 900100 then
 		return TalentNames()[spellID - 900000]
 	end
-	return spellName and spellName(spellID) or nil
+	if spellName then
+		return spellName(spellID)
+	end
+	return M.spells[spellID] and M.spells[spellID][1] or nil -- (a spell's own name, as the game gives it)
 end

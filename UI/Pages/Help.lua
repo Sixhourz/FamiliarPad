@@ -7,10 +7,10 @@ local UI = ns.UI
 ns.WHATS_NEW = table.concat({
 	"Padline 1.0 (first version)",
 	"",
-	"- Keybindings with a picture of your controller; {bottom} {left} {top} {right} start as the game's own.",
+	"- Keybindings: everything you can bind in one list, and Quick Bind on your real bar; {bottom} {left} {top} {right} start as the game's own.",
 	"- Each button: In Combat, Out of Combat and Hold actions, and rings.",
 	"- Targeting, Camera and Nameplates: WoW Forever's own settings, with the game's names.",
-	"- Special actions: Mount, Eat / Drink and more on any button.",
+	"- Special actions (in the Keybindings list): Mount, Eat / Drink and more on any button.",
 	"- Padline's bar changes layer like the game's.",
 	"- Edit Mode made for the pad.",
 	"- Profiles: one per spec, saved, shared and imported.",
@@ -27,9 +27,9 @@ local helpPage = UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Help", {
-					{ label = "Controls Map", kind = "text", get = function() return "Keybindings" end,
-						open = function() UI.Open("Keybindings") end,
-						about = "Every button on a picture of your controller, with what it does." },
+					{ label = "Every Bind", kind = "text", get = function() return "Keybindings" end,
+						open = function() UI.Open("Keybindings", "Binds") end,
+						about = "Everything you can bind in one list, each with the button it is on." },
 					{ label = "Speed Check", kind = "text", get = function() return "/padline perf" end,
 						open = function() UI.ShowText("Speed check", table.concat(ns.SpeedReport(), "\n")) end,
 						about = "What Padline costs each frame, from the game's own add-on profiler." },

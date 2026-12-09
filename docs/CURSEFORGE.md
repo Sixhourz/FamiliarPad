@@ -39,11 +39,14 @@ it. (ConsolePort needs that setting off, so don't run both.)
   own gamepad mode does. Padline only takes a button you change, and turning it off gives the
   game's binds back.
 - **One window for everything** (`/padline`, or hold L3 + R3): Keybindings, Rings,
-  Targeting, Special actions, Interface, Edit Mode, Camera and feel, Profiles, Help. The same
+  Targeting, Interface, Edit Mode, Camera and feel, Profiles, Help. The same
   buttons work everywhere: A choose, B back, X clear, Y reset to default.
-- **Keybindings** on a picture of your controller (Xbox, PlayStation, Switch Pro, Steam Deck,
-  Steam Controller and more), for each layer: Button, LT + Button, RT + Button, LT + RT +
-  Button. Each button can do something else Out of Combat, and can have a hold action.
+- **Keybindings** on your real bar: Quick Bind lights the bar up where it sits and works like
+  the game's own Edit Action Bars (select a button, move it, Unbind, or Choose Action from a
+  small list), on every layer: Button, LT, RT, LT + RT, LB, RB and LB + RB. And one list of
+  everything you can bind, each with the button it is on. Each button can do something else
+  Out of Combat, and can have a hold action. Button names follow your controller (Xbox,
+  PlayStation, Switch Pro, Steam Deck, Steam Controller and more).
 - **Binding from the spellbook** works the game's way (spell › Bind › press a button), with
   Padline's bar lighting up.
 - **The on-screen bar** looks and changes layer like Forever's own, with every place, size and

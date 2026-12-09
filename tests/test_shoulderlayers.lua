@@ -107,36 +107,32 @@ function Run(ns)
 	equal(ns.LayerTitle("RB"), "{rb} + Button", "the layer's title")
 	equal(ns.BindName("LB", "bottom", "xbox"), "LB + A", "in the log, in words")
 
-	-- 1, 2. Binding: Special actions > Mount.
-	UI.Open("Special actions")
-	local page = UI.CurrentPage()
-	local mount
-	for index, row in ipairs(page.rows) do
-		if row.label == "Summon Random Favorite Mount" then mount = index end
+	-- 1, 2. Binding: Mount from Keybindings › Binds (an action in hand, the next button takes it).
+	local Quick = UI.QuickBind
+	local MOUNT = { kind = "special", name = "MOUNT" }
+	local function Carry()
+		check(Quick.Enter({ carry = { action = MOUNT, text = ns.ActionText(MOUNT), which = "idle" } }), "Mount in hand")
 	end
-	UI.Select(page, mount)
-	MOCK.Pad("PAD1")
-	check(page.waiting ~= nil, "A on Mount waits for a button")
-	check(page.about:GetText():find("gamepad", 1, true) ~= nil, "and says so with the buttons' pictures")
+	Carry()
+	check(Quick.Frame().sub:GetText():find("gamepad", 1, true) ~= nil, "the banner says how, with the buttons' pictures")
 	MOCK.Shoulders(true, false)
 	MOCK.Pad("PADLSHOULDER")
-	check(page.waiting ~= nil, "LB pressed: still waiting, nothing bound at once")
+	check(Quick.IsOpen(), "LB pressed: still waiting, nothing bound at once")
 	equal(ns.GetBind("", "lb"), nil, "LB itself has nothing")
 	UI.BindPoll()
-	check(page.waiting ~= nil, "LB still down: still waiting")
+	check(Quick.IsOpen(), "LB still down: still waiting")
 	MOCK.Pad("PAD1")
-	check(page.waiting == nil, "A with LB held ends the wait")
+	check(not Quick.IsOpen(), "A with LB held ends the wait")
 	local bind = ns.GetBind("LB", "bottom")
 	check(bind and bind.idle and bind.idle.name == "MOUNT", "Mount is on LB + A")
 	equal(ns.GetBind("", "bottom"), nil, "and not on A")
 	MOCK.Shoulders(false, false)
 	UI.BindPoll()
 	equal(ns.GetBind("", "lb"), nil, "LB let go afterwards: LB itself still has nothing")
-	check(page.rows[mount].get():find("{lb} + {bottom}", 1, true) ~= nil, "the row says where it is")
+	check(ns.WhereBound(MOUNT):find("{lb} + {bottom}", 1, true) ~= nil, "the list says where it is")
 
 	-- 2. A shoulder by itself, let go: the shoulder.
-	UI.Select(page, mount)
-	MOCK.Pad("PAD1")
+	Carry()
 	MOCK.Shoulders(false, true)
 	MOCK.Pad("PADRSHOULDER")
 	equal(ns.GetBind("", "rb"), nil, "RB down: nothing yet")
@@ -144,27 +140,26 @@ function Run(ns)
 	UI.BindPoll()
 	bind = ns.GetBind("", "rb")
 	check(bind and bind.idle and bind.idle.name == "MOUNT", "RB let go with nothing else pressed: Mount on RB itself")
-	check(page.waiting == nil, "and the wait is over")
+	check(not Quick.IsOpen(), "and the wait is over")
+	equal(ns.GetBind("LB", "bottom"), nil, "it moved: it is off LB + A")
 	ns.SetBind("", "rb", "idle", nil)
 
 	-- 3. The other shoulder while one is held: no bind.
-	UI.Select(page, mount)
-	MOCK.Pad("PAD1")
+	Carry()
 	MOCK.Shoulders(true, false)
 	MOCK.Pad("PADLSHOULDER")
 	MOCK.Shoulders(true, true)
 	MOCK.Pad("PADRSHOULDER")
 	equal(ns.GetBind("LB", "rb"), nil, "RB with LB held binds nothing")
 	MOCK.Pad("PADFORWARD")
-	check(page.waiting == nil, "Menu cancels")
+	check(not Quick.IsOpen(), "Menu cancels")
 	MOCK.Shoulders(false, false)
 	UI.BindPoll()
 	equal(ns.GetBind("", "lb"), nil, "and the shoulder let go after a cancel binds nothing")
 
 	-- 12. Both shoulders held, then a button: the LB + RB layer (the author, 8 Dec: "L1 and R1 are
 	-- modifiers, but combo of L1 + R1 is not recognized").
-	UI.Select(page, mount)
-	MOCK.Pad("PAD1")
+	Carry()
 	MOCK.Shoulders(true, false)
 	MOCK.Pad("PADLSHOULDER")
 	MOCK.Shoulders(true, true)
@@ -190,8 +185,7 @@ function Run(ns)
 	ns.SetBind("LBRB", "right", "idle", nil)
 
 	-- 6. A trigger with a shoulder: the trigger's layer.
-	UI.Select(page, mount)
-	MOCK.Pad("PAD1")
+	Carry()
 	MOCK.lt = true
 	MOCK.Shoulders(false, false)
 	MOCK.Pad("PADLSHOULDER")
@@ -200,7 +194,8 @@ function Run(ns)
 	ns.SetBind("LT", "lb", "idle", nil)
 	MOCK.lt = false
 	MOCK.Shoulders(false, false)
-	UI.window:Hide()
+	if UI.window then UI.window:Hide() end
+	ns.SetBind("LB", "bottom", "idle", MOUNT) -- (put on from the list it moves: back for what follows)
 
 	-- 4. The press. LB + A has Mount (Out of Combat only); give RB + A a spell.
 	ns.SetBind("RB", "bottom", "combat", { kind = "spell", id = MS })
@@ -278,36 +273,36 @@ function Run(ns)
 	check(slotA.action and slotA.action.name == "MOUNT", "LB held out of a fight: A shows Mount")
 	friendly:Hide()
 
-	-- 10. Keybindings and the List.
-	UI.Open("Keybindings", "Controller")
-	local keys = UI.CurrentPage()
-	equal(#keys.layerTabs, 7, "Keybindings has seven layer tabs")
-	keys:SetLayer("RB")
-	local names = {}
-	for _, callout in ipairs(keys.order) do
-		names[callout.spot] = callout.name:GetText()
-	end
-	equal(names.bottom, ns.ActionText({ kind = "spell", id = MS }), "RB layer: A shows its spell")
-	-- (the author, 9 Dec: the shoulder layers didn't show what Forever itself has there.)
-	equal(names.left, "Shoot", "X names what the game itself has there on the hostile bar")
-	equal(names.right, BINDING_NAME_ASSISTTARGET or "Assist Target", "B: the game's Assist Target")
+	-- 10. Keybindings and Quick Bind.
+	equal(UI.PlaceKeys(ns.Places({ kind = "spell", id = MS })), "{rb} + {bottom}", "Keybindings › Binds: the spell's row says RB + A")
+	equal(UI.PlaceKeys(ns.Places({ kind = "special", name = "MOUNT" })), "{lb} + {bottom}", "and Mount's LB + A")
+	equal(#ns.BIND_LAYERS, 7, "seven layers can hold a button")
 	equal(ns.GameLayerAction("LB", "bottom").unit, "player", "LB + A: the game's Target Self, the player's portrait")
 	equal(ns.GameLayerAction("LBRB", "right").atlas, "gamepad-radial-icon-bags", "LB + RB + B: the game's bags")
 	equal(ns.LayerTitle("RB", "right"), "{rb} + {right}", "a layer's title with the button picked: its picture, not the word")
 	equal(ns.LayerTitle("RB", "rb"), "{rb} + Button", "unless that button is the one held")
-	for index, callout in ipairs(keys.order) do
-		if callout.spot == "right" then
-			keys:Select(index)
-		end
-	end
-	check(not keys.layerTabs[2].label:GetText():find("Button", 1, true), "the layer tabs show the button picked as its picture, not the word")
-	check(keys.layerRow:IsShown(), "the layers' row is up over the picture")
-	equal(names.rb, "Layer", "RB is the layer's own button")
-	equal(names.lb, "Not on This Layer", "LB has no place there")
-	UI.Open("Keybindings", "List")
-	local list = UI.CurrentPage()
-	equal(#list.headers, 7, "the List has seven columns")
-	UI.window:Hide()
+	-- (the author, 9 Dec: the shoulder layers didn't show what Forever itself has there.)
+	check(Quick.Enter(), "Quick Bind")
+	MOCK.Shoulders(false, true)
+	MOCK.Advance(0.1)
+	MOCK.Flush()
+	equal(Quick.State().layer, "RB", "RB held: its layer shows")
+	MOCK.Pad("PAD3")
+	local title = Quick.Frame().title:GetText()
+	contains(title, "Shoot", "RB + X selected: the banner names what the game itself has there on the hostile bar")
+	equal(Quick.State().sel.own, nil, "which isn't in hand: it is the game's")
+	MOCK.Pad("PAD1")
+	check(Quick.State().sel.own and Quick.State().sel.own.combat.id == MS, "RB + A selected: its spell is in hand")
+	MOCK.Pad("PAD2")
+	local there = ns.GetBind("RB", "right")
+	check(there and there.combat and there.combat.id == MS, "RB + B takes it")
+	equal(ns.GetBind("RB", "bottom"), nil, "and it has left RB + A")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD1")
+	check(ns.GetBind("RB", "bottom") and ns.GetBind("RB", "bottom").combat.id == MS, "and back again the same way")
+	MOCK.Shoulders(false, false)
+	MOCK.Pad("PADFORWARD")
+	check(not Quick.IsOpen(), "Menu leaves")
 
 	-- 11. Profiles.
 	local snapshot = ns.Snapshot()

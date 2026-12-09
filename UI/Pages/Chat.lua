@@ -14,7 +14,7 @@ UI.AddPage({
 				{ "Chat", {
 					{ label = "Open Chat Keyboard", kind = "text", get = function() return "/padline chat" end,
 						open = function() UI.window:Hide() UI.Chat.Open() end,
-						about = "Opens it now. Special actions can put Chat Keyboard on a button." },
+						about = "Opens it now. Keybindings can put Chat Keyboard on a button (Special actions)." },
 					{ label = "Suggest Words", kind = "toggle", default = ns.defaults.chat.suggest,
 						get = function() return ns.db.chat.suggest end,
 						set = function(value) ns.db.chat.suggest = value end,

@@ -150,6 +150,20 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   group: `GamepadMode.CreateBindingGroup`, then `BlockDpadAndFaceButtons`, `BlockKeys` and
   `AddFunctionBinding`. It is the game's own; an addon's frame takes the pad with
   `EnableGamePadButton(true)` and `EnableGamePadStick(true)` instead.
+- **File.** The spellbook's Edit Action Bars (the same file; Triangle from its Bind): press a
+  button with its trigger held and its action is picked up, the slot shown empty; press
+  another and it is placed, and what was there comes into hand; Cancel puts what is in hand
+  into the slot first picked. Its strings: `FRAME_ACTION_UNBIND` "Unbind", `FRAME_ACTION_CANCEL`
+  "Cancel", `GAMEPAD_EDIT_FRAME_EDIT_ACTION_BARS_INFO_FRAME_PICKUP_INSTRUCTION` "Press the
+  button combination you want to change."; an empty slot only gets "Selected slot did not
+  contain an action to move". Bind (a spell in hand from the spellbook) replaces what is on the
+  slot. It reaches only the game's action slots (the four trigger sets): not the shoulder
+  sets, the buttons off the bar, special actions, rings, Out of Combat or Hold. Padline's Quick
+  Bind keeps those presses and adds the rest.
+- **File.** ConsolePort (Artistic 2.0, facts only) lists every binding under headers that open
+  and close, each row its picture, name and button or Not Bound (ConsolePort_Config,
+  Model/Loadout.lua, View/Settings/DataProvider.lua); spells are picked per slot elsewhere.
+  Padline's Keybindings › Binds is one list for both.
 - **CF.** Controller Forever has no binding mode on the game screen (its Quick Binds is a menu
   tab of fixed actions). Its Edit Layout takes the sticks with a full-screen frame and
   `EnableGamePadStick`. Padline's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.
@@ -163,6 +177,8 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 
 ## Not yet known
 
+- Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain
+  line shows if not), and the icons `INV_Misc_Note_01` and `INV_Jewelry_Ring_03` (its Macros and Rings tabs).
 - Whether Quick Bind's full-screen frame holds the character still (left stick) and stops every
   pad button reaching the game.
 - Whether L2 held makes L1 arrive as its own key (`/padline wheeltest`).

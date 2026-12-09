@@ -59,6 +59,9 @@ UI.AddPage({
 				{ Label("BINDING_NAME_INTERACTTARGET", "Interact With Target"), {
 					Toggle("ENABLE_INTERACT_SOUND_OPTION", "Interact Key Sound Cue", "softTargettingInteractKeySound",
 						"ENABLE_INTERACT_SOUND_OPTION_TOOLTIP", "Plays a sound cue when you become able or unable to interact with a target."),
+					-- (The game's Auto Loot: a setting, not an action. the author, 9 Dec: "It can go in targeting for now".)
+					Toggle("AUTO_LOOT_DEFAULT_TEXT", "Auto Loot", "autoLootDefault",
+						"OPTION_TOOLTIP_AUTO_LOOT_DEFAULT", "Sets Auto Looting as the default action when clicking on lootable things."),
 				} },
 			},
 		})

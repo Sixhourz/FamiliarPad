@@ -32,7 +32,8 @@ function Run(ns)
 	contains(report, "1. Bags:", "the report lists things to try")
 	contains(report, "11. Game Menu:", "the Game Menu step")
 	contains(report, "12. Quick Bind:", "the Quick Bind step")
-	contains(report, "13. Bar:", "all thirteen")
+	contains(report, "13. Keybindings › Binds:", "the Binds step")
+	contains(report, "14. Bar:", "all fourteen")
 	contains(report, "Interact Button:", "the Interact Button step")
 	local kept = 0
 	for _, line in ipairs(ns.db.debug.lines) do

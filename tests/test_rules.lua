@@ -1,7 +1,7 @@
 -- Button rules: checked top to bottom at the press in the game's macro conditions; the first
 -- true one runs, else the In Combat action; a rule about the focus casts on the focus; an Out of
 -- Combat action still comes first out of a fight; with the Interact Button, what's in front of
--- you still comes first; the editor's R3 opens them in the Advanced view; A adds (when, then
+-- you still comes first; R3 in Choose Action opens them in the Advanced view; A adds (when, then
 -- do), X deletes, LT / RT move; a profile keeps them; the pages fit.
 
 local HEROIC, REVENGE, INTERVENE, PUMMEL, HAMSTRING = 78, 6572, 3411, 6552, 1715
@@ -108,15 +108,25 @@ function Run(ns)
 	ns.ApplyProfile(snapshot, "test")
 	equal(#ns.Rules("", "bottom"), 3, "applying a profile brings the rules back")
 
-	-- The screens: R3 in the editor (Advanced view) opens the rules.
+	-- The screens: R3 in Choose Action (Advanced view) opens the rules.
 	ns.db.welcomed = true
 	ns.db.advanced = true
 	UI.Open("Keybindings")
-	UI.EditButton("", "bottom", UI.CurrentPage())
-	local editor = UI.CurrentPage()
+	local binds = UI.CurrentPage()
+	-- (Quick Bind: A selects the button, Y is Choose Action, R3 there is its rules.)
+	MOCK.Pad("PAD4")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD4")
+	check(UI.QuickBind.State() and UI.QuickBind.State().choosing, "Choose Action is open for A")
+	local hinted = false
+	for _, hint in ipairs(UI.QuickBind.Frame().flyout.hints) do
+		hinted = hinted or hint[1] == "r3"
+	end
+	check(hinted, "and its hints name Rules in the Advanced view")
 	MOCK.Pad("PADRSTICK")
 	local page = UI.CurrentPage()
-	equal(page.tab, "Rules", "R3: the button's rules")
+	check(not UI.QuickBind.IsOpen() and UI.window:IsShown(), "R3: Quick Bind closes and Padline's window is back")
+	equal(page.tab, "Rules", "on the button's rules")
 	equal(page.lines[1].when:GetText(), "In Stance 2", "rule 1's when")
 	equal(page.lines[1].action:GetText(), ns.ActionText({ kind = "spell", id = REVENGE }), "and what it does")
 	equal(page.lines[4].when:GetText(), "Otherwise", "then Otherwise")
@@ -159,11 +169,24 @@ function Run(ns)
 	local rules = ns.Rules("", "bottom")
 	equal(rules[#rules].when, "mounted", "the new rule is last")
 	equal(rules[#rules].action.id, HAMSTRING, "with its spell")
+	-- Otherwise: the button's In Combat action, chosen on the real bar, then back here.
+	for index, entry in ipairs(page.entries) do
+		if entry.otherwise then page.at = index end
+	end
+	MOCK.Pad("PAD1")
+	local quick = UI.QuickBind.State()
+	check(quick and quick.choosing and quick.choosing.layer == "" and quick.choosing.spot == "bottom", "A on Otherwise: Choose Action for that button")
 	MOCK.Pad("PAD2")
-	equal(UI.CurrentPage(), editor, "B: back to the editor")
+	check(not UI.QuickBind.IsOpen() and UI.window:IsShown() and UI.CurrentPage() == page, "B: back on the rules")
+	MOCK.Pad("PAD2")
+	equal(UI.CurrentPage(), binds, "B: back to Keybindings")
 	ns.db.advanced = false
-	UI.ShowPage(editor)
+	MOCK.Pad("PAD4")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD4")
 	MOCK.Pad("PADRSTICK")
-	equal(UI.CurrentPage(), editor, "Simple view: R3 doesn't open rules")
+	check(UI.QuickBind.State() and UI.QuickBind.State().choosing, "Simple view: R3 doesn't open rules")
+	MOCK.Pad("PADFORWARD")
+	check(not UI.QuickBind.IsOpen(), "Menu leaves Quick Bind from the flyout")
 	GamepadMainActionBarFrame = nil
 end

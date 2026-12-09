@@ -417,7 +417,7 @@ function Setup.Refresh()
 			UI.Fill(chip.bg, held == layer and C.gold or state.seen[layer] and C.selected or C.box)
 			chip:Show()
 		end
-		frame.note:SetText("A button can also do something else Out of Combat, or open a ring when held: both optional, on the Keybindings page.")
+		frame.note:SetText("A button can also do something else Out of Combat, or open a ring when held: both optional, in Quick Bind's Choose Action.")
 		Hints({ { "bottom", "Next" }, { "right", "Back" }, { "left", "Skip This Step" }, { "top", "What Is This?" },
 			{ "menu", "Skip Setup" } })
 	elseif step == 3 then

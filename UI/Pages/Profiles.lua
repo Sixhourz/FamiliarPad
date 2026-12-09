@@ -1,5 +1,6 @@
 -- Profiles: the profile in use (this character's spec), saving it, copying a saved one in
--- (with Undo), sharing as text, importing, and Reset To Default. (Core/Profiles.lua.)
+-- (with Undo), sharing as text and importing. (Core/Profiles.lua.) Reset To Default and Copy
+-- From Another Spec are under Keybindings › Config; their Undo is here.
 
 local _, ns = ...
 local UI = ns.UI
@@ -93,7 +94,7 @@ UI.AddPage({
 							end
 							RefreshAll(page)
 						end,
-						about = "Puts back the profile as it was before the last Copy Profile, Import or Reset To Default." },
+						about = "Puts back the profile as it was before the last Copy Profile, or the last Copy From Another Spec or Reset To Default under Keybindings › Config." },
 				} },
 			},
 			{
@@ -119,16 +120,6 @@ UI.AddPage({
 							end)
 						end,
 						about = "Reads a profile someone shared. It is kept as a saved profile; Copy Profile puts it into use. Only actions Padline knows are kept." },
-				} },
-				{ "Defaults", {
-					{ label = "Reset To Default", kind = "text", get = function() return "Game's own buttons" end,
-						open = function()
-							if ns.ResetProfile() then
-								ns.Print("Every button is the game's own again. Undo puts your binds back.")
-							end
-							RefreshAll(page)
-						end,
-						about = "Takes every bind off this spec, so each button does what the game does without Padline. Undo puts them back for 10 minutes." },
 				} },
 			},
 		})

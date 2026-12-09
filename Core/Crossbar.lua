@@ -91,10 +91,33 @@ ns.GAME_FACE = {
 }
 
 -- What a button does In Combat, for every screen that shows it (the bar, Keybindings, the
--- List, the editor): Padline's action or default, the crossbar slot, or the game's own face
+-- Binds list, Quick Bind): Padline's action or default, the crossbar slot, or the game's own face
 -- button. nil: nothing.
 function ns.ButtonAction(layer, spot)
 	return ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE[spot]) or nil
+end
+
+-- What the player has put on a button, as one bundle to move (Quick Bind): the In Combat
+-- action (the crossbar slot's, where the button has one), the Out of Combat one and the Hold.
+-- nil: nothing of the player's (the game's own action or Padline's default isn't theirs to
+-- move). Second value: true if the slot holds something Padline can't carry (a flyout, a set).
+function ns.ButtonOwn(layer, spot)
+	local bind = ns.GetBind(layer, spot) or {}
+	local crossbar = ns.CrossbarAction(layer, spot)
+	if crossbar and not crossbar.shows then
+		return nil, true
+	end
+	local combat = crossbar and crossbar.shows or bind.combat
+	if not (combat or bind.idle or bind.hold) then
+		return nil
+	end
+	return { combat = combat, idle = bind.idle, hold = bind.hold }
+end
+-- Puts such a bundle on a button; nil empties it.
+function ns.SetButton(layer, spot, own)
+	for _, which in ipairs(ns.WHICH) do
+		ns.SetBind(layer, spot, which, own and own[which] or nil)
+	end
 end
 
 -- The game's slot changed (its own Bind, or a spell dragged on): the buttons follow.

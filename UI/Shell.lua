@@ -11,7 +11,7 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-UI.SECTIONS = { "Keybindings", "Rings", "Targeting", "Special actions", "Interface", "Edit Mode", "Camera and feel",
+UI.SECTIONS = { "Keybindings", "Rings", "Targeting", "Interface", "Edit Mode", "Camera and feel",
 	"Profiles", "Help" }
 UI.pages = {}
 local state = { section = "Keybindings", tabs = {} }
@@ -166,7 +166,7 @@ local function Make()
 	-- The pages of the section, under the rail: every tab by name, the one showing filled and
 	-- gold, with the buttons that change it at the ends. (the author, 8 Dec, from the game: the hints
 	-- said to press a button for tabs that were shown nowhere.) A page opened from another
-	-- (the button editor) shows where B goes back to instead.
+	-- (Button rules) shows where B goes back to instead.
 	local strip = CreateFrame("Frame", nil, window)
 	UI.Name(strip, "tabs")
 	strip:SetPoint("TOPLEFT", rail, "BOTTOMLEFT")

@@ -3,13 +3,13 @@
 -- Promises:
 --  1. The pages of a section show as tabs under the rail, the one showing marked, with the
 --     buttons that change them at the ends. A section of one page shows no buttons.
---  2. A page opened from another (the button editor) says where B goes back to.
+--  2. A page opened from another (Button rules) says where B goes back to.
 --  3. B on Help > Debug goes back to Help; B there closes the window.
---  4. The editor says what changes In Combat / Out of Combat / Hold, and marks the one being set.
+--  4. Choose Action says what changes In Combat / Out of Combat / Hold, and marks the one being set.
 --  5. A list longer than its rows has a scroll bar: a thumb, and a chevron at each end lit
 --     while there is more that way. A list that fits has none.
---  6. Every Key Binding in the editor has a picture, and the game's own Back is among them.
---  7. The Spells tab has every spellbook tab, one row a spell: its highest rank.
+--  6. Every special action in Choose Action has a picture, and the game's own Back is among them.
+--  7. The spells have every spellbook tab, one icon a spell: its highest rank.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -46,44 +46,41 @@ function Run(ns)
 	-- 1. Tabs.
 	UI.Open("Keybindings")
 	local names, on = ShownTabs(UI)
-	equal(table.concat(names, ","), "Controller,List", "Keybindings shows its two pages as tabs")
-	equal(on, "Controller", "the one showing is marked")
+	equal(table.concat(names, ","), "Binds,Config", "Keybindings shows its two pages as tabs")
+	equal(on, "Binds", "the one showing is marked")
 	check(UI.window.tabPrev:IsShown() and UI.window.tabNext:IsShown(), "with the buttons that change them")
 	check(UI.window.tabPrev:GetText():find("|A:", 1, true) ~= nil, "as pictures")
 	MOCK.Pad("PADRTRIGGER")
-	MOCK.Pad("PADRTRIGGER")
-	MOCK.Pad("PADRTRIGGER")
-	UI.Open("Keybindings", "List")
 	names, on = ShownTabs(UI)
-	equal(on, "List", "the List tab is marked on the List")
-	UI.Open("Special actions")
-	names = ShownTabs(UI)
-	equal(table.concat(names, ","), table.concat(ns.SPECIAL_GROUPS, ","), "Special actions: one tab per group of the shared list")
+	equal(on, "Config", "RT: the Config tab is marked")
+	MOCK.Pad("PADRTRIGGER")
+	names, on = ShownTabs(UI)
+	equal(on, "Binds", "RT again: round to Binds")
 	UI.Open("Help")
-	names = ShownTabs(UI)
-	UI.Open("Special actions")
+	UI.Open("Targeting")
 	local railOn
 	for _, tab in ipairs(UI.window.tabs) do
 		if tab.bg:IsShown() then railOn = tab.section end
 	end
-	equal(railOn, "Special actions", "the rail marks the section")
+	equal(railOn, "Targeting", "the rail marks the section")
 
-	-- 2, 4. The editor (as its own page, from the List view; from the controller view it opens in
-	-- place, test_keybindings).
-	UI.Open("Keybindings", "List")
-	UI.EditButton("LT", "bottom", UI.CurrentPage())
-	local editor = UI.CurrentPage()
+	-- 2. A page opened from another: Button rules (the Advanced view).
+	UI.Open("Keybindings", "Binds")
+	UI.EditRules("LT", "bottom", UI.CurrentPage())
 	names = ShownTabs(UI)
-	equal(#names, 0, "the editor isn't a tab")
+	equal(#names, 0, "Button rules isn't a tab")
 	check(UI.window.crumb:IsShown() and UI.window.crumb:GetText():find("Back to Keybindings", 1, true) ~= nil,
 		"it says where Back goes: " .. tostring(UI.window.crumb:GetText()))
-	check(editor.whichRows.combat.edge:IsShown() and not editor.whichRows.idle.edge:IsShown(), "In Combat is marked as the one being set")
-	editor.at = 1
-	MOCK.Pad("PADDUP")
-	MOCK.Pad("PADDRIGHT")
-	check(editor.whichRows.idle.edge:IsShown() and not editor.whichRows.combat.edge:IsShown(), "up to the cards, D-pad right: Out of Combat is")
-	MOCK.Pad("PADDLEFT")
-	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PAD2")
+	equal(UI.CurrentPage().tab, "Binds", "B goes back there")
+
+	-- 4. Choose Action (Quick Bind's flyout) marks which action is being set.
+	check(UI.QuickBind.Enter({ choose = { layer = "LT", spot = "bottom" } }), "Choose Action for LT + A")
+	local editor = UI.QuickBind.Frame().flyout
+	check(editor.chips.combat.underline:IsShown() and not editor.chips.idle.underline:IsShown(), "In Combat is marked as the one being set")
+	MOCK.Pad("PADRSHOULDER")
+	check(editor.chips.idle.underline:IsShown() and not editor.chips.combat.underline:IsShown(), "RB: Out of Combat is")
+	MOCK.Pad("PADLSHOULDER")
 
 	-- 7. Spells: a tab a spellbook tab, one cell a spell, the highest rank.
 	local tabs, might, holy = {}, {}, nil
@@ -101,6 +98,8 @@ function Run(ns)
 
 	-- 5. A tab with more than the grid holds scrolls, with a bar.
 	local bar = editor.scroll
+	equal(editor.tabList[editor.tabIndex].name, "General", "General: 14 spells fit the grid")
+	check(not bar:IsShown(), "a tab that fits has no bar")
 	local keyTab
 	for index, tab in ipairs(editor.tabList) do
 		if tab.name == "Special actions" then keyTab = index end
@@ -108,12 +107,10 @@ function Run(ns)
 	editor.tabIndex, editor.at, editor.topRow = keyTab, 1, 1
 	editor:Show()
 	local cells = #editor.cells
-	check(#editor.list > cells == bar:IsShown(), "the bar shows only when the tab doesn't fit")
-	if #editor.list > cells then
-		check(not bar.more.up and bar.more.down, "at the top: more below only")
-		for _ = 1, 30 do MOCK.Pad("PADDDOWN") end
-		check(bar.more.up and not bar.more.down, "at the bottom: more above only")
-	end
+	check(#editor.list > cells and bar:IsShown(), "the bar shows when the tab doesn't fit")
+	check(not bar.more.up and bar.more.down, "at the top: more below only")
+	for _ = 1, 30 do MOCK.Pad("PADDDOWN") end
+	check(bar.more.up and not bar.more.down, "at the bottom: more above only")
 	equal(editor.tabList[editor.tabIndex].name, "Special actions", "Special actions")
 
 	-- 6. Special actions: each with a picture; the game's Back is there.
@@ -124,8 +121,9 @@ function Run(ns)
 	end
 	check(back ~= nil and back.text:find("^Back") ~= nil, "the game's Back is in the list")
 	check(ns.CanFireCommand("BACK"), "and a button can do it")
-	equal(#editor.list, #ns.SpecialActions(), "the tab holds the whole shared list, the same as the Special actions page")
+	equal(#editor.list, #ns.SpecialActions(), "the tab holds the whole shared list, the same as Keybindings › Binds")
 	MOCK.Pad("PAD2")
+	check(not UI.QuickBind.IsOpen(), "opened for one button, B leaves Quick Bind")
 
 	-- 3. Help > Debug.
 	UI.Open("Help", "Debug")
