@@ -254,7 +254,8 @@ local function ShoulderShown(layer, cover)
 	if cover then
 		return ns.ShoulderLayer(cover)
 	end
-	return layer == "" and (shoulderDown.lb and "LB" or shoulderDown.rb and "RB") or nil
+	return layer == "" and (shoulderDown.lb and shoulderDown.rb and "LBRB" or shoulderDown.lb and "LB"
+		or shoulderDown.rb and "RB") or nil
 end
 
 local function FillSlot(slot, layer)

@@ -609,7 +609,8 @@ function UI.HeldLayer()
 	if lt or rt then
 		return lt and rt and "LTRT" or lt and "LT" or "RT"
 	end
-	return PadHeld("PADLSHOULDER", 5) and "LB" or PadHeld("PADRSHOULDER", 6) and "RB" or ""
+	local lb, rb = PadHeld("PADLSHOULDER", 5), PadHeld("PADRSHOULDER", 6)
+	return lb and rb and "LBRB" or lb and "LB" or rb and "RB" or ""
 end
 
 local shoulderWait -- { spot = "lb", decide = fn }: a shoulder is down and nothing is decided yet
@@ -624,7 +625,7 @@ function UI.BindPress(spot, decide)
 	end
 	local layer = UI.HeldLayer()
 	if spot == "lb" or spot == "rb" then
-		if layer == "LB" or layer == "RB" then
+		if layer == "LB" or layer == "RB" or layer == "LBRB" then
 			-- (Down by itself, or the second shoulder: a shoulder has no place on a shoulder layer.)
 			if not shoulderWait then
 				shoulderWait = { spot = spot, decide = decide }

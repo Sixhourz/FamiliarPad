@@ -31,13 +31,16 @@ ns.LAYERS_ORDER = { "", "LT", "RT", "LTRT" }
 -- is held the game shows its own bar (its targeting buttons, blizzard_gamepadactionbars/
 -- targetactionbars); a button Padline is given an action for there does that instead, and every
 -- other button of that bar stays the game's (tests/test_shoulderlayers.lua has the promises).
-ns.BIND_LAYERS = { "", "LT", "RT", "LTRT", "LB", "RB" }
-ns.SHOULDER_SPOT = { LB = "lb", RB = "rb" }
+-- LB + RB together is a layer of its own (the author, 8 Dec: "combo of L1 + R1 is not recognized"):
+-- the game shows its Shortcuts bar then, and the same rule holds there.
+ns.BIND_LAYERS = { "", "LT", "RT", "LTRT", "LB", "RB", "LBRB" }
+ns.SHOULDER_SPOT = { LB = "lb", RB = "rb", LBRB = "lb" }
 -- (Their names in the log; a screen shows ns.LayerTitle, with the buttons' pictures.)
 ns.LAYER_NAME = { [""] = "Button", LT = "LT + Button", RT = "RT + Button", LTRT = "LT + RT + Button",
-	LB = "LB + Button", RB = "RB + Button" }
+	LB = "LB + Button", RB = "RB + Button", LBRB = "LB + RB + Button" }
 -- The buttons held for each layer, in order.
-ns.LAYER_SPOTS = { [""] = {}, LT = { "lt" }, RT = { "rt" }, LTRT = { "lt", "rt" }, LB = { "lb" }, RB = { "rb" } }
+ns.LAYER_SPOTS = { [""] = {}, LT = { "lt" }, RT = { "rt" }, LTRT = { "lt", "rt" }, LB = { "lb" }, RB = { "rb" },
+	LBRB = { "lb", "rb" } }
 
 -- Whether a button can be bound on a layer: every button but the ones held for it, and neither
 -- shoulder on a shoulder layer (the two are never held together for a third button).

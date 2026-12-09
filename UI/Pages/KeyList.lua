@@ -7,7 +7,7 @@ local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
 local SPOTS = { "bottom", "right", "left", "top", "up", "down", "dleft", "dright", "lb", "rb", "l3", "r3", "view", "menu" }
-local NAME_W, CELL_W, ROW_H = 120, 174, 36 -- (six columns in the width four used to take)
+local NAME_W, CELL_W, ROW_H = 120, 160, 36 -- (seven columns: the four bars, LB, RB and LB + RB)
 local page = { section = "Keybindings", tab = "List", title = "Keybindings",
 	hints = { { "bottom", "Edit" }, { "right", "Back" }, { "left", "Unbind Key" }, { "lbrb", "Section" }, { "r3", "Controller" } } }
 

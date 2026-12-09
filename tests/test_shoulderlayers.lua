@@ -159,6 +159,34 @@ function Run(ns)
 	UI.BindPoll()
 	equal(ns.GetBind("", "lb"), nil, "and the shoulder let go after a cancel binds nothing")
 
+	-- 12. Both shoulders held, then a button: the LB + RB layer (the author, 8 Dec: "L1 and R1 are
+	-- modifiers, but combo of L1 + R1 is not recognized").
+	UI.Select(page, mount)
+	MOCK.Pad("PAD1")
+	MOCK.Shoulders(true, false)
+	MOCK.Pad("PADLSHOULDER")
+	MOCK.Shoulders(true, true)
+	MOCK.Pad("PADRSHOULDER")
+	MOCK.Pad("PAD2")
+	bind = ns.GetBind("LBRB", "right")
+	check(bind and bind.idle and bind.idle.name == "MOUNT", "LB + RB held, B pressed: Mount on LB + RB + B")
+	equal(ns.BindKeys("LBRB", "right"), "{lb} + {rb} + {right}", "shown as the three buttons' pictures")
+	MOCK.Shoulders(false, false)
+	UI.BindPoll()
+	equal(ns.GetBind("", "lb"), nil, "letting the shoulders go afterwards binds nothing")
+	MOCK.fired = {}
+	MOCK.Shoulders(true, true)
+	MOCK.Press("PAD2")
+	MOCK.Press("PAD2", true)
+	check(MOCK.fired[1] and MOCK.fired[1]:find("^macro:") ~= nil, "the press with both shoulders held: the Mount macro (" .. tostring(MOCK.fired[1]) .. ")")
+	MOCK.fired = {}
+	MOCK.Shoulders(true, false)
+	MOCK.Press("PAD2")
+	MOCK.Press("PAD2", true)
+	check(MOCK.fired[1] == nil or not MOCK.fired[1]:find("^macro:"), "LB alone + B isn't it")
+	MOCK.Shoulders(false, false)
+	ns.SetBind("LBRB", "right", "idle", nil)
+
 	-- 6. A trigger with a shoulder: the trigger's layer.
 	UI.Select(page, mount)
 	MOCK.Pad("PAD1")
@@ -251,7 +279,7 @@ function Run(ns)
 	-- 10. Keybindings and the List.
 	UI.Open("Keybindings", "Controller")
 	local keys = UI.CurrentPage()
-	equal(#keys.layerTabs, 6, "Keybindings has six layer tabs")
+	equal(#keys.layerTabs, 7, "Keybindings has seven layer tabs")
 	keys:SetLayer("RB")
 	local names = {}
 	for _, callout in ipairs(keys.order) do
@@ -263,7 +291,7 @@ function Run(ns)
 	equal(names.lb, "Not on This Layer", "LB has no place there")
 	UI.Open("Keybindings", "List")
 	local list = UI.CurrentPage()
-	equal(#list.headers, 6, "the List has six columns")
+	equal(#list.headers, 7, "the List has seven columns")
 	UI.window:Hide()
 
 	-- 11. Profiles.

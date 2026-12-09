@@ -69,7 +69,7 @@ function ns.SetHoldTicks(ticks)
 	end
 end
 
-local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-", LB = "lb-", RB = "rb-" }
+local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-", LB = "lb-", RB = "rb-", LBRB = "lbrb-" }
 ns.LAYER_ATTRIBUTE = PREFIX
 local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "clickbutton", "marker", "unit",
 	"typerelease", "pressAndHoldAction", "tapmacro" }
@@ -132,7 +132,7 @@ local PRESS = [[
 		if p == "n-" then
 			local lb = pressed and pressed[control:GetAttribute("lb") or 0]
 			local rb = pressed and pressed[control:GetAttribute("rb") or 0]
-			local shoulder = (lb and "lb-") or (rb and "rb-")
+			local shoulder = (lb and rb and "lbrb-") or (lb and "lb-") or (rb and "rb-")
 			if shoulder and self:GetAttribute(shoulder .. "own") then
 				p = shoulder
 			end
@@ -485,6 +485,10 @@ function ns.ShoulderBar(layer)
 	if not unit or not ns.SHOULDER_SPOT[layer] then
 		return nil
 	end
+	if layer == "LBRB" then
+		-- (Both shoulders: the game's Shortcuts bar, pageunit.lua.)
+		return unit.ShortcutsActionBar or nil
+	end
 	local friendly = layer == "LB"
 	if GetCVarBool and GetCVarBool("GamepadSwapTargetModifiers") then
 		friendly = not friendly
@@ -809,7 +813,8 @@ function ns.ApplyBinds(why)
 				OverrideRefs(button, prefix, layer, spot)
 				if ns.SHOULDER_SPOT[layer] then
 					button:SetAttribute(prefix .. "own", ns.ShoulderOwn(layer, spot, binds) or nil)
-					local marker = shoulderBar and ns.OverrideButton(shoulderBar, "top")
+					-- (Both shoulders: no marker. Unseen in the game whether a tap follows there.)
+					local marker = layer ~= "LBRB" and shoulderBar and ns.OverrideButton(shoulderBar, "top")
 					for _, mode in ipairs({ "combat-", "idle-" }) do
 						Consume(button, prefix .. mode, marker)
 					end

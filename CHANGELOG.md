@@ -8,6 +8,9 @@ Plain words: what a player notices, not what the code does.
 ### Added
 - Bags: an item on cooldown shows the game's dark swipe over its picture and the time left in
   its row.
+- LB + RB held together is a layer of its own (LB + RB + Button), as LB and RB are: bind a
+  button there by holding both, and Keybindings has a tab and the List a column for it. Every
+  button Padline has nothing for there stays the game's (its Shortcuts bar).
 - Special actions: Stop Casting and Attacking (both on one press), Stop Casting, Stop Attack
   and Toggle World Map.
 - Edit Mode sizes the game's own pieces too: pick one up and LT / RT change its size in the
