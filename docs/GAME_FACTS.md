@@ -116,6 +116,13 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **File.** What X does and shows comes from one ordered list (`interactActions`): pet move, loot
   the soft interact, interact with it, loot the target, interact with the target, attack the
   target, attack the mouseover, attack the soft enemy.
+- **File.** Range decides only the soft interact entries: they need
+  `UnitIsInInteractRange("softinteract")`, and then win over the target. The target entries ask
+  no range: `UnitHasLootInteraction("target")`, then `UnitIsInteractable("target")`, then
+  `UnitCanAttack("player", "target")`. A target that is none of these gives "no attack target";
+  no target gives "no target". Out of range the picture is the cursor's `Unable` twin.
+  (Unknown: whether a friendly player counts as interactable; the debug log's `interactable=`
+  line tells.)
 - **Seen.** For an NPC with its own cursor (vendor, innkeeper, trainer's book) the game draws X's
   picture with `SetUnitCursorTexture(texture, unit)`. (Unseen: Padline drawing it the same way.)
 - **File.** L1 held shows the friendly targeting bar, R1 the hostile one, both the Shortcuts bar
