@@ -1129,6 +1129,9 @@ function ToggleAllBags() M.gameBagsOpen = not M.gameBagsOpen end
 function ToggleBackpack() M.gameBagsOpen = not M.gameBagsOpen end
 function CloseAllBags() M.gameBagsOpen = false end
 MerchantFrame = CreateFrame("Frame")
+-- The game's controller pointer skips a frame marked ignored (blizzard_gamepadsmartnavigation).
+function SmartNavigation_MarkFrameIgnored(frame) frame.navIgnored = true end
+function SmartNavigation_ClearIgnoreStatus(frame) frame.navIgnored = nil end
 -- The tooltip beside a bag row.
 do
 	local Tooltip = getmetatable(GameTooltip).__index

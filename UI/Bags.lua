@@ -902,6 +902,27 @@ ns.On("BAG_UPDATE_COOLDOWN", function() Bags.Cooldowns() end)
 ns.On("SPELL_UPDATE_COOLDOWN", function() Bags.Cooldowns() end)
 ns.On("MERCHANT_UPDATE", function() Bags.Refresh() end)
 
+-- The game's vendor window, out of the way or back: see-through (hidden would close the
+-- vendor), and out of the game's controller pointer's reach. Without the second the yellow
+-- pointer went looking for the window's buttons while Padline's list was up (the author, 8 Dec).
+-- The game has a mark for it (blizzard_gamepadsmartnavigation/utility.lua:
+-- SmartNavigation_MarkFrameIgnored, a frame and all its children; _ClearIgnoreStatus undoes it).
+local function GameVendor(aside)
+	if not MerchantFrame then
+		return
+	end
+	MerchantFrame:SetAlpha(aside and 0 or 1)
+	local mark = aside and SmartNavigation_MarkFrameIgnored or SmartNavigation_ClearIgnoreStatus
+	if mark then
+		local ok, err = pcall(mark, MerchantFrame)
+		if not ok then
+			ns.Log("error", "vendor window pointer mark: %s", tostring(err))
+		end
+	end
+	ns.Log("ui", "game's vendor window %s", aside and "set aside" or "back")
+end
+Bags.GameVendor = GameVendor
+
 -- At a vendor the game's own window steps aside (still open, so the vendor stays open) and
 -- Padline's opens on Sell; leaving the vendor closes it.
 ns.Listen("VENDOR_CHANGED", function(_, open)
@@ -910,10 +931,10 @@ ns.Listen("VENDOR_CHANGED", function(_, open)
 	end
 	if open then
 		state.vendorTab, state.offset, state.armed = 1, 0, nil
-		if MerchantFrame then MerchantFrame:SetAlpha(0) end
+		GameVendor(true)
 		Bags.Open()
 	else
-		if MerchantFrame then MerchantFrame:SetAlpha(1) end
+		GameVendor(false)
 		if frame and frame:IsShown() then
 			frame:Hide()
 		end
@@ -942,7 +963,7 @@ end)
 -- The game's Gamepad mode goes off: the vendor's own window is the game's again.
 ns.Listen("ACTIVE_CHANGED", function(_, on)
 	if not on and MerchantFrame and MerchantFrame:GetAlpha() == 0 then
-		MerchantFrame:SetAlpha(1)
+		GameVendor(false)
 	end
 end)
 

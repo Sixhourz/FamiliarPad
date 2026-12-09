@@ -152,6 +152,8 @@ Plain words: what a player notices, not what the code does.
 - The editor's Spells tab shows each spell once, at its highest rank.
 
 ### Fixed
+- At a vendor the game's yellow controller pointer no longer goes looking for the game's own
+  vendor window behind Padline's.
 - Debug records everything now (Help › Debug, or /padline debug): every pad button and stick as
   the pad itself reports it and who had the button at that moment, the target and the game's
   Interact changing, casts, the game's red text, errors in Padline, and a full list of who holds

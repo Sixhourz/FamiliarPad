@@ -220,6 +220,7 @@ function Run(ns)
 	MOCK.OpenVendor(1234, "Vendor", { MOCK.Link(HELM, "Raider's Helm") })
 	check(frame:IsShown(), "a vendor opens the bags")
 	equal(MerchantFrame:GetAlpha(), 0, "the game's vendor window steps aside")
+	equal(MerchantFrame.navIgnored, true, "and the game's controller pointer is told to leave it alone")
 	equal(state.entries[1].header, "Junk", "Sell: junk on top")
 	contains(frame.sub:GetText(), "Sell Junk: 1 items", "the strip says what Sell Junk sells")
 	local useWas = #MOCK.used
@@ -249,6 +250,7 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	check(not frame:IsShown(), "B closes")
 	equal(MerchantFrame:GetAlpha(), 1, "and the game's vendor window is back")
+	equal(MerchantFrame.navIgnored, nil, "with the pointer's mark taken off")
 
 	-- Sell Junk on its own when a vendor opens.
 	ns.db.bags.autoSell = true
