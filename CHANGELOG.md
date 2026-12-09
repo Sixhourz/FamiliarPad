@@ -108,6 +108,16 @@ Plain words: what a player notices, not what the code does.
   pieces off the screen.
 
 ### Changed
+- The window shows the pages of a section as tabs under the top rail, with the buttons that
+  change them; the section showing is filled in. The button editor says which buttons change
+  In Combat / Out of Combat / Hold and the list, and marks the one being set.
+- Lists that don't fit have a scroll bar with a chevron at each end.
+- Key Bindings in the editor have pictures, and the game's own Back (stop casting, cancel,
+  clear target) and Inspect are in the list.
+- The editor's Spells tab shows each spell once, at its highest rank.
+
+### Fixed
+- B on Help › Debug goes back to Help, and closes a text box even while its text is selected.
 - Rings are drawn as a wheel, like WoW Forever's own: a dark fill, a bronze rim and hub, a
   divider between each two slices, and a light behind the slice picked, so a ring stands off
   the game world. The ring's name and the pick's sit in the hub. Background now sets how dark

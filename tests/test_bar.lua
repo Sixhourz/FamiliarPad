@@ -131,12 +131,12 @@ function Run(ns)
 	ns.SetBind("LT", "bottom", "idle", { kind = "command", name = "INTERACTTARGET" })
 	ns.SetBind("RT", "left", "combat", { kind = "spell", id = 20271 })
 	local slot = lt.slots.bottom
-	equal(slot.label:GetText(), "Use", "out of a fight: the Out of Combat action (Interact shows as Use)")
+	equal(slot.icon.texture, "Interface\\Cursor\\Interact", "out of a fight: the Out of Combat action (Interact, with the game's hand)")
 	MOCK.EnterCombat()
 	equal(slot.icon.texture, 135960, "in a fight: the In Combat spell's icon")
 	equal(slot.label:GetText(), "", "and no command name")
 	MOCK.LeaveCombat()
-	equal(slot.label:GetText(), "Use", "after the fight: back to Out of Combat")
+	equal(slot.icon.texture, "Interface\\Cursor\\Interact", "after the fight: back to Out of Combat")
 
 	-- Forever's own face buttons (Jump on A): never tinted. (Seen red in the game, 8 Dec.)
 	local jump = top.slots.bottom

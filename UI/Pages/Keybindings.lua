@@ -100,15 +100,9 @@ local function Describe(callout, layer, spot)
 	local combat = ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]) or nil
 	local bind = ns.GetBind(layer, spot)
 	local idle = bind and bind.idle
-	local icon = UI.ActionIcon(combat)
-	if combat and combat.atlas then
-		callout.icon:SetAtlas(combat.atlas)
-		icon = true
-	elseif icon then
-		callout.icon:SetTexture(icon)
-	end
-	callout.icon:SetShown(icon ~= nil)
-	callout.empty:SetShown(icon == nil)
+	local icon = UI.ShowIcon(callout.icon, combat)
+	callout.icon:SetShown(icon)
+	callout.empty:SetShown(not icon)
 	local name = ns.ActionText(combat)
 	callout.name:SetText(name)
 	local nameColor = combat and C.text or C.muted

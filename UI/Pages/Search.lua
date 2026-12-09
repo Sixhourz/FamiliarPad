@@ -208,6 +208,8 @@ function page:Show()
 			line.edge:SetShown(on)
 		end
 	end
+	self.scroll = self.scroll or UI.ScrollBar(self.lines[1], self.lines[SHOWN])
+	self.scroll:Set(self.top, SHOWN, count)
 	self.empty:SetShown(count == 0)
 	self.empty:SetText(self.query == "" and "Type a word: Rumble, Nameplates, Bags..."
 		or "No setting has those words. Try one word, or fewer letters.")

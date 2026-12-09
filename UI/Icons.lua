@@ -5,6 +5,20 @@ local UI = ns.UI
 
 local QUESTION = 134400 -- the game's question mark icon
 
+-- Key Bindings (the game's commands) had no picture in the lists (the author, 8 Dec). The game's own
+-- where it has one (its Jump art, its targeting shoulders' art), else an icon that says it.
+local COMMAND_ATLAS = { JUMP = "gamepad-ability-icon-jump", TARGETNEARESTENEMY = "gamepad-targeting-hostile",
+	TARGETNEARESTFRIEND = "gamepad-targeting-friendly", BACK = "128-redbutton-exit", INSPECT = "crosshair_inspect_32" }
+local COMMAND_ICON = {
+	INTERACTTARGET = "Interface\\Cursor\\Interact",
+	TARGETNEARESTENEMYPLAYER = "Interface\\Icons\\Ability_DualWield",
+	TARGETNEARESTFRIENDPLAYER = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
+	ASSISTTARGET = "Interface\\Icons\\Ability_Hunter_SniperShot",
+	FOCUSTARGET = "Interface\\Icons\\Spell_Shadow_EvilEye",
+	TARGETSELF = "Interface\\Icons\\Spell_Holy_PowerWordShield",
+	SITORSTAND = "Interface\\Icons\\Spell_Nature_Sleep",
+}
+
 function UI.ActionIcon(action)
 	if not action then
 		return nil
@@ -34,6 +48,31 @@ function UI.ActionIcon(action)
 		return special and (special.Icon and special.Icon() or special.icon) or QUESTION
 	elseif action.kind == "chat" then
 		return action.icon or 134328 -- INV_Misc_Note_02
+	elseif action.kind == "command" then
+		return COMMAND_ICON[action.name]
 	end
 	return nil
+end
+
+-- An action drawn with one of the game's atlases instead of an icon file: the game's own face
+-- buttons, and the commands the game has its own picture for.
+function UI.ActionAtlas(action)
+	if not action then
+		return nil
+	end
+	return action.atlas or (action.kind == "command" and COMMAND_ATLAS[action.name]) or nil
+end
+
+-- Puts an action's picture on a texture: its atlas, else its icon. Returns whether it has one.
+function UI.ShowIcon(texture, action)
+	local atlas = UI.ActionAtlas(action)
+	if atlas then
+		texture:SetAtlas(atlas)
+		return true
+	end
+	local icon = UI.ActionIcon(action)
+	if icon then
+		texture:SetTexture(icon)
+	end
+	return icon ~= nil
 end

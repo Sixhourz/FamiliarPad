@@ -18,7 +18,7 @@ ns.WHATS_NEW = table.concat({
 	"- Debug: records everything Padline does, to find a bug from one file.",
 }, "\n")
 
-UI.AddPage({
+local helpPage = UI.AddPage({
 	section = "Help",
 	tab = "Help",
 	title = "Help",
@@ -88,6 +88,8 @@ end
 UI.AddPage({
 	section = "Help",
 	tab = "Debug",
+	back = helpPage, -- (B goes back to Help, then closes; the author couldn't back out, 8 Dec)
+	hints = { { "dpad", "Change" }, { "bottom", "Choose" }, { "right", "Back" }, { "top", "Reset To Default" }, { "ltrt", "Tab" }, { "lbrb", "Section" } },
 	title = "Help › Debug",
 	sub = "Writes down everything Padline sees and does, so a bug can be found from one file. Off costs nothing.",
 	Build = function(page, frame)

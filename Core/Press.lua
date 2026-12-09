@@ -408,7 +408,9 @@ ns.COMMAND_MACRO = {
 	TARGETNEARESTENEMYPLAYER = "/targetenemyplayer", TARGETNEARESTFRIENDPLAYER = "/targetfriendplayer",
 	ASSISTTARGET = "/assist", FOCUSTARGET = "/focus", TARGETSELF = "/target player", SITORSTAND = "/sit",
 }
-ns.COMMAND_GAME_BUTTON = { JUMP = "bottom", INTERACTTARGET = "left" }
+-- (And its Back and Inspect: the game's own B and Y. Back stops a cast or a spell waiting for a
+-- target, else clears the target; the author missed it in the list, 8 Dec.)
+ns.COMMAND_GAME_BUTTON = { JUMP = "bottom", INTERACTTARGET = "left", BACK = "right", INSPECT = "top" }
 
 function ns.CanFireCommand(name)
 	return ns.COMMAND_MACRO[name] ~= nil or ns.COMMAND_GAME_BUTTON[name] ~= nil

@@ -16,13 +16,13 @@ local LIST_W = 600
 
 -- The game's commands a button can do, by their binding names.
 UI.COMMANDS = {
-	"JUMP", "INTERACTTARGET", "TARGETNEARESTENEMY", "TARGETNEARESTFRIEND", "TARGETNEARESTENEMYPLAYER",
+	"JUMP", "INTERACTTARGET", "BACK", "INSPECT", "TARGETNEARESTENEMY", "TARGETNEARESTFRIEND", "TARGETNEARESTENEMYPLAYER",
 	"TARGETNEARESTFRIENDPLAYER", "ASSISTTARGET", "FOCUSTARGET", "TARGETSELF", "SITORSTAND",
 }
 
 local page = { section = "Keybindings", tab = "Edit", hidden = true, which = "combat", tabIndex = 1, layer = "", spot = "bottom", at = 1, top = 1,
 	hints = { { "bottom", "Choose" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Tab" },
-		{ "dpad", "In Combat / Out of Combat" } } }
+		{ "dpadlr", "In Combat / Out of Combat / Hold" } } }
 
 -- The choices of a tab: a list of { action, text, icon } and { header = text, icon }.
 local function Spells()
@@ -34,13 +34,30 @@ local function Spells()
 	local bank = Enum.SpellBookSpellBank.Player
 	for line = 1, book.GetNumSpellBookSkillLines() do
 		local info = book.GetSpellBookSkillLineInfo(line)
-		if info and info.numSpellBookItems > 0 then
-			table.insert(list, { header = info.name, icon = info.iconID })
+		if info and info.numSpellBookItems > 0 and not info.isGuild and not info.shouldHide then
+			local header = { header = info.name, icon = info.iconID }
+			table.insert(list, header)
+			-- (The spellbook holds every rank learned: one row a spell, its highest rank. the author,
+			-- 8 Dec: Blessing of Might showed four times.)
+			local byName = {}
 			for index = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
 				local item = book.GetSpellBookItemInfo(index, bank)
 				if item and item.spellID and not item.isPassive and item.itemType == Enum.SpellBookItemType.Spell then
-					table.insert(list, { action = { kind = "spell", id = item.spellID }, text = item.name, icon = item.iconID })
+					local rank = tonumber((item.subName or ""):match("%d+")) or 0
+					local entry = byName[item.name]
+					if not entry then
+						entry = { text = item.name, rank = -1 }
+						byName[item.name] = entry
+						table.insert(list, entry)
+					end
+					if rank >= entry.rank then
+						entry.rank, entry.icon = rank, item.iconID
+						entry.action = { kind = "spell", id = item.spellID }
+					end
 				end
+			end
+			if list[#list] == header then
+				table.remove(list) -- (a tab of passives only)
 			end
 		end
 	end
@@ -82,6 +99,8 @@ local function Macros()
 	return list
 end
 
+-- (What the game's own two do, which their one word doesn't say.)
+local COMMAND_NOTE = { BACK = "Stop Casting, Cancel, Clear Target", INSPECT = "The Target's Menu" }
 local function Commands()
 	local list = {}
 	for _, name in ipairs(UI.COMMANDS) do
@@ -89,7 +108,9 @@ local function Commands()
 		-- Interact buttons.)
 		if ns.CanFireCommand(name) then
 			local action = { kind = "command", name = name }
-			table.insert(list, { action = action, text = ns.ActionText(action) })
+			local note = COMMAND_NOTE[name]
+			table.insert(list, { action = action, icon = UI.ActionIcon(action), atlas = UI.ActionAtlas(action),
+				text = ns.ActionText(action) .. (note and ("  |cff9aa3ad" .. note .. "|r") or "") })
 		end
 	end
 	for _, name in ipairs(ns.SPECIAL_ORDER or {}) do
@@ -142,8 +163,14 @@ function page:Build(frame)
 
 	local left = CreateFrame("Frame", nil, frame)
 	UI.Name(left, "editor.which")
-	left:SetPoint("TOPLEFT", S.pad, -80)
+	left:SetPoint("TOPLEFT", S.pad, -100)
 	left:SetSize(360, 3 * S.row)
+	-- (What changes which of the three is being set, said right on them: the author, 8 Dec, saw no way
+	-- to move between them. The one being set has the gold edge every selected row has.)
+	local whichTitle = UI.Text(frame, "GameFontNormalSmall", C.muted)
+	whichTitle.keySize = 16
+	whichTitle:SetPoint("BOTTOMLEFT", left, "TOPLEFT", 0, 4)
+	whichTitle:SetText("SETTING  {dpadlr}")
 	self.whichRows = {}
 	for index, which in ipairs(ns.WHICH) do
 		local row = CreateFrame("Button", nil, left)
@@ -153,6 +180,10 @@ function page:Build(frame)
 		row:SetPoint("TOPRIGHT", 0, -(index - 1) * S.row)
 		row.bg = UI.Fill(row:CreateTexture(nil, "BACKGROUND"), C.box)
 		row.bg:SetAllPoints()
+		row.edge = UI.Fill(row:CreateTexture(nil, "ARTWORK"), C.gold)
+		row.edge:SetPoint("TOPLEFT")
+		row.edge:SetPoint("BOTTOMLEFT")
+		row.edge:SetWidth(3)
 		row.label = UI.Text(row, "GameFontHighlight", C.text)
 		row.label:SetPoint("LEFT", 12, 0)
 		row.label:SetText(WHICH_LABEL[which])
@@ -185,8 +216,12 @@ function page:Build(frame)
 
 	local right = CreateFrame("Frame", nil, frame)
 	UI.Name(right, "editor.picker")
-	right:SetPoint("TOPRIGHT", -S.pad, -80)
+	right:SetPoint("TOPRIGHT", -S.pad, -100)
 	right:SetSize(LIST_W, 30 + VISIBLE * S.row)
+	local pickTitle = UI.Text(frame, "GameFontNormalSmall", C.muted)
+	pickTitle.keySize = 16
+	pickTitle:SetPoint("BOTTOMLEFT", right, "TOPLEFT", 0, 4)
+	pickTitle:SetText("CHOOSE FROM  {lt} {rt}     LIST  {dpadud}")
 	self.tabs = {}
 	local previous
 	for index, name in ipairs(TABS) do
@@ -218,6 +253,7 @@ function page:Build(frame)
 		end)
 		self.lines[index] = line
 	end
+	self.scroll = UI.ScrollBar(self.lines[1], self.lines[VISIBLE])
 	self.empty = UI.Text(right, "GameFontHighlight", C.muted)
 	self.empty:SetPoint("TOPLEFT", 10, -50)
 	self.empty:SetWidth(LIST_W - 20)
@@ -243,6 +279,7 @@ function page:Show()
 		local action = which == "combat" and ns.CombatAction(self.layer, self.spot) or bind[which]
 		row.value:SetText(action and ns.ActionText(action) or "Not Bound")
 		UI.Fill(row.bg, which == self.which and C.selected or C.box)
+		row.edge:SetShown(which == self.which)
 	end
 	if ns.HoldAction(self.layer, self.spot) then
 		self.holdNote:SetText("Hold (half a second) is set: this button acts on release.")
@@ -255,7 +292,7 @@ function page:Show()
 	self.rulesNote:SetShown(ns.db.advanced and true or false)
 	self.rulesNote:SetText(("Rules: %s ({r3} opens them)"):format(rules > 0 and rules or "none"))
 	self.hints = { { "bottom", "Choose" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Tab" },
-		{ "dpad", "In Combat / Out of Combat" } }
+		{ "dpadlr", "In Combat / Out of Combat / Hold" } }
 	if ns.db.advanced then
 		table.insert(self.hints, { "r3", "Rules" })
 	end
@@ -275,8 +312,10 @@ function page:Show()
 		local entry = self.list[self.top + index - 1]
 		line:SetShown(entry ~= nil)
 		if entry then
-			line.icon:SetShown(entry.icon ~= nil)
-			if entry.icon then
+			line.icon:SetShown(entry.icon ~= nil or entry.atlas ~= nil)
+			if entry.atlas then
+				line.icon:SetAtlas(entry.atlas)
+			elseif entry.icon then
 				line.icon:SetTexture(entry.icon)
 			end
 			if entry.header then
@@ -288,6 +327,7 @@ function page:Show()
 			end
 		end
 	end
+	self.scroll:Set(self.top, VISIBLE, #self.list)
 	local emptyText = self.tabIndex == NONE and "Game Default: {bottom} gives this layer back to WoW Forever's own controller setup."
 		or "Nothing here yet."
 	self.empty:SetShown(#self.list == 0)

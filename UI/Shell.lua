@@ -149,6 +149,9 @@ local function Make()
 		else
 			tab:SetPoint("LEFT", 52, 0)
 		end
+		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.selected)
+		tab.bg:SetAllPoints()
+		tab.bg:Hide()
 		tab.underline = UI.Fill(tab:CreateTexture(nil, "ARTWORK"), C.gold)
 		tab.underline:SetPoint("BOTTOMLEFT")
 		tab.underline:SetPoint("BOTTOMRIGHT")
@@ -167,9 +170,30 @@ local function Make()
 	window.hintTexts = {}
 	window.hintBar = hints
 
+	-- The pages of the section, under the rail: every tab by name, the one showing filled and
+	-- gold, with the buttons that change it at the ends. (the author, 8 Dec, from the game: the hints
+	-- said to press a button for tabs that were shown nowhere.) A page opened from another
+	-- (the button editor) shows where B goes back to instead.
+	local strip = CreateFrame("Frame", nil, window)
+	UI.Name(strip, "tabs")
+	strip:SetPoint("TOPLEFT", rail, "BOTTOMLEFT")
+	strip:SetPoint("TOPRIGHT", rail, "BOTTOMRIGHT")
+	strip:SetHeight(S.tabs)
+	UI.Line(strip, "BOTTOM")
+	window.strip = strip
+	window.pageTabs = {}
+	window.tabPrev = UI.Text(strip, "GameFontHighlightSmall", C.text)
+	window.tabPrev.keySize = 20
+	window.tabPrev:SetPoint("LEFT", 14, 0)
+	window.tabNext = UI.Text(strip, "GameFontHighlightSmall", C.text)
+	window.tabNext.keySize = 20
+	window.crumb = UI.Text(strip, "GameFontHighlight", C.muted)
+	window.crumb.keySize = 18
+	window.crumb:SetPoint("LEFT", 14, 0)
+
 	local content = CreateFrame("Frame", nil, window)
 	UI.Name(content, "content")
-	content:SetPoint("TOPLEFT", rail, "BOTTOMLEFT")
+	content:SetPoint("TOPLEFT", strip, "BOTTOMLEFT")
 	content:SetPoint("BOTTOMRIGHT", hints, "TOPRIGHT")
 	window.content = content
 
@@ -250,6 +274,69 @@ function UI.CurrentPage()
 	return current
 end
 
+local function PageTab(index)
+	local tab = window.pageTabs[index]
+	if not tab then
+		tab = CreateFrame("Button", nil, window.strip)
+		UI.Name(tab, "tabs.tab")
+		tab:SetHeight(S.tabs - 6)
+		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.box)
+		tab.bg:SetAllPoints()
+		tab.label = UI.Text(tab, "GameFontHighlight", C.text)
+		tab.label:SetPoint("CENTER")
+		tab.underline = UI.Fill(tab:CreateTexture(nil, "ARTWORK"), C.gold)
+		tab.underline:SetPoint("BOTTOMLEFT")
+		tab.underline:SetPoint("BOTTOMRIGHT")
+		tab.underline:SetHeight(2)
+		tab:SetScript("OnClick", function(self) UI.ShowPage(self.page) end)
+		window.pageTabs[index] = tab
+	end
+	return tab
+end
+local function DrawPageTabs(page)
+	local pages = page.hidden and {} or PagesOf(page.section)
+	local previous
+	for index, each in ipairs(pages) do
+		local tab = PageTab(index)
+		local name = each.tab or each.section
+		tab.page = each
+		tab.label:SetText(name)
+		tab:SetWidth(math.floor(#name * 7 + 32))
+		tab:ClearAllPoints()
+		if previous then
+			tab:SetPoint("LEFT", previous, "RIGHT", 2, 0)
+		else
+			tab:SetPoint("LEFT", 52, 0)
+		end
+		local on = each == page
+		UI.Fill(tab.bg, on and C.selected or C.box)
+		local color = on and C.gold or C.text
+		tab.label:SetTextColor(color[1], color[2], color[3], 1)
+		tab.underline:SetShown(on)
+		tab:Show()
+		previous = tab
+	end
+	for index = #pages + 1, #window.pageTabs do
+		window.pageTabs[index]:Hide()
+	end
+	-- (One page: nothing to change, so no buttons.)
+	local several = #pages > 1
+	window.tabPrev:SetShown(several)
+	window.tabNext:SetShown(several)
+	if several then
+		window.tabPrev:SetText("{lt}")
+		window.tabNext:SetText("{rt}")
+		window.tabNext:ClearAllPoints()
+		window.tabNext:SetPoint("LEFT", previous, "RIGHT", 12, 0)
+	end
+	window.crumb:SetShown(page.hidden and true or false)
+	if page.hidden then
+		local back = page.back
+		local where = back and (back.section .. (back.tab and back.tab ~= back.section and (" › " .. back.tab) or "")) or page.section
+		window.crumb:SetText("{right} Back to " .. where)
+	end
+end
+
 function UI.ShowPage(page)
 	if current and current.frame then
 		current.frame:Hide()
@@ -272,7 +359,9 @@ function UI.ShowPage(page)
 		local color = on and C.gold or C.text
 		tab.label:SetTextColor(color[1], color[2], color[3], 1)
 		tab.underline:SetShown(on)
+		tab.bg:SetShown(on)
 	end
+	DrawPageTabs(page)
 	window.prevGlyph:SetText("{lb}")
 	window.nextGlyph:SetText("{rb}")
 	window.view:SetText(ns.db.advanced and "Advanced" or "Simple")

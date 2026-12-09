@@ -520,8 +520,9 @@ function C_SpellBook.GetSpellBookItemInfo(index)
 			count = count + 1
 			if count == index then
 				local spell = M.spells[spellID]
+				-- (A third field is the rank's text, "Rank 2": the book holds every rank.)
 				return { spellID = spellID, itemType = Enum.SpellBookItemType.Spell, isPassive = false,
-					name = spell and spell[1], iconID = spell and spell[2] }
+					name = spell and spell[1], iconID = spell and spell[2], subName = spell and spell[3] or "" }
 			end
 		end
 	end

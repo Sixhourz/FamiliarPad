@@ -809,14 +809,16 @@ function Slot.Fill(slot, action, text, hold)
 	slot.icon:ClearAllPoints()
 	slot.icon:SetAllPoints()
 	local icon = UI.ActionIcon(action)
-	if action and action.atlas then
-		slot.icon:SetAtlas(action.atlas)
+	local atlas = UI.ActionAtlas(action)
+	if atlas then
+		slot.icon:SetAtlas(atlas)
 		icon = true
 	else
 		slot.icon:SetTexture(icon)
 	end
 	slot.icon:SetShown(icon ~= nil)
-	slot.label:SetText(text or "")
+	-- (The short word only for an action with no picture.)
+	slot.label:SetText(icon == nil and text or "")
 	slot.holdMark:SetShown(hold == true)
 	if changed then
 		Quiet(slot)

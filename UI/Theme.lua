@@ -4,7 +4,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-UI.SIZES = { row = 34, smallRow = 28, tallRow = 44, header = 22, rail = 40, hints = 34, top = 52, pad = 20, gap = 16 }
+UI.SIZES = { row = 34, smallRow = 28, tallRow = 44, header = 22, rail = 40, tabs = 34, hints = 34, top = 52, pad = 20, gap = 16 }
 UI.WINDOW = { width = 1200, height = 720 }
 
 UI.COLOR = {
@@ -93,3 +93,71 @@ end
 
 -- Hint colours by button, as on the hint bar: A green, B red, X blue, Y yellow.
 UI.HINT_COLOR = { bottom = "green", right = "red", left = "blue", top = "yellow" }
+
+-- A list's scroll bar (the author, 8 Dec: "lists need a scroll bar with up / down chevrons when
+-- there's more"): a thin track down the right edge of the rows, from the first row to the last,
+-- with a thumb for the part showing and a chevron at each end, lit while there is more that
+-- way. Nothing shows while the whole list fits. bar:Set(top, visible, total).
+local function Chevron(bar, point, up)
+	local lines = {}
+	for index = 1, 2 do
+		local line = bar:CreateLine(nil, "OVERLAY")
+		line:SetThickness(2)
+		local x = index == 1 and -5 or 5
+		line:SetStartPoint(point, bar, x, up and 3 or -3)
+		line:SetEndPoint(point, bar, 0, up and 9 or -9)
+		lines[index] = line
+	end
+	return lines
+end
+local function Tint(lines, color, alpha)
+	for _, line in ipairs(lines) do
+		line:SetColorTexture(color[1], color[2], color[3], alpha)
+	end
+end
+function UI.ScrollBar(first, last)
+	local bar = CreateFrame("Frame", nil, first:GetParent())
+	UI.Name(bar, "scrollbar", "overlay")
+	bar:SetWidth(12)
+	bar:SetPoint("TOPRIGHT", first, "TOPRIGHT", -3, 0)
+	bar:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT", -3, 0)
+	bar:SetFrameLevel(first:GetFrameLevel() + 2)
+	bar.track = UI.Fill(bar:CreateTexture(nil, "BACKGROUND"), UI.COLOR.line)
+	bar.track:SetPoint("TOP", 0, -14)
+	bar.track:SetPoint("BOTTOM", 0, 14)
+	bar.track:SetWidth(4)
+	bar.thumb = UI.Fill(bar:CreateTexture(nil, "ARTWORK"), UI.COLOR.muted)
+	bar.thumb:SetWidth(4)
+	bar.up = Chevron(bar, "TOP", true)
+	bar.down = Chevron(bar, "BOTTOM", false)
+	-- (The chevrons point away from the middle: up at the top, down at the bottom.)
+	for _, line in ipairs(bar.up) do
+		local x = line == bar.up[1] and -5 or 5
+		line:SetStartPoint("TOP", bar, x, -10)
+		line:SetEndPoint("TOP", bar, 0, -4)
+	end
+	for _, line in ipairs(bar.down) do
+		local x = line == bar.down[1] and -5 or 5
+		line:SetStartPoint("BOTTOM", bar, x, 10)
+		line:SetEndPoint("BOTTOM", bar, 0, 4)
+	end
+	function bar:Set(top, visible, total)
+		self.top, self.visible, self.total = top, visible, total
+		if not total or total <= visible then
+			self:Hide()
+			return
+		end
+		self:Show()
+		local length = math.max(1, (self:GetHeight() or 0) - 28)
+		local size = math.max(16, length * visible / total)
+		local share = (top - 1) / math.max(1, total - visible)
+		self.thumb:ClearAllPoints()
+		self.thumb:SetHeight(size)
+		self.thumb:SetPoint("TOP", self.track, "TOP", 0, -(length - size) * math.min(1, math.max(0, share)))
+		self.more = { up = top > 1, down = top + visible - 1 < total }
+		Tint(self.up, self.more.up and UI.COLOR.gold or UI.COLOR.line, 1)
+		Tint(self.down, self.more.down and UI.COLOR.gold or UI.COLOR.line, 1)
+	end
+	bar:Hide()
+	return bar
+end

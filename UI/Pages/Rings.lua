@@ -341,6 +341,8 @@ function ringsPage:Show()
 			end
 		end
 	end
+	self.scroll = self.scroll or UI.ScrollBar(self.lines[1], self.lines[VISIBLE])
+	self.scroll:Set(self.top, VISIBLE, #list)
 
 	local ring, own = Ring(), Own()
 	local count = SpotCount()
@@ -601,6 +603,8 @@ function itemsPage:Show()
 			end
 		end
 	end
+	self.scroll = self.scroll or UI.ScrollBar(self.lines[1], self.lines[ITEMS_VISIBLE])
+	self.scroll:Set(self.top, ITEMS_VISIBLE, #self.list)
 	self.empty:SetShown(#self.list == 0)
 	self.empty:SetText("Nothing here yet.")
 	self.ringName:SetText(own and (ring.name:upper() .. " NOW") or "NO RING OF YOURS PICKED")

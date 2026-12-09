@@ -289,14 +289,18 @@ function pick:Show()
 		local entry = self.list[self.top + index - 1]
 		line:SetShown(entry ~= nil)
 		if entry then
-			line.icon:SetShown(entry.icon ~= nil)
-			if entry.icon then
+			line.icon:SetShown(entry.icon ~= nil or entry.atlas ~= nil)
+			if entry.atlas then
+				line.icon:SetAtlas(entry.atlas)
+			elseif entry.icon then
 				line.icon:SetTexture(entry.icon)
 			end
 			line.text:SetText(entry.header and ("|cff9aa3ad" .. entry.header:upper() .. "|r") or entry.text or "?")
 			line.bg:SetShown(not entry.header and self.top + index - 1 == self.at)
 		end
 	end
+	self.scroll = self.scroll or UI.ScrollBar(self.lines[1], self.lines[VISIBLE])
+	self.scroll:Set(self.top, VISIBLE, #self.list)
 	self.empty:SetShown(#self.list == 0)
 end
 

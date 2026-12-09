@@ -307,6 +307,8 @@ function Bags.Refresh()
 		frame.sub:SetText("Stacks add up across bags. The game's tooltip shows beside the row.")
 	end
 	frame.columns[4]:SetText(ns.atVendor and TabName() ~= "Sell" and "Price" or "Sells For")
+	frame.scroll = frame.scroll or UI.ScrollBar(frame.lines[1], frame.lines[visible])
+	frame.scroll:Set(state.offset + 1, visible, #state.entries)
 	for index, line in ipairs(frame.lines) do
 		local entry = state.entries[state.offset + index]
 		if entry then

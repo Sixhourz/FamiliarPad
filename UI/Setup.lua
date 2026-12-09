@@ -360,6 +360,8 @@ function Setup.Refresh()
 		state.top = state.at - ROWS + 1
 	end
 	local rowsShown = (step == 1 or step == 2) and 0 or ROWS
+	frame.scroll = frame.scroll or UI.ScrollBar(frame.rows[1], frame.rows[ROWS])
+	frame.scroll:Set(state.top, ROWS, rowsShown > 0 and #state.entries or 0)
 	for index, line in ipairs(frame.rows) do
 		local n = state.top + index - 1
 		ShowRow(line, index <= rowsShown and state.entries[n] or nil, n == state.at)

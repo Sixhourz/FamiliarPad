@@ -56,7 +56,7 @@ local function Make()
 	edit:SetScript("OnEnterPressed", function()
 		if box.done then Done() end
 	end)
-	box:SetScript("OnGamePadButtonDown", function(self, key)
+	local function Pad(self, key)
 		if not InCombatLockdown() then -- blocked in combat
 			self:SetPropagateKeyboardInput(false)
 		end
@@ -66,7 +66,14 @@ local function Make()
 		elseif spot == "bottom" and box.done then
 			Done()
 		end
-	end)
+	end
+	box:SetScript("OnGamePadButtonDown", Pad)
+	-- (The text has the focus while the box shows, so the pad's presses can come to it and not
+	-- to the box: it answers them the same way, or B couldn't close the box.)
+	if edit.EnableGamePadButton then
+		edit:EnableGamePadButton(true)
+		edit:SetScript("OnGamePadButtonDown", Pad)
+	end
 	box.Done = Done
 	UI.AddRoot(box)
 end
