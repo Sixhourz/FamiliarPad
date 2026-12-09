@@ -1,15 +1,22 @@
 -- The on-screen bar: four bars in Forever's places; holding LT grows the LT bar to Forever's
 -- held size with its slots in Forever's held places, flashes the trigger and fades the glow
 -- over Forever's times; letting go puts it back. Slots show the In Combat action in a fight
--- and the Out of Combat one out of it, with cooldown, count and tint. A press shows pressed.
--- The spellbook's Bind lights the bar and makes the game's own see-through. Every screen size
--- keeps the bar on the screen.
+-- and the Out of Combat one out of it, drawn as Forever's buttons are: the cooldown (the global
+-- one too, and one the game hides), charges, loss of control, the count, grey or blue when it
+-- can't be used, the range dot (never a red icon), the selected border and the attack flash, a
+-- cast crossing the slot and bursting, an interrupt, a spell lit up. A press shows pressed for
+-- as long as the button is down. The spellbook's Bind lights the bar and makes the game's own
+-- see-through. Every screen size keeps the bar on the screen.
 
 function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
 	MOCK.spells[20271] = { "Judgement", 135959 }
 	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
+	-- (The game's own press of a button Padline hasn't taken: Padline watches it.)
+	function GamepadMainActionBarFrame:PressActionButton() end
+	-- (PlayStation's L2 is one of the game's newer pictures, with room round it for its shadow.)
+	MOCK.atlasInfo["gamepad-ps-triggerl2-normal"] = { width = 76, height = 75 }
 	GamepadActionBarEditFrame = CreateFrame("Frame", nil, UIParent)
 	GamepadActionBarEditFrame.PageUnit = CreateFrame("Frame", nil, GamepadActionBarEditFrame)
 	GamepadActionBarEditFrame:Hide()
@@ -50,7 +57,12 @@ function Run(ns)
 	Near(lt.back:GetWidth(), 208, "the LT bar rests too")
 	Near(lt.slots.up:GetWidth(), 32, "a resting D-pad slot is 32")
 	Near(lt.slots.bottom:GetWidth(), 30, "a resting face slot is 30")
-	check(not lt.slots.bottom.glyph:IsShown(), "resting bars show no button glyphs")
+	check(not lt.slots.bottom.prompt:IsShown(), "resting bars show no button prompts")
+	equal(lt.slots.bottom.art.atlas, "gamepad-actionbar-circleslot-xbox-a-normal", "an empty slot is the pad's own art for it")
+	equal(lt.slots.up.art.atlas, "gamepad-actionbar-squareslot-generic-dpadup-normal", "the D-pad's too")
+	equal(lt.slots.bottom.empty, nil, "and no square behind a round slot")
+	equal(lt.slots.bottom.mask.atlas, "CircleMask", "a round slot's icon is cut by the game's round mask")
+	equal(lt.slots.up.mask.atlas, "SquareMask", "a square one's by its square mask")
 
 	-- Hold LT (the game's Shift for pad buttons).
 	MOCK.Triggers(true, false)
@@ -70,8 +82,9 @@ function Run(ns)
 	Near(sy - by, 23, "and up")
 	check(lt.focus:IsShown(), "the glow behind the held bar shows")
 	Near(lt.focus:GetAlpha(), 0.375, "at Forever's 37.5%")
-	check(lt.slots.bottom.glyph:IsShown(), "the held bar shows its button glyphs")
-	equal(lt.slots.bottom.glyph.atlas, "gamepad-actionbar-circleslot-xbox-a-normal", "A on the bottom slot")
+	check(lt.slots.bottom.prompt:IsShown(), "the held bar shows its buttons' prompts")
+	equal(lt.slots.bottom.prompt.picture.atlas, "gamepad-xbox1-buttona-normal", "A's picture on the bottom slot")
+	Near(lt.slots.bottom.prompt:GetWidth(), 15, "15 across, as Forever's")
 
 	local trigger = Bar.root -- (find the LT trigger under the LT bar)
 	for _, child in ipairs({ lt:GetChildren() }) do
@@ -79,6 +92,9 @@ function Run(ns)
 			trigger = child
 		end
 	end
+	Near(trigger:GetWidth(), 24, "the trigger's picture is 24, as Forever's")
+	equal(trigger.glyph.picture.atlas, "gamepad-xbox1-trigger-lt-focus", "the trigger's own picture, lit while it holds its bar")
+	equal(trigger.name, nil, "and never its name in letters")
 	Near(trigger.top:GetAlpha(), 1, "the trigger's flash starts full")
 	Near(trigger.behind:GetAlpha(), 0.7, "the glow behind it starts at 70%")
 	local slotFocus = lt.slots.up.focus
@@ -98,6 +114,7 @@ function Run(ns)
 	MOCK.Triggers(false, false)
 	Settle()
 	Near(lt.back:GetWidth(), 208, "let go: the LT bar rests again")
+	equal(trigger.glyph.picture.atlas, "gamepad-xbox1-trigger-lt-normal", "the trigger's picture rests too")
 	Near(top.back:GetWidth(), 266, "and the Button bar is held")
 	tick(Bar.root, 0.33)
 	Near(trigger.behind:GetAlpha(), 0, "the trigger's glow is gone 0.33 s after letting go")
@@ -121,34 +138,190 @@ function Run(ns)
 	MOCK.LeaveCombat()
 	equal(slot.label:GetText(), "Use", "after the fight: back to Out of Combat")
 
+	-- Forever's own face buttons (Jump on A): never tinted. (Seen red in the game, 8 Dec.)
+	local jump = top.slots.bottom
+	check(jump.icon:IsShown(), "Button + A shows the game's Jump")
+	local tint = jump.icon.vertexColor or { 1, 1, 1 }
+	check(tint[1] == 1 and tint[2] == 1 and tint[3] == 1, "in its own colours, not red")
+	check(not jump.range:IsShown(), "and with no range dot")
+
+	-- Cooldowns, as Forever's: the global one too.
 	local judgement = ns.CrossbarSlot("RT", "left")
+	local left = Bar.bars.RT.slots.left
 	MOCK.cooldowns[judgement] = { 100, 8 }
 	MOCK.Fire("ACTIONBAR_UPDATE_COOLDOWN")
-	local left = Bar.bars.RT.slots.left
 	equal(left.cooldown.cooldownDuration, 8, "a cooldown shows on its slot")
-	MOCK.cooldowns[judgement] = { 100, 1 }
+	equal(left.cooldown.swipeTexture, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "a round swipe on a round slot")
+	equal(left.cooldown.drawEdge, false, "with no edge, as Forever's")
+	MOCK.cooldowns[judgement] = { 100, 1.5, gcd = true }
 	MOCK.Fire("ACTIONBAR_UPDATE_COOLDOWN")
-	check(not left.cooldown:IsShown(), "the global cooldown alone doesn't")
+	equal(left.cooldown.cooldownDuration, 1.5, "the global cooldown shows too, as Forever's")
+	ns.db.bar.globalCooldown = false
+	Bar.Apply()
+	equal(left.cooldown.cooldownDuration, nil, "Show Global Cooldown off: it doesn't")
+	ns.db.bar.globalCooldown = true
+	Bar.Apply()
+	-- (In a restricted fight the game hides the numbers; the swipe still shows.)
+	MOCK.cooldowns[judgement] = { 100, 8 }
+	MOCK.secretCooldowns = true
+	MOCK.Fire("ACTIONBAR_UPDATE_COOLDOWN")
+	equal(left.cooldown.cooldownDuration, 8, "a cooldown the game hides still shows")
+	MOCK.secretCooldowns = nil
+	MOCK.cooldowns[judgement] = nil
+	MOCK.Fire("ACTIONBAR_UPDATE_COOLDOWN")
+	equal(left.cooldown.cooldownDuration, nil, "and goes when it's over")
+	-- Charges: the count, and the edge that runs while one comes back.
+	MOCK.charges[judgement] = { 1, 2, 100, 20 }
+	MOCK.displayCounts[judgement] = "1"
+	MOCK.Fire("SPELL_UPDATE_CHARGES")
+	equal(left.chargeCooldown.cooldownDuration, 20, "a charge coming back runs round the slot")
+	equal(left.chargeCooldown.drawSwipe, false, "as an edge, with no dark swipe")
+	equal(left.count:GetText(), "1", "and the charges left are counted")
+	MOCK.charges[judgement], MOCK.displayCounts[judgement] = nil, nil
+	MOCK.Fire("SPELL_UPDATE_CHARGES")
+	equal(left.count:GetText(), "", "no charges: no count")
+	-- Loss of control: the red swipe.
+	MOCK.lossOfControl[judgement] = { 100, 4 }
+	MOCK.Fire("LOSS_OF_CONTROL_ADDED")
+	equal(left.locCooldown.cooldownDuration, 4, "stunned: the loss of control swipe")
+	MOCK.lossOfControl[judgement] = nil
+	MOCK.Fire("LOSS_OF_CONTROL_UPDATE")
+	equal(left.locCooldown.cooldownDuration, nil, "over: gone")
+
+	-- Use: blue without the mana, grey when it can't be used. The game hands the change over.
 	MOCK.noMana[judgement] = true
-	MOCK.Fire("ACTIONBAR_UPDATE_USABLE")
+	MOCK.Fire("ACTION_USABLE_CHANGED", { { slot = judgement, usable = false, noMana = true } })
 	equal(left.icon.vertexColor[3], 1, "no mana: blue")
 	equal(left.icon.vertexColor[1], 0.5, "no mana: blue (red half)")
 	MOCK.noMana[judgement] = nil
-	MOCK.outOfRange[judgement] = true
-	MOCK.Fire("ACTIONBAR_UPDATE_USABLE")
-	equal(left.icon.vertexColor[1], 0.8, "out of range: red")
-	MOCK.outOfRange[judgement] = nil
+	MOCK.Fire("ACTION_USABLE_CHANGED", { { slot = judgement, usable = false, noMana = false } })
+	equal(left.icon.vertexColor[1], 0.4, "can't be used: grey")
+	MOCK.Fire("ACTION_USABLE_CHANGED", { { slot = judgement, usable = true, noMana = false } })
+	equal(left.icon.vertexColor[1], 1, "usable again: its own colours")
+	-- Range: Forever's dot, never a red icon.
+	check(not left.range:IsShown(), "no target: no range dot")
+	MOCK.Fire("ACTION_RANGE_CHECK_UPDATE", judgement, false, true)
+	check(left.range:IsShown(), "out of range: the dot shows")
+	equal(left.range.color[1], 1, "red")
+	equal(left.icon.vertexColor[1], 1, "and the icon keeps its colours")
+	MOCK.Fire("ACTION_RANGE_CHECK_UPDATE", judgement, true, true)
+	Near(left.range.color[1], 0.6, "in range: the dot is grey")
+	MOCK.Fire("ACTION_RANGE_CHECK_UPDATE", judgement, false, false)
+	check(not left.range:IsShown(), "nothing to be in range of: no dot")
 
-	-- A press shows pressed for a moment, 4 smaller and 2 lower.
+	-- On or queued: the selected border. Attacking: the flash, on and off every 0.4 s.
+	MOCK.currentActions[judgement] = true
+	MOCK.Fire("ACTIONBAR_UPDATE_STATE")
+	check(left.checked:IsShown(), "the action is on: the selected border")
+	check(not left.flash:IsShown(), "no flash for a spell")
+	MOCK.attackActions[judgement] = true
+	MOCK.Fire("PLAYER_ENTER_COMBAT")
+	tick = Bar.root:GetScript("OnUpdate")
+	check(tick ~= nil, "attacking: the flash runs")
+	tick(Bar.root, 0.05)
+	check(left.flash:IsShown(), "the flash is on")
+	tick(Bar.root, 0.4)
+	check(not left.flash:IsShown(), "0.4 s later it is off")
+	tick(Bar.root, 0.4)
+	check(left.flash:IsShown(), "and on again")
+	MOCK.currentActions[judgement], MOCK.attackActions[judgement] = nil, nil
+	MOCK.Fire("PLAYER_LEAVE_COMBAT")
+	check(not left.flash:IsShown() and not left.checked:IsShown(), "the attack stops: no flash, no border")
+	tick(Bar.root, 0.1)
+	equal(Bar.root:GetScript("OnUpdate"), nil, "and again no code runs each frame")
+
+	-- A cast: the fill crosses the slot over the cast's time, and the ring bursts when it lands.
+	MOCK.casting.player = { "Judgement", 135959, 1000, 3500, false, 20271 }
+	MOCK.Fire("UNIT_SPELLCAST_START", "player", "cast-1", 20271)
+	check(left.cast:IsShown() and left.cast.sweep:IsPlaying(), "casting: the fill starts crossing the slot")
+	Near(left.cast.move.duration, 2.5, "over the cast's 2.5 s")
+	equal(left.cast.glow.atlas, "gamepad-actionbar-circleslot-casting", "with the round slot's cast glow")
+	equal(left.cast.fill.atlas, "gamepad-hud-actionbar-cast-fill", "and the cast fill")
+	check(left.cast.move.offset[1] > 0, "moving to the right")
+	equal(left.cooldown.swipeColor[4], 0, "the cooldown's swipe hides while it casts")
+	check(not lt.slots.bottom.cast:IsShown(), "other slots don't show it")
+	MOCK.Fire("UNIT_SPELLCAST_START", "target", "cast-2", 20271)
+	equal(left.cast.sweep.plays, 1, "someone else's cast changes nothing")
+	MOCK.casting.player = nil
+	MOCK.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 20271)
+	check(left.burst:IsShown() and left.burst.grow:IsPlaying(), "the cast lands: the ring bursts")
+	equal(left.burst.ring.atlas, "gamepad-hud-actionbar-casting-complete-glow", "the cast's ring")
+	MOCK.Fire("UNIT_SPELLCAST_STOP", "player", "cast-1", 20271)
+	check(left.burst.grow:IsPlaying(), "(the stop that follows doesn't cut it short)")
+	MOCK.FinishAnimation(left.burst.grow)
+	check(not left.cast:IsShown() and not left.burst:IsShown(), "then it all goes")
+	Near(left.cooldown.swipeColor[4], 0.64, "and the cooldown's swipe is back")
+	-- Interrupted: the red slot.
+	MOCK.casting.player = { "Judgement", 135959, 1000, 3500, false, 20271 }
+	MOCK.Fire("UNIT_SPELLCAST_START", "player", "cast-3", 20271)
+	MOCK.casting.player = nil
+	MOCK.Fire("UNIT_SPELLCAST_INTERRUPTED", "player", "cast-3", 20271)
+	check(not left.cast:IsShown(), "interrupted: the fill goes")
+	check(left.interrupt:IsShown() and left.interrupt.fade:IsPlaying(), "and the slot shows interrupted")
+	equal(left.interrupt.base.atlas, "gamepad-actionbar-circleslot-interrupt", "the round slot's interrupt art")
+	MOCK.FinishAnimation(left.interrupt.fade)
+	check(not left.interrupt:IsShown(), "for a moment")
+	-- A channel fills from the other side, and bursts when it ends.
+	MOCK.channeling.player = { "Judgement", 135959, 1000, 4000, false, 20271 }
+	MOCK.Fire("UNIT_SPELLCAST_CHANNEL_START", "player", "cast-4", 20271)
+	equal(left.cast.fill.atlas, "gamepad-hud-actionbar-channel-fill", "a channel: its own fill")
+	check(left.cast.move.offset[1] < 0, "moving to the left")
+	MOCK.channeling.player = nil
+	MOCK.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast-4", 20271)
+	check(left.burst:IsShown(), "the channel ends: the ring bursts")
+	MOCK.FinishAnimation(left.burst.grow)
+	-- A spell waiting for its place on the ground.
+	MOCK.Fire("UNIT_SPELLCAST_RETICLE_TARGET", "player", "cast-5", 20271)
+	check(left.reticle:IsShown() and left.reticle.turn:IsPlaying(), "an area spell waiting: the highlight turns round the slot")
+	MOCK.Fire("UNIT_SPELLCAST_RETICLE_CLEAR", "player", "cast-5", 20271)
+	check(not left.reticle:IsShown(), "placed: gone")
+	-- Cast Effects off: none of it.
+	ns.db.bar.castEffects = false
+	Bar.Apply()
+	MOCK.Fire("UNIT_SPELLCAST_START", "player", "cast-6", 20271)
+	check(not left.cast:IsShown(), "Cast Effects off: a cast shows nothing on the slot")
+	ns.db.bar.castEffects = true
+	Bar.Apply()
+
+	-- A spell the game lights up glows as the game's buttons do.
+	MOCK.Fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 20271)
+	check(left.alert and left.alert:IsShown(), "a spell lit up: its slot glows")
+	check(left.alert.starting:IsPlaying(), "starting with the game's flare")
+	MOCK.FinishAnimation(left.alert.starting)
+	check(left.alert.looping:IsPlaying(), "then its loop")
+	MOCK.Fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 20271)
+	check(not left.alert:IsShown(), "no longer lit: no glow")
+	ns.db.bar.alerts = false
+	MOCK.Fire("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", 20271)
+	check(not left.alert:IsShown(), "Spell Alerts off: no glow")
+	MOCK.Fire("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", 20271)
+	ns.db.bar.alerts = true
+
+	-- A press shows pressed for as long as the button is down, 4 smaller and 2 lower.
 	Settle()
 	local before = left:GetWidth()
-	ns.Send("PRESSED", "RT", "left")
+	local _, beforeY = Centre(left)
+	ns.Send("PRESS", "RT", "left", true)
 	Settle()
 	Near(left:GetWidth(), before - 4, "pressed: 4 smaller")
+	Near(select(2, Centre(left)), beforeY - 2, "and 2 lower")
 	equal(left.border.atlas, "gamepad-actionbar-circleslot-border-pressed", "with the pressed border")
-	MOCK.Advance(0.2)
+	MOCK.Advance(1)
 	Settle()
-	Near(left:GetWidth(), before, "then back")
+	Near(left:GetWidth(), before - 4, "still pressed a second later: the button is still down")
+	ns.Send("PRESS", "", "left", false)
+	Settle()
+	Near(left:GetWidth(), before, "let go: back, whatever is held by then")
+	equal(left.border.atlas, "gamepad-actionbar-circleslot-border-normal", "with its own border")
+	-- (A button Padline hasn't taken is pressed by the game's bar: the same look.)
+	local a = top.slots.bottom
+	before = a:GetWidth()
+	GamepadMainActionBarFrame:PressActionButton(8, "LeftButton", true)
+	Settle()
+	Near(a:GetWidth(), before - 4, "the game presses its A: Padline's slot shows it")
+	GamepadMainActionBarFrame:PressActionButton(8, "LeftButton", false)
+	Settle()
+	Near(a:GetWidth(), before, "and lets go")
 
 	-- A button with a Hold shows a small ring: it acts on release.
 	ns.SetBind("RT", "left", "hold", { kind = "spell", id = 20154 })
@@ -172,11 +345,14 @@ function Run(ns)
 	-- PlayStation glyphs.
 	ns.db.device = "ps"
 	ns.Send("DEVICE_CHANGED")
-	equal(top.slots.bottom.glyph.atlas, "gamepad-actionbar-circleslot-ps-cross-normal", "PlayStation: Cross on the bottom")
-	equal(trigger.top.atlas, "gamepad-actionbar-fx-triggerL-top-ps", "and PlayStation's trigger art")
+	equal(lt.slots.bottom.art.atlas, "gamepad-actionbar-circleslot-ps-cross-normal", "PlayStation: Cross on the bottom")
+	equal(lt.slots.bottom.prompt.picture.atlas, "gamepad-ps-buttoncrox-normal", "and Cross as its prompt")
+	equal(trigger.top.atlas, "gamepad-actionbar-fx-triggerL-top-ps", "PlayStation's trigger flash")
+	equal(trigger.glyph.picture.atlas, "gamepad-ps-triggerl2-normal", "and L2's picture")
+	equal(trigger.glyph.picture.points.TOPLEFT[1], -5, "drawn 5 out on each side, as the game draws its newer pictures")
 	ns.db.device = "switch"
 	ns.Send("DEVICE_CHANGED")
-	equal(top.slots.bottom.glyph.atlas, "gamepad-actionbar-circleslot-xbox-b-normal", "Switch: B on the bottom")
+	equal(lt.slots.bottom.art.atlas, "gamepad-actionbar-circleslot-xbox-b-normal", "Switch: B on the bottom")
 	ns.db.device = "auto"
 	ns.Send("DEVICE_CHANGED")
 

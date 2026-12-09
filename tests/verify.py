@@ -230,6 +230,231 @@ KNOWN_ATLASES = {
     "gamepad-actionbar-fx-triggerR-top",
     "gamepad-actionbar-fx-triggerR-top-ps",
     "gamepad-actionbar-fx-triggerR-top-switch",
+    # inputicontexture.lua: the same pictures pressed, held ("focus") and unusable, the left stick, and the
+    # plus between two prompts
+    "gamepad-ps-buttoncircle-disabled",
+    "gamepad-ps-buttoncircle-down",
+    "gamepad-ps-buttoncircle-focus",
+    "gamepad-ps-buttoncrox-disabled",
+    "gamepad-ps-buttoncrox-down",
+    "gamepad-ps-buttoncrox-focus",
+    "gamepad-ps-buttonsquare-disabled",
+    "gamepad-ps-buttonsquare-down",
+    "gamepad-ps-buttonsquare-focus",
+    "gamepad-ps-buttontriangle-disabled",
+    "gamepad-ps-buttontriangle-down",
+    "gamepad-ps-buttontriangle-focus",
+    "gamepad-ps-dpadall-disabled",
+    "gamepad-ps-dpadall-down",
+    "gamepad-ps-dpadall-focus",
+    "gamepad-ps-dpaddown-disabled",
+    "gamepad-ps-dpaddown-down",
+    "gamepad-ps-dpaddown-focus",
+    "gamepad-ps-dpadleft-disabled",
+    "gamepad-ps-dpadleft-down",
+    "gamepad-ps-dpadleft-focus",
+    "gamepad-ps-dpadleftright-disabled",
+    "gamepad-ps-dpadleftright-down",
+    "gamepad-ps-dpadleftright-focus",
+    "gamepad-ps-dpadright-disabled",
+    "gamepad-ps-dpadright-down",
+    "gamepad-ps-dpadright-focus",
+    "gamepad-ps-dpadup-disabled",
+    "gamepad-ps-dpadup-down",
+    "gamepad-ps-dpadup-focus",
+    "gamepad-ps-dpadupdown-disabled",
+    "gamepad-ps-dpadupdown-down",
+    "gamepad-ps-dpadupdown-focus",
+    "gamepad-ps-menu-disabled",
+    "gamepad-ps-menu-down",
+    "gamepad-ps-menu-focus",
+    "gamepad-ps-stickl-disabled",
+    "gamepad-ps-stickl-down",
+    "gamepad-ps-stickl-focus",
+    "gamepad-ps-stickl-normal",
+    "gamepad-ps-stickl3-disabled",
+    "gamepad-ps-stickl3-down",
+    "gamepad-ps-stickl3-focus",
+    "gamepad-ps-stickr-disabled",
+    "gamepad-ps-stickr-down",
+    "gamepad-ps-stickr-focus",
+    "gamepad-ps-stickr3-disabled",
+    "gamepad-ps-stickr3-down",
+    "gamepad-ps-stickr3-focus",
+    "gamepad-ps-touchpad-disabled",
+    "gamepad-ps-touchpad-down",
+    "gamepad-ps-touchpad-focus",
+    "gamepad-ps-triggerl1-disabled",
+    "gamepad-ps-triggerl1-down",
+    "gamepad-ps-triggerl1-focus",
+    "gamepad-ps-triggerl2-disabled",
+    "gamepad-ps-triggerl2-down",
+    "gamepad-ps-triggerl2-focus",
+    "gamepad-ps-triggerr1-disabled",
+    "gamepad-ps-triggerr1-down",
+    "gamepad-ps-triggerr1-focus",
+    "gamepad-ps-triggerr2-disabled",
+    "gamepad-ps-triggerr2-down",
+    "gamepad-ps-triggerr2-focus",
+    "gamepad-switch-128x-dpad-all-disabled",
+    "gamepad-switch-128x-dpad-all-pressed",
+    "gamepad-switch-128x-dpad-all-selected",
+    "gamepad-switch-128x-dpad-down-disabled",
+    "gamepad-switch-128x-dpad-down-pressed",
+    "gamepad-switch-128x-dpad-down-selected",
+    "gamepad-switch-128x-dpad-left-disabled",
+    "gamepad-switch-128x-dpad-left-pressed",
+    "gamepad-switch-128x-dpad-left-selected",
+    "gamepad-switch-128x-dpad-leftright-disabled",
+    "gamepad-switch-128x-dpad-leftright-pressed",
+    "gamepad-switch-128x-dpad-leftright-selected",
+    "gamepad-switch-128x-dpad-right-disabled",
+    "gamepad-switch-128x-dpad-right-pressed",
+    "gamepad-switch-128x-dpad-right-selected",
+    "gamepad-switch-128x-dpad-up-disabled",
+    "gamepad-switch-128x-dpad-up-pressed",
+    "gamepad-switch-128x-dpad-up-selected",
+    "gamepad-switch-128x-dpad-updown-disabled",
+    "gamepad-switch-128x-dpad-updown-pressed",
+    "gamepad-switch-128x-dpad-updown-selected",
+    "gamepad-switch-128x-face-a-disabled",
+    "gamepad-switch-128x-face-a-pressed",
+    "gamepad-switch-128x-face-a-selected",
+    "gamepad-switch-128x-face-b-disabled",
+    "gamepad-switch-128x-face-b-pressed",
+    "gamepad-switch-128x-face-b-selected",
+    "gamepad-switch-128x-face-x-disabled",
+    "gamepad-switch-128x-face-x-pressed",
+    "gamepad-switch-128x-face-x-selected",
+    "gamepad-switch-128x-face-y-disabled",
+    "gamepad-switch-128x-face-y-pressed",
+    "gamepad-switch-128x-face-y-selected",
+    "gamepad-switch-128x-minus-disabled",
+    "gamepad-switch-128x-minus-pressed",
+    "gamepad-switch-128x-minus-selected",
+    "gamepad-switch-128x-plus-disabled",
+    "gamepad-switch-128x-plus-pressed",
+    "gamepad-switch-128x-plus-selected",
+    "gamepad-switch-128x-shoulder-l-disabled",
+    "gamepad-switch-128x-shoulder-l-pressed",
+    "gamepad-switch-128x-shoulder-l-selected",
+    "gamepad-switch-128x-shoulder-r-disabled",
+    "gamepad-switch-128x-shoulder-r-pressed",
+    "gamepad-switch-128x-shoulder-r-selected",
+    "gamepad-switch-128x-stick-l-disabled",
+    "gamepad-switch-128x-stick-l-normal",
+    "gamepad-switch-128x-stick-l-pressed",
+    "gamepad-switch-128x-stick-l-selected",
+    "gamepad-switch-128x-stick-l3-disabled",
+    "gamepad-switch-128x-stick-l3-pressed",
+    "gamepad-switch-128x-stick-l3-selected",
+    "gamepad-switch-128x-stick-r-disabled",
+    "gamepad-switch-128x-stick-r-pressed",
+    "gamepad-switch-128x-stick-r-selected",
+    "gamepad-switch-128x-stick-r3-disabled",
+    "gamepad-switch-128x-stick-r3-pressed",
+    "gamepad-switch-128x-stick-r3-selected",
+    "gamepad-switch-128x-zl-disabled",
+    "gamepad-switch-128x-zl-pressed",
+    "gamepad-switch-128x-zl-selected",
+    "gamepad-switch-128x-zr-disabled",
+    "gamepad-switch-128x-zr-pressed",
+    "gamepad-switch-128x-zr-selected",
+    "gamepad-symbols-plus",
+    "gamepad-xbox1-buttona-disabled",
+    "gamepad-xbox1-buttona-down",
+    "gamepad-xbox1-buttona-focus",
+    "gamepad-xbox1-buttonb-disabled",
+    "gamepad-xbox1-buttonb-down",
+    "gamepad-xbox1-buttonb-focus",
+    "gamepad-xbox1-buttonx-disabled",
+    "gamepad-xbox1-buttonx-down",
+    "gamepad-xbox1-buttonx-focus",
+    "gamepad-xbox1-buttony-disabled",
+    "gamepad-xbox1-buttony-down",
+    "gamepad-xbox1-buttony-focus",
+    "gamepad-xbox1-dpadall-disabled",
+    "gamepad-xbox1-dpadall-down",
+    "gamepad-xbox1-dpadall-focus",
+    "gamepad-xbox1-dpaddown-disabled",
+    "gamepad-xbox1-dpaddown-down",
+    "gamepad-xbox1-dpaddown-focus",
+    "gamepad-xbox1-dpadleft-disabled",
+    "gamepad-xbox1-dpadleft-down",
+    "gamepad-xbox1-dpadleft-focus",
+    "gamepad-xbox1-dpadleftright-disabled",
+    "gamepad-xbox1-dpadleftright-down",
+    "gamepad-xbox1-dpadleftright-focus",
+    "gamepad-xbox1-dpadright-disabled",
+    "gamepad-xbox1-dpadright-down",
+    "gamepad-xbox1-dpadright-focus",
+    "gamepad-xbox1-dpadup-disabled",
+    "gamepad-xbox1-dpadup-down",
+    "gamepad-xbox1-dpadup-focus",
+    "gamepad-xbox1-dpadupdown-disabled",
+    "gamepad-xbox1-dpadupdown-down",
+    "gamepad-xbox1-dpadupdown-focus",
+    "gamepad-xbox1-menu-disabled",
+    "gamepad-xbox1-menu-down",
+    "gamepad-xbox1-menu-focus",
+    "gamepad-xbox1-stick-l-disabled",
+    "gamepad-xbox1-stick-l-down",
+    "gamepad-xbox1-stick-l-focus",
+    "gamepad-xbox1-stick-l-normal",
+    "gamepad-xbox1-stick-l3-disabled",
+    "gamepad-xbox1-stick-l3-down",
+    "gamepad-xbox1-stick-l3-focus",
+    "gamepad-xbox1-stick-r-disabled",
+    "gamepad-xbox1-stick-r-down",
+    "gamepad-xbox1-stick-r-focus",
+    "gamepad-xbox1-stick-r3-disabled",
+    "gamepad-xbox1-stick-r3-down",
+    "gamepad-xbox1-stick-r3-focus",
+    "gamepad-xbox1-trigger-lb-disabled",
+    "gamepad-xbox1-trigger-lb-down",
+    "gamepad-xbox1-trigger-lb-focus",
+    "gamepad-xbox1-trigger-lt-disabled",
+    "gamepad-xbox1-trigger-lt-down",
+    "gamepad-xbox1-trigger-lt-focus",
+    "gamepad-xbox1-trigger-rb-disabled",
+    "gamepad-xbox1-trigger-rb-down",
+    "gamepad-xbox1-trigger-rb-focus",
+    "gamepad-xbox1-trigger-rt-disabled",
+    "gamepad-xbox1-trigger-rt-down",
+    "gamepad-xbox1-trigger-rt-focus",
+    "gamepad-xbox1-view-disabled",
+    "gamepad-xbox1-view-down",
+    "gamepad-xbox1-view-focus",
+    # The slots' own looks (UI/BarSlot.lua): the masks, the cast, interrupt and area-target art, the flash,
+    # the equipped border, the spell alert. Each is named in the game file beside it.
+    "CircleMask",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "SquareMask",  # blizzard_gamepadactionbars/actionbarbutton.xml
+    "UI-HUD-ActionBar-IconFrame-Border",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "UI-HUD-ActionBar-IconFrame-Flash",  # blizzard_actionbar/mainline/actionbuttontemplate.xml
+    "UI-HUD-ActionBar-IconFrame-Mask",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "UI-HUD-ActionBar-Proc-Start-Flipbook",  # blizzard_actionbar/shared/actionbuttonspellalerts.xml
+    "UI-HUD-ActionBar-Proc-Loop-Flipbook",  # blizzard_actionbar/shared/actionbuttonspellalerts.xml
+    "gamepad-actionbar-circleslot-aoetarget",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-circleslot-aoetarget-mask",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-circleslot-castend-mask",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-circleslot-iconframe-border",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-circleslot-interrupt",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-circleslot-interrupt-mask",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-circleslot-casting",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-circleslot-channel",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-squareslot-aoetarget",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-squareslot-aoetarget-mask",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-squareslot-castend-mask",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-squareslot-interrupt",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-squareslot-interrupt_mask",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-squareslot-casting",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-squareslot-channel",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-interrupt-overlayglow",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-actionbar-targeting-overlayglow",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-hud-actionbar-cast-fill",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-hud-actionbar-channel-fill",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-hud-actionbar-casting-complete-glow",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    "gamepad-hud-actionbar-channel-complete-glow",  # blizzard_gamepadactionbars/actionbarbutton.lua
 }
 def atlas_list_problems():
     """Core/Check.lua's GAME_ATLASES (what /padline check looks for) and KNOWN_ATLASES agree."""
@@ -271,11 +496,11 @@ def source_problems():
             if bad_escape(line):
                 problems.append(f"{name}:{number}: a backslash that isn't an escape (paths need \\\\): {line.strip()}")
             for call in ATLAS_CALL.findall(line):
-                if ".." in call:
-                    continue  # (a name built at run time: the tests check what it becomes)
-                for atlas in re.findall(r'"([^"]+)"', call):
-                    if atlas not in KNOWN_ATLASES:
-                        problems.append(f"{name}:{number}: atlas {atlas!r} isn't known to exist in WoW Forever")
+                # (Only the name, the first argument, and only where it is written out: a name built
+                # at run time is checked by the tests, which see what it becomes.)
+                written = re.match(r'\s*"([^"]+)"\s*(,|$)', call)
+                if written and written.group(1) not in KNOWN_ATLASES:
+                    problems.append(f"{name}:{number}: atlas {written.group(1)!r} isn't known to exist in WoW Forever")
     return problems + own_media_problems() + atlas_list_problems()
 
 

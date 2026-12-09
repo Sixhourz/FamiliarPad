@@ -103,6 +103,14 @@ Plain words: what a player notices, not what the code does.
   pieces off the screen.
 
 ### Changed
+- The bar's buttons are drawn and move as Forever's own: a press shows for as long as the
+  button is down; cooldowns sweep (the global cooldown too, charges and loss of control);
+  counts; the range dot instead of a red icon; a cast crosses its slot and bursts when it
+  lands; an interrupt, an area spell waiting for its place and a spell lit up all show. The
+  game's own Jump, Interact, Inspect and Back are shown as the game draws them. Empty slots
+  are the pad's own art, with no square behind a round one. The triggers and the class
+  actions' buttons are pictures, never names. New settings on Interface › Bar: Show Global
+  Cooldown, Cast Effects, Spell Alerts.
 - The "On screen" section is now called "Interface", the game's own name for it.
 - Padline's bags and the chat keyboard close when a fight starts and don't open in one, so the
   pad is yours at once (the game's own bags open instead; Quick Chat works in a fight).

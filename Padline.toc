@@ -29,10 +29,12 @@ Core\Chat.lua
 Core\Check.lua
 UI\Layout.lua
 UI\Theme.lua
+UI\Glyph.lua
 UI\Shell.lua
 UI\Rows.lua
 UI\Icons.lua
 UI\TextBox.lua
+UI\BarSlot.lua
 UI\Bar.lua
 UI\Ring.lua
 UI\CastBar.lua

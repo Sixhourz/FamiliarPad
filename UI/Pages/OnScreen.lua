@@ -71,7 +71,14 @@ UI.AddPage({
 						{ min = 0.5, max = 2, step = 0.05, format = Times, preview = BarPreview }),
 					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the layer held, as Forever's compact bar."),
 					Row("toggle", "Show Empty Slots", "empty", "Slots with nothing bound still show, so you can see where things go."),
-					Row("toggle", "Button Prompts", "prompts", "The button's glyph on each slot of the bar held."),
+					Row("toggle", "Button Prompts", "prompts", "Each button's picture on its slot, on the bar held."),
+				} },
+				{ "Slots", {
+					Row("toggle", "Show Global Cooldown", "globalCooldown",
+						"The short cooldown after every spell sweeps round each slot, as on Forever's bar. Off: only a spell's own cooldown shows."),
+					Row("toggle", "Cast Effects", "castEffects",
+						"A cast crosses its slot and bursts when it lands; an interrupt turns it red; an area spell waiting for its place is ringed. As Forever's."),
+					Row("toggle", "Spell Alerts", "alerts", "A spell the game lights up glows on its slot."),
 				} },
 			},
 			{
@@ -112,7 +119,8 @@ UI.AddPage({
 					Row("slider", "Glow Out", "glowOut", "How long it takes to go once let go. Forever: 0.33 s.", TIME),
 				} },
 				{ "Press", {
-					Row("slider", "Press Time", "pressTime", "How long a pressed slot shows pressed.", TIME),
+					Row("slider", "Shortest Press", "pressTime",
+						"A slot shows pressed for as long as its button is down, and at least this long. Forever: 0 s.", TIME),
 					Row("slider", "Press Shrink", "pressShrink", "How much smaller a pressed slot gets.",
 						{ min = 0, max = 8, step = 1, format = Pixels }),
 				} },

@@ -64,34 +64,11 @@ ns.API = {
 	SendChatMessage = Pick("C_ChatInfo", "SendChatMessage", "SendChatMessage"),
 	GetActiveSpecGroup = Pick("C_SpecializationInfo", "GetActiveSpecGroup", "GetActiveTalentGroup"),
 }
--- C_ActionBar.GetActionCooldown gives a table; the old one gave start, duration.
-function ns.API.GetActionCooldown(slot)
-	local bar = C_ActionBar
-	if bar and bar.GetActionCooldown then
-		local info = bar.GetActionCooldown(slot)
-		if type(info) == "table" then
-			return info.startTime, info.duration
-		end
-		return info
-	end
-	if GetActionCooldown then
-		return GetActionCooldown(slot)
-	end
-end
--- The count on an action (charges or items): GetActionUseCount replaced GetActionCount.
-function ns.API.GetActionCount(slot)
-	local bar = C_ActionBar
-	if bar and bar.GetActionUseCount then
-		return bar.GetActionUseCount(slot)
-	end
-	if GetActionCount then
-		return GetActionCount(slot)
-	end
-end
 -- A value the game hides from add-ons for now (a "secret": some cooldowns, ranges and chat in
 -- restricted fights): it can't be compared or tested, only skipped.
+-- (Asked before anything else is done with the value: a hidden one may only be handed on.)
 function ns.Secret(value)
-	return issecretvalue ~= nil and value ~= nil and issecretvalue(value) or false
+	return issecretvalue ~= nil and issecretvalue(value) or false
 end
 
 -- Account-wide settings. Files add their own defaults to ns.defaults before ADDON_LOADED.

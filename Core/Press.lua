@@ -239,14 +239,15 @@ local function Button(spot)
 		button:RegisterForClicks("AnyDown", "AnyUp")
 		button:Hide()
 		SecureHandlerWrapScript(button, "OnClick", header, PRESS)
-		-- (Watching only: a hook can't change what the press does. It counts the click that
-		-- acts: the press, or the release of a Hold or a ring.)
+		-- (Watching only: a hook can't change what the press does. PRESS says the button went
+		-- down or came up, for the bar. The log counts the click that acts: the press, or the
+		-- release of a Hold or a ring.)
 		button:HookScript("OnClick", function(self, _, down)
+			local layer = ns.LAYER_OF_ATTRIBUTE[self:GetAttribute("padline-now") or "n-"]
+			ns.Send("PRESS", layer, spot, down and true or false)
 			if down ~= (self:GetAttribute("useOnKeyDown") ~= false) then
 				return
 			end
-			local layer = ns.LAYER_OF_ATTRIBUTE[self:GetAttribute("padline-now") or "n-"]
-			ns.Send("PRESSED", layer, spot)
 			if ns.Logging("press") then
 				lastPress = { at = debugprofilestop(), what = ns.BindName(layer, spot) }
 				local kind = self:GetAttribute("type")

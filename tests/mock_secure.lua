@@ -548,30 +548,233 @@ function GetCursorInfo()
 	end
 end
 
--- The bar's game calls: cooldowns, use, range and counts of action slots, by slot.
+-- The bar's game calls, by action slot (C_ActionBar) or by spell (C_Spell):
+--   MOCK.cooldowns[slot] = { start, duration, gcd = true }   (gcd: the global cooldown only)
+--   MOCK.charges[slot] = { current, max, start, duration }    (start, duration: a charge coming back)
+--   MOCK.lossOfControl[slot] = { start, duration }
+--   MOCK.spellCooldowns[spell], MOCK.spellCharges[spell]: the same for a spell
+--   MOCK.unusable, MOCK.noMana, MOCK.outOfRange (true: out; false: in range; nil: no range)
+--   MOCK.counts[slot or "item" .. id], MOCK.displayCounts[slot or "spell" .. id] (the game's own words)
+--   MOCK.currentActions, MOCK.autoRepeatActions, MOCK.attackActions, MOCK.equippedActions, by slot
+--   MOCK.secretCooldowns = true: the numbers are hidden (a restricted fight), as the game hides them
+-- The numbers go to a cooldown frame through a duration object (C_ActionBar.GetActionCooldownDuration
+-- and Cooldown:SetCooldownFromDurationObject), which is how add-on code may show a hidden cooldown;
+-- SetCooldown refuses a hidden number, as the game does.
 M.cooldowns, M.unusable, M.noMana, M.outOfRange, M.counts = {}, {}, {}, {}, {}
-function GetActionCooldown(slot)
+M.charges, M.lossOfControl, M.spellCooldowns, M.spellCharges, M.displayCounts = {}, {}, {}, {}, {}
+M.currentActions, M.autoRepeatActions, M.attackActions, M.equippedActions = {}, {}, {}, {}
+M.rangeChecks = {}
+local function Hidden(value)
+	if M.secretCooldowns then
+		return M.SECRET
+	end
+	return value
+end
+local function CooldownInfo(cd)
+	return { startTime = Hidden(cd and cd[1] or 0), duration = Hidden(cd and cd[2] or 0), modRate = Hidden(1),
+		isEnabled = true, isActive = cd ~= nil and cd[2] > 0, isOnGCD = cd ~= nil and cd.gcd == true }
+end
+local function ChargeInfo(charge)
+	if not charge then
+		return nil
+	end
+	return { currentCharges = Hidden(charge[1]), maxCharges = charge[2], cooldownStartTime = Hidden(charge[3] or 0),
+		cooldownDuration = Hidden(charge[4] or 0), chargeModRate = Hidden(1), isActive = (charge[4] or 0) > 0 }
+end
+local function Duration(start, duration)
+	return { mockDuration = true, start = start or 0, duration = duration or 0 }
+end
+C_ActionBar = C_ActionBar or {}
+function C_ActionBar.HasAction(slot) return M.actions[slot] ~= nil end
+function C_ActionBar.GetActionCooldown(slot) return CooldownInfo(M.cooldowns[slot]) end
+function C_ActionBar.GetActionCharges(slot) return ChargeInfo(M.charges[slot]) end
+function C_ActionBar.GetActionLossOfControlCooldownInfo(slot)
+	local loc = M.lossOfControl[slot]
+	return { startTime = Hidden(loc and loc[1] or 0), duration = Hidden(loc and loc[2] or 0), modRate = Hidden(1),
+		isActive = loc ~= nil, shouldReplaceNormalCooldown = loc ~= nil and loc.replaces == true }
+end
+function C_ActionBar.GetActionCooldownDuration(slot, ignoreGCD)
 	local cd = M.cooldowns[slot]
-	if cd then
-		return cd[1], cd[2], 1
+	if not cd or (ignoreGCD and cd.gcd) then
+		return Duration()
 	end
-	return 0, 0, 1
+	return Duration(cd[1], cd[2])
 end
-function IsUsableAction(slot) return not M.unusable[slot], M.noMana[slot] == true end
-function IsActionInRange(slot)
-	if M.outOfRange[slot] then
-		return false
+function C_ActionBar.GetActionChargeDuration(slot)
+	local charge = M.charges[slot]
+	return Duration(charge and charge[3], charge and charge[4])
+end
+function C_ActionBar.GetActionLossOfControlCooldownDuration(slot)
+	local loc = M.lossOfControl[slot]
+	return Duration(loc and loc[1], loc and loc[2])
+end
+function C_ActionBar.GetActionDisplayCount(slot) return M.displayCounts[slot] or "" end
+function C_ActionBar.GetActionUseCount(slot) return M.counts[slot] or 0 end
+function C_ActionBar.IsUsableAction(slot) return not M.unusable[slot], M.noMana[slot] == true end
+function C_ActionBar.IsActionInRange(slot)
+	local out = M.outOfRange[slot]
+	if out == nil then
+		return nil
 	end
-	return nil
+	return not out
 end
-function GetActionCount(slot) return M.counts[slot] or 0 end
+function C_ActionBar.EnableActionRangeCheck(slot, enable) M.rangeChecks[slot] = enable or nil end
+function C_ActionBar.IsCurrentAction(slot) return M.currentActions[slot] == true end
+function C_ActionBar.IsAutoRepeatAction(slot) return M.autoRepeatActions[slot] == true end
+function C_ActionBar.IsAttackAction(slot) return M.attackActions[slot] == true end
+function C_ActionBar.IsEquippedAction(slot) return M.equippedActions[slot] == true end
+function C_ActionBar.GetSpell(slot)
+	local action = M.actions[slot]
+	return action and action[1] == "spell" and action[2] or nil
+end
+function C_Spell.GetSpellCooldown(spell) return CooldownInfo(M.spellCooldowns[spell]) end
+function C_Spell.GetSpellCharges(spell) return ChargeInfo(M.spellCharges[spell]) end
+function C_Spell.GetSpellLossOfControlCooldownInfo()
+	return { startTime = 0, duration = 0, modRate = 1, isActive = false, shouldReplaceNormalCooldown = false }
+end
+function C_Spell.GetSpellCooldownDuration(spell, ignoreGCD)
+	local cd = M.spellCooldowns[spell]
+	if not cd or (ignoreGCD and cd.gcd) then
+		return Duration()
+	end
+	return Duration(cd[1], cd[2])
+end
+function C_Spell.GetSpellChargeDuration(spell)
+	local charge = M.spellCharges[spell]
+	return Duration(charge and charge[3], charge and charge[4])
+end
+function C_Spell.GetSpellLossOfControlCooldownDuration() return Duration() end
+function C_Spell.GetSpellDisplayCount(spell) return M.displayCounts["spell" .. spell] or "" end
+function C_Spell.IsSpellUsable(spell) return not M.unusable["spell" .. spell], M.noMana["spell" .. spell] == true end
+function C_Spell.IsSpellInRange(spell)
+	local out = M.outOfRange["spell" .. spell]
+	if out == nil then
+		return nil
+	end
+	return not out
+end
+function C_Spell.IsCurrentSpell(spell) return M.currentActions["spell" .. spell] == true end
+function C_Spell.IsAutoRepeatSpell(spell) return M.autoRepeatActions["spell" .. spell] == true end
+function C_Spell.IsAutoAttackSpell(spell) return M.attackActions["spell" .. spell] == true end
+C_SpellActivationOverlay = { IsSpellOverlayed = function(spell) return M.overlayed and M.overlayed[spell] == true end }
 C_Container = C_Container or {}
 function C_Container.GetItemCooldown() return 0, 0, 1 end
 function C_Item.GetItemCount(itemID) return M.counts["item" .. itemID] or 0 end
+function C_Item.IsUsableItem() return true, false end
+function C_Item.IsCurrentItem() return false end
+function C_Item.IsEquippedItem() return false end
+function C_Item.GetItemSpell() return nil end
+RANGE_INDICATOR = "●"
+
+-- A cooldown frame, with the calls the game's has (Cooldown in the widget documentation).
 M.TEMPLATES.CooldownFrameTemplate = function(frame)
-	function frame:SetCooldown(start, duration) self.cooldownStart, self.cooldownDuration = start, duration end
+	function frame:SetCooldown(start, duration)
+		if start == M.SECRET or duration == M.SECRET then
+			error("Cooldown:SetCooldown: a hidden value from add-on code", 2)
+		end
+		self.cooldownStart, self.cooldownDuration = start, duration
+	end
+	function frame:SetCooldownFromDurationObject(object, clearIfZero)
+		assert(type(object) == "table" and object.mockDuration, "SetCooldownFromDurationObject: not a duration object")
+		if object.duration <= 0 and clearIfZero then
+			return self:Clear()
+		end
+		self.cooldownStart, self.cooldownDuration = object.start, object.duration
+	end
 	function frame:Clear() self.cooldownStart, self.cooldownDuration = nil, nil end
+	function frame:GetCooldownTimes() return (self.cooldownStart or 0) * 1000, (self.cooldownDuration or 0) * 1000 end
 	function frame:SetDrawEdge(on) self.drawEdge = on end
+	function frame:SetDrawSwipe(on) self.drawSwipe = on end
+	function frame:SetDrawBling(on) self.drawBling = on end
+	function frame:SetSwipeColor(r, g, b, a) self.swipeColor = { r, g, b, a } end
+	function frame:SetSwipeTexture(texture) self.swipeTexture = texture end
+	function frame:SetEdgeTexture(texture) self.edgeTexture = texture end
+	function frame:SetHideCountdownNumbers(hide) self.hideNumbers = hide end
+end
+
+-- Animations: a frame's groups and their steps, with the calls the game has for each kind
+-- (AnimationGroup, Animation, Translation, Alpha, Scale, Rotation, FlipBook in the widget
+-- documentation). Nothing moves here; a test ends one with MOCK.FinishAnimation(group), which
+-- calls its OnFinished as the game does when a group that doesn't repeat has run.
+do
+	local Group = {}
+	Group.__index = Group
+	local Step = {}
+	local COMMON = { "SetTarget", "SetOrder", "SetDuration", "SetStartDelay", "SetEndDelay", "SetSmoothing", "SetChildKey" }
+	local OF_KIND = {
+		Translation = { "SetOffset" },
+		Alpha = { "SetFromAlpha", "SetToAlpha" },
+		Scale = { "SetScaleFrom", "SetScaleTo", "SetScale", "SetOrigin" },
+		Rotation = { "SetDegrees", "SetRadians", "SetOrigin" },
+		FlipBook = { "SetFlipBookRows", "SetFlipBookColumns", "SetFlipBookFrames", "SetFlipBookFrameWidth", "SetFlipBookFrameHeight" },
+	}
+	function Group:CreateAnimation(kind)
+		assert(OF_KIND[kind], "no mock for animation " .. tostring(kind))
+		local step = { kind = kind, group = self }
+		for _, names in ipairs({ COMMON, OF_KIND[kind] }) do
+			for _, name in ipairs(names) do
+				step[name] = function(this, ...)
+					assert(this == step, name .. " called without its animation")
+					assert((...) ~= nil, name .. ": nil")
+					this[name:sub(4, 4):lower() .. name:sub(5)] = select("#", ...) > 1 and { ... } or (...)
+				end
+			end
+		end
+		function step:GetDuration() return self.duration end
+		table.insert(self.steps, step)
+		return step
+	end
+	function Group:Play() self.playing = true self.plays = (self.plays or 0) + 1 end
+	function Group:Stop() self.playing = false end
+	function Group:IsPlaying() return self.playing == true end
+	function Group:SetLooping(mode) self.looping = mode end
+	function Group:SetToFinalAlpha(on) self.toFinalAlpha = on end
+	function Group:SetScript(script, fn) self.scripts[script] = fn end
+	function Group:GetScript(script) return self.scripts[script] end
+	local frameIndex = getmetatable(CreateFrame("Frame")).__index
+	function frameIndex:CreateAnimationGroup()
+		local group = setmetatable({ owner = self, steps = {}, scripts = {} }, Group)
+		self.animationGroups = self.animationGroups or {}
+		table.insert(self.animationGroups, group)
+		return group
+	end
+	function M.FinishAnimation(group)
+		assert(group.playing, "the animation isn't playing")
+		assert(group.looping ~= "REPEAT", "a repeating animation never finishes")
+		group.playing = false
+		if group.scripts.OnFinished then
+			group.scripts.OnFinished(group)
+		end
+	end
+	-- A frame drawn with its parent (Frame:SetUsingParentLevel) and a texture's own scale.
+	function frameIndex:SetUsingParentLevel(on) self.usingParentLevel = on end
+	local regionIndex = getmetatable(CreateFrame("Frame"):CreateTexture()).__index
+	function regionIndex:SetScale(scale) self.scale = scale end
+	-- A texture's anchors can be read back, as a frame's can: GetPoint(n) gives the nth as set.
+	local SetPoint, ClearAllPoints = regionIndex.SetPoint, regionIndex.ClearAllPoints
+	function regionIndex:SetPoint(point, ...)
+		if not self.points[point] then
+			self.pointOrder = self.pointOrder or {}
+			table.insert(self.pointOrder, point)
+		end
+		return SetPoint(self, point, ...)
+	end
+	function regionIndex:ClearAllPoints()
+		self.pointOrder = nil
+		return ClearAllPoints(self)
+	end
+	function regionIndex:GetNumPoints() return self.pointOrder and #self.pointOrder or 0 end
+	function regionIndex:GetPoint(index)
+		local point = self.pointOrder and self.pointOrder[index or 1]
+		local args = point and self.points[point]
+		if not args then
+			return nil
+		end
+		if type(args[1]) == "number" then
+			return point, self.parent, point, args[1], args[2]
+		end
+		return point, args[1], args[2] or point, args[3] or 0, args[4] or 0
+	end
 end
 
 -- Every atlas drawn, so verify.py can check each one is the game's (names built at run time too).

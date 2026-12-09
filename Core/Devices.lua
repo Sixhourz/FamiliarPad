@@ -28,6 +28,8 @@ end
 -- The four layers, in the order the window shows them.
 ns.LAYERS_ORDER = { "", "LT", "RT", "LTRT" }
 ns.LAYER_NAME = { [""] = "Button", LT = "LT + Button", RT = "RT + Button", LTRT = "LT + RT + Button" }
+-- The buttons held for each layer, in order.
+ns.LAYER_SPOTS = { [""] = {}, LT = { "lt" }, RT = { "rt" }, LTRT = { "lt", "rt" } }
 
 
 -- Names per controller type, by spot. Paddles: the Deck's L4 R4 L5 R5, the Steam
@@ -161,42 +163,77 @@ function ns.SpotName(spot, deviceType)
 	return names[spot] or spot
 end
 
--- The game's own button pictures, as its prompts draw them (InputIconTexture's Normal state,
--- blizzard_sharedxml/shared/inputicons/inputicontexture.lua): one set per label style.
+-- The game's own button pictures, as its prompts draw them (InputIconTexture,
+-- blizzard_sharedxml/shared/inputicons/inputicontexture.lua): one set per label style, and in
+-- each a picture per state. A prompt is "normal" when it can be pressed, "down" while it is
+-- pressed, "focus" while it is the one held (a trigger holding its bar), "disabled" when it
+-- can't be used now.
 local GLYPH_SETS = {
 	xbox = { prefix = "gamepad-xbox1-", bottom = "buttona", right = "buttonb", left = "buttonx", top = "buttony",
 		lb = "trigger-lb", rb = "trigger-rb", lt = "trigger-lt", rt = "trigger-rt", dpad = "dpadall",
 		up = "dpadup", down = "dpaddown", dleft = "dpadleft", dright = "dpadright", dpadlr = "dpadleftright",
-		dpadud = "dpadupdown", l3 = "stick-l3", r3 = "stick-r3", view = "view", menu = "menu", rstick = "stick-r" },
+		dpadud = "dpadupdown", l3 = "stick-l3", r3 = "stick-r3", view = "view", menu = "menu", rstick = "stick-r",
+		lstick = "stick-l",
+		states = { normal = "normal", down = "down", focus = "focus", disabled = "disabled" } },
 	ps = { prefix = "gamepad-ps-", bottom = "buttoncrox", right = "buttoncircle", left = "buttonsquare",
 		top = "buttontriangle", lb = "triggerl1", rb = "triggerr1", lt = "triggerl2", rt = "triggerr2", dpad = "dpadall",
 		up = "dpadup", down = "dpaddown", dleft = "dpadleft", dright = "dpadright", dpadlr = "dpadleftright",
-		dpadud = "dpadupdown", l3 = "stickl3", r3 = "stickr3", view = "touchpad", menu = "menu", rstick = "stickr" },
+		dpadud = "dpadupdown", l3 = "stickl3", r3 = "stickr3", view = "touchpad", menu = "menu", rstick = "stickr",
+		lstick = "stickl",
+		states = { normal = "normal", down = "down", focus = "focus", disabled = "disabled" } },
 	switch = { prefix = "gamepad-switch-128x-", bottom = "face-b", right = "face-a", left = "face-y", top = "face-x",
 		lb = "shoulder-l", rb = "shoulder-r", lt = "zl", rt = "zr", dpad = "dpad-all", up = "dpad-up", down = "dpad-down",
 		dleft = "dpad-left", dright = "dpad-right", dpadlr = "dpad-leftright", dpadud = "dpad-updown", l3 = "stick-l3",
-		r3 = "stick-r3", view = "minus", menu = "plus", rstick = "stick-r" },
+		r3 = "stick-r3", view = "minus", menu = "plus", rstick = "stick-r", lstick = "stick-l",
+		states = { normal = "normal", down = "pressed", focus = "selected", disabled = "disabled" } },
 }
--- The atlas for a spot's picture on this pad, or nil (paddles and the like have none).
-function ns.SpotAtlas(spot, deviceType)
+ns.GLYPH_STATES = { "normal", "down", "focus", "disabled" }
+-- (The game's "+" between two prompts.)
+ns.GLYPH_PLUS = "gamepad-symbols-plus"
+-- The atlas for a spot's picture on this pad, in a state ("normal" if none is given), or nil
+-- (paddles have no picture in the game: they are drawn as a key with their name on it).
+function ns.SpotAtlas(spot, deviceType, state)
 	deviceType = deviceType or ns.DeviceType()
 	local set = GLYPH_SETS[deviceType] or GLYPH_SETS.xbox
 	local part = set[spot]
-	return part and (set.prefix .. part .. "-normal") or nil
+	if not part or spot == "prefix" or spot == "states" then
+		return nil
+	end
+	return set.prefix .. part .. "-" .. (set.states[state or "normal"] or set.states.normal)
 end
--- The picture as text markup, size points high; nil where there's no picture.
+-- How much bigger than its box a prompt is drawn: the game's newer pictures sit on a 76 x 75
+-- sheet with room round them for the shadow, and the game draws those 5 out on every side of a
+-- 24 box (InputIconTextureMixin:ApplyTextureLayout) so the button itself fills the box.
+local padded = {}
+function ns.GlyphPad(atlas, size)
+	local pads = padded[atlas]
+	if pads == nil then
+		local info = atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+		pads = info ~= nil and info.width == 76 and info.height == 75
+		padded[atlas] = pads
+	end
+	return pads and size * 5 / 24 or 0
+end
+-- The picture as text markup, for a sentence: as tall as size once its empty edge is taken off
+-- (so it reads the size of the letters round it); nil where there's no picture.
 function ns.SpotGlyph(spot, deviceType, size)
 	local atlas = ns.SpotAtlas(spot, deviceType)
+	if not atlas then
+		return nil
+	end
 	size = size or 18
-	return atlas and ("|A:%s:%d:%d|a"):format(atlas, size, size) or nil
+	local drawn = math.floor(size + 2 * ns.GlyphPad(atlas, size) + 0.5)
+	return ("|A:%s:%d:%d|a"):format(atlas, drawn, drawn)
 end
 -- Every glyph atlas, for the check and the tests' list of known pictures.
 function ns.GlyphAtlases()
-	local out = {}
+	local out = { ns.GLYPH_PLUS }
 	for _, set in pairs(GLYPH_SETS) do
 		for key, part in pairs(set) do
-			if key ~= "prefix" then
-				table.insert(out, set.prefix .. part .. "-normal")
+			if key ~= "prefix" and key ~= "states" then
+				for _, state in ipairs(ns.GLYPH_STATES) do
+					table.insert(out, set.prefix .. part .. "-" .. set.states[state])
+				end
 			end
 		end
 	end

@@ -12,24 +12,30 @@
 --   * the held bar: the focus glow behind it at 0.375, its slots' shadows fading 1 -> 0.4 in
 --     0.33 s, the trigger's glyph flashing 1 -> 0 in 0.3 s and the glow behind it 0.7 -> 0.2
 --     in 0.5 s, then to 0 in 0.33 s once let go (actionbarbutton.xml, actionbartemplates.xml)
---   * a press: the slot's pressed border, 4 smaller and 2 lower for a moment
+--   * a press: the slot's pressed border, 4 smaller and 2 lower, for as long as the button is
+--     down (actionbarstyles.lua)
 -- Every one of those numbers is a setting on Interface › Layer change, with Forever's as the
 -- default.
 --
 -- Each slot shows what its button does now: the In Combat action in a fight, the Out of
--- Combat action (if it has one) out of it, with the cooldown, the count, and the icon greyed
--- when it can't be used, blue without the mana, red out of range.
+-- Combat action (if it has one) out of it, drawn and animated as Forever's own buttons are
+-- (UI/BarSlot.lua): the cooldown, the count, grey when it can't be used, the range dot, the
+-- cast crossing the slot.
 --
 -- Padline's bar is all of Forever's: while the game swaps one of its override bars in for a
 -- layer (the targeting bars on LB and RB, shortcuts, stance, vehicle), Padline's bar for that
--- layer shows that bar's buttons; the shoulder icons and class action buttons are drawn too,
--- and the bar sits where the game's is.
+-- layer shows that bar's buttons; the game's own face buttons (Jump, Interact, Inspect, Back),
+-- the shoulder icons and the class action buttons are drawn too, and the bar sits where the
+-- game's is.
 --
 -- While the game's spellbook Bind is waiting for a button (GamepadActionBarEditFrame), the
 -- game's own bar is made see-through and this bar lights up instead, following LT and RT.
+--
+-- This file decides what each slot shows and when to look again; UI/BarSlot.lua draws it.
 
 local _, ns = ...
 local UI = ns.UI
+local Slot = UI.Slot
 
 ns.defaults.bar = {
 	-- (It sits where the game's bar is; x and y place it only when there's no game bar.)
@@ -42,7 +48,9 @@ ns.defaults.bar = {
 	-- Layer change (Forever's numbers):
 	expand = true, highlight = true, focusAlpha = 0.375, shadowTo = 0.4, shadowTime = 0.33,
 	flashTime = 0.3, glowFrom = 0.7, glowTo = 0.2, glowIn = 0.5, glowOut = 0.33,
-	pressTime = 0.15, pressShrink = 4, pressDip = 2,
+	pressTime = 0, pressShrink = 4, -- (a press shows while the button is down; pressTime: at least this long)
+	-- The slots (Forever shows all three):
+	globalCooldown = true, castEffects = true, alerts = true,
 }
 
 local Bar = {}
@@ -66,25 +74,8 @@ local PLACES = {
 Bar.PLACES = PLACES
 Bar.WHERE = { [""] = { 0, 58 }, LT = { -195, 0 }, RT = { 195, 0 }, LTRT = { 0, -58 } }
 Bar.SLOTS = { "dleft", "up", "dright", "down", "left", "top", "right", "bottom" }
-local SQUARE = { up = true, down = true, dleft = true, dright = true }
 
--- The glyph on each slot, per controller: round letters by the name the controller gives the
--- spot (A on Xbox is at the bottom, on a Switch it's at the right), PlayStation's shapes.
-local LETTER = { A = "a", B = "b", X = "x", Y = "y" }
-local PS = { bottom = "cross", right = "circle", left = "square", top = "triangle" }
-local DPAD = { up = "dpadup", down = "dpaddown", dleft = "dpadleft", dright = "dpadright" }
-function Bar.GlyphAtlas(spot, deviceType)
-	deviceType = deviceType or ns.DeviceType()
-	if SQUARE[spot] then
-		return "gamepad-actionbar-squareslot-generic-" .. DPAD[spot] .. "-normal"
-	end
-	if deviceType == "ps" then
-		return "gamepad-actionbar-circleslot-ps-" .. PS[spot] .. "-normal"
-	end
-	local letter = LETTER[ns.SpotName(spot, deviceType)] or LETTER[ns.SpotName(spot, "xbox")]
-	return "gamepad-actionbar-circleslot-xbox-" .. letter .. "-normal"
-end
-
+-- The flash over a trigger's picture when its bar is held (actionbarfocusfx.lua).
 function Bar.TriggerAtlas(side, deviceType)
 	deviceType = deviceType or ns.DeviceType()
 	local suffix = deviceType == "ps" and "-ps" or deviceType == "switch" and "-switch" or ""
@@ -133,7 +124,7 @@ local GAME_FACE = {
 	bottom = { kind = "game", name = "JUMP", atlas = "gamepad-ability-icon-jump" },
 	left = { kind = "game", name = "INTERACTTARGET", texture = "Interface\\Cursor\\Interact" },
 	top = { kind = "game", name = "INSPECT", atlas = "crosshair_inspect_32" },
-	right = { kind = "game", name = "BACK", atlas = "128-redbutton-exit" },
+	right = { kind = "game", name = "BACK", atlas = "128-redbutton-exit", out = 6 },
 }
 ns.GAME_FACE = GAME_FACE
 function Bar.Shows(layer, spot)
@@ -197,67 +188,18 @@ local function Atlas(texture, atlas)
 	return texture
 end
 
-local function MakeSlot(bar, spot)
-	local square = SQUARE[spot]
-	local shape = square and "squareslot" or "circleslot"
-	local slot = CreateFrame("Frame", nil, bar)
-	UI.Name(slot, "bar.slot")
-	slot.spot, slot.square = spot, square
-	slot.shadow = Atlas(slot:CreateTexture(nil, "BACKGROUND", nil, 1), "gamepad-actionbar-" .. shape .. "-dropshadow")
-	slot.focus = Atlas(slot:CreateTexture(nil, "BACKGROUND", nil, 2),
-		square and "gamepad-actionbar-focus-bg-square" or "gamepad-actionbar-focus-bg-circ")
-	slot.empty = Atlas(slot:CreateTexture(nil, "BACKGROUND", nil, 3), "gamepad-actionbar-slot-bg-empty")
-	slot.empty:SetAllPoints()
-	slot.icon = slot:CreateTexture(nil, "ARTWORK")
-	slot.icon:SetAllPoints()
-	if not square then
-		slot.mask = slot:CreateMaskTexture()
-		slot.mask:SetAllPoints()
-		slot.mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-		slot.icon:AddMaskTexture(slot.mask)
-	end
-	-- (The game's mark over some override bar icons: a party member's frame, the focus.)
-	slot.overlay = slot:CreateTexture(nil, "ARTWORK", nil, 2)
-	slot.overlay:SetAllPoints()
-	if slot.mask then
-		slot.overlay:AddMaskTexture(slot.mask)
-	end
-	slot.overlay:Hide()
-	slot.cooldown = CreateFrame("Cooldown", nil, slot, "CooldownFrameTemplate")
-	slot.cooldown:SetAllPoints()
-	slot.cooldown:SetDrawEdge(false)
-	slot.border = Atlas(slot:CreateTexture(nil, "OVERLAY", nil, 1), "gamepad-actionbar-" .. shape .. "-border-normal")
-	slot.border:SetAllPoints()
-	slot.proc = Atlas(slot:CreateTexture(nil, "OVERLAY", nil, 2), "gamepad-actionbar-" .. shape .. "-border-selected")
-	slot.proc:SetAllPoints()
-	slot.proc:SetVertexColor(1, 0.82, 0.3)
-	slot.proc:Hide()
-	slot.glyph = Atlas(slot:CreateTexture(nil, "OVERLAY", nil, 3), Bar.GlyphAtlas(spot))
-	slot.glyph:SetSize(18, 18)
-	slot.glyph:SetPoint("CENTER", slot, square and "BOTTOMLEFT" or "BOTTOM", square and 2 or 0, square and 2 or -2)
-	-- (A button with a Hold acts on release: a small ring in its corner says so.)
-	slot.holdMark = Atlas(slot:CreateTexture(nil, "OVERLAY", nil, 4), "gamepad-actionbar-circleslot-border-hover")
-	slot.holdMark:SetSize(12, 12)
-	slot.holdMark:SetPoint("CENTER", slot, "TOPRIGHT", -3, -3)
-	slot.count = UI.Text(slot, "NumberFontNormalSmall")
-	slot.count:SetPoint("BOTTOMRIGHT", -2, 2)
-	slot.label = UI.Text(slot, "GameFontHighlightSmall")
-	slot.label:SetPoint("LEFT", 2, 0)
-	slot.label:SetPoint("RIGHT", -2, 0)
-	slot.label:SetJustifyH("CENTER")
-	slot.label:SetWordWrap(false)
-	return slot
-end
-
 local function PlaceSlot(bar, slot, state)
 	local size = (slot.square and Bar.SQUARE or Bar.CIRCLE)[state]
+	local dip = 0
 	if slot.pressed then
+		-- (Forever's: 4 smaller, and half of that lower.)
 		size = size - Set("pressShrink")
+		dip = math.floor(Set("pressShrink") / 2 + 0.5)
 	end
 	local place = PLACES[state][slot.spot]
 	slot:ClearAllPoints()
-	slot:SetPoint("CENTER", bar, "CENTER", place[1], place[2] - (slot.pressed and Set("pressDip") or 0))
-	slot:SetSize(size, size)
+	slot:SetPoint("CENTER", bar, "CENTER", place[1], place[2] - dip)
+	Slot.Size(slot, size, state)
 	local shadow = Bar.SHADOW[state]
 	local piece = state == "held" and slot.focus or slot.shadow
 	local other = state == "held" and slot.shadow or slot.focus
@@ -273,188 +215,43 @@ local SHORT = { JUMP = "Jump", INTERACTTARGET = "Use", TARGETNEARESTENEMY = "Tab
 	TOGGLEGAMEMENU = "Menu", TOGGLEWORLDMAP = "Map", OPENALLBAGS = "Bags", TOGGLEBACKPACK = "Bags",
 	SITORSTAND = "Sit", ASSISTTARGET = "Assist", TARGETSELF = "Self", FOCUSTARGET = "Focus" }
 
-local function Cooldown(action)
-	if action.kind == "action" then
-		return ns.API.GetActionCooldown(action.slot)
-	elseif action.kind == "spell" and C_Spell and C_Spell.GetSpellCooldown then
-		local info = C_Spell.GetSpellCooldown(action.id)
-		if info then
-			return info.startTime, info.duration
-		end
-	elseif action.kind == "item" and C_Container and C_Container.GetItemCooldown then
-		return C_Container.GetItemCooldown(action.id)
-	end
-end
-
-local function Usable(action)
-	if action.kind == "action" then
-		return ns.API.IsUsableAction(action.slot)
-	elseif action.kind == "spell" and C_Spell and C_Spell.IsSpellUsable then
-		return C_Spell.IsSpellUsable(action.id)
-	end
-	return true, false
-end
-
-local function Count(action)
-	if action.kind == "action" then
-		local shows = action.shows
-		if shows and shows.kind == "item" then
-			return ns.API.GetActionCount(action.slot)
-		end
-	elseif action.kind == "item" and C_Item and C_Item.GetItemCount then
-		return C_Item.GetItemCount(action.id)
-	end
-end
-
-local function SpellOf(action)
-	local shows = action and (action.kind == "action" and action.shows or action)
-	return shows and shows.kind == "spell" and shows.id or nil
-end
-
+-- Spells the game has lit up (a proc), by spell: their slots glow.
 local procs = {}
-
-local function Tint(slot)
-	local action = slot.action
-	if not action then
-		return
+local function LitUp(spell)
+	if not spell or not Set("alerts") then
+		return false
 	end
-	local usable, noMana = Usable(action)
-	local range = action.kind == "action" and ns.API.IsActionInRange(action.slot)
-	if ns.Secret(usable) or ns.Secret(noMana) or ns.Secret(range) then
-		usable, noMana, range = nil, nil, nil
+	if procs[spell] then
+		return true
 	end
-	if range == false then
-		slot.icon:SetVertexColor(0.8, 0.1, 0.1)
-	elseif noMana then
-		slot.icon:SetVertexColor(0.5, 0.5, 1)
-	elseif usable == false then
-		slot.icon:SetVertexColor(0.4, 0.4, 0.4)
-	else
-		slot.icon:SetVertexColor(1, 1, 1)
-	end
+	local overlay = C_SpellActivationOverlay
+	local lit = overlay and overlay.IsSpellOverlayed and overlay.IsSpellOverlayed(spell)
+	return not ns.Secret(lit) and lit == true
 end
-
--- One of the game's textures drawn again on Padline's: its atlas or file, the part of it shown,
--- grey or not, its tint.
-local function CopyTexture(to, from)
-	local atlas = from.GetAtlas and from:GetAtlas()
-	to:SetTexCoord(0, 1, 0, 1)
-	if atlas then
-		to:SetAtlas(atlas)
-	else
-		to:SetTexture(from.GetTexture and from:GetTexture())
-		if from.GetTexCoord then
-			to:SetTexCoord(from:GetTexCoord())
-		end
-	end
-	to:SetDesaturated(from.IsDesaturated and from:IsDesaturated() or false)
-	if from.GetVertexColor then
-		local r, g, b = from:GetVertexColor()
-		to:SetVertexColor(r or 1, g or 1, b or 1)
-	else
-		to:SetVertexColor(1, 1, 1)
-	end
-end
-
--- A game button's look on a Padline slot: the icon (a portrait for a unit's button), the mark
--- over it, its cooldown, and see-through when the game greys it out. Used for Forever's
--- override bars (the targeting bars on LB and RB, shortcuts, stance, vehicle) and its class
--- action buttons, so Padline's bar shows exactly what Forever's would.
-local function MirrorSlot(slot, game)
-	slot.action = nil
-	slot.label:SetText("")
-	slot.count:SetText("")
-	slot.proc:Hide()
-	slot.holdMark:Hide()
-	slot.overlay:Hide()
-	slot.icon:Hide()
-	slot.cooldown:Clear()
-	slot.cooldown:Hide()
-	slot:SetAlpha(1)
-	if not game then
-		slot:SetShown(Set("empty"))
-		return
-	end
-	local special = game.SpecialActionIcon
-	local source = special and special:IsShown() and special or game.icon
-	if source and source:IsShown() then
-		local unit = game.GetAttribute and game:GetAttribute("type") == "target" and game:GetAttribute("unit")
-		if unit and source == special then
-			SetPortraitTexture(slot.icon, unit)
-			slot.icon:SetTexCoord(0, 1, 0, 1)
-			slot.icon:SetVertexColor(1, 1, 1)
-		else
-			CopyTexture(slot.icon, source)
-		end
-		slot.icon:Show()
-	end
-	local overlay = game.IconOverlay
-	if overlay and overlay:IsShown() and (overlay:GetAtlas() or overlay:GetTexture()) then
-		CopyTexture(slot.overlay, overlay)
-		slot.overlay:Show()
-	end
-	local cooldown = game.cooldown
-	if cooldown and cooldown.GetCooldownTimes then
-		local start, duration = cooldown:GetCooldownTimes()
-		if not ns.Secret(start) and not ns.Secret(duration) and start and duration and duration > 1500 then
-			slot.cooldown:SetCooldown(start / 1000, duration / 1000)
-			slot.cooldown:Show()
-		end
-	end
-	if game.IsEnabled and not game:IsEnabled() then
-		slot:SetAlpha(game:GetAlpha() or 0.3)
-	end
-	slot:Show()
-end
-Bar.MirrorSlot = MirrorSlot
 
 local function FillSlot(slot, layer)
 	local cover = ns.LayerCover and ns.LayerCover(layer)
 	if cover then
-		return MirrorSlot(slot, ns.OverrideButton(cover, slot.spot))
+		local shown = Slot.Mirror(slot, ns.OverrideButton(cover, slot.spot))
+		Slot.Alert(slot, false)
+		slot:SetShown(shown or Set("empty"))
+		return
 	end
-	slot:SetAlpha(1)
-	slot.overlay:Hide()
-	slot.icon:SetDesaturated(false)
-	slot.icon:SetTexCoord(0, 1, 0, 1)
 	local action = Bar.Shows(layer, slot.spot)
-	slot.action = action
-	local icon = UI.ActionIcon(action)
-	if action and action.atlas then
-		slot.icon:SetAtlas(action.atlas)
-		icon = true
-	else
-		slot.icon:SetTexture(icon)
+	-- (The game's own face buttons: its button's look, which changes with the target.)
+	local face = action and action.kind == "game" and ns.GameButton(layer, slot.spot)
+	if face and face.SpecialActionIcon then
+		Slot.Mirror(slot, face)
+		Slot.Alert(slot, false)
+		slot:Show()
+		return
 	end
-	slot.icon:SetShown(icon ~= nil)
-	local text = ""
+	local text
 	if action and action.kind == "command" then
 		text = SHORT[action.name] or (ns.ActionText(action):match("^%S+") or ""):sub(1, 5)
 	end
-	slot.label:SetText(text)
-	local count = action and Count(action)
-	if ns.Secret(count) then
-		count = nil
-	end
-	slot.count:SetText(count and count > 1 and count or "")
-	local start, duration = nil, nil
-	if action then
-		start, duration = Cooldown(action)
-	end
-	-- (A cooldown the game keeps secret in a restricted fight can't be compared: shown as none.)
-	if ns.Secret(start) or ns.Secret(duration) then
-		start, duration = nil, nil
-	end
-	if start and duration and duration > 1.5 then
-		slot.cooldown:SetCooldown(start, duration)
-		slot.cooldown:Show()
-	else
-		slot.cooldown:Clear()
-		slot.cooldown:Hide()
-	end
-	slot.proc:SetShown(procs[SpellOf(action) or 0] == true)
-	slot.holdMark:SetShown(ns.HoldAction(layer, slot.spot) ~= nil)
-	Tint(slot)
+	Slot.Fill(slot, action, text, ns.HoldAction(layer, slot.spot) ~= nil)
+	Slot.Alert(slot, LitUp(slot.spell))
 	slot:SetShown(action ~= nil or Set("empty"))
 end
 
@@ -486,30 +283,33 @@ local function MakeBar(layer)
 	bar.keybind:Hide()
 	bar.slots = {}
 	for _, spot in ipairs(Bar.SLOTS) do
-		bar.slots[spot] = MakeSlot(bar, spot)
+		bar.slots[spot] = Slot.Make(bar, spot)
 	end
 	bars[layer] = bar
 	return bar
 end
 
--- The trigger glyphs under the side bars and the pair under the bottom one, with the flash on
--- top and the glow behind, as Forever's ModifierIcons.
+-- The triggers' pictures under the side bars and the pair under the bottom one, as Forever's
+-- ModifierIcons (actionbartemplates.xml: the game's button picture, 24, 35 under the bar's
+-- middle; the pair with the game's plus between), with the flash on top (62) and the glow
+-- behind (88) (actionbarfocusfx.lua).
 local triggers = {}
 local function MakeTrigger(key, side, layer, x)
 	local trigger = CreateFrame("Frame", nil, bars[layer])
 	UI.Name(trigger, "bar.trigger", "overlay")
-	trigger:SetSize(32, 32)
+	trigger:SetSize(24, 24)
 	trigger:SetPoint("CENTER", bars[layer], "CENTER", x, -35)
-	trigger.side = side
+	trigger.side, trigger.spot = side, side == "L" and "lt" or "rt"
 	trigger.behind = Atlas(trigger:CreateTexture(nil, "BACKGROUND"), "gamepad-actionbar-fx-trigger-behind")
-	trigger.behind:SetPoint("TOPLEFT", -16, 16)
-	trigger.behind:SetPoint("BOTTOMRIGHT", 16, -16)
+	trigger.behind:SetSize(88, 88)
+	trigger.behind:SetPoint("CENTER")
 	trigger.behind:SetAlpha(0)
-	trigger.top = trigger:CreateTexture(nil, "OVERLAY")
-	trigger.top:SetAllPoints()
+	trigger.glyph = UI.Glyph(trigger, 24)
+	trigger.glyph:SetPoint("CENTER")
+	trigger.top = trigger.glyph:CreateTexture(nil, "OVERLAY")
+	trigger.top:SetSize(62, 62)
+	trigger.top:SetPoint("CENTER")
 	trigger.top:SetAlpha(0)
-	trigger.name = UI.Text(trigger, "GameFontNormalSmall", UI.COLOR.text)
-	trigger.name:SetPoint("CENTER")
 	triggers[key] = trigger
 	return trigger
 end
@@ -528,7 +328,7 @@ local function ShowBar(bar, isHeld, animate)
 	bar.keybind:SetShown(isHeld and binding)
 	for _, slot in pairs(bar.slots) do
 		PlaceSlot(bar, slot, state)
-		slot.glyph:SetShown(isHeld and Set("prompts"))
+		slot.prompt:SetShown(isHeld and Set("prompts"))
 		if state == "held" then
 			if animate and highlight then
 				Fade(slot.focus, 1, Set("shadowTo"), Set("shadowTime"))
@@ -543,6 +343,11 @@ local function ShowBar(bar, isHeld, animate)
 end
 
 local function TriggerHeld(trigger, isHeld, animate)
+	-- (The picture itself lights while its bar is held: the game's "focus" look.)
+	local state = isHeld and "focus" or "normal"
+	if trigger.glyph.state ~= state then
+		trigger.glyph:Set(trigger.spot, state, ns.DeviceType())
+	end
 	if not Set("highlight") then
 		trigger.behind:SetAlpha(0)
 		trigger.top:SetAlpha(0)
@@ -593,16 +398,21 @@ function Bar.Refresh()
 	Wake()
 end
 
+-- The controller's pictures: each slot's empty art and prompt, the triggers, the class
+-- actions' prompts.
 local function Glyphs()
 	local device = ns.DeviceType()
 	for _, bar in pairs(bars) do
-		for spot, slot in pairs(bar.slots) do
-			slot.glyph:SetAtlas(Bar.GlyphAtlas(spot, device))
+		for _, slot in pairs(bar.slots) do
+			Slot.Device(slot, device)
 		end
 	end
 	for _, trigger in pairs(triggers) do
 		trigger.top:SetAtlas(Bar.TriggerAtlas(trigger.side, device))
-		trigger.name:SetText(ns.SpotName(trigger.side == "L" and "lt" or "rt", device))
+		trigger.glyph:Set(trigger.spot, trigger.glyph.state, device)
+	end
+	for _, slot in ipairs(Bar.extras and Bar.extras.actions or {}) do
+		slot.keys:Set(slot.info.keys, "normal", device)
 	end
 end
 Bar.Glyphs = Glyphs
@@ -654,13 +464,28 @@ end
 -- see-through, and Padline's bar sits where the game's is, so the game's flyouts (which open
 -- from its own buttons) open in the right place.
 local hooked = {}
+local RefreshSoon -- (set below: now, and again a moment later, once the game has redrawn its own)
 local function Hook(frame, ...)
 	if frame and frame.HookScript and not hooked[frame] then
 		hooked[frame] = true
 		for _, script in ipairs({ ... }) do
-			frame:HookScript(script, function() Bar.Refresh() end)
+			frame:HookScript(script, function() RefreshSoon() end)
 		end
 	end
+end
+
+-- The game's bar for a layer: the bar a press goes to now.
+local function LayerOfGameBar(bar)
+	local unit = _G.GamepadMainActionBarFrame and _G.GamepadMainActionBarFrame.PageUnit
+	local own = unit and unit.actionBars
+	if own then
+		for key, layer in pairs({ topBar = "", leftBar = "LT", rightBar = "RT", bottomBar = "LTRT" }) do
+			if own[key] == bar then
+				return layer
+			end
+		end
+	end
+	return bar and ns.OverrideLayer and ns.OverrideLayer(bar) or nil
 end
 
 function Bar.GameBar()
@@ -689,6 +514,34 @@ function Bar.GameBar()
 			hooksecurefunc(game, "UpdateShoulderHighlight", function() Bar.Extras() end)
 		end
 	end
+	-- (The game's own face buttons change their icons: what Interact would do, Back on a
+	-- flight, the flash while attacking.)
+	if not hooked.face then
+		hooked.face = true
+		for _, method in ipairs({ "UpdateInteractIcons", "UpdateBackIcons", "RefreshAttackFlash" }) do
+			if game[method] then
+				hooksecurefunc(game, method, function() Bar.Face() end)
+			end
+		end
+	end
+	-- (A press of a button Padline hasn't taken goes through the game's bar: the game says
+	-- which, down and up. The slot shows pressed for as long as it is down, as the game's.)
+	if not hooked.press and game.PressActionButton then
+		hooked.press = true
+		hooksecurefunc(game, "PressActionButton", function(_, index, _, down)
+			local spot = Bar.SLOTS[index]
+			if not spot then
+				return
+			end
+			local layer
+			if down then
+				local unit = game.PageUnit
+				local active = unit and unit.GetActiveBar and unit:GetActiveBar()
+				layer = LayerOfGameBar(active) or Bar.HeldLayer()
+			end
+			Bar.Press(layer, spot, down and true or false)
+		end)
+	end
 end
 
 -- The shoulder buttons' icons above the Button bar and the class action buttons below the
@@ -703,8 +556,8 @@ local SHOULDERS = {
 		lit = "gamepad-targeting-right-shoulder-pressed", icon = "gamepad-targeting-hostile" },
 }
 local CLASS_ACTIONS = {
-	{ key = "LeftClassAction", x = -138, keys = { "GAMEPAD_SHOULDER_LEFT", "GAMEPAD_TRIGGER_LEFT" } },
-	{ key = "RightClassAction", x = 138, keys = { "GAMEPAD_SHOULDER_RIGHT", "GAMEPAD_TRIGGER_RIGHT" } },
+	{ key = "LeftClassAction", x = -138, keys = { "lb", "lt" } },
+	{ key = "RightClassAction", x = 138, keys = { "rb", "rt" } },
 }
 
 local function MakeExtras()
@@ -726,32 +579,21 @@ local function MakeExtras()
 		shoulder.info = info
 		table.insert(extras.shoulders, shoulder)
 	end
+	local size = Bar.CIRCLE.held
 	for _, info in ipairs(CLASS_ACTIONS) do
+		-- (The holder is as big as what it holds: the slot, and the two buttons' pictures with
+		-- their middle 30 under the slot's.)
 		local holder = CreateFrame("Frame", nil, root)
-		holder:SetSize(1, 1)
-		holder:SetPoint("CENTER", root, "CENTER", bottom[1] + info.x, bottom[2] - 50)
-		local slot = MakeSlot(holder, "left")
-		slot:ClearAllPoints()
-		slot:SetPoint("CENTER", holder)
-		slot:SetSize(Bar.CIRCLE.held, Bar.CIRCLE.held)
+		UI.Name(holder, "bar.classaction", "overhang")
+		holder:SetSize(64, size / 2 + 30 + 12)
+		holder:SetPoint("TOP", root, "CENTER", bottom[1] + info.x, bottom[2] - 50 + size / 2)
+		local slot = Slot.Make(holder, nil, false)
+		slot:SetPoint("TOP", holder, "TOP")
+		Slot.Size(slot, size, "rest")
 		slot.shadow:SetPoint("TOPLEFT", -4, 4)
 		slot.shadow:SetPoint("BOTTOMRIGHT", 4, -4)
-		slot.focus:Hide()
-		slot.glyph:Hide()
-		-- (The game's own prompt template draws the LB + LT glyphs for the controller in use.)
-		if _G.InputPromptMixin then
-			Try("class action prompt", function()
-				local prompt = CreateFrame("Frame", nil, holder, "InputPromptTwoIconTemplate")
-				prompt:SetSize(72, 24)
-				prompt:SetPoint("CENTER", holder, "CENTER", 0, -30)
-				for index, key in ipairs(info.keys) do
-					if _G[key] then
-						prompt:SetPromptInputIconKey(index, _G[key])
-					end
-				end
-				slot.prompt = prompt
-			end)
-		end
+		slot.keys = UI.GlyphRow(holder, 24)
+		slot.keys:SetPoint("BOTTOM", holder, "BOTTOM")
 		slot.info = info
 		slot.holder = holder
 		table.insert(extras.actions, slot)
@@ -782,25 +624,46 @@ function Bar.Extras()
 		local shows = button ~= nil and button:IsShown() == true
 		slot.holder:SetShown(shows)
 		if shows then
-			MirrorSlot(slot, button)
+			Slot.Mirror(slot, button)
 		end
 	end
 end
 
-local function Pressed(_, layer, spot)
-	local bar = layer and bars[layer]
-	local slot = bar and bar.slots[spot]
-	if not slot then
+-- A press, for as long as the button is down: the slot of the bar it went to. The release
+-- puts back the slot that went down, whatever is held by then. (Press Time: at least that long.)
+local down = {}
+local function Release(spot, entry)
+	if down[spot] ~= entry then
 		return
 	end
-	slot.pressed = true
-	slot.border:SetAtlas("gamepad-actionbar-" .. (slot.square and "squareslot" or "circleslot") .. "-border-pressed")
-	PlaceSlot(bar, slot, bar.state or "rest")
-	C_Timer.After(Set("pressTime"), function()
-		slot.pressed = nil
-		slot.border:SetAtlas("gamepad-actionbar-" .. (slot.square and "squareslot" or "circleslot") .. "-border-normal")
+	down[spot] = nil
+	Slot.Press(entry.slot, false)
+	PlaceSlot(entry.bar, entry.slot, entry.bar.state or "rest")
+end
+
+function Bar.Press(layer, spot, isDown)
+	local entry = down[spot]
+	if isDown then
+		if entry then
+			Release(spot, entry)
+		end
+		local bar = layer and bars[layer]
+		local slot = bar and bar.slots[spot]
+		if not slot then
+			return
+		end
+		entry = { bar = bar, slot = slot, at = GetTime() }
+		down[spot] = entry
+		Slot.Press(slot, true)
 		PlaceSlot(bar, slot, bar.state or "rest")
-	end)
+	elseif entry then
+		local left = (Set("pressTime") or 0) - (GetTime() - entry.at)
+		if left > 0 then
+			C_Timer.After(left, function() Release(spot, entry) end)
+		else
+			Release(spot, entry)
+		end
+	end
 end
 
 -- The spellbook's Bind: the game shows GamepadActionBarEditFrame with its own copy of the bar
@@ -825,32 +688,85 @@ local function Binding(on)
 end
 Bar.Binding = Binding
 
--- Range: the game says when a slot's range changes (C_ActionBar.EnableActionRangeCheck and
--- ACTION_RANGE_CHECK_UPDATE) where it can; else the slots are looked at every 0.2 s, only
--- while there's a target. Nothing runs every frame while nothing changes.
-local rangeEvents = C_ActionBar and C_ActionBar.EnableActionRangeCheck ~= nil
-local rangeWait = 0
-local function TintAll()
+-- Looking again -------------------------------------------------------------------------------
+-- Each of the game's events redraws only what it changes: a cooldown event the swipes, a use
+-- event the colours. Only a change of what a slot holds fills it again (Bar.Refresh).
+
+-- Every slot that shows an action of Padline's or the crossbar's (not one mirrored from a game
+-- button). only: just the slots holding this crossbar slot, or casting this spell.
+local function Each(fn, key, value)
+	if not root then
+		return
+	end
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		for _, slot in pairs(bars[layer].slots) do
-			Tint(slot)
+			if not slot.mirrored and (key == nil or slot[key] == value) then
+				fn(slot)
+			end
 		end
 	end
 end
 
+-- Slots mirrored from a game button are drawn again from it.
+local function Mirrors()
+	if not root then
+		return
+	end
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for _, slot in pairs(bars[layer].slots) do
+			if slot.mirrored then
+				FillSlot(slot, layer)
+			end
+		end
+	end
+	Bar.Extras()
+end
+
+-- The game's own face buttons changed their look (the Button bar's round slots).
+function Bar.Face()
+	if not root then
+		return
+	end
+	for _, spot in ipairs({ "left", "top", "right", "bottom" }) do
+		local slot = bars[""].slots[spot]
+		if slot.mirrored then
+			FillSlot(slot, "")
+		end
+	end
+	Wake()
+end
+
+-- Range: the game says when a crossbar slot's range changes (ACTION_RANGE_CHECK_UPDATE, for
+-- the slots it is asked to watch). A spell that isn't on the crossbar is asked about every
+-- 0.2 s, only while there's a target. Nothing runs every frame while nothing changes.
+local rangeWait = 0
+local function Polled()
+	if not UnitExists("target") then
+		return false
+	end
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for _, slot in pairs(bars[layer].slots) do
+			if slot.kind == "spell" and not slot.mirrored then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local polled = false
 local function Needed()
-	return #fades > 0 or (not rangeEvents and UnitExists("target"))
+	return #fades > 0 or Slot.Flashing() or polled
 end
 
 local function OnUpdate(self, elapsed)
 	RunFades(elapsed)
-	if not rangeEvents then
+	Slot.Tick(elapsed)
+	if polled then
 		rangeWait = rangeWait - elapsed
 		if rangeWait <= 0 then
 			rangeWait = 0.2
-			if UnitExists("target") then
-				TintAll()
-			end
+			Each(Slot.Range, "kind", "spell")
 		end
 	end
 	if not Needed() then
@@ -859,37 +775,30 @@ local function OnUpdate(self, elapsed)
 end
 
 function Wake()
-	if root and Needed() and not root:GetScript("OnUpdate") then
+	if not root then
+		return
+	end
+	polled = Polled()
+	if Needed() and not root:GetScript("OnUpdate") then
 		root:SetScript("OnUpdate", OnUpdate)
 	end
 end
 
--- The game checks range only for slots it is asked to: every crossbar slot a bar shows.
+-- The game checks range only for slots it is asked to: every crossbar slot a bar shows. (Only
+-- ever asked for, never called off: the game's own buttons ask for the same slots, and the
+-- game keeps no count of who asked.)
 local checking = {}
 function RangeChecks()
-	if not rangeEvents then
+	local enable = C_ActionBar and C_ActionBar.EnableActionRangeCheck
+	if not enable then
 		return
 	end
-	local wanted = {}
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		for _, slot in pairs(bars[layer].slots) do
-			if slot.action and slot.action.kind == "action" then
-				wanted[slot.action.slot] = true
-			end
+	Each(function(slot)
+		if not checking[slot.id] then
+			checking[slot.id] = true
+			enable(slot.id, true)
 		end
-	end
-	for slot in pairs(checking) do
-		if not wanted[slot] then
-			C_ActionBar.EnableActionRangeCheck(slot, false)
-			checking[slot] = nil
-		end
-	end
-	for slot in pairs(wanted) do
-		if not checking[slot] then
-			C_ActionBar.EnableActionRangeCheck(slot, true)
-			checking[slot] = true
-		end
-	end
+	end, "kind", "action")
 end
 
 function Bar.Make()
@@ -906,8 +815,12 @@ function Bar.Make()
 	end
 	MakeTrigger("lt", "L", "LT", 0)
 	MakeTrigger("rt", "R", "RT", 0)
-	MakeTrigger("both1", "L", "LTRT", -18)
-	MakeTrigger("both2", "R", "LTRT", 18)
+	-- (The pair under the bottom bar: 24, the plus of 8 between, 4 away on each side.)
+	MakeTrigger("both1", "L", "LTRT", -20)
+	MakeTrigger("both2", "R", "LTRT", 20)
+	local plus = Atlas(bars.LTRT:CreateTexture(nil, "ARTWORK"), ns.GLYPH_PLUS)
+	plus:SetSize(8, 8)
+	plus:SetPoint("CENTER", bars.LTRT, "CENTER", 0, -35)
 	MakeExtras()
 	UI.AddRoot(root, true)
 	Glyphs()
@@ -926,6 +839,15 @@ function Bar.Apply()
 	if not root then
 		return
 	end
+	Slot.showGlobal = Set("globalCooldown") ~= false
+	Slot.castEffects = Set("castEffects") ~= false
+	if not Slot.castEffects then
+		Each(function(slot)
+			Slot.CastEnd(slot)
+			Slot.Reticle(slot, false)
+			slot.interrupt:Hide()
+		end)
+	end
 	Bar.Place()
 	Glyphs()
 	Bar.GameBar()
@@ -933,6 +855,8 @@ function Bar.Apply()
 end
 
 ns.On("PLAYER_LOGIN", function()
+	Slot.showGlobal = Set("globalCooldown") ~= false
+	Slot.castEffects = Set("castEffects") ~= false
 	Bar.Make()
 	Bar.GameBar()
 end)
@@ -951,10 +875,10 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 	fighting = false
 	if root and not binding then root:SetShown(Bar.Wanted()) end
 end)
+-- What a slot holds may have changed: fill them all again.
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ACTIONBAR_SLOT_CHANGED",
-	"ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "ACTIONBAR_UPDATE_USABLE", "SPELL_UPDATE_USABLE",
-	"BAG_UPDATE_DELAYED", "PLAYER_TARGET_CHANGED", "UPDATE_BINDINGS",
-	"PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_FOCUS_CHANGED" }) do
+	"BAG_UPDATE_DELAYED", "UPDATE_BINDINGS", "PLAYER_SOFT_INTERACT_CHANGED", "SPELLS_CHANGED",
+	"PLAYER_EQUIPMENT_CHANGED" }) do
 	ns.On(event, function() Bar.Refresh() end)
 end
 ns.On("PLAYER_REGEN_ENABLED", function() Bar.GameBar() end)
@@ -968,7 +892,7 @@ end)
 -- What the override bars show changes with the target, raid marks, party, focus and forms. The
 -- game redraws its buttons on the same events, maybe after Padline: look again a moment later.
 local again = false
-local function RefreshSoon()
+function RefreshSoon()
 	Bar.Refresh()
 	if not again and C_Timer and C_Timer.After then
 		again = true
@@ -984,19 +908,86 @@ for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "GROUP_R
 	ns.On(event, RefreshSoon)
 end
 ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
-ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", function(_, spellID)
-	procs[spellID] = true
-	Bar.Refresh()
-end)
-ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", function(_, spellID)
-	procs[spellID] = nil
-	Bar.Refresh()
-end)
-ns.On("ACTION_RANGE_CHECK_UPDATE", function()
-	if root then TintAll() end
-end)
 ns.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
-ns.Listen("PRESSED", Pressed)
-ns.Listen("DEVICE_CHANGED", function()
-	Glyphs()
+ns.Listen("DEVICE_CHANGED", function() Glyphs() end)
+
+-- Cooldowns: the swipes, and the charges' count.
+for _, event in ipairs({ "ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES",
+	"BAG_UPDATE_COOLDOWN", "LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE" }) do
+	ns.On(event, function()
+		Each(Slot.Cooldown)
+		if event == "SPELL_UPDATE_CHARGES" then
+			Each(Slot.Count)
+		end
+		Mirrors()
+	end)
+end
+-- Use: the game hands over the crossbar slots that changed; spells and items are asked about.
+ns.On("ACTION_USABLE_CHANGED", function(_, changes)
+	for _, change in ipairs(type(changes) == "table" and changes or {}) do
+		Each(function(slot)
+			if slot.id == change.slot then
+				Slot.Usable(slot, change.usable, change.noMana)
+			end
+		end, "kind", "action")
+	end
 end)
+for _, event in ipairs({ "SPELL_UPDATE_USABLE", "ACTIONBAR_UPDATE_USABLE" }) do
+	ns.On(event, function() Each(Slot.Usable) end)
+end
+ns.On("ACTION_RANGE_CHECK_UPDATE", function(_, action, inRange, checksRange)
+	Each(function(slot)
+		if slot.id == action then
+			Slot.Range(slot, inRange, checksRange)
+		end
+	end, "kind", "action")
+end)
+-- On, queued, attacking, auto-repeating: the selected border and the flash.
+for _, event in ipairs({ "ACTIONBAR_UPDATE_STATE", "CURRENT_SPELL_CAST_CHANGED", "PLAYER_ENTER_COMBAT",
+	"PLAYER_LEAVE_COMBAT", "START_AUTOREPEAT_SPELL", "STOP_AUTOREPEAT_SPELL", "TRADE_SKILL_SHOW",
+	"TRADE_SKILL_CLOSE" }) do
+	ns.On(event, function()
+		Each(Slot.State)
+		Wake()
+	end)
+end
+-- A spell lights up (a proc): its slots glow as the game's do.
+local function Lit(spell, on)
+	if ns.Secret(spell) or spell == nil then
+		return
+	end
+	procs[spell] = on or nil
+	Each(function(slot) Slot.Alert(slot, LitUp(slot.spell)) end, "spell", spell)
+end
+ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", function(_, spell) Lit(spell, true) end)
+ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", function(_, spell) Lit(spell, false) end)
+-- Casting: the slots of the spell being cast show it, as the game's do (the game matches its
+-- buttons by the event's spell too; UNIT_SPELLCAST_SENT carries it one place later).
+local CASTS = {
+	UNIT_SPELLCAST_START = function(slot) Slot.CastStart(slot, "cast") end,
+	UNIT_SPELLCAST_STOP = function(slot)
+		Slot.CastStop(slot, false, "cast")
+		Slot.Reticle(slot, false)
+	end,
+	UNIT_SPELLCAST_SUCCEEDED = function(slot)
+		Slot.CastStop(slot, true, "cast")
+		Slot.Reticle(slot, false)
+	end,
+	UNIT_SPELLCAST_CHANNEL_START = function(slot) Slot.CastStart(slot, "channel") end,
+	UNIT_SPELLCAST_CHANNEL_STOP = function(slot) Slot.CastStop(slot, true, "channel") end,
+	UNIT_SPELLCAST_INTERRUPTED = function(slot) Slot.Interrupted(slot) end,
+	UNIT_SPELLCAST_RETICLE_TARGET = function(slot) Slot.Reticle(slot, true) end,
+	UNIT_SPELLCAST_RETICLE_CLEAR = function(slot) Slot.Reticle(slot, false) end,
+	UNIT_SPELLCAST_SENT = function(slot) Slot.Reticle(slot, false) end,
+	UNIT_SPELLCAST_FAILED = function(slot) Slot.Reticle(slot, false) end,
+}
+for event, fn in pairs(CASTS) do
+	ns.On(event, function(_, unit, ...)
+		local spell = select(event == "UNIT_SPELLCAST_SENT" and 3 or 2, ...)
+		if unit == "player" and not ns.Secret(spell) and spell ~= nil then
+			Each(fn, "spell", spell)
+		end
+	end)
+end
+-- A press of one of Padline's own buttons, down and up (Core/Press.lua).
+ns.Listen("PRESS", function(_, layer, spot, isDown) Bar.Press(layer, spot, isDown) end)
