@@ -14,6 +14,9 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 - Wording: Blizzard's exact strings in Title Case (Keybindings, Unbind Key, Not Bound,
   In Combat, Out of Combat, Edit Mode).
 - Nothing counts as working until it is seen in the game. Say exactly what was tested where.
+- When something doesn't work in the game, find out how Controller Forever does it before the
+  next attempt, and do it that way (the author, 9 Dec). Check it first too when building something it
+  already has. Rule 1 still holds: facts only, own code.
 
 ## Rules
 
