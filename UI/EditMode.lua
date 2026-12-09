@@ -579,6 +579,9 @@ local function Make()
 end
 
 function EditMode.Enter()
+	if ns.Asleep() then
+		return false
+	end
 	if InCombatLockdown() then
 		ns.Print("Edit Mode can't open in combat.")
 		return false

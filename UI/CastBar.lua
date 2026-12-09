@@ -37,7 +37,12 @@ local FAILED = { 1, 0.341, 0.278, 1 }
 local frame
 local cast -- { name, start, finish (seconds), channel } while casting
 
+-- (With the game's Gamepad mode off, Padline is off: the cast bars are the game's own.)
+local ASLEEP = { show = "game", target = "game", interrupt = "game" }
 local function Set(key)
+	if ASLEEP[key] and not ns.Active() then
+		return ASLEEP[key]
+	end
 	return ns.db and ns.db.cast and ns.db.cast[key]
 end
 
@@ -306,3 +311,4 @@ end
 ns.On("PLAYER_TARGET_CHANGED", function() CastBar.Target() end)
 ns.On("PLAYER_REGEN_ENABLED", function() CastBar.GameBar() end)
 ns.On("PLAYER_ENTERING_WORLD", function() CastBar.Apply() end)
+ns.Listen("ACTIVE_CHANGED", function() CastBar.Apply() end)

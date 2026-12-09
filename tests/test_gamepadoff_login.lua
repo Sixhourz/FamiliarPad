@@ -1,0 +1,32 @@
+-- Logging in with the game's Gamepad mode off: Padline starts off. Nothing of it shows, no
+-- button is taken, and the setup guide waits for Gamepad mode instead of opening by itself.
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.gamepadMode = false
+	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
+	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
+	GamepadMainActionBarFrame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 110)
+	GamepadMainActionBarFrame:SetSize(656, 202)
+end
+
+function Run(ns)
+	local UI, Bar = ns.UI, ns.UI.Bar
+	check(not ns.Active(), "logged in with Gamepad mode off: Padline is off")
+	check(not Bar.root:IsShown(), "no bar")
+	equal(GamepadMainActionBarFrame:GetAlpha() or 1, 1, "the game's bar is left as it is")
+	ns.SetBind("LT", "bottom", "idle", { kind = "spell", id = 20154 })
+	equal(ns.BoundButtons(), 0, "a bind made now takes no button yet")
+	MOCK.Fire("PLAYER_ENTERING_WORLD", true, false)
+	MOCK.Advance(UI.WELCOME_DELAY + 1)
+	check(not (UI.Setup.Frame() and UI.Setup.Frame():IsShown()), "the setup guide doesn't open by itself")
+	check(not ns.db.welcomed, "and is still owed")
+
+	MOCK.GamepadMode(true)
+	check(ns.Active() and Bar.root:IsShown(), "Gamepad mode turned on: the bar shows")
+	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "in place of the game's")
+	equal(ns.BoundButtons(), 1, "and the bind takes its button")
+	MOCK.Advance(UI.WELCOME_DELAY + 1)
+	check(UI.Setup.Frame() and UI.Setup.Frame():IsShown(), "and the setup guide opens, a few seconds later")
+	GamepadMainActionBarFrame = nil
+end

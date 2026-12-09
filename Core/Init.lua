@@ -118,6 +118,56 @@ ns.On("ADDON_LOADED", function(_, name)
 	end
 end)
 
+-- Padline is for the game's Gamepad mode (Options, Gamepad). With that off, Padline is off, for
+-- all intents and purposes (the author, 8 Dec): no bar, no buttons taken, no windows, the game's own
+-- bags, Start menu, Game Menu and cast bar as the game has them. The game's own pad bar and
+-- menus go by the same answer (InputUtil.IsGamepadUIEnabled, blizzard_sharedxml/mainline/
+-- inpututil.lua), and the game says when it changes (INPUT_DEVICE_INTERFACE_TRANSITION).
+--   ns.Active()                 whether Padline is on now
+--   ns.Asleep()                 for anything that would open: true, and one line saying why, while off
+--   ns.Listen("ACTIVE_CHANGED") fn(message, on): each part turns itself on or off
+local active = true
+local function GamepadMode()
+	-- (Enable Gamepad off: the game takes nothing from the pad at all.)
+	if C_GamePad and C_GamePad.IsEnabled and not C_GamePad.IsEnabled() then
+		return false
+	end
+	local style, kinds = C_InputInterfaceStyle, Enum and Enum.InputDeviceInterfaceType
+	if not (style and style.GetCurrentStyle and kinds) then
+		return true
+	end
+	return style.GetCurrentStyle() == kinds.Gamepad
+end
+function ns.Active()
+	return active
+end
+function ns.Asleep()
+	if active then
+		return false
+	end
+	ns.Print("Padline is off while the game's Gamepad mode is off.")
+	return true
+end
+local function LookAgain()
+	local now = GamepadMode()
+	if now ~= active then
+		active = now
+		ns.Log("ui", "the game's Gamepad mode is %s: Padline is %s", now and "on" or "off", now and "on" or "off")
+		ns.Send("ACTIVE_CHANGED", now)
+	end
+end
+-- (First in line at login: this file loads first, so every other part's login sees the answer.)
+ns.On("PLAYER_LOGIN", LookAgain)
+ns.On("PLAYER_ENTERING_WORLD", LookAgain)
+ns.On("INPUT_DEVICE_INTERFACE_TRANSITION", LookAgain)
+ns.On("GAME_PAD_ACTIVE_CHANGED", LookAgain)
+ns.On("GAME_PAD_CONFIGS_CHANGED", LookAgain)
+ns.On("CVAR_UPDATE", function(_, name)
+	if name == "GamePadEnable" then
+		LookAgain()
+	end
+end)
+
 -- Code to run once the saved settings are in: ns.AfterLoad(fn).
 function ns.AfterLoad(fn)
 	ns.OnLoad = ns.OnLoad or {}

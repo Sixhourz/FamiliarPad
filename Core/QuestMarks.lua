@@ -98,7 +98,7 @@ local function Draw(unit)
 		return
 	end
 	local settings = ns.db.questMarks
-	local marks = (settings.show and UnitCanAttack("player", unit)) and ns.QuestMarks(unit) or {}
+	local marks = (settings.show and ns.Active() and UnitCanAttack("player", unit)) and ns.QuestMarks(unit) or {}
 	if #marks == 0 then
 		if plate.padlineMarks then
 			plate.padlineMarks:Hide()
@@ -151,4 +151,5 @@ ns.On("NAME_PLATE_UNIT_REMOVED", function(_, unit)
 	end
 end)
 ns.On("QUEST_LOG_UPDATE", ns.RedrawQuestMarks)
+ns.Listen("ACTIVE_CHANGED", function() ns.RedrawQuestMarks() end)
 ns.On("UNIT_QUEST_LOG_CHANGED", ns.RedrawQuestMarks)

@@ -212,6 +212,7 @@ function ns.CheckGame()
 	end
 	local version, build, _, interface = GetBuildInfo()
 	Add(nil, "Game %s (%s), interface %s, Padline %s", tostring(version), tostring(build), tostring(interface), ns.Version())
+	Add(ns.Active(), "The game's Gamepad mode: %s", ns.Active() and "on, Padline is on" or "off, so Padline is off (no bar, no buttons taken)")
 	local padOn = C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()
 	Add(padOn == true, "The game's Gamepad setting is %s", padOn and "on" or "off (Padline needs it on)")
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()

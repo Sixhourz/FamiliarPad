@@ -7,7 +7,9 @@ Forever's own does, rings, an Edit Mode made for handhelds, bags and chat.
 Status: every part of version 1 is built and passes its tests outside the game. Nothing has
 been seen in the game yet: run `/padline check` first (below).
 
-Needs the game's own Gamepad setting on (Options › Controls › Gamepad).
+Needs the game's own Gamepad setting on (Options › Controls › Gamepad). With it off, Padline
+is off too: no bar, no buttons taken, no windows; the game is as it is without Padline. Turn
+it on again and everything is back.
 
 ## Commands
 

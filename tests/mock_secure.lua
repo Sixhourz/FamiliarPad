@@ -777,6 +777,17 @@ do
 	end
 end
 
+-- The game's Gamepad mode (Options, Gamepad): on unless a test turns it off with
+-- MOCK.GamepadMode(false), which the game announces as it does a change of the setting.
+M.gamepadMode = true
+Enum.InputDeviceInterfaceType = { Mkb = 0, Gamepad = 1 }
+C_InputInterfaceStyle = { GetCurrentStyle = function() return M.gamepadMode and 1 or 0 end }
+function M.GamepadMode(on)
+	local before = M.gamepadMode and 1 or 0
+	M.gamepadMode = on and true or false
+	M.Fire("INPUT_DEVICE_INTERFACE_TRANSITION", on and 1 or 0, before)
+end
+
 -- Every atlas drawn, so verify.py can check each one is the game's (names built at run time too).
 M.atlasesUsed = {}
 do
@@ -830,7 +841,8 @@ Enum.ItemConsumableSubclass = Enum.ItemConsumableSubclass or { Potion = 1, Foodd
 
 -- The pad's sticks, for rings: MOCK.padState = { sticks = { { x, y, len }, { x, y, len } } }.
 C_GamePad = C_GamePad or {}
-C_GamePad.IsEnabled = C_GamePad.IsEnabled or function() return true end
+-- (Enable Gamepad, the game's setting: MOCK.padEnabled = false turns it off.)
+C_GamePad.IsEnabled = function() return M.padEnabled ~= false end
 C_GamePad.GetDeviceMappedState = C_GamePad.GetDeviceMappedState or function() return M.padState end
 -- Rumbles: MOCK.rumbles gets { type, strength } for each, and "stop" for each StopVibration.
 M.rumbles = {}

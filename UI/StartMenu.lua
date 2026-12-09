@@ -35,7 +35,8 @@ function Start.Apply()
 	if not menu or InCombatLockdown() then
 		return
 	end
-	local on = Look("startLook")
+	-- (With the game's Gamepad mode off, Padline is off: the menu is the game's own.)
+	local on = Look("startLook") and ns.Active()
 	-- (Never touched while Off: only put back if Padline changed it this session.)
 	if not on and not Start.changed then
 		return
@@ -85,6 +86,7 @@ local function Hook()
 	end
 end
 ns.On("PLAYER_ENTERING_WORLD", Hook)
+ns.Listen("ACTIVE_CHANGED", function() Start.Apply() end)
 ns.On("ADDON_LOADED", function(_, name)
 	if name == "Blizzard_GamePad" then Hook() end
 end)

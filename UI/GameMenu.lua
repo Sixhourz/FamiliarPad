@@ -126,7 +126,8 @@ function GameMenu.Place()
 	end
 	local line, all = GameButtons(menu)
 	if not InCombatLockdown() then
-		if not line then
+		-- (With the game's Gamepad mode off, Padline is off: the menu is the game's own.)
+		if not line or not ns.Active() then
 			button:Hide()
 			return
 		end

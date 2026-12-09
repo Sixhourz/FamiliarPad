@@ -491,6 +491,9 @@ end
 -- Opens the keyboard; "reply" opens it on Whisper to whoever whispered last.
 -- Not in a fight: the pad must stay the player's (Quick Chat's ring works in one).
 function Chat.Open(how)
+	if ns.Asleep() then
+		return
+	end
 	if InCombatLockdown() then
 		ns.Print("The chat keyboard opens after the fight; Quick Chat works now.")
 		return

@@ -722,7 +722,7 @@ end
 -- Not in a fight: the pad must stay the player's (the game's own bags open instead, and items
 -- are used from a ring).
 function Bags.Open()
-	if InCombatLockdown() then
+	if InCombatLockdown() or not ns.Active() then
 		return false
 	end
 	if not frame then
@@ -773,7 +773,7 @@ ns.On("MERCHANT_UPDATE", function() Bags.Refresh() end)
 -- At a vendor the game's own window steps aside (still open, so the vendor stays open) and
 -- Padline's opens on Sell; leaving the vendor closes it.
 ns.Listen("VENDOR_CHANGED", function(_, open)
-	if not ns.db.bags.use then
+	if not ns.db.bags.use or (open and not ns.Active()) then
 		return
 	end
 	if open then
@@ -792,7 +792,7 @@ end)
 -- Padline's Bags is on. The game's own bag frames are closed again right after they open.
 ns.AfterLoad(function()
 	local function Instead()
-		if not ns.db.bags.use or ns.atVendor or InCombatLockdown() then
+		if not ns.db.bags.use or ns.atVendor or InCombatLockdown() or not ns.Active() then
 			return
 		end
 		if CloseAllBags then
@@ -807,4 +807,15 @@ ns.AfterLoad(function()
 	end
 end)
 
-ns.Command("bags", function() Bags.Toggle() end, "open Padline's bags")
+-- The game's Gamepad mode goes off: the vendor's own window is the game's again.
+ns.Listen("ACTIVE_CHANGED", function(_, on)
+	if not on and MerchantFrame and MerchantFrame:GetAlpha() == 0 then
+		MerchantFrame:SetAlpha(1)
+	end
+end)
+
+ns.Command("bags", function()
+	if not ns.Asleep() then
+		Bags.Toggle()
+	end
+end, "open Padline's bags")

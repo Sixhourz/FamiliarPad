@@ -567,10 +567,12 @@ function ns.ApplyBinds(why)
 	local binds = ns.Binds()
 	wipe(bound)
 	local holds = 0
+	-- (With the game's Gamepad mode off Padline takes no button: every key is the game's.)
+	local on = ns.Active()
 	for _, entry in ipairs(ns.SPOTS) do
 		local spot = entry.spot
 		local button = buttons[spot]
-		if Changed(binds, spot) then
+		if on and Changed(binds, spot) then
 			button = Button(spot)
 			bound[spot] = true
 			button:SetAttribute("padline-pending", nil)
@@ -656,6 +658,9 @@ end
 ns.On("PLAYER_LOGIN", function()
 	RegisterStateDriver(clock, "padlinehold", "idle")
 	ns.ApplyBinds("login")
+end)
+ns.Listen("ACTIVE_CHANGED", function(_, on)
+	ns.ApplyBinds(on and "Gamepad mode on" or "Gamepad mode off")
 end)
 
 -- The stance and vehicle bars move to another layer when their settings change.

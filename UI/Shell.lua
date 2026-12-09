@@ -359,7 +359,7 @@ ns.defaults.welcomed = false
 -- seconds in, once the game has settled; after a fight if one is on. Only ever once.
 UI.WELCOME_DELAY = 4
 local function Welcome()
-	if ns.db.welcomed or (UI.window and UI.window:IsShown()) then
+	if ns.db.welcomed or (UI.window and UI.window:IsShown()) or not ns.Active() then
 		return
 	end
 	if InCombatLockdown() then
@@ -373,8 +373,17 @@ ns.On("PLAYER_ENTERING_WORLD", function(_, isLogin, isReload)
 		C_Timer.After(UI.WELCOME_DELAY, Welcome)
 	end
 end)
+-- (Logged in with the game's Gamepad mode off: the guide waits for it to be turned on.)
+ns.Listen("ACTIVE_CHANGED", function(_, on)
+	if on and ns.db and not ns.db.welcomed then
+		C_Timer.After(UI.WELCOME_DELAY, Welcome)
+	end
+end)
 
 function UI.Toggle()
+	if ns.Asleep() then
+		return
+	end
 	if not window then
 		Make()
 	end
@@ -396,6 +405,9 @@ function UI.Toggle()
 end
 
 function UI.Open(section, tab)
+	if ns.Asleep() then
+		return
+	end
 	if not window then
 		Make()
 	end
@@ -418,7 +430,7 @@ local since, fired = nil, false
 function UI.CheckHold()
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 	local buttons = state and state.buttons
-	local both = ns.db and ns.db.holdToOpen and buttons and buttons[StickButton("PADLSTICK", 9)]
+	local both = ns.db and ns.db.holdToOpen and ns.Active() and buttons and buttons[StickButton("PADLSTICK", 9)]
 		and buttons[StickButton("PADRSTICK", 10)]
 	if not both then
 		since, fired = nil, false
@@ -433,4 +445,19 @@ function UI.CheckHold()
 end
 ns.AfterLoad(function()
 	C_Timer.NewTicker(0.1, UI.CheckHold)
+end)
+
+-- The game's Gamepad mode goes off: everything Padline has open closes. (The bar and the cast
+-- bar look after themselves; a part that can't be hidden in a fight is never open in one.)
+ns.Listen("ACTIVE_CHANGED", function(_, on)
+	if on then
+		return
+	end
+	for _, root in ipairs(UI.roots) do
+		local frame = root.frame
+		local own = (UI.Bar and frame == UI.Bar.root) or (UI.CastBar and UI.CastBar.Frame and frame == UI.CastBar.Frame())
+		if not own and frame:IsShown() and not (InCombatLockdown() and frame.IsProtected and frame:IsProtected()) then
+			frame:Hide()
+		end
+	end
 end)

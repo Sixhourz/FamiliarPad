@@ -639,6 +639,9 @@ end
 
 -- Opens the guide on the welcome screen.
 function Setup.Open()
+	if ns.Asleep() then
+		return
+	end
 	if InCombatLockdown() then
 		ns.Print("Setup waits until the fight is over.")
 		return

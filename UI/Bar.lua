@@ -444,7 +444,7 @@ end
 
 -- Whether the bar shows now: Show Bar, and Edit Mode's Show (Always, In Combat, Out of Combat).
 function Bar.Wanted()
-	if not Set("show") then
+	if not Set("show") or not ns.Active() then
 		return false
 	end
 	local when = Set("when") or "always"
@@ -493,7 +493,8 @@ function Bar.GameBar()
 	if not game or InCombatLockdown() then
 		return
 	end
-	local alpha = (Set("show") and Set("hideGame")) and 0 or 1
+	-- (With the game's Gamepad mode off, the game's bar is the game's again.)
+	local alpha = (Set("show") and Set("hideGame") and ns.Active()) and 0 or 1
 	if game:GetAlpha() ~= alpha then
 		Try("game bar alpha", function() game:SetAlpha(alpha) end)
 		ns.Log("bar", "game's bar alpha %d", alpha)
@@ -669,7 +670,7 @@ end
 -- The spellbook's Bind: the game shows GamepadActionBarEditFrame with its own copy of the bar
 -- while it waits for a button. Its bar goes see-through and this one lights up.
 local function Binding(on)
-	if not Set("bindHere") then
+	if not Set("bindHere") or not ns.Active() then
 		on = false
 	end
 	binding = on
@@ -907,6 +908,7 @@ for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "GROUP_R
 	"UPDATE_SHAPESHIFT_FORM", "PLAYER_MOUNT_DISPLAY_CHANGED", "UPDATE_STEALTH", "ZONE_CHANGED_INDOORS" }) do
 	ns.On(event, RefreshSoon)
 end
+ns.Listen("ACTIVE_CHANGED", function() Bar.Apply() end)
 ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
 ns.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
 ns.Listen("DEVICE_CHANGED", function() Glyphs() end)

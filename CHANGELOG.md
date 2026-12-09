@@ -103,6 +103,9 @@ Plain words: what a player notices, not what the code does.
   pieces off the screen.
 
 ### Changed
+- With the game's Gamepad mode off, Padline is fully off: no bar (it was left in the top left),
+  no buttons taken, no windows, the game's own bags, Start menu, Game Menu and cast bar. It all
+  comes back when Gamepad mode is turned on.
 - The bar's buttons are drawn and move as Forever's own: a press shows for as long as the
   button is down; cooldowns sweep (the global cooldown too, charges and loss of control);
   counts; the range dot instead of a red icon; a cast crosses its slot and bursts when it
