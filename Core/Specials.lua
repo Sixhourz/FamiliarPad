@@ -53,13 +53,20 @@ ns.SPECIALS = {
 			return id and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or nil
 		end,
 	},
+	-- (the author, 8 Dec: "Stop attacking/casting. Are they not one function?" In the game they are
+	-- two; this is both on one press.)
+	STOPALL = {
+		text = "Stop Casting and Attacking",
+		icon = "Interface\\Icons\\Spell_Frost_Stun",
+		Macro = function() return "/stopcasting\n/stopattack" end,
+	},
 	CHAT = {
 		text = "Chat Keyboard",
 		icon = "Interface\\Icons\\INV_Letter_15",
 		Macro = function() return "/padline chat" end,
 	},
 }
-ns.SPECIAL_ORDER = { "MOUNT", "EATDRINK", "CHAT" }
+ns.SPECIAL_ORDER = { "MOUNT", "EATDRINK", "STOPALL", "CHAT" }
 
 function ns.SpecialMacro(name)
 	local special = ns.SPECIALS[name]

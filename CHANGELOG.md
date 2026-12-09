@@ -8,7 +8,8 @@ Plain words: what a player notices, not what the code does.
 ### Added
 - Bags: an item on cooldown shows the game's dark swipe over its picture and the time left in
   its row.
-- Special actions: Stop Casting, Stop Attack and Toggle World Map.
+- Special actions: Stop Casting and Attacking (both on one press), Stop Casting, Stop Attack
+  and Toggle World Map.
 - Edit Mode sizes the game's own pieces too: pick one up and LT / RT change its size in the
   steps WoW's Edit Mode uses (Player Frame 100% to 200%, Minimap 50% to 200%...). Menu saves the
   size into the game's Edit Mode layout with the place.
