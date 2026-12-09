@@ -259,7 +259,7 @@ local function FillSlot(slot, layer)
 	if cover and not own then
 		local shown = Slot.Mirror(slot, ns.OverrideButton(cover, slot.spot))
 		Slot.Alert(slot, false)
-		slot:SetShown(shown or Set("empty"))
+		slot:SetShown(shown or Set("empty") or binding)
 		return
 	end
 	local action = own or Bar.Shows(layer, slot.spot)
@@ -290,7 +290,7 @@ local function FillSlot(slot, layer)
 	end
 	Slot.Fill(slot, action, text, ns.HoldAction(layer, slot.spot) ~= nil)
 	Slot.Alert(slot, LitUp(slot.spell))
-	slot:SetShown(action ~= nil or Set("empty"))
+	slot:SetShown(action ~= nil or Set("empty") or binding)
 end
 
 -- Bars ----------------------------------------------------------------------------------------
@@ -727,13 +727,13 @@ end
 
 -- The spellbook's Bind: the game shows GamepadActionBarEditFrame with its own copy of the bar
 -- while it waits for a button. Its bar goes see-through and this one lights up.
-local function Binding(on)
-	if not Set("bindHere") or not ns.Active() then
+local function Binding(on, quick)
+	if not quick and (not Set("bindHere") or not ns.Active()) then
 		on = false
 	end
 	binding = on
 	local edit = _G.GamepadActionBarEditFrame
-	if edit and edit.PageUnit and not InCombatLockdown() then
+	if not quick and edit and edit.PageUnit and not InCombatLockdown() then
 		Try("bind bar alpha", function() edit.PageUnit:SetAlpha(on and 0 or 1) end)
 	end
 	root:SetFrameStrata(on and "DIALOG" or "MEDIUM")
@@ -742,10 +742,36 @@ local function Binding(on)
 	else
 		root:SetShown(Bar.Wanted())
 	end
-	ns.Log("bar", "spellbook Bind %s", on and "waiting" or "done")
+	ns.Log("bar", "%s %s", quick and "Quick Bind" or "spellbook Bind", on and "waiting" or "done")
 	Bar.Refresh()
 end
 Bar.Binding = Binding
+
+-- Quick Bind (UI/QuickBind.lua): the bar lights as it does for the spellbook's Bind, on top of
+-- everything, every slot shown, and shows the layer it is told (the pad's keys are Quick
+-- Bind's then, so the game's own modifiers hear nothing). nil ends it.
+local QUICK_TRIGGERS = { LT = "LT", RT = "RT", LTRT = "LTRT" }
+function Bar.Quick(layer)
+	if not root then
+		return
+	end
+	local was = Bar.quick
+	Bar.quick = layer
+	Bar.demo = layer and (QUICK_TRIGGERS[layer] or "") or nil
+	shoulderDown.lb = (layer == "LB" or layer == "LBRB") or nil
+	shoulderDown.rb = (layer == "RB" or layer == "LBRB") or nil
+	if (was ~= nil) ~= (layer ~= nil) then
+		Binding(layer ~= nil, true)
+	else
+		Bar.Refresh()
+	end
+	Bar.Update(true)
+end
+-- The slot a button has on the bar (a shoulder layer's are on the Button bar), or nil.
+function Bar.SlotOf(layer, spot)
+	local bar = bars[QUICK_TRIGGERS[layer] or ""]
+	return bar and bar.slots[spot] or nil
+end
 
 -- Looking again -------------------------------------------------------------------------------
 -- Each of the game's events redraws only what it changes: a cooldown event the swipes, a use

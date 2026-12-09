@@ -171,6 +171,7 @@ ns.CHECK_STEPS = {
 	"Chat: Chat Keyboard (Special actions), type hi, {menu}: it shows in Say. Then /dance with {menu}: you dance.",
 	"Quest marks: near an enemy your quest needs, its nameplate shows a skull or bag with the count.",
 	"Game Menu: press {menu}, choose Game Menu. Padline is under Options; pick it with {bottom}: the Game Menu closes and Padline opens. Do it once with the mouse too.",
+	"Quick Bind: Keybindings, {top}. The window closes and the bar lights up; {lstick} doesn't move your character. Hold {lt}, press {left}: the editor opens with that slot marked. Choose a spell: it is on the slot and Quick Bind is still open. {menu} leaves; start a fight with it open and it closes.",
 	"Bar: hold {lt}, then {rt}: Padline's bar changes layer like the game's. The game's own bar stays hidden.",
 }
 

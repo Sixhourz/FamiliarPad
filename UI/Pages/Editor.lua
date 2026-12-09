@@ -28,6 +28,7 @@ local COLUMNS = 6
 local CELL_W = math.floor(GRID_W / COLUMNS)
 local CELL_H = 92
 local ROWS = math.floor((EDIT_H + GRID_Y - NOTE_H) / CELL_H)
+local ROWS_FULL = ROWS
 local ICON = 48
 
 local page = { section = "Keybindings", tab = "Edit", hidden = true, which = "combat", tabIndex = 1, layer = "", spot = "bottom",
@@ -283,6 +284,9 @@ end
 function page:Build(frame)
 	local body = CreateFrame("Frame", nil, frame)
 	UI.Name(body, "editor")
+	-- (A host with less room asks for fewer rows of the grid, self.gridRows: the rest scrolls.)
+	local ROWS = self.gridRows or ROWS
+	local EDIT_H = EDIT_H - (ROWS_FULL - ROWS) * CELL_H
 	body:SetSize(EDIT_W, EDIT_H)
 	body:SetPoint("TOP", 0, 0)
 	self.body = body
@@ -540,6 +544,7 @@ function page:Show()
 	-- The grid, scrolled so the picked cell shows.
 	local row = math.floor((self.at - 1) / COLUMNS) + 1
 	self.topRow = math.max(1, math.min(self.topRow or 1, row))
+	local ROWS = self.gridRows or ROWS
 	if row > self.topRow + ROWS - 1 then
 		self.topRow = row - ROWS + 1
 	end
@@ -646,16 +651,16 @@ function page:Choose()
 	if not tab then
 		return
 	end
-	if tab.default then
-		ns.SetBind(self.layer, self.spot, self.which, nil)
-		self:Show()
+	local entry = not tab.default and self.list[self.at] or nil
+	if not tab.default and not (entry and entry.action) then
 		return
 	end
-	local entry = self.list[self.at]
-	if not (entry and entry.action) then
+	ns.SetBind(self.layer, self.spot, self.which, entry and entry.action or nil)
+	-- (A host that wants to know, as Quick Bind does: it closes the editor on a choice.)
+	if self.host and self.host.Chosen then
+		self.host:Chosen(self.which, entry and entry.action or nil, entry and entry.text or nil)
 		return
 	end
-	ns.SetBind(self.layer, self.spot, self.which, entry.action)
 	self:Show()
 end
 
@@ -724,7 +729,7 @@ function page:OnPad(spot)
 		end
 		UI.ShowPage(self.back or UI.KeybindingsPage)
 		return true
-	elseif spot == "r3" and ns.db.advanced then
+	elseif spot == "r3" and ns.db.advanced and not (self.host and self.host.noRules) then
 		UI.EditRules(self.layer, self.spot, self.host or self)
 		return true
 	else
@@ -735,3 +740,25 @@ function page:OnPad(spot)
 end
 UI.AddPage(page)
 UI.EditorPage = page
+-- Its size with that many rows of the grid (all of them: as on Keybindings).
+function UI.EditorSize(rows)
+	return EDIT_W, EDIT_H - (ROWS_FULL - (rows or ROWS_FULL)) * CELL_H
+end
+
+-- The editor inside another screen (Keybindings opens it in place; Quick Bind over the game):
+-- one editor, the same everywhere. host gets CloseEdit() on Back and, if it has one,
+-- Chosen(which, action, text) on a choice; host.noRules leaves Button rules out. rows: fewer
+-- rows of the grid, for a host with less room.
+function UI.HostEditor(host, parent, rows)
+	local editor = setmetatable({ host = host, gridRows = rows }, { __index = page })
+	editor.frame = CreateFrame("Frame", nil, parent)
+	UI.Name(editor.frame, "page")
+	editor.frame:SetAllPoints()
+	editor:Build(editor.frame)
+	return editor
+end
+-- Points a hosted editor at a button, starting on In Combat at the action it has now.
+function UI.AimEditor(editor, layer, spot)
+	editor.layer, editor.spot, editor.back = layer, spot, editor.host
+	editor.which, editor.at, editor.topRow, editor.focus, editor.tabIndex = "combat", 1, 1, "grid", nil
+end

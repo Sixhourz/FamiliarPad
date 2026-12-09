@@ -47,6 +47,7 @@ UI\GameMenu.lua
 UI\Pages\Keybindings.lua
 UI\Pages\KeyList.lua
 UI\Pages\Editor.lua
+UI\QuickBind.lua
 UI\Pages\Rules.lua
 UI\Pages\Targeting.lua
 UI\Pages\Interact.lua

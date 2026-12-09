@@ -100,6 +100,12 @@ ns.SPECIALS = {
 		icon = "Interface\\Icons\\INV_Letter_15",
 		Macro = function() return "/padline chat" end,
 	},
+	-- (the author, 9 Dec: binding on the real screen, on the real bar. UI/QuickBind.lua.)
+	QUICKBIND = {
+		text = "Quick Bind",
+		icon = "Interface\\Icons\\INV_Misc_Key_14",
+		Macro = function() return "/padline bind" end,
+	},
 }
 
 function ns.SpecialMacro(name)
@@ -208,6 +214,8 @@ ns.SPECIAL_ACTIONS = {
 		about = "The game's own Toggle World Map: it opens the map, and closes it again." },
 	{ action = { kind = "special", name = "CHAT" }, group = "Everyday", which = "idle",
 		about = "Opens Padline's chat keyboard in the middle of the screen. It works in a fight too." },
+	{ action = { kind = "special", name = "QUICKBIND" }, group = "Everyday", which = "idle",
+		about = "Opens Quick Bind: Padline's window closes, your bar lights up where it sits, and the next button you press is the one you change. Out of a fight only." },
 	-- The game's other face buttons and its targeting.
 	{ action = { kind = "command", name = "INSPECT" }, group = "Targeting", which = "combat", game = "top",
 		about = "The game's own Inspect, which starts on {top}: the target's menu." },

@@ -146,6 +146,14 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **File.** The game's pointer skips a frame marked with `SmartNavigation_MarkFrameIgnored`.
 - **Seen.** Padline needs the game's Gamepad mode on (as Controller Forever does).
 
+- **File.** The spellbook's Bind (actionbareditframe.lua 7050698) takes the pad with a binding
+  group: `GamepadMode.CreateBindingGroup`, then `BlockDpadAndFaceButtons`, `BlockKeys` and
+  `AddFunctionBinding`. It is the game's own; an addon's frame takes the pad with
+  `EnableGamePadButton(true)` and `EnableGamePadStick(true)` instead.
+- **CF.** Controller Forever has no binding mode on the game screen (its Quick Binds is a menu
+  tab of fixed actions). Its Edit Layout takes the sticks with a full-screen frame and
+  `EnableGamePadStick`. Padline's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.
+
 ## The bar's look
 
 - **File.** Pressed look while held, not timed. Icons are masked round or square with the slot's
@@ -155,6 +163,8 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 
 ## Not yet known
 
+- Whether Quick Bind's full-screen frame holds the character still (left stick) and stops every
+  pad button reaching the game.
 - Whether L2 held makes L1 arrive as its own key (`/padline wheeltest`).
 - Why, for a few seconds, presses went to a nameless game button instead of Padline's (9 Dec log).
 - Whether `C_EditMode.SaveLayouts` from Padline saves cleanly.

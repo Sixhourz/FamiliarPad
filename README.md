@@ -17,8 +17,9 @@ it on again and everything is back.
 | --- | --- |
 | `/padline` | Opens the window (also Hold L3 + R3, or Padline in the game's Game Menu under Options, with Padline Edit Mode under it) (Keybindings, Rings, Targeting, Special actions, Interface, Edit Mode, Camera and feel, Profiles, Help) |
 | `/padline setup` | The setup guide (also Help › Run Setup Again) |
-| `/padline check` | Checks what Padline needs from the game and lists twelve things to try with the pad; the results also go in the saved file |
+| `/padline check` | Checks what Padline needs from the game and lists thirteen things to try with the pad; the results also go in the saved file |
 | `/padline edit` | Edit Mode for the pad |
+| `/padline bind` | Quick Bind: change buttons on your real bar (also Keybindings, and a special action) |
 | `/padline bags` | Padline's bags (the game's bag button opens them too) |
 | `/padline chat` | The chat keyboard (`/padline chat reply`: on Whisper to the last whisper) |
 | `/padline profile save` | Saves the profile in use; `/padline profile undo` undoes the last copy or reset |
@@ -29,7 +30,7 @@ it on again and everything is back.
 
 0. `/padline` opens the setup guide the first time (every step can be skipped).
 1. `/padline check`. Any line starting with NO is something the game doesn't give Padline.
-2. Try the twelve steps it lists, and note any that didn't happen.
+2. Try the thirteen steps it lists, and note any that didn't happen.
 3. Copy the box (or send `WTF\Account\<account>\SavedVariables\Padline.lua`).
 
 - Design and promises: the spec (linked in `docs/SPEC.md`) and the screen mockups.

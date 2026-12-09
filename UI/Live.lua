@@ -55,7 +55,7 @@ end
 
 -- Puts the mark round a frame (nil takes it away). The mark is the frame's own child, so it
 -- shows only while the frame does.
-function Live.Mark(target)
+function Live.Mark(target, text)
 	if not mark then
 		if not target then
 			return
@@ -69,11 +69,17 @@ function Live.Mark(target)
 		return
 	end
 	mark:SetParent(target)
-	mark:SetFrameStrata("HIGH")
+	mark:SetFrameStrata(text and "FULLSCREEN" or "HIGH") -- (Quick Bind's is over the lit bar)
 	mark:ClearAllPoints()
 	mark:SetPoint("TOPLEFT", target, "TOPLEFT", -8, 8)
 	mark:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", 8, -8)
 	mark:Show()
+	-- (With its own words: the same mark for something that isn't a live setting, as Quick
+	-- Bind's button picked.)
+	if text then
+		mark.text:SetText(text)
+		mark.tag:SetWidth(math.floor((mark.text:GetStringWidth() or 60) + 16))
+	end
 end
 
 -- What the tag says: "Live", then the row picked and its value.

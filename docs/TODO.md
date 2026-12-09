@@ -5,6 +5,15 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- Quick Bind (built 9 Dec, unseen in the game; `UI/QuickBind.lua` has the promises). Try:
+  Keybindings, Triangle: the window closes and the bar lights up. Move the left stick: the
+  character must not move (this is the unproven part). Hold L2, press Square: the editor opens
+  and that slot is marked. Choose a spell: it lands, the editor closes, Quick Bind stays.
+  Hold L1: the top bar shows the L1 set. Menu leaves. Start a fight with it open: it closes.
+- The Keybindings page now that Quick Bind does the binding: proposed as a setup list (mock
+  board C: Quick Bind, a row per set, spells not on any button, how buttons behave, reset and
+  copy; spell-first Quick Bind is board Q5). Not built: the page stays as it is until the author says.
+
 - Padline's own targeting (built 9 Dec, unseen in the game): tap L1 with a friend near, hold
   L1 and press Cross (yourself; letting go of L1 targets nobody else), tap R1 at an enemy,
   hold L2 and press L1 (Padline's Auras ring, no pop-up of the game's). Not matched from

@@ -51,6 +51,12 @@ function ns.CanBind(layer, spot)
 	return not (ns.SHOULDER_SPOT[layer] and (spot == "lb" or spot == "rb"))
 end
 
+-- Whether the controller in use has the button at all: the back paddles are only on some.
+local PADDLES = { p1 = true, p2 = true, p3 = true, p4 = true }
+local HAS_PADDLES = { deck = true, steam = true }
+function ns.HasSpot(spot)
+	return not PADDLES[spot] or HAS_PADDLES[ns.DeviceType()] == true
+end
 
 -- Names per controller type, by spot. Paddles: the Deck's L4 R4 L5 R5, the Steam
 -- Controller's back buttons, Xbox Elite's P1 to P4.

@@ -20,8 +20,6 @@ local S, C = UI.SIZES, UI.COLOR
 -- Callouts down each side, as the buttons sit on the pad.
 local LEFT = { "lt", "lb", "view", "l3", "up", "dleft", "dright", "down", "p1", "p3" }
 local RIGHT = { "rt", "rb", "menu", "top", "left", "right", "bottom", "r3", "p2", "p4" }
-local PADDLES = { p1 = true, p2 = true, p3 = true, p4 = true }
-local HAS_PADDLES = { deck = true, steam = true }
 -- Where each button's dot sits on the drawn body (controllers without a picture), from its
 -- top left (the body is 300 x 190).
 local DOT = {
@@ -64,15 +62,14 @@ local EDITOR_W = 1020
 local SIDE_W = (BOARD_W - EDITOR_W) / 2 - 8
 local TAB_W = 132
 local page = { section = "Keybindings", tab = "Controller", title = "Keybindings", layer = "",
-	hints = { { "bottom", "Edit" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Layer" },
-		{ "lbrb", "Section" }, { "r3", "List" } } }
+	hints = { { "bottom", "Edit" }, { "right", "Back" }, { "left", "Unbind Key" }, { "top", "Quick Bind" },
+		{ "ltrt", "Layer" }, { "lbrb", "Section" }, { "r3", "List" } } }
 
 local function Spots()
-	local deviceType = ns.DeviceType()
 	local function Keep(list)
 		local kept = {}
 		for _, spot in ipairs(list) do
-			if not PADDLES[spot] or HAS_PADDLES[deviceType] then
+			if ns.HasSpot(spot) then
 				table.insert(kept, spot)
 			end
 		end
@@ -534,17 +531,8 @@ end
 -- A opens the button's editor right here (ConsolePort's OverviewEditor): the picture and lines
 -- step aside, the buttons shrink to their pictures down the sides, the editor takes the middle.
 function page:EditInPlace(layer, spot)
-	local editor = self.editor
-	if not editor then
-		editor = setmetatable({ host = self }, { __index = UI.EditorPage })
-		editor.frame = CreateFrame("Frame", nil, self.editHost)
-		UI.Name(editor.frame, "page")
-		editor.frame:SetAllPoints()
-		editor:Build(editor.frame)
-		self.editor = editor
-	end
-	editor.layer, editor.spot, editor.back = layer, spot, self
-	editor.which, editor.at, editor.topRow, editor.focus, editor.tabIndex = "combat", 1, 1, "grid", nil
+	self.editor = self.editor or UI.HostEditor(self, self.editHost)
+	UI.AimEditor(self.editor, layer, spot)
 	self.editing = true
 	ns.Log("ui", "keybindings edit %s here", ns.BindName(layer, spot))
 	self:Show()
@@ -816,6 +804,10 @@ function page:OnPad(spot)
 		return true
 	elseif spot == "r3" then
 		UI.Open("Keybindings", "List")
+		return true
+	elseif spot == "top" then
+		-- (the author, 9 Dec: bind on the real screen, on the real bar. UI/QuickBind.lua.)
+		UI.QuickBind.Enter()
 		return true
 	end
 end
