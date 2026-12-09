@@ -77,7 +77,8 @@ function ns.CombatAction(layer, spot)
 		return crossbar
 	end
 	local bind = ns.GetBind(layer, spot)
-	return bind and bind.combat
+	-- (Nothing set: Padline's own targeting on the shoulders and their layers, Core/Targeting.lua.)
+	return bind and bind.combat or (ns.DefaultAction and ns.DefaultAction(layer, spot)) or nil
 end
 
 -- The game's slot changed (its own Bind, or a spell dragged on): the buttons follow.

@@ -89,7 +89,7 @@ end
 
 -- What the game itself has on a shoulder layer's button, while Padline has nothing there.
 local function GameAction(layer, spot)
-	if ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction then
+	if ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction and not ns.OwnTargeting() then
 		return ns.GameLayerAction(layer, spot)
 	end
 	return nil
@@ -155,7 +155,8 @@ local function Describe(callout, layer, spot, only)
 	-- Until changed, a shoulder is the game's own layer of targeting buttons, and so is each
 	-- button of that layer.
 	local shoulderLayer = ns.SHOULDER_SPOT[layer] ~= nil
-	if (shoulderLayer or (layer == "" and (spot == "lb" or spot == "rb"))) and not ns.GetBind(layer, spot) then
+	if (shoulderLayer or (layer == "" and (spot == "lb" or spot == "rb"))) and not ns.GetBind(layer, spot)
+		and not ns.OwnTargeting() then
 		local game = GameAction(layer, spot)
 		callout.name:SetText(game and game.text or shoulderLayer and "Not Bound" or "Game's Targeting")
 		callout.name:SetTextColor(muted[1], muted[2], muted[3], 1)
@@ -302,7 +303,8 @@ local function PinShows(layer, spot)
 		return "off"
 	end
 	local shoulderLayer = ns.SHOULDER_SPOT[layer] ~= nil
-	if (shoulderLayer or (layer == "" and (spot == "lb" or spot == "rb"))) and not ns.GetBind(layer, spot) then
+	if (shoulderLayer or (layer == "" and (spot == "lb" or spot == "rb"))) and not ns.GetBind(layer, spot)
+		and not ns.OwnTargeting() then
 		return "game", GameAction(layer, spot)
 	end
 	return "action", ChordAction(layer, spot)

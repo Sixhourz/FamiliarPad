@@ -79,6 +79,8 @@ local function Press(key, lt, rt)
 end
 
 function Run(ns)
+	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	ns.SetOwnTargeting(false)
 	local Bar = ns.UI.Bar
 	local main = GamepadMainActionBarFrame
 	local unit = main.PageUnit

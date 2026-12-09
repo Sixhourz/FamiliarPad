@@ -108,6 +108,9 @@ function ns.ActionText(action)
 	end
 	-- A game face button ("game", shown only) is named by its binding or its own word: Inspect, Back.
 	local text = _G["BINDING_NAME_" .. action.name]
+	if type(text) ~= "string" and ns.COMMAND_SAID and ns.COMMAND_SAID[action.name] then
+		text = ns.COMMAND_SAID[action.name]
+	end
 	if type(text) ~= "string" and (action.kind == "game" or action.kind == "command") then
 		text = _G[action.name] or (action.name:sub(1, 1) .. action.name:sub(2):lower())
 	end

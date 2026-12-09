@@ -271,6 +271,10 @@ local function FillSlot(slot, layer)
 	local action = own or Bar.Shows(layer, slot.spot)
 	if own then
 		layer = shoulder
+	elseif shoulder and not cover and ns.OwnTargeting() then
+		-- (Padline's own targeting: a button with nothing on the shoulder's layer does nothing
+		-- while it is held, so it shows nothing; never the bare button's action.)
+		action, layer = nil, shoulder
 	end
 	-- (The game's own face buttons: its button's look, which changes with the target.)
 	local face = action and action.kind == "game" and ns.GameButton(layer, slot.spot)

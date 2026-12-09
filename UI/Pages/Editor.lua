@@ -472,7 +472,7 @@ function page:ShowCards()
 		local chosen = which == self.which
 		-- (A shoulder layer's button with nothing of Padline's: what the game itself has there.)
 		local game = which == "combat" and not action and not ns.GetBind(self.layer, self.spot)
-			and ns.GameLayerAction and ns.GameLayerAction(self.layer, self.spot) or nil
+			and not ns.OwnTargeting() and ns.GameLayerAction and ns.GameLayerAction(self.layer, self.spot) or nil
 		card.icon:SetTexCoord(0, 1, 0, 1)
 		if game then
 			card.icon:SetShown(UI.ShowGameIcon(card.icon, game))
@@ -497,6 +497,8 @@ function page:ShowCards()
 			sub = "Out of a fight"
 		elseif game then
 			sub = "The game's own, until changed"
+		elseif which == "combat" and action and action.default then
+			sub = "Padline's own, until changed"
 		end
 		card.sub:SetText(sub)
 		UI.Fill(card.bg, chosen and C.selected or C.box)
@@ -574,7 +576,11 @@ end
 function page:Show()
 	self.heading:SetText("Edit  " .. ns.BindKeys(self.layer, self.spot))
 	local shoulder = ns.SHOULDER_SPOT[self.layer]
-	self.sub:SetText(self.layer == "LBRB" and "In place of the game's Shortcuts button there while {lb} and {rb} are both held. Unbind Key gives it back."
+	local targeting = ns.OwnTargeting()
+	self.sub:SetText(targeting and (shoulder or self.spot == "lb" or self.spot == "rb")
+			and (self.layer == "" and "Tapped: let go with no other button pressed. Held, it is a layer. Unbind Key gives Padline's own targeting back."
+				or "Padline's own targeting until changed. Unbind Key gives it back.")
+		or self.layer == "LBRB" and "In place of the game's Shortcuts button there while {lb} and {rb} are both held. Unbind Key gives it back."
 		or shoulder and ("In place of the game's targeting button there while {%s} is held. Unbind Key gives it back."):format(shoulder)
 		or ns.CrossbarSlot(self.layer, self.spot) and "In Combat is also the game's own crossbar slot for this button."
 		or self.spot == "view" and "The game focuses its pop-ups with this button. Anything set here takes that away; Unbind Key gives it back."

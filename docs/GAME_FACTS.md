@@ -129,9 +129,20 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   the game's own code; attributes can't redirect it.
 - **Seen.** the author's PC has `GamePadEmulateShift=PADLTRIGGER` and `GamePadEmulateCtrl=PADLSHOULDER`
   (Forever's defaults).
-- **CF.** Controller Forever takes L1 and R1 fully: it empties and hides the game's class
-  buttons, turns off `GamePadEmulateCtrl`, and puts its own actions on them (L1 tap Target
-  Friend, R1 Target Enemy).
+- **CF.** Controller Forever takes L1 and R1 fully and puts its own actions on them (L1
+  `/targetfriend`, R1 `/targetenemy`). Padline does the same since 9 Dec (`Core/Targeting.lua`,
+  unseen in the game).
+- **CF.** A shoulder that is the game's stand-in for Ctrl (`GamePadEmulateCtrl=PADLSHOULDER`,
+  Forever's default) doesn't fire as its own key on the press: it is set to `none` while the
+  shoulder is an addon's button, and put back after.
+- **CF.** Switching off the game's class button: its click handler reads a `*`-prefixed or
+  modifier-prefixed attribute before the plain `type` the game writes, so `*type1 = "macro"` with
+  an empty `*macrotext1` (and the same for each modifier prefix) makes it do nothing. A pet
+  class's slot opens its pop-up from its own OnUpdate while SHOWN, whatever its attributes, and
+  the game shows it again on pet events, in a fight too: so it is hidden, and a secure wrap of
+  its OnShow hides it again.
+- **File.** Target markers are not protected: `SetRaidTarget("target", n)` runs from addon code
+  (0 clears). Party members are `/target party1` to `party4`; the last enemy `/targetlastenemy`.
 - **File.** The game's pointer skips a frame marked with `SmartNavigation_MarkFrameIgnored`.
 - **Seen.** Padline needs the game's Gamepad mode on (as Controller Forever does).
 

@@ -11,6 +11,8 @@ function BeforeLoad()
 end
 
 function Run(ns)
+	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	ns.SetOwnTargeting(false)
 	local UI, Bar = ns.UI, ns.UI.Bar
 	check(not ns.Active(), "logged in with Gamepad mode off: Padline is off")
 	check(not Bar.root:IsShown(), "no bar")

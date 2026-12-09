@@ -12,6 +12,8 @@ function BeforeLoad()
 end
 
 function Run(ns)
+	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	ns.SetOwnTargeting(false)
 	local UI = ns.UI
 	local Setup = UI.Setup
 	local state = Setup.State()

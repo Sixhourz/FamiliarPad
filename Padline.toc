@@ -18,6 +18,7 @@ Core\Rules.lua
 Core\Interact.lua
 Core\Press.lua
 Core\Specials.lua
+Core\Targeting.lua
 Core\Rings.lua
 Core\RingSources.lua
 Core\Pieces.lua

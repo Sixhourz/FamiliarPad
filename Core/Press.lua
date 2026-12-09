@@ -125,11 +125,30 @@ local PRESS = [[
 		local lt = pressed and pressed[control:GetAttribute("lt") or 0]
 		local rt = pressed and pressed[control:GetAttribute("rt") or 0]
 		local p = (lt and rt and "lr-") or (lt and "l-") or (rt and "r-") or "n-"
+		local lb = pressed and pressed[control:GetAttribute("lb") or 0]
+		local rb = pressed and pressed[control:GetAttribute("rb") or 0]
+		-- (Padline's own targeting: the shoulders are Padline's. A shoulder pressed with no
+		-- trigger does nothing yet: let go with no other button pressed meanwhile, it is a tap.)
+		local targeting = control:GetAttribute("owntargeting")
+		local mine = targeting and self:GetAttribute("padline-shoulder")
+		self:SetAttribute("padline-tap", nil)
+		if mine and p == "n-" and not self:GetFrameRef("n-ring") then
+			local other = (mine == "lb" and rb) or (mine == "rb" and lb)
+			control:SetAttribute("shoulderused", other and true or nil)
+			self:SetAttribute("padline-now", p)
+			self:SetAttribute("padline-last", nil)
+			self:SetAttribute("padline-tap", true)
+			self:SetAttribute("padline-ticks", 0)
+			self:SetAttribute("useOnKeyDown", false)
+			CLEAR
+			return
+		end
+		if targeting and (lb or rb) and not mine then
+			control:SetAttribute("shoulderused", true)
+		end
 		if p == "n-" then
-			local lb = pressed and pressed[control:GetAttribute("lb") or 0]
-			local rb = pressed and pressed[control:GetAttribute("rb") or 0]
 			local shoulder = (lb and rb and "lbrb-") or (lb and "lb-") or (rb and "rb-")
-			if shoulder and self:GetAttribute(shoulder .. "own") then
+			if shoulder and (targeting or self:GetAttribute(shoulder .. "own")) then
 				p = shoulder
 			end
 		end
@@ -195,6 +214,14 @@ local PRESS = [[
 	local p = self:GetAttribute("padline-now")
 	if not p or self:GetAttribute("useOnKeyDown") then
 		return
+	end
+	if self:GetAttribute("padline-tap") then
+		self:SetAttribute("padline-tap", nil)
+		if control:GetAttribute("shoulderused") then
+			CLEAR
+			self:SetAttribute("padline-last", "held for its layer: no tap")
+			return
+		end
 	end
 	local ringButton = self:GetFrameRef(p .. "ring")
 	if ringButton then
@@ -597,6 +624,9 @@ end
 -- Whether Padline has anything of its own for a button on a shoulder layer.
 function ns.ShoulderOwn(layer, spot, binds)
 	local bind = ns.SHOULDER_SPOT[layer] and (binds or ns.Binds())[layer][spot]
+	if ns.SHOULDER_SPOT[layer] and ns.DefaultAction and ns.DefaultAction(layer, spot) then
+		return true
+	end
 	return bind and (bind.combat or bind.idle or bind.hold) and true or false
 end
 
@@ -619,6 +649,10 @@ ns.COMMAND_MACRO = {
 	ASSISTTARGET = "/assist", FOCUSTARGET = "/focus", TARGETSELF = "/target player", SITORSTAND = "/sit",
 	-- (the author, 8 Dec: "where's the special action for cancel/stop cast?" The game's own two.)
 	STOPCASTING = "/stopcasting", STOPATTACK = "/stopattack",
+	-- (Padline's own targeting, Core/Targeting.lua: what Forever's targeting bars do.)
+	TARGETPET = "/target pet", TARGETLASTHOSTILE = "/targetlastenemy", TARGETFOCUS = "/target focus",
+	TARGETPARTYMEMBER1 = "/target party1", TARGETPARTYMEMBER2 = "/target party2",
+	TARGETPARTYMEMBER3 = "/target party3", TARGETPARTYMEMBER4 = "/target party4",
 }
 -- (And its Back and Inspect: the game's own B and Y. Back stops a cast or a spell waiting for a
 -- target, else clears the target; the author missed it in the list, 8 Dec.)
@@ -768,6 +802,10 @@ local function Changed(binds, spot)
 	if InteractHere("", spot) then
 		return true
 	end
+	-- (Padline's own targeting: both shoulders, and every button with a place on their layers.)
+	if ns.OwnTargeting and ns.OwnTargeting() and (spot == "lb" or spot == "rb" or (ns.IN_BAR and ns.IN_BAR[spot])) then
+		return true
+	end
 	for _, layer in ipairs(ns.BIND_LAYERS) do
 		local bind = binds[layer][spot]
 		if bind and (bind.idle or bind.hold or bind.rules) then
@@ -909,6 +947,9 @@ function ns.ApplyBinds(why)
 	header:SetAttribute("rt", TriggerIndex("PADRTRIGGER", 8))
 	header:SetAttribute("lb", TriggerIndex("PADLSHOULDER", 5))
 	header:SetAttribute("rb", TriggerIndex("PADRSHOULDER", 6))
+	local targeting = ns.OwnTargeting and ns.OwnTargeting() or false
+	header:SetAttribute("owntargeting", targeting or nil)
+	header:SetAttribute("shoulderused", nil)
 	RingSettings()
 	ringsApplied = RingsNow()
 	local binds = ns.Binds()
@@ -923,6 +964,8 @@ function ns.ApplyBinds(why)
 			button = Button(spot)
 			bound[spot] = true
 			button:SetAttribute("padline-pending", nil)
+			button:SetAttribute("padline-tap", nil)
+			button:SetAttribute("padline-shoulder", targeting and (spot == "lb" or spot == "rb") and spot or nil)
 			local anyHold = false
 			for _, layer in ipairs(ns.BIND_LAYERS) do
 				local prefix = PREFIX[layer]
@@ -935,7 +978,8 @@ function ns.ApplyBinds(why)
 					-- (Nothing of Padline's In Combat: what the game has there.)
 					local game
 					if ns.SHOULDER_SPOT[layer] then
-						game = shoulderBar and ns.OverrideButton(shoulderBar, spot, true)
+						-- (Padline's own targeting: nothing of the game's on a shoulder layer.)
+						game = not targeting and shoulderBar and ns.OverrideButton(shoulderBar, spot, true)
 					else
 						game = ns.GameButton(layer, spot)
 					end
@@ -956,7 +1000,7 @@ function ns.ApplyBinds(why)
 				if ns.SHOULDER_SPOT[layer] then
 					button:SetAttribute(prefix .. "own", ns.ShoulderOwn(layer, spot, binds) or nil)
 					-- (Both shoulders: no marker. Unseen in the game whether a tap follows there.)
-					local marker = layer ~= "LBRB" and shoulderBar and ns.OverrideButton(shoulderBar, "top")
+					local marker = not targeting and layer ~= "LBRB" and shoulderBar and ns.OverrideButton(shoulderBar, "top")
 					for _, mode in ipairs({ "combat-", "idle-" }) do
 						Consume(button, prefix .. mode, marker)
 					end

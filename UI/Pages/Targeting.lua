@@ -33,6 +33,16 @@ UI.AddPage({
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
+				{ "Padline", {
+					{
+						label = "Padline's Targeting",
+						kind = "toggle",
+						get = function() return ns.OwnTargeting() end,
+						set = function(value) ns.SetOwnTargeting(value) end,
+						default = true,
+						about = "On: {lb} and {rb} are Padline's. Tapped, they target the nearest friend and the nearest enemy; held, each is a layer of targeting buttons (yourself, your pet, party members, the last enemy) that can all be changed under Keybindings. Off: the game's own targeting bars, as without Padline. It waits for a fight to end.",
+					},
+				} },
 				{ Label("TARGETING_HEADER", "Targeting"), {
 					Toggle("GAMEPAD_PARTY_TARGETING_TOGGLE", "Fixed Party Targeting", "GamepadUsePartyTargeting",
 						"GAMEPAD_PARTY_TARGETING_TOGGLE_TOOLTIP", "While in a party, target specific party members with the directional pad rather than using it for directional targeting. One button becomes dedicated to party member 1, another for party member 2, and so on."),

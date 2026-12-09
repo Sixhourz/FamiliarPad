@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Padline's own targeting: {lb} and {rb} are Padline's buttons. Tapped, they target the nearest friend and the nearest enemy; held, each is a layer with what WoW Forever's own targeting bars do (yourself, your pet, the target's target, party members 1 to 4, the last enemy, Shoot, target markers; both held: focus, sheathe, bags, chat), every one of them a bind that can be changed. {lt} + {lb} opens the class ring where the game had its class button. Targeting › Padline's Targeting turns it off.
 - Setup no longer suggests the chat keyboard on {view} (held): that button is how the game focuses its pop-ups, such as Release Spirit, and a Hold there took it away.
 - Game windows (Toggle World Map, Open All Bags, Character, Spellbook, Talents, Game Menu) open by a click of the game's own menu button: no script, so no prompt to allow one and no taint. They are in the editor's Key Bindings tab too. The mount action casts one of your favourite mounts by name for the same reason.
 - An error on entering combat (the target's cast bar read a value the game keeps secret in a fight). Fixed.

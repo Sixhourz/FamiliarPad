@@ -21,6 +21,8 @@ local function Wait(seconds)
 end
 
 function Run(ns)
+	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	ns.SetOwnTargeting(false)
 	local UI, Bar = ns.UI, ns.UI.Bar
 	ns.db.welcomed = true
 	ns.db.ringLook.startAt = "centre"

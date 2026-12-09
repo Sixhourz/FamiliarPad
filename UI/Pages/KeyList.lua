@@ -70,7 +70,7 @@ function page:Show()
 			local text = combat and ns.ActionText(combat) or "|cff6b7480Not Bound|r"
 			if not ns.CanBind(layer, spot) then
 				text = "" -- (a shoulder has no place on a shoulder layer)
-			elseif not combat and ns.SHOULDER_SPOT[layer] then
+			elseif not combat and ns.SHOULDER_SPOT[layer] and not ns.OwnTargeting() then
 				-- (the game's own button, until changed)
 				local game = ns.GameLayerAction and ns.GameLayerAction(layer, spot)
 				text = "|cff6b7480" .. (game and game.text or "Not Bound") .. "|r"

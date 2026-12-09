@@ -5,9 +5,13 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
-- The class wheel (L1 + L2): the author picked Keep looking. One debug log with L2 held and L1
-  pressed shows whether the game sends Shift + L1 as its own key; if so, Padline can have
-  that combination and leave L1 alone to the game.
+- Padline's own targeting (built 9 Dec, unseen in the game): tap L1 with a friend near, hold
+  L1 and press Cross (yourself; letting go of L1 targets nobody else), tap R1 at an enemy,
+  hold L2 and press L1 (Padline's Auras ring, no pop-up of the game's). Not matched from
+  Forever's own: the D-pad over raid frames in a raid, and the L1 + R1 buttons for the buff
+  frame, the quest tracker and the action bar pages. Say if any of those is missed.
+- Pop-up focus (Release Spirit): the author may have pressed the wrong button; View is the game's.
+  On hold until he has tried it. If View has the chat keyboard on its Hold, that takes it away.
 
 - Run `/padline check` in the game and send the results. Nothing counts as working until it
   has been seen in the game.

@@ -33,6 +33,8 @@ local function Press(key, lt, rt)
 end
 
 function Run(ns)
+	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	ns.SetOwnTargeting(false)
 	equal(ns.BoundButtons(), 0, "first start: no button taken from the game")
 	equal(MOCK.BindingOf("PAD1"), nil, "A keeps the game's own binding")
 	equal(GetCVar("GamePadEmulateShift"), "none", "LT stays the game's: not made the pad's Shift")

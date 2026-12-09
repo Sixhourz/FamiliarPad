@@ -2,6 +2,8 @@
 -- fills is fired by Padline's button, and wins over Padline's own bind.
 
 function Run(ns)
+	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	ns.SetOwnTargeting(false)
 	equal(ns.PageUnitSlot("", "bottom"), nil, "A on its own is reserved (the game's Jump)")
 	equal(ns.PageUnitSlot("", "up"), 2, "D-pad up is slot 2 of the top bar")
 	equal(ns.PageUnitSlot("LT", "bottom"), 16, "LT + A is the left bar's A")

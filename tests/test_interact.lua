@@ -38,6 +38,8 @@ local function Target(hostile, dead)
 end
 
 function Run(ns)
+	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	ns.SetOwnTargeting(false)
 	equal(ns.Interact().on, false, "off to start")
 	ns.SetInteractCase("enemy", { kind = "spell", id = JUDGEMENT })
 	equal(MOCK.BindingOf("PAD3"), nil, "a case alone takes nothing: X is the game's until it's turned on")
