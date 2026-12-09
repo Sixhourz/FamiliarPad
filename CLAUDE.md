@@ -5,6 +5,9 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 ## Read first
 
 - `docs/SPEC.md`: links to the spec doc and mockups, and the build order.
+- `docs/GAME_FACTS.md`: what is known to be true of the game for a controller addon, each fact
+  with its proof, and where to look things up. Read it before building or fixing; add what a
+  fix taught in the same commit.
 - `README.md`: what it is and how to test.
 
 ## Working with the author

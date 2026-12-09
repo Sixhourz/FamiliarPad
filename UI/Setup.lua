@@ -38,7 +38,7 @@ end
 local SCREENS = {
 	{ "Bags made for the pad", "One row per item, the tooltip beside it, Sell Junk at a vendor.",
 		function() return ns.db.bags.use end, function(on) ns.db.bags.use = on end },
-	{ "Chat keyboard on {view} (held)", "A keyboard in the middle of the screen; hold {view} to open it.",
+	{ "Chat keyboard on {view} (held)", "A keyboard in the middle of the screen; hold {view} to open it. {view} then stops focusing the game's pop-ups.",
 		ChatOnView, function(on)
 			if on ~= ChatOnView() then
 				ns.SetBind("", "view", "hold", on and CHAT_HOLD or nil)
@@ -462,7 +462,10 @@ local function Go(step)
 	if step == 5 and not state.screens then
 		state.screens = {}
 		for index, screen in ipairs(SCREENS) do
-			state.screens[index] = screen[3]() and true or screen[3] == ChatOnView
+			-- (The chat keyboard on {view} is no longer suggested On: a button Padline takes loses the
+			-- game's own tap, and {view}'s is the game's "focus the pop-up" (TOGGLEUIFOCUS in
+			-- blizzard_gamepad/bindings.xml). the author, 9 Dec, could no longer reach Release Spirit.)
+			state.screens[index] = screen[3]() and true or false
 		end
 	end
 	ns.Log("ui", "setup step %d", step)

@@ -1,0 +1,149 @@
+# What is known to be true in WoW Forever
+
+How the game really behaves for a controller addon, each fact with where it came from. Read this
+before building or fixing anything; add to it in the same commit as the fix that taught it.
+
+How sure each fact is:
+
+- **Seen**: seen in the game on the author's PC (his words, a screenshot, or his debug log).
+- **File**: read in Blizzard's own interface files for the build (path and file id given). True
+  of the code; how it behaves for an addon may still need seeing.
+- **CF**: how Controller Forever does it, a working addon in Forever. Facts only, never its code.
+- **Unseen**: built on a reading of the files, not yet seen working. Not a fact yet.
+
+Game: 1.60.1 (the author's client 1.60.1.71346; files read at 1.60.1.71309), game type "camelot", a
+modern client (the retail engine with Classic data).
+
+## Where to look things up
+
+| Source | What it is good for | How |
+| --- | --- | --- |
+| Blizzard's interface files for the exact build | What the game's own UI code does | `curl "https://wago.tools/api/casc/<file id>?version=1.60.1.71309"`; find ids with `https://wago.tools/api/files?search=<part of a path>&version=...` (`urllib` gets a 403, use curl) |
+| Ketho/BlizzardInterfaceResources, branch `forever` | Lists of functions, events, CVars, atlases, strings | raw.githubusercontent.com |
+| warcraft.wiki.gg | The engine's rules in prose: Secure Execution and Tainting, SecureActionButtonTemplate, Restricted environment, macro conditionals | Written for the retail game: the rules mostly hold, the function lists don't |
+| Controller Forever (CurseForge id 1715514) | How a working addon does a thing in Forever | Download the zip, unzip, read. All Rights Reserved: facts only |
+| ConsolePort (github.com/seblindfors/ConsolePort) | Screens and flow the author likes; needs the game's Gamepad mode OFF, so its input code doesn't apply | Artistic 2.0 |
+| hated-wow MCP 0.6.1 (only on the author's PC) | Lint and TOC checks | Its Forever data is beta build 70009 and its function list doesn't cover Forever |
+| the author's debug log | What happened in the game | Debug on, `/reload`, then `WTF\Account\<account>\SavedVariables\Padline.lua` |
+
+The files say what the game's code does. They do not say what the engine lets an addon do
+(taint, secret values, what a secure button may run). That is only known from the game, from a
+working addon, or from this page.
+
+Useful file ids: mainactionbarframe.lua 7050703, actionbarbutton.lua 7050709, pageunit.lua
+7050710, actionbartemplates.xml 7050711, targetactionbars/ friendly 8419625, hostile 8419626,
+shared 8419627, shortcuts 8419628, static override bar 8419629, classactionflyout.lua 8474101,
+camelot/classspellflyout.lua 8484043, blizzard_gamepad bindings.xml 6188183, core.lua 6188365,
+holdbindings.lua 6904397, framecontrolsmanager.lua 7375357, smart navigation utility 6188063,
+restrictedframes.lua 7276835, gamepad settings 6225885, Edit Mode manager 7110239,
+micro buttons xml 7465599, inputicontexture.lua 7009739.
+
+## Taint and what a button may run
+
+- **Seen.** A script line in a button's macro (`/run ...`) makes the game ask the player to allow
+  scripts, and after it has run the game distrusts its own buttons: in the author's log the game then
+  blocked its own `SetPreferredGamepadInteractTarget`, `SpellStopCasting`, `SpellStopTargeting`,
+  `ClearTarget` and `RunBinding`, so Interact, Back and the button itself all broke at once.
+  **Never put `/run` on a button.**
+- **CF.** A game window is opened by clicking the game's own menu button from the macro:
+  `/click QuestLogMicroButton` (Forever's map and quest log are one window; retail's name is
+  `WorldMapMicroButton`), `/click MainMenuBarBackpackButton`, `CharacterMicroButton`,
+  `SpellbookMicroButton` / `PlayerSpellsMicroButton`, `TalentMicroButton`, `MainMenuMicroButton`.
+  A click on a game button counts as the player's own press. Padline: `ns.COMMAND_CLICK`.
+  (Unseen in Padline until the author presses it.)
+- **CF.** A mount is cast by name: `/cast [nomounted] <name>` then `/dismount [mounted]`. The Mount
+  Journal's "random favourite" is script only.
+- **CF.** Adding a button to the Game Menu's own list taints Log Out; hiding `GameMenuFrame` from
+  addon code taints the bars. Padline's Game Menu button is its own secure child of the menu and
+  closes the menu with a `/click` of the game's B button.
+- **File.** The game's mixins for bar buttons (`ActionBarActionButtonMixin` and its Update, OnLoad,
+  spell alerts) register the frame into the game's shared lists. Never mix them into an addon
+  frame; build own frames and drive them with the game's pure helper functions.
+- **Seen.** Covering a game button with an addon button of the same place (Edit Mode in the Game
+  Menu) was buggy. Never cover the game's buttons.
+- **Seen.** `SetPropagateKeyboardInput` is blocked in a fight. There is no
+  `SetPropagateGamePadInput`.
+
+## Secure buttons and snippets
+
+- **Seen.** A restricted snippet refuses the word `function` anywhere in its text, even inside a
+  string, and refuses curly braces ("The function keyword is not permitted").
+- **Seen.** A button bound to several keys gets ONE release: the first of those keys let go
+  after their presses. The other keys' releases never arrive. So two keys that must both report
+  a release need two buttons (the ring: `PadlineStick1` to `4`, one per direction).
+- **File.** A wrapped or handler snippet gets `control` (the header's handle), not `owner`.
+  `ClearBindings`, `SetBindingClick` and `SetFrameRef` are methods of a handle only inside a
+  snippet; outside, use the global functions. `SetBindingClick` needs a named target.
+- **File.** A `SecureActionButtonTemplate` button has no `SetFrameRef`; `SecureHandlerSetFrameRef`
+  refuses nil, so a cleared ref is a cleared `frameref-<label>` attribute.
+- **File.** The secure `click` action passes no down press. The game's own face buttons act on
+  the down press, so they are pressed with `/click <name> LeftButton 1` and released with a
+  plain click.
+- **File.** `SecureStateDriver` re-checks its condition every 0.2 s.
+- **File.** Macro conditions cannot see health, auras, cooldowns or power.
+- **Seen.** A key Padline binds to its own button loses the game's binding on that key
+  completely: nothing of Padline's can run a game binding that has no button to click. The View
+  button's tap is the game's "focus the pop-up" (`TOGGLEUIFOCUS`, so Release Spirit can be
+  reached); a Hold of Padline's on View takes that away.
+
+## Values the game keeps secret in a fight
+
+- **Seen.** In a fight `UnitCastingInfo("target")` and `UnitChannelInfo("target")` return
+  `notInterruptible` as a secret boolean: testing it (`if x`, `not x`) is an error. Pass it on
+  untested (`region:SetAlphaFromBoolean(value, ifTrue, ifFalse)`), and check with
+  `issecretvalue(value)` first.
+- **File.** Cooldown numbers, counts and range can be secret; they may go straight into
+  `SetCooldown`. `isActive` on a cooldown is never secret.
+
+## Functions that are missing or different
+
+- No global `PickupSpell` / `PickupItem` (use `C_Spell`, `C_Item`); no `GetActiveTalentGroup`
+  (`C_SpecializationInfo.GetActiveSpecGroup`); no `LEARNED_SPELL_IN_TAB` event.
+- `ACTIONBAR_UPDATE_USABLE` is replaced by `ACTION_USABLE_CHANGED` (a list of slot, usable, noMana).
+- Nameplate settings that are bit fields: box n is Enum value n (`C_CVar.GetCVarBitfield`).
+- `SECURE_ACTIONS` has `toy`.
+- The spellbook: every skill line not `shouldHide`, and `C_SpellBook.IsSpellBookItemLowRank` hides
+  lower ranks as the game's own book does.
+
+## The game's controller mode
+
+- **File.** With Gamepad on, the game turns on a set of bindings (`GamepadModeInGameCore`): the
+  triggers are `GAMEPADLEFTMOD` / `GAMEPADRIGHTMOD`, the shoulders `GAMEPADLEFTTARGETMODIFIER` /
+  `GAMEPADRIGHTTARGETMODIFIER`, the face buttons and D-pad `GAMEPADACTIONBUTTON1` to `8`, View
+  `TOGGLEUIFOCUS`, plus `OPENRADIAL` and `TOGGLEPINGSYSTEM`.
+- **File.** The bare face buttons are fixed game buttons, not bindings: A Jump, X Interact, Y
+  Inspect (the target's menu), B Back (stop a cast, stop targeting, clear the target, land).
+- **File.** What X does and shows comes from one ordered list (`interactActions`): pet move, loot
+  the soft interact, interact with it, loot the target, interact with the target, attack the
+  target, attack the mouseover, attack the soft enemy.
+- **Seen.** For an NPC with its own cursor (vendor, innkeeper, trainer's book) the game draws X's
+  picture with `SetUnitCursorTexture(texture, unit)`. (Unseen: Padline drawing it the same way.)
+- **File.** L1 held shows the friendly targeting bar, R1 the hostile one, both the Shortcuts bar
+  (swapped by `GamepadSwapTargetModifiers`). Friendly: A self, X pet, B the target's target, Y
+  next marker, D-pad party 1 to 4 (up, right, down, left) or raid navigation. Hostile: A last
+  enemy, X Shoot / Auto Shot, B the target's target, Y previous marker. Shortcuts: A focus, X
+  sheathe, Y buffs, B bags, D-pad left and right previous and next bar, up the quest tracker,
+  down chat.
+- **File.** The round class button under the bar (L1 + L2 for a paladin's auras) is not a
+  binding: each frame the game checks both keys are down and clicks it. It opens a pop-up from
+  the game's own code; attributes can't redirect it.
+- **Seen.** the author's PC has `GamePadEmulateShift=PADLTRIGGER` and `GamePadEmulateCtrl=PADLSHOULDER`
+  (Forever's defaults).
+- **CF.** Controller Forever takes L1 and R1 fully: it empties and hides the game's class
+  buttons, turns off `GamePadEmulateCtrl`, and puts its own actions on them (L1 tap Target
+  Friend, R1 Target Enemy).
+- **File.** The game's pointer skips a frame marked with `SmartNavigation_MarkFrameIgnored`.
+- **Seen.** Padline needs the game's Gamepad mode on (as Controller Forever does).
+
+## The bar's look
+
+- **File.** Pressed look while held, not timed. Icons are masked round or square with the slot's
+  own atlas; no range tint on the icon (the range text turns red); unusable is grey 0.4, no mana
+  0.5, 0.5, 1. Full list in the comments of `UI/BarSlot.lua`.
+- **Seen.** The bar's back frame is always hidden in Forever; shown, it draws a dark box.
+
+## Not yet known
+
+- Whether L2 held makes L1 arrive as its own key (`/padline wheeltest`).
+- Why, for a few seconds, presses went to a nameless game button instead of Padline's (9 Dec log).
+- Whether `C_EditMode.SaveLayouts` from Padline saves cleanly.

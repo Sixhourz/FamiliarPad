@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Setup no longer suggests the chat keyboard on {view} (held): that button is how the game focuses its pop-ups, such as Release Spirit, and a Hold there took it away.
 - Game windows (Toggle World Map, Open All Bags, Character, Spellbook, Talents, Game Menu) open by a click of the game's own menu button: no script, so no prompt to allow one and no taint. They are in the editor's Key Bindings tab too. The mount action casts one of your favourite mounts by name for the same reason.
 - An error on entering combat (the target's cast bar read a value the game keeps secret in a fight). Fixed.
 - The Interact button went black on a vendor or other NPC with its own cursor picture. It now draws that picture the way the game does.

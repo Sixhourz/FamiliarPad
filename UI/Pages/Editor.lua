@@ -577,6 +577,7 @@ function page:Show()
 	self.sub:SetText(self.layer == "LBRB" and "In place of the game's Shortcuts button there while {lb} and {rb} are both held. Unbind Key gives it back."
 		or shoulder and ("In place of the game's targeting button there while {%s} is held. Unbind Key gives it back."):format(shoulder)
 		or ns.CrossbarSlot(self.layer, self.spot) and "In Combat is also the game's own crossbar slot for this button."
+		or self.spot == "view" and "The game focuses its pop-ups with this button. Anything set here takes that away; Unbind Key gives it back."
 		or "This button has no crossbar slot: Padline keeps its action.")
 	self.tabList = Tabs()
 	if not self.tabIndex or not self.tabList[self.tabIndex] then
