@@ -186,10 +186,6 @@ ns.SPECIALS.SHOOT = {
 		return spell and C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spell) or nil
 	end,
 }
-for _, name in ipairs({ "MARKNEXT", "MARKPREVIOUS", "SHEATHE", "SHOOT" }) do
-	table.insert(ns.SPECIAL_ORDER, name)
-end
-
 -- Shoot follows the ranged weapon.
 local lastShoot
 ns.On("PLAYER_EQUIPMENT_CHANGED", function()

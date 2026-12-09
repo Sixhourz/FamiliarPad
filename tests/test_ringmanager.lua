@@ -111,9 +111,9 @@ function Run(ns)
 	equal(toy.kind .. " " .. toy.id, "toy 54452", "a toy")
 	equal(ns.rings[id].button:GetAttribute("*typerelease-s4"), "toy", "the ring's button uses it as a toy")
 	MOCK.Pad("PADDLEFT")
-	equal(items.list[1].text, ns.ActionText({ kind = "special", name = "MOUNT" }), "Special actions")
+	equal(items.list[1].text, ns.ActionText(ns.SPECIAL_ACTIONS[4].action), "Special actions: the shared list's own order")
 	MOCK.Pad("PAD1")
-	contains(ns.rings[id].button:GetAttribute("*macrotext-s5") or "", "/dismount [mounted]", "a special action runs its macro")
+	contains(ns.rings[id].button:GetAttribute("*macrotext-s5") or "", "/stopattack", "a special action runs its macro")
 
 	-- The stick picks a spot; X removes it.
 	UI.ShowPage(rings)

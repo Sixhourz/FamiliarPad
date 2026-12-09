@@ -84,7 +84,7 @@ end
 -- A layer's action on a button, for its round icon: what it does In Combat, or the game's own
 -- on the bare face buttons.
 local function ChordAction(layer, spot)
-	return ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]) or nil
+	return ns.ButtonAction(layer, spot)
 end
 
 -- What the game itself has on a shoulder layer's button, while Padline has nothing there.
@@ -167,7 +167,7 @@ local function Describe(callout, layer, spot, only)
 		return
 	end
 	-- Unchanged bare face buttons keep the game's own: Jump, Interact, Inspect, Back.
-	local combat = ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]) or nil
+	local combat = ns.ButtonAction(layer, spot)
 	local bind = ns.GetBind(layer, spot)
 	local idle = bind and bind.idle
 	local icon = UI.ShowIcon(callout.icon, combat)

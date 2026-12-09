@@ -58,8 +58,10 @@ function Run(ns)
 	equal(on, "List", "the List tab is marked on the List")
 	UI.Open("Special actions")
 	names = ShownTabs(UI)
-	equal(#names, 1, "a section of one page shows it alone")
-	check(not UI.window.tabPrev:IsShown(), "and no buttons to change it")
+	equal(table.concat(names, ","), table.concat(ns.SPECIAL_GROUPS, ","), "Special actions: one tab per group of the shared list")
+	UI.Open("Help")
+	names = ShownTabs(UI)
+	UI.Open("Special actions")
 	local railOn
 	for _, tab in ipairs(UI.window.tabs) do
 		if tab.bg:IsShown() then railOn = tab.section end
@@ -101,7 +103,7 @@ function Run(ns)
 	local bar = editor.scroll
 	local keyTab
 	for index, tab in ipairs(editor.tabList) do
-		if tab.name == "Key Bindings" then keyTab = index end
+		if tab.name == "Special actions" then keyTab = index end
 	end
 	editor.tabIndex, editor.at, editor.topRow = keyTab, 1, 1
 	editor:Show()
@@ -112,9 +114,9 @@ function Run(ns)
 		for _ = 1, 30 do MOCK.Pad("PADDDOWN") end
 		check(bar.more.up and not bar.more.down, "at the bottom: more above only")
 	end
-	equal(editor.tabList[editor.tabIndex].name, "Key Bindings", "Key Bindings")
+	equal(editor.tabList[editor.tabIndex].name, "Special actions", "Special actions")
 
-	-- 6. Key Bindings: each with a picture; the game's Back is there.
+	-- 6. Special actions: each with a picture; the game's Back is there.
 	local back
 	for _, entry in ipairs(editor.list) do
 		check(entry.icon ~= nil or entry.atlas ~= nil, "a picture for " .. tostring(entry.text))
@@ -122,6 +124,7 @@ function Run(ns)
 	end
 	check(back ~= nil and back.text:find("^Back") ~= nil, "the game's Back is in the list")
 	check(ns.CanFireCommand("BACK"), "and a button can do it")
+	equal(#editor.list, #ns.SpecialActions(), "the tab holds the whole shared list, the same as the Special actions page")
 	MOCK.Pad("PAD2")
 
 	-- 3. Help > Debug.

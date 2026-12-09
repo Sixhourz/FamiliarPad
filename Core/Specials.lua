@@ -101,7 +101,6 @@ ns.SPECIALS = {
 		Macro = function() return "/padline chat" end,
 	},
 }
-ns.SPECIAL_ORDER = { "MOUNT", "EATDRINK", "STOPALL", "CHAT" }
 
 function ns.SpecialMacro(name)
 	local special = ns.SPECIALS[name]
@@ -155,3 +154,118 @@ ns.On("PLAYER_MOUNT_DISPLAY_CHANGED", function()
 end)
 ns.On("NEW_MOUNT_ADDED", function() NewMount("a mount learnt") end)
 ns.On("ZONE_CHANGED_NEW_AREA", function() NewMount("mounts for this zone") end)
+
+-- Two actions the same: a spell by its name (every rank is one spell to a bind), anything else
+-- by its kind and id or name. A crossbar slot is what it shows.
+local function ActionKey(action)
+	if action and action.kind == "action" then
+		action = action.shows
+	end
+	if not action then
+		return nil
+	end
+	if action.kind == "spell" then
+		local name = action.name or (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(action.id))
+		return "spell:" .. tostring(name or action.id)
+	end
+	return tostring(action.kind) .. ":" .. tostring(action.id or action.name)
+end
+ns.ActionKey = ActionKey
+function ns.SameAction(a, b)
+	local key = ActionKey(a)
+	return key ~= nil and key == ActionKey(b)
+end
+
+-- THE list of fixed actions (the author, 9 Dec: Special actions and the editor's tab were two lists,
+-- and didn't hold the same). One list, in one order, used by the Special actions page, the
+-- button editor's Special actions tab, the Button rules picker and the Rings manager.
+-- Each action, and which of the button's actions it becomes: the ones for between fights go
+-- on Out of Combat, so the button keeps its fight action.
+-- The groups, in order: each is a tab of the Special actions page and a heading elsewhere.
+ns.SPECIAL_GROUPS = { "Everyday", "Targeting", "Party and Combat", "Game Windows" }
+ns.SPECIAL_ACTIONS = {
+	{ action = { kind = "command", name = "INTERACTTARGET" }, group = "Everyday", which = "idle", game = "left",
+		about = "The game's own Interact key: it talks, loots, opens and gathers, whatever is nearest. There is no separate loot action, because this one already loots." },
+	{ action = { kind = "command", name = "JUMP" }, group = "Everyday", which = "combat", game = "bottom",
+		about = "The game's own Jump." },
+	{ action = { kind = "command", name = "BACK" }, group = "Everyday", which = "combat", game = "right",
+		about = "The game's own Back, which starts on {right}. One thing each press, the first that applies: stops your cast, cancels a spell waiting for a target, clears your target, or lands a flight early. It doesn't stop auto attack." },
+	{ action = { kind = "special", name = "STOPALL" }, group = "Everyday", which = "combat",
+		about = "Both at once: stops the spell you are casting or channelling and your auto attack. The game keeps them as two commands; the two rows under this one are each on its own." },
+	{ action = { kind = "command", name = "STOPCASTING" }, group = "Everyday", which = "combat",
+		about = "The game's own Stop Casting: it stops the spell you are casting or channelling, and nothing else. (The game's Back also clears your target.)" },
+	{ action = { kind = "command", name = "STOPATTACK" }, group = "Everyday", which = "combat",
+		about = "The game's own Stop Attack: it stops your auto attack." },
+	{ action = { kind = "special", name = "MOUNT" }, group = "Everyday", which = "idle",
+		about = "Summons a random mount from your favourites in the Mount Journal, the same as its own button." },
+	{ action = { kind = "special", name = "EATDRINK" }, group = "Everyday", which = "idle",
+		about = "Eats or drinks the best food or drink in your bags: the one for the highest level you can use, the biggest stack if two tie." },
+	{ action = { kind = "command", name = "SITORSTAND" }, group = "Everyday", which = "idle",
+		about = "The game's own Sit/Move Down." },
+	{ action = { kind = "command", name = "OPENALLBAGS" }, group = "Everyday", which = "idle",
+		about = "The game's own Open All Bags. With Use Padline's Bags on (Interface › Bags), it opens Padline's bags." },
+	{ action = { kind = "command", name = "TOGGLEWORLDMAP" }, group = "Everyday", which = "idle",
+		about = "The game's own Toggle World Map: it opens the map, and closes it again." },
+	{ action = { kind = "special", name = "CHAT" }, group = "Everyday", which = "idle",
+		about = "Opens Padline's chat keyboard in the middle of the screen. It works in a fight too." },
+	-- The game's other face buttons and its targeting.
+	{ action = { kind = "command", name = "INSPECT" }, group = "Targeting", which = "combat", game = "top",
+		about = "The game's own Inspect, which starts on {top}: the target's menu." },
+	{ action = { kind = "command", name = "TARGETNEARESTENEMY" }, group = "Targeting", which = "combat",
+		about = "The game's own Target Nearest Enemy; again for the next one." },
+	{ action = { kind = "command", name = "TARGETNEARESTFRIEND" }, group = "Targeting", which = "combat",
+		about = "The game's own Target Nearest Friend; again for the next one." },
+	{ action = { kind = "command", name = "TARGETNEARESTENEMYPLAYER" }, group = "Targeting", which = "combat",
+		about = "The game's own Target Nearest Enemy Player." },
+	{ action = { kind = "command", name = "TARGETNEARESTFRIENDPLAYER" }, group = "Targeting", which = "combat",
+		about = "The game's own Target Nearest Friendly Player." },
+	{ action = { kind = "command", name = "TARGETLASTHOSTILE" }, group = "Targeting", which = "combat",
+		about = "Targets the enemy you had targeted before." },
+	{ action = { kind = "command", name = "ASSISTTARGET" }, group = "Targeting", which = "combat",
+		about = "Targets what your target is targeting." },
+	{ action = { kind = "command", name = "FOCUSTARGET" }, group = "Targeting", which = "combat",
+		about = "Makes your target your focus." },
+	{ action = { kind = "command", name = "TARGETFOCUS" }, group = "Targeting", which = "combat",
+		about = "Targets your focus." },
+	{ action = { kind = "command", name = "TARGETSELF" }, group = "Targeting", which = "combat",
+		about = "Targets yourself." },
+	{ action = { kind = "command", name = "TARGETPET" }, group = "Targeting", which = "combat",
+		about = "Targets your pet." },
+	{ action = { kind = "command", name = "TARGETPARTYMEMBER1" }, group = "Party and Combat", which = "combat", about = "Targets the first member of your party." },
+	{ action = { kind = "command", name = "TARGETPARTYMEMBER2" }, group = "Party and Combat", which = "combat", about = "Targets the second member of your party." },
+	{ action = { kind = "command", name = "TARGETPARTYMEMBER3" }, group = "Party and Combat", which = "combat", about = "Targets the third member of your party." },
+	{ action = { kind = "command", name = "TARGETPARTYMEMBER4" }, group = "Party and Combat", which = "combat", about = "Targets the fourth member of your party." },
+	{ action = { kind = "special", name = "MARKNEXT" }, group = "Party and Combat", which = "combat",
+		about = "Puts the next target marker on your target; after the last one, takes it off." },
+	{ action = { kind = "special", name = "MARKPREVIOUS" }, group = "Party and Combat", which = "combat",
+		about = "Puts the target marker before on your target; before the first one, takes it off." },
+	{ action = { kind = "special", name = "SHOOT" }, group = "Party and Combat", which = "combat",
+		about = "Shoots with the ranged weapon you hold: a hunter's Auto Shot, a wand's Shoot, a bow, a gun or a thrown weapon." },
+	{ action = { kind = "special", name = "SHEATHE" }, group = "Party and Combat", which = "idle",
+		about = "Puts your weapons away, or draws them." },
+	-- The game's windows, opened by a click of the game's own menu button.
+	{ action = { kind = "command", name = "TOGGLECHARACTER0" }, group = "Game Windows", which = "idle", about = "Opens the game's Character window, and closes it again." },
+	{ action = { kind = "command", name = "TOGGLESPELLBOOK" }, group = "Game Windows", which = "idle", about = "Opens the game's Spellbook, and closes it again." },
+	{ action = { kind = "command", name = "TOGGLETALENTS" }, group = "Game Windows", which = "idle", about = "Opens the game's Talents, and closes them again." },
+	{ action = { kind = "command", name = "TOGGLEGAMEMENU" }, group = "Game Windows", which = "idle", about = "Opens the Game Menu." },
+}
+
+-- Those a button can run in this game (a command needs a slash command, a game button to click
+-- or one of the game's own face buttons).
+function ns.SpecialActions()
+	local list = {}
+	for _, entry in ipairs(ns.SPECIAL_ACTIONS) do
+		if entry.action.kind ~= "command" or ns.CanFireCommand(entry.action.name) then
+			table.insert(list, entry)
+		end
+	end
+	return list
+end
+function ns.SpecialAbout(action)
+	for _, entry in ipairs(ns.SPECIAL_ACTIONS) do
+		if ns.SameAction(entry.action, action) then
+			return entry.about
+		end
+	end
+	return nil
+end

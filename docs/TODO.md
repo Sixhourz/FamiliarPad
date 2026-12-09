@@ -45,3 +45,15 @@ Also:
 
 - Bags and chat take the pad through bindings out of a fight (2cc383e).
 - Release notes from the tag's CHANGELOG section, `docs/CURSEFORGE.md` (613ef76).
+
+## Reuse audit (9 Dec, the author: "harp on reusability and consistency")
+
+Shared now: the special actions list (`ns.SPECIAL_ACTIONS`, Core/Specials.lua), `ns.SameAction` / `ns.ActionKey`,
+`ns.ButtonAction` (what a button does, with the game's own as the fallback), `ns.GameText` (a game string or ours),
+`ns.LayerTitle(layer, spot)`.
+
+Still built more than once, to fold together:
+- Tab strips: the window's, the editor's, the Rings Items page's and the Keybindings layer row each build their own.
+- Round icon with its mask: Bar slots, Keybindings pins, the editor grid and the ring each make theirs.
+- Pick lists with a scroll bar: Interact Pick, Rule Pick and the Rings Items page are three near copies.
+- The setup guide's layer chips say "Button" where no one button is meant.

@@ -7,10 +7,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-local function Label(global, fallback)
-	local text = global and _G[global]
-	return type(text) == "string" and text or fallback
-end
+local Label = ns.GameText
 
 local GAME = " · Game"
 

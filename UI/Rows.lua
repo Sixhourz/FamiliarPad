@@ -8,6 +8,12 @@
 --   preview = fn(previewFrame) }
 
 local _, ns = ...
+
+-- One of the game's own texts by its global name, or the fallback if the game hasn't it.
+function ns.GameText(global, fallback)
+	local text = global and _G[global]
+	return type(text) == "string" and text ~= "" and text or fallback
+end
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 

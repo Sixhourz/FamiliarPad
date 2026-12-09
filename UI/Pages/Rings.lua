@@ -496,9 +496,13 @@ end
 
 local function Specials()
 	local list = {}
-	for _, name in ipairs(ns.SPECIAL_ORDER or {}) do
-		local action = { kind = "special", name = name }
-		table.insert(list, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action) })
+	-- (The one list of fixed actions, Core/Specials.lua; a ring's spot runs a macro, so only
+	-- Padline's own, not the game's commands.)
+	for _, entry in ipairs(ns.SpecialActions()) do
+		local action = entry.action
+		if action.kind == "special" then
+			table.insert(list, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action) })
+		end
 	end
 	return list
 end

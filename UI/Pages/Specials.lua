@@ -7,38 +7,10 @@
 local _, ns = ...
 local UI = ns.UI
 
--- Each action, and which of the button's actions it becomes: the ones for between fights go
--- on Out of Combat, so the button keeps its fight action.
-local ACTIONS = {
-	{ action = { kind = "command", name = "INTERACTTARGET" }, which = "idle", game = "left",
-		about = "The game's own Interact key: it talks, loots, opens and gathers, whatever is nearest. There is no separate loot action, because this one already loots." },
-	{ action = { kind = "command", name = "JUMP" }, which = "combat", game = "bottom",
-		about = "The game's own Jump." },
-	{ action = { kind = "command", name = "BACK" }, which = "combat", game = "right",
-		about = "The game's own Back, which starts on {right}. One thing each press, the first that applies: stops your cast, cancels a spell waiting for a target, clears your target, or lands a flight early. It doesn't stop auto attack." },
-	{ action = { kind = "special", name = "STOPALL" }, which = "combat",
-		about = "Both at once: stops the spell you are casting or channelling and your auto attack. The game keeps them as two commands; the two rows under this one are each on its own." },
-	{ action = { kind = "command", name = "STOPCASTING" }, which = "combat",
-		about = "The game's own Stop Casting: it stops the spell you are casting or channelling, and nothing else. (The game's Back also clears your target.)" },
-	{ action = { kind = "command", name = "STOPATTACK" }, which = "combat",
-		about = "The game's own Stop Attack: it stops your auto attack." },
-	{ action = { kind = "special", name = "MOUNT" }, which = "idle",
-		about = "Summons a random mount from your favourites in the Mount Journal, the same as its own button." },
-	{ action = { kind = "special", name = "EATDRINK" }, which = "idle",
-		about = "Eats or drinks the best food or drink in your bags: the one for the highest level you can use, the biggest stack if two tie." },
-	{ action = { kind = "command", name = "SITORSTAND" }, which = "idle",
-		about = "The game's own Sit/Move Down." },
-	{ action = { kind = "command", name = "OPENALLBAGS" }, which = "idle",
-		about = "The game's own Open All Bags. With Use Padline's Bags on (Interface › Bags), it opens Padline's bags." },
-	{ action = { kind = "command", name = "TOGGLEWORLDMAP" }, which = "idle",
-		about = "The game's own Toggle World Map: it opens the map, and closes it again." },
-	{ action = { kind = "special", name = "CHAT" }, which = "idle",
-		about = "Opens Padline's chat keyboard in the middle of the screen. It works in a fight too." },
-}
-
-local function Same(a, b)
-	return a and b and a.kind == b.kind and a.name == b.name
-end
+-- (The list itself is ns.SPECIAL_ACTIONS in Core/Specials.lua: the editor's Special actions tab
+-- and the Rings manager show the same one.)
+local ACTIONS = ns.SPECIAL_ACTIONS
+local Same = ns.SameAction
 
 -- "Out of Combat: {lt} + {bottom}, In Combat: {left}" (tokens: the buttons' pictures), or "Not Bound".
 function ns.WhereBound(action, gameSpot)
@@ -62,10 +34,12 @@ function ns.WhereBound(action, gameSpot)
 	return #found > 0 and table.concat(found, ", ") or "Not Bound"
 end
 
-local page = { section = "Special actions", tab = "Special actions", title = "Special actions",
-	sub = "The actions every class uses. Put each on a button.",
-	hints = { { "bottom", "Bind" }, { "right", "Back" }, { "left", "Unbind Key" }, { "top", "Reset To Default" },
-		{ "lbrb", "Section" } } }
+local SUBS = {
+	["Everyday"] = "The actions every class uses. Put each on a button.",
+	["Targeting"] = "The game's targeting, one action each. Put each on a button.",
+	["Party and Combat"] = "Party members, target markers and your weapons. Put each on a button.",
+	["Game Windows"] = "The game's windows. Put each on a button.",
+}
 
 -- Takes the action off every button (the game's own buttons keep theirs).
 local function Unbind(action)
@@ -82,13 +56,13 @@ local function Unbind(action)
 	end
 end
 
-local function Wait(entry)
+local function Wait(page, entry)
 	page.waiting = entry
 	page.about:SetText(("Press the button for %s. %s {menu}: Cancel."):format(ns.ActionText(entry.action), UI.BIND_HOW))
 	ns.Log("ui", "special: waiting for a button for %s", entry.action.name)
 end
 
-function page:OnPad(spot)
+local function OnPad(self, spot)
 	local entry = self.waiting
 	if not entry then
 		return nil
@@ -110,7 +84,7 @@ function page:OnPad(spot)
 	return true
 end
 
-function page:Show()
+local function Show(self)
 	for _, row in ipairs(self.rows or {}) do
 		if row.frame then
 			UI.RefreshRow(row)
@@ -118,18 +92,20 @@ function page:Show()
 	end
 end
 
-page.Build = function(self, frame)
+local function Build(self, frame)
 	local rows = {}
 	for _, entry in ipairs(ACTIONS) do
-		table.insert(rows, {
-			label = ns.ActionText(entry.action),
-			kind = "text",
-			get = function() return ns.WhereBound(entry.action, entry.game) end,
-			format = function(value) return value end,
-			open = function() Wait(entry) end,
-			clear = function() Unbind(entry.action) end,
-			about = entry.about,
-		})
+		if entry.group == self.group then
+			table.insert(rows, {
+				label = ns.ActionText(entry.action),
+				kind = "text",
+				get = function() return ns.WhereBound(entry.action, entry.game) end,
+				format = function(value) return value end,
+				open = function() Wait(self, entry) end,
+				clear = function() Unbind(entry.action) end,
+				about = entry.about,
+			})
+		end
 	end
 	local loot = {
 		label = type(_G.AUTO_LOOT_DEFAULT_TEXT) == "string" and _G.AUTO_LOOT_DEFAULT_TEXT or "Auto Loot",
@@ -141,9 +117,17 @@ page.Build = function(self, frame)
 	}
 	local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault("autoLootDefault")
 	loot.default = default ~= nil and default == "1" or nil
-	UI.StandardPage(self, frame, {
-		{ { "Actions every class shares", rows }, { "The game's own", { loot } } },
-	})
+	local groups = { { self.group, rows } }
+	if self.group == ns.SPECIAL_GROUPS[1] then
+		table.insert(groups, { "The game's own", { loot } })
+	end
+	UI.StandardPage(self, frame, { groups })
 end
 
-UI.AddPage(page)
+-- One tab per group of the list (it grew past one screen, 9 Dec).
+for _, group in ipairs(ns.SPECIAL_GROUPS) do
+	UI.AddPage({ section = "Special actions", tab = group, title = "Special actions", group = group,
+		sub = SUBS[group], OnPad = OnPad, Show = Show, Build = Build,
+		hints = { { "bottom", "Bind" }, { "right", "Back" }, { "left", "Unbind Key" }, { "top", "Reset To Default" },
+			{ "lbrb", "Section" }, { "ltrt", "Tab" } } })
+end

@@ -135,15 +135,9 @@ local fighting = false
 -- (blizzard_gamepadactionbars/mainactionbarframe.lua, the top bar's reserved slots): A Jump,
 -- X Interact, Y Inspect (the target's menu), B Back (stop casting or targeting, clear the
 -- target, land a flight). Shown with the game's own icons.
-local GAME_FACE = {
-	bottom = { kind = "game", name = "JUMP", atlas = "gamepad-ability-icon-jump" },
-	left = { kind = "game", name = "INTERACTTARGET", texture = "Interface\\Cursor\\Interact" },
-	top = { kind = "game", name = "INSPECT", atlas = "crosshair_inspect_32" },
-	right = { kind = "game", name = "BACK", atlas = "128-redbutton-exit", out = 6 },
-}
-ns.GAME_FACE = GAME_FACE
+-- (The table and ns.ButtonAction are in Core/Crossbar.lua: every screen asks the same one.)
 function Bar.Shows(layer, spot)
-	local combat = ns.CombatAction(layer, spot) or (layer == "" and GAME_FACE[spot]) or nil
+	local combat = ns.ButtonAction(layer, spot)
 	-- (The Interact Button: X shows what its next press picks, a case's spell or the game's.)
 	local case = ns.InteractHere and ns.InteractHere(layer, spot) and ns.InteractPick()
 	if case then

@@ -11,10 +11,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-local function Label(global, fallback)
-	local text = _G[global]
-	return type(text) == "string" and text ~= "" and text or fallback
-end
+local Label = ns.GameText
 
 local function GameToggle(cvar, global, fallback, about)
 	local label = Label(global, fallback) .. " · Game"

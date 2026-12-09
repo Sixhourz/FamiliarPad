@@ -8,10 +8,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-local function Label(global, fallback)
-	local text = _G[global]
-	return type(text) == "string" and text or fallback
-end
+local Label = ns.GameText
 
 local function Toggle(global, fallback, cvar, tip, tipFallback)
 	local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(cvar)

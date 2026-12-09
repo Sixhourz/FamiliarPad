@@ -16,7 +16,7 @@ local pick = { section = "Keybindings", tab = "Rule Pick", hidden = true, advanc
 	hints = { { "bottom", "Choose" }, { "right", "Back" }, { "ltrt", "Tab" } } }
 local LINES = ns.RULES_MAX + 2
 local VISIBLE = 13
-local PICK_TABS = { "Spells", "Items", "Macros", "Key Bindings" }
+local PICK_TABS = { "Spells", "Items", "Macros", "Special actions" }
 
 -- Opens the rules of a button; B goes back to from (the editor).
 function UI.EditRules(layer, spot, from)

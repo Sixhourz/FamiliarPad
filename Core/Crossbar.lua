@@ -81,6 +81,22 @@ function ns.CombatAction(layer, spot)
 	return bind and bind.combat or (ns.DefaultAction and ns.DefaultAction(layer, spot)) or nil
 end
 
+-- The game's own face buttons on the bare layer, which Padline leaves alone until changed
+-- (mainactionbarframe.lua, the top bar's reserved slots): A Jump, X Interact, Y Inspect, B Back.
+ns.GAME_FACE = {
+	bottom = { kind = "game", name = "JUMP", atlas = "gamepad-ability-icon-jump" },
+	left = { kind = "game", name = "INTERACTTARGET", texture = "Interface\\Cursor\\Interact" },
+	top = { kind = "game", name = "INSPECT", atlas = "crosshair_inspect_32" },
+	right = { kind = "game", name = "BACK", atlas = "128-redbutton-exit", out = 6 },
+}
+
+-- What a button does In Combat, for every screen that shows it (the bar, Keybindings, the
+-- List, the editor): Padline's action or default, the crossbar slot, or the game's own face
+-- button. nil: nothing.
+function ns.ButtonAction(layer, spot)
+	return ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE[spot]) or nil
+end
+
 -- The game's slot changed (its own Bind, or a spell dragged on): the buttons follow.
 ns.On("ACTIONBAR_SLOT_CHANGED", function(_, slot)
 	for _, layer in ipairs(ns.LAYERS_ORDER) do

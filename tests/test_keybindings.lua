@@ -103,7 +103,7 @@ function Run(ns)
 	-- (Boards E1, E2; the author, 8 Dec: each spec a tab beside General, spells as a grid.)
 	local names = {}
 	for _, tab in ipairs(editor.tabList) do table.insert(names, tab.name) end
-	equal(table.concat(names, ","), "General,Retribution,Items,Macros,Key Bindings,Rings,Game Default",
+	equal(table.concat(names, ","), "General,Retribution,Items,Macros,Special actions,Rings,Game Default",
 		"one tab a spec beside General, then the rest")
 	equal(editor.focus, "grid", "it opens on the grid")
 	check(editor.cards.combat.tag:IsShown() and not editor.cards.idle.tag:IsShown(), "In Combat says Choosing for this")
@@ -145,7 +145,7 @@ function Run(ns)
 	MOCK.Pad("PADLTRIGGER")
 	equal(editor.tabIndex, tabs - 1, "then Rings")
 	MOCK.Pad("PADLTRIGGER")
-	equal(editor.tabIndex, tabs - 2, "then Key Bindings")
+	equal(editor.tabIndex, tabs - 2, "then Special actions")
 	editor.at = Find(editor.list, ns.ActionText({ kind = "command", name = "INTERACTTARGET" }))
 	MOCK.Pad("PAD1")
 	equal(ns.GetBind("LT", "bottom").idle.name, "INTERACTTARGET", "Out of Combat: Interact")

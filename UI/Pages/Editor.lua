@@ -3,7 +3,7 @@
 --  1. On top, three cards: In Combat, Out of Combat, Hold, each with what it is now. The one
 --     being set says "Choosing for this".
 --  2. One row of tabs on LT / RT: General and each spec of the spellbook, then Items, Macros,
---     Key Bindings, Rings and Game Default.
+--     Special actions, Rings and Game Default.
 --  3. The tab's actions as a grid of icons. An action already on a button shows that button;
 --     the one this button does now is marked In Combat (or Out of Combat, Hold) in gold.
 --  4. Beside the grid, what the picked action is and where it is bound; A sets it.
@@ -29,16 +29,6 @@ local CELL_W = math.floor(GRID_W / COLUMNS)
 local CELL_H = 92
 local ROWS = math.floor((EDIT_H + GRID_Y - NOTE_H) / CELL_H)
 local ICON = 48
-
--- The game's commands a button can do, by their binding names.
-UI.COMMANDS = {
-	"JUMP", "INTERACTTARGET", "BACK", "INSPECT", "TARGETNEARESTENEMY", "TARGETNEARESTFRIEND", "TARGETNEARESTENEMYPLAYER",
-	"TARGETNEARESTFRIENDPLAYER", "ASSISTTARGET", "FOCUSTARGET", "TARGETSELF", "SITORSTAND",
-	"STOPCASTING", "STOPATTACK",
-	-- (The game's windows, opened by a click of the game's own menu button. the author, 9 Dec: the map
-	-- was only under Special actions.)
-	"TOGGLEWORLDMAP", "OPENALLBAGS", "TOGGLECHARACTER0", "TOGGLESPELLBOOK", "TOGGLETALENTS", "TOGGLEGAMEMENU",
-}
 
 local page = { section = "Keybindings", tab = "Edit", hidden = true, which = "combat", tabIndex = 1, layer = "", spot = "bottom",
 	at = 1, topRow = 1, focus = "grid",
@@ -129,22 +119,13 @@ local function Macros()
 end
 
 -- (What the game's own two do, which their one word doesn't say.)
-local COMMAND_NOTE = { BACK = "Stop Casting, Cancel, Clear Target", INSPECT = "The Target's Menu" }
+-- The fixed actions: the one list Special actions shows (ns.SPECIAL_ACTIONS, Core/Specials.lua).
 local function Commands()
 	local list = {}
-	for _, name in ipairs(UI.COMMANDS) do
-		-- (Only those Padline's button can fire: a slash command, or the game's own Jump and
-		-- Interact buttons.)
-		if ns.CanFireCommand(name) then
-			local action = { kind = "command", name = name }
-			local note = COMMAND_NOTE[name]
-			table.insert(list, { action = action, icon = UI.ActionIcon(action), atlas = UI.ActionAtlas(action),
-				text = ns.ActionText(action) .. (note and ("  |cff9aa3ad" .. note .. "|r") or "") })
-		end
-	end
-	for _, name in ipairs(ns.SPECIAL_ORDER or {}) do
-		local action = { kind = "special", name = name }
-		table.insert(list, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action) })
+	for _, entry in ipairs(ns.SpecialActions()) do
+		local action = entry.action
+		table.insert(list, { action = action, icon = UI.ActionIcon(action), atlas = UI.ActionAtlas(action),
+			text = ns.ActionText(action), about = entry.about })
 	end
 	return list
 end
@@ -164,7 +145,7 @@ end
 local SOURCES = { Spells, Items, Macros, Commands, Rings, function() return {} end }
 -- (The Interact Button's picker offers the same spells and items.)
 UI.SpellChoices, UI.ItemChoices = Spells, Items
-UI.EditorChoices = SOURCES -- (and Button rules' picker: Spells, Items, Macros, Key Bindings)
+UI.EditorChoices = SOURCES -- (and Button rules' picker: Spells, Items, Macros, Special actions)
 
 
 -- The tabs: General and each spec of the spellbook (one tab each, the author 8 Dec), then the rest.
@@ -185,7 +166,7 @@ end
 local OTHER_TABS = {
 	{ name = "Items", source = Items, sub = "Item" },
 	{ name = "Macros", source = Macros, sub = "Macro" },
-	{ name = "Key Bindings", source = Commands, sub = "Key Binding" },
+	{ name = "Special actions", source = Commands, sub = "Special action" },
 	{ name = "Rings", source = Rings, sub = "Ring" },
 	{ name = "Game Default", source = function() return {} end, default = true },
 }
@@ -212,21 +193,7 @@ local function Shown(action)
 	end
 	return action
 end
-local function ActionKey(action)
-	action = Shown(action)
-	if not action then
-		return nil
-	end
-	if action.kind == "spell" then
-		local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(action.id)
-		return "spell:" .. tostring(name or action.id)
-	end
-	return tostring(action.kind) .. ":" .. tostring(action.id or action.name)
-end
-local function Same(a, b)
-	local key = ActionKey(a)
-	return key ~= nil and key == ActionKey(b)
-end
+local ActionKey, Same = ns.ActionKey, ns.SameAction
 
 -- A gold outline around frame, shown or not.
 local function Outline(frame, size)
@@ -683,7 +650,7 @@ function page:ShowPanel(tab)
 	if entry.atlas then panel.icon:SetAtlas(entry.atlas) else panel.icon:SetTexture(entry.icon or 134400) end
 	panel.title:SetText(entry.text and entry.text:gsub("|c%x%x%x%x%x%x%x%x(.-)|r", "%1") or "?")
 	panel.kind:SetText(entry.sub or "")
-	local about = ""
+	local about = entry.about or ""
 	local action = entry.action
 	if action and action.kind == "spell" and C_Spell and C_Spell.GetSpellDescription then
 		about = C_Spell.GetSpellDescription(action.id) or ""

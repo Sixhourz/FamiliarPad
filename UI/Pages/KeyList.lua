@@ -59,7 +59,8 @@ end
 
 function page:Show()
 	for column, layer in ipairs(ns.BIND_LAYERS) do
-		self.headers[column]:SetText(ns.LayerTitle(layer))
+		-- (The row picked: its button's picture in each layer's name, not the word.)
+		self.headers[column]:SetText(ns.LayerTitle(layer, SPOTS[self.at[1]]))
 	end
 	for row, spot in ipairs(SPOTS) do
 		self.names[row]:SetText("{" .. spot .. "}")

@@ -5,7 +5,7 @@ local UI = ns.UI
 
 local QUESTION = 134400 -- the game's question mark icon
 
--- Key Bindings (the game's commands) had no picture in the lists (the author, 8 Dec). The game's own
+-- Special actions had no picture in the lists (the author, 8 Dec). The game's own
 -- where it has one (its Jump art, its targeting shoulders' art), else an icon that says it.
 local COMMAND_ATLAS = { JUMP = "gamepad-ability-icon-jump", TARGETNEARESTENEMY = "gamepad-targeting-hostile",
 	TARGETNEARESTFRIEND = "gamepad-targeting-friendly", BACK = "128-redbutton-exit", INSPECT = "crosshair_inspect_32" }

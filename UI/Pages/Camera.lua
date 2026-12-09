@@ -7,10 +7,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-local function Label(global, fallback)
-	local text = _G[global]
-	return type(text) == "string" and text or fallback
-end
+local Label = ns.GameText
 
 local function Number(cvar)
 	return function() return tonumber(GetCVar(cvar)) end, function(value) SetCVar(cvar, value) end

@@ -5,6 +5,11 @@ Plain words: what a player notices, not what the code does.
 
 ## Unreleased
 
+### Changed
+- One list of special actions, used everywhere. The button editor's tab is now called Special actions (it was Key Bindings) and holds exactly what the Special actions page holds, as do Button rules and the Rings manager. The list grew: Inspect, the game's targeting (nearest enemy or friend, last enemy, target of target, focus, yourself, pet, party members 1 to 4), Mark Next and Mark Previous, Shoot, Sheathe, and the game's Character, Spellbook, Talents and Game Menu.
+- The Special actions page has four tabs for it: Everyday, Targeting, Party and Combat, Game Windows.
+- Keybindings List: a column's heading shows the picked button's picture, as the controller view does.
+
 ### Added
 - Padline's own targeting: {lb} and {rb} are Padline's buttons. Tapped, they target the nearest friend and the nearest enemy; held, each is a layer with what WoW Forever's own targeting bars do (yourself, your pet, the target's target, party members 1 to 4, the last enemy, Shoot, target markers; both held: focus, sheathe, bags, chat), every one of them a bind that can be changed. {lt} + {lb} opens the class ring where the game had its class button. Targeting › Padline's Targeting turns it off.
 - Setup no longer suggests the chat keyboard on {view} (held): that button is how the game focuses its pop-ups, such as Release Spirit, and a Hold there took it away.
