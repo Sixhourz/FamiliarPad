@@ -6,8 +6,19 @@ local _, ns = ...
 local UI = ns.UI
 local C = UI.COLOR
 
-local function Changed()
+local page
+
+local function Changed(key)
 	if ns.PlaceRings then ns.PlaceRings() end
+	if UI.Live.Showing() == page then
+		-- (The ring held open follows; Open Animation plays again, the rumble is felt.)
+		UI.RingDemo(true, key == "open")
+		if key == "rumble" then
+			UI.RingRumble()
+		elseif key == "sound" and ns.db.ringLook.sound and PlaySound then
+			PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
+		end
+	end
 	if UI.StartMenu then UI.StartMenu.Apply() end
 	if UI.RingsPage and UI.RingsPage.frame and UI.RingsPage.frame:IsShown() and UI.RingsPage.Show then
 		UI.RingsPage:Show()
@@ -21,7 +32,7 @@ local function Row(kind, label, key, about, extra)
 		set = function(value)
 			ns.db.ringLook[key] = value
 			ns.Log("ui", "ring look %s = %s", key, tostring(value))
-			Changed()
+			Changed(key)
 		end,
 	}
 	for name, value in pairs(extra or {}) do
@@ -30,65 +41,38 @@ local function Row(kind, label, key, about, extra)
 	return row
 end
 
--- The preview: a ring of eight drawn small, one slice picked, as the settings make it look.
-local function Preview(preview)
-	local p = preview.ringLook
-	if not p then
-		p = { slots = {} }
-		preview.ringLook = p
-		p.wheel = UI.Wheel(preview)
-		for index = 1, 8 do
-			local slot = preview:CreateTexture(nil, "OVERLAY")
-			slot:SetAtlas("gamepad-actionbar-circleslot-border-normal")
-			p.slots[index] = slot
-		end
-		p.name = UI.Text(preview, "GameFontNormalSmall", C.gold)
-		p.name:SetPoint("CENTER")
-	end
-	local look, scale = ns.db.ringLook, math.min(ns.db.layout.ringScale or 1, 1.3)
-	local outer, slot = 55 * scale, 15 * scale
-	local radius = outer * UI.WHEEL.icons
-	p.wheel:Set(outer, 8, look.back)
-	p.wheel:Light(look.highlight ~= "grow" and 2 or nil)
-	for index, texture in ipairs(p.slots) do
-		local angle = (index - 1) * math.pi / 4
-		local on = index == 2
-		local grow = on and look.highlight ~= "lit"
-		local lit = on and look.highlight ~= "grow"
-		texture:SetSize(grow and slot * 1.2 or slot, grow and slot * 1.2 or slot)
-		texture:SetAtlas(lit and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
-		texture:ClearAllPoints()
-		texture:SetPoint("CENTER", radius * math.sin(angle), radius * math.cos(angle))
-	end
-	p.name:SetText(look.centre == "none" and "" or "Mount")
-end
-
 local function Percent(value)
 	return value and ("%d%%"):format(math.floor(value * 100 + 0.5)) or ""
 end
 
-UI.AddPage({
+page = UI.AddPage({
 	section = "Interface",
 	tab = "Rings look",
+	live = {
+		side = "left",
+		note = "Live: a ring is held open where rings open while this page shows. Push the stick to pick.",
+		Start = function() UI.RingDemo(true) end,
+		Stop = function() UI.RingDemo(false) end,
+		Target = function() return UI.RingDemoFrame() end,
+	},
 	title = "Interface",
 	sub = "How every ring looks, and where the game's Start menu opens.",
 	Build = function(page, frame)
-		local P = { preview = Preview }
 		UI.StandardPage(page, frame, {
 			{
 				{ "Every ring", {
 					{ label = "Size", kind = "slider", min = 0.6, max = 1.6, step = 0.05, format = Percent, default = 1,
 						get = function() return ns.db.layout.ringScale or 1 end,
 						set = function(value) ns.db.layout.ringScale = value Changed() end,
-						preview = Preview, about = "How big every ring is. One size for all rings, so your thumb learns one distance. Edit Mode's Ring piece sets the same size." },
+						about = "How big every ring is. One size for all rings, so your thumb learns one distance. Edit Mode's Ring piece sets the same size." },
 					Row("choice", "Centre Text", "centre", "What the middle of a ring says: the ring's name until a slice is picked, then the slice's; only the slice's; or nothing.", {
-						preview = Preview, choices = { { "both", "Ring, then pick" }, { "pick", "Only the pick" }, { "none", "Nothing" } } }),
+						choices = { { "both", "Ring, then pick" }, { "pick", "Only the pick" }, { "none", "Nothing" } } }),
 					Row("slider", "Background", "back", "How dark the wheel behind a ring is. Its rim, hub and dividers always show.", {
-						preview = Preview, min = 0, max = 1, step = 0.05, format = Percent }),
+						min = 0, max = 1, step = 0.05, format = Percent }),
 				} },
 				{ "Picking", {
 					Row("choice", "Highlight", "highlight", "How the slice the stick points at shows: bigger and lit (a lit edge and a light behind it), lit only, or bigger only.", {
-						preview = Preview, choices = { { "both", "Bigger and lit" }, { "lit", "Lit edge" }, { "grow", "Bigger" } } }),
+						choices = { { "both", "Bigger and lit" }, { "lit", "Lit edge" }, { "grow", "Bigger" } } }),
 					Row("choice", "Rumble on Pick", "rumble", "A short rumble each time the stick reaches a new slice.", {
 						choices = { { "off", "Off" }, { "light", "Light" }, { "strong", "Strong" } } }),
 					Row("toggle", "Sound on Cast", "sound", "A click when letting go casts a slice."),

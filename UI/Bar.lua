@@ -118,6 +118,9 @@ local function PadDown(key)
 	return state and state.buttons and state.buttons[index + 1] == true or false
 end
 function Bar.HeldLayer()
+	if Bar.demo then
+		return Bar.demo -- (Interface › Layer change plays the change by itself, UI/Live.lua)
+	end
 	local mode = _G.GamepadMode
 	local lt = mode and mode.IsLeftModifierDown and mode.IsLeftModifierDown() or PadDown("PADLTRIGGER")
 	local rt = mode and mode.IsRightModifierDown and mode.IsRightModifierDown() or PadDown("PADRTRIGGER")
@@ -485,7 +488,7 @@ function Bar.Wanted()
 		return false
 	end
 	local when = Set("when") or "always"
-	if when == "always" then
+	if when == "always" or Bar.live then -- (its settings pages show it whatever Edit Mode's Show says)
 		return true
 	end
 	return (when == "combat") == (fighting or InCombatLockdown())
@@ -849,6 +852,33 @@ function RangeChecks()
 			enable(slot.id, true)
 		end
 	end, "kind", "action")
+end
+
+-- What the Live mark goes round: the bar.
+function Bar.Box()
+	return root
+end
+
+-- Live preview (UI/Live.lua). Interface › Bar: the bar shows while its page does. Interface ›
+-- Layer change: the bar plays the change by itself, a second held and a second not, so it is
+-- seen without holding anything.
+local demo
+function Bar.Live(on, play)
+	Bar.live = on or nil
+	if demo then
+		demo:Cancel()
+		demo = nil
+	end
+	Bar.demo = nil
+	if on and play then
+		demo = C_Timer.NewTicker(1, function()
+			Bar.demo = Bar.demo == "LT" and "" or "LT"
+			Bar.Update(true)
+			Wake()
+		end)
+	end
+	Bar.Apply()
+	Bar.Update(true)
 end
 
 function Bar.Make()

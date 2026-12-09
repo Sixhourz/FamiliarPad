@@ -6,6 +6,9 @@ local UI = ns.UI
 
 UI.SIZES = { row = 34, smallRow = 28, tallRow = 44, header = 22, rail = 40, tabs = 34, hints = 34, top = 52, pad = 20, gap = 16 }
 UI.WINDOW = { width = 1280, height = 800 } -- (ConsolePort's size; the author picked a bigger window, 8 Dec)
+-- A page whose settings show on the screen itself opens docked: the window as one column down
+-- a side of the screen, the real thing beside it (the author, 8 Dec: live on screen; UI/Live.lua).
+UI.DOCK = { width = 470, about = 230 }
 
 UI.COLOR = {
 	window = { 0.082, 0.102, 0.125, 0.97 },

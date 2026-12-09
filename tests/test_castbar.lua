@@ -90,11 +90,19 @@ function Run(ns)
 	for _ = 1, 12 do MOCK.Pad("PADDDOWN") end
 	last = page.rows[page.selected]
 	equal(last.label, "Interruptible Spells", "Simple view: the D-pad stops before the Advanced rows")
-	check(not page.advancedGroups[1]:IsShown(), "and they don't show")
+	-- (The page is docked, live preview: its rows are one list that follows the row picked.)
+	local function RowShows(label)
+		for _, item in ipairs(page.items) do
+			if item.row and item.row.label == label then
+				return item.frame:IsShown()
+			end
+		end
+	end
+	check(not RowShows("Latency Shading"), "and they don't show")
 	MOCK.Pad("PADLSTICK")
-	check(page.advancedGroups[1]:IsShown(), "L3 (Advanced view) shows them")
 	for _ = 1, 3 do MOCK.Pad("PADDDOWN") end
-	equal(page.rows[page.selected].label, "Latency Shading", "and the D-pad reaches them")
+	equal(page.rows[page.selected].label, "Latency Shading", "L3 (Advanced view): the D-pad reaches them")
+	check(RowShows("Latency Shading"), "and they show")
 	MOCK.Pad("PADLSTICK")
 	check(not page.rows[page.selected].advanced, "back to Simple: the selection leaves the hidden row")
 	for _, size in ipairs(SIZES) do

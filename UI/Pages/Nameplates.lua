@@ -109,44 +109,13 @@ local function Whole(value)
 	return value and tostring(math.floor(value + 0.5)) or ""
 end
 
--- The preview: an enemy plate with a quest mark, as the settings draw it.
-local function PlatePreview(preview)
-	local p = preview.padlinePlate
-	if not p then
-		p = {}
-		preview.padlinePlate = p
-		p.bar = preview:CreateTexture(nil, "ARTWORK")
-		UI.Fill(p.bar, { 0.75, 0.2, 0.2, 1 })
-		p.bar:SetSize(110, 10)
-		local name = UI.Text(preview, "GameFontHighlightSmall", UI.COLOR.text)
-		name:SetPoint("BOTTOM", p.bar, "TOP", 0, 3)
-		name:SetText("Kobold Vermin")
-		p.mark = CreateFrame("Frame", nil, preview)
-		p.mark:SetSize(54, 18)
-		p.skull = p.mark:CreateTexture(nil, "ARTWORK")
-		p.skull:SetTexture(ns.QUEST_MARK_ICON.kill)
-		p.skull:SetSize(16, 16)
-		p.skull:SetPoint("LEFT")
-		local count = UI.Text(p.mark, "GameFontHighlightSmall", UI.COLOR.text)
-		count:SetPoint("LEFT", p.skull, "RIGHT", 2, 0)
-		count:SetText("5/12")
-	end
-	local marks = ns.db.questMarks
-	p.mark:SetShown(marks.show)
-	p.mark:SetScale(marks.size or 1)
-	p.bar:ClearAllPoints()
-	p.bar:SetPoint("CENTER", marks.side == "right" and -30 or 30, -6) -- room for the biggest mark
-	p.mark:ClearAllPoints()
-	if marks.side == "right" then
-		p.mark:SetPoint("LEFT", p.bar, "RIGHT", 2, 4)
-	else
-		p.mark:SetPoint("RIGHT", p.bar, "LEFT", -2, 4)
-	end
-end
-
 UI.AddPage({
 	section = "Interface",
 	tab = "Nameplates",
+	live = {
+		side = "left",
+		note = "Live: the nameplates around you change at once. With nobody near, stand by something that has one.",
+	},
 	title = "Interface",
 	sub = "Rows marked Game are WoW Forever's own nameplate settings, changed here too.",
 	Build = function(page, frame)
@@ -154,17 +123,17 @@ UI.AddPage({
 			{ label = "Show Quest Marks", kind = "toggle",
 				get = function() return ns.db.questMarks.show end,
 				set = function(value) ns.db.questMarks.show = value ns.RedrawQuestMarks() end,
-				default = true, preview = PlatePreview,
+				default = true,
 				about = "On an enemy's nameplate: a skull and 5/12 for a kill your quest needs, a bag and 2/8 for an item it drops, a ! for anything else. Two at most; gone once that part of the quest is done." },
 			{ label = "Where", kind = "choice", choices = { { "left", "Left of Name" }, { "right", "Right of Name" } },
 				get = function() return ns.db.questMarks.side end,
 				set = function(value) ns.db.questMarks.side = value ns.RedrawQuestMarks() end,
-				default = "left", preview = PlatePreview,
+				default = "left",
 				about = "Which side of the nameplate the quest marks go." },
 			{ label = "Mark Size", kind = "slider", min = 0.8, max = 1.6, step = 0.1,
 				get = function() return ns.db.questMarks.size end,
 				set = function(value) ns.db.questMarks.size = value ns.RedrawQuestMarks() end,
-				default = 1, preview = PlatePreview,
+				default = 1,
 				format = function(value) return value and ("%d%%"):format(math.floor(value * 100 + 0.5)) or "" end,
 				about = "How big the quest marks and their counts are beside the nameplate." },
 			{ label = "Set Padline's Start Values", kind = "text",
@@ -238,6 +207,10 @@ UI.AddPage({
 UI.AddPage({
 	section = "Interface",
 	tab = "Nameplate details",
+	live = {
+		side = "left",
+		note = "Live: the nameplates around you change at once. With nobody near, stand by something that has one.",
+	},
 	advanced = true,
 	title = "Interface",
 	sub = "More of WoW Forever's own nameplate settings: aggro, cast bars and buffs.",

@@ -127,6 +127,10 @@ local function Make()
 	rail:SetHeight(S.rail)
 	UI.Background(rail, C.panel)
 	UI.Line(rail, "BOTTOM")
+	-- (Docked, the rail has room for one name: the section showing, between its two buttons.)
+	window.sectionName = UI.Text(rail, "GameFontNormal", C.gold)
+	window.sectionName:SetPoint("CENTER")
+	window.sectionName:Hide()
 	window.prevGlyph = UI.Text(rail, "GameFontHighlightSmall", C.text)
 	window.prevGlyph.keySize = 22
 	window.prevGlyph:SetPoint("LEFT", 14, 0)
@@ -187,6 +191,9 @@ local function Make()
 	window.tabPrev:SetPoint("LEFT", 14, 0)
 	window.tabNext = UI.Text(strip, "GameFontHighlightSmall", C.text)
 	window.tabNext.keySize = 20
+	window.tabName = UI.Text(strip, "GameFontHighlight", C.text)
+	window.tabName:SetPoint("CENTER")
+	window.tabName:Hide()
 	window.crumb = UI.Text(strip, "GameFontHighlight", C.muted)
 	window.crumb.keySize = 18
 	window.crumb:SetPoint("LEFT", 14, 0)
@@ -207,7 +214,10 @@ local function Make()
 		UI.FitToScreen()
 		ns.Log("ui", "open %s", state.section)
 	end)
-	window:SetScript("OnHide", function() ns.Log("ui", "close") end)
+	window:SetScript("OnHide", function()
+		if UI.Live then UI.Live.Stop() end
+		ns.Log("ui", "close")
+	end)
 	-- Escape closes it, as other windows (or the search, when it shows); every other key goes on
 -- to the game, apart from the letters the search takes.
 	window:EnableKeyboard(true)
@@ -230,8 +240,26 @@ end
 function UI.FitToScreen()
 	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
 	local wanted = ns.db and ns.db.layout and ns.db.layout.window or 1 -- Window Size (Edit Mode page)
+	window:ClearAllPoints()
+	if window.docked then
+		-- Docked: one column down a side of the screen, a third of its width at most (never
+		-- under three quarters of its size, so it stays readable on a small screen).
+		local scale = math.min(wanted, math.max(0.75, (width * 0.33) / UI.DOCK.width))
+		window:SetScale(scale)
+		window:SetSize(UI.DOCK.width, math.floor(height / scale))
+		local corner = window.docked == "right" and "TOPRIGHT" or "TOPLEFT"
+		window:SetPoint(corner, UIParent, corner)
+		return
+	end
 	local scale = math.min(wanted, (width * 0.96) / UI.WINDOW.width, (height * 0.94) / UI.WINDOW.height)
 	window:SetScale(scale)
+	window:SetSize(UI.WINDOW.width, UI.WINDOW.height)
+	window:SetPoint("CENTER")
+end
+
+-- How tall a docked page's rows may be: the window less its bars and About this setting.
+function UI.DockRoom()
+	return window:GetHeight() - S.top - S.rail - S.tabs - S.hints - UI.DOCK.about - 14
 end
 
 -- One hint: the button's own picture, as the game's prompts show it, then what it does.
@@ -297,6 +325,26 @@ end
 local function DrawPageTabs(page)
 	local pages = page.hidden and {} or PagesOf(page.section)
 	local previous
+	window.tabName:SetShown(window.docked and true or false)
+	if window.docked then
+		-- Docked: the tab showing by name, and how many there are, between the two buttons.
+		local at = 1
+		for index, each in ipairs(pages) do
+			if each == page then at = index end
+		end
+		for _, tab in ipairs(window.pageTabs) do
+			tab:Hide()
+		end
+		window.tabName:SetText(("%s  |cff9aa3ad%d of %d|r"):format(page.tab or page.section, at, #pages))
+		window.tabPrev:SetShown(#pages > 1)
+		window.tabNext:SetShown(#pages > 1)
+		window.tabPrev:SetText("{lt}")
+		window.tabNext:SetText("{rt}")
+		window.tabNext:ClearAllPoints()
+		window.tabNext:SetPoint("RIGHT", -14, 0)
+		window.crumb:Hide()
+		return
+	end
 	for index, each in ipairs(pages) do
 		local tab = PageTab(index)
 		local name = each.tab or each.section
@@ -342,6 +390,15 @@ function UI.ShowPage(page)
 	if current and current.frame then
 		current.frame:Hide()
 	end
+	if UI.Live then
+		UI.Live.Stop()
+	end
+	-- (By page, never by row: the author, 8 Dec, didn't want the window to snap about mid-page.)
+	local side = page.live and (page.live.side or "left") or nil
+	if window.docked ~= side then
+		window.docked = side
+		UI.FitToScreen()
+	end
 	current = page
 	state.section = page.section
 	state.tabs[page.section] = page.tab
@@ -361,19 +418,28 @@ function UI.ShowPage(page)
 		tab.label:SetTextColor(color[1], color[2], color[3], 1)
 		tab.underline:SetShown(on)
 		tab.bg:SetShown(on)
+		tab:SetShown(not window.docked)
 	end
+	window.sectionName:SetShown(window.docked and true or false)
+	window.sectionName:SetText(page.section)
+	window.view:SetShown(not window.docked)
+	window.profile:SetShown(not window.docked)
 	DrawPageTabs(page)
 	window.prevGlyph:SetText("{lb}")
 	window.nextGlyph:SetText("{rb}")
 	window.view:SetText(ns.db.advanced and "Advanced" or "Simple")
 	window.profile:SetText("Profile: " .. (UnitName and UnitName("player") or "?"))
-	UI.SetHints(page.hints or UI.STANDARD_HINTS)
+	UI.SetHints(page.hints or (window.docked and UI.DOCKED_HINTS) or UI.STANDARD_HINTS)
 	if UI.Select then
 		UI.Select(page, page.selected or 1)
+	end
+	if page.live and UI.Live then
+		UI.Live.Start(page)
 	end
 	ns.Log("ui", "page %s%s", page.section, page.tab and (" › " .. page.tab) or "")
 end
 
+UI.DOCKED_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" } }
 UI.STANDARD_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
 	{ "lbrb", "Section" }, { "view", "Search" } }
 

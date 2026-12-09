@@ -140,9 +140,129 @@ function UI.Group(page, parent, title, rows, width, advanced)
 	return group, height
 end
 
+local function Shown(row)
+	return not row.advanced or ns.db.advanced
+end
+UI.RowShown = Shown
+
+-- A docked page (page.live, UI/Live.lua): the same groups and rows in one column, 470 wide, with
+-- About this setting under them and no Preview box, since the real thing shows the change. A
+-- column longer than the screen scrolls: the rows that fit show, and the list follows the row
+-- picked. (Rows are shown and hidden, never clipped, so the layout check sees what a player does.)
+local function Arrange(page)
+	local items, at = {}, nil
+	for _, item in ipairs(page.items) do
+		item.frame:Hide()
+		if not item.advanced or ns.db.advanced then
+			table.insert(items, item)
+			if item.row and item.row.index == page.selected then
+				at = #items
+			end
+		end
+	end
+	at = at or 1
+	local room = UI.DockRoom and UI.DockRoom() or 400
+	local first = math.max(1, math.min(page.first or 1, #items))
+	if at <= first then
+		first = (items[at - 1] and items[at - 1].heading) and at - 1 or at -- (a group's first row brings its heading)
+	end
+	local function Last(from)
+		local used, last = 0, from - 1
+		for index = from, #items do
+			local height = items[index].height + (index > from and items[index].space or 0)
+			if used + height > room then
+				break
+			end
+			used, last = used + height, index
+		end
+		return last
+	end
+	while Last(first) < at and first < at do
+		first = first + 1
+	end
+	page.first = first
+	local last, y = Last(first), 0
+	for index = first, last do
+		local item = items[index]
+		y = y + (index > first and item.space or 0)
+		item.frame:ClearAllPoints()
+		item.frame:SetPoint("TOPLEFT", page.body, "TOPLEFT", 0, -y)
+		item.frame:SetPoint("TOPRIGHT", page.body, "TOPRIGHT", 0, -y)
+		item.frame:Show()
+		y = y + item.height
+	end
+	page.scrollTop:ClearAllPoints()
+	page.scrollTop:SetPoint("TOPRIGHT", page.body, "TOPRIGHT", 17, 0)
+	page.scrollBottom:ClearAllPoints()
+	page.scrollBottom:SetPoint("TOPRIGHT", page.body, "TOPRIGHT", 17, -math.max(y - 1, 40))
+	page.scroll:Set(first, last - first + 1, #items)
+end
+UI.ArrangeDocked = Arrange
+
+local function DockedPage(page, frame, columns)
+	page.rows, page.items = {}, {}
+	local body = CreateFrame("Frame", nil, frame)
+	UI.Name(body, "page.body")
+	body:SetPoint("TOPLEFT", S.pad, -14)
+	body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -S.pad, UI.DOCK.about)
+	page.body = body
+	for _, column in ipairs(columns) do
+		for _, group in ipairs(column) do
+			local heading = CreateFrame("Frame", nil, body)
+			UI.Name(heading, "setting.heading")
+			heading:SetHeight(S.header)
+			heading.text = UI.Text(heading, "GameFontNormalSmall", C.muted)
+			heading.text:SetPoint("TOPLEFT", 2, 0)
+			heading.text:SetText(group[1]:upper())
+			table.insert(page.items, { frame = heading, height = S.header, heading = true, space = 12, advanced = group.advanced })
+			for index, row in ipairs(group[2]) do
+				row.page = page
+				row.advanced = group.advanced or nil
+				table.insert(page.rows, row)
+				row.index = #page.rows
+				table.insert(page.items, { frame = MakeRow(body, row, index), height = S.row, row = row, advanced = group.advanced })
+			end
+		end
+	end
+	-- (The scroll bar sits in the margin right of the rows, between two marks Arrange moves.)
+	-- (They are the page's, not the body's: the margin is outside the body.)
+	page.scrollTop, page.scrollBottom = CreateFrame("Frame", nil, frame), CreateFrame("Frame", nil, frame)
+	page.scrollTop:SetSize(1, 1)
+	page.scrollBottom:SetSize(1, 1)
+	page.scrollTop:SetPoint("TOPRIGHT", body, "TOPRIGHT", 17, 0)
+	page.scrollBottom:SetPoint("TOPRIGHT", body, "TOPRIGHT", 17, -40)
+	page.scroll = UI.ScrollBar(page.scrollTop, page.scrollBottom)
+
+	local aside = CreateFrame("Frame", nil, frame)
+	UI.Name(aside, "aside")
+	aside:SetPoint("BOTTOMLEFT")
+	aside:SetPoint("BOTTOMRIGHT")
+	aside:SetHeight(UI.DOCK.about - 10)
+	UI.Background(aside, C.panel)
+	UI.Line(aside, "TOP")
+	local width = UI.DOCK.width - 2 * S.pad
+	local aboutTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
+	aboutTitle:SetPoint("TOPLEFT", S.pad, -12)
+	aboutTitle:SetText("ABOUT THIS SETTING")
+	page.about = UI.Text(aside, "GameFontHighlight", C.text)
+	page.about:SetPoint("TOPLEFT", aboutTitle, "BOTTOMLEFT", 0, -6)
+	page.about:SetWidth(width)
+	page.about:SetJustifyH("LEFT")
+	page.default = UI.Text(aside, "GameFontHighlightSmall", C.muted)
+	page.default:SetPoint("TOPLEFT", page.about, "BOTTOMLEFT", 0, -6)
+	page.liveNote = UI.Text(aside, "GameFontHighlightSmall", C.gold)
+	page.liveNote:SetPoint("BOTTOMLEFT", S.pad, 10)
+	page.liveNote:SetWidth(width)
+	page.liveNote:SetJustifyH("LEFT")
+	page.liveNote:SetText(page.live.note or "Live: the change shows on your screen at once.")
+end
+
 -- A page laid out the usual way: its title and line, then columns of groups, then the aside.
 -- columns = { { { title, rows }, ... }, ... }.
 function UI.StandardPage(page, frame, columns)
+	if page.live then
+		return DockedPage(page, frame, columns)
+	end
 	page.rows = {}
 	local heading = UI.Text(frame, "GameFontNormalHuge", C.text)
 	heading:SetPoint("TOPLEFT", S.pad, -18)
@@ -197,6 +317,9 @@ local function Describe(page, row)
 		return
 	end
 	page.about:SetText(row and row.about or "")
+	if page.live and UI.Live then
+		UI.Live.Label(page, row and (row.label .. ": " .. ValueText(row)) or nil)
+	end
 	if row and row.default ~= nil then
 		local saved = row.get
 		local text
@@ -319,11 +442,6 @@ function UI.ValuePreview(part, row)
 	end
 end
 
-local function Shown(row)
-	return not row.advanced or ns.db.advanced
-end
-UI.RowShown = Shown
-
 function UI.Select(page, index, step)
 	if #page.rows == 0 then
 		return
@@ -354,6 +472,9 @@ function UI.Select(page, index, step)
 		local on = i == index
 		row.frame.highlight:SetShown(on)
 		row.frame.edge:SetShown(on)
+	end
+	if page.items then
+		Arrange(page)
 	end
 	Describe(page, page.rows[index])
 end

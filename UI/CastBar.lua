@@ -91,6 +91,10 @@ local function OnUpdate(_, elapsed)
 	local now = GetTime()
 	Draw(now)
 	if now >= cast.finish then
+		if cast.test and CastBar.testing then
+			cast.start, cast.finish = now, now + 2 -- (the test cast runs over and over)
+			return
+		end
 		cast = nil
 		frame:SetScript("OnUpdate", nil)
 		frame:Hide()
@@ -274,7 +278,37 @@ function CastBar.Apply()
 		CastBar.Stop()
 	else
 		CastBar.Place()
+		if CastBar.testing and not cast then
+			CastBar.Test(true)
+		end
 	end
+end
+
+-- Live preview (UI/Live.lua): a test cast of 2 seconds, over and over, while Interface › Cast
+-- Bar shows. A real cast takes the bar over; the test comes back when the page next asks.
+function CastBar.Test(on)
+	CastBar.testing = on or nil
+	if not on then
+		if cast and cast.test then
+			CastBar.Stop()
+		end
+		return
+	end
+	if Set("show") ~= "padline" or (cast and not cast.test) then
+		return
+	end
+	if not frame then
+		Make()
+	end
+	local now = GetTime()
+	cast = { name = "Test Cast", start = now, finish = now + 2, channel = false, test = true }
+	CastBar.Place()
+	UI.Fill(frame.fill, CAST)
+	frame.name:SetText(cast.name)
+	frame.latency:Hide()
+	Draw(now)
+	frame:Show()
+	frame:SetScript("OnUpdate", OnUpdate)
 end
 
 function CastBar.Frame()

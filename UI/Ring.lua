@@ -95,6 +95,10 @@ local function Point(display, elapsed)
 	local count = #display.used
 	local dx, dy = Aim(ring)
 	local at = dx and count > 0 and ns.SliceAt(dx, dy, count) or nil
+	-- (The live preview's ring: a slice stays picked while the stick is at rest.)
+	if not at and display.demo and count > 0 then
+		at = math.min(display.demo, count)
+	end
 	-- (Cast on Stick Release: let go of the stick, the spot pointed last stays lit until the cast.)
 	if not at and display.at and ns.db.rings.castOn == "stick" then
 		return
@@ -199,4 +203,51 @@ function UI.RingLayout(ring)
 		display.slots[index]:Hide()
 	end
 	display.name:SetText(count > 0 and CentreText(display) or (ring.name .. ": empty"))
+end
+
+-- Live preview (UI/Live.lua): a ring held open where rings open, at their size, while Interface
+-- › Rings look shows. It is the first ring with slices, drawn by the same code on a plain frame
+-- (a real ring opens only from its button, in secure code): the stick picks, nothing is cast.
+local demo
+function UI.RingDemo(on, replay)
+	if not on then
+		if demo then
+			demo.frame:Hide()
+		end
+		return nil
+	end
+	-- (The ring with the most slices, the first by name among equals: the same one each time.)
+	local from
+	for _, ring in pairs(ns.rings) do
+		local count = ring.slices and #ring.slices or 0
+		local most = from and #from.slices or 0
+		if count > most or (count > 0 and count == most and tostring(ring.id) < tostring(from.id)) then
+			from = ring
+		end
+	end
+	if not from then
+		return nil
+	end
+	if not demo then
+		demo = { frame = CreateFrame("Frame", nil, UIParent) }
+		demo.frame:SetFrameStrata("MEDIUM")
+		demo.frame:Hide()
+	end
+	demo.id, demo.name, demo.slices = from.id, from.name, from.slices
+	UI.RingLayout(demo)
+	demo.display.demo = 2
+	local at, scale = ns.db.layout.ring, ns.db.layout.ringScale or 1
+	demo.frame:SetScale(scale)
+	demo.frame:ClearAllPoints()
+	demo.frame:SetPoint("CENTER", UIParent, "CENTER", (at and at.x or 0) / scale, (at and at.y or 0) / scale)
+	if replay or not demo.frame:IsShown() then
+		demo.frame:Hide()
+		demo.frame:Show()
+	else
+		demo.display.at = false -- (drawn afresh on the next frame)
+	end
+	return demo.frame
+end
+function UI.RingDemoFrame()
+	return demo and demo.frame:IsShown() and demo.frame or nil
 end

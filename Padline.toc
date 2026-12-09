@@ -32,6 +32,7 @@ UI\Theme.lua
 UI\Glyph.lua
 UI\Shell.lua
 UI\Rows.lua
+UI\Live.lua
 UI\Icons.lua
 UI\TextBox.lua
 UI\BarSlot.lua
