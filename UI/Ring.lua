@@ -70,15 +70,6 @@ local function Aim(ring)
 	end
 end
 
--- The stick as it leans now, however little (for the pointer).
-local function Lean(ring)
-	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
-	local stick = state and state.sticks and state.sticks[ns.RingStick(ns.RingOption(ring.id, "stick"))]
-	if stick then
-		return stick.x, stick.y
-	end
-end
-
 local function CentreText(display, action)
 	local centre = Look("centre")
 	if centre == "none" then
@@ -103,7 +94,6 @@ local function Point(display, elapsed)
 	end
 	local count = #display.used
 	local dx, dy = Aim(ring)
-	display.wheel:Point(Lean(ring))
 	local at = dx and count > 0 and ns.SliceAt(dx, dy, count) or nil
 	-- (Cast on Stick Release: let go of the stick, the spot pointed last stays lit until the cast.)
 	if not at and display.at and ns.db.rings.castOn == "stick" then
@@ -124,7 +114,7 @@ local function Point(display, elapsed)
 		slot:SetSize(grow and SLOT * GROW or SLOT, grow and SLOT * GROW or SLOT)
 		slot.border:SetAtlas(lit and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
 	end
-	display.wheel:Light(at and highlight ~= "grow" and at or nil, SLOT * 2.4)
+	display.wheel:Light(at and highlight ~= "grow" and at or nil)
 	display.name:SetText(CentreText(display, at and display.used[at]))
 end
 

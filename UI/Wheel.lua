@@ -4,12 +4,11 @@
 -- is one picture of eight slices (gamepad-radial-menu-wheelbg, blizzard_gamepad/ui/radials);
 -- a Padline ring has from 1 to 12, so this one is put together: a dark fill, a bronze rim and
 -- hub (Padline's own art, Media/Ring, drawn by tools/draw_ring.py), a bronze divider between
--- each two slices, and a soft light behind the slice picked.
+-- each two slices, and the slice picked lit as a whole.
 --
 --   local wheel = UI.Wheel(parent)       drawn in the middle of parent
 --   wheel:Set(radius, count, darkness)   radius: the wheel's outer edge; count: its slices
---   wheel:Light(index, size)             lights slice index (nil: none); size: the light's width
---   wheel:Point(x, y)                    the pointer: where the stick leans (nil: hidden)
+--   wheel:Light(index)                   lights slice index as a whole (nil: none)
 --
 -- Its parts are parent's own textures, in the layers under OVERLAY: so parent's child frames (a
 -- ring's slices) and its OVERLAY texts (the name in the hub) are always on top of the wheel,
@@ -68,46 +67,42 @@ local function Set(wheel, radius, count, darkness)
 			line:Hide()
 		end
 	end
-	wheel.glow:Hide()
+	wheel.slice:Hide()
 	return wheel
 end
 
-local function Light(wheel, index, size)
-	if not index or not wheel.count or wheel.count < 1 then
-		wheel.glow:Hide()
+-- The slice picked, lit as a whole as ConsolePort's ring manager lights its active slice (the author,
+-- 8 Dec: no needle, no distance; check how ConsolePort shows it): a gold wedge from the hub to the
+-- rim (Media/Ring/Slice<count>, turned to the slice), and the two dividers on its edges gold.
+local function Light(wheel, index)
+	local count = wheel.count
+	for _, spoke in ipairs(wheel.spokes) do
+		for layer, line in ipairs(spoke) do
+			line:SetColorTexture(SPOKE[layer][2], SPOKE[layer][3], SPOKE[layer][4], 1)
+		end
+	end
+	if not index or not count or count < 1 then
+		wheel.slice:Hide()
 		return
 	end
-	local angle = ns.SliceAngle(index, wheel.count)
-	local at = UI.WHEEL.icons * wheel.radius
-	size = size or wheel.radius * 0.6
-	wheel.glow:SetSize(size, size)
-	wheel.glow:ClearAllPoints()
-	wheel.glow:SetPoint("CENTER", wheel.parent, "CENTER", at * math.sin(angle), at * math.cos(angle))
-	wheel.glow:Show()
-end
-
--- The pointer (the author, 8 Dec: nothing showed where the stick points): a gold needle out of the hub,
--- as long as the stick leans, with a dot at its tip.
-local function Point(wheel, x, y)
-	local len = x and math.sqrt(x * x + y * y) or 0
-	if len < 0.05 or not wheel.radius then
-		wheel.needle:Hide()
-		wheel.tip:Hide()
-		return
+	local diameter = 2 * wheel.radius
+	wheel.slice:SetTexture(MEDIA .. ("Slice%d"):format(math.min(12, count))) -- (Slice1 to Slice12)
+	wheel.slice:SetSize(diameter, diameter)
+	-- (Slice N's middle is (N - 1) of a turn clockwise from the top; SetRotation turns the other way.)
+	wheel.slice:SetRotation(-ns.SliceAngle(index, count))
+	wheel.slice:Show()
+	wheel.lit = index
+	if count >= 2 then
+		-- (Divider N sits between slice N and slice N + 1.)
+		local gold = UI.COLOR.gold
+		for _, edge in ipairs({ index, (index - 2) % count + 1 }) do
+			local spoke = wheel.spokes[edge]
+			if spoke then
+				spoke[2]:SetColorTexture(gold[1], gold[2], gold[3], 1)
+				spoke[3]:SetColorTexture(1, 0.92, 0.7, 1)
+			end
+		end
 	end
-	local W = UI.WHEEL
-	local dx, dy = x / len, y / len
-	local from = W.hubOut * wheel.radius
-	local to = from + math.min(1, len) * (W.rimIn - W.hubOut) * wheel.radius * 0.9
-	wheel.needle:SetThickness(math.max(2, 0.02 * wheel.radius))
-	wheel.needle:SetStartPoint("CENTER", wheel.parent, from * dx, from * dy)
-	wheel.needle:SetEndPoint("CENTER", wheel.parent, to * dx, to * dy)
-	wheel.needle:Show()
-	local size = math.max(6, 0.06 * wheel.radius)
-	wheel.tip:SetSize(size, size)
-	wheel.tip:ClearAllPoints()
-	wheel.tip:SetPoint("CENTER", wheel.parent, "CENTER", to * dx, to * dy)
-	wheel.tip:Show()
 end
 
 function UI.Wheel(parent)
@@ -119,26 +114,15 @@ function UI.Wheel(parent)
 	wheel.fillMask:SetAllPoints(wheel.fill)
 	wheel.fillMask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	wheel.fill:AddMaskTexture(wheel.fillMask)
-	wheel.glow = parent:CreateTexture(nil, "BACKGROUND", nil, 2)
-	wheel.glow:SetTexture(MEDIA .. "Glow")
-	wheel.glow:SetBlendMode("ADD")
-	wheel.glow:SetVertexColor(UI.COLOR.gold[1], UI.COLOR.gold[2], UI.COLOR.gold[3])
-	wheel.glow:SetAlpha(0.55)
-	wheel.glow:Hide()
+	wheel.slice = parent:CreateTexture(nil, "BACKGROUND", nil, 2)
+	wheel.slice:SetPoint("CENTER")
+	wheel.slice:SetBlendMode("ADD")
+	wheel.slice:SetVertexColor(UI.COLOR.gold[1], UI.COLOR.gold[2], UI.COLOR.gold[3])
+	wheel.slice:SetAlpha(0.5)
+	wheel.slice:Hide()
 	wheel.rim = parent:CreateTexture(nil, "ARTWORK", nil, -8)
 	wheel.rim:SetTexture(MEDIA .. "Wheel")
 	wheel.rim:SetPoint("CENTER")
-	local gold = UI.COLOR.gold
-	wheel.needle = parent:CreateLine(nil, "ARTWORK", nil, 6)
-	wheel.needle:SetColorTexture(gold[1], gold[2], gold[3], 0.9)
-	wheel.needle:Hide()
-	wheel.tip = parent:CreateTexture(nil, "ARTWORK", nil, 7)
-	wheel.tip:SetColorTexture(gold[1], gold[2], gold[3], 1)
-	wheel.tipMask = parent:CreateMaskTexture()
-	wheel.tipMask:SetAllPoints(wheel.tip)
-	wheel.tipMask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	wheel.tip:AddMaskTexture(wheel.tipMask)
-	wheel.tip:Hide()
-	wheel.Set, wheel.Light, wheel.Point = Set, Light, Point
+	wheel.Set, wheel.Light = Set, Light
 	return wheel
 end

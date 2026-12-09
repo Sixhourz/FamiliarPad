@@ -137,7 +137,7 @@ local function Draw(drawing, ring, plus, at)
 	local outer = radius / UI.WHEEL.icons
 	drawing.frame:SetSize(2 * outer + 8, 2 * outer + 8)
 	drawing.wheel:Set(outer, count, look.back)
-	drawing.wheel:Light(at and look.highlight ~= "grow" and at or nil, size * 2.4)
+	drawing.wheel:Light(at and look.highlight ~= "grow" and at or nil)
 	drawing.name:SetWidth(math.floor(2 * outer * UI.WHEEL.hubIn * 0.9))
 	for index = 1, count do
 		local slot = drawing.slots[index] or MakeSlot(drawing.frame, size)
@@ -180,20 +180,14 @@ local function Draw(drawing, ring, plus, at)
 	end
 end
 
--- The ring's aim stick as it leans now, for the pointer.
-local function StickLean()
-	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
-	local stick = state and state.sticks and state.sticks[ns.RingStick(ns.RingOption(edit.id, "stick"))]
-	if stick then
-		return stick.x, stick.y
-	end
-end
-
--- The stick that picks a spot on the page: the ring's own aim stick, pushed far enough.
+-- The stick that picks a spot on the page: the ring's own aim stick, by its direction alone
+-- (the author, 8 Dec: "It doesn't need a distance"), past a small dead zone so a stick at rest
+-- doesn't pick.
+local DEAD_ZONE = 0.2
 local function StickSpot(count)
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 	local stick = state and state.sticks and state.sticks[ns.RingStick(ns.RingOption(edit.id, "stick"))]
-	if count > 0 and stick and (stick.len or 0) >= ns.db.rings.stickMin then
+	if count > 0 and stick and (stick.len or 0) >= DEAD_ZONE then
 		return ns.SliceAt(stick.x, stick.y, count)
 	end
 end
@@ -315,14 +309,33 @@ function ringsPage:Build(frame)
 	self.aim:SetPoint("BOTTOM", 0, 4)
 	self.aim:SetWidth(360)
 
-	-- The stick picks a spot while the page shows; the pointer shows where it leans.
+	self:CatchStick(frame)
+	-- The stick picks a spot while the page shows.
 	frame:SetScript("OnUpdate", function()
-		self.drawing.wheel:Point(StickLean())
 		local spot = StickSpot(SpotCount())
 		if spot and spot ~= edit.spot then
 			edit.spot = spot
 			self:Show()
 		end
+	end)
+end
+
+-- The page keeps the aim stick to itself, so pointing at a spot doesn't turn the camera (the author,
+-- 8 Dec); the other stick still walks. As ConsolePort's ring manager does: the frame takes stick
+-- input, and for each stick says whether the game also gets it. The game names a stick both by
+-- its place (Left, Right) and by its job (Movement, Camera, Look).
+local KEEP = { Right = { Right = true, Camera = true, Look = true }, Left = { Left = true, Movement = true } }
+function ringsPage:CatchStick(frame)
+	if not frame.EnableGamePadStick then
+		return
+	end
+	frame:EnableGamePadStick(true)
+	frame:SetScript("OnGamePadStick", function(f, stick)
+		if InCombatLockdown() then -- (blocked in a fight; the window closes then anyway)
+			return
+		end
+		local keep = KEEP[ns.RingOption(edit.id, "stick")] or KEEP.Right
+		f:SetPropagateKeyboardInput(not keep[stick])
 	end)
 end
 

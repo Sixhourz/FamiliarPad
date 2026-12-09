@@ -3,7 +3,7 @@ to sit beside WoW Forever's own wheel (its Start menu): a bronze rim and hub, an
 picked. UI/Wheel.lua puts them together for any number of slices; the dark fill behind them (its
 darkness is a setting) and the dividers between the slices are drawn in the game.
 
-    python tools/draw_ring.py            writes Wheel.tga and Glow.tga
+    python tools/draw_ring.py            writes Wheel.tga, Glow.tga and Slice1.tga to Slice12.tga
     python tools/draw_ring.py --preview  also /tmp/ring_preview.png: a wheel of eight, as in the game
 
 The places below (parts of the wheel's radius) are the ones UI/Wheel.lua uses: keep them the same.
@@ -67,6 +67,37 @@ def glow():
     return image
 
 
+def wedge(count, size=256):
+    """The slice picked, lit as a whole (as ConsolePort's ring manager lights its active slice):
+    a white wedge between the hub and the rim, centred on the top, brighter toward the rim. The
+    game tints it gold and turns it to the slice picked (Texture:SetRotation)."""
+    big = size * OVER
+    image = Image.new("L", (big, big), 0)
+    pixels = image.load()
+    centre = (big - 1) / 2
+    half = math.pi / count
+    soft = 0.012  # (a soft edge, as a part of the radius)
+    for y in range(big):
+        for x in range(big):
+            dx, dy = x - centre, centre - y
+            r = math.hypot(dx, dy) / (big / 2)
+            if r < HUB_OUT - soft or r > RIM_IN + soft:
+                continue
+            edge = min(r - HUB_OUT, RIM_IN - r)
+            if count > 1:
+                angle = abs(math.atan2(dx, dy))
+                edge = min(edge, (half - angle) * r)
+            if edge <= -soft:
+                continue
+            fade = max(0.0, min(1.0, (edge + soft) / (2 * soft)))
+            depth = (r - HUB_OUT) / (RIM_IN - HUB_OUT)
+            pixels[x, y] = int(255 * fade * (0.35 + 0.65 * max(0.0, min(1.0, depth)) ** 1.5))
+    alpha = image.resize((size, size), Image.LANCZOS)
+    out = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    out.putalpha(alpha)
+    return out
+
+
 def preview(count=8, picked=2):
     """What UI/Wheel.lua makes of the parts: the fill, the light, the dividers, then the rim."""
     size = SIZE
@@ -78,17 +109,17 @@ def preview(count=8, picked=2):
     out.alpha_composite(fill)
     angle = (picked - 1) * 2 * math.pi / count
     at = 0.65 * radius
-    light = glow().resize((int(radius * 0.7), int(radius * 0.7)))
-    tint = Image.new("RGBA", light.size, (240, 180, 76, 0))
-    tint.putalpha(light.split()[3].point(lambda a: int(a * 0.55)))
-    out.alpha_composite(tint, (int(centre + at * math.sin(angle) - light.size[0] / 2),
-        int(centre - at * math.cos(angle) - light.size[1] / 2)))
+    lit = wedge(count, size).rotate(-math.degrees(angle), resample=Image.BICUBIC)
+    tint = Image.new("RGBA", lit.size, (240, 180, 76, 0))
+    tint.putalpha(lit.split()[3].point(lambda a: int(a * 0.5)))
+    out.alpha_composite(tint)
     draw = ImageDraw.Draw(out)
     for index in range(count):
         edge = (index + 0.5) * 2 * math.pi / count
         a, b = (HUB_OUT - 0.01) * radius, (RIM_IN + 0.01) * radius
         ends = [(centre + d * math.sin(edge), centre - d * math.cos(edge)) for d in (a, b)]
-        for width, colour in ((9, DARK), (5, BRONZE), (1, LIGHT)):
+        gold = index in (picked - 1, (picked - 2) % count)
+        for width, colour in ((9, DARK), (5, (240, 180, 76) if gold else BRONZE), (1, (255, 235, 180) if gold else LIGHT)):
             draw.line(ends, fill=colour + (255,), width=width)
     out.alpha_composite(wheel())
     # Stand-ins for the slices' icons (the game's round slots) and the name in the hub.
@@ -117,6 +148,9 @@ def main():
     for name, image in (("Wheel", wheel()), ("Glow", glow())):
         image.save(OUT / f"{name}.tga")
         print(f"{name}.tga {image.size[0]} x {image.size[1]}")
+    for count in range(1, 13):
+        wedge(count).save(OUT / f"Slice{count}.tga")
+    print("Slice1.tga to Slice12.tga")
     if "--preview" in sys.argv:
         preview().save("/tmp/ring_preview.png")
         print("/tmp/ring_preview.png")

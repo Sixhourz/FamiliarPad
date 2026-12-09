@@ -49,7 +49,7 @@ local function Preview(preview)
 	local outer, slot = 55 * scale, 15 * scale
 	local radius = outer * UI.WHEEL.icons
 	p.wheel:Set(outer, 8, look.back)
-	p.wheel:Light(look.highlight ~= "grow" and 2 or nil, slot * 2.4)
+	p.wheel:Light(look.highlight ~= "grow" and 2 or nil)
 	for index, texture in ipairs(p.slots) do
 		local angle = (index - 1) * math.pi / 4
 		local on = index == 2
