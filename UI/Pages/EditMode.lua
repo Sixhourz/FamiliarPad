@@ -70,6 +70,17 @@ UI.AddPage({
 					set = function(value) ns.db.layout.gridSize = value end,
 					default = 40, format = function(value) return value and (value .. "") or "" end,
 					about = "How far apart the grid's lines are." },
+				{ label = "Game Menu's Edit Mode", kind = "choice",
+					choices = { { "padline", "Padline's" }, { "game", "The Game's" } },
+					get = function() return ns.db.layout.gameMenuEditMode end,
+					set = function(value)
+						ns.db.layout.gameMenuEditMode = value
+						if UI.GameMenu and UI.GameMenu.PlaceEditMode then
+							UI.GameMenu.PlaceEditMode()
+						end
+					end,
+					default = "padline",
+					about = "What Edit Mode in the game's Game Menu opens. Padline's: this Edit Mode, made for the pad. The Game's: WoW's own, which is where the game's pieces are sized." },
 			} },
 			{ "Padline's pieces", PieceRows(false) },
 		}

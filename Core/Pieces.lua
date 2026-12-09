@@ -16,6 +16,7 @@
 local _, ns = ...
 
 ns.defaults.layout = {
+	gameMenuEditMode = "padline", -- the Game Menu's Edit Mode opens Padline's ("padline") or the game's ("game")
 	ring = nil, -- { x, y }: where rings open; nil = the middle of the screen
 	ringScale = 1,
 	locked = {}, -- piece id -> true: Edit Mode won't pick it up

@@ -100,6 +100,25 @@ function Run(ns)
 	MOCK.Advance(0.1)
 	check(not UI.window:IsShown(), "the release didn't open it a second time")
 
+	-- The game's Edit Mode button: Padline's lies over it and opens Padline's Edit Mode (the author, 8 Dec).
+	local edit = _G.PadlineGameMenuEditMode
+	menu:Show()
+	check(edit and edit:IsShown(), "Padline's Edit Mode button shows in the menu")
+	check(Near(edit:GetTop(), byText["Edit Mode"]:GetTop()) and Near(edit:GetBottom(), byText["Edit Mode"]:GetBottom()),
+		"right over the game's Edit Mode button")
+	check(edit:GetFrameLevel() > byText["Edit Mode"]:GetFrameLevel(), "and above it, so the press lands on Padline's")
+	MOCK.Advance(1)
+	edit:Click("LeftButton", true)
+	check(not menu:IsShown(), "the press closes the menu the game's own way")
+	MOCK.Advance(0.1)
+	check(UI.EditMode.State() ~= nil and UI.EditMode.State().pieces ~= nil, "and Padline's Edit Mode opens")
+	UI.EditMode.Leave(true)
+	ns.db.layout.gameMenuEditMode = "game"
+	menu:Show()
+	check(not edit:IsShown(), "The Game's: the game's own Edit Mode button is left uncovered")
+	menu:Hide()
+	ns.db.layout.gameMenuEditMode = "padline"
+
 	-- Controller menus off: the menu has Return to Game, and the button clicks that.
 	local closer = CreateFrame("Button", "TestReturnToGame", menu)
 	closer:SetScript("OnClick", function() menu:Hide() end)
