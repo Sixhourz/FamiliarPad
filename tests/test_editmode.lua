@@ -249,4 +249,47 @@ function Run(ns)
 	equal(scaled.offsetX .. " " .. scaled.offsetY, "200 100", "offsets in the frame's own scale")
 	TargetFrame:SetScale(1)
 	C_EditMode.GetLayouts = getLayouts
+
+	-- Every piece the game's own Edit Mode has, from its list (the author, 8 Dec: the XP and reputation
+	-- bars and the Damage Meter were missing).
+	local function System(name, system, label, shown)
+		local frame = CreateFrame("Frame", name, UIParent)
+		frame:SetSize(200, 20)
+		frame:SetPoint("CENTER")
+		frame.system, frame.systemIndex, frame.systemNameString = system, 1, label
+		if not shown then
+			frame:Hide()
+		end
+		return frame
+	end
+	local xp = System("MainStatusTrackingBarContainer", 30, "Experience Bar", false)
+	local meter = System("DamageMeter", 40, "Damage Meter", false)
+	local quiet = System("TalkingHeadFrame", 41, "Talking Head", false)
+	local gameBar = _G.GamepadMainActionBarFrame
+	EditModeManagerFrame = { registeredSystemFrames = { PlayerFrame, xp, meter, quiet, gameBar } }
+	Enum.EditModeAccountSetting = Enum.EditModeAccountSetting or { ShowDamageMeter = 33 }
+	local accountSettings = C_EditMode.GetAccountSettings
+	C_EditMode.GetAccountSettings = function() return { { setting = Enum.EditModeAccountSetting.ShowDamageMeter, value = 1 } } end
+	local names = {}
+	for _, piece in ipairs(ns.PiecesInUse()) do
+		if piece.game then
+			names[piece.name] = true
+		end
+	end
+	check(names["Experience Bar"], "the XP and reputation bar, even with nothing to show")
+	check(names["Damage Meter"], "the Damage Meter while its Show box in the game's Edit Mode is ticked")
+	check(not names["Talking Head"], "a hidden piece whose Show box isn't ticked stays out, as in the game")
+	check(names[PlayerFrame.systemNameString or ""] or names["Player Frame"] or names["PlayerFrame"], "the pieces on the screen")
+	local count = 0
+	for _ in pairs(names) do count = count + 1 end
+	equal(count, 3, "and not the game's controller bar under Padline's")
+	C_EditMode.GetAccountSettings = function() return {} end
+	names = {}
+	for _, piece in ipairs(ns.PiecesInUse()) do
+		names[piece.name] = true
+	end
+	check(not names["Damage Meter"], "Show box unticked: no Damage Meter")
+	C_EditMode.GetAccountSettings = accountSettings
+	EditModeManagerFrame = nil
+	_G.MainStatusTrackingBarContainer, _G.DamageMeter, _G.TalkingHeadFrame = nil, nil, nil
 end

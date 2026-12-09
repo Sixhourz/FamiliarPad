@@ -135,12 +135,9 @@ local GAME = {
 
 -- A game piece's frame is moved only while Edit Mode is open (to show where it goes) and then
 -- saved into the game's layout; Put Back puts its own anchors back.
-for _, entry in ipairs(GAME) do
-	local id, global, label, fallback = entry[1], entry[2], entry[3], entry[4]
-	table.insert(ns.PIECES, {
-		id = id, game = true,
-		name = type(_G[label]) == "string" and _G[label] or fallback,
-		Frame = function() return _G[global] end,
+local function GamePiece(id, name, Frame)
+	return {
+		id = id, game = true, name = name, Frame = Frame,
 		Get = function(piece) return ns.MiddleOf(piece:Frame()) end,
 		Set = function(piece, x, y)
 			local frame = piece:Frame()
@@ -148,11 +145,72 @@ for _, entry in ipairs(GAME) do
 			frame:ClearAllPoints()
 			frame:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
 		end,
-	})
+	}
 end
+local FIXED = {}
+for _, entry in ipairs(GAME) do
+	local global, label, fallback = entry[2], entry[3], entry[4]
+	table.insert(FIXED, GamePiece(entry[1], type(_G[label]) == "string" and _G[label] or fallback,
+		function() return _G[global] end))
+end
+
+-- The game's own list of its Edit Mode pieces (the author, 8 Dec: the XP and reputation bars and the
+-- Damage Meter were missing): every frame Blizzard_EditMode registered
+-- (EditModeManagerFrame.registeredSystemFrames, each with .system, .systemIndex and its own name,
+-- .systemNameString), read only. Shown here as the game's Edit Mode shows them: a piece that is
+-- on the screen, or one whose Show box in the game's Edit Mode is ticked even while it shows
+-- nothing (the Damage Meter out of a fight, the second status bar). A piece Padline has made
+-- see-through (the game's controller bar, under Padline's) isn't one: Padline Bar moves it.
+local SHOW_SETTING = { DamageMeter = "ShowDamageMeter", SecondaryStatusTrackingBarContainer = "ShowStatusTrackingBar2" }
+local ALWAYS = { MainStatusTrackingBarContainer = true }
+local fromGame = {}
+
+local function ShowTicked(frame)
+	local key = frame.GetName and SHOW_SETTING[frame:GetName() or ""]
+	local setting = key and Enum.EditModeAccountSetting and Enum.EditModeAccountSetting[key]
+	if not (setting and C_EditMode and C_EditMode.GetAccountSettings) then
+		return false
+	end
+	for _, each in ipairs(C_EditMode.GetAccountSettings() or {}) do
+		if each.setting == setting then
+			return each.value == 1
+		end
+	end
+	return false
+end
+
+local function GamePieces()
+	local manager = EditModeManagerFrame
+	local frames = manager and manager.registeredSystemFrames
+	if type(frames) ~= "table" or #frames == 0 then
+		return FIXED
+	end
+	local list = {}
+	for _, frame in ipairs(frames) do
+		local named = frame.GetName and frame:GetName()
+		local on = frame:IsShown() and (frame:GetAlpha() or 1) > 0
+		if frame ~= _G.GamepadMainActionBarFrame and (on or ALWAYS[named] or ShowTicked(frame)) then
+			local name = frame.systemNameString
+			if type(name) == "string" and frame.addSystemIndexToName and frame.systemIndex then
+				name = name:format(frame.systemIndex)
+			end
+			local id = ("game.%s.%s"):format(tostring(frame.system), tostring(frame.systemIndex or 0))
+			fromGame[frame] = fromGame[frame] or GamePiece(id, type(name) == "string" and name or (named or id),
+				function() return frame end)
+			table.insert(list, fromGame[frame])
+		end
+	end
+	return list
+end
+ns.GamePieces = GamePieces
 
 function ns.Piece(id)
 	for _, piece in ipairs(ns.PIECES) do
+		if piece.id == id then
+			return piece
+		end
+	end
+	for _, piece in ipairs(GamePieces()) do
 		if piece.id == id then
 			return piece
 		end
@@ -169,7 +227,11 @@ function ns.PiecesInUse()
 			if piece.id ~= "ring" or next(ns.rings or {}) then
 				table.insert(list, piece)
 			end
-		elseif frame and frame.system ~= nil then
+		end
+	end
+	for _, piece in ipairs(GamePieces()) do
+		local frame = piece:Frame()
+		if frame and frame.system ~= nil then
 			table.insert(list, piece)
 		end
 	end
