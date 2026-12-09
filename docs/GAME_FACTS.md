@@ -136,6 +136,10 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   (ore, a chest, a mailbox). Controller Forever reads the game's pick from Lua out of a fight
   and marks its button; in a fight it can't. (Padline's Interact Button doesn't do this yet:
   with an enemy targeted its case wins over an object in reach.)
+- **CF.** For "maybe an object" in a fight, Controller Forever's press runs the game's Interact
+  first (`/click <the game's Interact button> LeftButton 1` and `LeftButton 0`, a tap) and its
+  own lines after it, in one macro. The game's press uses the object if one is in reach. The
+  game's Interact button's name is long (69 letters, CF's note): a macro holds 255.
 - **Seen.** For an NPC with its own cursor (vendor, innkeeper, trainer's book) the game draws X's
   picture with `SetUnitCursorTexture(texture, unit)`. (Unseen: Padline drawing it the same way.)
 - **File.** L1 held shows the friendly targeting bar, R1 the hostile one, both the Shortcuts bar
