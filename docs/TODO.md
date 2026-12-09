@@ -5,6 +5,10 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- The class wheel (L1 + L2): the author picked Keep looking. One debug log with L2 held and L1
+  pressed shows whether the game sends Shift + L1 as its own key; if so, Padline can have
+  that combination and leave L1 alone to the game.
+
 - Run `/padline check` in the game and send the results. Nothing counts as working until it
   has been seen in the game.
 - CurseForge, once there's a stable working version (the author, 8 Dec): create the Padline
@@ -19,11 +23,14 @@ Before v1 (the author picked "All five before v1" in the review, 8 Dec):
 
 Also:
 - Fix what the review thread ("Review Padline v1 against spec") finds.
-- Own drawing for the Legion Go S controller picture.
 - After the game check: screenshots and a 400 x 400 logo for CurseForge, rename
   `## Unreleased` in CHANGELOG.md and tag `v1.0.0-beta.1` (the first upload).
 
 ## Done
+
+- Own pictures for the Steam Controller (2026) and the Legion Go S (5cc56df).
+- Button editor as boards E1 and E2: a tab per spec, spells as an icon grid (28b7925).
+- Ring Stick Release: each stick direction on its own button, from the author's debug log (aae33d9).
 
 - Button rules, Advanced view (810ea08).
 - Interface › Rings look and the Start menu restyle (86bc14a).
