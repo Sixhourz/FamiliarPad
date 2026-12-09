@@ -176,6 +176,9 @@ Plain words: what a player notices, not what the code does.
   still while a ring is open instead. The stick's directions are also switched on again at
   each login (the game keeps the setting but doesn't act on it until it is set).
 - Edit Mode: the Chat Frame can be sized (Width and Height, as in WoW's Edit Mode).
+- Game commands with no slash command of their own (Toggle World Map, Open All Bags, the game's
+  menus...) did nothing on a button. They now run the game's own key binding, as a key bound to
+  it would.
 - /padline check failed with a Lua error ("The function keyword is not permitted"): its probe of
   the game's secure code had the word in it. The tests now refuse that word in secure code as
   the game does.

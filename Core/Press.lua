@@ -534,8 +534,22 @@ ns.COMMAND_MACRO = {
 -- target, else clears the target; the author missed it in the list, 8 Dec.)
 ns.COMMAND_GAME_BUTTON = { JUMP = "bottom", INTERACTTARGET = "left", BACK = "right", INSPECT = "top" }
 
+-- Every other game command (Toggle World Map, Open All Bags, the game's menus...): the game's
+-- own key binding, run the way a key bound to it runs it (RunBinding). the author, 8 Dec: Map and
+-- Bags did nothing; they had no slash command, so nothing was set. (A command the game
+-- protects, such as moving, can't be run so; those aren't offered.)
+function ns.CommandMacro(name)
+	if ns.COMMAND_MACRO[name] then
+		return ns.COMMAND_MACRO[name]
+	end
+	if type(name) == "string" and name:match("^[%u%d_]+$") and _G["BINDING_NAME_" .. name] then
+		return ("/run RunBinding(\"%s\")"):format(name)
+	end
+	return nil
+end
+
 function ns.CanFireCommand(name)
-	return ns.COMMAND_MACRO[name] ~= nil or ns.COMMAND_GAME_BUTTON[name] ~= nil
+	return ns.COMMAND_GAME_BUTTON[name] ~= nil or ns.CommandMacro(name) ~= nil
 end
 
 -- A click of one of the game's own buttons (its Jump, Interact, Inspect and Back, or a crossbar
@@ -578,14 +592,16 @@ local function SetMode(button, mode, action)
 	end
 	local kind = action.kind
 	if kind == "command" then
-		if ns.COMMAND_MACRO[action.name] then
-			button:SetAttribute(mode .. "type", "macro")
-			button:SetAttribute(mode .. "macrotext", ns.COMMAND_MACRO[action.name])
-		elseif ns.COMMAND_GAME_BUTTON[action.name] then
+		if ns.COMMAND_GAME_BUTTON[action.name] then
 			local game = ns.GameButton("", ns.COMMAND_GAME_BUTTON[action.name])
 			if game then
 				GameClick(button, mode, game)
 			end
+		elseif ns.CommandMacro(action.name) then
+			button:SetAttribute(mode .. "type", "macro")
+			button:SetAttribute(mode .. "macrotext", ns.CommandMacro(action.name))
+		else
+			ns.Log("error", "command %s can't be run from a button", tostring(action.name))
 		end
 	elseif kind == "game" then
 		GameClick(button, mode, action.button)

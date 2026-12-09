@@ -71,4 +71,20 @@ function Run(ns)
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 		check(false, "special actions: " .. problem.text)
 	end
+
+	-- A game command with no slash command of its own (the author, 8 Dec: Map and Bags did nothing):
+	-- the game's own binding, run as a key bound to it runs it.
+	ns.SetBind("", "dleft", "combat", { kind = "command", name = "TOGGLEWORLDMAP" })
+	ns.SetBind("", "dright", "combat", { kind = "command", name = "OPENALLBAGS" })
+	MOCK.fired = {}
+	MOCK.Press("PADDLEFT")
+	MOCK.Press("PADDLEFT", true)
+	equal(MOCK.fired[1], 'macro:/run RunBinding("TOGGLEWORLDMAP")', "Toggle World Map runs the game's binding")
+	MOCK.fired = {}
+	MOCK.Press("PADDRIGHT")
+	MOCK.Press("PADDRIGHT", true)
+	equal(MOCK.fired[1], 'macro:/run RunBinding("OPENALLBAGS")', "Open All Bags too")
+	check(ns.CanFireCommand("TOGGLEWORLDMAP"), "and a Hold may hold it")
+	ns.SetBind("", "dleft", "combat", nil)
+	ns.SetBind("", "dright", "combat", nil)
 end

@@ -121,6 +121,9 @@ function ns.RuleMacro(rule)
 		if ns.COMMAND_MACRO and ns.COMMAND_MACRO[action.name] then
 			return ns.COMMAND_MACRO[action.name]
 		end
+		if not (ns.COMMAND_GAME_BUTTON and ns.COMMAND_GAME_BUTTON[action.name]) and ns.CommandMacro and ns.CommandMacro(action.name) then
+			return ns.CommandMacro(action.name)
+		end
 		local spot = ns.COMMAND_GAME_BUTTON and ns.COMMAND_GAME_BUTTON[action.name]
 		local game = spot and ns.GameButton("", spot)
 		local name = game and game.GetName and game:GetName()
