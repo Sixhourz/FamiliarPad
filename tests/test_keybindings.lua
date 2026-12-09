@@ -35,6 +35,18 @@ function Run(ns)
 	equal(shown.right, "Back", "B starts as the game's Back")
 	check(shown.bottom ~= "Not Bound" and shown.left ~= "Not Bound", "A and X start as the game's Jump and Interact")
 
+	-- Each button shows every layer's action small, the layer shown edged (as ConsolePort's).
+	local calloutA
+	for _, callout in ipairs(page.order) do
+		if callout.spot == "bottom" then calloutA = callout end
+	end
+	equal(#calloutA.minis, 4, "A shows its four layers small")
+	check(calloutA.minis[1]:IsShown() and calloutA.minis[1].edge:IsShown() and not calloutA.minis[2].edge:IsShown(),
+		"the Button layer's is edged")
+	check(calloutA.minis[1].icon.atlas == "gamepad-ability-icon-jump", "with the game's Jump picture")
+	local dot = page.dots.bottom
+	check(dot:GetWidth() < 10, "a button's dot is a small round end, not a square")
+
 	-- Pick the A callout (bottom) on the LT layer.
 	MOCK.Pad("PADRTRIGGER")
 	MOCK.Pad("PADLTRIGGER")

@@ -46,6 +46,7 @@ local function PlaceDots(pad, dots)
 end
 
 local CALLOUT_W, CALLOUT_H = 320, 40
+local MINI = 14
 local TAB_W = 132
 local page = { section = "Keybindings", tab = "Controller", title = "Keybindings", layer = "",
 	hints = { { "bottom", "Edit" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Layer" },
@@ -65,8 +66,22 @@ local function Spots()
 	return Keep(LEFT), Keep(RIGHT)
 end
 
+local function Minis(callout, layer, spot)
+	local show = spot ~= "lt" and spot ~= "rt" and ns.CanBind("", spot)
+	for index, each in ipairs(ns.LAYERS_ORDER) do
+		local mini = callout.minis[index]
+		mini:SetShown(show)
+		if show then
+			local action = ns.CombatAction(each, spot) or (each == "" and ns.GAME_FACE and ns.GAME_FACE[spot]) or nil
+			mini.icon:SetShown(UI.ShowIcon(mini.icon, action))
+			mini.edge:SetShown(each == layer)
+		end
+	end
+end
+
 local function Describe(callout, layer, spot)
 	callout.glyph:SetText("{" .. spot .. "}")
+	Minis(callout, layer, spot)
 	local muted = C.muted
 	if spot == "lt" or spot == "rt" or spot == ns.SHOULDER_SPOT[layer] then
 		-- (The button's own picture is beside it: no need to name it again.)
@@ -150,6 +165,35 @@ local function MakeCallout(parent, side)
 		callout.sub:SetPoint("TOPLEFT", callout.icon, "RIGHT", 8, -1)
 	end
 	callout.empty:SetAllPoints(callout.icon)
+	-- Every layer's action on this button, small, in the layers' order, the one shown edged in
+	-- gold (as ConsolePort's binding view shows all of a button's actions on its line).
+	callout.minis = {}
+	local previous
+	for index = 1, #ns.LAYERS_ORDER do
+		local mini = CreateFrame("Frame", nil, callout)
+		mini:SetSize(MINI, MINI)
+		mini.edge = UI.Fill(mini:CreateTexture(nil, "BACKGROUND"), C.gold)
+		mini.edge:SetPoint("TOPLEFT", -1, 1)
+		mini.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+		mini.box = UI.Fill(mini:CreateTexture(nil, "BORDER"), C.box)
+		mini.box:SetAllPoints()
+		mini.icon = mini:CreateTexture(nil, "ARTWORK")
+		mini.icon:SetAllPoints()
+		if side == "left" then
+			mini:SetPoint("TOPRIGHT", previous or callout.icon, previous and "TOPLEFT" or "LEFT", previous and -3 or -8, previous and 0 or -2)
+		else
+			mini:SetPoint("TOPLEFT", previous or callout.icon, previous and "TOPRIGHT" or "RIGHT", previous and 3 or 8, previous and 0 or -2)
+		end
+		callout.minis[index] = mini
+		previous = mini
+	end
+	callout.sub:ClearAllPoints()
+	if side == "left" then
+		callout.sub:SetPoint("RIGHT", previous, "LEFT", -6, 0)
+	else
+		callout.sub:SetPoint("LEFT", previous, "RIGHT", 6, 0)
+	end
+	callout.sub:SetWidth(CALLOUT_W - 80 - #ns.LAYERS_ORDER * (MINI + 3) - 6)
 	callout.line = parent:CreateLine(nil, "BORDER")
 	callout.line:SetThickness(1)
 	callout.line:SetColorTexture(C.line[1], C.line[2], C.line[3], 1)
@@ -200,9 +244,15 @@ function page:Build(frame)
 	self.pad = pad
 	self.dots = {}
 	for spot in pairs(DOT) do
+		-- (A small round end to the callout's line, on the button itself; the author, 8 Dec, saw grey
+		-- squares on every button. Gold for the button picked.)
 		local dot = pad:CreateTexture(nil, "ARTWORK")
-		dot:SetSize(10, 10)
-		UI.Fill(dot, { 0.45, 0.48, 0.52, 1 })
+		dot:SetSize(7, 7)
+		UI.Fill(dot, C.line)
+		local mask = pad:CreateMaskTexture()
+		mask:SetAllPoints(dot)
+		mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		dot:AddMaskTexture(mask)
 		self.dots[spot] = dot
 	end
 	self.callouts = { left = {}, right = {} }
@@ -259,7 +309,15 @@ function page:Select(index)
 	index = math.max(1, math.min(#self.order, index))
 	self.selected = index
 	for i, callout in ipairs(self.order) do
-		callout.highlight:SetShown(i == index)
+		local on = i == index
+		callout.highlight:SetShown(on)
+		local dot = self.dots[callout.spot]
+		if dot then
+			UI.Fill(dot, on and C.gold or C.line)
+			dot:SetSize(on and 9 or 7, on and 9 or 7)
+		end
+		local color = on and C.gold or C.line
+		callout.line:SetColorTexture(color[1], color[2], color[3], 1)
 	end
 end
 

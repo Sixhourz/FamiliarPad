@@ -112,6 +112,9 @@ Plain words: what a player notices, not what the code does.
   pieces off the screen.
 
 ### Changed
+- Keybindings, as ConsolePort's binding view: each button's callout also shows its action on
+  every layer as small icons, the layer showing edged in gold; the button picked has a gold
+  line and dot. The grey squares on the controller picture are now small round line ends.
 - The Rings page is laid out as ConsolePort's ring manager: the ring's details on the left, the
   ring in the middle, the ring list on the right. Rings › Options shows its Unbind Key hint.
 - The window shows the pages of a section as tabs under the top rail, with the buttons that
