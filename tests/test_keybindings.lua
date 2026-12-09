@@ -100,30 +100,65 @@ function Run(ns)
 	check(calloutA:IsShown() and not calloutA.name:IsShown(), "the buttons stay down the sides, as pictures only")
 	contains(editor.heading:GetText(), "trigger-lt-normal", "for LT + A: the trigger's picture")
 	contains(editor.heading:GetText(), "buttona-normal", "and the button's")
-	equal(editor.list[1].header, "General", "spells come under their spellbook tab")
+	-- (Boards E1, E2; the author, 8 Dec: each spec a tab beside General, spells as a grid.)
+	local names = {}
+	for _, tab in ipairs(editor.tabList) do table.insert(names, tab.name) end
+	equal(table.concat(names, ","), "General,Retribution,Items,Macros,Key Bindings,Rings,Game Default",
+		"one tab a spec beside General, then the rest")
+	equal(editor.focus, "grid", "it opens on the grid")
+	check(editor.cards.combat.tag:IsShown() and not editor.cards.idle.tag:IsShown(), "In Combat says Choosing for this")
+	local function OnTab(name)
+		for index, tab in ipairs(editor.tabList) do
+			if tab.name == name then editor.tabIndex = index end
+		end
+		editor.at, editor.topRow = 1, 1
+		editor:Show()
+	end
+	OnTab("Retribution")
 	local at = Find(editor.list, "Seal of Righteousness")
-	check(at ~= nil, "Retribution's spells listed")
+	check(at ~= nil, "Retribution's spells on its own tab")
 	editor.at = at
+	editor:Show()
+	contains(editor.panel.title:GetText(), "Seal of Righteousness", "the panel shows the picked spell")
+	contains(editor.panel.goText:GetText(), "Set as In Combat", "and what A does")
 	MOCK.Pad("PAD1")
 	local slot = ns.CrossbarSlot("LT", "bottom")
 	equal(MOCK.actions[slot] and MOCK.actions[slot][2], 20154, "A sets it, in the crossbar slot")
+	local cell = editor.cells[at - (editor.topRow - 1) * 6]
+	check(cell.tag:IsShown() and cell.tag:GetText() == "In Combat", "its cell is marked In Combat in gold")
+	check(cell.badge:IsShown(), "and shows the button it is on")
 
+	-- Up from the top row reaches the cards; right there: Out of Combat; down: back to the grid.
+	editor.at = 1
+	MOCK.Pad("PADDUP")
+	equal(editor.focus, "cards", "D-pad up from the top row: the cards")
 	MOCK.Pad("PADDRIGHT")
 	equal(editor.which, "idle", "D-pad right: Out of Combat")
+	check(editor.cards.idle.tag:IsShown(), "it says Choosing for this")
+	contains(editor.panel.title:GetText(), "Out of Combat", "the panel says what it means")
+	MOCK.Pad("PADDDOWN")
+	equal(editor.focus, "grid", "D-pad down: back to the grid")
+	local tabs = #editor.tabList
+	OnTab("General")
 	MOCK.Pad("PADLTRIGGER")
-	equal(editor.tabIndex, 6, "LT from Spells goes round to None")
+	equal(editor.tabIndex, tabs, "LT from the first tab goes round to Game Default")
 	MOCK.Pad("PADLTRIGGER")
-	equal(editor.tabIndex, 5, "then Rings")
+	equal(editor.tabIndex, tabs - 1, "then Rings")
 	MOCK.Pad("PADLTRIGGER")
-	equal(editor.tabIndex, 4, "then Key Bindings")
+	equal(editor.tabIndex, tabs - 2, "then Key Bindings")
 	editor.at = Find(editor.list, ns.ActionText({ kind = "command", name = "INTERACTTARGET" }))
 	MOCK.Pad("PAD1")
 	equal(ns.GetBind("LT", "bottom").idle.name, "INTERACTTARGET", "Out of Combat: Interact")
 
 	-- A long name on the callout and in the editor stays in its box.
-	editor.tabIndex, editor.at, editor.which = 1, 1, "combat"
+	editor.which = "combat"
+	for index, tab in ipairs(editor.tabList) do
+		if Find(tab.entries, LONG) then editor.tabIndex = index end
+	end
+	editor.at, editor.topRow = 1, 1
 	editor:Show()
 	editor.at = Find(editor.list, LONG)
+	check(editor.at ~= nil, "the long name is on a tab")
 	editor:Show()
 	MOCK.Flush()
 	MOCK.ResolveLayout()

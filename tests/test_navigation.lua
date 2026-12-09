@@ -76,33 +76,43 @@ function Run(ns)
 	check(UI.window.crumb:IsShown() and UI.window.crumb:GetText():find("Back to Keybindings", 1, true) ~= nil,
 		"it says where Back goes: " .. tostring(UI.window.crumb:GetText()))
 	check(editor.whichRows.combat.edge:IsShown() and not editor.whichRows.idle.edge:IsShown(), "In Combat is marked as the one being set")
+	editor.at = 1
+	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDRIGHT")
-	check(editor.whichRows.idle.edge:IsShown() and not editor.whichRows.combat.edge:IsShown(), "D-pad right: Out of Combat is")
+	check(editor.whichRows.idle.edge:IsShown() and not editor.whichRows.combat.edge:IsShown(), "up to the cards, D-pad right: Out of Combat is")
 	MOCK.Pad("PADDLEFT")
+	MOCK.Pad("PADDDOWN")
 
-	-- 7. Spells: four tabs, one row a spell, the highest rank.
-	local headers, might, holy = {}, {}, nil
-	for _, entry in ipairs(editor.list) do
-		if entry.header then table.insert(headers, entry.header) end
-		if entry.text == "Blessing of Might" then table.insert(might, entry.action.id) end
-		if entry.text == "Holy Light" then holy = entry.action.id end
+	-- 7. Spells: a tab a spellbook tab, one cell a spell, the highest rank.
+	local tabs, might, holy = {}, {}, nil
+	for _, tab in ipairs(editor.tabList) do
+		table.insert(tabs, tab.name)
+		for _, entry in ipairs(tab.entries) do
+			if entry.text == "Blessing of Might" then table.insert(might, entry.action.id) end
+			if entry.text == "Holy Light" then holy = entry.action.id end
+		end
 	end
-	equal(table.concat(headers, ","), "General,Holy,Protection,Retribution", "every spellbook tab is there")
+	equal(table.concat(tabs, ",", 1, 4), "General,Holy,Protection,Retribution", "every spellbook tab is a tab")
 	equal(#might, 1, "Blessing of Might once")
 	equal(might[1], 19835, "its highest rank")
 	equal(holy, 639, "whatever order the book has the ranks in")
 
-	-- 5. The list is longer than its rows.
+	-- 5. A tab with more than the grid holds scrolls, with a bar.
 	local bar = editor.scroll
-	check(bar:IsShown(), "a long list has a scroll bar")
-	check(not bar.more.up and bar.more.down, "at the top: more below only")
-	for _ = 1, 30 do MOCK.Pad("PADDDOWN") end
-	check(bar.more.up and not bar.more.down, "at the bottom: more above only")
-	MOCK.Pad("PADRTRIGGER")
-	MOCK.Pad("PADRTRIGGER")
-	MOCK.Pad("PADRTRIGGER")
-	equal(editor.tabIndex, 4, "Key Bindings")
-	check(#editor.list > 12 == bar:IsShown(), "the bar shows only when the list doesn't fit")
+	local keyTab
+	for index, tab in ipairs(editor.tabList) do
+		if tab.name == "Key Bindings" then keyTab = index end
+	end
+	editor.tabIndex, editor.at, editor.topRow = keyTab, 1, 1
+	editor:Show()
+	local cells = #editor.cells
+	check(#editor.list > cells == bar:IsShown(), "the bar shows only when the tab doesn't fit")
+	if #editor.list > cells then
+		check(not bar.more.up and bar.more.down, "at the top: more below only")
+		for _ = 1, 30 do MOCK.Pad("PADDDOWN") end
+		check(bar.more.up and not bar.more.down, "at the bottom: more above only")
+	end
+	equal(editor.tabList[editor.tabIndex].name, "Key Bindings", "Key Bindings")
 
 	-- 6. Key Bindings: each with a picture; the game's Back is there.
 	local back

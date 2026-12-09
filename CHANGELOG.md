@@ -6,6 +6,11 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- The button editor, redone: three cards on top (In Combat, Out of Combat, Hold) with what
+  each does now; one row of tabs on LT / RT with General and each spec as its own tab, then
+  Items, Macros, Key Bindings, Rings and Game Default; the tab's actions as a grid of icons,
+  each showing the button it is already on, and this button's own marked in gold; beside the
+  grid, what the picked action does and where it is bound. Up from the grid picks the card.
 - Interface › Combat Tools: the game's own Enable Cooldown Manager, Enable Swing Timer, Enable
   Damage Meter and Auto Reset Damage Meter, marked Game.
 - Keybindings: each button's action is drawn on the button itself on the controller's

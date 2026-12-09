@@ -542,7 +542,7 @@ function page:EditInPlace(layer, spot)
 		self.editor = editor
 	end
 	editor.layer, editor.spot, editor.back = layer, spot, self
-	editor.which, editor.at, editor.top = "combat", 1, 1
+	editor.which, editor.at, editor.topRow, editor.focus, editor.tabIndex = "combat", 1, 1, "grid", nil
 	self.editing = true
 	ns.Log("ui", "keybindings edit %s here", ns.BindName(layer, spot))
 	self:Show()
