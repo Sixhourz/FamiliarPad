@@ -351,6 +351,15 @@ function ns.LayerTitle(layer, spot)
 	table.insert(parts, spot and ("{" .. spot .. "}") or "Button")
 	return table.concat(parts, " + ")
 end
+-- The buttons held for a layer and nothing after them ("{lt} + {rt}"; "Alone" for none): where
+-- no one button is meant, such as the setup guide's four sets.
+function ns.LayerHeld(layer)
+	local parts = {}
+	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
+		table.insert(parts, "{" .. modifier .. "}")
+	end
+	return #parts > 0 and table.concat(parts, " + ") or "Alone"
+end
 
 -- The controller in use can change by itself (another pad picked up, the game's mapping
 -- loaded late): tell every screen, so each button picture follows.

@@ -233,11 +233,7 @@ local function MakeCallout(parent, side)
 		chord.back:SetAllPoints()
 		chord.icon = chord:CreateTexture(nil, "ARTWORK")
 		chord.icon:SetAllPoints()
-		chord.mask = chord:CreateMaskTexture()
-		chord.mask:SetAllPoints()
-		chord.mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-		chord.icon:AddMaskTexture(chord.mask)
-		chord.back:AddMaskTexture(chord.mask)
+		chord.mask = UI.Round(chord, chord.icon, chord.back)
 		chord.ring = chord:CreateTexture(nil, "OVERLAY")
 		chord.ring:SetPoint("TOPLEFT", -3, 3)
 		chord.ring:SetPoint("BOTTOMRIGHT", 3, -3)
@@ -245,10 +241,7 @@ local function MakeCallout(parent, side)
 		chord.idle = UI.Fill(chord:CreateTexture(nil, "OVERLAY", nil, 2), { 0.5, 0.71, 1, 1 })
 		chord.idle:SetSize(8, 8)
 		chord.idle:SetPoint("TOPRIGHT", 1, 1)
-		local dotMask = chord:CreateMaskTexture()
-		dotMask:SetAllPoints(chord.idle)
-		dotMask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-		chord.idle:AddMaskTexture(dotMask)
+		UI.Round(chord, chord.idle)
 		callout.chords[index] = chord
 	end
 	callout.line = parent:CreateLine(nil, "BORDER")
@@ -265,11 +258,7 @@ local function Round(parent, size)
 	pin.back:SetAllPoints()
 	pin.icon = pin:CreateTexture(nil, "ARTWORK")
 	pin.icon:SetAllPoints()
-	pin.mask = pin:CreateMaskTexture()
-	pin.mask:SetAllPoints()
-	pin.mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	pin.icon:AddMaskTexture(pin.mask)
-	pin.back:AddMaskTexture(pin.mask)
+	pin.mask = UI.Round(pin, pin.icon, pin.back)
 	pin.ring = pin:CreateTexture(nil, "OVERLAY")
 	pin.ring:SetPoint("TOPLEFT", -4, 4)
 	pin.ring:SetPoint("BOTTOMRIGHT", 4, -4)
@@ -281,10 +270,7 @@ local function Badge(pin, color, point)
 	local badge = UI.Fill(pin:CreateTexture(nil, "OVERLAY", nil, 2), color)
 	badge:SetSize(11, 11)
 	badge:SetPoint(point, pin, point, point:find("RIGHT") and 3 or -3, -3)
-	local mask = pin:CreateMaskTexture()
-	mask:SetAllPoints(badge)
-	mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	badge:AddMaskTexture(mask)
+	UI.Round(pin, badge)
 	return badge
 end
 
@@ -419,16 +405,10 @@ function page:Build(frame)
 	self.layerTabs = {}
 	local previous
 	for index, layer in ipairs(ns.BIND_LAYERS) do
-		local tab = CreateFrame("Button", nil, tabs)
-		UI.Name(tab, "tabs.tab")
+		local tab = UI.Tab(tabs, function() self:SetLayer(layer) end)
 		tab:SetSize(TAB_W, 28)
 		tab:SetPoint("LEFT", previous or tabs, previous and "RIGHT" or "LEFT", previous and 1 or 0, 0)
-		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.line)
-		tab.bg:SetAllPoints()
-		tab.label = UI.Text(tab, "GameFontHighlight", C.text)
 		tab.label.keySize = 16
-		tab.label:SetPoint("CENTER")
-		tab:SetScript("OnClick", function() self:SetLayer(layer) end)
 		self.layerTabs[index] = tab
 		previous = tab
 	end
@@ -460,10 +440,7 @@ function page:Build(frame)
 		local dot = pad:CreateTexture(nil, "ARTWORK")
 		dot:SetSize(7, 7)
 		UI.Fill(dot, C.line)
-		local mask = pad:CreateMaskTexture()
-		mask:SetAllPoints(dot)
-		mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-		dot:AddMaskTexture(mask)
+		UI.Round(pad, dot)
 		dot:Hide()
 		self.dots[spot] = dot
 	end
@@ -672,7 +649,7 @@ end
 function page:Show()
 	for index, layer in ipairs(ns.BIND_LAYERS) do
 		local tab = self.layerTabs[index]
-		UI.Fill(tab.bg, layer == self.layer and C.selected or C.box)
+		UI.TabShow(tab, nil, layer == self.layer)
 	end
 	local editing = self.editing and self.editor
 	-- (the author, 9 Dec: the layers' row stayed up over a button's editor, "which is confusing":

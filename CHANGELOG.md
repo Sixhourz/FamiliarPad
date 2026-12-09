@@ -8,6 +8,8 @@ Plain words: what a player notices, not what the code does.
 ### Changed
 - One list of special actions, used everywhere. The button editor's tab is now called Special actions (it was Key Bindings) and holds exactly what the Special actions page holds, as do Button rules and the Rings manager. The list grew: Inspect, the game's targeting (nearest enemy or friend, last enemy, target of target, focus, yourself, pet, party members 1 to 4), Mark Next and Mark Previous, Shoot, Sheathe, and the game's Character, Spellbook, Talents and Game Menu.
 - The Special actions page has four tabs for it: Everyday, Targeting, Party and Combat, Game Windows.
+- Tabs look the same everywhere (the window's, the button editor's, the Rings manager's kinds, the Keybindings layers): the one showing is filled, gold and underlined. The pick lists (Interact, Button rules, Rings items) are one list with one look.
+- Setup, step 2: the four sets show the buttons held, not the word.
 - Keybindings List: a column's heading shows the picked button's picture, as the controller view does.
 
 ### Added

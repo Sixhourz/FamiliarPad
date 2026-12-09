@@ -220,32 +220,12 @@ function pick:Build(frame)
 	self.sub:SetPoint("TOPLEFT", self.heading, "BOTTOMLEFT", 0, -4)
 	self.tabText = UI.Text(frame, "GameFontHighlight", C.text)
 	self.tabText:SetPoint("TOPLEFT", S.pad, -72)
-	self.lines = {}
-	for index = 1, VISIBLE do
-		local line = CreateFrame("Button", nil, frame)
-		UI.Name(line, "rules.pick.row")
-		line:SetHeight(S.smallRow)
-		line:SetPoint("TOPLEFT", S.pad, -100 - (index - 1) * S.smallRow)
-		line:SetPoint("TOPRIGHT", -S.pad, -100 - (index - 1) * S.smallRow)
-		line.bg = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
-		line.bg:SetAllPoints()
-		line.icon = line:CreateTexture(nil, "ARTWORK")
-		line.icon:SetSize(20, 20)
-		line.icon:SetPoint("LEFT", 8, 0)
-		line.text = UI.Text(line, "GameFontHighlight", C.text)
-		line.text:SetPoint("LEFT", 36, 0)
-		line.text:SetWidth(UI.WINDOW.width - 2 * S.pad - 48)
-		line.text:SetJustifyH("LEFT")
-		line.text:SetWordWrap(false)
-		line:SetScript("OnClick", function()
-			self.at = self.top + index - 1
-			self:OnPad("bottom")
-		end)
-		self.lines[index] = line
-	end
-	self.empty = UI.Text(frame, "GameFontHighlight", C.muted)
-	self.empty:SetPoint("TOPLEFT", S.pad + 8, -110)
-	self.empty:SetText("Nothing here yet.")
+	UI.PickLines(self, frame, { visible = VISIBLE, name = "rules.pick.row", width = UI.WINDOW.width - 2 * S.pad,
+		place = function(line, index)
+			line:SetPoint("TOPLEFT", S.pad, -100 - (index - 1) * S.smallRow)
+			line:SetPoint("TOPRIGHT", -S.pad, -100 - (index - 1) * S.smallRow)
+		end,
+		choose = function() self:OnPad("bottom") end })
 end
 
 function pick:Show()
@@ -276,42 +256,12 @@ function pick:Show()
 			end
 		end
 	end
-	if self.list[self.at] and self.list[self.at].header then
-		self.at = self.at + 1
-	end
-	self.at = math.max(1, math.min(self.at, #self.list))
-	if self.at < self.top then
-		self.top = self.at
-	elseif self.at > self.top + VISIBLE - 1 then
-		self.top = self.at - VISIBLE + 1
-	end
-	for index, line in ipairs(self.lines) do
-		local entry = self.list[self.top + index - 1]
-		line:SetShown(entry ~= nil)
-		if entry then
-			line.icon:SetShown(entry.icon ~= nil or entry.atlas ~= nil)
-			if entry.atlas then
-				line.icon:SetAtlas(entry.atlas)
-			elseif entry.icon then
-				line.icon:SetTexture(entry.icon)
-			end
-			line.text:SetText(entry.header and ("|cff9aa3ad" .. entry.header:upper() .. "|r") or entry.text or "?")
-			line.bg:SetShown(not entry.header and self.top + index - 1 == self.at)
-		end
-	end
-	self.scroll = self.scroll or UI.ScrollBar(self.lines[1], self.lines[VISIBLE])
-	self.scroll:Set(self.top, VISIBLE, #self.list)
-	self.empty:SetShown(#self.list == 0)
+	UI.PickDraw(self)
 end
 
 function pick:OnPad(spot)
-	if spot == "up" or spot == "down" then
-		local step = spot == "up" and -1 or 1
-		local at = self.at + step
-		if self.list[at] and self.list[at].header then
-			at = at + step
-		end
-		self.at = math.max(1, math.min(#self.list, at))
+	if UI.PickMove(self, spot) then
+		-- (moved)
 	elseif (spot == "lt" or spot == "rt") and self.stage == "what" then
 		self.tabIndex = (self.tabIndex - 1 + (spot == "lt" and -1 or 1)) % #PICK_TABS + 1
 		self.at, self.top = 1, 1

@@ -97,10 +97,7 @@ local function MakeSlot(parent, size)
 	slot.icon = slot:CreateTexture(nil, "ARTWORK")
 	slot.icon:SetPoint("TOPLEFT", 4, -4)
 	slot.icon:SetPoint("BOTTOMRIGHT", -4, 4)
-	slot.mask = slot:CreateMaskTexture()
-	slot.mask:SetAllPoints(slot.icon)
-	slot.mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-	slot.icon:AddMaskTexture(slot.mask)
+	slot.mask = UI.Round(slot, slot.icon)
 	slot.border = slot:CreateTexture(nil, "OVERLAY")
 	slot.border:SetAllPoints()
 	slot.border:SetAtlas("gamepad-actionbar-circleslot-border-normal")
@@ -550,36 +547,21 @@ function itemsPage:Build(frame)
 	self.kindTabs = {}
 	local tabW = math.floor((listW - #KINDS + 1) / #KINDS)
 	for index, kind in ipairs(KINDS) do
-		local tab = CreateFrame("Button", nil, strip)
-		UI.Name(tab, "tabs.tab")
-		tab:SetSize(tabW, 28)
-		tab:SetPoint("TOPLEFT", (index - 1) * (tabW + 1), 0)
-		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.box)
-		tab.bg:SetAllPoints()
-		tab.label = UI.Text(tab, "GameFontHighlight", C.text)
-		tab.label:SetPoint("CENTER")
-		tab.label:SetText(kind[1])
-		tab:SetScript("OnClick", function()
+		local tab = UI.Tab(strip, function()
 			self.kind, self.at, self.top = index, 1, 1
 			self:Show()
 		end)
+		tab:SetSize(tabW, 28)
+		tab:SetPoint("TOPLEFT", (index - 1) * (tabW + 1), 0)
+		UI.TabShow(tab, kind[1], false)
 		self.kindTabs[index] = tab
 	end
-	self.lines = {}
-	for index = 1, ITEMS_VISIBLE do
-		local line = Line(frame, listW)
-		line:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -6 - (index - 1) * S.row)
-		line:SetWidth(listW)
-		line:SetScript("OnClick", function()
-			self.at = self.top + index - 1
-			self:Choose()
-		end)
-		self.lines[index] = line
-	end
-	self.empty = UI.Text(frame, "GameFontHighlight", C.muted)
-	self.empty:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 10, -20)
-	self.empty:SetWidth(listW - 20)
-	self.empty:SetJustifyH("LEFT")
+	UI.PickLines(self, frame, { visible = ITEMS_VISIBLE, height = S.row, name = "rings.row", width = listW,
+		place = function(line, index)
+			line:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -6 - (index - 1) * S.row)
+			line:SetWidth(listW)
+		end,
+		choose = function() self:OnPad("bottom") end })
 
 	self.ringName = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	self.ringName:SetPoint("TOPLEFT", S.pad, -18)
@@ -601,44 +583,12 @@ end
 function itemsPage:Show()
 	local ring, own = Ring(), Own()
 	for index, tab in ipairs(self.kindTabs) do
-		UI.Fill(tab.bg, index == self.kind and C.selected or C.box)
+		UI.TabShow(tab, nil, index == self.kind)
 	end
 	self.list = KINDS[self.kind][2]()
-	if self.list[self.at] and self.list[self.at].header then
-		self.at = self.at + 1
-	end
-	self.at = math.max(1, math.min(self.at, math.max(#self.list, 1)))
-	self.top = math.max(1, math.min(self.top, self.at))
-	if self.at > self.top + ITEMS_VISIBLE - 1 then
-		self.top = self.at - ITEMS_VISIBLE + 1
-	end
-	for index, line in ipairs(self.lines) do
-		local entry = self.list[self.top + index - 1]
-		line:SetShown(entry ~= nil)
-		if entry then
-			local on = self.top + index - 1 == self.at
-			line.icon:SetShown(entry.icon ~= nil)
-			if entry.icon then
-				line.icon:SetTexture(entry.icon)
-			end
-			if entry.header then
-				line.text:SetText("|cff9aa3ad" .. entry.header:upper() .. "|r")
-				line.count:SetText("")
-				line.bg:Hide()
-				line.edge:Hide()
-			else
-				line.text:SetText(entry.text or "?")
-				local inRing = own and ns.RingSpotOf(edit.id, entry.action)
-				line.count:SetText(inRing and "|cff7fd17fIn Ring|r" or "")
-				line.bg:SetShown(on)
-				line.edge:SetShown(on)
-			end
-		end
-	end
-	self.scroll = self.scroll or UI.ScrollBar(self.lines[1], self.lines[ITEMS_VISIBLE])
-	self.scroll:Set(self.top, ITEMS_VISIBLE, #self.list)
-	self.empty:SetShown(#self.list == 0)
-	self.empty:SetText("Nothing here yet.")
+	UI.PickDraw(self, function(entry)
+		return own and ns.RingSpotOf(edit.id, entry.action) and "|cff7fd17fIn Ring|r" or ""
+	end)
 	self.ringName:SetText(own and (ring.name:upper() .. " NOW") or "NO RING OF YOURS PICKED")
 	Draw(self.drawing, own and ring or nil, own and #ring.slices < ns.RING_MAX, nil)
 	self.drawing.frame:SetShown(own)
@@ -690,15 +640,8 @@ function itemsPage:Choose()
 end
 
 function itemsPage:OnPad(spot)
-	if spot == "up" or spot == "down" then
-		local step = spot == "up" and -1 or 1
-		local at = self.at + step
-		if self.list[at] and self.list[at].header then
-			at = at + step
-		end
-		if self.list[at] then
-			self.at = at
-		end
+	if UI.PickMove(self, spot) then
+		-- (moved)
 	elseif spot == "dleft" or spot == "dright" then
 		self.kind = (self.kind - 1 + (spot == "dleft" and -1 or 1)) % #KINDS + 1
 		self.at, self.top = 1, 1

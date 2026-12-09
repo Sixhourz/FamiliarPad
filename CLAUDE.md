@@ -36,6 +36,8 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 7. Never ask for, print or write the CurseForge token; it lives only in GitHub secrets.
 8. A button is never spelled out in a text the author sees: name it as a token (`{lt}`, `{bottom}`,
    `ns.BindKeys`), which `UI.Text` draws as the button's picture. The tests fail on a name.
+9. Reuse before writing (the author, 9 Dec): one list, one helper, one widget for each thing, used everywhere it shows
+   (`ns.SPECIAL_ACTIONS`, `UI.Tab`, `UI.Round`, `UI.PickLines`). Look for the one that exists and extend it.
 
 ## Commands
 

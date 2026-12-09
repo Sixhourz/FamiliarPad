@@ -413,7 +413,7 @@ function Setup.Refresh()
 			chip:SetSize(190, 40)
 			chip.text:SetWidth(180)
 			chip:SetPoint("TOPLEFT", S.pad + (index - 1) * 200, -170)
-			chip.text:SetText(ns.LayerTitle(layer))
+			chip.text:SetText(ns.LayerHeld(layer))
 			UI.Fill(chip.bg, held == layer and C.gold or state.seen[layer] and C.selected or C.box)
 			chip:Show()
 		end

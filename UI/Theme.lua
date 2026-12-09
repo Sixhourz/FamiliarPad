@@ -164,3 +164,65 @@ function UI.ScrollBar(first, last)
 	bar:Hide()
 	return bar
 end
+
+-- THE tab (the author, 9 Dec: four strips each built their own): the window's rail and its pages'
+-- strip, the editor's tabs, the Rings Items kinds and the Keybindings layers. One look: the one
+-- showing is filled, gold and underlined. UI.Tab makes one; UI.TabShow says what it shows.
+--   name: its name for the layout check; plain: no fill when it isn't the one showing.
+local TAB_ICON = 18
+function UI.Tab(parent, onClick, name, plain)
+	local tab = CreateFrame("Button", nil, parent)
+	UI.Name(tab, name or "tabs.tab")
+	tab.plain = plain
+	tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), UI.COLOR.box)
+	tab.bg:SetAllPoints()
+	tab.underline = UI.Fill(tab:CreateTexture(nil, "ARTWORK"), UI.COLOR.gold)
+	tab.underline:SetPoint("BOTTOMLEFT")
+	tab.underline:SetPoint("BOTTOMRIGHT")
+	tab.underline:SetHeight(2)
+	tab.label = UI.Text(tab, "GameFontHighlight", UI.COLOR.text)
+	tab.label:SetPoint("CENTER")
+	tab.icon = tab:CreateTexture(nil, "ARTWORK")
+	tab.icon:SetSize(TAB_ICON, TAB_ICON)
+	tab.icon:SetPoint("LEFT", 6, 0)
+	tab.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	tab.icon:Hide()
+	tab:SetScript("OnClick", function(self) onClick(self) end)
+	return tab
+end
+-- text (nil keeps it), whether it is the one showing, a picture left of the name, and fit =
+-- true to keep the name inside the tab's width on one line.
+function UI.TabShow(tab, text, on, icon, fit)
+	local C = UI.COLOR
+	tab.icon:SetShown(icon ~= nil)
+	tab.icon:SetTexture(icon)
+	local room = icon and (TAB_ICON + 4) or 0
+	tab.label:ClearAllPoints()
+	tab.label:SetPoint("CENTER", icon and room / 2 + 2 or 0, 0)
+	if fit then
+		tab.label:SetWordWrap(false)
+		tab.label:SetWidth(tab:GetWidth() - 8 - room)
+	end
+	if text then
+		tab.label:SetText(text)
+	end
+	UI.Fill(tab.bg, on and C.selected or C.box)
+	tab.bg:SetShown(on or not tab.plain)
+	local color = on and C.gold or C.text
+	tab.label:SetTextColor(color[1], color[2], color[3], 1)
+	tab.underline:SetShown(on and true or false)
+end
+
+-- THE round cut (the ring's slices, the Rings manager's, the Keybindings pins, chords, dots and
+-- badges, the wheel's fill each made their own): one mask the size of the first texture, put on
+-- every texture given. (The bar's slots use the game's own slot masks: UI/BarSlot.lua.)
+local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+function UI.Round(frame, first, ...)
+	local mask = frame:CreateMaskTexture()
+	mask:SetAllPoints(first)
+	mask:SetTexture(ROUND, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	for _, texture in ipairs({ first, ... }) do
+		texture:AddMaskTexture(mask)
+	end
+	return mask
+end

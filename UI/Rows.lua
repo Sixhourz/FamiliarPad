@@ -551,3 +551,99 @@ function UI.RowPad(page, spot)
 		Refresh(row)
 	end
 end
+
+-- THE pick list (the Interact picker, the Rule picker and the Rings manager's Items were three
+-- near copies): rows of a picture and a name, group headings between them, a gold edge on the
+-- one picked, a note on the right, and a scroll bar when it is longer than the rows shown.
+-- It lives on the page: page.list (entries: { text, icon or atlas } or { header }), page.at,
+-- page.top, page.lines, page.empty.
+--   UI.PickLines(page, frame, { visible, height, name, width, place = function(line, index),
+--     choose = function() }): builds the rows. A click picks the row and chooses.
+--   UI.PickDraw(page, note): draws page.list; note(entry) gives a row's right-hand text.
+--   UI.PickMove(page, spot): D-pad up or down, over the headings. True when it was one of them.
+function UI.PickLines(page, frame, options)
+	local height = options.height or S.smallRow
+	local icon = height >= S.row and 24 or 20
+	page.lines, page.pickVisible = {}, options.visible
+	for index = 1, options.visible do
+		local line = CreateFrame("Button", nil, frame)
+		UI.Name(line, options.name)
+		line:SetHeight(height)
+		options.place(line, index)
+		line.bg = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
+		line.bg:SetAllPoints()
+		line.edge = UI.Fill(line:CreateTexture(nil, "ARTWORK"), C.gold)
+		line.edge:SetPoint("TOPLEFT")
+		line.edge:SetPoint("BOTTOMLEFT")
+		line.edge:SetWidth(3)
+		line.icon = line:CreateTexture(nil, "ARTWORK")
+		line.icon:SetSize(icon, icon)
+		line.icon:SetPoint("LEFT", 10, 0)
+		line.count = UI.Text(line, "GameFontHighlight", C.muted)
+		line.count:SetPoint("RIGHT", -12, 0)
+		line.count:SetJustifyH("RIGHT")
+		line.text = UI.Text(line, "GameFontHighlight", C.text)
+		line.text:SetPoint("LEFT", line.icon, "RIGHT", 10, 0)
+		line.text:SetWidth(options.width - 110)
+		line.text:SetJustifyH("LEFT")
+		line.text:SetWordWrap(false)
+		line:SetScript("OnClick", function()
+			page.at = page.top + index - 1
+			options.choose()
+		end)
+		page.lines[index] = line
+	end
+	page.empty = UI.Text(frame, "GameFontHighlight", C.muted)
+	page.empty:SetPoint("TOPLEFT", page.lines[1], "TOPLEFT", 10, -10)
+	page.empty:SetWidth(options.width - 20)
+	page.empty:SetJustifyH("LEFT")
+	page.empty:SetText("Nothing here yet.")
+end
+
+function UI.PickDraw(page, note)
+	local list, visible = page.list, page.pickVisible
+	if list[page.at] and list[page.at].header then
+		page.at = page.at + 1
+	end
+	page.at = math.max(1, math.min(page.at, math.max(#list, 1)))
+	page.top = math.max(1, math.min(page.top, page.at))
+	if page.at > page.top + visible - 1 then
+		page.top = page.at - visible + 1
+	end
+	for index, line in ipairs(page.lines) do
+		local at = page.top + index - 1
+		local entry = list[at]
+		line:SetShown(entry ~= nil)
+		if entry then
+			local on = not entry.header and at == page.at
+			line.icon:SetShown(entry.icon ~= nil or entry.atlas ~= nil)
+			if entry.atlas then
+				line.icon:SetAtlas(entry.atlas)
+			elseif entry.icon then
+				line.icon:SetTexture(entry.icon)
+			end
+			line.text:SetText(entry.header and ("|cff9aa3ad" .. entry.header:upper() .. "|r") or entry.text or "?")
+			line.count:SetText(not entry.header and note and note(entry) or "")
+			line.bg:SetShown(on)
+			line.edge:SetShown(on)
+		end
+	end
+	page.scroll = page.scroll or UI.ScrollBar(page.lines[1], page.lines[visible])
+	page.scroll:Set(page.top, visible, #list)
+	page.empty:SetShown(#list == 0)
+end
+
+function UI.PickMove(page, spot)
+	if spot ~= "up" and spot ~= "down" then
+		return false
+	end
+	local step = spot == "up" and -1 or 1
+	local at = page.at + step
+	if page.list[at] and page.list[at].header then
+		at = at + step
+	end
+	if page.list[at] then
+		page.at = at
+	end
+	return true
+end

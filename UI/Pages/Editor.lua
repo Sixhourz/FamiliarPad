@@ -475,51 +475,25 @@ function page:ShowCards()
 	end
 end
 
-local TAB_ICON = 18
 function page:ShowTabs()
 	local count = #self.tabList
 	local width = math.floor((EDIT_W - 2 * PAD - 96) / math.max(1, count))
 	for index, tab in ipairs(self.tabList) do
 		local button = self.tabButtons[index]
 		if not button then
-			button = CreateFrame("Button", nil, self.tabsRow)
-			UI.Name(button, "tabs.tab")
-			button:SetHeight(TABS_H - 4)
-			button.bg = UI.Fill(button:CreateTexture(nil, "BACKGROUND"), C.selected)
-			button.bg:SetAllPoints()
-			button.line = UI.Fill(button:CreateTexture(nil, "ARTWORK"), C.gold)
-			button.line:SetPoint("BOTTOMLEFT")
-			button.line:SetPoint("BOTTOMRIGHT")
-			button.line:SetHeight(2)
-			button.label = UI.Text(button, "GameFontHighlight", C.text)
-			button.label:SetPoint("CENTER")
-			button.label:SetWordWrap(false)
-			-- (The spellbook's own picture of the tab: General and each spec, the author 9 Dec.)
-			button.icon = button:CreateTexture(nil, "ARTWORK")
-			button.icon:SetSize(TAB_ICON, TAB_ICON)
-			button.icon:SetPoint("LEFT", 6, 0)
-			button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-			button:SetScript("OnClick", function()
-				self.tabIndex, self.at, self.topRow, self.focus = button.index, 1, 1, "grid"
+			-- (With the spellbook's own picture of the tab: General and each spec, the author 9 Dec.)
+			button = UI.Tab(self.tabsRow, function(tab)
+				self.tabIndex, self.at, self.topRow, self.focus = tab.index, 1, 1, "grid"
 				self:Show()
 			end)
+			button:SetHeight(TABS_H - 4)
 			self.tabButtons[index] = button
 		end
 		button.index = index
 		button:SetWidth(width - 2)
 		button:ClearAllPoints()
 		button:SetPoint("LEFT", 48 + (index - 1) * width, 0)
-		local room = tab.icon and (TAB_ICON + 4) or 0
-		button.icon:SetShown(tab.icon ~= nil)
-		button.icon:SetTexture(tab.icon)
-		button.label:ClearAllPoints()
-		button.label:SetPoint("CENTER", room / 2 + (tab.icon and 2 or 0), 0)
-		button.label:SetWidth(width - 10 - room)
-		button.label:SetText(tab.name)
-		local on = index == self.tabIndex
-		button.bg:SetShown(on)
-		button.line:SetShown(on)
-		button.label:SetTextColor((on and C.text or C.muted)[1], (on and C.text or C.muted)[2], (on and C.text or C.muted)[3])
+		UI.TabShow(button, tab.name, index == self.tabIndex, tab.icon, true)
 		button:Show()
 	end
 	for index = count + 1, #self.tabButtons do

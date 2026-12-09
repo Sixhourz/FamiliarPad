@@ -140,12 +140,8 @@ local function Make()
 	window.tabs = {}
 	local previous
 	for index, section in ipairs(UI.SECTIONS) do
-		local tab = CreateFrame("Button", nil, rail)
-		UI.Name(tab, "rail.tab")
+		local tab = UI.Tab(rail, function() UI.ShowSection(section) end, "rail.tab", true)
 		tab.section = section
-		tab.label = UI.Text(tab, "GameFontHighlight")
-		tab.label:SetPoint("CENTER")
-		tab.label:SetText(section)
 		tab:SetHeight(S.rail)
 		tab:SetWidth(math.floor(#section * 7 + 24))
 		if previous then
@@ -153,14 +149,7 @@ local function Make()
 		else
 			tab:SetPoint("LEFT", 52, 0)
 		end
-		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.selected)
-		tab.bg:SetAllPoints()
-		tab.bg:Hide()
-		tab.underline = UI.Fill(tab:CreateTexture(nil, "ARTWORK"), C.gold)
-		tab.underline:SetPoint("BOTTOMLEFT")
-		tab.underline:SetPoint("BOTTOMRIGHT")
-		tab.underline:SetHeight(2)
-		tab:SetScript("OnClick", function() UI.ShowSection(section) end)
+		UI.TabShow(tab, section, false)
 		window.tabs[index] = tab
 		previous = tab
 	end
@@ -306,18 +295,8 @@ end
 local function PageTab(index)
 	local tab = window.pageTabs[index]
 	if not tab then
-		tab = CreateFrame("Button", nil, window.strip)
-		UI.Name(tab, "tabs.tab")
+		tab = UI.Tab(window.strip, function(self) UI.ShowPage(self.page) end)
 		tab:SetHeight(S.tabs - 6)
-		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.box)
-		tab.bg:SetAllPoints()
-		tab.label = UI.Text(tab, "GameFontHighlight", C.text)
-		tab.label:SetPoint("CENTER")
-		tab.underline = UI.Fill(tab:CreateTexture(nil, "ARTWORK"), C.gold)
-		tab.underline:SetPoint("BOTTOMLEFT")
-		tab.underline:SetPoint("BOTTOMRIGHT")
-		tab.underline:SetHeight(2)
-		tab:SetScript("OnClick", function(self) UI.ShowPage(self.page) end)
 		window.pageTabs[index] = tab
 	end
 	return tab
@@ -349,7 +328,6 @@ local function DrawPageTabs(page)
 		local tab = PageTab(index)
 		local name = each.tab or each.section
 		tab.page = each
-		tab.label:SetText(name)
 		tab:SetWidth(math.floor(#name * 7 + 32))
 		tab:ClearAllPoints()
 		if previous then
@@ -357,11 +335,7 @@ local function DrawPageTabs(page)
 		else
 			tab:SetPoint("LEFT", 52, 0)
 		end
-		local on = each == page
-		UI.Fill(tab.bg, on and C.selected or C.box)
-		local color = on and C.gold or C.text
-		tab.label:SetTextColor(color[1], color[2], color[3], 1)
-		tab.underline:SetShown(on)
+		UI.TabShow(tab, name, each == page)
 		tab:Show()
 		previous = tab
 	end
@@ -413,11 +387,7 @@ function UI.ShowPage(page)
 		page:Show()
 	end
 	for _, tab in ipairs(window.tabs) do
-		local on = tab.section == page.section
-		local color = on and C.gold or C.text
-		tab.label:SetTextColor(color[1], color[2], color[3], 1)
-		tab.underline:SetShown(on)
-		tab.bg:SetShown(on)
+		UI.TabShow(tab, nil, tab.section == page.section)
 		tab:SetShown(not window.docked)
 	end
 	window.sectionName:SetShown(window.docked and true or false)

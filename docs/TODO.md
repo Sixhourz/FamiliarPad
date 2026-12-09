@@ -22,9 +22,6 @@ until it's done (then move it to Done with its commit).
 
 ## Mine
 
-Before v1 (the author picked "All five before v1" in the review, 8 Dec):
-- (The review thread builds the Rings manager with its Items and Options tabs.)
-
 Also:
 - Fix what the review thread ("Review Padline v1 against spec") finds.
 - After the game check: screenshots and a 400 x 400 logo for CurseForge, rename
@@ -52,8 +49,16 @@ Shared now: the special actions list (`ns.SPECIAL_ACTIONS`, Core/Specials.lua), 
 `ns.ButtonAction` (what a button does, with the game's own as the fallback), `ns.GameText` (a game string or ours),
 `ns.LayerTitle(layer, spot)`.
 
-Still built more than once, to fold together:
-- Tab strips: the window's, the editor's, the Rings Items page's and the Keybindings layer row each build their own.
-- Round icon with its mask: Bar slots, Keybindings pins, the editor grid and the ring each make theirs.
-- Pick lists with a scroll bar: Interact Pick, Rule Pick and the Rings Items page are three near copies.
-- The setup guide's layer chips say "Button" where no one button is meant.
+Folded together (9 Dec, on the author's go):
+- Tabs: `UI.Tab` / `UI.TabShow` (UI/Theme.lua) for the window's rail and page strip, the editor's tabs, the Rings Items
+  kinds and the Keybindings layers. One look.
+- The round cut: `UI.Round` for the ring's slices, the Rings manager's, the Keybindings pins, chords, dots and badges,
+  and the wheel. (The bar's slots keep the game's own slot masks.)
+- Pick lists: `UI.PickLines` / `UI.PickDraw` / `UI.PickMove` (UI/Rows.lua) for the Interact picker, the Rule picker and
+  the Rings Items page.
+- The setup guide's four sets show the buttons held (`ns.LayerHeld`), not "Button".
+
+Rule from here: before a list, a helper or a widget is written, look for the one that exists and extend it.
+
+Still near copies:
+- The Rings page's own ring list, the Interact page's and the Rules page's case rows (each has columns of its own).
