@@ -162,6 +162,10 @@ Plain words: what a player notices, not what the code does.
 - The editor's Spells tab shows each spell once, at its highest rank.
 
 ### Fixed
+- Rings on Stick Release: resting in a slice, or moving the stick on a slant, could leave the
+  ring stuck open, and letting go of its button then did nothing. Only the aiming stick's
+  directions count now (the stick you move with no longer does), and every direction's
+  release and the button's own release reach the ring.
 - Bags: the item's tooltip goes on the side of the bags with room for it (it ran off the
   screen's right edge at a vendor).
 - At a vendor the game's yellow controller pointer no longer goes looking for the game's own

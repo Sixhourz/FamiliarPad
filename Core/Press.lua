@@ -112,10 +112,6 @@ clock:SetAttribute("_onstate-padlinehold", TICK)
 
 -- (Restricted snippets may not contain the word "function" or curly braces.)
 local PRESS = [[
-	local stickKey = button and control:GetAttribute("sk-" .. button)
-	if stickKey then
-		STICK
-	end
 	if self:GetAttribute("padline-done") then
 		self:SetAttribute("padline-done", nil)
 		self:ClearBindings()
@@ -167,11 +163,16 @@ local PRESS = [[
 					aim = math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
 				end
 				self:SetAttribute("padline-aim", aim)
-				for index = 1, 8 do
+				-- (Cast on Stick Release: the aiming stick's four directions, each on its own
+				-- button, PadlineStick1 to 4. Their bindings belong to this button.)
+				control:SetAttribute("ringpress", self:GetAttribute("padline-index"))
+				local which = ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2
+				for index = 1, 4 do
 					self:SetAttribute("padline-sk" .. index, nil)
-					local key = control:GetAttribute("stickkey" .. index)
-					if key then
-						self:SetBindingClick(true, key, self, "Stick" .. index)
+					local key = control:GetAttribute("stickkey" .. which .. "-" .. index)
+					local target = control:GetFrameRef("stick" .. index)
+					if key and target then
+						self:SetBindingClick(true, key, target, "LeftButton")
 					end
 				end
 			else
@@ -218,7 +219,7 @@ local PRESS = [[
 		end
 		-- (Cast on Stick Release whose release was never seen, the stick back in the middle by
 		-- now: the spot it pointed at last.)
-		if not slice and control:GetAttribute("stickkey1") then
+		if not slice and (control:GetAttribute("stickkey1-1") or control:GetAttribute("stickkey2-1")) then
 			slice = self:GetAttribute("padline-aim")
 		end
 		if slice then
@@ -254,55 +255,62 @@ local PRESS = [[
 ]]
 
 -- Cast on Stick Release (the game's own rings pick when the stick comes back, the author, 8 Dec): while
--- a ring is open its stick's four directions are bound to the button ("Stick" clicks; the game's
--- GamePadStickAxisButtons makes them keys). Each one going down or up notes the slice pointed
--- at; the last one coming up, the stick back in the middle, casts it, on that release, and the
--- pad button's own release afterwards does nothing. Each direction clicks with its own name
--- ("Stick1" to "Stick8", the header's "sk-" attributes) so the snippet knows which are still
--- down: "back in the middle" is none of them down, the game's own measure. (It used to be the
--- stick's length under Stick Distance, read as the key came up; but the game lets a direction
--- go at half way, above the default 45%, so the ring stayed open on the picked slice: the author,
--- 8 Dec.)
+-- a ring is open its stick's four directions are bound, each to its own button, PadlineStick1 to
+-- 4 (the game's GamePadStickAxisButtons makes them keys). Each one going down or up notes the
+-- slice pointed at; the last one coming up, the stick back in the middle, casts it, from that
+-- direction's button, and the ring button's own release afterwards does nothing. "Back in the
+-- middle" is none of them down, the game's own measure. (It used to be the stick's length under
+-- Stick Distance, read as the key came up; but the game lets a direction go at half way, above
+-- the default 45%, so the ring stayed open on the picked slice: the author, 8 Dec.)
+-- (Why a button each, the author's log of 9 Dec: a button bound to several keys gets ONE release from
+-- the game. With the directions and the ring's own button all on one button, the first key let
+-- go was its only release: on a diagonal the second direction's never came, so the ring stayed
+-- open, and the ring button's own release was lost too, so letting go did nothing.)
+-- self here is the direction's button; press is the ring's button, which keeps the state.
 local STICK = [[
-	local p = self:GetAttribute("padline-now")
-	local ringButton = p and self:GetFrameRef(p .. "ring")
+	local stickKey = self:GetAttribute("padline-dir")
+	local press = control:GetFrameRef("press" .. (control:GetAttribute("ringpress") or 0))
+	local p = press and press:GetAttribute("padline-now")
+	local ringButton = p and press:GetFrameRef(p .. "ring")
 	local ring = ringButton and ringButton:GetFrameRef("ring")
 	if not ring or not ring:IsShown() then
-		self:ClearBindings()
+		if press then
+			press:ClearBindings()
+		end
 		return false
 	end
 	local count = ringButton:GetAttribute("slices") or 0
 	local state = GetGamePadState()
 	local stick = state and state.sticks and state.sticks[ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2]
 	local len = stick and stick.len or 0
-	self:SetAttribute("padline-sk" .. stickKey, down or nil)
+	press:SetAttribute("padline-sk" .. stickKey, down or nil)
 	if count > 0 and len >= 0.15 then
 		local angle = math.atan2(stick.x, stick.y)
 		if angle < 0 then
 			angle = angle + 2 * math.pi
 		end
-		self:SetAttribute("padline-aim", math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1)
+		press:SetAttribute("padline-aim", math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1)
 	end
 	if down then
 		return false
 	end
-	for index = 1, 8 do
-		if self:GetAttribute("padline-sk" .. index) then
+	for index = 1, 4 do
+		if press:GetAttribute("padline-sk" .. index) then
 			return false
 		end
 	end
-	local slice = self:GetAttribute("padline-aim")
+	local slice = press:GetAttribute("padline-aim")
 	if not slice then
 		return false
 	end
 	ring:SetAttribute("lastpick", slice)
 	ring:SetAttribute("picked", slice)
 	ring:Hide()
-	self:SetAttribute("padline-aimopen", nil)
-	self:ClearBindings()
+	press:SetAttribute("padline-aimopen", nil)
+	press:ClearBindings()
 	SLICE
-	self:SetAttribute("useOnKeyDown", false)
-	self:SetAttribute("padline-done", true)
+	press:SetAttribute("padline-done", true)
+	press:SetAttribute("padline-last", "ring " .. slice .. " (stick)")
 	self:SetAttribute("padline-last", "ring " .. slice .. " (stick)")
 	return
 ]]
@@ -360,12 +368,40 @@ do
 		end
 	]]
 	override = override:gsub("COPYTEXT", function() return copyText end)
-	PRESS = PRESS:gsub("STICK", function() return STICK end, 1)
+	STICK = STICK:gsub("SLICE", function() return table.concat(slice, "\n") end)
 	PRESS = PRESS:gsub("OVERRIDE", function() return override end)
 	PRESS = PRESS:gsub("INTERACT", function() return interact end)
 	PRESS = PRESS:gsub("CLEAR", function() return table.concat(clear, "\n") end)
 	PRESS = PRESS:gsub("SLICE", function() return table.concat(slice, "\n") end)
 	PRESS = PRESS:gsub("COPY%(p %.%. mode%)", function() return "local PFX = p .. mode\n" .. copyText end)
+end
+
+-- Cast on Stick Release's four direction buttons (see STICK): up, right, down, left of the aiming
+-- stick, bound only while a ring is open.
+for index = 1, 4 do
+	local button = CreateFrame("Button", "PadlineStick" .. index, header, "SecureActionButtonTemplate")
+	button:RegisterForClicks("AnyDown", "AnyUp")
+	button:Hide()
+	button:SetAttribute("padline-dir", index)
+	button:SetAttribute("useOnKeyDown", false)
+	SecureHandlerSetFrameRef(header, "stick" .. index, button)
+	SecureHandlerWrapScript(button, "OnClick", header, STICK)
+	-- (Watching only: written down so a ring that stays open can be read from the log. held:
+	-- directions the secure code still counts as down.)
+	button:HookScript("OnClick", function(self, click, down)
+		if ns.Logging("ring") then
+			local press = _G["PadlineButton" .. tostring(header:GetAttribute("ringpress"))]
+			local held = {}
+			for which = 1, 4 do
+				if press and press:GetAttribute("padline-sk" .. which) then
+					table.insert(held, which)
+				end
+			end
+			ns.Log("ring", "direction %d %s · directions held now: %s · aim %s · %s", index, down and "DOWN" or "up",
+				#held > 0 and table.concat(held, " ") or "none", tostring(press and press:GetAttribute("padline-aim")),
+				tostring(self:GetAttribute("padline-last")))
+		end
+	end)
 end
 
 local function Button(spot)
@@ -374,26 +410,13 @@ local function Button(spot)
 		button = CreateFrame("Button", "PadlineButton" .. ns.SPOT[spot].index, header, "SecureActionButtonTemplate")
 		button:RegisterForClicks("AnyDown", "AnyUp")
 		button:Hide()
+		button:SetAttribute("padline-index", ns.SPOT[spot].index)
+		SecureHandlerSetFrameRef(header, "press" .. ns.SPOT[spot].index, button)
 		SecureHandlerWrapScript(button, "OnClick", header, PRESS)
 		-- (Watching only: a hook can't change what the press does. PRESS says the button went
 		-- down or came up, for the bar. The log counts the click that acts: the press, or the
 		-- release of a Hold or a ring.)
 		button:HookScript("OnClick", function(self, click, down)
-			-- (A ring's stick direction, as a key: written down so a ring that stays open can be
-			-- read from the log. sk: directions the secure code still counts as held.)
-			if type(click) == "string" and click:find("^Stick") then
-				if ns.Logging("ring") then
-					local held = {}
-					for index = 1, 8 do
-						if self:GetAttribute("padline-sk" .. index) then
-							table.insert(held, index)
-						end
-					end
-					ns.Log("ring", "%s %s on %s · directions held now: %s · aim %s", click, down and "DOWN" or "up", spot,
-						#held > 0 and table.concat(held, " ") or "none", tostring(self:GetAttribute("padline-aim")))
-				end
-				return
-			end
 			local layer = ns.LAYER_OF_ATTRIBUTE[self:GetAttribute("padline-now") or "n-"]
 			ns.Send("PRESS", layer, spot, down and true or false)
 			if down ~= (self:GetAttribute("useOnKeyDown") ~= false) then
@@ -714,11 +737,15 @@ local function RingSettings()
 		header:SetAttribute("stick", ns.RingStick())
 		header:SetAttribute("stickmin", ns.db.rings.stickMin)
 		header:SetAttribute("remember", ns.db.rings.remember)
-		-- (Cast on Stick Release: the aiming stick's four direction keys.)
+		-- (Cast on Stick Release: each stick's four direction keys, by the stick's number in
+		-- GetGamePadState, "stickkey<stick>-<direction>". Only the ring's aiming stick is bound.)
 		local keys = ns.RingStickKeys and ns.RingStickKeys() or {}
-		for index = 1, 8 do
-			header:SetAttribute("sk-Stick" .. index, index)
-			header:SetAttribute("stickkey" .. index, keys[index])
+		for _, wanted in ipairs({ "Right", "Left" }) do
+			local which = ns.RingStick(wanted)
+			local first = wanted == "Left" and 4 or 0
+			for index = 1, 4 do
+				header:SetAttribute("stickkey" .. which .. "-" .. index, keys[first + index])
+			end
 		end
 	end
 end

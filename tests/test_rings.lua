@@ -152,6 +152,37 @@ function Run(ns)
 	equal(#MOCK.fired, 1, "the last direction let go casts")
 	check(not auras.frame:IsShown(), "and the ring closes")
 	MOCK.Press("PAD4", true)
+	-- the author's log, 9 Dec: the stick right and down (a diagonal), down let go first, then right,
+	-- then the button much later. The game gives a button bound to several keys only one
+	-- release, so each direction is its own button: every release arrives.
+	MOCK.fired = {}
+	MOCK.Press("PAD4")
+	check(MOCK.BindingOf("PADLSTICKRIGHT") == nil, "only the aiming stick's directions are bound, not the moving stick's")
+	equal(GetBindingAction("PADRSTICKRIGHT"), "CLICK PadlineStick2:LeftButton", "each direction on its own button")
+	MOCK.Stick(0.45, -0.25)
+	MOCK.Press("PADRSTICKRIGHT")
+	MOCK.Stick(0.87, -0.55)
+	MOCK.Press("PADRSTICKDOWN")
+	MOCK.Stick(0.6, -0.1)
+	MOCK.Press("PADRSTICKDOWN", true)
+	equal(#MOCK.fired, 0, "one direction let go, the other still down: nothing yet")
+	MOCK.Stick(0.11, 0)
+	MOCK.Press("PADRSTICKRIGHT", true)
+	equal(MOCK.fired[1], "spell:Retribution Aura", "the second direction's release arrives and casts")
+	check(not auras.frame:IsShown(), "and the ring closes")
+	MOCK.Press("PAD4", true)
+	equal(#MOCK.fired, 1, "the button let go afterwards casts nothing more")
+	-- And a direction pushed and let go while the button is held: the button's own release still
+	-- arrives (it was lost when they shared a button).
+	MOCK.fired = {}
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD4")
+	MOCK.Press("PADRSTICKUP")
+	MOCK.Press("PADRSTICKUP", true)
+	equal(#MOCK.fired, 0, "a direction pushed and let go with the stick in the middle: nothing yet")
+	check(auras.frame:IsShown(), "the ring still open")
+	MOCK.Press("PAD4", true)
+	check(not auras.frame:IsShown(), "the button let go closes the ring")
 	-- A release that was never seen (the stick was pushed before the ring opened): the button
 	-- let go casts the spot the stick pointed at.
 	MOCK.fired = {}
