@@ -14,6 +14,8 @@ local ACTIONS = {
 		about = "The game's own Interact key: it talks, loots, opens and gathers, whatever is nearest. There is no separate loot action, because this one already loots." },
 	{ action = { kind = "command", name = "JUMP" }, which = "combat", game = "bottom",
 		about = "The game's own Jump." },
+	{ action = { kind = "command", name = "BACK" }, which = "combat", game = "right",
+		about = "The game's own Back, which starts on {right}. One thing each press, the first that applies: stops your cast, cancels a spell waiting for a target, clears your target, or lands a flight early. It doesn't stop auto attack." },
 	{ action = { kind = "special", name = "STOPALL" }, which = "combat",
 		about = "Both at once: stops the spell you are casting or channelling and your auto attack. The game keeps them as two commands; the two rows under this one are each on its own." },
 	{ action = { kind = "command", name = "STOPCASTING" }, which = "combat",
