@@ -67,6 +67,23 @@ end
 
 -- Puts an action's picture on a texture: its atlas, else its icon. Returns whether it has one.
 function UI.ShowIcon(texture, action)
+	-- (The game's own Interact, Back, Jump and Inspect: what the game's button shows now, which
+	-- follows the target: the sword on an enemy.)
+	local spot = action and action.kind == "command" and ns.COMMAND_GAME_BUTTON and ns.COMMAND_GAME_BUTTON[action.name]
+	local game = spot and ns.GameButton and ns.GameButton("", spot)
+	local shown = game and game.SpecialActionIcon
+	if shown then
+		local gameAtlas = shown.GetAtlas and shown:GetAtlas()
+		if gameAtlas then
+			texture:SetAtlas(gameAtlas)
+			return true
+		end
+		local file = shown.GetTexture and shown:GetTexture()
+		if file then
+			texture:SetTexture(file)
+			return true
+		end
+	end
 	local atlas = UI.ActionAtlas(action)
 	if atlas then
 		texture:SetAtlas(atlas)

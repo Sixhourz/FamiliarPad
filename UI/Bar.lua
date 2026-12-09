@@ -274,6 +274,12 @@ local function FillSlot(slot, layer)
 	end
 	-- (The game's own face buttons: its button's look, which changes with the target.)
 	local face = action and action.kind == "game" and ns.GameButton(layer, slot.spot)
+	-- (The game's Interact, Back, Jump or Inspect put on another button: the game's own button's
+	-- look too, so Interact shows the sword on an enemy as the game's does. the author, 8 Dec, saw a
+	-- cog in its place.)
+	if not face and action and action.kind == "command" and ns.COMMAND_GAME_BUTTON and ns.COMMAND_GAME_BUTTON[action.name] then
+		face = ns.GameButton("", ns.COMMAND_GAME_BUTTON[action.name])
+	end
 	if face and face.SpecialActionIcon then
 		Slot.Mirror(slot, face)
 		Slot.Alert(slot, false)
@@ -782,10 +788,11 @@ function Bar.Face()
 	if not root then
 		return
 	end
-	for _, spot in ipairs({ "left", "top", "right", "bottom" }) do
-		local slot = bars[""].slots[spot]
-		if slot.mirrored then
-			FillSlot(slot, "")
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for _, slot in pairs(bars[layer].slots) do
+			if slot.mirrored and not (ns.LayerCover and ns.LayerCover(layer)) then
+				FillSlot(slot, layer)
+			end
 		end
 	end
 	Wake()
