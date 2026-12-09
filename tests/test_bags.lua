@@ -364,6 +364,20 @@ function Run(ns)
 	Bags.SetPosition("bottomright")
 	local _, low = Middle()
 	check(low < 0, "Bottom Right: below the middle")
+	-- (the author, 9 Dec: "What if the bag is on the bottom right? There's no room." The tooltip opens
+	-- on the side with room, from the bags' top; the game keeps the tooltip itself on the screen.)
+	frame:Hide() frame:Show() Bags.Refresh()
+	Beside(GameTooltip, "TOPRIGHT", frame, "TOPLEFT", "at Bottom Right the tooltip opens left of the bags")
+	ns.db.bags.at = { x = 2000, y = -2000 }
+	Bags.SetPosition("edit")
+	frame:Hide() frame:Show() Bags.Refresh()
+	Beside(GameTooltip, "TOPRIGHT", frame, "TOPLEFT", "moved into the bottom right corner in Edit Mode: the tooltip opens left")
+	ns.db.bags.at = { x = -2000, y = 2000 }
+	Bags.Place()
+	frame:Hide() frame:Show() Bags.Refresh()
+	Beside(GameTooltip, "TOPLEFT", frame, "TOPRIGHT", "moved into the top left corner: the tooltip opens right")
+	ns.db.bags.at = nil
+	Bags.SetPosition("bottomright")
 	-- (Size: bigger, never past what fits.)
 	local small = select(1, Bags.Size())
 	ns.db.bags.scale = 1.5
