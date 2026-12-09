@@ -17,6 +17,8 @@ local COMMAND_ICON = {
 	FOCUSTARGET = "Interface\\Icons\\Spell_Shadow_EvilEye",
 	TARGETSELF = "Interface\\Icons\\Spell_Holy_PowerWordShield",
 	SITORSTAND = "Interface\\Icons\\Spell_Nature_Sleep",
+	STOPCASTING = "Interface\\Icons\\Ability_Kick",
+	STOPATTACK = "Interface\\Icons\\Ability_Defend",
 }
 
 function UI.ActionIcon(action)

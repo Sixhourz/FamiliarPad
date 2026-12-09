@@ -211,101 +211,125 @@ function ns.CheckGame()
 	local function Add(ok, text, ...)
 		table.insert(lines, { ok = ok, text = text:format(...) })
 	end
-	local version, build, _, interface = GetBuildInfo()
-	Add(nil, "Game %s (%s), interface %s, Padline %s", tostring(version), tostring(build), tostring(interface), ns.Version())
-	Add(ns.Active(), "The game's Gamepad mode: %s", ns.Active() and "on, Padline is on" or "off, so Padline is off (no bar, no buttons taken)")
-	local padOn = C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()
-	Add(padOn == true, "The game's Gamepad setting is %s", padOn and "on" or "off (Padline needs it on)")
-	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
-	if state then
-		Add(nil, "Controller: %s buttons, %s sticks, %s axes", tostring(state.buttonCount or (state.buttons and #state.buttons)),
-			tostring(state.stickCount), tostring(state.axisCount))
-	end
-	Add(nil, "Controller type: %s", tostring(ns.DeviceType and ns.DeviceType() or "?"))
-
-	local seen = Restricted()
-	if seen then
-		Add(seen:find("GetGamePadState") ~= nil and seen:find("PlayerInCombat") ~= nil and seen:find("@unit") ~= nil,
-			"Secure snippets can call: %s", seen == "" and "none of GetGamePadState, PlayerInCombat, SecureCmdOptionParse" or seen)
-	else
-		Add(nil, "Secure snippets: not checked (in a fight)")
-	end
-
-	-- The Interact Button asks the game's macro conditions about soft interact; Padline can't
-	-- ask the game's in-range check, so this line also measures how far soft interact reaches.
-	if SecureCmdOptionParse then
-		local under = UnitExists("softinteract") and (UnitName("softinteract") or "something") or "nothing"
-		local says = SecureCmdOptionParse("[@softinteract,exists] yes; no")
-		Add(nil, "Soft interact: %s (the macro check [@softinteract,exists] says %s)", under, tostring(says))
-	end
-
-	-- Bags and chat bind every pad key while open: their bindings must win over Padline's own
-	-- buttons (both are priority override bindings; the newest should win).
-	if not InCombatLockdown() and ns.UI and ns.UI.Bags and GetBindingAction then
-		local wasOpen = ns.UI.Bags.Frame() and ns.UI.Bags.Frame():IsShown()
-		ns.UI.Bags.Open()
-		local a, x = GetBindingAction("PAD1", true), GetBindingAction("PAD3", true)
-		if not wasOpen then
-			ns.UI.Bags.Close()
-		end
-		Add(a == "CLICK PadlineBagUse:LeftButton" and x == "CLICK PadlineBagUse:left",
-			"Bags take the pad's keys: {bottom} = %s, {left} = %s", tostring(a), tostring(x))
-	end
-
-	local missing = {}
-	for _, entry in ipairs(FUNCTIONS) do
-		if Find(entry[2]) == nil then
-			table.insert(missing, entry[1] .. " (" .. entry[2] .. ")")
+	-- (Each part by itself: one that fails in the game says so on its own line, and the rest
+	-- still shows. the author, 8 Dec: the check showed nothing at all.)
+	local function Try(what, fn)
+		local ok, problem = pcall(fn)
+		if not ok then
+			Add(false, "%s: could not be checked (%s)", what, tostring(problem))
 		end
 	end
-	Add(#missing == 0, "Game functions: %d of %d there%s", #FUNCTIONS - #missing, #FUNCTIONS,
-		#missing > 0 and (", missing: " .. table.concat(missing, ", ")) or "")
-	local frame = CreateFrame("Frame")
-	Add(frame.EnableGamePadStick ~= nil and frame.SetPropagateKeyboardInput ~= nil,
-		"Frames take the stick (EnableGamePadStick) and can pass a press on (SetPropagateKeyboardInput)")
+	Try("the game and the controller", function()
+		local version, build, _, interface = GetBuildInfo()
+		Add(nil, "Game %s (%s), interface %s, Padline %s", tostring(version), tostring(build), tostring(interface), ns.Version())
+		Add(ns.Active(), "The game's Gamepad mode: %s", ns.Active() and "on, Padline is on" or "off, so Padline is off (no bar, no buttons taken)")
+		local padOn = C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()
+		Add(padOn == true, "The game's Gamepad setting is %s", padOn and "on" or "off (Padline needs it on)")
+		local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+		if state then
+			Add(nil, "Controller: %s buttons, %s sticks, %s axes", tostring(state.buttonCount or (state.buttons and #state.buttons)),
+				tostring(state.stickCount), tostring(state.axisCount))
+		end
+		Add(nil, "Controller type: %s", tostring(ns.DeviceType and ns.DeviceType() or "?"))
+	end)
 
-	local noAtlas = {}
-	if C_Texture and C_Texture.GetAtlasInfo then
-		for _, atlas in ipairs(ns.GAME_ATLASES) do
-			if not C_Texture.GetAtlasInfo(atlas) then
-				table.insert(noAtlas, atlas)
+	Try("secure snippets", function()
+		local seen = Restricted()
+		if seen then
+			Add(seen:find("GetGamePadState") ~= nil and seen:find("PlayerInCombat") ~= nil and seen:find("@unit") ~= nil,
+				"Secure snippets can call: %s", seen == "" and "none of GetGamePadState, PlayerInCombat, SecureCmdOptionParse" or seen)
+		else
+			Add(nil, "Secure snippets: not checked (in a fight)")
+		end
+	end)
+
+	Try("soft interact", function()
+		-- The Interact Button asks the game's macro conditions about soft interact; Padline can't
+		-- ask the game's in-range check, so this line also measures how far soft interact reaches.
+		if SecureCmdOptionParse then
+			local under = UnitExists("softinteract") and (UnitName("softinteract") or "something") or "nothing"
+			local says = SecureCmdOptionParse("[@softinteract,exists] yes; no")
+			Add(nil, "Soft interact: %s (the macro check [@softinteract,exists] says %s)", under, tostring(says))
+		end
+	end)
+
+	Try("the bags' keys", function()
+		-- Bags and chat bind every pad key while open: their bindings must win over Padline's own
+		-- buttons (both are priority override bindings; the newest should win).
+		if not InCombatLockdown() and ns.UI and ns.UI.Bags and GetBindingAction then
+			local wasOpen = ns.UI.Bags.Frame() and ns.UI.Bags.Frame():IsShown()
+			ns.UI.Bags.Open()
+			local a, x = GetBindingAction("PAD1", true), GetBindingAction("PAD3", true)
+			if not wasOpen then
+				ns.UI.Bags.Close()
+			end
+			Add(a == "CLICK PadlineBagUse:LeftButton" and x == "CLICK PadlineBagUse:left",
+				"Bags take the pad's keys: {bottom} = %s, {left} = %s", tostring(a), tostring(x))
+		end
+	end)
+
+	Try("game functions", function()
+		local missing = {}
+		for _, entry in ipairs(FUNCTIONS) do
+			if Find(entry[2]) == nil then
+				table.insert(missing, entry[1] .. " (" .. entry[2] .. ")")
 			end
 		end
-		Add(#noAtlas == 0, "Game pictures: %d of %d there%s", #ns.GAME_ATLASES - #noAtlas, #ns.GAME_ATLASES,
-			#noAtlas > 0 and (", missing: " .. table.concat(noAtlas, ", ")) or "")
-	end
+		Add(#missing == 0, "Game functions: %d of %d there%s", #FUNCTIONS - #missing, #FUNCTIONS,
+			#missing > 0 and (", missing: " .. table.concat(missing, ", ")) or "")
+		local frame = CreateFrame("Frame")
+		Add(frame.EnableGamePadStick ~= nil and frame.SetPropagateKeyboardInput ~= nil,
+			"Frames take the stick (EnableGamePadStick) and can pass a press on (SetPropagateKeyboardInput)")
+	end)
 
-	local settings, absent = {}, {}
-	local seenSetting = {}
-	for _, entry in ipairs(ns.NAMEPLATE_START) do
-		if not seenSetting[entry[1]] then
-			seenSetting[entry[1]] = true
-			table.insert(settings, entry[1])
+	Try("game pictures", function()
+		local noAtlas = {}
+		if C_Texture and C_Texture.GetAtlasInfo then
+			for _, atlas in ipairs(ns.GAME_ATLASES) do
+				if not C_Texture.GetAtlasInfo(atlas) then
+					table.insert(noAtlas, atlas)
+				end
+			end
+			Add(#noAtlas == 0, "Game pictures: %d of %d there%s", #ns.GAME_ATLASES - #noAtlas, #ns.GAME_ATLASES,
+				#noAtlas > 0 and (", missing: " .. table.concat(noAtlas, ", ")) or "")
 		end
-	end
-	for _, name in ipairs({ "nameplateStyle", "nameplateShowOffscreen" }) do
-		table.insert(settings, name)
-	end
-	local defaults = {}
-	for _, name in ipairs(settings) do
-		if ns.NameplateSettingExists(name) then
-			local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(name)
-			table.insert(defaults, name:gsub("^nameplate", "") .. "=" .. tostring(default))
-		else
-			table.insert(absent, name)
-		end
-	end
-	Add(#absent == 0, "Nameplate settings: %d of %d there%s", #settings - #absent, #settings,
-		#absent > 0 and (", missing: " .. table.concat(absent, ", ")) or "")
-	Add(nil, "Nameplate defaults: %s", table.concat(defaults, " "))
+	end)
 
-	local blocked = 0
-	for _, line in ipairs(ns.db.debug.lines or {}) do
-		if tostring(line):find("BLOCKED") then
-			blocked = blocked + 1
+	Try("nameplate settings", function()
+		local settings, absent = {}, {}
+		local seenSetting = {}
+		for _, entry in ipairs(ns.NAMEPLATE_START) do
+			if not seenSetting[entry[1]] then
+				seenSetting[entry[1]] = true
+				table.insert(settings, entry[1])
+			end
 		end
-	end
-	Add(blocked == 0, "Blocked actions in the log: %d", blocked)
+		for _, name in ipairs({ "nameplateStyle", "nameplateShowOffscreen" }) do
+			table.insert(settings, name)
+		end
+		local defaults = {}
+		for _, name in ipairs(settings) do
+			if ns.NameplateSettingExists(name) then
+				local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(name)
+				table.insert(defaults, name:gsub("^nameplate", "") .. "=" .. tostring(default))
+			else
+				table.insert(absent, name)
+			end
+		end
+		Add(#absent == 0, "Nameplate settings: %d of %d there%s", #settings - #absent, #settings,
+			#absent > 0 and (", missing: " .. table.concat(absent, ", ")) or "")
+		Add(nil, "Nameplate defaults: %s", table.concat(defaults, " "))
+	end)
+
+	Try("the log", function()
+		local blocked = 0
+		for _, line in ipairs(ns.db.debug.lines or {}) do
+			if tostring(line):find("BLOCKED") then
+				blocked = blocked + 1
+			end
+		end
+		Add(blocked == 0, "Blocked actions in the log: %d", blocked)
+	end)
 	return lines
 end
 
@@ -325,9 +349,22 @@ function ns.CheckReport()
 end
 
 ns.Command("check", function()
-	if ns.UI and ns.UI.ShowText then
-		ns.UI.ShowText("Padline check", ns.CheckReport(), "Copy it, or send the saved file: the results are in the debug log too.")
-	else
-		ns.Print(ns.CheckReport())
+	local ok, report = pcall(ns.CheckReport)
+	if not ok then
+		ns.Print("check failed: %s", tostring(report))
+		return
+	end
+	-- (The count in chat too, so the command never ends with nothing to see.)
+	local good, bad = 0, 0
+	for line in report:gmatch("[^\n]+") do
+		if line:sub(1, 4) == "OK  " then good = good + 1 elseif line:sub(1, 4) == "NO  " then bad = bad + 1 end
+	end
+	ns.Print("check: %d OK, %d not. The whole list is in the box, and in the debug log.", good, bad)
+	local shown = ns.UI and ns.UI.ShowText
+		and pcall(ns.UI.ShowText, "Padline check", report, "Copy it, or send the saved file: the results are in the debug log too.")
+	if not shown then
+		for line in report:gmatch("[^\n]+") do
+			ns.Print("%s", line)
+		end
 	end
 end, "check what Padline needs from the game, and a list to try")

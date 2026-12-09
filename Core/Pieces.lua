@@ -195,6 +195,44 @@ local function SizeNow(frame, setting, info)
 	return math.max(info.minValue, math.min(info.maxValue, 100))
 end
 
+-- A piece the game sizes by width and height, not by one size (the author, 8 Dec: "Chat in edit mode
+-- isn't resizable"): the Chat Frame. The game keeps each as two settings, hundreds and the
+-- rest (editmodesettingdisplayinfo.lua: isCompositeNumberSetting, shown as one slider in
+-- pixels, Width 250 to 800 and Height 120 to 800). The lower setting number is the width.
+local function DimSettings(frame)
+	local manager = _G.EditModeSettingDisplayInfoManager
+	local map = frame and frame.system ~= nil and manager and manager.displayInfoMap and manager.displayInfoMap[frame.system]
+	local list = {}
+	for _, info in pairs(map or {}) do
+		if type(info) == "table" and info.isCompositeNumberSetting and info.minValue and info.maxValue
+			and info.compositeNumberHundredsSetting ~= nil and info.compositeNumberTensAndOnesSetting ~= nil then
+			table.insert(list, info)
+		end
+	end
+	if #list ~= 2 then
+		return nil
+	end
+	table.sort(list, function(a, b) return (a.setting or 0) < (b.setting or 0) end)
+	return list
+end
+
+-- A composite setting's value in the layout in use (hundreds * 100 + the rest), or nil.
+local function DimNow(frame, info)
+	local layout = ActiveLayout()
+	for _, system in ipairs(layout and layout.systems or {}) do
+		if system.system == frame.system and system.systemIndex == frame.systemIndex then
+			local hundreds, rest
+			for _, each in ipairs(system.settings or {}) do
+				if each.setting == info.compositeNumberHundredsSetting then hundreds = each.value end
+				if each.setting == info.compositeNumberTensAndOnesSetting then rest = each.value end
+			end
+			if hundreds and rest then
+				return hundreds * 100 + rest
+			end
+		end
+	end
+end
+
 -- A game piece's frame is moved (and sized) only while Edit Mode is open, to show the change,
 -- and then saved into the game's layout; Put Back puts its own anchors and scale back. The
 -- size shows by the frame's scale; the game draws it its own way once the layout is next applied.
@@ -237,6 +275,51 @@ local function GamePiece(id, name, Frame)
 			end,
 			Forget = function() start = nil end,
 		}
+	end
+	local dims = setting == nil and DimSettings(Frame())
+	if dims then
+		local start -- { { before, now }, { before, now } } once this visit touched the size
+		local NAMES, STEP = { "Width", "Height" }, 10
+		local function Start()
+			if not start then
+				local frame = piece:Frame()
+				local width = DimNow(frame, dims[1]) or math.floor(frame:GetWidth() + 0.5)
+				local height = DimNow(frame, dims[2]) or math.floor(frame:GetHeight() + 0.5)
+				start = { { width, width }, { height, height }, frameSize = { frame:GetWidth(), frame:GetHeight() } }
+			end
+			return start
+		end
+		piece.dims = { step = STEP }
+		for index, info in ipairs(dims) do
+			piece.dims[index] = {
+				label = NAMES[index], min = info.minValue, max = info.maxValue,
+				get = function() return Start()[index][2] end,
+				set = function(value)
+					local s = Start()
+					s[index][2] = math.max(info.minValue, math.min(info.maxValue, math.floor(value + 0.5)))
+					local frame = piece:Frame()
+					if index == 1 then
+						frame:SetWidth(s.frameSize[1] * s[1][2] / s[1][1])
+					else
+						frame:SetHeight(s.frameSize[2] * s[2][2] / s[2][1])
+					end
+				end,
+			}
+		end
+		-- For the save: { { setting, value }, ... } as the game keeps them, or nil if unchanged.
+		piece.dims.Saved = function()
+			if not start or (start[1][1] == start[1][2] and start[2][1] == start[2][2]) then
+				return nil
+			end
+			local list = {}
+			for index, info in ipairs(dims) do
+				local value = start[index][2]
+				table.insert(list, { info.compositeNumberHundredsSetting, math.floor(value / 100) })
+				table.insert(list, { info.compositeNumberTensAndOnesSetting, value % 100 })
+			end
+			return list
+		end
+		piece.dims.Forget = function() start = nil end
 	end
 	return piece
 end
@@ -346,7 +429,7 @@ function ns.PlaceRings()
 	end
 end
 
--- Saving the game's pieces into the game's own layout. moves = { { frame, x, y[, setting, value] }, ... }
+-- Saving the game's pieces into the game's own layout. moves = { { frame, x, y[, setting, value[, pairs]] }, ... }
 -- (setting and value: the piece's new size, as the game keeps it).
 -- Returns the layout's name, or nil and why not.
 local function CopyOf(value)
@@ -415,17 +498,25 @@ function ns.SaveGameLayout(moves)
 				system.anchorInfo = { point = "CENTER", relativeTo = "UIParent", relativePoint = "CENTER",
 					offsetX = Round(move[2] / scale), offsetY = Round(move[3] / scale) }
 				system.isInDefaultPosition = false
+				-- Its size: each setting's value as the game keeps it (move[4] and move[5], and for
+				-- a piece with a width and a height the pairs in move[6]).
+				local sizes = {}
 				if move[4] ~= nil then
-					-- Its size: the setting's value as the game keeps it (move[5]).
+					table.insert(sizes, { move[4], move[5] })
+				end
+				for _, pair in ipairs(move[6] or {}) do
+					table.insert(sizes, pair)
+				end
+				for _, pair in ipairs(sizes) do
 					system.settings = system.settings or {}
 					local found
 					for _, each in ipairs(system.settings) do
-						if each.setting == move[4] then
-							each.value, found = move[5], true
+						if each.setting == pair[1] then
+							each.value, found = pair[2], true
 						end
 					end
 					if not found then
-						table.insert(system.settings, { setting = move[4], value = move[5] })
+						table.insert(system.settings, { setting = pair[1], value = pair[2] })
 					end
 				end
 				count = count + 1

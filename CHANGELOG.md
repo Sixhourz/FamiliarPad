@@ -6,6 +6,9 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Bags: an item on cooldown shows the game's dark swipe over its picture and the time left in
+  its row.
+- Special actions: Stop Casting, Stop Attack and Toggle World Map.
 - Edit Mode sizes the game's own pieces too: pick one up and LT / RT change its size in the
   steps WoW's Edit Mode uses (Player Frame 100% to 200%, Minimap 50% to 200%...). Menu saves the
   size into the game's Edit Mode layout with the place.
@@ -148,6 +151,18 @@ Plain words: what a player notices, not what the code does.
 - The editor's Spells tab shows each spell once, at its highest rank.
 
 ### Fixed
+- Debug records everything now (Help › Debug, or /padline debug): every pad button and stick as
+  the pad itself reports it and who had the button at that moment, the target and the game's
+  Interact changing, casts, the game's red text, errors in Padline, and a full list of who holds
+  each button, written when it is turned on, at login and after every re-bind. Lua errors show
+  on screen while it is on. Reload and send SavedVariables\Padline.lua.
+- Rings, Cast On: Stick Release: an open ring no longer keeps the stick from the game, which
+  kept its directions from arriving and left the ring open on its spot. The camera is held
+  still while a ring is open instead. The stick's directions are also switched on again at
+  each login (the game keeps the setting but doesn't act on it until it is set).
+- Edit Mode: the Chat Frame can be sized (Width and Height, as in WoW's Edit Mode).
+- /padline check says its result in chat too, and a part of the check that fails no longer
+  empties the whole report.
 - Cast On: Stick Release no longer leaves a ring open on the picked slice: letting the stick
   come back casts it.
 - Your Controller: Found by the Game names the pad (it said None yet with a pad connected).

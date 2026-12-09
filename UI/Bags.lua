@@ -217,7 +217,47 @@ local function Hints()
 	UI.DrawHints(frame.hints, frame.hintTexts, list)
 end
 
+-- An item's cooldown, as the game's bags show it: the dark swipe over its picture, and the time
+-- left written in the row (the picture is too small for the game's numbers). Read from the
+-- game each time; a number the game hides (a secret one) shows the swipe's absence, not a guess.
+local function TimeLeft(seconds)
+	if seconds >= 3600 then
+		return ("%d hr"):format(math.ceil(seconds / 3600))
+	elseif seconds >= 60 then
+		return ("%d min"):format(math.ceil(seconds / 60))
+	end
+	return ("%d sec"):format(math.ceil(seconds))
+end
+
+local function DrawCooldown(line)
+	local row = line.entry and line.entry.row
+	local start, duration, enable
+	if row and C_Container and C_Container.GetItemCooldown then
+		start, duration, enable = C_Container.GetItemCooldown(row.itemID)
+		if ns.Secret(start) or ns.Secret(duration) then
+			start, duration = nil, nil
+		end
+	end
+	local left = start and duration and duration > 0 and enable ~= 0 and (start + duration - GetTime()) or 0
+	if left > 0 then
+		if line.cooldownStart ~= start or line.cooldownLength ~= duration then
+			line.cooldown:SetCooldown(start, duration)
+			line.cooldownStart, line.cooldownLength = start, duration
+		end
+		line.cooldown:Show()
+		line.cells[3]:SetText(line.note ~= "" and (line.note .. " · " .. TimeLeft(left)) or TimeLeft(left))
+	elseif line.cooldownStart then
+		line.cooldown:Clear()
+		line.cooldown:Hide()
+		line.cooldownStart, line.cooldownLength = nil, nil
+		line.cells[3]:SetText(line.note or "")
+	end
+	return left > 0
+end
+
 local function DrawRow(line, entry)
+	line.entry = entry
+	line.note = ""
 	line.icon:Hide()
 	line.header:Hide()
 	for _, text in ipairs(line.cells) do
@@ -252,13 +292,15 @@ local function DrawRow(line, entry)
 		line.cells[1]:SetTextColor(C.text[1], C.text[2], C.text[3])
 	end
 	line.cells[2]:SetText(count and count > 1 and count or "")
-	line.cells[3]:SetText(note or "")
+	line.note = note or ""
+	line.cells[3]:SetText(line.note)
 	line.cells[4]:SetText(money or "")
 	if icon then
 		line.icon:SetTexture(icon)
 		line.icon:Show()
 	end
 	line.bg:Show()
+	DrawCooldown(line)
 	local dim = ns.atVendor and TabName() == "Sell" and entry.row and entry.row.group ~= "Junk"
 	line:SetAlpha(dim and state.armed ~= entry.row.itemID and 0.6 or 1)
 end
@@ -666,6 +708,12 @@ local function Make()
 		line.icon = line:CreateTexture(nil, "ARTWORK")
 		line.icon:SetSize(22, 22)
 		line.icon:SetPoint("LEFT", 4, 0)
+		line.cooldown = CreateFrame("Cooldown", nil, line, "CooldownFrameTemplate")
+		line.cooldown:SetAllPoints(line.icon)
+		line.cooldown:SetDrawEdge(false)
+		line.cooldown:SetDrawBling(false)
+		line.cooldown:SetHideCountdownNumbers(true)
+		line.cooldown:Hide()
 		line.header = UI.Text(line, "GameFontNormal", C.gold)
 		line.header:SetPoint("LEFT", 4, 0)
 		line.cells = {}
@@ -822,6 +870,36 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 	end
 end)
 ns.On("BAG_UPDATE_DELAYED", function() Bags.Refresh() end)
+
+-- Cooldowns: drawn again when the game says one changed, and the time left counted down twice
+-- a second while any row has one (nothing runs while none does, or the bag is closed).
+local counting
+local function Cooldowns()
+	if not (frame and frame:IsShown()) then
+		return false
+	end
+	local any = false
+	for _, line in ipairs(frame.lines) do
+		if line:IsShown() and DrawCooldown(line) then
+			any = true
+		end
+	end
+	return any
+end
+function Bags.Cooldowns()
+	local any = Cooldowns()
+	if any and not counting and C_Timer and C_Timer.NewTicker then
+		counting = C_Timer.NewTicker(0.5, function()
+			if not Cooldowns() and counting then
+				counting:Cancel()
+				counting = nil
+			end
+		end)
+	end
+	return any
+end
+ns.On("BAG_UPDATE_COOLDOWN", function() Bags.Cooldowns() end)
+ns.On("SPELL_UPDATE_COOLDOWN", function() Bags.Cooldowns() end)
 ns.On("MERCHANT_UPDATE", function() Bags.Refresh() end)
 
 -- At a vendor the game's own window steps aside (still open, so the vendor stays open) and

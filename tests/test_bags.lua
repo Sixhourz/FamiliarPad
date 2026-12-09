@@ -256,4 +256,27 @@ function Run(ns)
 	local soldWas = #MOCK.sold
 	MOCK.OpenVendor(1234, "Vendor", {})
 	equal(#MOCK.sold, soldWas + 1, "Sell Junk on its own sells junk as the vendor opens")
+
+	-- Cooldowns (the author, 8 Dec: "Items in bags should show cooldowns"): the game's swipe over the
+	-- item's picture and the time left in the row, counted down while the bag is open.
+	MOCK.CloseVendor = MOCK.CloseVendor or function() MOCK.Fire("MERCHANT_CLOSED") end
+	MOCK.CloseVendor()
+	Bags.Close()
+	MOCK.itemCooldowns[HEARTH] = { GetTime() - 60, 1800 }
+	Bags.Open()
+	local hearth
+	for _, line in ipairs(Bags.Frame().lines) do
+		if line:IsShown() and line.entry and line.entry.row and line.entry.row.itemID == HEARTH then
+			hearth = line
+		end
+	end
+	check(hearth ~= nil, "the Hearthstone has a row")
+	if hearth then
+		check(hearth.cooldown:IsShown(), "an item on cooldown has the swipe over its picture")
+		contains(hearth.cells[3]:GetText() or "", "29 min", "and the time left in its row")
+		MOCK.itemCooldowns[HEARTH] = nil
+		Bags.Cooldowns()
+		check(not hearth.cooldown:IsShown(), "and neither once it is ready")
+		lacks(hearth.cells[3]:GetText() or "", "min", "the row's note is its own again")
+	end
 end

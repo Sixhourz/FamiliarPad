@@ -228,7 +228,8 @@ end
 -- Short names for commands, which have no icon: what the slot shows in their place.
 local SHORT = { JUMP = "Jump", INTERACTTARGET = "Use", TARGETNEARESTENEMY = "Tab", TOGGLEAUTORUN = "Run",
 	TOGGLEGAMEMENU = "Menu", TOGGLEWORLDMAP = "Map", OPENALLBAGS = "Bags", TOGGLEBACKPACK = "Bags",
-	SITORSTAND = "Sit", ASSISTTARGET = "Assist", TARGETSELF = "Self", FOCUSTARGET = "Focus" }
+	SITORSTAND = "Sit", ASSISTTARGET = "Assist", TARGETSELF = "Self", FOCUSTARGET = "Focus",
+	STOPCASTING = "Stop", STOPATTACK = "Stop" }
 
 -- Spells the game has lit up (a proc), by spell: their slots glow.
 local procs = {}

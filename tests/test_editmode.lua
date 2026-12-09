@@ -292,6 +292,65 @@ function Run(ns)
 	EM.Leave(true)
 	near(PlayerFrame:GetScale(), 1, 0.001, "leaving without saving puts its size back")
 
+	-- The Chat Frame (the author, 8 Dec: "isn't resizable"): the game sizes it by a width and a height,
+	-- each kept as hundreds and the rest. Options has both; LT and RT size both at once.
+	Enum.EditModeSystem.ChatFrame = 5
+	EditModeSettingDisplayInfoManager.displayInfoMap[5] = {
+		[10] = { setting = 10, type = 2, minValue = 250, maxValue = 800, stepSize = 1, isCompositeNumberSetting = true,
+			compositeNumberHundredsSetting = 0, compositeNumberTensAndOnesSetting = 1 },
+		[11] = { setting = 11, type = 2, minValue = 120, maxValue = 800, stepSize = 1, isCompositeNumberSetting = true,
+			compositeNumberHundredsSetting = 2, compositeNumberTensAndOnesSetting = 3 },
+	}
+	local chat = CreateFrame("Frame", "PadlineTestChat", UIParent)
+	chat:SetSize(430, 190)
+	chat:SetPoint("CENTER", UIParent, "CENTER", -500, -300)
+	chat.system, chat.systemIndex, chat.systemNameString = 5, 1, "Chat Frame"
+	EditModeManagerFrame = { registeredSystemFrames = { PlayerFrame, chat } }
+	EM.Enter()
+	local chatPiece
+	for _, piece in ipairs(EM.State().pieces) do
+		if piece.name == "Chat Frame" then chatPiece = piece end
+	end
+	check(chatPiece and chatPiece.dims and not chatPiece.scale, "the Chat Frame has a width and a height")
+	EM.State().at = chatPiece
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PADRTRIGGER")
+	equal(chat:GetWidth(), 450, "RT: 20 wider")
+	equal(chat:GetHeight(), 200, "and 10 taller")
+	MOCK.Pad("PAD4")
+	names = {}
+	for _, row in ipairs(EM.State().options.rows) do table.insert(names, row.label) end
+	equal(table.concat(names, ", "), "Width, Height, Position X, Position Y, Lock in Place", "its options: Width and Height")
+	MOCK.Pad("PADDRIGHT")
+	equal(chat:GetWidth(), 460, "Options' Width: 10 at a time")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD1")
+	before = #saves
+	EM.Save()
+	local chatSaved
+	for _, system in ipairs(saves[before + 1].layouts[saves[before + 1].activeLayout].systems) do
+		if system.system == 5 then chatSaved = system end
+	end
+	local kept = {}
+	for _, each in ipairs(chatSaved and chatSaved.settings or {}) do kept[each.setting] = each.value end
+	equal(("%s %s %s %s"):format(tostring(kept[0]), tostring(kept[1]), tostring(kept[2]), tostring(kept[3])), "4 60 2 0",
+		"saved as the game keeps them: width 4 hundreds and 60, height 2 hundreds and 0")
+	EM.Enter()
+	for _, piece in ipairs(EM.State().pieces) do
+		if piece.name == "Chat Frame" then chatPiece = piece end
+	end
+	EM.State().at = chatPiece
+	MOCK.Pad("PAD1")
+	for _ = 1, 60 do MOCK.Pad("PADLTRIGGER") end
+	equal(chatPiece.dims[1].get(), 250, "LT stops at the game's narrowest, 250")
+	equal(chatPiece.dims[2].get(), 120, "and its shortest, 120")
+	MOCK.Pad("PAD1")
+	local wide, tall = chat:GetWidth(), chat:GetHeight()
+	EM.Leave(true)
+	check(chat:GetWidth() ~= wide and chat:GetHeight() ~= tall, "leaving without saving puts its size back")
+	EditModeManagerFrame = nil
+	_G.PadlineTestChat = nil
+
 	-- Every piece the game's own Edit Mode has, from its list (the author, 8 Dec: the XP and reputation
 	-- bars and the Damage Meter were missing).
 	local function System(name, system, label, shown)

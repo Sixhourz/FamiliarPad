@@ -680,7 +680,15 @@ function C_Spell.IsAutoRepeatSpell(spell) return M.autoRepeatActions["spell" .. 
 function C_Spell.IsAutoAttackSpell(spell) return M.attackActions["spell" .. spell] == true end
 C_SpellActivationOverlay = { IsSpellOverlayed = function(spell) return M.overlayed and M.overlayed[spell] == true end }
 C_Container = C_Container or {}
-function C_Container.GetItemCooldown() return 0, 0, 1 end
+-- Item cooldowns: MOCK.itemCooldowns[itemID] = { start, duration }.
+M.itemCooldowns = {}
+function C_Container.GetItemCooldown(itemID)
+	local cooldown = M.itemCooldowns[itemID]
+	if cooldown then
+		return cooldown[1], cooldown[2], 1
+	end
+	return 0, 0, 1
+end
 function C_Item.GetItemCount(itemID) return M.counts["item" .. itemID] or 0 end
 function C_Item.IsUsableItem() return true, false end
 function C_Item.IsCurrentItem() return false end
@@ -823,6 +831,8 @@ end
 
 -- The game's names for its commands (GlobalStrings).
 BINDING_NAME_JUMP = "Jump"
+BINDING_NAME_STOPCASTING = "Stop Casting"
+BINDING_NAME_STOPATTACK = "Stop Attack"
 BINDING_NAME_INTERACTTARGET = "Interact With Target"
 BINDING_NAME_TARGETNEARESTENEMY = "Target Nearest Enemy"
 BINDING_NAME_OPENALLBAGS = "Open All Bags"
@@ -921,6 +931,9 @@ local function Preset(name)
 	return { layoutName = name, layoutType = 0, systems = {
 		{ system = 3, systemIndex = 1, anchorInfo = { point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT", offsetX = 20, offsetY = -20 } },
 		{ system = 3, systemIndex = 2, anchorInfo = { point = "TOPLEFT", relativeTo = "UIParent", relativePoint = "TOPLEFT", offsetX = 300, offsetY = -20 } },
+		-- (The Chat Frame: a width and a height, each kept as hundreds and the rest. 430 x 190.)
+		{ system = 5, systemIndex = 1, anchorInfo = { point = "BOTTOMLEFT", relativeTo = "UIParent", relativePoint = "BOTTOMLEFT", offsetX = 30, offsetY = 30 },
+			settings = { { setting = 0, value = 4 }, { setting = 1, value = 30 }, { setting = 2, value = 1 }, { setting = 3, value = 90 } } },
 	} }
 end
 EditModePresetLayoutManager = { GetCopyOfPresetLayouts = function() return { Preset("Modern"), Preset("Classic") } end }

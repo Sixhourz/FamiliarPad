@@ -144,10 +144,17 @@ end
 function ns.ApplyStickButtons(why)
 	local wanted = ns.db.rings.castOn == "stick" and ns.Active and ns.Active()
 	local now = GetCVar and GetCVar("GamePadStickAxisButtons")
-	if wanted and now ~= "1" then
-		if ns.db.stickButtonsBefore == nil then
+	if wanted and (now ~= "1" or not ns.stickButtonsSet) then
+		if now ~= "1" and ns.db.stickButtonsBefore == nil then
 			ns.db.stickButtonsBefore = now or "0"
 		end
+		-- (The game loads a kept "1" without acting on it: the stick's directions are no keys
+		-- until the setting is set again. ConsolePort found the same, its issue 208. So once
+		-- a session it is set off and on.)
+		if not ns.stickButtonsSet then
+			SetCVar("GamePadStickAxisButtons", "0")
+		end
+		ns.stickButtonsSet = true
 		SetCVar("GamePadStickAxisButtons", "1")
 		ns.Log("ring", "stick directions on as keys (%s)", why or "")
 	elseif not wanted and ns.db.stickButtonsBefore ~= nil then
@@ -183,6 +190,46 @@ local function Attributes(action)
 end
 ns.SliceAttributes = Attributes
 
+-- Out of a fight only (the frame is secure). A hidden frame takes nothing; the other stick
+-- always goes on to the game (true: not handled here).
+function ns.RingTakeStick(ring)
+	local frame = ring.frame
+	if not (frame and frame.EnableGamePadStick) or InCombatLockdown() then
+		return
+	end
+	frame:EnableGamePadStick(ns.db.rings.castOn ~= "stick")
+	frame:SetScript("OnGamePadStick", function(_, stick)
+		local aim = ns.RingOption(ring.id, "stick") == "Left" and "Movement" or "Camera"
+		return stick ~= aim
+	end)
+end
+
+-- The camera held still while a ring is open with Cast On: Stick Release and the camera's
+-- stick aiming: the game's two stick speeds (GamePadCameraYawSpeed, GamePadCameraPitchSpeed)
+-- set to 0, and put back as the ring closes. What they were is kept in the saved file, so a
+-- reload with a ring open still puts them back (at login).
+local CAMERA = { "GamePadCameraYawSpeed", "GamePadCameraPitchSpeed" }
+function ns.RingCamera(open, ring)
+	if open then
+		if ns.db.rings.castOn ~= "stick" or ns.db.ringCameraBefore
+			or (ring and ns.RingOption(ring.id, "stick") == "Left") then
+			return
+		end
+		local before = {}
+		for _, name in ipairs(CAMERA) do
+			before[name] = GetCVar(name)
+			SetCVar(name, "0")
+		end
+		ns.db.ringCameraBefore = before
+	elseif ns.db.ringCameraBefore then
+		for name, value in pairs(ns.db.ringCameraBefore) do
+			SetCVar(name, value)
+		end
+		ns.db.ringCameraBefore = nil
+	end
+end
+ns.On("PLAYER_LOGIN", function() ns.RingCamera(false) end)
+
 local function MakeSecure(ring)
 	made = made + 1
 	local index = made
@@ -191,17 +238,14 @@ local function MakeSecure(ring)
 	if ns.PlaceRings then ns.PlaceRings() end -- where Edit Mode put rings (Core/Pieces.lua)
 	ring.frame:SetSize(300, 300)
 	ring.frame:SetFrameStrata("DIALOG")
-	-- While the ring shows, the stick that aims is the ring's: the camera doesn't turn with it
-	-- (the author, 8 Dec). The game's own ring does the same (its axis listener takes the stick,
-	-- blizzard_gamepadsharedutility inputaxisbinding.lua). Set once, out of a fight; a hidden
-	-- frame takes nothing. The other stick goes on to the game (true: not handled here).
-	if ring.frame.EnableGamePadStick then
-		ring.frame:EnableGamePadStick(true)
-		ring.frame:SetScript("OnGamePadStick", function(_, stick)
-			local aim = ns.RingOption(ring.id, "stick") == "Left" and "Movement" or "Camera"
-			return stick ~= aim
-		end)
-	end
+	-- While the ring shows, the stick that aims must not turn the camera (the author, 8 Dec). With
+	-- Cast On: Button Release the ring's frame takes that stick, as the game's own ring does
+	-- (its axis listener, blizzard_gamepadsharedutility inputaxisbinding.lua). With Cast On:
+	-- Stick Release it must not: the stick's directions have to reach the game as keys, which
+	-- is what casts (Core/Press.lua), and a frame that takes the stick keeps them (the ring
+	-- stayed open on its slice, 8 Dec). There the camera is held still another way: its two
+	-- stick speeds are 0 while a ring is open (ns.RingCamera, from UI/Ring.lua).
+	ns.RingTakeStick(ring)
 	ring.frame:Hide()
 	-- (Like the game's own binding buttons: no size or place, only key bindings click it.)
 	ring.button = CreateFrame("Button", "PadlineRing" .. index, UIParent, "SecureActionButtonTemplate")
@@ -304,6 +348,7 @@ function ns.RebuildRings(why)
 		ring.name = source.own and ns.char.rings[id].name or source.name
 		ring.slices = source.Make() or {}
 		Apply(ring)
+		ns.RingTakeStick(ring)
 	end
 	ns.Log("ring", "rings made again (%s)", why or "login")
 	ns.Send("RINGS_CHANGED")

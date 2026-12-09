@@ -18,6 +18,7 @@ local LIST_W = 600
 UI.COMMANDS = {
 	"JUMP", "INTERACTTARGET", "BACK", "INSPECT", "TARGETNEARESTENEMY", "TARGETNEARESTFRIEND", "TARGETNEARESTENEMYPLAYER",
 	"TARGETNEARESTFRIENDPLAYER", "ASSISTTARGET", "FOCUSTARGET", "TARGETSELF", "SITORSTAND",
+	"STOPCASTING", "STOPATTACK",
 }
 
 local page = { section = "Keybindings", tab = "Edit", hidden = true, which = "combat", tabIndex = 1, layer = "", spot = "bottom", at = 1, top = 1,

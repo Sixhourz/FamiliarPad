@@ -152,6 +152,8 @@ local function PaintAll()
 		local text = ("X %s   Y %s"):format(Signed(x), Signed(y))
 		if state.held.scale then
 			text = text .. ("   Size %d%%"):format(math.floor(state.held.scale.get() * 100 + 0.5))
+		elseif state.held.dims then
+			text = text .. ("   Size %d x %d"):format(state.held.dims[1].get(), state.held.dims[2].get())
 		end
 		overlay.numbers:SetText(text)
 		overlay.numbers:Show()
@@ -167,7 +169,7 @@ local function Hints()
 	elseif state.held then
 		list = { { "dpad", "Nudge" }, { "bottom", "Put Down" }, { "right", "Put Back" }, { "top", "Options" },
 			{ "l3", "Snap" }, { "r3", "Grid" } }
-		if state.held.scale then
+		if state.held.scale or state.held.dims then
 			table.insert(list, 2, { "ltrt", "Size" })
 		end
 		table.insert(list, 1, { "ls", "Move" })
@@ -223,6 +225,11 @@ local function OptionRows(piece)
 	if piece.scale then
 		table.insert(rows, { label = "Size", get = function() return ("%d%%"):format(math.floor(piece.scale.get() * 100 + 0.5)) end,
 			change = function(by) EditMode.Resize(by * (piece.scale.step or 0.01)) end })
+	end
+	-- (A piece the game sizes by width and height: the Chat Frame.)
+	for index, dim in ipairs(piece.dims or {}) do
+		table.insert(rows, { label = dim.label, get = function() return ("%d"):format(dim.get()) end,
+			change = function(by) EditMode.ResizeDim(index, by * piece.dims.step) end })
 	end
 	table.insert(rows, { label = "Position X", get = function() return Signed(state.places[piece][1]) end,
 		change = function(by) EditMode.MoveBy(by, 0, true) end })
@@ -420,8 +427,29 @@ function EditMode.MoveBy(dx, dy, exact)
 	if state.options then PaintOptions() end
 end
 
+-- A width or a height (index 1 or 2) of a piece the game sizes that way, by so many pixels.
+function EditMode.ResizeDim(index, by)
+	local piece = state and state.held
+	local dim = piece and piece.dims and piece.dims[index]
+	if not dim then
+		return
+	end
+	dim.set(dim.get() + by)
+	local place = state.places[piece]
+	Place(piece, place[1], place[2], true)
+	PaintAll()
+	if state.options then PaintOptions() end
+end
+
 function EditMode.Resize(by)
 	local piece = state and state.held
+	if piece and piece.dims and not piece.scale then
+		-- (LT and RT size both ways at once; Options has the width and the height apart.)
+		local sign = by > 0 and 1 or -1
+		EditMode.ResizeDim(1, sign * piece.dims.step * 2)
+		EditMode.ResizeDim(2, sign * piece.dims.step)
+		return
+	end
 	if not (piece and piece.scale) then
 		return
 	end
@@ -476,7 +504,8 @@ local function PickUp()
 		return
 	end
 	state.held = piece
-	state.start = { state.places[piece][1], state.places[piece][2], piece.scale and piece.scale.get(), state.moved[piece] }
+	state.start = { state.places[piece][1], state.places[piece][2], piece.scale and piece.scale.get(), state.moved[piece],
+		piece.dims and { piece.dims[1].get(), piece.dims[2].get() } }
 	state.raw = nil
 	local box, ghost = state.boxes[piece], state.boxes[piece].ghost
 	-- (The ghost is the box as it was, clipped to the screen like the box.)
@@ -496,10 +525,15 @@ local function PutDown(back)
 		if piece.scale and state.start[3] then
 			piece.scale.set(state.start[3])
 		end
+		if piece.dims and state.start[5] then
+			piece.dims[1].set(state.start[5][1])
+			piece.dims[2].set(state.start[5][2])
+		end
 		Place(piece, state.start[1], state.start[2], true)
 		state.moved[piece] = state.start[4]
 	elseif state.places[piece][1] ~= state.start[1] or state.places[piece][2] ~= state.start[2]
-		or (piece.scale and piece.scale.get() ~= state.start[3]) then
+		or (piece.scale and piece.scale.get() ~= state.start[3])
+		or (piece.dims and (piece.dims[1].get() ~= state.start[5][1] or piece.dims[2].get() ~= state.start[5][2])) then
 		state.changes = state.changes + 1
 	end
 	state.boxes[piece].ghost:Hide()
@@ -532,7 +566,7 @@ local function Remember(piece)
 	for index = 1, (frame.GetNumPoints and frame:GetNumPoints() or 0) do
 		points[index] = { frame:GetPoint(index) }
 	end
-	return { points = points, scale = frame:GetScale() }
+	return { points = points, scale = frame:GetScale(), size = piece.dims and { frame:GetWidth(), frame:GetHeight() } }
 end
 
 local function PutAllBack()
@@ -552,6 +586,9 @@ local function PutAllBack()
 			local frame = piece:Frame()
 			if before.scale then
 				frame:SetScale(before.scale)
+			end
+			if before.size then
+				frame:SetSize(before.size[1], before.size[2])
 			end
 			frame:ClearAllPoints()
 			for _, point in ipairs(before.points) do
@@ -700,6 +737,9 @@ local function Close()
 		if piece.scale and piece.scale.Forget then
 			piece.scale.Forget() -- (the next visit reads the size from the game's layout again)
 		end
+		if piece.dims then
+			piece.dims.Forget()
+		end
 	end
 	overlay.options:Hide()
 	overlay:Hide()
@@ -718,7 +758,8 @@ function EditMode.Save()
 			if piece.scale and piece.scale.Saved then
 				setting, value = piece.scale.Saved()
 			end
-			table.insert(moves, { piece:Frame(), state.places[piece][1], state.places[piece][2], setting, value })
+			table.insert(moves, { piece:Frame(), state.places[piece][1], state.places[piece][2], setting, value,
+				piece.dims and piece.dims.Saved() or nil })
 		elseif piece.id == "bar" then
 			-- (Padline's bar is the game's bar drawn again: the game's goes to the same place, so
 			-- its flyouts open there too.)

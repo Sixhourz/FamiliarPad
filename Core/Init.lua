@@ -79,9 +79,29 @@ ns.charDefaults = ns.charDefaults or {}
 -- Events: ns.On(event, fn) calls fn(event, ...) each time; several files may listen to one.
 local listeners = {}
 local events = CreateFrame("Frame")
+-- (An error in one listener is written to the debug log with where it was, handed to the game
+-- as any error is, and the other listeners still run.)
+local function Failed(what)
+	return function(err)
+		if ns.Log then
+			ns.Log("error", "%s: %s", what, tostring(err))
+			ns.Log("error", ((debugstack and debugstack(2, 6, 0) or ""):gsub("\n", " | ")))
+		end
+		geterrorhandler()(err)
+		return err
+	end
+end
+-- (Where there is no game to hand the error to, the tests, it is raised as before.)
+local function Run(what, fn, ...)
+	if geterrorhandler then
+		xpcall(fn, Failed(what), ...)
+	else
+		fn(...)
+	end
+end
 events:SetScript("OnEvent", function(_, event, ...)
 	for _, fn in ipairs(listeners[event]) do
-		fn(event, ...)
+		Run(event, fn, event, ...)
 	end
 end)
 function ns.On(event, fn)
@@ -101,7 +121,7 @@ function ns.Listen(message, fn)
 end
 function ns.Send(message, ...)
 	for _, fn in ipairs(heard[message] or {}) do
-		fn(message, ...)
+		Run(message, fn, message, ...)
 	end
 end
 

@@ -27,6 +27,7 @@ Core\Profiles.lua
 Core\Bags.lua
 Core\Chat.lua
 Core\Check.lua
+Core\Record.lua
 UI\Layout.lua
 UI\Theme.lua
 UI\Glyph.lua

@@ -551,6 +551,12 @@ function Frame:GetChecked() return self.checked end
 -- types it, as you would.
 function Frame:SetText(text)
 	self.text = text
+	-- (A multi-line edit box given no height is as tall as its text, as in the game.)
+	if self.multiLine and (self.autoHeight or (self.height or 0) == 0) then
+		self.autoHeight = true
+		local _, lines = tostring(text or ""):gsub("\n", "")
+		self.height = 12 * (lines + 1)
+	end
 	if self.fontString then
 		self.fontString.text = text
 	end

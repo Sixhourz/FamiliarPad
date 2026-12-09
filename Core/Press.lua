@@ -370,7 +370,22 @@ local function Button(spot)
 		-- (Watching only: a hook can't change what the press does. PRESS says the button went
 		-- down or came up, for the bar. The log counts the click that acts: the press, or the
 		-- release of a Hold or a ring.)
-		button:HookScript("OnClick", function(self, _, down)
+		button:HookScript("OnClick", function(self, click, down)
+			-- (A ring's stick direction, as a key: written down so a ring that stays open can be
+			-- read from the log. sk: directions the secure code still counts as held.)
+			if type(click) == "string" and click:find("^Stick") then
+				if ns.Logging("ring") then
+					local held = {}
+					for index = 1, 8 do
+						if self:GetAttribute("padline-sk" .. index) then
+							table.insert(held, index)
+						end
+					end
+					ns.Log("ring", "%s %s on %s · directions held now: %s · aim %s", click, down and "DOWN" or "up", spot,
+						#held > 0 and table.concat(held, " ") or "none", tostring(self:GetAttribute("padline-aim")))
+				end
+				return
+			end
 			local layer = ns.LAYER_OF_ATTRIBUTE[self:GetAttribute("padline-now") or "n-"]
 			ns.Send("PRESS", layer, spot, down and true or false)
 			if down ~= (self:GetAttribute("useOnKeyDown") ~= false) then
@@ -508,6 +523,8 @@ ns.COMMAND_MACRO = {
 	TARGETNEARESTENEMY = "/targetenemy", TARGETNEARESTFRIEND = "/targetfriend",
 	TARGETNEARESTENEMYPLAYER = "/targetenemyplayer", TARGETNEARESTFRIENDPLAYER = "/targetfriendplayer",
 	ASSISTTARGET = "/assist", FOCUSTARGET = "/focus", TARGETSELF = "/target player", SITORSTAND = "/sit",
+	-- (the author, 8 Dec: "where's the special action for cancel/stop cast?" The game's own two.)
+	STOPCASTING = "/stopcasting", STOPATTACK = "/stopattack",
 }
 -- (And its Back and Inspect: the game's own B and Y. Back stops a cast or a spell waiting for a
 -- target, else clears the target; the author missed it in the list, 8 Dec.)

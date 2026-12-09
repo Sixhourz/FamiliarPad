@@ -15,13 +15,14 @@
 local _, ns = ...
 
 ns.LAYERS = { "input", "press", "cast", "bind", "taint", "ui", "layout", "speed" }
-local ALWAYS = { header = true, error = true }
+local ALWAYS = { header = true, error = true, state = true, game = true, ring = true, bar = true }
 ns.LINES_KEPT = { 1000, 3000, 10000 }
 
 ns.defaults.debug = {
 	on = false,
 	max = 3000, -- lines kept (Help › Debug › Lines Kept)
 	taintLog = true, -- also turn on the game's own taint log (Logs\taint.log) while on
+	showErrors = true, -- also show Lua errors on screen while on (the game's scriptErrors setting)
 	layers = { input = true, press = true, cast = true, bind = true, taint = true, ui = true, layout = true, speed = true },
 	lines = {},
 }
@@ -107,9 +108,23 @@ function ns.SetDebug(on)
 			settings.taintLogBefore = settings.taintLogBefore or (GetCVar and GetCVar("taintLog")) or "0"
 			SetCVar("taintLog", "1")
 		end
-	elseif settings.taintLogBefore and SetCVar then
-		SetCVar("taintLog", settings.taintLogBefore)
-		settings.taintLogBefore = nil
+		if settings.showErrors and SetCVar then
+			settings.errorsBefore = settings.errorsBefore or (GetCVar and GetCVar("scriptErrors")) or "0"
+			SetCVar("scriptErrors", "1")
+		end
+	else
+		if settings.taintLogBefore and SetCVar then
+			SetCVar("taintLog", settings.taintLogBefore)
+			settings.taintLogBefore = nil
+		end
+		if settings.errorsBefore and SetCVar then
+			SetCVar("scriptErrors", settings.errorsBefore)
+			settings.errorsBefore = nil
+		end
+	end
+	if ns.Record then
+		ns.Record(settings.on)
+		ns.LogState("Debug turned on")
 	end
 end
 
@@ -160,6 +175,9 @@ ns.Command("debug", function(rest)
 		else
 			ns.Print("%d lines kept, in PadlineDB.debug.lines", #Settings().lines)
 		end
+	elseif rest == "state" then
+		ns.LogState("asked for")
+		ns.Print(ns.DebugOn() and "state written to the log" or "debug is off: turn it on first (/padline debug)")
 	elseif rest == "clear" then
 		ns.ClearLog()
 		ns.Print("log cleared")
@@ -169,9 +187,13 @@ ns.Command("debug", function(rest)
 		end
 	else
 		ns.SetDebug(not ns.DebugOn())
-		ns.Print("debug %s", ns.DebugOn() and "on: recording every layer" or "off")
+		if ns.DebugOn() then
+			ns.Print("debug on: recording everything. Play until it goes wrong, then /reload and send the file WTF\\Account\\<your account>\\SavedVariables\\Padline.lua")
+		else
+			ns.Print("debug off (%d lines kept)", #Settings().lines)
+		end
 	end
-end, "debug on or off; debug copy, debug clear, debug layout")
+end, "debug on or off; debug state, debug copy, debug clear, debug layout")
 
 -- /padline perf: what Padline costs, from the game's own add-on profiler (C_AddOnProfiler).
 function ns.SpeedReport()

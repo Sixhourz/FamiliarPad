@@ -1,0 +1,367 @@
+-- The recorder (the author, 8 Dec: "We NEED debugging to work to figure out everything that's happening
+-- and record everything so I can give it to you"). With Debug on it writes down, by itself:
+--
+--   state   a full picture: Padline's settings that decide a press, the game's settings that
+--           touch the pad, and for every pad button who has it now (the game's binding or
+--           Padline's button) and what Padline holds for it on each layer. Written when Debug
+--           is turned on, at login, after every re-bind and by /padline debug state.
+--   input   every pad button going down and coming up, read from the pad itself (so a press
+--           that reached nothing is still seen), with who had the key at that moment; each
+--           stick leaving and coming back to the middle.
+--   game    what the game did around it: target and soft target changes (their kind only,
+--           never a name), fights, the red error text, casts sent, failed and done, bindings
+--           changed, a setting changed, the game's own Interact picture changing.
+--   error   an error in any of Padline's event handlers, with where.
+--
+-- Off, nothing here runs: no events are listened to and nothing is read each frame.
+-- Nothing personal is kept: units are written as their kind ("enemy npc"), never by name.
+
+local _, ns = ...
+
+local frame = CreateFrame("Frame")
+ns.recorder = frame
+local running = false
+
+-- A yes/no the game may refuse or hide: "y", "n" or "?".
+local function Ask(fn, ...)
+	if type(fn) ~= "function" then
+		return "?"
+	end
+	local ok, value = pcall(fn, ...)
+	if not ok or ns.Secret(value) then
+		return "?"
+	end
+	return value and "y" or "n"
+end
+
+-- What a unit is, without its name: "none", or words such as "enemy npc dead".
+local function Kind(unit)
+	if Ask(UnitExists, unit) ~= "y" then
+		return Ask(UnitIsGameObject, unit) == "y" and "object" or "none"
+	end
+	local words = {}
+	if Ask(UnitCanAttack, "player", unit) == "y" then
+		table.insert(words, "enemy")
+	elseif Ask(UnitIsFriend, "player", unit) == "y" then
+		table.insert(words, "friend")
+	else
+		table.insert(words, "neutral")
+	end
+	table.insert(words, Ask(UnitIsPlayer, unit) == "y" and "player" or "npc")
+	if Ask(UnitIsDead, unit) == "y" then
+		table.insert(words, "dead")
+	end
+	return table.concat(words, " ")
+end
+ns.UnitKind = Kind
+
+local function GameBar()
+	return _G.GamepadMainActionBarFrame
+end
+
+-- The game's own Interact button (its bar's top right set, button 1) and the picture on it.
+local function GameInteract()
+	local bar = GameBar()
+	local bars = bar and bar.GetActionBars and bar:GetActionBars()
+	local button = bars and bars.topBar and bars.topBar.Right and bars.topBar.Right.ActionButton1
+	local icon = button and button.SpecialActionIcon
+	local texture = icon and icon.GetTexture and icon:GetTexture()
+	return button, texture
+end
+
+-- Everything the game's Interact looks at to choose what a press does (its list in
+-- mainactionbarframe.lua, interactActions), and what Padline's own button would do.
+function ns.InteractState()
+	local button, texture = GameInteract()
+	local parts = {
+		"target=" .. Kind("target"),
+		"interactable=" .. Ask(UnitIsInteractable, "target"),
+		"target loot=" .. Ask(UnitHasLootInteraction, "target"),
+		"soft interact=" .. Kind("softinteract"),
+		"in range=" .. Ask(UnitIsInInteractRange, "softinteract"),
+		"loot=" .. Ask(UnitHasLootInteraction, "softinteract"),
+		"soft enemy=" .. Kind("softenemy"),
+		"soft friend=" .. Kind("softfriend"),
+		"mouseover=" .. Kind("mouseover"),
+		"game picture=" .. tostring(texture),
+		"game button=" .. (button and (button.IsShown and button:IsShown() and "shown" or "hidden") or "missing"),
+	}
+	local key = ns.SPOT.left and ns.SPOT.left.key
+	if key and GetBindingAction then
+		table.insert(parts, key .. "->" .. tostring(GetBindingAction(key, true)))
+	end
+	if ns.InteractActive then
+		local case, when = nil, nil
+		if ns.InteractActive() then
+			case, when = ns.InteractPick()
+		end
+		table.insert(parts, "Interact Button=" .. (ns.InteractActive() and "on" or "off")
+			.. (when and (" picks " .. when.key) or ""))
+	end
+	return table.concat(parts, " · ")
+end
+
+-- Settings of the game that decide what the pad does. Read only.
+local CVARS = {
+	"GamePadEnable", "GamePadStickAxisButtons", "GamePadEmulateShift", "GamePadEmulateCtrl", "GamePadEmulateAlt",
+	"GamePadCameraYawSpeed", "GamePadCameraPitchSpeed", "GamePadCursorAutoEnable", "GamePadCursorAutoDisableSticks",
+	"GamePadUseGamePadBindings", "GamePadAnalogMovement", "GamePadFaceMovementMaxAngle", "GamePadTurnWithCamera",
+	"GamePadOverlapMouseMs", "GamePadSingleActiveID",
+	"SoftTargetInteract", "SoftTargetInteractArc", "SoftTargetInteractRange", "SoftTargetEnemy", "SoftTargetEnemyArc",
+	"SoftTargetEnemyRange", "SoftTargetFriend", "SoftTargetForce", "SoftTargetMatchLocked", "SoftTargetNameplateInteract",
+	"SoftTargetIconInteract", "SoftTargetIconGameObject", "SoftTargetWithLocked", "SoftTargetLowPriorityIcons",
+	"ActionButtonUseKeyDown", "autoLootDefault", "autoInteract", "interactOnLeftClick", "enableMouseoverCast",
+}
+local WATCHED = {}
+for _, name in ipairs(CVARS) do
+	WATCHED[name:lower()] = true
+end
+
+local function Text(action)
+	return action and ns.ActionText and ns.ActionText(action) or nil
+end
+
+-- The full picture.
+function ns.LogState(why)
+	if not ns.DebugOn() then
+		return
+	end
+	local function Line(text, ...)
+		ns.Log("state", text, ...)
+	end
+	Line("---- %s ----", why or "state")
+	Line("Padline %s · group %s · fight %s · castOn %s · ring stick %s", ns.Active() and "on" or "OFF",
+		tostring(ns.TalentGroup and ns.TalentGroup()), InCombatLockdown() and "y" or "n",
+		tostring(ns.db.rings and ns.db.rings.castOn), tostring(ns.db.rings and ns.db.rings.stick))
+	local values = {}
+	for _, name in ipairs(CVARS) do
+		local ok, value = pcall(GetCVar, name)
+		if ok and value ~= nil then
+			table.insert(values, name .. "=" .. tostring(value))
+		end
+	end
+	for at = 1, #values, 6 do
+		Line("game: %s", table.concat(values, " ", at, math.min(#values, at + 5)))
+	end
+	local bar = GameBar()
+	Line("game bar: %s alpha %s · controller %s", bar and (bar:IsShown() and "shown" or "hidden") or "missing",
+		bar and tostring(bar:GetAlpha()) or "?", ns.DeviceName and ns.DeviceName() or "?")
+	Line("interact: %s", ns.InteractState())
+	local extra = { "PADLTRIGGER", "PADRTRIGGER", "PADRSTICKUP", "PADRSTICKDOWN", "PADRSTICKLEFT", "PADRSTICKRIGHT",
+		"PADLSTICKUP", "PADLSTICKDOWN", "PADLSTICKLEFT", "PADLSTICKRIGHT" }
+	local keys = {}
+	for _, entry in ipairs(ns.SPOTS) do
+		table.insert(keys, { entry.key, entry.spot })
+	end
+	for _, key in ipairs(extra) do
+		table.insert(keys, { key })
+	end
+	for _, entry in ipairs(keys) do
+		local key, spot = entry[1], entry[2]
+		local now = GetBindingAction and GetBindingAction(key, true) or ""
+		local base = GetBindingAction and GetBindingAction(key, false) or ""
+		local held = {}
+		if spot then
+			for _, layer in ipairs(ns.BIND_LAYERS) do
+				local bind = ns.GetBind(layer, spot)
+				if bind and (bind.combat or bind.idle or bind.hold) then
+					table.insert(held, ("[%s] %s%s%s"):format(layer == "" and "Button" or layer,
+						Text(bind.combat) or "-", bind.idle and (" / out of combat " .. Text(bind.idle)) or "",
+						bind.hold and (" / hold " .. Text(bind.hold)) or ""))
+				end
+			end
+		end
+		Line("key %-14s %-6s now: %s%s%s", key, spot or "", now ~= "" and now or "(nothing)",
+			now ~= base and (" · game's own: " .. (base ~= "" and base or "(nothing)")) or "",
+			#held > 0 and (" · Padline: " .. table.concat(held, "; ")) or "")
+	end
+end
+
+-- Input: the pad itself, read each frame while Debug records "input" ------------------------------
+
+local keyOfIndex
+local function KeyOf(index)
+	if not keyOfIndex then
+		keyOfIndex = {}
+		local names = { "PADLTRIGGER", "PADRTRIGGER", "PADSYSTEM", "PADSOCIAL" }
+		for _, entry in ipairs(ns.SPOTS) do
+			table.insert(names, entry.key)
+		end
+		for _, key in ipairs(names) do
+			local ok, at = pcall(C_GamePad.ButtonBindingToIndex, key)
+			if ok and at then
+				keyOfIndex[at + 1] = key
+			end
+		end
+	end
+	return keyOfIndex[index] or ("button" .. index)
+end
+
+local down, out = {}, {}
+local STICK_OUT, STICK_BACK = 0.5, 0.3
+local function Poll()
+	if not ns.Logging("input") then
+		return
+	end
+	local pad = C_GamePad
+	local state = pad and pad.GetDeviceMappedState and pad.GetDeviceMappedState()
+	if type(state) ~= "table" then
+		return
+	end
+	for index, pressed in ipairs(state.buttons or {}) do
+		pressed = pressed and true or false
+		if down[index] ~= nil and down[index] ~= pressed then
+			local key = KeyOf(index)
+			local bound = GetBindingAction and GetBindingAction(key, true) or ""
+			local held = {}
+			for other, isDown in pairs(down) do
+				if isDown and other ~= index then
+					table.insert(held, KeyOf(other))
+				end
+			end
+			table.sort(held)
+			ns.Log("input", "%s %s -> %s%s%s", key, pressed and "DOWN" or "up", bound ~= "" and bound or "(nothing)",
+				#held > 0 and (" · held: " .. table.concat(held, " ")) or "", InCombatLockdown() and " · fight" or "")
+			if pressed and ns.SPOT.left and key == ns.SPOT.left.key then
+				ns.Log("input", "interact at that press: %s", ns.InteractState())
+			end
+		end
+		down[index] = pressed
+	end
+	for index, stick in ipairs(state.sticks or {}) do
+		local len = stick.len or 0
+		if not out[index] and len >= STICK_OUT then
+			out[index] = true
+			ns.Log("input", "stick %d out (%.2f, %.2f)", index, stick.x or 0, stick.y or 0)
+		elseif out[index] and len <= STICK_BACK then
+			out[index] = false
+			ns.Log("input", "stick %d back in the middle (%.2f)", index, len)
+		end
+	end
+end
+
+-- The game around it --------------------------------------------------------------------------------
+
+local lastInteract
+local function InteractChanged(why)
+	local now = ns.InteractState()
+	if now ~= lastInteract then
+		lastInteract = now
+		ns.Log("game", "interact (%s): %s", why, now)
+	end
+end
+
+local bindingsAt = 0
+local HANDLERS = {
+	PLAYER_TARGET_CHANGED = function() InteractChanged("target changed") end,
+	PLAYER_SOFT_INTERACT_CHANGED = function() InteractChanged("soft interact changed") end,
+	PLAYER_SOFT_ENEMY_CHANGED = function() InteractChanged("soft enemy changed") end,
+	PLAYER_SOFT_FRIEND_CHANGED = function() InteractChanged("soft friend changed") end,
+	PLAYER_REGEN_DISABLED = function() ns.Log("game", "fight starts") end,
+	PLAYER_REGEN_ENABLED = function() ns.Log("game", "fight ends") end,
+	UI_ERROR_MESSAGE = function(_, _, text) ns.Log("game", "red text: %s", tostring(text)) end,
+	UNIT_SPELLCAST_SENT = function(_, unit, _, _, spell)
+		if unit == "player" then ns.Log("game", "cast sent %s", tostring(spell)) end
+	end,
+	UNIT_SPELLCAST_SUCCEEDED = function(_, unit, _, spell)
+		if unit == "player" then ns.Log("game", "cast done %s", tostring(spell)) end
+	end,
+	UNIT_SPELLCAST_FAILED = function(_, unit, _, spell)
+		if unit == "player" then ns.Log("game", "cast failed %s", tostring(spell)) end
+	end,
+	UNIT_SPELLCAST_INTERRUPTED = function(_, unit, _, spell)
+		if unit == "player" then ns.Log("game", "cast interrupted %s", tostring(spell)) end
+	end,
+	UPDATE_BINDINGS = function()
+		-- (It comes in bursts; one line a second is enough to place it.)
+		local now = GetTime()
+		if now - bindingsAt >= 1 then
+			bindingsAt = now
+			ns.Log("game", "bindings changed (UPDATE_BINDINGS)")
+		end
+	end,
+	CVAR_UPDATE = function(_, name, value)
+		if type(name) == "string" and WATCHED[name:lower()] then
+			ns.Log("game", "setting %s = %s", name, tostring(value))
+		end
+	end,
+	GAME_PAD_CONNECTED = function() ns.Log("game", "controller connected") end,
+	GAME_PAD_DISCONNECTED = function() ns.Log("game", "controller disconnected") end,
+	GAME_PAD_ACTIVE_CHANGED = function(_, active) ns.Log("game", "controller in use: %s", tostring(active)) end,
+	INPUT_DEVICE_INTERFACE_TRANSITION = function(_, new, old)
+		ns.Log("game", "interface style %s -> %s", tostring(old), tostring(new))
+	end,
+	LOOT_OPENED = function() ns.Log("game", "loot window opened") end,
+	GOSSIP_SHOW = function() ns.Log("game", "talk window opened") end,
+	MERCHANT_SHOW = function() ns.Log("game", "vendor opened") end,
+	QUEST_DETAIL = function() ns.Log("game", "quest window opened") end,
+	PLAYER_INTERACTION_MANAGER_FRAME_SHOW = function(_, kind) ns.Log("game", "interaction opened: %s", tostring(kind)) end,
+	ACTIVE_TALENT_GROUP_CHANGED = function() ns.Log("game", "talent group changed") end,
+	PLAYER_ENTERING_WORLD = function() ns.LogState("entering the world") end,
+}
+
+frame:SetScript("OnEvent", function(_, event, ...)
+	local handler = HANDLERS[event]
+	if handler and running then
+		local ok, err = pcall(handler, event, ...)
+		if not ok then
+			ns.Log("error", "recorder %s: %s", event, tostring(err))
+		end
+	end
+end)
+
+-- The game's own Interact picture, each time the game works it out again.
+local hooked = false
+local function HookGame()
+	local bar = GameBar()
+	if hooked or not (bar and bar.UpdateInteractIcons and hooksecurefunc) then
+		return
+	end
+	hooked = true
+	hooksecurefunc(bar, "UpdateInteractIcons", function()
+		if running then
+			InteractChanged("game drew its Interact")
+		end
+	end)
+	if bar.PressActionButton then
+		hooksecurefunc(bar, "PressActionButton", function(_, index, _, isDown)
+			if running then
+				ns.Log("game", "game's bar button %s %s", tostring(index), isDown and "DOWN" or "up")
+			end
+		end)
+	end
+end
+
+-- Starts or stops with Debug (ns.SetDebug and login call it).
+function ns.Record(on)
+	on = on and true or false
+	if on == running then
+		return
+	end
+	running = on
+	if on then
+		for event in pairs(HANDLERS) do
+			-- (An event this game doesn't know is refused: skip it.)
+			pcall(frame.RegisterEvent, frame, event)
+		end
+		down, out = {}, {}
+		frame:SetScript("OnUpdate", Poll)
+		HookGame()
+	else
+		frame:UnregisterAllEvents()
+		frame:SetScript("OnUpdate", nil)
+	end
+end
+
+ns.Listen("BINDS_APPLIED", function()
+	if running then
+		ns.LogState("after a re-bind")
+	end
+end)
+
+ns.On("PLAYER_LOGIN", function()
+	if ns.DebugOn() then
+		ns.Record(true)
+		ns.LogState("login")
+	end
+end)

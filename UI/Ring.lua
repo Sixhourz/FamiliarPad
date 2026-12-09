@@ -162,10 +162,12 @@ function UI.RingLayout(ring)
 			display.wheel.fill:SetAlpha(Look("back") or 0.85)
 			Point(display, 0)
 			display:SetScript("OnUpdate", Point)
+			if ns.RingCamera and ring.id then ns.RingCamera(true, ring) end
 			ns.Log("ring", "open %s", ring.name)
 		end)
 		ring.frame:HookScript("OnHide", function()
 			display:SetScript("OnUpdate", nil)
+			if ns.RingCamera then ns.RingCamera(false) end
 			local picked = ring.frame:GetAttribute("picked")
 			if picked and display.used[picked] and Look("sound") and PlaySound then
 				PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
