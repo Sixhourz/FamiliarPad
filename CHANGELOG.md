@@ -158,6 +158,8 @@ Plain words: what a player notices, not what the code does.
 - The editor's Spells tab shows each spell once, at its highest rank.
 
 ### Fixed
+- Bags: the item's tooltip goes on the side of the bags with room for it (it ran off the
+  screen's right edge at a vendor).
 - At a vendor the game's yellow controller pointer no longer goes looking for the game's own
   vendor window behind Padline's.
 - Debug records everything now (Help › Debug, or /padline debug): every pad button and stick as

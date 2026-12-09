@@ -136,11 +136,20 @@ local function PlaceTooltips()
 	end
 	local frameScale = frame:GetEffectiveScale() or 1
 	local screen = (UIParent:GetWidth() or 0) * (UIParent:GetEffectiveScale() or 1)
-	local right = ((frame:GetRight() or 0) + 8) * frameScale + wide <= screen
-	-- (If neither side has the room, the right: the tooltips may run off the screen, not over the list.)
-	if not right and ((frame:GetLeft() or 0) - 8) * frameScale - wide < 0 then
+	-- The side with the room for them; if both have it, the right. Else the side with more room
+	-- (the author, 8 Dec: at a vendor the list sat on the right and the tooltip ran off the screen;
+	-- the tooltip's width isn't known until it has drawn, so it is placed again a frame later).
+	local roomRight = screen - ((frame:GetRight() or 0) + 8) * frameScale
+	local roomLeft = ((frame:GetLeft() or 0) - 8) * frameScale
+	local right
+	if wide <= roomRight then
 		right = true
+	elseif wide <= roomLeft then
+		right = false
+	else
+		right = roomRight >= roomLeft
 	end
+	ns.Log("ui", "bag tooltips %s: %d wide, room %d left / %d right", right and "right" or "left", wide, roomLeft, roomRight)
 	GameTooltip:ClearAllPoints()
 	GameTooltip:SetPoint(right and "TOPLEFT" or "TOPRIGHT", frame, right and "TOPRIGHT" or "TOPLEFT", right and 8 or -8, 0)
 	local beside = GameTooltip
@@ -186,6 +195,9 @@ local function ShowTooltip()
 		end
 	end
 	PlaceTooltips()
+	if C_Timer and C_Timer.After then
+		C_Timer.After(0, PlaceTooltips)
+	end
 end
 
 local function Hints()
