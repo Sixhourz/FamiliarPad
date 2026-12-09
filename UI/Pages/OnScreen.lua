@@ -97,7 +97,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Layer change",
 	title = "Interface",
-	sub = "How the bar changes when LT or RT is held. The start values are Forever's own.",
+	sub = "How the bar changes when {lt} or {rt} is held. The start values are Forever's own.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{

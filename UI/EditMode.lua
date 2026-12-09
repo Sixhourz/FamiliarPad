@@ -35,8 +35,9 @@ local function Signed(value)
 	return value > 0 and ("+" .. value) or tostring(value)
 end
 
+-- (A button in a sentence: UI.Text draws the token as the button's picture.)
 local function Glyph(spot)
-	return ns.SpotName(spot)
+	return "{" .. spot .. "}"
 end
 
 ---------------------------------------------------------------------------
@@ -168,24 +169,8 @@ local function Hints()
 	for index, hint in ipairs(list) do
 		local text = overlay.hints[index] or UI.Text(overlay.hintBar, "GameFontHighlight", C.text)
 		overlay.hints[index] = text
-		local name
-		if hint[1] == "dpad" then
-			name = "D-pad"
-		elseif hint[1] == "ls" then
-			name = "Left Stick"
-		elseif hint[1] == "lbrb" then
-			name = Glyph("lb") .. " / " .. Glyph("rb")
-		elseif hint[1] == "ltrt" then
-			name = Glyph("lt") .. " / " .. Glyph("rt")
-		else
-			name = Glyph(hint[1])
-		end
-		local color = C[UI.HINT_COLOR and UI.HINT_COLOR[hint[1]] or "text"] or C.text
-		if hint[1] ~= "ls" and UI.HintText then
-			text:SetText(UI.HintText(hint[1], hint[2]))
-		else
-			text:SetText(("|cff%02x%02x%02x%s|r %s"):format(color[1] * 255, color[2] * 255, color[3] * 255, name, hint[2]))
-		end
+		text.keySize = UI.HINT_KEY_SIZE
+		text:SetText(UI.HintText(hint[1], hint[2]))
 		text:ClearAllPoints()
 		if previous then
 			text:SetPoint("LEFT", previous, "RIGHT", 24, 0)

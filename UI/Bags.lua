@@ -518,7 +518,7 @@ function Bags.Pad(spot)
 			ns.SetBind(layer, spot, "combat", { kind = "item", id = row.itemID })
 			ns.Log("ui", "bags: %s bound to %s", row.name, ns.BindName(layer, spot))
 			if ns.Print then
-				ns.Print("%s: %s", ns.BindName(layer, spot), row.name)
+				ns.Print("%s: %s", ns.BindKeys(layer, spot), row.name)
 			end
 		end
 		Hints()
@@ -629,7 +629,7 @@ local function Make()
 	end
 	local glyph = UI.Text(strip, "GameFontHighlightSmall", C.muted)
 	glyph:SetPoint("RIGHT", -S.pad, 0)
-	glyph:SetText(ns.SpotName("lt") .. " / " .. ns.SpotName("rt"))
+	glyph:SetText("{lt} {rt}")
 	frame.tabGlyph = glyph
 
 	frame.columns = {}

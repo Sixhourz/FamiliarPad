@@ -488,6 +488,47 @@ def own_media_problems():
     return problems
 
 
+# the author's rule (8 Dec, first look in the game): a button is never spelled out; every text shows
+# the button's picture. A text names a button as a token ("{lt}", "{bottom}": ns.Keys in
+# Core/Devices.lua draws it). So no text in the addon may hold a button's name in words. Not
+# looked at: comments, lines that only write to the log (a log is copied as plain text),
+# Core/Devices.lua (the names themselves, for the log and for paddles, which have no picture)
+# and UI/Pages/Camera.lua and Targeting.lua (the game's own setting texts, word for word).
+SPELLED = [
+    (re.compile(r"\b(LT|RT|LB|RB|ZL|ZR|[LR][1-5]|D-?[Pp]ad|[Dd]irectional pad)\b"), "a button's name"),
+    (re.compile(r"(?i)\b(left|right) (stick|trigger|bumper|shoulder)\b"), "a stick or trigger's name"),
+    (re.compile(r"(?<![\w{'%-])[BXY](?![\w}'%-])"), "a face button's letter"),
+    (re.compile(r"(?<![\w{'%|-])A(?=:|,| again| alone| picks| goes| copies| gives| opens| or [BXY]\b| \(or )"), "the A button"),
+    (re.compile(r"(?<!Game )(?<!Item )(?<!Start )\b(Menu|View|Options|Create)(?=:| or [A-Z{]| saves| again| to finish| goes on)"), "the Menu or View button"),
+]
+SPELLED_SKIP_FILES = {"Core/Devices.lua", "UI/Pages/Camera.lua", "UI/Pages/Targeting.lua"}
+# (Layer keys in the code, and places on the screen.)
+SPELLED_FINE = {"LT", "RT", "LTRT", "X %s   Y %s", "X %s, Y %s", "X", "Y", "Position X", "Position Y"}
+STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def spelled_problems():
+    problems = []
+    for name in toc_files():
+        name = name.replace("\\", "/")
+        if name in SPELLED_SKIP_FILES:
+            continue
+        for number, line in enumerate((ADDON / name).read_text(encoding="utf-8").splitlines(), 1):
+            if "ns.Log(" in line or "ns.Debug(" in line or line.lstrip().startswith("--"):
+                continue
+            # (A comment after code: from the first -- outside a text.)
+            code = re.sub(r'^((?:[^"-]|"(?:[^"\\]|\\.)*"|-(?!-))*)--.*$', r"\1", line)
+            for text in STRING.findall(code):
+                if text in SPELLED_FINE:
+                    continue
+                for pattern, what in SPELLED:
+                    found = pattern.search(text)
+                    if found:
+                        problems.append(f"{name}:{number}: {what} spelled out ({found.group(0)!r}); use its token, as in {{lt}}: {text[:90]}")
+                        break
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -501,7 +542,7 @@ def source_problems():
                 written = re.match(r'\s*"([^"]+)"\s*(,|$)', call)
                 if written and written.group(1) not in KNOWN_ATLASES:
                     problems.append(f"{name}:{number}: atlas {written.group(1)!r} isn't known to exist in WoW Forever")
-    return problems + own_media_problems() + atlas_list_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems()
 
 
 def run(test):

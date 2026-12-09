@@ -353,10 +353,10 @@ function ringsPage:Show()
 		self.ringKind:SetText(own and ("Your ring · %d of %d items"):format(#ring.slices, ns.RING_MAX)
 			or (FROM_GAME[edit.id] and "From the game · fills itself" or "Filled by Padline · fills itself"))
 		self.binding:SetText(ns.WhereBound({ kind = "ring", name = edit.id }))
-		self.addItems:SetText(own and "Items tab (" .. ns.SpotName("rt") .. ")" or "Make your own ring to choose items.")
+		self.addItems:SetText(own and "Items tab ({rt})" or "Make your own ring to choose items.")
 		self.options:SetText("Options tab: stick, Rename, Clear All, Delete Ring")
-		self.aim:SetText(count > 0 and ("Point the " .. (ns.RingOption(edit.id, "stick") == "Left" and "left" or "right")
-			.. " stick at a spot.") or "")
+		self.aim:SetText(count > 0 and ("Point " .. (ns.RingOption(edit.id, "stick") == "Left" and "{lstick}" or "{rstick}")
+			.. " at a spot.") or "")
 	else
 		self.ringName:SetText("+ New Ring")
 		self.ringKind:SetText("An empty ring of your own.")
@@ -720,7 +720,7 @@ local function Twice(page, label, about, Do)
 		if not Own() then
 			return "Your rings only"
 		end
-		return page.confirm == row and "Press A again" or ""
+		return page.confirm == row and "Press {bottom} again" or ""
 	end
 	row.format = function(value) return value end
 	row.open = function()
@@ -748,14 +748,14 @@ function optionsPage:Build(frame)
 			edit.id, edit.spot = id, 1
 			page:Show()
 		end,
-		about = "The ring these options are for. D-pad changes it; the Rings tab picks it too." }
+		about = "The ring these options are for. {dpadlr} changes it; the Rings tab picks it too." }
 	local bindRow = { label = "Key Binding", kind = "text", width = 180,
 		get = function() return edit.id and ns.WhereBound({ kind = "ring", name = edit.id }) or "" end,
 		format = function(value) return value end,
 		open = function()
 			if edit.id then
 				page.waiting = edit.id
-				page.about:SetText(("Press the button for %s. Hold LT or RT first for that layer. Menu: Cancel."):format(
+				page.about:SetText(("Press the button for %s. Hold {lt} or {rt} first for that layer. {menu}: Cancel."):format(
 					Ring().name))
 			end
 		end,
@@ -764,9 +764,9 @@ function optionsPage:Build(frame)
 				UnbindRing(edit.id)
 			end
 		end,
-		about = "The button that opens this ring. Hold it, point the stick at a spot, let go to cast. A: press the button; X: take it off every button." }
+		about = "The button that opens this ring. Hold it, point the stick at a spot, let go to cast. {bottom}: press the button; {left}: take it off every button." }
 	local stickRow = { label = "Pick With", kind = "choice",
-		choices = { { "every", "Every Ring's" }, { "Right", "Right Stick" }, { "Left", "Left Stick" } },
+		choices = { { "every", "Every Ring's" }, { "Right", "{rstick}" }, { "Left", "{lstick}" } },
 		get = function()
 			local options = edit.id and ns.char.ringOptions[edit.id]
 			return options and options.stick or "every"
@@ -817,7 +817,7 @@ function optionsPage:Build(frame)
 		{ { "This ring", { ringRow, bindRow, stickRow, rememberRow, renameRow, clearRow, deleteRow } } },
 		{ { "Every ring", {
 			{ label = "Aim Stick", kind = "choice", get = stickGet, set = stickSet, default = ns.defaults.rings.stick,
-				choices = { { "Right", "Right Stick" }, { "Left", "Left Stick" } },
+				choices = { { "Right", "{rstick}" }, { "Left", "{lstick}" } },
 				about = "The stick that points at a spot while a ring is open." },
 			{ label = "Stick Distance", kind = "slider", get = minGet, set = minSet, default = ns.defaults.rings.stickMin,
 				min = 0.2, max = 0.9, step = 0.05, format = function(v) return v and ("%d%%"):format(v * 100 + 0.5) or "" end,

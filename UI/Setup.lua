@@ -22,7 +22,6 @@ UI.Setup = Setup
 local W, H = 860, 520
 local ROWS = 6
 local STEPS = { "Controller", "Buttons", "First spell", "Rings", "Screens" }
-local LAYER_CHIPS = { { "", "Button" }, { "LT", "LT + Button" }, { "RT", "RT + Button" }, { "LTRT", "LT + RT + Button" } }
 local TRY_SPOTS = { "bottom", "right", "left", "top", "lb", "rb" }
 
 local frame
@@ -39,7 +38,7 @@ end
 local SCREENS = {
 	{ "Bags made for the pad", "One row per item, the tooltip beside it, Sell Junk at a vendor.",
 		function() return ns.db.bags.use end, function(on) ns.db.bags.use = on end },
-	{ "Chat keyboard on View (held)", "A keyboard in the middle of the screen; hold View to open it.",
+	{ "Chat keyboard on {view} (held)", "A keyboard in the middle of the screen; hold {view} to open it.",
 		ChatOnView, function(on)
 			if on ~= ChatOnView() then
 				ns.SetBind("", "view", "hold", on and CHAT_HOLD or nil)
@@ -56,7 +55,7 @@ local SCREENS = {
 		end },
 	{ "Quest marks on nameplates", "A skull and 5/12 on enemies your quests need.",
 		function() return ns.db.questMarks.show end, function(on) ns.db.questMarks.show = on end },
-	{ "Hold L3 + R3 to open Padline", "From anywhere, in a fight too.",
+	{ "Hold {l3} + {r3} to open Padline", "From anywhere, in a fight too.",
 		function() return ns.db.holdToOpen end, function(on) ns.db.holdToOpen = on end },
 }
 
@@ -94,14 +93,14 @@ local function Rings()
 	return list
 end
 
--- Where an action is now, for the lists: "LT + A", or "Not on a button".
+-- Where an action is now, for the lists: the buttons' pictures, or "Not on a button".
 local function WhereText(action)
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		for _, entry in ipairs(ns.SPOTS) do
 			local combat = ns.CombatAction(layer, entry.spot)
 			combat = combat and combat.kind == "action" and combat.shows or combat
 			if combat and combat.kind == action.kind and (combat.id or combat.name) == (action.id or action.name) then
-				return ns.BindName(layer, entry.spot)
+				return ns.BindKeys(layer, entry.spot)
 			end
 		end
 	end
@@ -125,9 +124,11 @@ local function Line(parent, height)
 	line.icon:SetSize(24, 24)
 	line.icon:SetPoint("LEFT", 12, 0)
 	line.label = UI.Text(line, "GameFontHighlight", C.text)
+	line.label.keySize = 14
 	line.label:SetJustifyH("LEFT")
 	line.label:SetWordWrap(false)
 	line.sub = UI.Text(line, "GameFontHighlightSmall", C.muted)
+	line.sub.keySize = 12
 	line.sub:SetJustifyH("LEFT")
 	line.sub:SetWordWrap(false)
 	line.value = UI.Text(line, "GameFontHighlight", C.text)
@@ -196,6 +197,7 @@ local function Make()
 		chip.bg = UI.Fill(chip:CreateTexture(nil, "BACKGROUND"), C.box)
 		chip.bg:SetAllPoints()
 		chip.text = UI.Text(chip, "GameFontHighlight", C.text)
+		chip.text.keySize = 22
 		chip.text:SetPoint("CENTER")
 		chip.text:SetWidth((index <= 4 and 190 or 90) - 10)
 		chip.text:SetWordWrap(false)
@@ -254,10 +256,10 @@ local function Make()
 end
 
 local ABOUT = {
-	[1] = { "Your controller", "Padline names every button the way your controller does: A on Xbox, Cross on PlayStation. Binds are kept by where the button is, so changing this later keeps them all." },
-	[2] = { "Four sets on the same buttons", "A controller has few buttons, so each one holds four actions: alone, with LT held, with RT held, and with both held. \"LT + A\" means hold LT, then press A." },
-	[3] = { "Putting a spell on a button", "Hold LT or RT and press a button: the spell goes on that button in that set. Not sure yet? Skip it. Keybindings, or the spellbook's own Bind, do this any time." },
-	[4] = { "Rings", "A ring holds up to 12 actions on one button: hold it, point the right stick, let go. The Rings page has them all, and lets you make your own." },
+	[1] = { "Your controller", "Padline shows every button the way your controller does: {bottom} is the bottom one of the four on yours. Binds are kept by where the button is, so changing this later keeps them all." },
+	[2] = { "Four sets on the same buttons", "A controller has few buttons, so each one holds four actions: alone, with {lt} held, with {rt} held, and with both held. {lt} + {bottom} means hold {lt}, then press {bottom}." },
+	[3] = { "Putting a spell on a button", "Hold {lt} or {rt} and press a button: the spell goes on that button in that set. Not sure yet? Skip it. Keybindings, or the spellbook's own Bind, do this any time." },
+	[4] = { "Rings", "A ring holds up to 12 actions on one button: hold it, point {rstick}, let go. The Rings page has them all, and lets you make your own." },
 	[5] = { "Padline's screens", "Each is your choice; Off keeps the game's own. They can all be changed later under Interface." },
 }
 
@@ -278,8 +280,9 @@ local function ShowRow(line, entry, selected)
 	line.label:ClearAllPoints()
 	line.sub:ClearAllPoints()
 	if entry.sub and entry.sub ~= "" then
-		line.label:SetPoint("TOPLEFT", x, -6)
-		line.sub:SetPoint("TOPLEFT", x, -24)
+		-- (By its middle: a label with a button's picture in it is taller than one without.)
+		line.label:SetPoint("LEFT", line, "TOPLEFT", x, -13)
+		line.sub:SetPoint("TOPLEFT", x, -25)
 	else
 		line.label:SetPoint("LEFT", x, 0)
 	end
@@ -365,11 +368,11 @@ function Setup.Refresh()
 	if step == 0 then
 		frame.title:SetText("Welcome to Padline")
 		frame.sub:SetText("A short guide to your controller and Padline's screens. Padline changes nothing you don't pick here: until you change a button, every button does what the game's own controller mode does.")
-		frame.note:SetText("Hold L3 + R3 for a second to open Padline from anywhere. Help › Run Setup Again brings this guide back.")
+		frame.note:SetText("Hold {l3} + {r3} for a second to open Padline from anywhere. Help › Run Setup Again brings this guide back.")
 		Hints({ { "bottom", "Choose" }, { "dpad", "Move" }, { "menu", "Skip Setup" } })
 	elseif step == 1 then
 		frame.title:SetText("Is this your controller?")
-		frame.sub:SetText("Padline found " .. (ns.DeviceName() or "a controller") .. ". Button names everywhere follow it. Press a few buttons to check: each lights up.")
+		frame.sub:SetText("Padline found " .. (ns.DeviceName() or "a controller") .. ". Button pictures everywhere follow it. Press a few buttons to check: each lights up.")
 		local device = ns.DeviceType()
 		for index, spot in ipairs(TRY_SPOTS) do
 			local chip = frame.chips[index + 2]
@@ -379,7 +382,7 @@ function Setup.Refresh()
 			chip:SetSize(90, 40)
 			chip.text:SetWidth(80)
 			chip:SetPoint("TOPLEFT", S.pad + (index - 1) * 100, -150)
-			chip.text:SetText(ns.SpotName(spot, device))
+			chip.text:SetText("{" .. spot .. "}")
 			UI.Fill(chip.bg, state.pressed[spot] and C.gold or C.box)
 			chip:Show()
 		end
@@ -391,7 +394,7 @@ function Setup.Refresh()
 		chip.text:SetText(ns.DEVICE_LABEL[device] or device)
 		UI.Fill(chip.bg, C.selected)
 		chip:Show()
-		frame.note:SetText("Not right? D-pad left and right pick another: " .. table.concat((function()
+		frame.note:SetText("Not right? {dpadlr} picks another: " .. table.concat((function()
 			local names = {}
 			for _, deviceType in ipairs(ns.DEVICE_TYPES) do table.insert(names, ns.DEVICE_LABEL[deviceType]) end
 			return names
@@ -400,16 +403,16 @@ function Setup.Refresh()
 			{ "top", "What Is This?" }, { "menu", "Skip Setup" } })
 	elseif step == 2 then
 		frame.title:SetText("Four sets on the same buttons")
-		frame.sub:SetText("Each button has four: alone, with LT held, with RT held, and with both. Try it: hold LT, then RT, then both. Your bar at the bottom of the screen changes with them; nothing is cast while the guide is open.")
+		frame.sub:SetText("Each button has four: alone, with {lt} held, with {rt} held, and with both. Try it: hold {lt}, then {rt}, then both. Your bar at the bottom of the screen changes with them; nothing is cast while the guide is open.")
 		local held = TriggerHeld()
-		for index, chipInfo in ipairs(LAYER_CHIPS) do
+		for index, layer in ipairs(ns.LAYERS_ORDER) do
 			local chip = frame.chips[index]
 			chip:ClearAllPoints()
 			chip:SetSize(190, 40)
 			chip.text:SetWidth(180)
 			chip:SetPoint("TOPLEFT", S.pad + (index - 1) * 200, -170)
-			chip.text:SetText(chipInfo[2] .. (state.seen[chipInfo[1]] and "  (tried)" or ""))
-			UI.Fill(chip.bg, held == chipInfo[1] and C.gold or state.seen[chipInfo[1]] and C.selected or C.box)
+			chip.text:SetText(ns.LayerTitle(layer))
+			UI.Fill(chip.bg, held == layer and C.gold or state.seen[layer] and C.selected or C.box)
 			chip:Show()
 		end
 		frame.note:SetText("A button can also do something else Out of Combat, or open a ring when held: both optional, on the Keybindings page.")
@@ -417,32 +420,32 @@ function Setup.Refresh()
 			{ "menu", "Skip Setup" } })
 	elseif step == 3 then
 		frame.title:SetText("Put a spell on a button?")
-		frame.sub:SetText("Optional. Pick a spell, then hold LT or RT and press the button it goes on. Only that button changes; A, X, Y and B alone keep the game's Jump, Interact, Inspect and Back.")
-		frame.note:SetText(state.done[3] and ("Done: " .. state.done[3] .. ". Another one, or A for the next step.")
-			or "The same as the spellbook's own Bind: hold LT or RT and press a button. Your bar lights up where it lands.")
+		frame.sub:SetText("Optional. Pick a spell, then hold {lt} or {rt} and press the button it goes on. Only that button changes; {bottom} {left} {top} {right} alone keep the game's Jump, Interact, Inspect and Back.")
+		frame.note:SetText(state.done[3] and ("Done: " .. state.done[3] .. ". Another one, or {bottom} for the next step.")
+			or "The same as the spellbook's own Bind: hold {lt} or {rt} and press a button. Your bar lights up where it lands.")
 		Hints({ { "ltrt", "Hold, Then a Button: Put It There" }, { "bottom", "Next" }, { "right", "Back" },
 			{ "left", "Skip This Step" }, { "top", "What Is This?" }, { "menu", "Skip Setup" } })
 	elseif step == 4 then
 		frame.title:SetText("Rings: one button, up to 12 actions")
-		frame.sub:SetText("Hold the button, point the right stick, let go. Pick a ring, then press the button that opens it (hold LT or RT first for another set).")
+		frame.sub:SetText("Hold the button, point {rstick}, let go. Pick a ring, then press the button that opens it (hold {lt} or {rt} first for another set).")
 		if state.waiting then
-			frame.note:SetText("Press the button for " .. ns.ActionText(state.waiting) .. ". B: never mind.")
-			Hints({ { "dpad", "A Button: Put It There" }, { "right", "Never Mind" } })
+			frame.note:SetText("Press the button for " .. ns.ActionText(state.waiting) .. ". {right}: never mind.")
+			Hints({ { "dpad", "Any Button: Put It There" }, { "right", "Never Mind" } })
 		else
-			frame.note:SetText(state.done[4] and ("Done: " .. state.done[4] .. ". Menu or X goes on.")
-				or "That button then opens the ring instead of what it did before. A, X, Y and B alone stay the game's.")
+			frame.note:SetText(state.done[4] and ("Done: " .. state.done[4] .. ". {menu} or {left} goes on.")
+				or "That button then opens the ring instead of what it did before. {bottom} {left} {top} {right} alone stay the game's.")
 			Hints({ { "bottom", "Put on a Button" }, { "dpad", "Move" }, { "right", "Back" }, { "left", "Skip This Step" },
 				{ "top", "What Is This?" }, { "menu", "Next" } })
 		end
 	elseif step == 5 then
 		frame.title:SetText("Which of Padline's screens do you want?")
-		frame.sub:SetText("Each one is your choice; Off keeps the game's own. Nothing changes until you press Menu to finish. They can all be changed later under Interface.")
+		frame.sub:SetText("Each one is your choice; Off keeps the game's own. Nothing changes until you press {menu} to finish. They can all be changed later under Interface.")
 		Hints({ { "bottom", "On / Off" }, { "dpad", "Move" }, { "right", "Back" }, { "left", "Skip This Step" },
 			{ "top", "What Is This?" }, { "menu", "Finish" } })
 	elseif step == 6 then
 		frame.title:SetText("All set")
 		frame.sub:SetText("Here's what changed. Everything else is as the game has it.")
-		frame.note:SetText("Hold L3 + R3: Padline. Keybindings: every button. Rings: all the rings. Help › Run Setup Again: this guide.")
+		frame.note:SetText("Hold {l3} + {r3}: Padline. Keybindings: every button. Rings: all the rings. Help › Run Setup Again: this guide.")
 		Hints({ { "bottom", "Play" }, { "right", "Back" }, { "top", "Open Padline" } })
 	end
 	frame.aboutBox:SetShown(state.about and ABOUT[step] ~= nil)
@@ -567,7 +570,7 @@ function Setup.Pad(spot)
 		local entry = entries[state.at]
 		if layer ~= "" and ns.SPOT[spot] and entry then
 			ns.SetBind(layer, spot, "combat", entry.action)
-			state.done[3] = entry.label .. " on " .. ns.BindName(layer, spot)
+			state.done[3] = entry.label .. " on " .. ns.BindKeys(layer, spot)
 		elseif spot == "up" or spot == "down" then
 			state.at = math.max(1, math.min(#entries, state.at + (spot == "up" and -1 or 1)))
 		elseif spot == "bottom" then
@@ -588,7 +591,7 @@ function Setup.Pad(spot)
 				state.waiting = nil
 			elseif ns.SPOT[spot] and not face then
 				ns.SetBind(layer, spot, "combat", state.waiting)
-				state.done[4] = ns.ActionText(state.waiting) .. " on " .. ns.BindName(layer, spot)
+				state.done[4] = ns.ActionText(state.waiting) .. " on " .. ns.BindKeys(layer, spot)
 				state.waiting = nil
 			end
 		elseif spot == "up" or spot == "down" then

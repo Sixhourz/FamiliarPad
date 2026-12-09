@@ -65,11 +65,11 @@ local function Spots()
 end
 
 local function Describe(callout, layer, spot)
-	callout.glyph:SetText(ns.SpotName(spot))
+	callout.glyph:SetText("{" .. spot .. "}")
 	if spot == "lt" or spot == "rt" then
-		local opens = (layer == "" and (spot == "lt" and "LT" or "RT")) or nil
-		callout.name:SetText(opens and ("Opens " .. ns.LayerTitle(opens)) or "Layer")
-		callout.sub:SetText("Hold to see that layer")
+		-- (The trigger's own picture is beside it: no need to name it again.)
+		callout.name:SetText("Layer")
+		callout.sub:SetText("Hold to see its buttons")
 		callout.icon:Hide()
 		callout.empty:Show()
 		return
@@ -107,6 +107,7 @@ local function MakeCallout(parent, side)
 	callout.highlight = UI.Fill(callout:CreateTexture(nil, "BACKGROUND"), C.selected)
 	callout.highlight:SetAllPoints()
 	callout.glyph = UI.Text(callout, "GameFontHighlightSmall", C.text)
+	callout.glyph.keySize = 22
 	callout.icon = callout:CreateTexture(nil, "ARTWORK")
 	callout.icon:SetSize(26, 26)
 	callout.empty = UI.Fill(callout:CreateTexture(nil, "ARTWORK"), C.box)
@@ -144,17 +145,18 @@ function page:Build(frame)
 	local tabs = CreateFrame("Frame", nil, frame)
 	UI.Name(tabs, "keybindings.layers")
 	tabs:SetPoint("TOPLEFT", S.pad, -12)
-	tabs:SetSize(520, 30)
+	tabs:SetSize(4 * 140 + 3, 30)
 	self.layerTabs = {}
 	local previous
 	for index, layer in ipairs(ns.LAYERS_ORDER) do
 		local tab = CreateFrame("Button", nil, tabs)
 		UI.Name(tab, "tabs.tab")
-		tab:SetSize(120, 28)
+		tab:SetSize(140, 28)
 		tab:SetPoint("LEFT", previous or tabs, previous and "RIGHT" or "LEFT", previous and 1 or 0, 0)
 		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.line)
 		tab.bg:SetAllPoints()
 		tab.label = UI.Text(tab, "GameFontHighlight", C.text)
+		tab.label.keySize = 16
 		tab.label:SetPoint("CENTER")
 		tab:SetScript("OnClick", function() self:SetLayer(layer) end)
 		self.layerTabs[index] = tab

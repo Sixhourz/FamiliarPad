@@ -288,16 +288,41 @@ function Region:SetStartPoint(point, relativeTo, x, y) self.startPoint = { point
 function Region:SetEndPoint(point, relativeTo, x, y) self.endPoint = { point, relativeTo, x, y } end
 function Region:SetThickness(thickness) self.thickness = thickness end
 function Region:SetDrawLayer(layer, sublevel) self.drawLayer, self.subLevel = layer, sublevel end
--- 6 pixels a letter (a letter, not a byte: "›" is one). Colour codes take no room, and an
--- inline texture (|T...|t) about as much as two letters.
+-- 6 pixels a letter (a letter, not a byte: "›" is one). Colour codes take no room, an inline
+-- texture (|T...|t) about as much as two letters, and an inline atlas (|A:name:height:width|a)
+-- the width it asks for.
 local function Letters(text)
-	text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "TT"):gsub("|A.-|a", "TTT")
+	text = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "TT"):gsub("|A.-|a", "")
 	return #(text:gsub("[\128-\191]", ""))
 end
-function Region:GetStringWidth() return Letters(self.text) * 6 end
--- Wrapped text: 12 pixels a line, as many lines as the width it's given takes.
+local function Atlases(text)
+	local width, height = 0, 0
+	for tall, wide in tostring(text or ""):gmatch("|A:[^:|]*:(%d+):(%d+)") do
+		width, height = width + tonumber(wide), math.max(height, tonumber(tall))
+	end
+	return width, height
+end
+local function TextWidth(text) return Letters(text) * 6 + (Atlases(text)) end
+local function LineHeight(text, plain)
+	local _, tall = Atlases(text)
+	return math.max(plain, tall)
+end
+function Region:GetStringWidth() return TextWidth(self.text) end
+-- Wrapped text: 12 pixels a line (or as tall as the tallest picture in it), as many lines as
+-- the width it's given takes.
 function Region:GetStringHeight()
-	return 12 * math.max(1, math.ceil(self:GetStringWidth() / (self.width or 200)))
+	return LineHeight(self.text, 12) * math.max(1, math.ceil(self:GetStringWidth() / (self.width or 200)))
+end
+-- The font's file, height and flags, by the font object it was made from.
+local FONT_HEIGHT = { Small = 10, Large = 16, Huge = 20 }
+function Region:GetFont()
+	local font = tostring(self.font or "")
+	for word, height in pairs(FONT_HEIGHT) do
+		if font:find(word, 1, true) then
+			return "Fonts\\FRIZQT__.TTF", height, ""
+		end
+	end
+	return "Fonts\\FRIZQT__.TTF", 12, ""
 end
 
 ---------------------------------------------------------------------------
@@ -523,7 +548,7 @@ function M.Type(box, text)
 	end
 end
 function Frame:GetText() return self.text end
-function Frame:GetTextWidth() return Letters(self.text) * 6 end
+function Frame:GetTextWidth() return TextWidth(self.text) end
 -- A button's words in a font string of its own (SetFontString), as the client has it.
 function Frame:SetFontString(fontString)
 	self.fontString = fontString
@@ -871,7 +896,7 @@ end
 
 -- How wide and tall a font string's text is, wrapped at width if it wraps.
 local function TextSize(object, width)
-	local textWidth = Letters(object.text) * 6
+	local textWidth = TextWidth(object.text)
 	local lines = 1
 	if width and width > 0 and object.wrap ~= false and textWidth > width then
 		lines = math.ceil(textWidth / width)
@@ -879,7 +904,7 @@ local function TextSize(object, width)
 			lines = math.min(lines, object.maxLines)
 		end
 	end
-	return textWidth, tostring(object.text or "") == "" and 0 or lines * FONT_LINE
+	return textWidth, tostring(object.text or "") == "" and 0 or lines * LineHeight(object.text, FONT_LINE)
 end
 
 -- Where an object is: { left, bottom, width, height }, or nil if nothing places it.
@@ -1005,7 +1030,7 @@ function Region:IsTruncated()
 	if not IsFontString(self) then
 		return false
 	end
-	local textWidth = Letters(self.text) * 6
+	local textWidth = TextWidth(self.text)
 	local width = self:GetWidth()
 	if self.wrap == false or not M.geometry then
 		return width > 0 and textWidth > width + 0.5 and (self.width ~= nil or M.geometry)

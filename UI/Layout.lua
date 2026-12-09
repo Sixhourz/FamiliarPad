@@ -3,7 +3,7 @@
 -- where something is wrong: OUT (a part reaching out of its parent), OVER (two pieces of text
 -- or buttons on top of each other), CUT (text cut short), TIGHT (neighbours closer than the
 -- spacing allows), ZERO (a part with no size), OFFGRID (a row of a height the theme doesn't
--- have). UI.CheckOnScreen adds OFFSCREEN for pieces on the screen itself. /padline debug
+-- have), RAWKEY (a button's token, "{lt}", showing as text instead of the button's picture). UI.CheckOnScreen adds OFFSCREEN for pieces on the screen itself. /padline debug
 -- layout runs both on what is showing and writes the report to the debug log. The tests run
 -- the same check on their stand-in for the game (tests/test_layout.lua).
 --
@@ -115,7 +115,8 @@ local function Label(object, owner)
 	local text = object.GetText and object:GetText()
 	if (type(text) == "string" or type(text) == "number") and text ~= "" then
 		text = tostring(text)
-		text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("\n", " ")
+		text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|A:([^:|]*).-|a", "<%1>")
+			:gsub("\n", " ")
 		if #text > 48 then
 			text = text:sub(1, 45) .. "..."
 		end
@@ -184,9 +185,16 @@ function UI.CheckLayout(root)
 				Round(rootBox.top - box.top), Round(box.width), Round(box.height)))
 		end
 		local text = IsText(object) and object:GetText()
+		if ns.Secret(text) then
+			text = "?" -- (a count on the bar the game keeps secret: it is there, that's all we may know)
+		end
 		local empty = IsText(object) and (text == nil or text == "")
 		if not empty and (box.width < ROUNDING or box.height < ROUNDING) then
 			Report("ZERO", object, owner, box)
+		end
+		-- A button named as a token must have been drawn as its picture (UI.Text does it).
+		if type(text) == "string" and ns.HasKeys(text) and ns.Keys(text) ~= text then
+			Report("RAWKEY", object, owner, box, "a button's token shows as text, not as its picture")
 		end
 		if parentBox and not isScrollChild and not object.padlineOverhang and not empty and OurPart(object) then
 			local past = math.max(parentBox.left - box.left, box.right - parentBox.right,

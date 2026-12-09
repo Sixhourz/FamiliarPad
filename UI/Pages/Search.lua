@@ -70,10 +70,11 @@ function Search.Find(query)
 			Built(other)
 			for _, row in ipairs(other.rows or {}) do
 				if type(row) == "table" and row.label and row.kind and row.frame then
-					local name = (Path(other) .. " " .. row.label):lower()
+					-- (A button's token is found by its name on this pad: "l3", "cross".)
+					local name = ns.KeyNames(Path(other) .. " " .. row.label):lower()
 					if Has(name) then
 						table.insert(found, { page = other, row = row })
-					elseif row.about and Has(name .. " " .. row.about:lower()) then
+					elseif row.about and Has(name .. " " .. ns.KeyNames(row.about):lower()) then
 						table.insert(later, { page = other, row = row })
 					end
 				end
@@ -101,7 +102,7 @@ function page:Build(frame)
 	self.heading = heading
 	local sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	sub:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
-	sub:SetText("From every page, in either view. A goes to the setting; the D-pad changes it here.")
+	sub:SetText("From every page, in either view. {bottom} goes to the setting; {dpadlr} changes it here.")
 
 	local box = CreateFrame("Frame", nil, frame)
 	UI.Name(box, "search.box")

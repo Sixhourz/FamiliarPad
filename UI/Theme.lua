@@ -27,13 +27,46 @@ function UI.Fill(texture, color)
 	return texture
 end
 
+-- A text. It may name pad buttons as tokens ("Hold {lt}, then press {bottom}"): each is drawn
+-- as that button's picture on the controller in use (ns.Keys, Core/Devices.lua), half as tall
+-- again as the letters but no more than 22 (text.keySize sets another size), and drawn again
+-- when the controller changes. The game's pictures have room round the button for its shadow,
+-- so a line with one in it is about 1.4 times the picture's size tall. Text from the game or the player that happens to hold a token is rare enough to
+-- leave; a secret text (a count on the bar) goes through untouched.
+local keyed = setmetatable({}, { __mode = "k" }) -- text -> what it was given, tokens and all
+
+local function KeySize(text)
+	if text.keySize then
+		return text.keySize
+	end
+	local _, height = text:GetFont()
+	return math.min(22, math.floor((height or 12) * 1.5 + 0.5))
+end
+
+local function SetKeyedText(text, value)
+	if ns.Secret(value) or type(value) ~= "string" or not ns.HasKeys(value) then
+		keyed[text] = nil
+		return text:SetPlainText(value)
+	end
+	keyed[text] = value
+	return text:SetPlainText(ns.Keys(value, KeySize(text)))
+end
+
 function UI.Text(parent, font, color)
 	local text = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
 	if color then
 		text:SetTextColor(color[1], color[2], color[3], color[4] or 1)
 	end
+	text.SetPlainText = text.SetText
+	text.SetText = SetKeyedText
 	return text
 end
+
+ns.Listen("DEVICE_CHANGED", function()
+	for text, value in pairs(keyed) do
+		text:SetPlainText(ns.Keys(value, KeySize(text)))
+	end
+end)
 
 -- A background filling frame.
 function UI.Background(frame, color)

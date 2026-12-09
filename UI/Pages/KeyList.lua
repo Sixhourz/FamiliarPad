@@ -27,7 +27,8 @@ function page:Build(frame)
 	self.names = {}
 	for row, spot in ipairs(SPOTS) do
 		local name = UI.Text(grid, "GameFontHighlight", C.text)
-		name:SetPoint("TOPLEFT", 8, -(row * ROW_H) - 10)
+		name.keySize = 20
+		name:SetPoint("LEFT", grid, "TOPLEFT", 8, -(row * ROW_H) - (ROW_H - 4) / 2)
 		self.names[row] = name
 		self.cells[row] = {}
 		for column, layer in ipairs(ns.LAYERS_ORDER) do
@@ -58,7 +59,7 @@ function page:Show()
 		self.headers[column]:SetText(ns.LayerTitle(layer))
 	end
 	for row, spot in ipairs(SPOTS) do
-		self.names[row]:SetText(ns.SpotName(spot))
+		self.names[row]:SetText("{" .. spot .. "}")
 		for column, layer in ipairs(ns.LAYERS_ORDER) do
 			local cell = self.cells[row][column]
 			local combat = ns.CombatAction(layer, spot)

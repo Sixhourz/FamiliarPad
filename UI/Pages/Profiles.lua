@@ -72,7 +72,7 @@ UI.AddPage({
 				end
 				RefreshAll(page)
 			end,
-			about = "D-pad picks a saved profile; A copies every bind, ring and screen setting from it into the profile in use. Undo puts back what was there, for 10 minutes. X deletes the saved profile picked.",
+			about = "{dpadlr} picks a saved profile; {bottom} copies every bind, ring and screen setting from it into the profile in use. Undo puts back what was there, for 10 minutes. {left} deletes the saved profile picked.",
 		}
 		UI.StandardPage(page, frame, {
 			{
@@ -105,7 +105,7 @@ UI.AddPage({
 						about = "The profile in use as text, to paste to a friend or keep somewhere safe." },
 					{ label = "Import", kind = "text", get = function() return "Paste" end,
 						open = function()
-							UI.AskText("Import a profile", "Paste a Padline profile's text, then A (or Enter).", function(text)
+							UI.AskText("Import a profile", "Paste a Padline profile's text, then {bottom} (or Enter).", function(text)
 								local snapshot, why = ns.ReadProfileText(text)
 								if not snapshot then
 									ns.Print("Not imported: %s.", why)

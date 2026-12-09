@@ -1,0 +1,103 @@
+-- the author's rule from the first look in the game: a button is never spelled out. A text names a
+-- button as a token ("{lt}"), and every text Padline draws shows the button's picture for the
+-- controller in use instead (ns.Keys, UI.Text).
+
+function BeforeLoad()
+	MOCK.geometry = true
+end
+
+function Run(ns)
+	local UI = ns.UI
+	ns.db.device = "xbox"
+	ns.db.welcomed = true -- (the first open is the setup guide: tests/test_setup.lua)
+
+	-- A token becomes the game's own prompt picture, as inline markup.
+	local text = ns.Keys("Hold {lt}, then press {bottom}.", 18)
+	contains(text, "|A:gamepad-xbox1-trigger-lt-normal:26:26|a", "{lt} is the trigger's picture")
+	contains(text, "|A:gamepad-xbox1-buttona-normal:26:26|a", "{bottom} is the A button's picture")
+	check(not text:find("{", 1, true), "no token left")
+	contains(ns.Keys("{bottom}", 18, "ps"), "gamepad-ps-buttoncrox-normal", "on a PlayStation pad it is Cross")
+	contains(ns.Keys("{bottom}", 18, "switch"), "gamepad-switch-128x-face-b-normal", "on a Switch pad the bottom button is B")
+	-- Words in braces that aren't buttons stay as they are (chat's raid marks: {star}).
+	equal(ns.Keys("{star} here, {skull} there, {Menu}", 18), "{star} here, {skull} there, {Menu}", "other braces are left alone")
+	check(not ns.HasKeys("no buttons here"), "a text with no token is known as one")
+	-- A paddle has no picture in the game: its name on this pad, in gold.
+	equal(ns.Keys("{p1}", 18, "deck"), "|cfff0b44cL4|r", "a paddle shows its name")
+
+	-- A bind and a layer, as tokens.
+	equal(ns.BindKeys("", "bottom"), "{bottom}", "a bare button")
+	equal(ns.BindKeys("LTRT", "top"), "{lt} + {rt} + {top}", "both triggers, then the button")
+	equal(ns.LayerTitle("LT"), "{lt} + Button", "a layer's title")
+	-- For text copied out of the game: names, by the pad in use.
+	equal(ns.KeyNames("{lt} + {bottom}, {dpad}", "ps"), "L2 + Cross, D-pad", "names for a copy box")
+
+	-- Every picture a token can become is one the game has, on every kind of pad.
+	local known = {}
+	for _, atlas in ipairs(ns.GAME_ATLASES) do
+		known[atlas] = true
+	end
+	local tokens = { "lt", "rt", "dpad", "dpadlr", "dpadud", "lstick", "rstick" }
+	for _, entry in ipairs(ns.SPOTS) do
+		table.insert(tokens, entry.spot)
+	end
+	for _, deviceType in ipairs(ns.DEVICE_TYPES) do
+		for _, token in ipairs(tokens) do
+			local drawn = ns.Keys("{" .. token .. "}", 18, deviceType)
+			local atlas = drawn:match("|A:([^:]+):")
+			check(atlas and known[atlas] or (not atlas and token:match("^p%d$")),
+				("{%s} on %s: %s"):format(token, deviceType, drawn))
+		end
+	end
+
+	-- A text made with UI.Text draws its tokens by itself, sized by its letters.
+	local parent = CreateFrame("Frame", nil, UIParent)
+	local small = UI.Text(parent, "GameFontHighlightSmall")
+	small:SetText("{menu}: Cancel")
+	equal(small:GetText(), "|A:gamepad-xbox1-menu-normal:21:21|a: Cancel", "10 high letters: a 15 button, 21 with the room round it")
+	local big = UI.Text(parent, "GameFontNormalLarge")
+	big:SetText("{menu}")
+	equal(big:GetText(), "|A:gamepad-xbox1-menu-normal:31:31|a", "16 high letters: no bigger than 22 (31 with its room)")
+	big.keySize = 30
+	big:SetText("{menu}")
+	equal(big:GetText(), "|A:gamepad-xbox1-menu-normal:43:43|a", "or the size it is told")
+	-- The controller changes: the same texts show the new pad's pictures.
+	ns.db.device = "ps"
+	ns.Send("DEVICE_CHANGED")
+	equal(small:GetText(), "|A:gamepad-ps-menu-normal:21:21|a: Cancel", "the pad changed: the picture follows")
+	small:SetText("Plain now")
+	ns.db.device = "xbox"
+	ns.Send("DEVICE_CHANGED")
+	equal(small:GetText(), "Plain now", "a text set again without tokens is left alone")
+	-- A text the game keeps secret (a count on the bar) goes through untouched, never read.
+	local ok = pcall(small.SetText, small, MOCK.SECRET)
+	check(ok, "a secret text is passed on, not looked into")
+	equal(small:GetText(), MOCK.SECRET, "as it was given")
+	small:SetText(nil)
+	equal(small:GetText(), nil, "and nil clears it")
+	small:SetText(12)
+	equal(small:GetText(), 12, "a number is passed on")
+
+	-- The window's hints and section ends are pictures.
+	UI.Toggle()
+	contains(UI.window.hintTexts[1]:GetText(), "|A:gamepad-xbox1-", "the hint bar shows pictures")
+	contains(UI.window.prevGlyph:GetText(), "gamepad-xbox1-trigger-lb-normal:31:31", "the rail's left end is LB's picture")
+	contains(UI.window.nextGlyph:GetText(), "gamepad-xbox1-trigger-rb-normal:31:31", "its right end RB's")
+
+	-- Chat lines too.
+	MOCK.ClearPrinted()
+	ns.Print("%s: %s", ns.BindKeys("LT", "bottom"), "Hearthstone")
+	contains(MOCK.Printed(), "trigger-lt-normal", "a chat line shows the pictures")
+	check(not MOCK.Printed():find("{lt}", 1, true), "not the tokens")
+
+	-- The layout check knows a token that was not drawn.
+	local raw = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	parent:SetSize(200, 40)
+	parent:SetPoint("CENTER")
+	raw:SetPoint("CENTER")
+	raw:SetText("Press {bottom}")
+	local found = false
+	for _, problem in ipairs(UI.CheckLayout(parent)) do
+		found = found or problem.flag == "RAWKEY"
+	end
+	check(found, "a token left as text is reported by the layout check")
+end

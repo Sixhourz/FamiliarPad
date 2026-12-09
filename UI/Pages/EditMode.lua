@@ -38,7 +38,7 @@ local function PieceRows(game)
 				get = function() return Where(piece) end,
 				open = Open(piece),
 				about = game and "One of the game's own pieces. Edit Mode moves it and saves the place in the game's own Edit Mode layout, so it stays there with Padline off. Its size and other settings stay in the game's Edit Mode."
-					or "One of Padline's pieces. Edit Mode moves it, sizes it (LT / RT), and can show it only in or out of combat, hide it or lock it.",
+					or "One of Padline's pieces. Edit Mode moves it, sizes it ({lt} {rt}), and can show it only in or out of combat, hide it or lock it.",
 			})
 		end
 	end
@@ -54,12 +54,12 @@ UI.AddPage({
 		local first = {
 			{ "Edit Mode", {
 				{ label = "Open Edit Mode", kind = "text", get = function() return #ns.PiecesInUse() .. " pieces" end, open = Open(nil),
-					about = "Every piece that can move gets a blue box and its name. The D-pad or right stick jumps to the nearest piece that way; A picks it up, the left stick slides it, the D-pad nudges it, LT / RT size it. Menu saves; B leaves and puts everything back." },
+					about = "Every piece that can move gets a blue box and its name. {dpad} or {rstick} jumps to the nearest piece that way; {bottom} picks it up, {lstick} slides it, {dpad} nudges it, {lt} {rt} size it. {menu} saves; {right} leaves and puts everything back." },
 				{ label = "Snap", kind = "toggle",
 					get = function() return ns.db.layout.snap end,
 					set = function(value) ns.db.layout.snap = value end,
 					default = true,
-					about = "A piece being moved lines up with the middle of the screen and the middle of other pieces when it comes close, and a blue line shows it. L3 turns it on and off in Edit Mode." },
+					about = "A piece being moved lines up with the middle of the screen and the middle of other pieces when it comes close, and a blue line shows it. {l3} turns it on and off in Edit Mode." },
 			} },
 			{ "Padline's pieces", PieceRows(false) },
 		}

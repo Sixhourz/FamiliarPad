@@ -156,20 +156,21 @@ local FUNCTIONS = {
 	{ "Game Menu", "GameMenuFrame.buttonPool" },
 }
 
--- Things to try with the pad, and what should happen.
+-- Things to try with the pad, and what should happen. (The report is a text to copy, so
+-- ns.KeyNames writes each button token as its name on the pad in use.)
 ns.CHECK_STEPS = {
-	"Bags: press the game's bag button. Padline's bags open. Pick the Hearthstone and press A: it starts casting (B stops it).",
-	"Bags at a vendor: talk to one. Padline's bags open on Sell. X sells junk; Buyback has it.",
-	"Edit Mode: /padline edit. Pick up a piece with A; the left stick moves the box, not your character.",
-	"Interact: walk to an NPC out of a fight and press X: you talk to it.",
-	"Interact Button: Targeting › Interact Button, turn it on, Add Case › Living enemy targeted, pick a spell. Target a living enemy and press X: the spell casts and you start attacking. Kill it, stand on the corpse with it still targeted and press X: you loot it; hold X: Loot All.",
+	"Bags: press the game's bag button. Padline's bags open. Pick the Hearthstone and press {bottom}: it starts casting ({right} stops it).",
+	"Bags at a vendor: talk to one. Padline's bags open on Sell. {left} sells junk; Buyback has it.",
+	"Edit Mode: /padline edit. Pick up a piece with {bottom}; {lstick} moves the box, not your character.",
+	"Interact: walk to an NPC out of a fight and press {left}: you talk to it.",
+	"Interact Button: Targeting › Interact Button, turn it on, Add Case › Living enemy targeted, pick a spell. Target a living enemy and press {left}: the spell casts and you start attacking. Kill it, stand on the corpse with it still targeted and press {left}: you loot it; hold {left}: Loot All.",
 	"Soft interact distance: clear your target and walk slowly toward a corpse, typing /padline check every few steps: note how far away the Soft interact line first names it.",
-	"Spellbook: open it, pick a spell, A, Bind. Padline's bar lights up; hold LT and press A: the spell lands on LT + A.",
-	"Ring: put a ring on a button (Rings page), hold it, point the right stick, let go: the slice is cast.",
-	"Chat: Chat Keyboard (Special actions), type hi, Menu: it shows in Say. Then /dance with Menu: you dance.",
+	"Spellbook: open it, pick a spell, {bottom}, Bind. Padline's bar lights up; hold {lt} and press {bottom}: the spell lands on {lt} + {bottom}.",
+	"Ring: put a ring on a button (Rings page), hold it, point {rstick}, let go: the slice is cast.",
+	"Chat: Chat Keyboard (Special actions), type hi, {menu}: it shows in Say. Then /dance with {menu}: you dance.",
 	"Quest marks: near an enemy your quest needs, its nameplate shows a skull or bag with the count.",
-	"Game Menu: press Start, choose Game Menu. Padline is under Options; pick it with A: the Game Menu closes and Padline opens. Do it once with the mouse too.",
-	"Bar: hold LT, then RT: Padline's bar changes layer like the game's. The game's own bar stays hidden.",
+	"Game Menu: press {menu}, choose Game Menu. Padline is under Options; pick it with {bottom}: the Game Menu closes and Padline opens. Do it once with the mouse too.",
+	"Bar: hold {lt}, then {rt}: Padline's bar changes layer like the game's. The game's own bar stays hidden.",
 }
 
 local function Find(path)
@@ -248,7 +249,7 @@ function ns.CheckGame()
 			ns.UI.Bags.Close()
 		end
 		Add(a == "CLICK PadlineBagUse:LeftButton" and x == "CLICK PadlineBagUse:left",
-			"Bags take the pad's keys: A = %s, X = %s", tostring(a), tostring(x))
+			"Bags take the pad's keys: {bottom} = %s, {left} = %s", tostring(a), tostring(x))
 	end
 
 	local missing = {}
@@ -313,14 +314,14 @@ function ns.CheckReport()
 	for _, line in ipairs(ns.CheckGame()) do
 		local mark = line.ok == true and "OK  " or line.ok == false and "NO  " or "    "
 		table.insert(out, mark .. line.text)
-		ns.Log("check", "%s%s", mark, line.text)
+		ns.Log("check", "%s%s", mark, ns.KeyNames(line.text))
 	end
 	table.insert(out, "")
 	table.insert(out, "Try with the pad (say which did not happen):")
 	for index, step in ipairs(ns.CHECK_STEPS) do
 		table.insert(out, ("%d. %s"):format(index, step))
 	end
-	return table.concat(out, "\n")
+	return ns.KeyNames(table.concat(out, "\n"))
 end
 
 ns.Command("check", function()

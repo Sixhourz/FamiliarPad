@@ -808,7 +808,7 @@ BINDING_NAME_TOGGLEWORLDMAP = "Toggle World Map"
 
 -- The layout problems a test fails on. CUT (a long name ending in "...") is how a box too
 -- narrow for a name is meant to look, so it's reported but doesn't fail.
-local FAILING = { OUT = true, OVER = true, ZERO = true, OFFGRID = true, TIGHT = true, OFFSCREEN = true }
+local FAILING = { OUT = true, OVER = true, ZERO = true, OFFGRID = true, TIGHT = true, OFFSCREEN = true, RAWKEY = true }
 function LayoutFailures(problems)
 	local failing = {}
 	for _, problem in ipairs(problems) do
@@ -1132,3 +1132,13 @@ function M.Chat(event, text, sender)
 	M.Fire(event, text, sender)
 	M.Flush()
 end
+
+-- The game's button pictures sit on a 76 x 75 sheet with room round the button for its shadow
+-- (InputIconTextureMixin:ApplyTextureLayout draws those bigger than their box). The stand-in
+-- says so for every one, the widest case, so a layout is checked with the room they take.
+setmetatable(MOCK.atlasInfo, { __index = function(_, atlas)
+	if type(atlas) == "string" and (atlas:find("^gamepad%-xbox1%-") or atlas:find("^gamepad%-ps%-")
+		or atlas:find("^gamepad%-switch%-128x%-")) then
+		return { width = 76, height = 75 }
+	end
+end })

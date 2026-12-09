@@ -232,7 +232,7 @@ function UI.EditButton(layer, spot, from)
 end
 
 function page:Show()
-	self.heading:SetText("Edit: " .. ns.BindName(self.layer, self.spot))
+	self.heading:SetText("Edit: " .. ns.BindKeys(self.layer, self.spot))
 	self.sub:SetText(ns.CrossbarSlot(self.layer, self.spot) and "In Combat is also the game's own crossbar slot for this button."
 		or "This button has no crossbar slot: Padline keeps its action.")
 	local bind = ns.GetBind(self.layer, self.spot) or {}
@@ -251,7 +251,7 @@ function page:Show()
 	end
 	local rules = #ns.Rules(self.layer, self.spot)
 	self.rulesNote:SetShown(ns.db.advanced and true or false)
-	self.rulesNote:SetText(("Rules: %s (%s opens them)"):format(rules > 0 and rules or "none", ns.SpotName("r3")))
+	self.rulesNote:SetText(("Rules: %s ({r3} opens them)"):format(rules > 0 and rules or "none"))
 	self.hints = { { "bottom", "Choose" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Tab" },
 		{ "dpad", "In Combat / Out of Combat" } }
 	if ns.db.advanced then
@@ -286,7 +286,7 @@ function page:Show()
 			end
 		end
 	end
-	local emptyText = self.tabIndex == NONE and "Game Default: A gives this layer back to WoW Forever's own controller setup."
+	local emptyText = self.tabIndex == NONE and "Game Default: {bottom} gives this layer back to WoW Forever's own controller setup."
 		or "Nothing here yet."
 	self.empty:SetShown(#self.list == 0)
 	self.empty:SetText(emptyText)

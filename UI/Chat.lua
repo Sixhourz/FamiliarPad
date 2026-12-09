@@ -24,7 +24,7 @@ local KEYS = {
 }
 local SHIFTED = { ["1"] = "!", ["2"] = "@", ["3"] = "#", ["4"] = "$", ["5"] = "%", ["6"] = "^", ["7"] = "&",
 	["8"] = "*", ["9"] = "(", ["0"] = ")", ["'"] = "\"", [","] = ";", ["."] = ":", ["?"] = "/" }
-local W, H = 720, 440
+local W, H = 780, 440
 local KEY_W, KEY_H, KEY_GAP = 60, 42, 6
 
 local frame, run
@@ -125,7 +125,7 @@ function Chat.Refresh()
 			key.selected:SetShown(row == state.row and col == state.col and not state.quick)
 		end
 	end
-	frame.shift:SetText(("Shift (%s): %s"):format(ns.SpotName("l3"), state.shift and "On" or "Off"))
+	frame.shift:SetText(("{l3} Shift: %s"):format(state.shift and "On" or "Off"))
 	frame.keyPanel:SetShown(not state.quick)
 	frame.quick:SetShown(state.quick ~= nil)
 	if state.quick then
@@ -348,7 +348,7 @@ local function Make()
 	end
 	local glyph = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	glyph:SetPoint("TOPRIGHT", -S.pad, -18)
-	glyph:SetText(ns.SpotName("lt") .. " / " .. ns.SpotName("rt"))
+	glyph:SetText("{lt} {rt}")
 
 	frame.recent = {}
 	for index = 1, 2 do

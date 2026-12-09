@@ -103,6 +103,13 @@ Plain words: what a player notices, not what the code does.
   pieces off the screen.
 
 ### Changed
+- A button is never spelled out any more: every text in Padline (hints, settings and what they
+  are about, the setup guide, Keybindings, the editor, rings, bags, chat, Edit Mode, lines
+  Padline writes to chat) shows the button's own picture for your controller, and follows when
+  the controller changes. Back paddles, which the game has no picture for, show their name.
+  The copy box of `/padline check` keeps words, since it is text to paste.
+- Button pictures in hints are bigger and sharp (the game's own prompt pictures at their full
+  size).
 - With the game's Gamepad mode off, Padline is fully off: no bar (it was left in the top left),
   no buttons taken, no windows, the game's own bags, Start menu, Game Menu and cast bar. It all
   comes back when Gamepad mode is turned on.

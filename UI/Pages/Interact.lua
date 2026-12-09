@@ -12,13 +12,13 @@ local ASIDE_W = 280
 local LINES = 16
 
 local page = { section = "Targeting", tab = "Interact Button", title = "Targeting",
-	sub = "What X (Interact) does, case by case. Only the cases you set change; the rest stay the game's.",
+	sub = "What {left} (Interact) does, case by case. Only the cases you set change; the rest stay the game's.",
 	at = 1, hints = { { "bottom", "Change" }, { "right", "Back" }, { "left", "Remove Case" },
 		{ "top", "Reset To Default" }, { "ltrt", "Tab" }, { "lbrb", "Section" } } }
 UI.InteractPage = page
 
 local GAME = "Game's Interact"
-local ABOUT_ON = "Off to start: X is the game's own Interact. On: the cases below change what X does, and "
+local ABOUT_ON = "Off to start: {left} is the game's own Interact. On: the cases below change what {left} does, and "
 	.. "everything else stays the game's."
 local ABOUT_FRONT = "Loot, herbs, chests, NPCs: whatever soft interact points at goes to the game's Interact "
 	.. "first. Padline can't tell those apart, so this row can't change."
@@ -128,7 +128,7 @@ function page:Build(frame)
 	body:SetPoint("BOTTOMRIGHT", aside, "BOTTOMLEFT", -S.pad, S.pad)
 	self.lines = {}
 	self.listTitle = UI.Text(body, "GameFontNormalSmall", C.muted)
-	self.listTitle:SetText("WHEN YOU PRESS X · CHECKED TOP TO BOTTOM")
+	self.listTitle:SetText("WHEN YOU PRESS {left} · CHECKED TOP TO BOTTOM")
 	for index = 1, LINES do
 		self.lines[index] = MakeLine(body, index)
 		local line = self.lines[index]
@@ -186,10 +186,10 @@ function page:Show()
 	-- The preview: what X does right now, with what you have targeted.
 	local case = ns.InteractPick()
 	if case then
-		self.previewText:SetText("X now: " .. ns.ActionText(case.action))
+		self.previewText:SetText("{left} now: " .. ns.ActionText(case.action))
 		self.previewIcon:SetTexture(UI.ActionIcon(case.action))
 	else
-		self.previewText:SetText("X now: " .. GAME)
+		self.previewText:SetText("{left} now: " .. GAME)
 		self.previewIcon:SetTexture(ns.GAME_FACE and ns.GAME_FACE.left.texture or nil)
 	end
 end
@@ -305,8 +305,8 @@ function pick:Show()
 		local when = ns.INTERACT[self.key]
 		self.heading:SetText(when.name .. ": what")
 		self.sub:SetText("A spell or an item, cast on your " .. when.unit .. ".")
-		self.tabText:SetText(ns.SpotName("lt") .. "  " .. (self.tabIndex == 1 and "|cfff0b44cSpells|r  Items" or "Spells  |cfff0b44cItems|r")
-			.. "  " .. ns.SpotName("rt"))
+		self.tabText:SetText("{lt}  " .. (self.tabIndex == 1 and "|cfff0b44cSpells|r  Items" or "Spells  |cfff0b44cItems|r")
+			.. "  {rt}")
 		local source = self.tabIndex == 1 and UI.SpellChoices or UI.ItemChoices
 		self.list = source and source() or {}
 	end

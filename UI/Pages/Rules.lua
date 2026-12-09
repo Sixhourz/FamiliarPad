@@ -128,7 +128,7 @@ local function Entries()
 end
 
 function page:Show()
-	self.heading:SetText(ns.BindName(self.layer, self.spot) .. " · Rules")
+	self.heading:SetText(ns.BindKeys(self.layer, self.spot) .. " · Rules")
 	local rules = ns.Rules(self.layer, self.spot)
 	self.entries = Entries()
 	self.at = math.max(1, math.min(self.at or 1, #self.entries))
@@ -249,7 +249,7 @@ function pick:Build(frame)
 end
 
 function pick:Show()
-	local name = ns.BindName(page.layer or "", page.spot or "bottom")
+	local name = ns.BindKeys(page.layer or "", page.spot or "bottom")
 	if self.stage == "when" then
 		self.heading:SetText(name .. " · Rule: when")
 		self.sub:SetText("What has to be true for this rule. Rules are checked top to bottom; the first that's true acts.")
@@ -267,7 +267,7 @@ function pick:Show()
 		for index, tab in ipairs(PICK_TABS) do
 			table.insert(tabs, index == self.tabIndex and ("|cfff0b44c" .. tab .. "|r") or tab)
 		end
-		self.tabText:SetText(ns.SpotName("lt") .. "  " .. table.concat(tabs, "  ") .. "  " .. ns.SpotName("rt"))
+		self.tabText:SetText("{lt}  " .. table.concat(tabs, "  ") .. "  {rt}")
 		local source = UI.EditorChoices and UI.EditorChoices[self.tabIndex]
 		self.list = {}
 		for _, entry in ipairs(source and source() or {}) do

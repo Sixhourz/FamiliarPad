@@ -27,6 +27,7 @@ end
 
 -- The four layers, in the order the window shows them.
 ns.LAYERS_ORDER = { "", "LT", "RT", "LTRT" }
+-- (Their names in the log; a screen shows ns.LayerTitle, with the buttons' pictures.)
 ns.LAYER_NAME = { [""] = "Button", LT = "LT + Button", RT = "RT + Button", LTRT = "LT + RT + Button" }
 -- The buttons held for each layer, in order.
 ns.LAYER_SPOTS = { [""] = {}, LT = { "lt" }, RT = { "rt" }, LTRT = { "lt", "rt" } }
@@ -241,7 +242,50 @@ function ns.GlyphAtlases()
 	return out
 end
 
--- "LT + A", "A", "LT + RT + Cross".
+-- Button pictures in a sentence. the author's rule: a button is never spelled out; wherever Padline
+-- names one, it shows that button's picture for the controller in use. So a text names a
+-- button as a token, "{bottom}" or "{lt}" (a spot of ns.SPOTS, or one of the extras below), and
+-- ns.Keys swaps each token for the picture. Every text made with UI.Text does this by itself
+-- (UI/Theme.lua) and draws again when the controller changes; ns.Print does it for chat.
+--   "Hold {lt} or {rt} first. {menu}: Cancel."
+-- Paddles have no picture in the game: they show as their name on this pad, in gold.
+local KEY_TOKENS = { lt = true, rt = true, dpad = true, dpadlr = true, dpadud = true, lstick = true, rstick = true }
+for _, entry in ipairs(ns.SPOTS) do
+	KEY_TOKENS[entry.spot] = true
+end
+function ns.KeyMarkup(spot, size, deviceType)
+	return ns.SpotGlyph(spot, deviceType, size) or ("|cfff0b44c%s|r"):format(ns.SpotName(spot, deviceType))
+end
+function ns.HasKeys(text)
+	return text:find("{%l[%l%d]*}") ~= nil
+end
+function ns.Keys(text, size, deviceType)
+	return (text:gsub("{(%l[%l%d]*)}", function(token)
+		return KEY_TOKENS[token] and ns.KeyMarkup(token, size, deviceType) or nil
+	end))
+end
+
+-- The same text with each button's name on this pad instead ("Cross", "L2"), for text that is
+-- copied out of the game (the check's report), where a picture can't go.
+local TOKEN_NAMES = { dpad = "D-pad", dpadlr = "D-pad Left / Right", dpadud = "D-pad Up / Down",
+	lstick = "Left Stick", rstick = "Right Stick" }
+function ns.KeyNames(text, deviceType)
+	return (text:gsub("{(%l[%l%d]*)}", function(token)
+		return KEY_TOKENS[token] and (TOKEN_NAMES[token] or ns.SpotName(token, deviceType)) or nil
+	end))
+end
+
+-- A bind as tokens, for any text shown: "{lt} + {bottom}", "{bottom}", "{lt} + {rt} + {top}".
+function ns.BindKeys(layer, spot)
+	local parts = {}
+	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
+		table.insert(parts, "{" .. modifier .. "}")
+	end
+	table.insert(parts, "{" .. spot .. "}")
+	return table.concat(parts, " + ")
+end
+
+-- A bind in words, for the log only (a log is copied as plain text): "LT + A", "L2 + R2 + Cross".
 function ns.BindName(layer, spot, deviceType)
 	local name = ns.SpotName(spot, deviceType)
 	if layer == "" then
@@ -252,15 +296,31 @@ function ns.BindName(layer, spot, deviceType)
 	return prefix .. " + " .. name
 end
 
--- A layer's title in the pad's own names: "Button", "L2 + Button", "ZL + ZR + Button".
-function ns.LayerTitle(layer, deviceType)
-	local lt, rt = ns.SpotName("lt", deviceType), ns.SpotName("rt", deviceType)
-	if layer == "LT" then
-		return lt .. " + Button"
-	elseif layer == "RT" then
-		return rt .. " + Button"
-	elseif layer == "LTRT" then
-		return lt .. " + " .. rt .. " + Button"
+-- A layer's title, as tokens: "Button", "{lt} + Button", "{lt} + {rt} + Button".
+function ns.LayerTitle(layer)
+	local parts = {}
+	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
+		table.insert(parts, "{" .. modifier .. "}")
 	end
-	return "Button"
+	table.insert(parts, "Button")
+	return table.concat(parts, " + ")
+end
+
+-- The controller in use can change by itself (another pad picked up, the game's mapping
+-- loaded late): tell every screen, so each button picture follows.
+do
+	local last
+	local function Look()
+		local now = ns.DeviceType()
+		if last ~= nil and now ~= last then
+			ns.Log("input", "controller type now %s", now)
+			last = now
+			ns.Send("DEVICE_CHANGED")
+		end
+		last = now
+	end
+	for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONFIGS_CHANGED",
+		"GAME_PAD_CONNECTED", "GAME_PAD_DISCONNECTED" }) do
+		ns.On(event, Look)
+	end
 end

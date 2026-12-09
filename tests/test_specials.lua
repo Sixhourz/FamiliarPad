@@ -44,7 +44,7 @@ function Run(ns)
 	equal(bind and bind.idle and bind.idle.name, "MOUNT", "LT + A gets the mount as its Out of Combat action")
 	local button = _G["PadlineButton" .. ns.SPOT.bottom.index]
 	equal(button and button:GetAttribute("l-idle-macrotext"), "/run C_MountJournal.SummonByID(0)", "the button summons a favourite mount")
-	check(page.rows[index].get():find("Out of Combat: LT %+ A"), "the row says where it went")
+	check(page.rows[index].get():find("Out of Combat: {lt} + {bottom}", 1, true), "the row says where it went")
 
 	-- Eat / Drink: on RT + B; uses the best food, and follows the bags.
 	MOCK.bagLinks[0] = { MOCK.Link(117, "Tough Jerky"), MOCK.Link(4599, "Cured Ham Steak"), MOCK.Link(8952, "Roasted Quail") }

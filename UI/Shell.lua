@@ -128,8 +128,10 @@ local function Make()
 	UI.Background(rail, C.panel)
 	UI.Line(rail, "BOTTOM")
 	window.prevGlyph = UI.Text(rail, "GameFontHighlightSmall", C.text)
+	window.prevGlyph.keySize = 22
 	window.prevGlyph:SetPoint("LEFT", 14, 0)
 	window.nextGlyph = UI.Text(rail, "GameFontHighlightSmall", C.text)
+	window.nextGlyph.keySize = 22
 	window.nextGlyph:SetPoint("RIGHT", -14, 0)
 	window.tabs = {}
 	local previous
@@ -207,23 +209,12 @@ function UI.FitToScreen()
 	window:SetScale(scale)
 end
 
--- One hint: the button's own picture, as the game's prompts show it, then what it does. A spot
--- with no picture (a paddle) is named instead, in its colour.
+-- One hint: the button's own picture, as the game's prompts show it, then what it does.
+-- (Tokens: UI.Text draws them, Core/Devices.lua. A paddle has no picture and shows its name.)
+local HINT_KEYS = { lbrb = "{lb}{rb}", ltrt = "{lt}{rt}", ls = "{lstick}", rs = "{rstick}" }
+UI.HINT_KEY_SIZE = 18
 function UI.HintText(spot, label)
-	local glyph
-	if spot == "lbrb" then
-		glyph = ns.SpotGlyph("lb") and (ns.SpotGlyph("lb") .. " " .. ns.SpotGlyph("rb"))
-	elseif spot == "ltrt" then
-		glyph = ns.SpotGlyph("lt") and (ns.SpotGlyph("lt") .. " " .. ns.SpotGlyph("rt"))
-	else
-		glyph = ns.SpotGlyph(spot)
-	end
-	if glyph then
-		return glyph .. " " .. label
-	end
-	local color = C[UI.HINT_COLOR[spot] or "text"]
-	local name = spot == "dpad" and "D-pad" or ns.SpotName(spot)
-	return ("|cff%02x%02x%02x%s|r %s"):format(color[1] * 255, color[2] * 255, color[3] * 255, name, label)
+	return (HINT_KEYS[spot] or ("{" .. spot .. "}")) .. " " .. label
 end
 
 -- A hint bar: { { "bottom", "Choose" }, { "right", "Back" }, ... } in the pad's own names, right
@@ -237,6 +228,7 @@ function UI.DrawHints(bar, texts, list)
 		local spot, label = list[index][1], list[index][2]
 		local text = texts[index] or UI.Text(bar, "GameFontHighlightSmall", C.text)
 		texts[index] = text
+		text.keySize = UI.HINT_KEY_SIZE
 		text:SetText(UI.HintText(spot, label))
 		text:ClearAllPoints()
 		if previous then
@@ -281,8 +273,8 @@ function UI.ShowPage(page)
 		tab.label:SetTextColor(color[1], color[2], color[3], 1)
 		tab.underline:SetShown(on)
 	end
-	window.prevGlyph:SetText(ns.SpotName("lb"))
-	window.nextGlyph:SetText(ns.SpotName("rb"))
+	window.prevGlyph:SetText("{lb}")
+	window.nextGlyph:SetText("{rb}")
 	window.view:SetText(ns.db.advanced and "Advanced" or "Simple")
 	window.profile:SetText("Profile: " .. (UnitName and UnitName("player") or "?"))
 	UI.SetHints(page.hints or UI.STANDARD_HINTS)

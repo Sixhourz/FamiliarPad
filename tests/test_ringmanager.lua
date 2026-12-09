@@ -166,7 +166,7 @@ function Run(ns)
 	MOCK.Triggers(false, false)
 	local bind = ns.GetBind("LT", "down")
 	equal(bind and bind.combat and bind.combat.name, id, "LT + D-pad down opens the ring")
-	contains(ns.WhereBound({ kind = "ring", name = id }), "LT", "Key Binding shows it")
+	contains(ns.WhereBound({ kind = "ring", name = id }), "{lt} + {down}", "Key Binding shows it")
 
 	-- Pick With and Remember Last Pick, per ring, reach the press snippet.
 	local stickIndex = RowOf(options, "Pick With")

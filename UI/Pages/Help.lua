@@ -7,7 +7,7 @@ local UI = ns.UI
 ns.WHATS_NEW = table.concat({
 	"Padline 1.0 (first version)",
 	"",
-	"- Keybindings with a picture of your controller; A, X, Y and B start as the game's own.",
+	"- Keybindings with a picture of your controller; {bottom} {left} {top} {right} start as the game's own.",
 	"- Each button: In Combat, Out of Combat and Hold actions, and rings.",
 	"- Targeting, Camera and Nameplates: WoW Forever's own settings, with the game's names.",
 	"- Special actions: Mount, Eat / Drink and more on any button.",
@@ -49,7 +49,7 @@ UI.AddPage({
 			},
 			{
 				{ "Opening", {
-					{ label = "Hold L3 + R3 to Open", kind = "toggle", default = ns.defaults.holdToOpen,
+					{ label = "Hold {l3} + {r3} to Open", kind = "toggle", default = ns.defaults.holdToOpen,
 						get = function() return ns.db.holdToOpen end,
 						set = function(value) ns.db.holdToOpen = value end,
 						about = "Holding both sticks in for a second opens or closes Padline from anywhere, in a fight too." },

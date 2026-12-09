@@ -72,14 +72,7 @@ local function Make()
 end
 
 local function Hints(asking)
-	local green, red = C.green, C.red
-	local function Glyph(spot, color)
-		return ("|cff%02x%02x%02x%s|r"):format(color[1] * 255, color[2] * 255, color[3] * 255, ns.SpotName(spot))
-	end
-	if asking then
-		return Glyph("bottom", green) .. " Import    " .. Glyph("right", red) .. " Back"
-	end
-	return Glyph("right", red) .. " Back"
+	return asking and "{bottom} Import    {right} Back" or "{right} Back"
 end
 
 function UI.ShowText(title, text, note)

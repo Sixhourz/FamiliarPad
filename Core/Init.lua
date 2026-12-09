@@ -19,7 +19,8 @@ function ns.Print(text, ...)
 	if select("#", ...) > 0 then
 		text = text:format(...)
 	end
-	print("|cfff0b44cPadline|r: " .. text)
+	-- (Buttons named as tokens show as their pictures in chat too: Core/Devices.lua.)
+	print("|cfff0b44cPadline|r: " .. (ns.Keys and ns.Keys(text, 16) or text))
 end
 
 -- Fills target with every default it lacks, tables inside tables too, so a saved file from

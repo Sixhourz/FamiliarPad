@@ -30,7 +30,7 @@ local function Same(a, b)
 	return a and b and a.kind == b.kind and a.name == b.name
 end
 
--- "Out of Combat: LT + A, In Combat: X", or "Not Bound".
+-- "Out of Combat: {lt} + {bottom}, In Combat: {left}" (tokens: the buttons' pictures), or "Not Bound".
 function ns.WhereBound(action, gameSpot)
 	local found = {}
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
@@ -38,16 +38,16 @@ function ns.WhereBound(action, gameSpot)
 			local spot = entry.spot
 			local bind = ns.GetBind(layer, spot)
 			if bind and Same(bind.idle, action) then
-				table.insert(found, "Out of Combat: " .. ns.BindName(layer, spot))
+				table.insert(found, "Out of Combat: " .. ns.BindKeys(layer, spot))
 			end
 			if Same(ns.CombatAction(layer, spot), action) then
-				table.insert(found, "In Combat: " .. ns.BindName(layer, spot))
+				table.insert(found, "In Combat: " .. ns.BindKeys(layer, spot))
 			end
 		end
 	end
 	-- The game's own button for it, while that button is unchanged.
 	if gameSpot and not ns.CombatAction("", gameSpot) then
-		table.insert(found, 1, ns.SpotName(gameSpot) .. " (game)")
+		table.insert(found, 1, "{" .. gameSpot .. "} (game)")
 	end
 	return #found > 0 and table.concat(found, ", ") or "Not Bound"
 end
@@ -74,7 +74,7 @@ end
 
 local function Wait(entry)
 	page.waiting = entry
-	page.about:SetText(("Press the button for %s. Hold LT or RT first for that layer. Menu: Cancel."):format(
+	page.about:SetText(("Press the button for %s. Hold {lt} or {rt} first for that layer. {menu}: Cancel."):format(
 		ns.ActionText(entry.action)))
 	ns.Log("ui", "special: waiting for a button for %s", entry.action.name)
 end

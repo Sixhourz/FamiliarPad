@@ -33,7 +33,7 @@ ns.INTERACT_WHEN = {
 		cond = "@target,harm,nodead", unit = "target", enemy = true },
 	{ key = "deadfriend", name = "Dead friendly targeted", about = "For example a rez spell.",
 		cond = "@target,help,dead", unit = "target" },
-	{ key = "friendcombat", name = "Friendly targeted · In Combat", about = "Only in a fight; out of one X stays the game's.",
+	{ key = "friendcombat", name = "Friendly targeted · In Combat", about = "Only in a fight; out of one {left} stays the game's.",
 		cond = "@target,help,nodead,combat", unit = "target" },
 	{ key = "friend", name = "Friendly targeted", about = "For example a heal on the party member you've targeted. A friendly NPC in front of you still goes to the game.",
 		cond = "@target,help,nodead", unit = "target" },
