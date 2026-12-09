@@ -23,7 +23,7 @@ end
 function Run(ns)
 	local UI, Bar = ns.UI, ns.UI.Bar
 	ns.db.welcomed = true
-	ns.db.ringLook.startLook = true
+	ns.db.ringLook.startAt = "centre"
 	ns.db.cast.show = "padline"
 	UI.CastBar.Apply()
 	ns.SetBind("LT", "bottom", "idle", { kind = "spell", id = 20154 })
@@ -35,7 +35,8 @@ function Run(ns)
 	equal(ns.BoundButtons(), 1, "and the button Padline was given is Padline's")
 	GamepadRadial:Show()
 	GamepadRadial:GetScript("OnShow")(GamepadRadial)
-	equal(GamepadRadial.Background:GetAlpha(), 0, "the Start menu has Padline's look")
+	local _, _, _, startX = GamepadRadial:GetPoint(1)
+	equal(startX, 0, "the Start menu opens where Padline was told to put it")
 	GamepadRadial:Hide()
 	SlashCmdList.PADLINE("")
 	check(UI.window:IsShown(), "/padline opens the window")
@@ -69,7 +70,8 @@ function Run(ns)
 	check(not UI.EditMode.Enter(), "nor Edit Mode")
 	GamepadRadial:Show()
 	GamepadRadial:GetScript("OnShow")(GamepadRadial)
-	equal(GamepadRadial.Background:GetAlpha(), 1, "the Start menu is the game's own")
+	_, _, _, startX = GamepadRadial:GetPoint(1)
+	equal(startX, 312, "the Start menu is back at the game's own place")
 	GamepadRadial:Hide()
 	local gameCast = PlayerCastingBarFrame or CastingBarFrame
 	if gameCast then

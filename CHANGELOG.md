@@ -14,8 +14,8 @@ Plain words: what a player notices, not what the code does.
 - Interface › Rings look: one look for every ring. Size (the same as Edit Mode's), Centre Text
   (the ring's name then the pick's, only the pick's, or nothing), Background, Highlight (bigger
   and lit, lit edge, bigger), Rumble on Pick (Off, Light, Strong), Sound on Cast. Advanced:
-  Where Rings Open, Open Animation. The game's Start menu gets the ring look too (Use the Ring
-  Look, Position); it stays the game's own menu.
+  Where Rings Open, Open Animation. Position: where the game's Start menu opens (it keeps the
+  game's own look).
 - Interface › Cast Bar: Padline's own cast bar (above the bar, where Edit Mode puts the game's,
   or the middle of the screen; width, spell name, time left), the game's, or none. The
   target's cast bar gets an orange edge while its spell can be interrupted. Advanced: Hide
@@ -103,6 +103,11 @@ Plain words: what a player notices, not what the code does.
   pieces off the screen.
 
 ### Changed
+- Rings are drawn as a wheel, like WoW Forever's own: a dark fill, a bronze rim and hub, a
+  divider between each two slices, and a light behind the slice picked, so a ring stands off
+  the game world. The ring's name and the pick's sit in the hub. Background now sets how dark
+  the wheel's fill is (85% to start). The game's Start menu keeps its own wheel; Use the Ring
+  Look is gone, Position stays.
 - A button is never spelled out any more: every text in Padline (hints, settings and what they
   are about, the setup guide, Keybindings, the editor, rings, bags, chat, Edit Mode, lines
   Padline writes to chat) shows the button's own picture for your controller, and follows when

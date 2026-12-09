@@ -1,5 +1,5 @@
--- Interface › Rings look: how every ring looks (UI/Ring.lua) and the game's Start menu
--- restyled to match (UI/StartMenu.lua). One look for every ring, so the thumb learns one
+-- Interface › Rings look: how every ring looks (UI/Ring.lua, UI/Wheel.lua) and where the game's
+-- Start menu opens (UI/StartMenu.lua). One look for every ring, so the thumb learns one
 -- distance. Size and Where Rings Open are the same settings as Edit Mode's Ring piece.
 
 local _, ns = ...
@@ -36,11 +36,9 @@ local function Preview(preview)
 	if not p then
 		p = { slots = {} }
 		preview.ringLook = p
-		p.back = preview:CreateTexture(nil, "BACKGROUND", nil, 1)
-		p.back:SetAtlas("gamepad-actionbar-focus-bg-circ")
-		p.back:SetPoint("CENTER")
+		p.wheel = UI.Wheel(preview)
 		for index = 1, 8 do
-			local slot = preview:CreateTexture(nil, "ARTWORK")
+			local slot = preview:CreateTexture(nil, "OVERLAY")
 			slot:SetAtlas("gamepad-actionbar-circleslot-border-normal")
 			p.slots[index] = slot
 		end
@@ -48,9 +46,10 @@ local function Preview(preview)
 		p.name:SetPoint("CENTER")
 	end
 	local look, scale = ns.db.ringLook, math.min(ns.db.layout.ringScale or 1, 1.3)
-	local radius, slot = 44 * scale, 16 * scale
-	p.back:SetSize(2 * radius - slot, 2 * radius - slot)
-	p.back:SetAlpha(look.back or 0.6)
+	local outer, slot = 55 * scale, 15 * scale
+	local radius = outer * UI.WHEEL.icons
+	p.wheel:Set(outer, 8, look.back)
+	p.wheel:Light(look.highlight ~= "grow" and 2 or nil, slot * 2.4)
 	for index, texture in ipairs(p.slots) do
 		local angle = (index - 1) * math.pi / 4
 		local on = index == 2
@@ -72,7 +71,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Rings look",
 	title = "Interface",
-	sub = "How every ring looks, and the game's Start menu to match.",
+	sub = "How every ring looks, and where the game's Start menu opens.",
 	Build = function(page, frame)
 		local P = { preview = Preview }
 		UI.StandardPage(page, frame, {
@@ -84,11 +83,11 @@ UI.AddPage({
 						preview = Preview, about = "How big every ring is. One size for all rings, so your thumb learns one distance. Edit Mode's Ring piece sets the same size." },
 					Row("choice", "Centre Text", "centre", "What the middle of a ring says: the ring's name until a slice is picked, then the slice's; only the slice's; or nothing.", {
 						preview = Preview, choices = { { "both", "Ring, then pick" }, { "pick", "Only the pick" }, { "none", "Nothing" } } }),
-					Row("slider", "Background", "back", "How dark the round background behind a ring is.", {
+					Row("slider", "Background", "back", "How dark the wheel behind a ring is. Its rim, hub and dividers always show.", {
 						preview = Preview, min = 0, max = 1, step = 0.05, format = Percent }),
 				} },
 				{ "Picking", {
-					Row("choice", "Highlight", "highlight", "How the slice the stick points at shows: bigger with a lit edge, the lit edge only, or bigger only.", {
+					Row("choice", "Highlight", "highlight", "How the slice the stick points at shows: bigger and lit (a lit edge and a light behind it), lit only, or bigger only.", {
 						preview = Preview, choices = { { "both", "Bigger and lit" }, { "lit", "Lit edge" }, { "grow", "Bigger" } } }),
 					Row("choice", "Rumble on Pick", "rumble", "A short rumble each time the stick reaches a new slice.", {
 						choices = { { "off", "Off" }, { "light", "Light" }, { "strong", "Strong" } } }),
@@ -114,8 +113,7 @@ UI.AddPage({
 			},
 			{
 				{ "Game Start menu", {
-					Row("toggle", "Use the Ring Look", "startLook", "The game's Start menu gets a ring's background and size. It stays the game's own menu: Padline only changes its look and place.", P),
-					Row("choice", "Position", "startAt", "Where the Start menu opens: the game's place (right of the middle, at the game's size), the middle of the screen or where rings open (both at the rings' size, and over the bar).", {
+					Row("choice", "Position", "startAt", "Where the game's Start menu opens: the game's place (right of the middle, at the game's size), the middle of the screen or where rings open (both at the rings' size, and over the bar). It keeps the game's own look, which Padline's rings follow.", {
 						width = 160, choices = { { "game", "The game's place" }, { "centre", "Screen centre" }, { "rings", "Where rings open" } } }),
 				} },
 			},

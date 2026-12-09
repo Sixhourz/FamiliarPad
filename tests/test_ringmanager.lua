@@ -131,10 +131,11 @@ function Run(ns)
 	ns.db.ringLook.back, ns.db.ringLook.highlight = 0.3, "lit"
 	UI.ShowPage(rings)
 	rings.frame:GetScript("OnUpdate")(rings.frame, 0.02)
-	near(rings.drawing.back:GetAlpha(), 0.3, 0.001, "Rings look's Background sets its darkness")
+	near(rings.drawing.wheel.fill:GetAlpha(), 0.3, 0.001, "Rings look's Background sets the wheel's darkness")
+	check(rings.drawing.wheel.glow:IsShown(), "and a light is behind the pick")
 	equal(lit:GetWidth(), rings.drawing.slots[1]:GetWidth(), "Highlight Lit Edge: the pick isn't bigger")
 	equal(lit.border.atlas, "gamepad-actionbar-circleslot-border-selected", "but its edge is lit")
-	ns.db.ringLook.back, ns.db.ringLook.highlight = 0.6, "both"
+	ns.db.ringLook.back, ns.db.ringLook.highlight = 0.85, "both"
 	MOCK.Pad("PAD3")
 	equal(#ns.char.rings[id].slices, 4, "X removes it")
 	equal(ns.char.rings[id].slices[2].kind, "spell", "the next one moves up")

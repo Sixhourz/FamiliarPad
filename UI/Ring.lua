@@ -1,6 +1,6 @@
--- What a ring looks like: its slices round the middle of the screen, drawn with the game's
--- round crossbar slots, the one the stick points at bigger and lit, and its name in the
--- middle. A plain frame over the ring's secure frame (Core/Rings.lua): it shows and hides
+-- What a ring looks like: a wheel like WoW Forever's own (UI/Wheel.lua: dark fill, bronze rim,
+-- hub and dividers), its slices in the game's round crossbar slots, the one the stick points at
+-- bigger and lit, and its name in the hub. A plain frame over the ring's secure frame (Core/Rings.lua): it shows and hides
 -- with it and never touches anything protected. Its OnUpdate runs only while a ring is open.
 -- Interface › Rings look sets how it looks (ns.db.ringLook): what the middle says, how dark the
 -- background is, how the pick shows, a rumble on each new pick, a sound when a slice is cast,
@@ -11,13 +11,28 @@ local UI = ns.UI
 
 ns.defaults.ringLook = {
 	centre = "both", -- "both" (the ring's name, then the pick's), "pick" (only the pick's), "none"
-	back = 0.6, -- the background's alpha
+	back = 0.85, -- how dark the wheel's fill is (its alpha)
 	highlight = "both", -- "both" (bigger and lit), "lit", "grow"
 	rumble = "light", -- "off", "light", "strong": a short rumble on each new pick
 	sound = false, -- a click when a slice is cast
 	open = 0.1, -- the fade in, in seconds (0: none)
 }
 local RUMBLE = { light = 0.25, strong = 0.6 }
+
+-- A saved file from before the wheel (8 Dec): its Background was the old plain circle's 60%,
+-- which leaves the wheel's fill too thin to stand off the world: it starts at the wheel's own.
+-- The old Start menu restyle's switch goes with it.
+ns.OnLoad = ns.OnLoad or {}
+table.insert(ns.OnLoad, function()
+	local look = ns.db.ringLook
+	if not look.wheel then
+		look.wheel = true
+		if look.back == 0.6 then
+			look.back = ns.defaults.ringLook.back
+		end
+		look.startLook = nil
+	end
+end)
 
 local function Look(key)
 	return ns.db and ns.db.ringLook and ns.db.ringLook[key]
@@ -37,9 +52,14 @@ end
 
 local SLOT, GROW, GAP = 44, 1.2, 10
 
--- How far from the middle the slices sit: far enough that neighbours never touch.
+-- How far from the middle the slices sit: far enough that neighbours never touch, and that the
+-- hub has room for a name.
 function UI.RingRadius(count)
-	return math.max(96, count * (SLOT * GROW + GAP) / (2 * math.pi))
+	return math.max(110, count * (SLOT * GROW + GAP) / (2 * math.pi))
+end
+-- The wheel's outer edge, for slices sitting that far out.
+function UI.WheelRadius(count)
+	return UI.RingRadius(count) / UI.WHEEL.icons
 end
 
 local function Aim(ring)
@@ -90,6 +110,7 @@ local function Point(display, elapsed)
 		slot:SetSize(grow and SLOT * GROW or SLOT, grow and SLOT * GROW or SLOT)
 		slot.border:SetAtlas(lit and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
 	end
+	display.wheel:Light(at and highlight ~= "grow" and at or nil, SLOT * 2.4)
 	display.name:SetText(CentreText(display, at and display.used[at]))
 end
 
@@ -120,20 +141,17 @@ function UI.RingLayout(ring)
 		display:SetAllPoints()
 		display.ring = ring
 		display.slots = {}
-		display.back = display:CreateTexture(nil, "BACKGROUND")
-		display.back:SetAtlas("gamepad-actionbar-focus-bg-circ")
-		display.back:SetPoint("CENTER")
-		display.back:SetAlpha(0.6)
-		display.name = UI.Text(display, "GameFontNormalLarge", UI.COLOR.gold)
+		display.wheel = UI.Wheel(display)
+		display.name = UI.Text(display, "GameFontNormal", UI.COLOR.gold)
 		display.name:SetPoint("CENTER")
-		display.name:SetWidth(150)
 		display.name:SetWordWrap(true)
+		display.name:SetMaxLines(3)
 		ring.display = display
 		ring.frame:HookScript("OnShow", function()
 			display.at = false
 			display.fade = (Look("open") or 0) > 0 and 0 or nil
 			display:SetAlpha(display.fade and 0 or 1)
-			display.back:SetAlpha(Look("back") or 0.6)
+			display.wheel.fill:SetAlpha(Look("back") or 0.85)
 			Point(display, 0)
 			display:SetScript("OnUpdate", Point)
 			ns.Log("ring", "open %s", ring.name)
@@ -156,10 +174,11 @@ function UI.RingLayout(ring)
 		end
 	end
 	local count = #display.used
-	local radius = UI.RingRadius(count)
-	local size = 2 * radius + SLOT * GROW + 8
-	ring.frame:SetSize(size, size)
-	display.back:SetSize(2 * radius - SLOT, 2 * radius - SLOT)
+	local radius, outer = UI.RingRadius(count), UI.WheelRadius(count)
+	ring.frame:SetSize(2 * outer + 8, 2 * outer + 8)
+	display.wheel:Set(outer, count, Look("back"))
+	-- (The name sits in the hub: as wide as fits across it.)
+	display.name:SetWidth(math.floor(2 * outer * UI.WHEEL.hubIn * 0.9))
 	for index, action in ipairs(display.used) do
 		local slot = display.slots[index] or MakeSlot(display)
 		display.slots[index] = slot
@@ -175,6 +194,5 @@ function UI.RingLayout(ring)
 	for index = count + 1, #display.slots do
 		display.slots[index]:Hide()
 	end
-	display.back:SetAlpha(Look("back") or 0.6)
 	display.name:SetText(count > 0 and CentreText(display) or (ring.name .. ": empty"))
 end

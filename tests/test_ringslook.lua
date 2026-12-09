@@ -1,7 +1,8 @@
--- Rings look: the middle says what Centre Text picks; the background follows Background; the
--- pick shows as Highlight says; a new pick rumbles (Light, Strong, Off); Sound on Cast clicks;
--- a ring fades in over Open Animation; Size and Where Rings Open are Edit Mode's; the game's
--- Start menu gets the ring look and goes back to the game's own when Off; the page fits.
+-- Rings look: a ring is a wheel like the game's own (dark fill, rim, hub, a divider between each
+-- two slices); the hub says what Centre Text picks; the fill follows Background; the pick shows
+-- as Highlight says; a new pick rumbles (Light, Strong, Off); Sound on Cast clicks; a ring fades
+-- in over Open Animation; Size and Where Rings Open are Edit Mode's; the game's Start menu keeps
+-- its own look and opens where Position says; the page fits.
 
 local DEVOTION, RETRIBUTION, CONCENTRATION = 10290, 7294, 19746
 local SIZES = { { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }
@@ -44,7 +45,25 @@ function Run(ns)
 	-- Centre Text, Background, fade in.
 	Open()
 	equal(display.name:GetText(), "Auras", "Ring, then pick: the ring's name first")
-	equal(display.back:GetAlpha(), 0.6, "Background: 60% to start")
+	-- The wheel: what stands a ring off the world (the author, 8 Dec, beside the game's own wheel).
+	local wheel = display.wheel
+	equal(wheel.fill:GetAlpha(), 0.85, "Background: the wheel's fill, 85% dark to start")
+	contains(wheel.rim.texture, "Media\\Ring\\Wheel", "a rim and a hub round it")
+	local outer = UI.WheelRadius(3)
+	equal(wheel.rim:GetWidth(), 2 * outer, "as wide as the ring")
+	near(outer * UI.WHEEL.icons, UI.RingRadius(3), 0.001, "the slices sit in the band between hub and rim")
+	local shown = 0
+	for _, spoke in ipairs(wheel.spokes) do
+		shown = shown + (spoke[1]:IsShown() and 1 or 0)
+	end
+	equal(shown, 3, "three slices: three dividers")
+	local _, _, x, y = unpack(wheel.spokes[1][1].startPoint)
+	near(math.deg(math.atan2(x, y)), 60, 0.01, "the first halfway between slice 1 (top) and slice 2")
+	near(math.sqrt(x * x + y * y), (UI.WHEEL.hubOut - 0.01) * outer, 0.01, "from the hub")
+	_, _, x, y = unpack(wheel.spokes[1][1].endPoint)
+	near(math.sqrt(x * x + y * y), (UI.WHEEL.rimIn + 0.01) * outer, 0.01, "to the rim")
+	check(not wheel.glow:IsShown(), "no slice lit until the stick points")
+	check(display.name:GetWidth() <= 2 * outer * UI.WHEEL.hubIn, "the name fits across the hub")
 	check(display:GetAlpha() < 1, "it fades in")
 	display:GetScript("OnUpdate")(display, 0.2)
 	equal(display:GetAlpha(), 1, "and is whole after Open Animation's 0.1 s")
@@ -57,6 +76,11 @@ function Run(ns)
 	local slot = display.slots[2]
 	equal(slot:GetWidth(), 44 * 1.2, "Bigger and lit: the pick grows")
 	equal(slot.border.atlas, "gamepad-actionbar-circleslot-border-selected", "and is lit")
+	check(wheel.glow:IsShown(), "with a light behind it")
+	local _, _, _, gx, gy = wheel.glow:GetPoint(1)
+	local _, _, _, sx, sy = slot:GetPoint(1)
+	near(gx, sx, 0.001, "right behind the slice, across")
+	near(gy, sy, 0.001, "and up")
 	MOCK.sounds = {}
 	Close()
 	equal(#MOCK.sounds, 0, "Sound on Cast is off to start")
@@ -65,7 +89,7 @@ function Run(ns)
 	ns.RebuildRings("test")
 	Open()
 	equal(display.name:GetText(), "", "Only the pick: nothing until a slice is picked")
-	equal(display.back:GetAlpha(), 0.3, "Background follows the setting")
+	equal(display.wheel.fill:GetAlpha(), 0.3, "Background follows the setting")
 	equal(display:GetAlpha(), 1, "Open Animation Off: whole at once")
 	MOCK.rumbles = {}
 	Aim(0.9, -0.4)
@@ -81,6 +105,7 @@ function Run(ns)
 	MOCK.rumbles = {}
 	Aim(0.9, -0.4)
 	equal(display.slots[2].border.atlas, "gamepad-actionbar-circleslot-border-normal", "Bigger: not lit")
+	check(not display.wheel.glow:IsShown(), "and no light behind it")
 	equal(display.slots[2]:GetWidth(), 44 * 1.2, "but bigger")
 	equal(#MOCK.rumbles, 0, "Rumble Off")
 	Close()
@@ -119,11 +144,11 @@ function Run(ns)
 		end
 	end
 
-	-- The game's Start menu: the ring look by default, at the game's own place and size.
+	-- The game's Start menu: its own wheel, at the game's own place and size.
 	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
 	GamepadRadial:Show()
 	MOCK.Flush()
-	equal(GamepadRadial.Background:GetAlpha(), 0, "the Start menu's wheel gives way to the ring background")
+	equal(GamepadRadial.Background:GetAlpha(), 1, "the Start menu keeps the game's own wheel")
 	equal(GamepadRadial:GetScale(), 1, "at the game's size")
 	local _, _, _, x = GamepadRadial:GetPoint(1)
 	equal(x, 312, "at the game's place, off the bar")
@@ -145,13 +170,7 @@ function Run(ns)
 	equal(GamepadRadial:GetScale(), 1, "back at the game's place: the game's size")
 	equal(x, 312, "and place")
 	GamepadRadial:Hide()
-	look.startLook = false
-	GamepadRadial:Show()
-	equal(GamepadRadial.Background:GetAlpha(), 1, "Off: the game's own look")
-	equal(GamepadRadial:GetScale(), 1, "and size")
-	_, _, _, x = GamepadRadial:GetPoint(1)
-	equal(x, 312, "and place")
-	GamepadRadial:Hide()
+	equal(GamepadRadial.Background:GetAlpha(), 1, "its look never touched")
 	GamepadRadial = nil
 	ns.db.layout.ring, ns.db.layout.ringScale = nil, 1
 end

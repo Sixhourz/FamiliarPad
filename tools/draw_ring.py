@@ -1,0 +1,126 @@
+"""Draws the parts of Padline's ring wheel into Media/Ring as TGA files: Padline's own art, made
+to sit beside WoW Forever's own wheel (its Start menu): a bronze rim and hub, and a soft light for the slice
+picked. UI/Wheel.lua puts them together for any number of slices; the dark fill behind them (its
+darkness is a setting) and the dividers between the slices are drawn in the game.
+
+    python tools/draw_ring.py            writes Wheel.tga and Glow.tga
+    python tools/draw_ring.py --preview  also /tmp/ring_preview.png: a wheel of eight, as in the game
+
+The places below (parts of the wheel's radius) are the ones UI/Wheel.lua uses: keep them the same.
+"""
+import math
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter
+
+OUT = Path(__file__).resolve().parent.parent / "Media" / "Ring"
+DARK, BRONZE, LIGHT, FILL = (30, 24, 18), (112, 98, 66), (176, 158, 112), (22, 11, 10)
+RIM_OUT, RIM_IN = 0.985, 0.905      # the rim, from its outer edge to its inner
+HUB_OUT, HUB_IN = 0.400, 0.320      # the hub's ring; inside HUB_IN is the hub's dark middle
+SIZE, OVER = 512, 4                 # the picture, and how much bigger it is drawn first
+
+
+def band(draw, centre, radius, outer, inner, edge=0.016):
+    """A bronze ring between two dark lines, a lighter line along its middle."""
+    def ring(a, b, colour):
+        ra, rb = a * radius, b * radius
+        draw.ellipse((centre - ra, centre - ra, centre + ra, centre + ra), fill=colour + (255,))
+        draw.ellipse((centre - rb, centre - rb, centre + rb, centre + rb), fill=(0, 0, 0, 0))
+    middle = (outer + inner) / 2
+    ring(outer, inner, DARK)
+    ring(outer - edge, inner + edge, BRONZE)
+    ring(middle + 0.005, middle - 0.004, LIGHT)
+    return inner
+
+
+def wheel():
+    big = SIZE * OVER
+    centre, radius = big / 2, big / 2
+    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    # (Each ring on its own sheet: drawing a ring clears its middle.)
+    for outer, inner in ((RIM_OUT, RIM_IN), (HUB_OUT, HUB_IN)):
+        sheet = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        band(ImageDraw.Draw(sheet), centre, radius, outer, inner)
+        image.alpha_composite(sheet)
+    hub = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    r = HUB_IN * radius + 2
+    ImageDraw.Draw(hub).ellipse((centre - r, centre - r, centre + r, centre + r), fill=FILL + (236,))
+    hub.alpha_composite(image)
+    image = hub.resize((SIZE, SIZE), Image.LANCZOS)
+    # A soft shadow under the rim and hub, so they stand off whatever is behind.
+    alpha = image.split()[3].filter(ImageFilter.GaussianBlur(3))
+    shadow = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    shadow.putalpha(alpha.point(lambda a: int(a * 0.5)))
+    shadow.alpha_composite(image)
+    return shadow
+
+
+def glow():
+    size = 128
+    image = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    pixels = image.load()
+    for y in range(size):
+        for x in range(size):
+            d = math.hypot(x - (size - 1) / 2, y - (size - 1) / 2) / (size / 2)
+            pixels[x, y] = (255, 255, 255, int(255 * max(0, 1 - d) ** 2))
+    return image
+
+
+def preview(count=8, picked=2):
+    """What UI/Wheel.lua makes of the parts: the fill, the light, the dividers, then the rim."""
+    size = SIZE
+    out = Image.new("RGBA", (size, size), (70, 40, 30, 255))
+    centre, radius = size / 2, size / 2
+    fill = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    r = (RIM_IN + 0.01) * radius
+    ImageDraw.Draw(fill).ellipse((centre - r, centre - r, centre + r, centre + r), fill=FILL + (int(255 * 0.85),))
+    out.alpha_composite(fill)
+    angle = (picked - 1) * 2 * math.pi / count
+    at = 0.65 * radius
+    light = glow().resize((int(radius * 0.7), int(radius * 0.7)))
+    tint = Image.new("RGBA", light.size, (240, 180, 76, 0))
+    tint.putalpha(light.split()[3].point(lambda a: int(a * 0.55)))
+    out.alpha_composite(tint, (int(centre + at * math.sin(angle) - light.size[0] / 2),
+        int(centre - at * math.cos(angle) - light.size[1] / 2)))
+    draw = ImageDraw.Draw(out)
+    for index in range(count):
+        edge = (index + 0.5) * 2 * math.pi / count
+        a, b = (HUB_OUT - 0.01) * radius, (RIM_IN + 0.01) * radius
+        ends = [(centre + d * math.sin(edge), centre - d * math.cos(edge)) for d in (a, b)]
+        for width, colour in ((9, DARK), (5, BRONZE), (1, LIGHT)):
+            draw.line(ends, fill=colour + (255,), width=width)
+    out.alpha_composite(wheel())
+    # Stand-ins for the slices' icons (the game's round slots) and the name in the hub.
+    draw = ImageDraw.Draw(out)
+    colours = [(92, 132, 190), (214, 170, 70), (150, 90, 170), (90, 160, 110), (190, 90, 80), (120, 120, 130),
+        (70, 150, 170), (200, 140, 90)]
+    for index in range(count):
+        middle = index * 2 * math.pi / count
+        x, y = centre + at * math.sin(middle), centre - at * math.cos(middle)
+        r = (44 * (1.2 if index + 1 == picked else 1) / 2) * (radius / (110 / 0.65))
+        edge = (240, 180, 76) if index + 1 == picked else (150, 150, 150)
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=colours[index % len(colours)] + (255,), outline=edge + (255,), width=3)
+    from PIL import ImageFont
+    try:
+        font = ImageFont.truetype("DejaVuSans-Bold.ttf", 20)
+    except OSError:
+        font = ImageFont.load_default()
+    for line, text in enumerate(("Retribution", "Aura")):
+        width = draw.textlength(text, font=font)
+        draw.text((centre - width / 2, centre - 24 + line * 24), text, fill=(240, 180, 76, 255), font=font)
+    return out
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, image in (("Wheel", wheel()), ("Glow", glow())):
+        image.save(OUT / f"{name}.tga")
+        print(f"{name}.tga {image.size[0]} x {image.size[1]}")
+    if "--preview" in sys.argv:
+        preview().save("/tmp/ring_preview.png")
+        print("/tmp/ring_preview.png")
+
+
+if __name__ == "__main__":
+    main()

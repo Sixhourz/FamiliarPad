@@ -113,14 +113,11 @@ end
 local function MakeDrawing(parent, size)
 	local drawing = { frame = CreateFrame("Frame", nil, parent), slots = {}, size = size }
 	UI.Name(drawing.frame, "rings.drawing")
-	drawing.back = drawing.frame:CreateTexture(nil, "BACKGROUND")
-	drawing.back:SetAtlas("gamepad-actionbar-focus-bg-circ")
-	drawing.back:SetPoint("CENTER")
-	drawing.back:SetAlpha(0.6)
-	drawing.name = UI.Text(drawing.frame, size >= SLOT and "GameFontNormalLarge" or "GameFontNormal", C.gold)
-	drawing.name:SetPoint("CENTER", 0, size >= SLOT and 10 or 0)
-	drawing.name:SetWidth(size >= SLOT and 170 or 110)
+	drawing.wheel = UI.Wheel(drawing.frame)
+	drawing.name = UI.Text(drawing.frame, size >= SLOT and "GameFontNormal" or "GameFontNormalSmall", C.gold)
+	drawing.name:SetPoint("CENTER", 0, 6)
 	drawing.name:SetWordWrap(true)
+	drawing.name:SetMaxLines(2)
 	drawing.spot = UI.Text(drawing.frame, "GameFontHighlightSmall", C.muted)
 	drawing.spot:SetPoint("TOP", drawing.name, "BOTTOM", 0, -4)
 	return drawing
@@ -134,11 +131,13 @@ local function Draw(drawing, ring, plus, at)
 	local slices = ring and ring.slices or {}
 	local count = #slices + (plus and 1 or 0)
 	local size = drawing.size
-	local radius = math.max(size * 2.2, count * (size * 1.2 + 10) / (2 * math.pi))
-	local box = 2 * radius + size * 1.2 + 8
-	drawing.frame:SetSize(box, box)
-	drawing.back:SetSize(math.max(2 * radius - size, 10), math.max(2 * radius - size, 10))
-	drawing.back:SetAlpha(look.back or 0.6)
+	-- (As the ring itself: UI.RingRadius, at this drawing's slot size.)
+	local radius = math.max(size * 2.5, count * (size * 1.2 + 10) / (2 * math.pi))
+	local outer = radius / UI.WHEEL.icons
+	drawing.frame:SetSize(2 * outer + 8, 2 * outer + 8)
+	drawing.wheel:Set(outer, count, look.back)
+	drawing.wheel:Light(at and look.highlight ~= "grow" and at or nil, size * 2.4)
+	drawing.name:SetWidth(math.floor(2 * outer * UI.WHEEL.hubIn * 0.9))
 	for index = 1, count do
 		local slot = drawing.slots[index] or MakeSlot(drawing.frame, size)
 		drawing.slots[index] = slot
