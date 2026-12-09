@@ -198,7 +198,7 @@ function Run(ns)
 	check(MOCK.sorted, "Menu sorts with the game's own bag sort")
 
 	-- Layout, at the three screens.
-	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = size
 		frame:Hide()
 		frame:Show()
@@ -208,7 +208,8 @@ function Run(ns)
 		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
 			check(false, ("bags %dx%d: %s"):format(size[1], size[2], problem.text))
 		end
-		check(#UI.CheckOnScreen({ frame }) == 0, ("bags on the screen at %dx%d"):format(size[1], size[2]))
+		local off = UI.CheckOnScreen({ frame })
+		check(#off == 0, ("bags on the screen at %dx%d: %s"):format(size[1], size[2], off[1] and off[1].text or ""))
 	end
 	MOCK.Pad("PAD2")
 	check(not frame:IsShown(), "B closes")

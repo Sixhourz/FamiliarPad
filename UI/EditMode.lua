@@ -99,9 +99,15 @@ local function Paint(box)
 	local piece = box.piece
 	local x, y = state.places[piece][1], state.places[piece][2]
 	local width, height = Size(piece)
+	-- (The box is the part of the piece on the screen: a piece that reaches past the edge, a big
+	-- bar on the Deck say, still has its whole box in view.)
+	width, height = math.max(width, 40), math.max(height, 24)
+	local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
+	local left, right = math.max(-halfW, x - width / 2), math.min(halfW, x + width / 2)
+	local bottom, top = math.max(-halfH, y - height / 2), math.min(halfH, y + height / 2)
 	box:ClearAllPoints()
-	box:SetPoint("CENTER", overlay, "CENTER", x, y)
-	box:SetSize(math.max(width, 40), math.max(height, 24))
+	box:SetPoint("CENTER", overlay, "CENTER", (left + right) / 2, (bottom + top) / 2)
+	box:SetSize(math.max(right - left, 40), math.max(top - bottom, 24))
 	-- (the author, 8 Dec: the box picked must stand out. Picked or held: a gold edge three times as
 	-- thick and a gold wash; the others: a thin blue edge and a faint fill.)
 	local on = state.held == piece or state.at == piece
@@ -472,9 +478,10 @@ local function PickUp()
 	state.start = { state.places[piece][1], state.places[piece][2], piece.scale and piece.scale.get(), state.moved[piece] }
 	state.raw = nil
 	local box, ghost = state.boxes[piece], state.boxes[piece].ghost
+	-- (The ghost is the box as it was, clipped to the screen like the box.)
 	ghost:ClearAllPoints()
-	ghost:SetPoint("CENTER", overlay, "CENTER", state.start[1], state.start[2])
 	ghost:SetSize(box:GetWidth(), box:GetHeight())
+	ghost:SetPoint("TOPLEFT", overlay, "BOTTOMLEFT", box:GetLeft() - overlay:GetLeft(), box:GetTop() - overlay:GetBottom())
 	ghost:Show()
 	Say("")
 	ns.Log("ui", "edit: pick up %s", piece.id)

@@ -216,7 +216,7 @@ function Run(ns)
 	equal(py, 250, "and its moves are put back")
 
 	-- The overlay's own text passes the layout check at every size.
-	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = size
 		EM.Enter()
 		MOCK.Pad("PAD1")

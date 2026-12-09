@@ -7,7 +7,7 @@ function BeforeLoad()
 	MOCK.cvarValues.gamepadInvertPitch = "0"
 end
 
-local SIZES = { { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }
+local SIZES = MOCK.SCREENS
 
 function Run(ns)
 	local UI = ns.UI

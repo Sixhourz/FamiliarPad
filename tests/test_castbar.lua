@@ -3,7 +3,7 @@
 -- (or None); the target's bar gets the orange edge only for a spell that can be interrupted;
 -- the Advanced rows hide in the Simple view and the D-pad skips them; the page fits.
 
-local SIZES = { { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }
+local SIZES = MOCK.SCREENS
 
 function BeforeLoad()
 	MOCK.geometry = true

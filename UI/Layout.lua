@@ -267,6 +267,11 @@ function UI.CheckOnScreen(frames)
 		if frame:IsShown() then
 			local box = Box(frame)
 			if box then
+				-- (A scaled frame measures in its own units: turn them into the screen's.)
+				local ratio = (frame:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+				for key, value in pairs(box) do
+					box[key] = value * ratio
+				end
 				local past = math.max(screen.left - box.left, box.right - screen.right, box.top - screen.top,
 					screen.bottom - box.bottom)
 				if past > SLACK then

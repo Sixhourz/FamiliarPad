@@ -5,7 +5,7 @@
 -- do), X deletes, LT / RT move; a profile keeps them; the pages fit.
 
 local HEROIC, REVENGE, INTERVENE, PUMMEL, HAMSTRING = 78, 6572, 3411, 6552, 1715
-local SIZES = { { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }
+local SIZES = MOCK.SCREENS
 local gameClicks = {}
 
 function BeforeLoad()

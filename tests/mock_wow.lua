@@ -279,7 +279,7 @@ function Region:SetTexelSnappingBias(bias) self.texelSnappingBias = bias end
 function Region:SetTexCoord(...) self.texCoord = { ... } end
 function Region:SetRotation(radians) self.rotation = radians end
 function Region:SetDesaturated(desaturated) self.desaturated = desaturated end
-function Region:GetEffectiveScale() return M.uiScale or 1 end
+function Region:GetEffectiveScale() return (M.uiScale or 1) * M.OwnScale(self.parent) end
 function Region:SetVertexColor(r, g, b) self.vertexColor = { r, g, b } end
 function Region:SetBlendMode(mode) self.blendMode = mode end
 function Region:AddMaskTexture(mask) self.mask = mask end
@@ -420,7 +420,24 @@ function Frame:GetWidth() return self.width or 0 end
 function Frame:GetSize() return self.width or 0, self.height or 0 end
 function Frame:GetHeight() return self.height or 0 end
 function Frame:GetCenter() return 100, 100 end
-function Frame:GetEffectiveScale() return M.uiScale or 1 end
+-- (A frame's own scale times its parents', like the client; UIParent carries the UI scale.)
+local function OwnScale(object)
+	local scale = 1
+	while object and object ~= UIParent do
+		scale = scale * (object.scale or 1)
+		object = object.parent
+	end
+	return scale
+end
+M.OwnScale = OwnScale
+-- (The scale an object's coordinates are in: a texture or text is in its frame's.)
+function M.UnitScale(object)
+	if getmetatable(object) == Region then
+		return OwnScale(object.parent)
+	end
+	return OwnScale(object)
+end
+function Frame:GetEffectiveScale() return (M.uiScale or 1) * OwnScale(self) end
 function Frame:SetFrameStrata(strata) self.strata = strata end
 function Frame:GetFrameStrata() return self.strata or "MEDIUM" end
 function Frame:SetFrameLevel(level) self.level = level end
@@ -858,6 +875,25 @@ end
 
 M.geometry = false
 M.uiParentSize = { 2560, 1440 }
+-- The screens every layout is checked at (the author, 8 Dec: many resolutions, his own too): the
+-- game's UIParent size for a screen and UI scale is 768 / scale tall, as wide as the screen's
+-- shape. { width, height, what }.
+local function Screen(w, h, scale, what)
+	local height = 768 / scale
+	return { math.floor(height * w / h + 0.5), math.floor(height + 0.5), what }
+end
+M.SCREENS = {
+	Screen(1280, 800, 1.15, "Steam Deck, largest UI scale"),
+	Screen(1280, 800, 1.0, "Steam Deck"),
+	Screen(1366, 768, 1.0, "small laptop"),
+	Screen(1920, 1080, 1.0, "1080p"),
+	Screen(1920, 1080, 0.71, "1080p, pixel UI scale"),
+	Screen(2560, 1440, 0.64, "1440p at 0.64"),
+	Screen(3440, 1440, 0.64, "the author's: 3440x1440 at 0.64"),
+	Screen(3440, 1440, 1.0, "ultrawide at 1.0"),
+	Screen(5120, 1440, 0.64, "super ultrawide"),
+	{ 1280, 800, "1280x800 as units" }, { 1920, 1080, "1920x1080 as units" }, { 3440, 1440, "3440x1440 as units" },
+}
 
 local FONT_LINE = 12
 local POINT_X = {
@@ -946,6 +982,15 @@ function Place(object, seen)
 		if POINT_X[point] then
 			local relativeTo, relativePoint, x, y = Anchor(object, point, args)
 			local box = relativeTo and Rect(relativeTo, seen)
+			if box then
+				-- (Coordinates are in each frame's own units, as in the client: a frame at scale
+				-- 0.5 measures the screen twice as wide.)
+				local ratio = M.UnitScale(relativeTo) / M.UnitScale(object)
+				if ratio ~= 1 then
+					box = { left = box.left * ratio, bottom = box.bottom * ratio, width = box.width * ratio,
+						height = box.height * ratio }
+				end
+			end
 			if box and POINT_X[relativePoint] then
 				local atX = box.left + box.width * POINT_X[relativePoint] + x
 				local atY = box.bottom + box.height * POINT_Y[relativePoint] + y

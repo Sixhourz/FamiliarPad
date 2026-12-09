@@ -151,7 +151,7 @@ function Run(ns)
 	check(frame.keyPanel:IsShown(), "back to the keys")
 
 	-- Layout at the three screens, keys and quick chat.
-	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = size
 		Chat.Close()
 		Chat.Open()

@@ -5,7 +5,7 @@
 -- its own look and opens where Position says; the page fits.
 
 local DEVOTION, RETRIBUTION, CONCENTRATION = 10290, 7294, 19746
-local SIZES = { { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }
+local SIZES = MOCK.SCREENS
 
 function BeforeLoad()
 	MOCK.geometry = true

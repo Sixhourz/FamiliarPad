@@ -367,7 +367,7 @@ function Run(ns)
 	check(not top.keybind:IsShown(), "Padline's bar back to normal")
 
 	-- On the screen at every size, at the smallest and biggest bar.
-	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+	for _, size in ipairs(MOCK.SCREENS) do
 		for _, scale in ipairs({ 1, 1.4 }) do
 			MOCK.uiParentSize = { size[1], size[2] }
 			ns.db.bar.scale = scale

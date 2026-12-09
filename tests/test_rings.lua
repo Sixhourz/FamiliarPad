@@ -83,7 +83,7 @@ function Run(ns)
 	ns.SetBind("LT", "top", "hold", nil)
 
 	-- On the screen at every size.
-	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		MOCK.Triggers(true, false)
 	MOCK.Press("PAD4")

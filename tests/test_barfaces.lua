@@ -147,7 +147,7 @@ function Run(ns)
 	MOCK.Flush()
 
 	-- Everything in its box, at every size, with the class actions showing.
-	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		Bar.Apply()
 		MOCK.Flush()
