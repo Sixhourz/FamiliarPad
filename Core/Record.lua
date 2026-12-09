@@ -220,8 +220,14 @@ local function Poll()
 				end
 			end
 			table.sort(held)
-			ns.Log("input", "%s %s -> %s%s%s", key, pressed and "DOWN" or "up", bound ~= "" and bound or "(nothing)",
-				#held > 0 and (" · held: " .. table.concat(held, " ")) or "", InCombatLockdown() and " · fight" or "")
+			-- (The modifiers the game counts as held: Forever makes LT its Shift and LB its Ctrl
+			-- (GamePadEmulateShift / Ctrl). Whether LT + LB reaches a binding as SHIFT-PADLSHOULDER
+			-- decides if L1 + L2 can be Padline's without taking L1 alone from the game.)
+			local mods = (IsShiftKeyDown and IsShiftKeyDown() and "SHIFT-" or "") .. (IsControlKeyDown and IsControlKeyDown() and "CTRL-" or "")
+				.. (IsAltKeyDown and IsAltKeyDown() and "ALT-" or "")
+			ns.Log("input", "%s %s -> %s%s%s%s", key, pressed and "DOWN" or "up", bound ~= "" and bound or "(nothing)",
+				#held > 0 and (" · held: " .. table.concat(held, " ")) or "", mods ~= "" and (" · mods: " .. mods) or "",
+				InCombatLockdown() and " · fight" or "")
 			if pressed and ns.SPOT.left and key == ns.SPOT.left.key then
 				ns.Log("input", "interact at that press: %s", ns.InteractState())
 			end
