@@ -924,6 +924,21 @@ local function Preset(name)
 	} }
 end
 EditModePresetLayoutManager = { GetCopyOfPresetLayouts = function() return { Preset("Modern"), Preset("Classic") } end }
+-- Its unit frames' Frame Size, as the game's display info has it (editmodesettingdisplayinfo.lua):
+-- a slider 100 to 200 in steps of 5, kept as (percent - 100) / 5. No value saved: 100%.
+Enum.EditModeSystem = Enum.EditModeSystem or { UnitFrame = 3 }
+Enum.EditModeUnitFrameSetting = Enum.EditModeUnitFrameSetting or { FrameSize = 9 }
+Enum.EditModeSettingDisplayType = Enum.EditModeSettingDisplayType or { Dropdown = 0, Checkbox = 1, Slider = 2 }
+do
+	local info = { setting = 9, type = 2, minValue = 100, maxValue = 200, stepSize = 5 }
+	function info:ClampValue(value) return math.max(self.minValue, math.min(self.maxValue, value)) end
+	function info:ConvertValue(value, forDisplay)
+		if forDisplay then return self:ClampValue(value * self.stepSize + self.minValue) end
+		return (value - self.minValue) / self.stepSize
+	end
+	function info:ConvertValueForDisplay(value) return self:ConvertValue(value, true) end
+	EditModeSettingDisplayInfoManager = { displayInfoMap = { [3] = { [9] = info } } }
+end
 C_EditMode = C_EditMode or {}
 C_EditMode.GetLayouts = function() return { activeLayout = 1, layouts = {} } end
 C_EditMode.SaveLayouts = function(info) table.insert(M.editModeSaves, info) end

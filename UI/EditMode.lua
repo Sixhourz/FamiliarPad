@@ -222,7 +222,7 @@ local function OptionRows(piece)
 	local rows = {}
 	if piece.scale then
 		table.insert(rows, { label = "Size", get = function() return ("%d%%"):format(math.floor(piece.scale.get() * 100 + 0.5)) end,
-			change = function(by) EditMode.Resize(by * 0.01) end })
+			change = function(by) EditMode.Resize(by * (piece.scale.step or 0.01)) end })
 	end
 	table.insert(rows, { label = "Position X", get = function() return Signed(state.places[piece][1]) end,
 		change = function(by) EditMode.MoveBy(by, 0, true) end })
@@ -425,7 +425,8 @@ function EditMode.Resize(by)
 	if not (piece and piece.scale) then
 		return
 	end
-	local value = math.max(SCALE_MIN, math.min(SCALE_MAX, piece.scale.get() + by))
+	-- (A game piece's size has the game's own range and step, Core/Pieces.lua.)
+	local value = math.max(piece.scale.min or SCALE_MIN, math.min(piece.scale.max or SCALE_MAX, piece.scale.get() + by))
 	piece.scale.set(math.floor(value * 100 + 0.5) / 100)
 	local place = state.places[piece]
 	Place(piece, place[1], place[2], true)
@@ -531,7 +532,7 @@ local function Remember(piece)
 	for index = 1, (frame.GetNumPoints and frame:GetNumPoints() or 0) do
 		points[index] = { frame:GetPoint(index) }
 	end
-	return { points = points }
+	return { points = points, scale = frame:GetScale() }
 end
 
 local function PutAllBack()
@@ -549,6 +550,9 @@ local function PutAllBack()
 			end
 		elseif state.moved[piece] and not InCombatLockdown() then
 			local frame = piece:Frame()
+			if before.scale then
+				frame:SetScale(before.scale)
+			end
 			frame:ClearAllPoints()
 			for _, point in ipairs(before.points) do
 				frame:SetPoint(unpack(point))
@@ -692,6 +696,11 @@ function EditMode.IsOpen()
 end
 
 local function Close()
+	for _, piece in ipairs(state and state.pieces or {}) do
+		if piece.scale and piece.scale.Forget then
+			piece.scale.Forget() -- (the next visit reads the size from the game's layout again)
+		end
+	end
 	overlay.options:Hide()
 	overlay:Hide()
 	state = nil
@@ -705,7 +714,11 @@ function EditMode.Save()
 	local moves = {}
 	for piece in pairs(state.moved) do
 		if piece.game then
-			table.insert(moves, { piece:Frame(), state.places[piece][1], state.places[piece][2] })
+			local setting, value
+			if piece.scale and piece.scale.Saved then
+				setting, value = piece.scale.Saved()
+			end
+			table.insert(moves, { piece:Frame(), state.places[piece][1], state.places[piece][2], setting, value })
 		elseif piece.id == "bar" then
 			-- (Padline's bar is the game's bar drawn again: the game's goes to the same place, so
 			-- its flyouts open there too.)
@@ -781,7 +794,8 @@ function EditMode.Pad(spot)
 		if DIRECTION[spot] then
 			EditMode.MoveBy(DIRECTION[spot][1], DIRECTION[spot][2], true)
 		elseif spot == "lt" or spot == "rt" then
-			EditMode.Resize(spot == "rt" and SCALE_STEP or -SCALE_STEP)
+			local step = state.held and state.held.scale and state.held.scale.step or SCALE_STEP
+			EditMode.Resize(spot == "rt" and step or -step)
 		elseif spot == "bottom" then
 			PutDown(false)
 		elseif spot == "right" then

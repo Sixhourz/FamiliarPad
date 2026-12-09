@@ -101,11 +101,8 @@ local function Open()
 	end)
 end
 
--- The game's Edit Mode button opens Padline's Edit Mode instead (the author, 8 Dec). The game's button
--- isn't touched (its click is the game's own code); Padline's own button, made the same way as
--- the Padline button, lies over it, a level up, so the press lands on Padline's. Edit Mode's page
--- has a row to give the game's button back (the game's Edit Mode is still where the game's
--- pieces are sized).
+-- Padline Edit Mode, a second button right under Padline (the author, 8 Dec 9:28 PM CT: lying over the
+-- game's own Edit Mode button was buggy; the game's Edit Mode button stays the game's).
 local function OpenEditMode()
 	local now = GetTime()
 	if now - lastEdit < 0.5 then
@@ -140,22 +137,12 @@ function GameMenu.Make()
 		return button
 	end
 	button = MakeOne(GameMenu.NAME, "Padline", menu, Open)
-	editButton = MakeOne(GameMenu.EDIT_NAME, type(HUD_EDIT_MODE_MENU) == "string" and HUD_EDIT_MODE_MENU or "Edit Mode", menu, OpenEditMode)
-	editButton:SetFrameLevel((menu:GetFrameLevel() or 1) + 10)
+	editButton = MakeOne(GameMenu.EDIT_NAME, "Padline " .. (type(HUD_EDIT_MODE_MENU) == "string" and HUD_EDIT_MODE_MENU or "Edit Mode"), menu, OpenEditMode)
 	return button
 end
 
--- The game's Edit Mode button in the menu, if it shows one.
-local function GameEditButton(all)
-	local label = type(HUD_EDIT_MODE_MENU) == "string" and HUD_EDIT_MODE_MENU or "Edit Mode"
-	for _, gameButton in ipairs(all) do
-		if gameButton.GetText and gameButton:GetText() == label then
-			return gameButton
-		end
-	end
-end
-
--- After each Layout of the game's menu: the button under Options (or the Shop), the rest down.
+-- After each Layout of the game's menu: Padline and Padline Edit Mode under Options (or the
+-- Shop), the rest down.
 function GameMenu.Place()
 	local menu = _G.GameMenuFrame
 	if not menu or not button then
@@ -166,14 +153,21 @@ function GameMenu.Place()
 		-- (With the game's Gamepad mode off, Padline is off: the menu is the game's own.)
 		if not line or not ns.Active() then
 			button:Hide()
+			editButton:Hide()
 			return
 		end
+		local width = line:GetWidth() > 0 and line:GetWidth() or 200
 		Aim(menu)
-		button:SetSize(line:GetWidth() > 0 and line:GetWidth() or 200, GameMenu.HEIGHT)
+		Aim(menu, editButton)
+		button:SetSize(width, GameMenu.HEIGHT)
 		button:ClearAllPoints()
 		-- (Held to the menu's top, not to a game button: those come from a pool and change.)
 		button:SetPoint("TOP", menu, "TOP", 0, line:GetBottom() - menu:GetTop())
 		button:Show()
+		editButton:SetSize(width, GameMenu.HEIGHT)
+		editButton:ClearAllPoints()
+		editButton:SetPoint("TOP", button, "BOTTOM")
+		editButton:Show()
 	end
 	if not line or not button:IsShown() then
 		return
@@ -182,33 +176,14 @@ function GameMenu.Place()
 		local point, relative, relativePoint, x, y = gameButton:GetPoint(1)
 		if point then
 			gameButton:ClearAllPoints()
-			gameButton:SetPoint(point, relative, relativePoint, x, (y or 0) - GameMenu.HEIGHT)
+			gameButton:SetPoint(point, relative, relativePoint, x, (y or 0) - 2 * GameMenu.HEIGHT)
 		end
 	end
 	-- (The menu holds a secure button now, so its size can't change in a fight; there the last
 	-- button sits 2 points into the bottom edge until the fight ends.)
 	if not InCombatLockdown() then
-		menu:SetHeight(menu:GetHeight() + GameMenu.HEIGHT)
-		GameMenu.PlaceEditMode(all)
+		menu:SetHeight(menu:GetHeight() + 2 * GameMenu.HEIGHT)
 	end
-end
-
--- Padline's Edit Mode button over the game's, when Edit Mode's page says so. Out of a fight only.
-function GameMenu.PlaceEditMode(all)
-	local menu = _G.GameMenuFrame
-	if not (menu and editButton) or InCombatLockdown() then
-		return
-	end
-	local gameEdit = GameEditButton(all or select(2, GameButtons(menu)))
-	if not gameEdit or not ns.Active() or ns.db.layout.gameMenuEditMode == "game" or not gameEdit:GetTop() then
-		editButton:Hide()
-		return
-	end
-	Aim(menu, editButton)
-	editButton:SetSize(gameEdit:GetWidth() > 0 and gameEdit:GetWidth() or 200, GameMenu.HEIGHT)
-	editButton:ClearAllPoints()
-	editButton:SetPoint("TOP", menu, "TOP", 0, gameEdit:GetTop() - menu:GetTop())
-	editButton:Show()
 end
 
 local hooked = false

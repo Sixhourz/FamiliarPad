@@ -134,7 +134,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(state.changes, 3, "size and Show are changes")
 
-	-- Game pieces have no Size or Show.
+	-- Game pieces have a Size (the game's own setting) but no Show.
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDUP")
 	equal(state.at, target, "up twice: Target Frame, now right above")
@@ -142,7 +142,8 @@ function Run(ns)
 	MOCK.Pad("PAD4")
 	names = {}
 	for _, row in ipairs(state.options.rows) do table.insert(names, row.label) end
-	equal(table.concat(names, ", "), "Position X, Position Y, Lock in Place", "a game piece's options")
+	equal(table.concat(names, ", "), "Size, Position X, Position Y, Lock in Place", "a game piece's options")
+	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDRIGHT")
@@ -249,6 +250,47 @@ function Run(ns)
 	equal(scaled.offsetX .. " " .. scaled.offsetY, "200 100", "offsets in the frame's own scale")
 	TargetFrame:SetScale(1)
 	C_EditMode.GetLayouts = getLayouts
+
+	-- A game piece's size (the author, 8 Dec: "Padline can't resize the elements?"): LT / RT step it by
+	-- the game's own step, the frame shows it, and Save writes the game's setting into its layout.
+	local function Find(id)
+		for _, piece in ipairs(EM.State().pieces) do
+			if piece.id == id then return piece end
+		end
+	end
+	EM.Enter()
+	local playerPiece = Find("player")
+	check(playerPiece and playerPiece.scale, "the Player Frame has a size")
+	EM.State().at = playerPiece
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PADRTRIGGER")
+	MOCK.Pad("PADRTRIGGER")
+	near(playerPiece.scale.get(), 1.1, 0.001, "RT twice: 110%, in the game's steps of 5")
+	near(PlayerFrame:GetScale(), 1.1, 0.001, "and the frame shows it")
+	MOCK.Pad("PAD4")
+	MOCK.Pad("PADDLEFT")
+	near(playerPiece.scale.get(), 1.05, 0.001, "Options' Size steps by the game's step too")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD1")
+	before = #saves
+	EM.Save()
+	local savedSystem = saves[before + 1].layouts[saves[before + 1].activeLayout].systems[1]
+	local sizeValue
+	for _, each in ipairs(savedSystem.settings or {}) do
+		if each.setting == Enum.EditModeUnitFrameSetting.FrameSize then sizeValue = each.value end
+	end
+	equal(sizeValue, 1, "saved as the game keeps it: (105 - 100) / 5")
+	PlayerFrame:SetScale(1)
+	EM.Enter()
+	EM.State().at = Find("player")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PADLTRIGGER")
+	near(PlayerFrame:GetScale(), 1, 0.001, "LT stops at the game's smallest, 100%")
+	MOCK.Pad("PADRTRIGGER")
+	near(PlayerFrame:GetScale(), 1.05, 0.001, "RT makes it bigger")
+	MOCK.Pad("PAD1")
+	EM.Leave(true)
+	near(PlayerFrame:GetScale(), 1, 0.001, "leaving without saving puts its size back")
 
 	-- Every piece the game's own Edit Mode has, from its list (the author, 8 Dec: the XP and reputation
 	-- bars and the Damage Meter were missing).

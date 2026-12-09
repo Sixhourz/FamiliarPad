@@ -16,7 +16,6 @@
 local _, ns = ...
 
 ns.defaults.layout = {
-	gameMenuEditMode = "padline", -- the Game Menu's Edit Mode opens Padline's ("padline") or the game's ("game")
 	ring = nil, -- { x, y }: where rings open; nil = the middle of the screen
 	ringScale = 1,
 	locked = {}, -- piece id -> true: Edit Mode won't pick it up
@@ -136,10 +135,71 @@ local GAME = {
 	{ "buffbars", "BuffBarCooldownViewer", "HUD_EDIT_MODE_COOLDOWN_VIEWER_BUFF_BAR_LABEL", "Tracked Bars" },
 }
 
--- A game piece's frame is moved only while Edit Mode is open (to show where it goes) and then
--- saved into the game's layout; Put Back puts its own anchors back.
+-- A game piece's size (the author, 8 Dec: "Padline can't resize the elements?"): its own size setting
+-- in the game's Edit Mode, the one WoW's Edit Mode shows as a slider in percent. Ranges and the
+-- way a value is kept come from the game itself (EditModeSettingDisplayInfoManager,
+-- editmodesettingdisplayinfo.lua). Which setting is the piece's size, by system:
+local SIZE_SETTING = { ActionBar = "IconSize", CastBar = "BarSize", UnitFrame = "FrameSize", AuraFrame = "IconSize",
+	CooldownViewer = "IconSize", SwingTimer = "Scale", EncounterEvents = "OverallSize" } -- the rest: "Size"
+
+local function SystemName(system)
+	for name, value in pairs(Enum.EditModeSystem or {}) do
+		if value == system then
+			return name
+		end
+	end
+end
+
+-- The setting and the game's display info for a frame's size, or nil (no size in the game).
+local function SizeSetting(frame)
+	local manager = _G.EditModeSettingDisplayInfoManager
+	local name = frame and frame.system ~= nil and SystemName(frame.system)
+	if not (name and manager and manager.displayInfoMap and manager.displayInfoMap[frame.system]) then
+		return nil
+	end
+	local settings = Enum["EditMode" .. name .. "Setting"]
+	local setting = settings and settings[SIZE_SETTING[name] or "Size"]
+	local info = setting ~= nil and manager.displayInfoMap[frame.system][setting]
+	local slider = Enum.EditModeSettingDisplayType and Enum.EditModeSettingDisplayType.Slider
+	if not (info and info.type == slider and info.stepSize and info.minValue and info.maxValue) then
+		return nil
+	end
+	return setting, info
+end
+
+-- The layout in use (presets first, then the saved ones, as the game counts them).
+local function ActiveLayout()
+	if not (C_EditMode and C_EditMode.GetLayouts) then
+		return nil
+	end
+	local saved = C_EditMode.GetLayouts()
+	local presets = _G.EditModePresetLayoutManager and _G.EditModePresetLayoutManager:GetCopyOfPresetLayouts() or {}
+	if saved.activeLayout <= #presets then
+		return presets[saved.activeLayout]
+	end
+	return saved.layouts[saved.activeLayout - #presets]
+end
+
+-- The piece's size now, in percent, as the game's Edit Mode shows it.
+local function SizeNow(frame, setting, info)
+	local layout = ActiveLayout()
+	for _, system in ipairs(layout and layout.systems or {}) do
+		if system.system == frame.system and system.systemIndex == frame.systemIndex then
+			for _, each in ipairs(system.settings or {}) do
+				if each.setting == setting then
+					return info:ConvertValueForDisplay(each.value)
+				end
+			end
+		end
+	end
+	return math.max(info.minValue, math.min(info.maxValue, 100))
+end
+
+-- A game piece's frame is moved (and sized) only while Edit Mode is open, to show the change,
+-- and then saved into the game's layout; Put Back puts its own anchors and scale back. The
+-- size shows by the frame's scale; the game draws it its own way once the layout is next applied.
 local function GamePiece(id, name, Frame)
-	return {
+	local piece = {
 		id = id, game = true, name = name, Frame = Frame,
 		Get = function(piece) return ns.MiddleOf(piece:Frame()) end,
 		Set = function(piece, x, y)
@@ -149,6 +209,36 @@ local function GamePiece(id, name, Frame)
 			frame:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
 		end,
 	}
+	local setting, info = SizeSetting(Frame())
+	if setting ~= nil then
+		local start -- { frame scale, percent } when this Edit Mode visit first touched the size
+		local function Start()
+			if not start then
+				local frame = piece:Frame()
+				start = { frame:GetScale() or 1, SizeNow(frame, setting, info) }
+				start[3] = start[2]
+			end
+			return start
+		end
+		piece.scale = {
+			min = info.minValue / 100, max = info.maxValue / 100, step = info.stepSize / 100,
+			get = function() return Start()[3] / 100 end,
+			set = function(value)
+				local s = Start()
+				local percent = math.floor(value * 100 / info.stepSize + 0.5) * info.stepSize
+				s[3] = math.max(info.minValue, math.min(info.maxValue, percent))
+				piece:Frame():SetScale(s[1] * s[3] / s[2])
+			end,
+			-- For the save: the setting and the value the game keeps, or nil if unchanged.
+			Saved = function()
+				if start and start[3] ~= start[2] then
+					return setting, info:ConvertValue(start[3], false)
+				end
+			end,
+			Forget = function() start = nil end,
+		}
+	end
+	return piece
 end
 local FIXED = {}
 for _, entry in ipairs(GAME) do
@@ -256,7 +346,8 @@ function ns.PlaceRings()
 	end
 end
 
--- Saving the game's pieces into the game's own layout. moves = { { frame, x, y }, ... }.
+-- Saving the game's pieces into the game's own layout. moves = { { frame, x, y[, setting, value] }, ... }
+-- (setting and value: the piece's new size, as the game keeps it).
 -- Returns the layout's name, or nil and why not.
 local function CopyOf(value)
 	if type(value) ~= "table" then
@@ -324,6 +415,19 @@ function ns.SaveGameLayout(moves)
 				system.anchorInfo = { point = "CENTER", relativeTo = "UIParent", relativePoint = "CENTER",
 					offsetX = Round(move[2] / scale), offsetY = Round(move[3] / scale) }
 				system.isInDefaultPosition = false
+				if move[4] ~= nil then
+					-- Its size: the setting's value as the game keeps it (move[5]).
+					system.settings = system.settings or {}
+					local found
+					for _, each in ipairs(system.settings) do
+						if each.setting == move[4] then
+							each.value, found = move[5], true
+						end
+					end
+					if not found then
+						table.insert(system.settings, { setting = move[4], value = move[5] })
+					end
+				end
 				count = count + 1
 			end
 		end

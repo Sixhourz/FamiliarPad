@@ -37,7 +37,7 @@ local function PieceRows(game)
 				label = piece.name, kind = "text",
 				get = function() return Where(piece) end,
 				open = Open(piece),
-				about = game and "One of the game's own pieces. Edit Mode moves it and saves the place in the game's own Edit Mode layout, so it stays there with Padline off. Its size and other settings stay in the game's Edit Mode."
+				about = game and "One of the game's own pieces. Edit Mode moves it, sizes it ({lt} {rt}, in the steps WoW's Edit Mode uses), and saves both in the game's own Edit Mode layout, so they stay with Padline off. Its other settings stay in the game's Edit Mode."
 					or "One of Padline's pieces. Edit Mode moves it, sizes it ({lt} {rt}), and can show it only in or out of combat, hide it or lock it.",
 			})
 		end
@@ -70,17 +70,6 @@ UI.AddPage({
 					set = function(value) ns.db.layout.gridSize = value end,
 					default = 40, format = function(value) return value and (value .. "") or "" end,
 					about = "How far apart the grid's lines are." },
-				{ label = "Game Menu's Edit Mode", kind = "choice",
-					choices = { { "padline", "Padline's" }, { "game", "The Game's" } },
-					get = function() return ns.db.layout.gameMenuEditMode end,
-					set = function(value)
-						ns.db.layout.gameMenuEditMode = value
-						if UI.GameMenu and UI.GameMenu.PlaceEditMode then
-							UI.GameMenu.PlaceEditMode()
-						end
-					end,
-					default = "padline",
-					about = "What Edit Mode in the game's Game Menu opens. Padline's: this Edit Mode, made for the pad. The Game's: WoW's own, which is where the game's pieces are sized." },
 				{ label = "Move Speed", kind = "choice",
 					choices = { { "slow", "Slow" }, { "normal", "Normal" }, { "fast", "Fast" } },
 					get = function() return ns.db.layout.speed end,

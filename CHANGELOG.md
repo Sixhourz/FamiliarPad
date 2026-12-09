@@ -6,6 +6,14 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Edit Mode sizes the game's own pieces too: pick one up and LT / RT change its size in the
+  steps WoW's Edit Mode uses (Player Frame 100% to 200%, Minimap 50% to 200%...). Menu saves the
+  size into the game's Edit Mode layout with the place.
+- Game Menu: Padline Edit Mode, right under Padline. The game's own Edit Mode button stays the
+  game's.
+- Hold Time (Camera and feel › Your Controller), Move Speed and Window Size (Edit Mode), Height
+  (Interface › Cast Bar), Mark Size (Interface › Nameplates), and the game's Show Numbers for
+  Cooldowns on Interface › Bar.
 - Interface › Bar › Layout: Cross (Forever's), Row (side by side) or Compact (one bar, the
   layer held).
 - Edit Mode: Show Grid and Grid Size (R3 in Edit Mode turns the grid on and off); with Snap on,
