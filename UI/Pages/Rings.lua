@@ -700,7 +700,7 @@ end
 -- Takes the ring off every button.
 local function UnbindRing(id)
 	local action = { kind = "ring", name = id }
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for _, entry in ipairs(ns.SPOTS) do
 			local bind = ns.GetBind(layer, entry.spot)
 			for _, which in ipairs(ns.WHICH) do
@@ -754,8 +754,7 @@ function optionsPage:Build(frame)
 		open = function()
 			if edit.id then
 				page.waiting = edit.id
-				page.about:SetText(("Press the button for %s. Hold {lt} or {rt} first for that layer. {menu}: Cancel."):format(
-					Ring().name))
+				page.about:SetText(("Press the button for %s. %s {menu}: Cancel."):format(Ring().name, UI.BIND_HOW))
 			end
 		end,
 		clear = function()
@@ -848,18 +847,17 @@ function optionsPage:OnPad(spot)
 	if self.waiting then
 		if spot == "menu" then
 			self.waiting = nil
+			UI.BindCancel()
 			UI.Select(self, self.selected or 1)
 			return true
 		end
-		if spot == "lt" or spot == "rt" or not ns.SPOT[spot] then
-			return true -- (the triggers pick the layer; wait for the button itself)
-		end
-		local layer = UI.Bar and UI.Bar.HeldLayer() or ""
 		local id = self.waiting
-		self.waiting = nil
-		ns.SetBind(layer, spot, "combat", { kind = "ring", name = id })
-		self:Show()
-		UI.Select(self, self.selected or 1)
+		UI.BindPress(spot, function(layer, button)
+			self.waiting = nil
+			ns.SetBind(layer, button, "combat", { kind = "ring", name = id })
+			self:Show()
+			UI.Select(self, self.selected or 1)
+		end)
 		return true
 	end
 	if spot ~= "bottom" and self.confirm then

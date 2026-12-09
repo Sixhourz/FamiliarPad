@@ -503,7 +503,7 @@ SPELLED = [
 ]
 SPELLED_SKIP_FILES = {"Core/Devices.lua", "UI/Pages/Camera.lua", "UI/Pages/Targeting.lua"}
 # (Layer keys in the code, and places on the screen.)
-SPELLED_FINE = {"LT", "RT", "LTRT", "X %s   Y %s", "X %s, Y %s", "X", "Y", "Position X", "Position Y"}
+SPELLED_FINE = {"LT", "RT", "LTRT", "LB", "RB", "X %s   Y %s", "X %s, Y %s", "X", "Y", "Position X", "Position Y"}
 STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 

@@ -233,7 +233,9 @@ end
 
 function page:Show()
 	self.heading:SetText("Edit: " .. ns.BindKeys(self.layer, self.spot))
-	self.sub:SetText(ns.CrossbarSlot(self.layer, self.spot) and "In Combat is also the game's own crossbar slot for this button."
+	local shoulder = ns.SHOULDER_SPOT[self.layer]
+	self.sub:SetText(shoulder and ("In place of the game's targeting button there while {%s} is held. Unbind Key gives it back."):format(shoulder)
+		or ns.CrossbarSlot(self.layer, self.spot) and "In Combat is also the game's own crossbar slot for this button."
 		or "This button has no crossbar slot: Padline keeps its action.")
 	local bind = ns.GetBind(self.layer, self.spot) or {}
 	for _, which in ipairs(ns.WHICH) do

@@ -322,7 +322,7 @@ function ns.DeleteRing(id)
 	ns.char.rings[id] = nil
 	ns.char.ringOptions[id] = nil
 	for group in pairs(ns.char.binds) do
-		for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for _, layer in ipairs(ns.BIND_LAYERS) do
 			for spot, bind in pairs(ns.Binds(group)[layer]) do
 				for _, which in ipairs(ns.WHICH) do
 					local action = bind[which]

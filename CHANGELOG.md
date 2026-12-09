@@ -6,6 +6,11 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Two more layers: LB + Button and RB + Button. While LB or RB is held the game shows its
+  targeting buttons; a button given an action there does that instead, and the rest stay the
+  game's. Wherever Padline says "press the button for this", hold LB or RB first, as with LT
+  and RT; a shoulder pressed by itself is bound when it is let go, not the moment it goes down.
+  Keybindings has a tab for each and the List a column.
 - Button rules (Advanced view; R3 in the button editor): one button does different things by
   what's going on, checked top to bottom at the press: a form or stance, in or out of a fight,
   the target an enemy, a friend, dead or none, the focus an enemy, mounted, swimming, in a

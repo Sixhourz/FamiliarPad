@@ -81,7 +81,7 @@ function ns.ApplyProfile(snapshot, why)
 	end
 	ns.char.undo = { at = GetTime(), snapshot = ns.Snapshot() }
 	local binds = ns.Binds()
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for spot in pairs(Copy(binds[layer])) do
 			for _, which in ipairs(ns.WHICH) do
 				if binds[layer][spot] and binds[layer][spot][which] then
@@ -96,7 +96,7 @@ function ns.ApplyProfile(snapshot, why)
 	for layer, spots in pairs(snapshot.binds or {}) do
 		if ns.LAYER_NAME[layer] then
 			for spot, entry in pairs(spots) do
-				if ns.SPOT[spot] and type(entry) == "table" then
+				if ns.CanBind(layer, spot) and type(entry) == "table" then
 					for _, which in ipairs(ns.WHICH) do
 						if ns.ValidAction(entry[which]) then
 							ns.SetBind(layer, spot, which, entry[which])

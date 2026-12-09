@@ -33,7 +33,7 @@ end
 -- "Out of Combat: {lt} + {bottom}, In Combat: {left}" (tokens: the buttons' pictures), or "Not Bound".
 function ns.WhereBound(action, gameSpot)
 	local found = {}
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for _, entry in ipairs(ns.SPOTS) do
 			local spot = entry.spot
 			local bind = ns.GetBind(layer, spot)
@@ -59,7 +59,7 @@ local page = { section = "Special actions", tab = "Special actions", title = "Sp
 
 -- Takes the action off every button (the game's own buttons keep theirs).
 local function Unbind(action)
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for _, entry in ipairs(ns.SPOTS) do
 			local bind = ns.GetBind(layer, entry.spot)
 			if bind and Same(bind.idle, action) then
@@ -74,8 +74,7 @@ end
 
 local function Wait(entry)
 	page.waiting = entry
-	page.about:SetText(("Press the button for %s. Hold {lt} or {rt} first for that layer. {menu}: Cancel."):format(
-		ns.ActionText(entry.action)))
+	page.about:SetText(("Press the button for %s. %s {menu}: Cancel."):format(ns.ActionText(entry.action), UI.BIND_HOW))
 	ns.Log("ui", "special: waiting for a button for %s", entry.action.name)
 end
 
@@ -87,17 +86,17 @@ function page:OnPad(spot)
 	-- (Every other button can take the action, B too, so Menu cancels.)
 	if spot == "menu" then
 		self.waiting = nil
+		UI.BindCancel()
 		UI.Select(self, self.selected or 1)
 		return true
 	end
-	if spot == "lt" or spot == "rt" or not ns.SPOT[spot] then
-		return true -- (the triggers pick the layer; wait for the button itself)
-	end
-	local layer = UI.Bar and UI.Bar.HeldLayer() or ""
-	self.waiting = nil
-	ns.SetBind(layer, spot, entry.which, entry.action)
-	self:Show()
-	UI.Select(self, self.selected or 1)
+	-- (The buttons held pick the layer; a shoulder by itself waits to be let go: UI.BindPress.)
+	UI.BindPress(spot, function(layer, button)
+		self.waiting = nil
+		ns.SetBind(layer, button, entry.which, entry.action)
+		self:Show()
+		UI.Select(self, self.selected or 1)
+	end)
 	return true
 end
 

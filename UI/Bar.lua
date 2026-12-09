@@ -229,15 +229,32 @@ local function LitUp(spell)
 	return not ns.Secret(lit) and lit == true
 end
 
+-- The shoulder layer showing on the Button bar now: the game's targeting bar of LB or RB is
+-- over it, or that shoulder is a button of Padline's and is down (the game's bar never shows
+-- then). A button with an action of Padline's on that layer shows it, since its press does it;
+-- every other button there shows the game's.
+local shoulderDown = {}
+local function ShoulderShown(layer, cover)
+	if cover then
+		return ns.ShoulderLayer(cover)
+	end
+	return layer == "" and (shoulderDown.lb and "LB" or shoulderDown.rb and "RB") or nil
+end
+
 local function FillSlot(slot, layer)
 	local cover = ns.LayerCover and ns.LayerCover(layer)
-	if cover then
+	local shoulder = ShoulderShown(layer, cover)
+	local own = shoulder and ns.ShoulderOwn(shoulder, slot.spot) and Bar.Shows(shoulder, slot.spot) or nil
+	if cover and not own then
 		local shown = Slot.Mirror(slot, ns.OverrideButton(cover, slot.spot))
 		Slot.Alert(slot, false)
 		slot:SetShown(shown or Set("empty"))
 		return
 	end
-	local action = Bar.Shows(layer, slot.spot)
+	local action = own or Bar.Shows(layer, slot.spot)
+	if own then
+		layer = shoulder
+	end
 	-- (The game's own face buttons: its button's look, which changes with the target.)
 	local face = action and action.kind == "game" and ns.GameButton(layer, slot.spot)
 	if face and face.SpecialActionIcon then
@@ -643,6 +660,19 @@ local function Release(spot, entry)
 end
 
 function Bar.Press(layer, spot, isDown)
+	-- (A shoulder layer's buttons are on the Button bar. A shoulder of Padline's going down or
+	-- up changes what that bar shows.)
+	if ns.SHOULDER_SPOT[layer or ""] then
+		layer = ""
+	end
+	if (spot == "lb" or spot == "rb") and (shoulderDown[spot] or false) ~= isDown then
+		shoulderDown[spot] = isDown or nil
+		if root then
+			for _, slot in pairs(bars[""].slots) do
+				FillSlot(slot, "")
+			end
+		end
+	end
 	local entry = down[spot]
 	if isDown then
 		if entry then

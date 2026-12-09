@@ -25,12 +25,28 @@ for index, entry in ipairs(ns.SPOTS) do
 	ns.SPOT[entry.spot] = entry
 end
 
--- The four layers, in the order the window shows them.
+-- The four layers of the game's own bars, in the order the window shows them.
 ns.LAYERS_ORDER = { "", "LT", "RT", "LTRT" }
+-- Every layer a button can be bound on: those four, and the two shoulder layers. While LB or RB
+-- is held the game shows its own bar (its targeting buttons, blizzard_gamepadactionbars/
+-- targetactionbars); a button Padline is given an action for there does that instead, and every
+-- other button of that bar stays the game's (tests/test_shoulderlayers.lua has the promises).
+ns.BIND_LAYERS = { "", "LT", "RT", "LTRT", "LB", "RB" }
+ns.SHOULDER_SPOT = { LB = "lb", RB = "rb" }
 -- (Their names in the log; a screen shows ns.LayerTitle, with the buttons' pictures.)
-ns.LAYER_NAME = { [""] = "Button", LT = "LT + Button", RT = "RT + Button", LTRT = "LT + RT + Button" }
+ns.LAYER_NAME = { [""] = "Button", LT = "LT + Button", RT = "RT + Button", LTRT = "LT + RT + Button",
+	LB = "LB + Button", RB = "RB + Button" }
 -- The buttons held for each layer, in order.
-ns.LAYER_SPOTS = { [""] = {}, LT = { "lt" }, RT = { "rt" }, LTRT = { "lt", "rt" } }
+ns.LAYER_SPOTS = { [""] = {}, LT = { "lt" }, RT = { "rt" }, LTRT = { "lt", "rt" }, LB = { "lb" }, RB = { "rb" } }
+
+-- Whether a button can be bound on a layer: every button but the ones held for it, and neither
+-- shoulder on a shoulder layer (the two are never held together for a third button).
+function ns.CanBind(layer, spot)
+	if not ns.SPOT[spot] or not ns.LAYER_NAME[layer] then
+		return false
+	end
+	return not (ns.SHOULDER_SPOT[layer] and (spot == "lb" or spot == "rb"))
+end
 
 
 -- Names per controller type, by spot. Paddles: the Deck's L4 R4 L5 R5, the Steam
@@ -291,8 +307,11 @@ function ns.BindName(layer, spot, deviceType)
 	if layer == "" then
 		return name
 	end
-	local lt, rt = ns.SpotName("lt", deviceType), ns.SpotName("rt", deviceType)
-	local prefix = layer == "LT" and lt or layer == "RT" and rt or (lt .. " + " .. rt)
+	local held = {}
+	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
+		table.insert(held, ns.SpotName(modifier, deviceType))
+	end
+	local prefix = table.concat(held, " + ")
 	return prefix .. " + " .. name
 end
 

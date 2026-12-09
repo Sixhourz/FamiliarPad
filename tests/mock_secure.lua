@@ -489,6 +489,12 @@ function M.Pad(button)
 	return M.Press(button)
 end
 
+-- The shoulders as the pad itself reports them (buttons 5 and 6 here): MOCK.Shoulders(lb, rb).
+function M.Shoulders(lb, rb)
+	M.lb, M.rb = lb or false, rb or false
+	M.Triggers(M.lt, M.rt)
+end
+
 -- The spellbook, as C_SpellBook gives it: MOCK.spellbook = { { name, icon, { spellID, ... } }, ... }.
 M.spellbook = {}
 C_SpellBook = C_SpellBook or {}
@@ -882,7 +888,7 @@ GamepadMode = {
 function M.Triggers(lt, rt)
 	M.lt, M.rt = lt or false, rt or false
 	M.padState = M.padState or { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } } }
-	M.padState.buttons = { [7] = M.lt, [8] = M.rt }
+	M.padState.buttons = { [5] = M.lb or false, [6] = M.rb or false, [7] = M.lt, [8] = M.rt }
 	for _, callback in pairs(triggerCallbacks) do
 		callback()
 	end

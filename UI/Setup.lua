@@ -95,7 +95,7 @@ end
 
 -- Where an action is now, for the lists: the buttons' pictures, or "Not on a button".
 local function WhereText(action)
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for _, entry in ipairs(ns.SPOTS) do
 			local combat = ns.CombatAction(layer, entry.spot)
 			combat = combat and combat.kind == "action" and combat.shows or combat
@@ -427,7 +427,7 @@ function Setup.Refresh()
 			{ "left", "Skip This Step" }, { "top", "What Is This?" }, { "menu", "Skip Setup" } })
 	elseif step == 4 then
 		frame.title:SetText("Rings: one button, up to 12 actions")
-		frame.sub:SetText("Hold the button, point {rstick}, let go. Pick a ring, then press the button that opens it (hold {lt} or {rt} first for another set).")
+		frame.sub:SetText("Hold the button, point {rstick}, let go. Pick a ring, then press the button that opens it (hold {lt}, {rt}, {lb} or {rb} first for another set).")
 		if state.waiting then
 			frame.note:SetText("Press the button for " .. ns.ActionText(state.waiting) .. ". {right}: never mind.")
 			Hints({ { "dpad", "Any Button: Put It There" }, { "right", "Never Mind" } })
@@ -566,9 +566,9 @@ function Setup.Pad(spot)
 			return
 		end
 	elseif step == 3 then
-		local layer = TriggerHeld()
+		local layer = UI.HeldLayer() -- (a trigger, or a shoulder for its layer)
 		local entry = entries[state.at]
-		if layer ~= "" and ns.SPOT[spot] and entry then
+		if layer ~= "" and ns.CanBind(layer, spot) and entry then
 			ns.SetBind(layer, spot, "combat", entry.action)
 			state.done[3] = entry.label .. " on " .. ns.BindKeys(layer, spot)
 		elseif spot == "up" or spot == "down" then
@@ -585,14 +585,21 @@ function Setup.Pad(spot)
 		end
 	elseif step == 4 then
 		if state.waiting then
-			local layer = TriggerHeld()
-			local face = layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]
-			if spot == "right" and layer == "" then
+			if spot == "right" and UI.HeldLayer() == "" then
 				state.waiting = nil
-			elseif ns.SPOT[spot] and not face then
-				ns.SetBind(layer, spot, "combat", state.waiting)
-				state.done[4] = ns.ActionText(state.waiting) .. " on " .. ns.BindKeys(layer, spot)
-				state.waiting = nil
+				UI.BindCancel()
+			else
+				-- (A shoulder by itself waits to be let go: held, it is its layer. UI.BindPress.)
+				UI.BindPress(spot, function(layer, button)
+					local action = state.waiting
+					if not action or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[button]) then
+						return
+					end
+					ns.SetBind(layer, button, "combat", action)
+					state.done[4] = ns.ActionText(action) .. " on " .. ns.BindKeys(layer, button)
+					state.waiting = nil
+					Setup.Refresh()
+				end)
 			end
 		elseif spot == "up" or spot == "down" then
 			state.at = math.max(1, math.min(#entries, state.at + (spot == "up" and -1 or 1)))

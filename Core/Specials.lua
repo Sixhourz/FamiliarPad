@@ -68,7 +68,7 @@ end
 
 -- Whether any bind uses Eat / Drink, so a bag change needs the buttons written again.
 local function UsesFood()
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for _, bind in pairs(ns.Binds()[layer]) do
 			for _, which in ipairs(ns.WHICH) do
 				local action = bind[which]

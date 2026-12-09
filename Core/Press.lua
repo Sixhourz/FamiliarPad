@@ -40,6 +40,19 @@
 -- PressActionButton sends it (mainactionbarframe.lua). Padline's bar shows that bar's buttons
 -- meanwhile (UI/Bar.lua), so the button does what it shows.
 --
+-- Shoulder layers (LB + Button, RB + Button; the author, 8 Dec: "hitting L1/R1 binds it immediately,
+-- and doesn't allow binding to the other bars when I hold them down"). A button with an action
+-- of Padline's on a shoulder layer does it while that shoulder is held with no trigger (the
+-- pad's own state, as for the triggers), or while the game shows that shoulder's targeting bar
+-- (its "hold" can be a toggle: GamepadHudModifierUsesToggle). Its other shoulder layer, and
+-- every button Padline has nothing for, stays the game's targeting button. Letting go of the
+-- shoulder after such a press would make the game "tap" (target the nearest friend or enemy,
+-- targetlogic.lua EndTargeting, if GamepadTabFriendlyTargetAction / ...Hostile... are on),
+-- because the game only knows of presses of its own targeting buttons. So the release of the
+-- press clicks that bar's marker button: an up click, which that button answers by marking
+-- the modifier used and nothing else (targetactionbars/shared.lua SetButtonHandler). A Hold
+-- or a ring there acts on the release and has no later click to give, so the tap can follow.
+--
 -- Rings: a layer holding a ring opens it on the press; the release reads the stick and copies
 -- the picked slice's action from the ring's own button (Core/Rings.lua) onto this one.
 
@@ -47,7 +60,7 @@ local _, ns = ...
 
 ns.defaults.holdTicks = 3 -- clock counts for a Hold: about 0.2 s each
 
-local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-" }
+local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-", LB = "lb-", RB = "rb-" }
 ns.LAYER_ATTRIBUTE = PREFIX
 local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "clickbutton", "marker", "unit",
 	"typerelease", "pressAndHoldAction", "tapmacro" }
@@ -95,6 +108,14 @@ local PRESS = [[
 		local lt = pressed and pressed[control:GetAttribute("lt") or 0]
 		local rt = pressed and pressed[control:GetAttribute("rt") or 0]
 		local p = (lt and rt and "lr-") or (lt and "l-") or (rt and "r-") or "n-"
+		if p == "n-" then
+			local lb = pressed and pressed[control:GetAttribute("lb") or 0]
+			local rb = pressed and pressed[control:GetAttribute("rb") or 0]
+			local shoulder = (lb and "lb-") or (rb and "rb-")
+			if shoulder and self:GetAttribute(shoulder .. "own") then
+				p = shoulder
+			end
+		end
 		self:SetAttribute("padline-now", p)
 		self:SetAttribute("padline-last", nil)
 		OVERRIDE
@@ -172,9 +193,9 @@ local PRESS = [[
 	local tap = self:GetAttribute("tapmacro")
 	if tap then
 		self:SetAttribute("macrotext", tap)
-		self:SetAttribute("typerelease", nil)
-		self:SetAttribute("pressAndHoldAction", nil)
 	end
+	self:SetAttribute("typerelease", nil)
+	self:SetAttribute("pressAndHoldAction", nil)
 	self:SetAttribute("padline-last", p .. mode)
 ]]
 
@@ -216,6 +237,12 @@ do
 		for index = 1, self:GetAttribute(p .. "ovcount") or 0 do
 			local gameButton = self:GetFrameRef(p .. "ov" .. index)
 			if gameButton and gameButton:IsVisible() then
+				local own = self:GetAttribute(p .. "ov" .. index .. "-own")
+				if own then
+					p = own
+					self:SetAttribute("padline-now", p)
+					break
+				end
 				self:SetAttribute("useOnKeyDown", true)
 				local PFX = p .. "ov" .. index .. "-"
 				COPYTEXT
@@ -333,6 +360,34 @@ function ns.LayerCover(layer)
 		end
 	end
 	return nil
+end
+
+-- The game's targeting bar a shoulder layer stands on: LB's is the friendly one and RB's the
+-- hostile one, unless the game's setting swaps them (holdbindings.lua GetLeftTargetModifierFlag).
+function ns.ShoulderBar(layer)
+	local unit = PageUnit()
+	if not unit or not ns.SHOULDER_SPOT[layer] then
+		return nil
+	end
+	local friendly = layer == "LB"
+	if GetCVarBool and GetCVarBool("GamepadSwapTargetModifiers") then
+		friendly = not friendly
+	end
+	return friendly and unit.FriendlyTargetingActionBar or unit.HostileTargetingActionBar or nil
+end
+function ns.ShoulderLayer(bar)
+	for layer in pairs(ns.SHOULDER_SPOT) do
+		if bar and ns.ShoulderBar(layer) == bar then
+			return layer
+		end
+	end
+	return nil
+end
+
+-- Whether Padline has anything of its own for a button on a shoulder layer.
+function ns.ShoulderOwn(layer, spot, binds)
+	local bind = ns.SHOULDER_SPOT[layer] and (binds or ns.Binds())[layer][spot]
+	return bind and (bind.combat or bind.idle or bind.hold) and true or false
 end
 
 -- An override bar's button for a spot. protected: only a protected one, for the press snippet,
@@ -472,7 +527,7 @@ local function Changed(binds, spot)
 	if InteractHere("", spot) then
 		return true
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(ns.BIND_LAYERS) do
 		local bind = binds[layer][spot]
 		if bind and (bind.idle or bind.hold or bind.rules) then
 			return true
@@ -538,6 +593,11 @@ local function OverrideRefs(button, prefix, layer, spot)
 				count = count + 1
 				SecureHandlerSetFrameRef(button, prefix .. "ov" .. count, game)
 				SetMode(button, prefix .. "ov" .. count .. "-", { kind = "game", button = game })
+				-- (A targeting bar whose button Padline has its own action for: the press is
+				-- that shoulder layer's.)
+				local shoulder = ns.ShoulderLayer(bar)
+				button:SetAttribute(prefix .. "ov" .. count .. "-own",
+					shoulder and ns.ShoulderOwn(shoulder, spot) and PREFIX[shoulder] or nil)
 			end
 		end
 	end
@@ -545,9 +605,22 @@ local function OverrideRefs(button, prefix, layer, spot)
 		if button:GetAttribute("frameref-" .. prefix .. "ov" .. index) then
 			button:SetAttribute("frameref-" .. prefix .. "ov" .. index, nil)
 			SetMode(button, prefix .. "ov" .. index .. "-", nil)
+			button:SetAttribute(prefix .. "ov" .. index .. "-own", nil)
 		end
 	end
 	button:SetAttribute(prefix .. "ovcount", count)
+end
+
+-- A shoulder layer's press, once it has acted, clicks the game's marker button of that bar on
+-- the release: an up click, which only tells the game the shoulder was used (see the top).
+-- (Not for a click of a game button, which has its own release.)
+local function Consume(button, mode, marker)
+	if marker and button:GetAttribute(mode .. "type") and not button:GetAttribute(mode .. "typerelease")
+		and button:GetAttribute(mode .. "type") ~= "click" then
+		button:SetAttribute(mode .. "typerelease", "click")
+		button:SetAttribute(mode .. "clickbutton", marker)
+		button:SetAttribute(mode .. "pressAndHoldAction", true)
+	end
 end
 
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
@@ -563,6 +636,8 @@ function ns.ApplyBinds(why)
 	ClearOverrideBindings(header)
 	header:SetAttribute("lt", TriggerIndex("PADLTRIGGER", 7))
 	header:SetAttribute("rt", TriggerIndex("PADRTRIGGER", 8))
+	header:SetAttribute("lb", TriggerIndex("PADLSHOULDER", 5))
+	header:SetAttribute("rb", TriggerIndex("PADRSHOULDER", 6))
 	RingSettings()
 	local binds = ns.Binds()
 	wipe(bound)
@@ -577,14 +652,21 @@ function ns.ApplyBinds(why)
 			bound[spot] = true
 			button:SetAttribute("padline-pending", nil)
 			local anyHold = false
-			for _, layer in ipairs(ns.LAYERS_ORDER) do
+			for _, layer in ipairs(ns.BIND_LAYERS) do
 				local prefix = PREFIX[layer]
 				local bind = binds[layer][spot]
 				local combat = ns.CombatAction(layer, spot)
+				local shoulderBar = ns.ShoulderBar(layer)
 				if InteractHere(layer, spot) then
 					combat = { kind = "interact" }
 				elseif not combat then
-					local game = ns.GameButton(layer, spot)
+					-- (Nothing of Padline's In Combat: what the game has there.)
+					local game
+					if ns.SHOULDER_SPOT[layer] then
+						game = shoulderBar and ns.OverrideButton(shoulderBar, spot, true)
+					else
+						game = ns.GameButton(layer, spot)
+					end
 					combat = game and { kind = "game", button = game } or nil
 				end
 				local ring = combat and combat.kind == "ring" and ns.RingButtonName and ns.rings[combat.name]
@@ -599,6 +681,13 @@ function ns.ApplyBinds(why)
 				anyHold = anyHold or hold ~= nil
 				RingRef(button, prefix, ring)
 				OverrideRefs(button, prefix, layer, spot)
+				if ns.SHOULDER_SPOT[layer] then
+					button:SetAttribute(prefix .. "own", ns.ShoulderOwn(layer, spot, binds) or nil)
+					local marker = shoulderBar and ns.OverrideButton(shoulderBar, "top")
+					for _, mode in ipairs({ "combat-", "idle-" }) do
+						Consume(button, prefix .. mode, marker)
+					end
+				end
 			end
 			if anyHold then
 				holds = holds + 1
@@ -606,12 +695,13 @@ function ns.ApplyBinds(why)
 			end
 			SetOverrideBindingClick(header, true, entry.key, button:GetName())
 		elseif button then
-			for _, layer in ipairs(ns.LAYERS_ORDER) do
+			for _, layer in ipairs(ns.BIND_LAYERS) do
 				for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
 					SetMode(button, PREFIX[layer] .. mode, nil)
 				end
 				RingRef(button, PREFIX[layer], nil)
 				OverrideRefs(button, PREFIX[layer], nil, spot)
+				button:SetAttribute(PREFIX[layer] .. "own", nil)
 			end
 		end
 	end
@@ -665,7 +755,7 @@ end)
 
 -- The stance and vehicle bars move to another layer when their settings change.
 ns.On("CVAR_UPDATE", function(_, name)
-	if name == "GamepadStanceBarOverride" or name == "GamepadPossessBarOverride" then
+	if name == "GamepadStanceBarOverride" or name == "GamepadPossessBarOverride" or name == "GamepadSwapTargetModifiers" then
 		ns.ApplyBinds("game's bar setting " .. name)
 	end
 end)

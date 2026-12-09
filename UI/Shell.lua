@@ -435,8 +435,70 @@ function UI.CheckHold()
 		UI.Toggle()
 	end
 end
+
+-- "Press the button for this" (Special actions, a ring's Key Binding, the bag's Bind, the setup
+-- guide). The buttons held choose the layer: LT, RT or both, else LB or RB (the author, 8 Dec: holding
+-- L1 or R1 must reach its layer, not bind L1 at once). So a shoulder pressed by itself waits:
+-- another button pressed while it is down goes on that shoulder's layer, and the shoulder let
+-- go with nothing else pressed is the button meant. The pad itself is asked, as the game does
+-- not say when a button comes up while a window has the pad.
+local function PadHeld(key, fallback)
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	local buttons = state and state.buttons
+	return buttons and buttons[StickButton(key, fallback)] == true or false
+end
+local SHOULDER_KEY = { lb = { "PADLSHOULDER", 5 }, rb = { "PADRSHOULDER", 6 } }
+function UI.HeldLayer()
+	local lt, rt = PadHeld("PADLTRIGGER", 7), PadHeld("PADRTRIGGER", 8)
+	if lt or rt then
+		return lt and rt and "LTRT" or lt and "LT" or "RT"
+	end
+	return PadHeld("PADLSHOULDER", 5) and "LB" or PadHeld("PADRSHOULDER", 6) and "RB" or ""
+end
+
+local shoulderWait -- { spot = "lb", decide = fn }: a shoulder is down and nothing is decided yet
+function UI.BindCancel()
+	shoulderWait = nil
+end
+-- A press while a screen waits for a button. decide(layer, spot) is called once the button is
+-- known: now, or when a lone shoulder is let go. Returns true if it was called now.
+function UI.BindPress(spot, decide)
+	if not ns.SPOT[spot] then
+		return false -- (the triggers only pick the layer)
+	end
+	local layer = UI.HeldLayer()
+	if spot == "lb" or spot == "rb" then
+		if layer == "LB" or layer == "RB" then
+			-- (Down by itself, or the second shoulder: a shoulder has no place on a shoulder layer.)
+			if not shoulderWait then
+				shoulderWait = { spot = spot, decide = decide }
+				ns.Log("input", "bind: %s down, waiting for a button or its release", spot)
+			end
+			return false
+		end
+		-- (With a trigger held: the shoulder on that trigger's layer. If the pad can't be read,
+		-- the shoulder itself, at once, as before.)
+	end
+	shoulderWait = nil
+	decide(layer, spot)
+	return true
+end
+function UI.BindPoll()
+	local wait = shoulderWait
+	local key = wait and SHOULDER_KEY[wait.spot]
+	if wait and not PadHeld(key[1], key[2]) then
+		shoulderWait = nil
+		wait.decide("", wait.spot)
+	end
+end
+-- What a waiting screen says about layers.
+UI.BIND_HOW = "Hold {lt}, {rt}, {lb} or {rb} first for that layer."
+
 ns.AfterLoad(function()
-	C_Timer.NewTicker(0.1, UI.CheckHold)
+	C_Timer.NewTicker(0.1, function()
+		UI.CheckHold()
+		UI.BindPoll()
+	end)
 end)
 
 -- The game's Gamepad mode goes off: everything Padline has open closes. (The bar and the cast

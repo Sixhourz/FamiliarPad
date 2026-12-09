@@ -1,0 +1,284 @@
+-- Shoulder layers: LB + Button and RB + Button (the author, 8 Dec, from the game: "I can't bind
+-- anything to it because hitting L1/R1 binds it immediately, and doesn't allow binding to the
+-- other bars when I hold them down").
+--
+-- Scope: the bar the game shows while LB or RB is held (its targeting buttons) becomes a layer
+-- a button can be bound on, the way LT and RT are. Not in scope: binding from the spellbook's
+-- own Bind there (the game's Bind only knows LT and RT), and pages of that bar.
+--
+-- Promises:
+--  1. Wherever Padline waits for "the button for this", LB or RB held first means its layer:
+--     the next button pressed gets the action on that layer.
+--  2. A shoulder pressed by itself binds nothing while it is down. Let go with nothing else
+--     pressed, the shoulder itself gets the action, as before.
+--  3. A shoulder has no place on a shoulder layer (the two are never held for a third button).
+--  4. A button with an action of Padline's on a shoulder layer does it while that shoulder is
+--     held; its In Combat and Out of Combat actions, a Hold and a ring work as on any layer.
+--  5. Every button Padline has nothing for on that layer stays the game's targeting button, and
+--     so does a taken button's other shoulder layer.
+--  6. With a trigger held too, the trigger's layer wins, as in the game.
+--  7. After such a press, the release tells the game the shoulder was used (an up click of that
+--     bar's marker button, which does nothing else), so letting go of the shoulder doesn't also
+--     target the nearest friend or enemy.
+--  8. The game's setting that swaps the two shoulders' bars is followed, and so is its "toggle"
+--     setting: the layer is the one whose bar the game shows.
+--  9. Padline's bar shows the action where the game's targeting button was, and the game's
+--     buttons everywhere else on that bar.
+-- 10. Keybindings has a tab for each shoulder layer and the List a column; an unchanged button
+--     there says it is the game's.
+-- 11. Profiles keep shoulder layers.
+--
+-- Done when seen in the game: Special actions > Mount > hold LB, press A; then LB + A mounts,
+-- LB + X still targets the pet, and LB let go targets nobody.
+
+local MS, HOLY = 12294, 20154
+local clicks = {}
+
+local function OverrideBar(name, anchor)
+	local bar = CreateFrame("Frame", name, anchor)
+	local buttons = {}
+	for index = 1, 8 do
+		local button = CreateFrame("Button", name .. "ActionButton" .. index, bar)
+		button.protected = true
+		button.SpecialActionIcon = button:CreateTexture()
+		button.SpecialActionIcon:SetTexture("Interface\\Icons\\" .. name .. index)
+		button.IconOverlay = button:CreateTexture()
+		button.IconOverlay:Hide()
+		button:SetScript("OnClick", function(_, _, down)
+			table.insert(clicks, name .. " " .. index .. (down and " down" or " up"))
+		end)
+		buttons[index] = button
+	end
+	bar.GetActionButtonByIndex = function(_, index) return buttons[index] end
+	bar:Hide()
+	return bar
+end
+
+function BeforeLoad()
+	MOCK.geometry = true
+	local main = CreateFrame("Frame", "GamepadMainActionBarFrame", UIParent)
+	main:SetSize(656, 202)
+	main:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 110)
+	local unit = CreateFrame("Frame", nil, main)
+	main.PageUnit = unit
+	unit.actionBars = {}
+	for _, key in ipairs({ "TopCenteredAnchor", "LeftCenteredAnchor", "RightCenteredAnchor", "BottomCenteredAnchor" }) do
+		unit[key] = CreateFrame("Frame", nil, unit)
+	end
+	unit.FriendlyTargetingActionBar = OverrideBar("FriendlyTest", unit.TopCenteredAnchor)
+	unit.HostileTargetingActionBar = OverrideBar("HostileTest", unit.TopCenteredAnchor)
+	unit.overrideBars = { unit.FriendlyTargetingActionBar, unit.HostileTargetingActionBar }
+end
+
+-- A press and release of a key with a shoulder held, as the game has it: the shoulder's bar
+-- shows while it is down.
+local function Press(key, shoulder, lt)
+	local unit = GamepadMainActionBarFrame.PageUnit
+	local swap = MOCK.cvars.GamepadSwapTargetModifiers == true
+	local bar
+	if shoulder == "lb" then
+		bar = swap and unit.HostileTargetingActionBar or unit.FriendlyTargetingActionBar
+	elseif shoulder == "rb" then
+		bar = swap and unit.FriendlyTargetingActionBar or unit.HostileTargetingActionBar
+	end
+	MOCK.lt = lt or false
+	MOCK.Shoulders(shoulder == "lb", shoulder == "rb")
+	if bar then bar:Show() end
+	MOCK.Press(key)
+	MOCK.Press(key, true)
+	if bar then bar:Hide() end
+	MOCK.lt = false
+	MOCK.Shoulders(false, false)
+end
+
+function Run(ns)
+	local UI = ns.UI
+	local Bar = UI.Bar
+	local unit = GamepadMainActionBarFrame.PageUnit
+	local friendly, hostile = unit.FriendlyTargetingActionBar, unit.HostileTargetingActionBar
+	ns.db.welcomed = true
+
+	-- 3. Where a button can go.
+	check(ns.CanBind("LB", "bottom") and ns.CanBind("RB", "up") and ns.CanBind("", "lb"), "buttons go on shoulder layers, a shoulder on the others")
+	check(not ns.CanBind("LB", "lb") and not ns.CanBind("LB", "rb") and not ns.CanBind("RB", "lb"), "no shoulder on a shoulder layer")
+	equal(ns.BindKeys("LB", "bottom"), "{lb} + {bottom}", "shown as the two buttons' pictures")
+	equal(ns.LayerTitle("RB"), "{rb} + Button", "the layer's title")
+	equal(ns.BindName("LB", "bottom", "xbox"), "LB + A", "in the log, in words")
+
+	-- 1, 2. Binding: Special actions > Mount.
+	UI.Open("Special actions")
+	local page = UI.CurrentPage()
+	local mount
+	for index, row in ipairs(page.rows) do
+		if row.label == "Summon Random Favorite Mount" then mount = index end
+	end
+	UI.Select(page, mount)
+	MOCK.Pad("PAD1")
+	check(page.waiting ~= nil, "A on Mount waits for a button")
+	check(page.about:GetText():find("gamepad", 1, true) ~= nil, "and says so with the buttons' pictures")
+	MOCK.Shoulders(true, false)
+	MOCK.Pad("PADLSHOULDER")
+	check(page.waiting ~= nil, "LB pressed: still waiting, nothing bound at once")
+	equal(ns.GetBind("", "lb"), nil, "LB itself has nothing")
+	UI.BindPoll()
+	check(page.waiting ~= nil, "LB still down: still waiting")
+	MOCK.Pad("PAD1")
+	check(page.waiting == nil, "A with LB held ends the wait")
+	local bind = ns.GetBind("LB", "bottom")
+	check(bind and bind.idle and bind.idle.name == "MOUNT", "Mount is on LB + A")
+	equal(ns.GetBind("", "bottom"), nil, "and not on A")
+	MOCK.Shoulders(false, false)
+	UI.BindPoll()
+	equal(ns.GetBind("", "lb"), nil, "LB let go afterwards: LB itself still has nothing")
+	check(page.rows[mount].get():find("{lb} + {bottom}", 1, true) ~= nil, "the row says where it is")
+
+	-- 2. A shoulder by itself, let go: the shoulder.
+	UI.Select(page, mount)
+	MOCK.Pad("PAD1")
+	MOCK.Shoulders(false, true)
+	MOCK.Pad("PADRSHOULDER")
+	equal(ns.GetBind("", "rb"), nil, "RB down: nothing yet")
+	MOCK.Shoulders(false, false)
+	UI.BindPoll()
+	bind = ns.GetBind("", "rb")
+	check(bind and bind.idle and bind.idle.name == "MOUNT", "RB let go with nothing else pressed: Mount on RB itself")
+	check(page.waiting == nil, "and the wait is over")
+	ns.SetBind("", "rb", "idle", nil)
+
+	-- 3. The other shoulder while one is held: no bind.
+	UI.Select(page, mount)
+	MOCK.Pad("PAD1")
+	MOCK.Shoulders(true, false)
+	MOCK.Pad("PADLSHOULDER")
+	MOCK.Shoulders(true, true)
+	MOCK.Pad("PADRSHOULDER")
+	equal(ns.GetBind("LB", "rb"), nil, "RB with LB held binds nothing")
+	MOCK.Pad("PADFORWARD")
+	check(page.waiting == nil, "Menu cancels")
+	MOCK.Shoulders(false, false)
+	UI.BindPoll()
+	equal(ns.GetBind("", "lb"), nil, "and the shoulder let go after a cancel binds nothing")
+
+	-- 6. A trigger with a shoulder: the trigger's layer.
+	UI.Select(page, mount)
+	MOCK.Pad("PAD1")
+	MOCK.lt = true
+	MOCK.Shoulders(false, false)
+	MOCK.Pad("PADLSHOULDER")
+	bind = ns.GetBind("LT", "lb")
+	check(bind and bind.idle and bind.idle.name == "MOUNT", "LT held, LB pressed: LB on the LT layer, at once")
+	ns.SetBind("LT", "lb", "idle", nil)
+	MOCK.lt = false
+	MOCK.Shoulders(false, false)
+	UI.window:Hide()
+
+	-- 4. The press. LB + A has Mount (Out of Combat only); give RB + A a spell.
+	ns.SetBind("RB", "bottom", "combat", { kind = "spell", id = MS })
+	check(MOCK.BindingOf("PAD1") ~= nil, "A is taken")
+	equal(MOCK.BindingOf("PAD3"), nil, "X isn't: it stays the game's on every layer")
+	MOCK.fired, clicks = {}, {}
+	Press("PAD1", "lb")
+	check(MOCK.fired[1] and MOCK.fired[1]:find("^macro:") ~= nil, "LB + A out of a fight: the Mount macro (" .. tostring(MOCK.fired[1]) .. ")")
+	equal(clicks[1], "FriendlyTest 6 up", "7. the release clicks the friendly bar's marker button up: the shoulder was used")
+	equal(clicks[2], nil, "and nothing else of the game's is pressed")
+	MOCK.fired, clicks = {}, {}
+	Press("PAD1", "rb")
+	equal(MOCK.fired[1], "spell:" .. MS, "RB + A: its spell")
+	equal(clicks[1], "HostileTest 6 up", "and the hostile bar's marker button up on the release")
+	MOCK.fired, clicks = {}, {}
+	Press("PAD1")
+	equal(MOCK.fired[1], nil, "A alone isn't Padline's action")
+	-- 5. In a fight LB + A has nothing of Padline's (Mount is Out of Combat): the game's button.
+	MOCK.EnterCombat()
+	MOCK.fired, clicks = {}, {}
+	Press("PAD1", "lb")
+	equal(clicks[1], "FriendlyTest 8 down", "in a fight LB + A is the game's targeting button, down")
+	equal(clicks[2], "FriendlyTest 8 up", "and up")
+	MOCK.fired, clicks = {}, {}
+	Press("PAD1", "rb")
+	equal(MOCK.fired[1], "spell:" .. MS, "RB + A in a fight: its spell")
+	-- 6. A trigger held with the shoulder: the trigger's layer, not the shoulder's.
+	MOCK.fired, clicks = {}, {}
+	Press("PAD1", nil, true)
+	check(MOCK.fired[1] ~= "spell:" .. MS, "LT + A isn't the shoulder's action")
+	MOCK.LeaveCombat()
+
+	-- 8. Toggle: the bar shows though the shoulder is up; the layer follows the bar.
+	hostile:Show()
+	MOCK.fired, clicks = {}, {}
+	MOCK.Press("PAD1")
+	MOCK.Press("PAD1", true)
+	equal(MOCK.fired[1], "spell:" .. MS, "the hostile bar showing, RB up (toggle): A is RB + A's spell")
+	hostile:Hide()
+	-- 8. Swapped shoulders: LB's bar is the hostile one.
+	MOCK.cvars.GamepadSwapTargetModifiers = true
+	MOCK.Fire("CVAR_UPDATE", "GamepadSwapTargetModifiers")
+	equal(ns.ShoulderBar("LB"), hostile, "swapped: LB's bar is the hostile one")
+	MOCK.EnterCombat()
+	MOCK.fired, clicks = {}, {}
+	Press("PAD1", "lb")
+	equal(clicks[1], "HostileTest 8 down", "swapped, in a fight: LB + A is the hostile bar's button")
+	MOCK.LeaveCombat()
+	MOCK.fired, clicks = {}, {}
+	Press("PAD1", "rb")
+	equal(MOCK.fired[1], "spell:" .. MS, "RB + A keeps its spell")
+	equal(clicks[1], "FriendlyTest 6 up", "and consumes on the bar RB now shows")
+	MOCK.cvars.GamepadSwapTargetModifiers = nil
+	MOCK.Fire("CVAR_UPDATE", "GamepadSwapTargetModifiers")
+
+	-- 4. A Hold on a shoulder layer acts on the release, as anywhere.
+	ns.SetBind("RB", "up", "combat", { kind = "spell", id = HOLY })
+	ns.SetBind("RB", "up", "hold", { kind = "spell", id = MS })
+	MOCK.fired = {}
+	Press("PADDUP", "rb")
+	equal(MOCK.fired[1], "spell:" .. HOLY, "RB + D-pad up tapped: its In Combat spell, on the release")
+	ns.SetBind("RB", "up", "hold", nil)
+	ns.SetBind("RB", "up", "combat", nil)
+	equal(MOCK.BindingOf("PADDUP"), nil, "unbound again: D-pad up is the game's")
+
+	-- 9. The bar.
+	ns.db.bar.all = true
+	local slotA, slotX = Bar.bars[""].slots.bottom, Bar.bars[""].slots.left
+	hostile:Show()
+	equal(slotA.spell, MS, "RB held: A on Padline's bar shows RB + A's spell")
+	equal(slotX.icon.texture, "Interface\\Icons\\HostileTest5", "and X the game's targeting button")
+	hostile:Hide()
+	check(slotA.spell ~= MS, "RB let go: A's own again")
+	friendly:Show()
+	check(slotA.action and slotA.action.name == "MOUNT", "LB held out of a fight: A shows Mount")
+	friendly:Hide()
+
+	-- 10. Keybindings and the List.
+	UI.Open("Keybindings", "Controller")
+	local keys = UI.CurrentPage()
+	equal(#keys.layerTabs, 6, "Keybindings has six layer tabs")
+	keys:SetLayer("RB")
+	local names = {}
+	for _, callout in ipairs(keys.order) do
+		names[callout.spot] = callout.name:GetText()
+	end
+	equal(names.bottom, ns.ActionText({ kind = "spell", id = MS }), "RB layer: A shows its spell")
+	equal(names.left, "Game's Targeting", "X says it is the game's")
+	equal(names.rb, "Layer", "RB is the layer's own button")
+	equal(names.lb, "Not on This Layer", "LB has no place there")
+	UI.Open("Keybindings", "List")
+	local list = UI.CurrentPage()
+	equal(#list.headers, 6, "the List has six columns")
+	UI.window:Hide()
+
+	-- 11. Profiles.
+	local snapshot = ns.Snapshot()
+	ns.SetBind("RB", "bottom", "combat", nil)
+	equal(MOCK.BindingOf("PAD1") ~= nil, true, "A is still taken (Mount on LB + A)")
+	ns.ApplyProfile(snapshot, "test")
+	bind = ns.GetBind("RB", "bottom")
+	check(bind and bind.combat and bind.combat.id == MS, "a profile puts RB + A back")
+
+	for _, name in ipairs({ "FriendlyTest", "HostileTest" }) do
+		_G[name] = nil
+		for index = 1, 8 do
+			_G[name .. "ActionButton" .. index] = nil
+		end
+	end
+	GamepadMainActionBarFrame = nil
+end

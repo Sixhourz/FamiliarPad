@@ -511,15 +511,18 @@ function Bags.Pad(spot)
 		-- (Every pad button can take the item, B too, so Menu cancels; LT and RT pick the layer.)
 		if spot == "menu" then
 			StopBinding()
-		elseif ns.SPOT[spot] and spot ~= "lt" and spot ~= "rt" then
-			local layer = UI.Bar and UI.Bar.HeldLayer() or ""
+		else
 			local row = binding
-			StopBinding()
-			ns.SetBind(layer, spot, "combat", { kind = "item", id = row.itemID })
-			ns.Log("ui", "bags: %s bound to %s", row.name, ns.BindName(layer, spot))
-			if ns.Print then
-				ns.Print("%s: %s", ns.BindKeys(layer, spot), row.name)
-			end
+			UI.BindPress(spot, function(layer, button)
+				StopBinding()
+				ns.SetBind(layer, button, "combat", { kind = "item", id = row.itemID })
+				ns.Log("ui", "bags: %s bound to %s", row.name, ns.BindName(layer, button))
+				if ns.Print then
+					ns.Print("%s: %s", ns.BindKeys(layer, button), row.name)
+				end
+				Hints()
+				Bags.Refresh()
+			end)
 		end
 		Hints()
 		Bags.Refresh()

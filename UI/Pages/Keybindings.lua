@@ -1,5 +1,5 @@
 -- Keybindings: every button where it sits on the controller, for the layer shown (Button,
--- LT + Button, RT + Button, LT + RT + Button). Each button's callout has its icon, its In
+-- LT + Button, RT + Button, LT + RT + Button, and the shoulder layers LB + Button, RB + Button). Each button's callout has its icon, its In
 -- Combat action and, in blue, its Out of Combat one. LT and RT change the layer shown; A
 -- edits a button; X unbinds it; R3 swaps to the List view (every layer in one table).
 
@@ -46,6 +46,7 @@ local function PlaceDots(pad, dots)
 end
 
 local CALLOUT_W, CALLOUT_H = 320, 40
+local TAB_W = 132
 local page = { section = "Keybindings", tab = "Controller", title = "Keybindings", layer = "",
 	hints = { { "bottom", "Edit" }, { "right", "Back" }, { "left", "Unbind Key" }, { "ltrt", "Layer" },
 		{ "lbrb", "Section" }, { "r3", "List" } } }
@@ -66,10 +67,31 @@ end
 
 local function Describe(callout, layer, spot)
 	callout.glyph:SetText("{" .. spot .. "}")
-	if spot == "lt" or spot == "rt" then
-		-- (The trigger's own picture is beside it: no need to name it again.)
+	local muted = C.muted
+	if spot == "lt" or spot == "rt" or spot == ns.SHOULDER_SPOT[layer] then
+		-- (The button's own picture is beside it: no need to name it again.)
 		callout.name:SetText("Layer")
+		callout.name:SetTextColor(C.text[1], C.text[2], C.text[3], 1)
 		callout.sub:SetText("Hold to see its buttons")
+		callout.icon:Hide()
+		callout.empty:Show()
+		return
+	end
+	if not ns.CanBind(layer, spot) then -- (the other shoulder, on a shoulder layer)
+		callout.name:SetText("Not on This Layer")
+		callout.name:SetTextColor(muted[1], muted[2], muted[3], 1)
+		callout.sub:SetText("")
+		callout.icon:Hide()
+		callout.empty:Show()
+		return
+	end
+	-- Until changed, a shoulder is the game's own layer of targeting buttons, and so is each
+	-- button of that layer.
+	local shoulderLayer = ns.SHOULDER_SPOT[layer] ~= nil
+	if (shoulderLayer or (layer == "" and (spot == "lb" or spot == "rb"))) and not ns.GetBind(layer, spot) then
+		callout.name:SetText("Game's Targeting")
+		callout.name:SetTextColor(muted[1], muted[2], muted[3], 1)
+		callout.sub:SetText(shoulderLayer and "" or "Hold for its own layer")
 		callout.icon:Hide()
 		callout.empty:Show()
 		return
@@ -145,13 +167,13 @@ function page:Build(frame)
 	local tabs = CreateFrame("Frame", nil, frame)
 	UI.Name(tabs, "keybindings.layers")
 	tabs:SetPoint("TOPLEFT", S.pad, -12)
-	tabs:SetSize(4 * 140 + 3, 30)
+	tabs:SetSize(#ns.BIND_LAYERS * (TAB_W + 1) - 1, 30)
 	self.layerTabs = {}
 	local previous
-	for index, layer in ipairs(ns.LAYERS_ORDER) do
+	for index, layer in ipairs(ns.BIND_LAYERS) do
 		local tab = CreateFrame("Button", nil, tabs)
 		UI.Name(tab, "tabs.tab")
-		tab:SetSize(140, 28)
+		tab:SetSize(TAB_W, 28)
 		tab:SetPoint("LEFT", previous or tabs, previous and "RIGHT" or "LEFT", previous and 1 or 0, 0)
 		tab.bg = UI.Fill(tab:CreateTexture(nil, "BACKGROUND"), C.line)
 		tab.bg:SetAllPoints()
@@ -204,7 +226,7 @@ function page:SetLayer(layer)
 end
 
 function page:Show()
-	for index, layer in ipairs(ns.LAYERS_ORDER) do
+	for index, layer in ipairs(ns.BIND_LAYERS) do
 		local tab = self.layerTabs[index]
 		tab.label:SetText(ns.LayerTitle(layer))
 		UI.Fill(tab.bg, layer == self.layer and C.selected or C.box)
@@ -251,12 +273,12 @@ function page:OnPad(spot)
 	local callout = self.order[self.selected or 1]
 	if spot == "lt" or spot == "rt" then
 		local at = 1
-		for i, layer in ipairs(ns.LAYERS_ORDER) do
+		for i, layer in ipairs(ns.BIND_LAYERS) do
 			if layer == self.layer then
 				at = i
 			end
 		end
-		self:SetLayer(ns.LAYERS_ORDER[(at - 1 + (spot == "lt" and -1 or 1)) % 4 + 1])
+		self:SetLayer(ns.BIND_LAYERS[(at - 1 + (spot == "lt" and -1 or 1)) % #ns.BIND_LAYERS + 1])
 		return true
 	elseif spot == "up" or spot == "down" then
 		self:Select(self.selected + (spot == "up" and -1 or 1))
@@ -276,11 +298,14 @@ function page:OnPad(spot)
 		end
 		return true
 	elseif spot == "bottom" and callout then
-		if callout.spot ~= "lt" and callout.spot ~= "rt" then
+		if ns.CanBind(self.layer, callout.spot) and callout.spot ~= ns.SHOULDER_SPOT[self.layer] then
 			UI.EditButton(self.layer, callout.spot, self)
 		end
 		return true
 	elseif spot == "left" and callout then
+		if not ns.CanBind(self.layer, callout.spot) then
+			return true
+		end
 		ns.SetBind(self.layer, callout.spot, "combat", nil)
 		ns.SetBind(self.layer, callout.spot, "idle", nil)
 		self:Show()

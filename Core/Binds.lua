@@ -43,7 +43,7 @@ function ns.Binds(group)
 	group = group or ns.TalentGroup()
 	local all = ns.char.binds
 	all[group] = all[group] or {}
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(ns.BIND_LAYERS) do
 		all[group][layer] = all[group][layer] or {}
 	end
 	return all[group]
@@ -58,6 +58,7 @@ end
 function ns.SetBind(layer, spot, which, action, group)
 	assert(ns.LAYER_NAME[layer], "no layer " .. tostring(layer))
 	assert(ns.SPOT[spot], "no spot " .. tostring(spot))
+	assert(ns.CanBind(layer, spot), "a shoulder button has no place on a shoulder layer")
 	assert(which == "combat" or which == "idle" or which == "hold", "which is combat, idle or hold")
 	assert(action == nil or ns.ValidAction(action), "not an action")
 	local binds = ns.Binds(group)

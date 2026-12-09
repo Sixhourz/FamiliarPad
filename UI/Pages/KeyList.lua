@@ -1,5 +1,5 @@
 -- Keybindings › List: every button and every layer in one table. A row per button, a column
--- per layer; a cell shows the In Combat action, with the Out of Combat one in blue below.
+-- per layer (the four bars, then the two shoulder layers); a cell shows the In Combat action, with the Out of Combat one in blue below.
 -- The D-pad moves between cells, A edits one, X unbinds it.
 
 local _, ns = ...
@@ -7,7 +7,7 @@ local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
 local SPOTS = { "bottom", "right", "left", "top", "up", "down", "dleft", "dright", "lb", "rb", "l3", "r3", "view", "menu" }
-local NAME_W, CELL_W, ROW_H = 120, 260, 36
+local NAME_W, CELL_W, ROW_H = 120, 174, 36 -- (six columns in the width four used to take)
 local page = { section = "Keybindings", tab = "List", title = "Keybindings",
 	hints = { { "bottom", "Edit" }, { "right", "Back" }, { "left", "Unbind Key" }, { "lbrb", "Section" }, { "r3", "Controller" } } }
 
@@ -16,9 +16,9 @@ function page:Build(frame)
 	local grid = CreateFrame("Frame", nil, frame)
 	UI.Name(grid, "keylist.grid")
 	grid:SetPoint("TOPLEFT", S.pad, -14)
-	grid:SetSize(NAME_W + 4 * CELL_W, ROW_H * (#SPOTS + 1))
+	grid:SetSize(NAME_W + #ns.BIND_LAYERS * CELL_W, ROW_H * (#SPOTS + 1))
 	self.headers = {}
-	for column, layer in ipairs(ns.LAYERS_ORDER) do
+	for column, layer in ipairs(ns.BIND_LAYERS) do
 		local header = UI.Text(grid, "GameFontNormalSmall", C.muted)
 		header:SetPoint("TOPLEFT", NAME_W + (column - 1) * CELL_W + 8, -10)
 		self.headers[column] = header
@@ -31,7 +31,7 @@ function page:Build(frame)
 		name:SetPoint("LEFT", grid, "TOPLEFT", 8, -(row * ROW_H) - (ROW_H - 4) / 2)
 		self.names[row] = name
 		self.cells[row] = {}
-		for column, layer in ipairs(ns.LAYERS_ORDER) do
+		for column, layer in ipairs(ns.BIND_LAYERS) do
 			local cell = CreateFrame("Button", nil, grid)
 			UI.Name(cell, "keylist.cell")
 			cell:SetSize(CELL_W - 6, ROW_H - 4)
@@ -46,6 +46,9 @@ function page:Build(frame)
 			cell.layer, cell.spot = layer, spot
 			cell:SetScript("OnClick", function()
 				self.at = { row, column }
+				if not ns.CanBind(layer, spot) then
+					return
+				end
 				UI.EditButton(layer, spot, self)
 			end)
 			self.cells[row][column] = cell
@@ -55,16 +58,21 @@ function page:Build(frame)
 end
 
 function page:Show()
-	for column, layer in ipairs(ns.LAYERS_ORDER) do
+	for column, layer in ipairs(ns.BIND_LAYERS) do
 		self.headers[column]:SetText(ns.LayerTitle(layer))
 	end
 	for row, spot in ipairs(SPOTS) do
 		self.names[row]:SetText("{" .. spot .. "}")
-		for column, layer in ipairs(ns.LAYERS_ORDER) do
+		for column, layer in ipairs(ns.BIND_LAYERS) do
 			local cell = self.cells[row][column]
 			local combat = ns.CombatAction(layer, spot)
 			local bind = ns.GetBind(layer, spot)
 			local text = combat and ns.ActionText(combat) or "|cff6b7480Not Bound|r"
+			if not ns.CanBind(layer, spot) then
+				text = "" -- (a shoulder has no place on a shoulder layer)
+			elseif not combat and ns.SHOULDER_SPOT[layer] then
+				text = "|cff6b7480Game's Targeting|r" -- (the game's own button, until changed)
+			end
 			if bind and bind.idle then
 				text = text .. "  |cff7fb6ff" .. ns.ActionText(bind.idle) .. "|r"
 			end
@@ -80,13 +88,15 @@ function page:OnPad(spot)
 	if spot == "up" or spot == "down" then
 		self.at[1] = math.max(1, math.min(#SPOTS, row + (spot == "up" and -1 or 1)))
 	elseif spot == "dleft" or spot == "dright" then
-		self.at[2] = math.max(1, math.min(4, column + (spot == "dleft" and -1 or 1)))
+		self.at[2] = math.max(1, math.min(#ns.BIND_LAYERS, column + (spot == "dleft" and -1 or 1)))
+	elseif (spot == "bottom" or spot == "left") and not ns.CanBind(ns.BIND_LAYERS[column], SPOTS[row]) then
+		return true
 	elseif spot == "bottom" then
-		UI.EditButton(ns.LAYERS_ORDER[column], SPOTS[row], self)
+		UI.EditButton(ns.BIND_LAYERS[column], SPOTS[row], self)
 		return true
 	elseif spot == "left" then
-		ns.SetBind(ns.LAYERS_ORDER[column], SPOTS[row], "combat", nil)
-		ns.SetBind(ns.LAYERS_ORDER[column], SPOTS[row], "idle", nil)
+		ns.SetBind(ns.BIND_LAYERS[column], SPOTS[row], "combat", nil)
+		ns.SetBind(ns.BIND_LAYERS[column], SPOTS[row], "idle", nil)
 	elseif spot == "r3" then
 		UI.Open("Keybindings", "Controller")
 		return true
