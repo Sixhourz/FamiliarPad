@@ -122,6 +122,12 @@ function Run(ns)
 	auras.display:GetScript("OnUpdate")(auras.display, 0.02)
 	check(auras.display.wheel.slice:IsShown(), "the slice pointed at lights up as a whole (no needle)")
 	equal(#MOCK.fired, 0, "pushing the stick casts nothing")
+	-- (the author, 8 Dec: resting in a slice a while broke it. A held key sent down again, the ring's
+	-- button or the direction, changes nothing.)
+	MOCK.Press("PAD4")
+	MOCK.Press("PADRSTICKRIGHT")
+	check(auras.frame:IsShown(), "the ring's button down again while open: still open")
+	equal(#MOCK.fired, 0, "and nothing cast")
 	-- (The game lets a direction go at half way: the stick is still past Stick Distance, 45%,
 	-- as the key comes up. the author, 8 Dec: the ring stayed open on the picked slice.)
 	MOCK.Stick(0.5, -0.22)

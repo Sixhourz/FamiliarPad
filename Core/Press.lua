@@ -141,10 +141,16 @@ local PRESS = [[
 		self:SetAttribute("padline-last", nil)
 		OVERRIDE
 		local ringButton = self:GetFrameRef(p .. "ring")
+		-- (The button's down again while its ring is already open, a held key sent twice:
+		-- nothing changes. Opening it again would forget which stick directions are held.)
+		if ringButton and ringButton:GetFrameRef("ring"):IsShown() and self:GetAttribute("padline-aimopen") then
+			return false
+		end
 		if ringButton or self:GetAttribute(p .. "hold-type") then
 			self:SetAttribute("useOnKeyDown", false)
 			CLEAR
 			if ringButton then
+				self:SetAttribute("padline-aimopen", true)
 				local ring = ringButton:GetFrameRef("ring")
 				ring:SetAttribute("picked", nil)
 				ring:Show()
@@ -222,6 +228,7 @@ local PRESS = [[
 		end
 		ring:SetAttribute("picked", slice)
 		ring:Hide()
+		self:SetAttribute("padline-aimopen", nil)
 		SLICE
 		self:SetAttribute("padline-last", slice and ("ring " .. slice) or "ring: nothing")
 		return
@@ -291,6 +298,7 @@ local STICK = [[
 	ring:SetAttribute("lastpick", slice)
 	ring:SetAttribute("picked", slice)
 	ring:Hide()
+	self:SetAttribute("padline-aimopen", nil)
 	self:ClearBindings()
 	SLICE
 	self:SetAttribute("useOnKeyDown", false)
