@@ -87,6 +87,14 @@ local function ChordAction(layer, spot)
 	return ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]) or nil
 end
 
+-- What the game itself has on a shoulder layer's button, while Padline has nothing there.
+local function GameAction(layer, spot)
+	if ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction then
+		return ns.GameLayerAction(layer, spot)
+	end
+	return nil
+end
+
 -- The round icons, one for each layer the button can hold, in the layers' order (the tabs'),
 -- the shown layer's bigger and ringed in gold, as ConsolePort's chords are.
 local function Chords(callout, layer, spot, only)
@@ -109,7 +117,13 @@ local function Chords(callout, layer, spot, only)
 			end
 			at = at + 1
 			local action = ChordAction(each, spot)
-			chord.icon:SetShown(UI.ShowIcon(chord.icon, action))
+			local game = not action and GameAction(each, spot)
+			if game then
+				chord.icon:SetShown(UI.ShowGameIcon(chord.icon, game))
+			else
+				chord.icon:SetTexCoord(0, 1, 0, 1)
+				chord.icon:SetShown(UI.ShowIcon(chord.icon, action))
+			end
 			chord.ring:SetAtlas(on and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
 			local bind = ns.GetBind(each, spot)
 			chord.idle:SetShown(bind and bind.idle and true or false)
@@ -142,11 +156,13 @@ local function Describe(callout, layer, spot, only)
 	-- button of that layer.
 	local shoulderLayer = ns.SHOULDER_SPOT[layer] ~= nil
 	if (shoulderLayer or (layer == "" and (spot == "lb" or spot == "rb"))) and not ns.GetBind(layer, spot) then
-		callout.name:SetText("Game's Targeting")
+		local game = GameAction(layer, spot)
+		callout.name:SetText(game and game.text or shoulderLayer and "Not Bound" or "Game's Targeting")
 		callout.name:SetTextColor(muted[1], muted[2], muted[3], 1)
-		callout.sub:SetText(shoulderLayer and "" or "Hold for its own layer")
-		callout.icon:Hide()
-		callout.empty:Show()
+		callout.sub:SetText(shoulderLayer and (game and "The game's own" or "") or "Hold for its own layer")
+		local shown = game and UI.ShowGameIcon(callout.icon, game) or false
+		callout.icon:SetShown(shown)
+		callout.empty:SetShown(not shown)
 		return
 	end
 	-- Unchanged bare face buttons keep the game's own: Jump, Interact, Inspect, Back.
@@ -287,7 +303,7 @@ local function PinShows(layer, spot)
 	end
 	local shoulderLayer = ns.SHOULDER_SPOT[layer] ~= nil
 	if (shoulderLayer or (layer == "" and (spot == "lb" or spot == "rb"))) and not ns.GetBind(layer, spot) then
-		return "game"
+		return "game", GameAction(layer, spot)
 	end
 	return "action", ChordAction(layer, spot)
 end
@@ -309,11 +325,15 @@ end
 -- so each icon still sits where its button is, only further apart.
 local GROUPS = { { "up", "down", "dleft", "dright" }, { "top", "left", "right", "bottom" },
 	{ "lt", "lb" }, { "rt", "rb" }, { "view", "menu" } }
-local GAP = PIN + 12
+-- (the author, 9 Dec: the face buttons' icons sat beside their buttons, the picture's own buttons
+-- showing behind. A group's icons first shrink, down to PIN_SMALL, to fit on their buttons; only
+-- buttons closer than that, a D-pad's, are spread.)
+local PIN_SMALL, PIN_ROOM = 30, 10
 local function PinPlaces(present)
-	local places = {}
+	local places, sizes = {}, {}
 	for spot in pairs(DOT) do
 		places[spot] = { SpotXY(spot) }
+		sizes[spot] = PIN
 	end
 	for _, group in ipairs(GROUPS) do
 		local members, cx, cy = {}, 0, 0
@@ -333,8 +353,10 @@ local function PinPlaces(present)
 					nearest = math.min(nearest, math.max(math.abs(a[1] - b[1]), math.abs(a[2] - b[2])))
 				end
 			end
-			local spread = nearest > 0 and math.max(1, GAP / nearest) or 1
+			local size = math.floor(math.max(PIN_SMALL, math.min(PIN, nearest - PIN_ROOM)))
+			local spread = nearest > 0 and math.max(1, (size + PIN_ROOM) / nearest) or 1
 			for _, spot in ipairs(members) do
+				sizes[spot] = size
 				local p = places[spot]
 				p[1], p[2] = cx + (p[1] - cx) * spread, cy + (p[2] - cy) * spread
 			end
@@ -349,13 +371,13 @@ local function PinPlaces(present)
 		end
 	end
 	table.sort(spots)
-	local need = GAP + 2
 	for _ = 1, 80 do
 		local moved = false
 		for i = 1, #spots do
 			for j = i + 1, #spots do
 				local a, b = places[spots[i]], places[spots[j]]
 				local dx, dy = b[1] - a[1], b[2] - a[2]
+				local need = (sizes[spots[i]] + sizes[spots[j]]) / 2 + PIN_ROOM - 0.5
 				local ox, oy = need - math.abs(dx), need - math.abs(dy)
 				if ox > 0 and oy > 0 then
 					moved = true
@@ -379,7 +401,7 @@ local function PinPlaces(present)
 		p[1] = math.max(half, math.min(PICTURE_SIZE - half, p[1]))
 		p[2] = math.max(half, math.min(PICTURE_SIZE - half, p[2]))
 	end
-	return places
+	return places, sizes
 end
 
 local PANEL_X = 40 + PICTURE_SIZE + 40
@@ -391,6 +413,7 @@ function page:Build(frame)
 	UI.Name(tabs, "keybindings.layers")
 	tabs:SetPoint("TOPLEFT", S.pad, -12)
 	tabs:SetSize(#ns.BIND_LAYERS * (TAB_W + 1) - 1, 30)
+	self.layerRow = tabs
 	self.layerTabs = {}
 	local previous
 	for index, layer in ipairs(ns.BIND_LAYERS) do
@@ -464,7 +487,7 @@ function page:Build(frame)
 	UI.Background(panel, C.panel)
 	panel.glyph = UI.Text(panel, "GameFontNormalHuge", C.text)
 	panel.glyph.keySize = 40
-	panel.glyph:SetPoint("TOPLEFT", 18, -16)
+	panel.glyph:SetPoint("LEFT", panel, "TOPLEFT", 18, -40)
 	panel.title = UI.Text(panel, "GameFontNormalLarge", C.gold)
 	panel.title:SetPoint("LEFT", panel.glyph, "RIGHT", 12, 0)
 	panel.title:SetWidth(PANEL_W - 110)
@@ -474,7 +497,7 @@ function page:Build(frame)
 	for index = 1, 3 do
 		local line = CreateFrame("Frame", nil, panel)
 		line:SetSize(PANEL_W - 36, 40)
-		line:SetPoint("TOPLEFT", 18, -70 - (index - 1) * 44)
+		line:SetPoint("TOPLEFT", 18, -84 - (index - 1) * 46)
 		line.icon = Round(line, 32)
 		line.icon:SetPoint("LEFT", 4, 0)
 		line.label = UI.Text(line, "GameFontHighlightSmall", C.muted)
@@ -487,13 +510,13 @@ function page:Build(frame)
 		panel.lines[index] = line
 	end
 	panel.every = UI.Text(panel, "GameFontNormalSmall", C.muted)
-	panel.every:SetPoint("TOPLEFT", 18, -210)
+	panel.every:SetPoint("TOPLEFT", 18, -236)
 	panel.every:SetText("EVERY LAYER")
 	panel.layers = {}
 	for index = 1, #ns.BIND_LAYERS do
 		local line = CreateFrame("Frame", nil, panel)
 		line:SetSize(PANEL_W - 36, 30)
-		line:SetPoint("TOPLEFT", 18, -228 - (index - 1) * 32)
+		line:SetPoint("TOPLEFT", 18, -254 - (index - 1) * 32)
 		line.bg = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
 		line.bg:SetAllPoints()
 		line.icon = Round(line, 24)
@@ -564,6 +587,7 @@ local function DrawPin(pin, layer, selected)
 	pin.hold:Hide()
 	pin:SetAlpha(1)
 	local shown = false
+	pin.icon:SetTexCoord(0, 1, 0, 1)
 	if what == "action" then
 		shown = UI.ShowIcon(pin.icon, action)
 		local bind = ns.GetBind(layer, pin.spot)
@@ -572,20 +596,23 @@ local function DrawPin(pin, layer, selected)
 	elseif what == "layer" then
 		pin.word:SetText("Layer")
 	elseif what == "game" then
-		pin.word:SetText("Game")
+		-- (The game's own button on a shoulder layer: its picture; a shoulder itself: a word.)
+		shown = UI.ShowGameIcon(pin.icon, action)
+		pin.word:SetText((shown or ns.SHOULDER_SPOT[layer]) and "" or "Game")
 	elseif what == "off" then
 		pin:SetAlpha(0.35)
 	end
 	pin.icon:SetShown(shown)
 	pin.ring:SetAtlas((on or what == "layer") and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
-	local size = on and PIN + 8 or PIN
+	local size = (pin.sized or PIN) + (on and 6 or 0)
 	pin:SetSize(size, size)
+	pin.word:SetWidth(size - 4)
 end
 
 -- The panel: the button picked, its three actions on this layer, and what it does on each.
 local function DrawPanel(panel, layer, spot)
 	panel.glyph:SetText("{" .. spot .. "}")
-	local title = layer == "" and ns.SpotName(spot) or (ns.LayerTitle(layer):gsub("Button$", "{" .. spot .. "}"))
+	local title = layer == "" and ns.SpotName(spot) or ns.LayerTitle(layer, spot)
 	panel.title:SetText(title)
 	local what, action = PinShows(layer, spot)
 	local bind = ns.GetBind(layer, spot) or {}
@@ -595,11 +622,19 @@ local function DrawPanel(panel, layer, spot)
 		{ "Hold", bind.hold },
 	}
 	local note = what == "layer" and "Held for this layer" or what == "key" and "A layer: hold it to see its buttons"
-		or what == "game" and "The game's targeting, until changed" or what == "off" and "Not on this layer" or nil
+		or what == "game" and (action and (action.text .. "  |cff9aa3ad(the game's own)|r") or ns.SHOULDER_SPOT[layer] and "Not Bound"
+			or "The game's targeting, until changed")
+		or what == "off" and "Not on this layer" or nil
 	for index, line in ipairs(panel.lines) do
 		local row = rows[index]
 		line.label:SetText(row[1])
-		local shown = UI.ShowIcon(line.icon.icon, row[2])
+		line.icon.icon:SetTexCoord(0, 1, 0, 1)
+		local shown
+		if index == 1 and what == "game" then
+			shown = UI.ShowGameIcon(line.icon.icon, action)
+		else
+			shown = UI.ShowIcon(line.icon.icon, row[2])
+		end
 		line.icon.icon:SetShown(shown)
 		if index == 1 and note then
 			line.name:SetText(note)
@@ -613,10 +648,16 @@ local function DrawPanel(panel, layer, spot)
 		local line = panel.layers[index]
 		local kind, act = PinShows(each, spot)
 		line.bg:SetShown(each == layer)
-		line.layer:SetText(ns.LayerTitle(each))
-		line.icon.icon:SetShown(kind == "action" and UI.ShowIcon(line.icon.icon, act) or false)
+		line.layer:SetText(ns.LayerTitle(each, spot))
+		line.icon.icon:SetTexCoord(0, 1, 0, 1)
+		if kind == "game" then
+			line.icon.icon:SetShown(UI.ShowGameIcon(line.icon.icon, act))
+		else
+			line.icon.icon:SetShown(kind == "action" and UI.ShowIcon(line.icon.icon, act) or false)
+		end
 		line.name:SetText(kind == "action" and (act and ns.ActionText(act) or "Not Bound") or kind == "layer" and "Layer"
-			or kind == "key" and "Layer" or kind == "game" and "Game's Targeting" or "-")
+			or kind == "key" and "Layer"
+			or kind == "game" and (act and act.text or ns.SHOULDER_SPOT[each] and "Not Bound" or "Game's Targeting") or "-")
 	end
 end
 
@@ -629,10 +670,12 @@ end
 function page:Show()
 	for index, layer in ipairs(ns.BIND_LAYERS) do
 		local tab = self.layerTabs[index]
-		tab.label:SetText(ns.LayerTitle(layer))
 		UI.Fill(tab.bg, layer == self.layer and C.selected or C.box)
 	end
 	local editing = self.editing and self.editor
+	-- (the author, 9 Dec: the layers' row stayed up over a button's editor, "which is confusing":
+	-- the editor is for one button on one layer.)
+	self.layerRow:SetShown(not editing)
 	PlaceDots(self.pad, self.dots)
 	self.pad:SetShown(not editing)
 	self.panel:SetShown(not editing)
@@ -645,8 +688,9 @@ function page:Show()
 			present[spot] = true
 		end
 	end
-	local places = PinPlaces(present)
+	local places, sizes = PinPlaces(present)
 	for spot, pin in pairs(self.pins) do
+		pin.sized = sizes[spot]
 		pin:ClearAllPoints()
 		pin:SetPoint("CENTER", self.pad, "TOPLEFT", places[spot][1], -places[spot][2])
 		pin:SetShown(present[spot] and (not picture or picture.spots[spot] ~= nil) and true or false)
@@ -735,6 +779,10 @@ function page:Select(index)
 	end
 	if picked then
 		DrawPanel(self.panel, self.layer, picked)
+	end
+	-- (Each layer's tab names the button picked, as its picture.)
+	for i, layer in ipairs(ns.BIND_LAYERS) do
+		self.layerTabs[i].label:SetText(ns.LayerTitle(layer, picked))
 	end
 end
 

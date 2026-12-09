@@ -526,6 +526,65 @@ function ns.ShoulderBar(layer)
 	end
 	return friendly and unit.FriendlyTargetingActionBar or unit.HostileTargetingActionBar or nil
 end
+-- What the game itself has on a shoulder layer's button until Padline is given something for
+-- it (the author, 9 Dec: those buttons showed nothing but "Game's Targeting"). From the game's own
+-- bars (targetactionbars/friendlytargetingactionbar.lua, hostiletargetingactionbar.lua,
+-- shortcutsactionbar.lua): name is one of Blizzard's binding names where it has one, said is
+-- the text when it hasn't, and the picture is a unit's portrait, an atlas or a file.
+local GAME_LAYERS = {
+	friendly = {
+		bottom = { name = "TARGETSELF", said = "Target Self", unit = "player" },
+		left = { name = "TARGETPET", said = "Target Pet", unit = "pet" },
+		right = { name = "ASSISTTARGET", said = "Assist Target", unit = "targettarget" },
+		top = { said = "Next Target Marker", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcons", coords = { 0, 0.25, 0, 0.25 } },
+		up = { name = "TARGETPARTYMEMBER1", said = "Target Party Member 1", unit = "party1" },
+		dright = { name = "TARGETPARTYMEMBER2", said = "Target Party Member 2", unit = "party2" },
+		down = { name = "TARGETPARTYMEMBER3", said = "Target Party Member 3", unit = "party3" },
+		dleft = { name = "TARGETPARTYMEMBER4", said = "Target Party Member 4", unit = "party4" },
+	},
+	hostile = {
+		bottom = { name = "TARGETLASTHOSTILE", said = "Target Previous Enemy", atlas = "gamepad-targeting-last-hostile" },
+		left = { said = "Shoot", mirror = true },
+		right = { name = "ASSISTTARGET", said = "Assist Target", unit = "targettarget" },
+		top = { said = "Previous Target Marker", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcons", coords = { 0.75, 1, 0.25, 0.5 } },
+	},
+	shortcuts = {
+		bottom = { name = "TARGETFOCUS", said = "Target Focus", unit = "focus" },
+		left = { name = "TOGGLESHEATH", said = "Sheathe/Unsheathe Weapon", texture = "Interface\\Icons\\UI_WarMode" },
+		top = { said = "Buffs and Debuffs", atlas = "gamepad-radial-icon-viewbuffs" },
+		right = { name = "OPENALLBAGS", said = "Open All Bags", atlas = "gamepad-radial-icon-bags" },
+		dleft = { name = "PREVIOUSACTIONPAGE", said = "Previous Action Bar", texture = "Interface\\Icons\\Misc_arrowleft" },
+		dright = { name = "NEXTACTIONPAGE", said = "Next Action Bar", texture = "Interface\\Icons\\Misc_arrowright" },
+		up = { said = "Quest Tracker", atlas = "gamepad-radial-icon-quests" },
+		down = { said = "Chat", texture = "Interface\\Icons\\UI_Chat" },
+	},
+}
+local SWAP_SETTING = { friendly = "GamepadSwapFriendlyTargetActions", hostile = "GamepadSwapHostileTargetActions" }
+function ns.GameLayerAction(layer, spot)
+	if not ns.SHOULDER_SPOT[layer] then
+		return nil
+	end
+	local which = "shortcuts"
+	if layer ~= "LBRB" then
+		local friendly = layer == "LB"
+		if GetCVarBool and GetCVarBool("GamepadSwapTargetModifiers") then
+			friendly = not friendly
+		end
+		which = friendly and "friendly" or "hostile"
+	end
+	-- (The game's own setting to swap a targeting bar's left and right face buttons.)
+	if SWAP_SETTING[which] and GetCVarBool and GetCVarBool(SWAP_SETTING[which]) and (spot == "left" or spot == "right") then
+		spot = spot == "left" and "right" or "left"
+	end
+	local entry = GAME_LAYERS[which][spot]
+	if not entry then
+		return nil
+	end
+	local bar = ns.ShoulderBar(layer)
+	return { text = entry.name and _G["BINDING_NAME_" .. entry.name] or entry.said, unit = entry.unit, atlas = entry.atlas,
+		texture = entry.texture, coords = entry.coords, button = entry.mirror and bar and ns.OverrideButton(bar, spot) or nil }
+end
+
 function ns.ShoulderLayer(bar)
 	for layer in pairs(ns.SHOULDER_SPOT) do
 		if bar and ns.ShoulderBar(layer) == bar then
@@ -566,15 +625,26 @@ ns.COMMAND_MACRO = {
 ns.COMMAND_GAME_BUTTON = { JUMP = "bottom", INTERACTTARGET = "left", BACK = "right", INSPECT = "top" }
 
 -- Every other game command (Toggle World Map, Open All Bags, the game's menus...): the game's
--- own key binding, run the way a key bound to it runs it (RunBinding). the author, 8 Dec: Map and
--- Bags did nothing; they had no slash command, so nothing was set. (A command the game
--- protects, such as moving, can't be run so; those aren't offered.)
+-- own menu button, clicked (the map's, the backpack's...): the first of the names this game has.
+-- Never script (RunBinding): the game asks before running it and everything after is tainted
+-- (the author, 9 Dec). A command with neither isn't offered.
+ns.COMMAND_CLICK = {
+	TOGGLEWORLDMAP = { "WorldMapMicroButton", "QuestLogMicroButton" }, -- (Forever: one window)
+	TOGGLEQUESTLOG = { "QuestLogMicroButton" },
+	OPENALLBAGS = { "MainMenuBarBackpackButton" }, TOGGLEBACKPACK = { "MainMenuBarBackpackButton" },
+	TOGGLECHARACTER0 = { "CharacterMicroButton" },
+	TOGGLESPELLBOOK = { "SpellbookMicroButton", "PlayerSpellsMicroButton" },
+	TOGGLETALENTS = { "TalentMicroButton", "PlayerSpellsMicroButton" },
+	TOGGLEGAMEMENU = { "MainMenuMicroButton" },
+}
 function ns.CommandMacro(name)
 	if ns.COMMAND_MACRO[name] then
 		return ns.COMMAND_MACRO[name]
 	end
-	if type(name) == "string" and name:match("^[%u%d_]+$") and _G["BINDING_NAME_" .. name] then
-		return ("/run RunBinding(\"%s\")"):format(name)
+	for _, button in ipairs(ns.COMMAND_CLICK[name] or {}) do
+		if _G[button] then
+			return "/click " .. button
+		end
 	end
 	return nil
 end

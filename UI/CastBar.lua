@@ -141,14 +141,35 @@ function CastBar.Target()
 		edge:Hide()
 		CastBar.edge = edge
 	end
-	local _, _, _, _, _, _, _, castLocked = UnitCastingInfo("target")
-	local casting = castLocked ~= nil
-	local locked = castLocked
+	-- (In a fight the game hands these back as secret values: they can be passed on but never
+	-- tested. the author, 9 Dec, got "boolean test on a secret boolean" on entering combat. A secret
+	-- answer is an answer, so something is being cast; whether it can be interrupted goes
+	-- straight into the edge's alpha, which takes a secret.)
+	local secret = _G.issecretvalue
+	local function There(value)
+		return (secret and secret(value)) or value ~= nil
+	end
+	local name, _, _, _, _, _, _, locked = UnitCastingInfo("target")
+	local casting = There(name)
 	if not casting then
 		local channel, _, _, _, _, _, channelLocked = UnitChannelInfo("target")
-		casting, locked = channel ~= nil, channelLocked
+		casting, locked = There(channel), channelLocked
 	end
-	CastBar.edge:SetShown(casting and not locked and Set("target") ~= "off" and Set("interrupt") == "edge")
+	local edge = CastBar.edge
+	local wanted = casting and Set("target") ~= "off" and Set("interrupt") == "edge"
+	if not wanted then
+		edge:Hide()
+	elseif secret and secret(locked) then
+		if edge.SetAlphaFromBoolean then
+			edge:SetAlphaFromBoolean(locked, 0, 1)
+			edge:Show()
+		else
+			edge:Hide()
+		end
+	else
+		edge:SetAlpha(1)
+		edge:SetShown(not locked)
+	end
 end
 
 -- Where Padline's bar sits.

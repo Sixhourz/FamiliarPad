@@ -14,6 +14,18 @@ function BeforeLoad()
 	MOCK.itemTypes[8952] = { "Consumable", "Food & Drink", "", 0, 5 }
 	MOCK.itemLevels[8952] = { 55, 45 }
 	MOCK.level = 40
+	-- (The game's own menu buttons and mounts.)
+	QuestLogMicroButton = CreateFrame("Button", nil, UIParent)
+	MainMenuBarBackpackButton = CreateFrame("Button", nil, UIParent)
+	C_MountJournal = {
+		GetMountIDs = function() return { 6, 7, 8 } end,
+		GetMountInfoByID = function(id)
+			-- name, spell, icon, active, usable, source, favourite, faction only, faction, hidden, owned
+			local mounts = { [6] = { "Brown Horse", true, false }, [7] = { "Pinto", true, true }, [8] = { "Swift Zhevra", false, true } }
+			local mount = mounts[id]
+			return mount[1], 400 + id, 132261, false, mount[2], 1, mount[3], false, nil, false, true
+		end,
+	}
 end
 
 local function RowOf(page, text)
@@ -43,7 +55,10 @@ function Run(ns)
 	local bind = ns.GetBind("LT", "bottom")
 	equal(bind and bind.idle and bind.idle.name, "MOUNT", "LT + A gets the mount as its Out of Combat action")
 	local button = _G["PadlineButton" .. ns.SPOT.bottom.index]
-	equal(button and button:GetAttribute("l-idle-macrotext"), "/run C_MountJournal.SummonByID(0)", "the button summons a favourite mount")
+	-- (Never script: the game asks before running it, and it taints. the author, 9 Dec.)
+	equal(button and button:GetAttribute("l-idle-macrotext"), "/cast [nomounted] Pinto\n/dismount [mounted]",
+		"the button casts the favourite mount that can be used here, by name, and gets off again")
+	equal(ns.PickMount(function(count) return count end).name, "Pinto", "one favourite that can be used: always that one")
 	check(page.rows[index].get():find("Out of Combat: {lt} + {bottom}", 1, true), "the row says where it went")
 
 	-- Eat / Drink: on RT + B; uses the best food, and follows the bags.
@@ -73,18 +88,27 @@ function Run(ns)
 	end
 
 	-- A game command with no slash command of its own (the author, 8 Dec: Map and Bags did nothing):
-	-- the game's own binding, run as a key bound to it runs it.
+	-- a click of the game's own menu button, as Controller Forever does it. Never script
+	-- (the author, 9 Dec: the game asked to allow it, then taint).
 	ns.SetBind("", "dleft", "combat", { kind = "command", name = "TOGGLEWORLDMAP" })
 	ns.SetBind("", "dright", "combat", { kind = "command", name = "OPENALLBAGS" })
 	MOCK.fired = {}
 	MOCK.Press("PADDLEFT")
 	MOCK.Press("PADDLEFT", true)
-	equal(MOCK.fired[1], 'macro:/run RunBinding("TOGGLEWORLDMAP")', "Toggle World Map runs the game's binding")
+	equal(MOCK.fired[1], "macro:/click QuestLogMicroButton", "Toggle World Map clicks the game's own map button (Forever's: the quest log's)")
 	MOCK.fired = {}
 	MOCK.Press("PADDRIGHT")
 	MOCK.Press("PADDRIGHT", true)
-	equal(MOCK.fired[1], 'macro:/run RunBinding("OPENALLBAGS")', "Open All Bags too")
+	equal(MOCK.fired[1], "macro:/click MainMenuBarBackpackButton", "Open All Bags clicks the backpack")
+	check(not ns.CanFireCommand("TOGGLEGUILDTAB"), "a command with no button to click isn't offered, never run as script")
+	for _, entry in ipairs(ns.SPOTS) do
+		local button = _G["PadlineButton" .. entry.index]
+		for attribute, value in pairs(button and button.attributes or {}) do
+			check(not (type(value) == "string" and value:find("/run", 1, true)), entry.spot .. " " .. tostring(attribute) .. ": no script")
+		end
+	end
 	check(ns.CanFireCommand("TOGGLEWORLDMAP"), "and a Hold may hold it")
 	ns.SetBind("", "dleft", "combat", nil)
 	ns.SetBind("", "dright", "combat", nil)
+	C_MountJournal, MainMenuBarBackpackButton, QuestLogMicroButton = nil, nil, nil
 end

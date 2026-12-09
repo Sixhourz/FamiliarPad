@@ -87,6 +87,21 @@ function Run(ns)
 	faces.x.SpecialActionIcon:SetTexture("Interface\\Cursor\\Attack")
 	main:UpdateInteractIcons()
 	equal(slots.left.icon.texture, "Interface\\Cursor\\Attack", "an enemy targeted: Interact turns to Attack on Padline's too")
+	-- A vendor targeted (the author, 9 Dec: Padline's Interact went black). The game draws the unit's
+	-- cursor straight onto its texture, which leaves nothing to copy: Padline draws it the same way.
+	MOCK.units.target = MOCK.units.target or {}
+	UnitIsInteractable = function(unit) return unit == "target" end
+	SetUnitCursorTexture = function(texture, unit)
+		texture:SetTexture("cursor of " .. unit)
+		return true
+	end
+	faces.x.SpecialActionIcon:SetTexture(nil)
+	main:UpdateInteractIcons()
+	equal(slots.left.icon.texture, "cursor of target", "a vendor targeted: the unit's cursor picture, drawn as the game draws it")
+	MOCK.units.target = nil
+	UnitIsInteractable, SetUnitCursorTexture = nil, nil
+	faces.x.SpecialActionIcon:SetTexture("Interface\\Cursor\\Attack")
+	main:UpdateInteractIcons()
 	-- The game's Interact put on another button (the author, 8 Dec: it showed a cog there, the game's a
 	-- sword): it shows what the game's Interact shows, and follows it.
 	ns.SetBind("", "dleft", "combat", { kind = "command", name = "INTERACTTARGET" })

@@ -19,6 +19,12 @@ local COMMAND_ICON = {
 	SITORSTAND = "Interface\\Icons\\Spell_Nature_Sleep",
 	STOPCASTING = "Interface\\Icons\\Ability_Kick",
 	STOPATTACK = "Interface\\Icons\\Ability_Defend",
+	TOGGLEWORLDMAP = "Interface\\Icons\\INV_Misc_Map_01",
+	OPENALLBAGS = "Interface\\Icons\\INV_Misc_Bag_08",
+	TOGGLECHARACTER0 = "Interface\\Icons\\INV_Chest_Plate04",
+	TOGGLESPELLBOOK = "Interface\\Icons\\INV_Misc_Book_09",
+	TOGGLETALENTS = "Interface\\Icons\\Ability_Marksmanship",
+	TOGGLEGAMEMENU = "Interface\\Icons\\INV_Misc_Gear_01",
 }
 
 function UI.ActionIcon(action)
@@ -66,6 +72,41 @@ function UI.ActionAtlas(action)
 end
 
 -- Puts an action's picture on a texture: its atlas, else its icon. Returns whether it has one.
+-- The picture of one of the game's own shoulder-layer buttons (ns.GameLayerAction): a unit's
+-- portrait when there is such a unit, the game's atlas or file, or what the game's own button
+-- shows now (its Shoot). False: nothing to show.
+function UI.ShowGameIcon(texture, game)
+	texture:SetTexCoord(0, 1, 0, 1)
+	if not game then
+		return false
+	end
+	if game.unit then
+		if UnitExists and UnitExists(game.unit) and SetPortraitTexture then
+			SetPortraitTexture(texture, game.unit)
+			return true
+		end
+		return false
+	end
+	if game.atlas then
+		texture:SetAtlas(game.atlas)
+		return true
+	end
+	if game.texture then
+		texture:SetTexture(game.texture)
+		if game.coords then
+			texture:SetTexCoord(unpack(game.coords))
+		end
+		return true
+	end
+	local shown = game.button and game.button.SpecialActionIcon
+	local file = shown and shown.IsShown and shown:IsShown() and shown.GetTexture and shown:GetTexture()
+	if file then
+		texture:SetTexture(file)
+		return true
+	end
+	return false
+end
+
 function UI.ShowIcon(texture, action)
 	-- (The game's own Interact, Back, Jump and Inspect: what the game's button shows now, which
 	-- follows the target: the sword on an enemy.)

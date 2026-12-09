@@ -853,6 +853,35 @@ local function CopyTexture(to, from)
 	end
 end
 
+-- The unit whose cursor picture the game's Interact button shows (a vendor's bag, a speech
+-- bubble): the game draws it with SetUnitCursorTexture, which leaves nothing to read back from
+-- its texture, so a copy of it was black (the author, 9 Dec, with a vendor targeted). The same order
+-- as the game's own list (mainactionbarframe.lua, interactActions): the soft interact in
+-- range, unless it has loot; else the target if it can be interacted with, unless it has loot.
+local function Ask(name, ...)
+	local ask = _G[name]
+	if not ask then
+		return false
+	end
+	local ok, answer = pcall(ask, ...)
+	return ok and Plain(answer) == true
+end
+function Slot.InteractCursorUnit()
+	local pets = _G.C_PetInfo
+	if pets and pets.IsPetOrderMoveToPending and pets.IsPetOrderMoveToPending() then
+		return nil
+	end
+	if (Ask("UnitExists", "softinteract") or Ask("UnitIsGameObject", "softinteract"))
+		and Ask("UnitIsInInteractRange", "softinteract") then
+		return not Ask("UnitHasLootInteraction", "softinteract") and "softinteract" or nil
+	end
+	if Ask("UnitExists", "target") and not Ask("UnitHasLootInteraction", "target")
+		and Ask("UnitIsInteractable", "target") then
+		return "target"
+	end
+	return nil
+end
+
 -- A game button's look on a Padline slot: the icon (a portrait for a unit's button), the mark
 -- over it, its cooldown, whether it is on and flashing, and see-through when the game greys it
 -- out. Used for Forever's override bars (the targeting bars on LB and RB, shortcuts, stance,
@@ -894,6 +923,14 @@ function Slot.Mirror(slot, game)
 			slot.icon:SetVertexColor(1, 1, 1)
 		else
 			CopyTexture(slot.icon, source)
+			local draw = _G.SetUnitCursorTexture
+			local cursorUnit = isSpecial and draw and ns.GameButton and game == ns.GameButton("", "left")
+				and Slot.InteractCursorUnit()
+			if cursorUnit then
+				pcall(draw, slot.icon, cursorUnit, nil, nil, false)
+				slot.icon:SetDesaturated(false)
+				slot.icon:SetVertexColor(1, 1, 1)
+			end
 		end
 		-- (The game's own face icons are see-through pictures on black. The game sets some of
 		-- them past the slot's edge, cut by the mask (Back 6 out, Inspect 3 out) or inside it:

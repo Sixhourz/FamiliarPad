@@ -70,6 +70,15 @@ function Run(ns)
 	MOCK.casting.target = { "Fireball", 135812, now, now + 2000, true, 133 }
 	MOCK.Fire("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "target")
 	check(not CB.edge:IsShown(), "one that can't, doesn't")
+	-- In a fight the answer is secret (the author, 9 Dec: an error on entering combat): never tested,
+	-- handed straight to the edge's alpha.
+	MOCK.casting.target = { "Fireball", 135812, now, now + 2000, MOCK.SECRET, 133 }
+	local handed
+	CB.edge.SetAlphaFromBoolean = function(_, value, yes, no) handed = { value, yes, no } end
+	MOCK.Fire("UNIT_SPELLCAST_START", "target")
+	check(handed and handed[1] == MOCK.SECRET and handed[2] == 0 and handed[3] == 1, "a secret answer goes to the edge's alpha untested")
+	check(CB.edge:IsShown(), "and the edge is up for the game to show or not")
+	CB.edge.SetAlphaFromBoolean = nil
 	MOCK.casting.target = nil
 	MOCK.channeling.target = { "Mind Flay", 136208, now, now + 3000, false, 15407 }
 	MOCK.Fire("UNIT_SPELLCAST_CHANNEL_START", "target")

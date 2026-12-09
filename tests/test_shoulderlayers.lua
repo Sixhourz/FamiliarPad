@@ -286,7 +286,20 @@ function Run(ns)
 		names[callout.spot] = callout.name:GetText()
 	end
 	equal(names.bottom, ns.ActionText({ kind = "spell", id = MS }), "RB layer: A shows its spell")
-	equal(names.left, "Game's Targeting", "X says it is the game's")
+	-- (the author, 9 Dec: the shoulder layers didn't show what Forever itself has there.)
+	equal(names.left, "Shoot", "X names what the game itself has there on the hostile bar")
+	equal(names.right, BINDING_NAME_ASSISTTARGET or "Assist Target", "B: the game's Assist Target")
+	equal(ns.GameLayerAction("LB", "bottom").unit, "player", "LB + A: the game's Target Self, the player's portrait")
+	equal(ns.GameLayerAction("LBRB", "right").atlas, "gamepad-radial-icon-bags", "LB + RB + B: the game's bags")
+	equal(ns.LayerTitle("RB", "right"), "{rb} + {right}", "a layer's title with the button picked: its picture, not the word")
+	equal(ns.LayerTitle("RB", "rb"), "{rb} + Button", "unless that button is the one held")
+	for index, callout in ipairs(keys.order) do
+		if callout.spot == "right" then
+			keys:Select(index)
+		end
+	end
+	check(not keys.layerTabs[2].label:GetText():find("Button", 1, true), "the layer tabs show the button picked as its picture, not the word")
+	check(keys.layerRow:IsShown(), "the layers' row is up over the picture")
 	equal(names.rb, "Layer", "RB is the layer's own button")
 	equal(names.lb, "Not on This Layer", "LB has no place there")
 	UI.Open("Keybindings", "List")

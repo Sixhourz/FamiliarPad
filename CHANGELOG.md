@@ -6,6 +6,11 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Game windows (Toggle World Map, Open All Bags, Character, Spellbook, Talents, Game Menu) open by a click of the game's own menu button: no script, so no prompt to allow one and no taint. They are in the editor's Key Bindings tab too. The mount action casts one of your favourite mounts by name for the same reason.
+- An error on entering combat (the target's cast bar read a value the game keeps secret in a fight). Fixed.
+- The Interact button went black on a vendor or other NPC with its own cursor picture. It now draws that picture the way the game does.
+- Keybindings: the L1, R1 and L1 + R1 layers show what the game itself has on each button; a layer's name shows the button picked as its picture, not the word; the layers' row hides while a button is edited; the panel's heading no longer overlaps its first row; the face buttons' icons sit on their buttons.
+- The editor's General and spec tabs show the spellbook's picture.
 - A button set to a ring could do nothing after logging in (the ring was made after the button was set up). Fixed.
 - The button editor, redone: three cards on top (In Combat, Out of Combat, Hold) with what
   each does now; one row of tabs on LT / RT with General and each spec as its own tab, then

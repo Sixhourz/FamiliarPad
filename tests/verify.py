@@ -133,6 +133,13 @@ KNOWN_ATLASES = {
     "gamepad-targeting-right-shoulder-pressed",
     "gamepad-targeting-friendly",
     "gamepad-targeting-hostile",
+    # targetactionbars/hostiletargetingactionbar.lua SetUpFaceBottom (fdid 8419626) and
+    # shortcutsactionbar.lua SetUpDpadTop / SetUpFaceTop / SetUpFaceRight (fdid 8419628): the game's
+    # own pictures on the shoulder layers' buttons
+    "gamepad-targeting-last-hostile",
+    "gamepad-radial-icon-quests",
+    "gamepad-radial-icon-viewbuffs",
+    "gamepad-radial-icon-bags",
     # blizzard_sharedxml/shared/inputicons/inputicontexture.lua (fdid 7009739): the prompts' button pictures
     "gamepad-ps-buttoncircle-normal",
     "gamepad-ps-buttoncrox-normal",

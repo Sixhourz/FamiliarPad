@@ -35,6 +35,9 @@ UI.COMMANDS = {
 	"JUMP", "INTERACTTARGET", "BACK", "INSPECT", "TARGETNEARESTENEMY", "TARGETNEARESTFRIEND", "TARGETNEARESTENEMYPLAYER",
 	"TARGETNEARESTFRIENDPLAYER", "ASSISTTARGET", "FOCUSTARGET", "TARGETSELF", "SITORSTAND",
 	"STOPCASTING", "STOPATTACK",
+	-- (The game's windows, opened by a click of the game's own menu button. the author, 9 Dec: the map
+	-- was only under Special actions.)
+	"TOGGLEWORLDMAP", "OPENALLBAGS", "TOGGLECHARACTER0", "TOGGLESPELLBOOK", "TOGGLETALENTS", "TOGGLEGAMEMENU",
 }
 
 local page = { section = "Keybindings", tab = "Edit", hidden = true, which = "combat", tabIndex = 1, layer = "", spot = "bottom",
@@ -467,11 +470,19 @@ function page:ShowCards()
 		local card = self.cards[which]
 		local action = self:Current(which)
 		local chosen = which == self.which
-		card.icon:SetShown(action ~= nil)
-		if action then
-			UI.ShowIcon(card.icon, action)
+		-- (A shoulder layer's button with nothing of Padline's: what the game itself has there.)
+		local game = which == "combat" and not action and not ns.GetBind(self.layer, self.spot)
+			and ns.GameLayerAction and ns.GameLayerAction(self.layer, self.spot) or nil
+		card.icon:SetTexCoord(0, 1, 0, 1)
+		if game then
+			card.icon:SetShown(UI.ShowGameIcon(card.icon, game))
+		else
+			card.icon:SetShown(action ~= nil)
+			if action then
+				UI.ShowIcon(card.icon, action)
+			end
 		end
-		card.name:SetText(action and ns.ActionText(action)
+		card.name:SetText(action and ns.ActionText(action) or game and game.text
 			or (which == "idle" and self:Current("combat") and "Same as In Combat") or "Not Bound")
 		card.name:SetTextColor((action and C.text or C.muted)[1], (action and C.text or C.muted)[2], (action and C.text or C.muted)[3])
 		local sub = CARD_SUB[which]
@@ -484,6 +495,8 @@ function page:ShowCards()
 			end
 		elseif which == "idle" and action then
 			sub = "Out of a fight"
+		elseif game then
+			sub = "The game's own, until changed"
 		end
 		card.sub:SetText(sub)
 		UI.Fill(card.bg, chosen and C.selected or C.box)
@@ -493,6 +506,7 @@ function page:ShowCards()
 	end
 end
 
+local TAB_ICON = 18
 function page:ShowTabs()
 	local count = #self.tabList
 	local width = math.floor((EDIT_W - 2 * PAD - 96) / math.max(1, count))
@@ -511,6 +525,11 @@ function page:ShowTabs()
 			button.label = UI.Text(button, "GameFontHighlight", C.text)
 			button.label:SetPoint("CENTER")
 			button.label:SetWordWrap(false)
+			-- (The spellbook's own picture of the tab: General and each spec, the author 9 Dec.)
+			button.icon = button:CreateTexture(nil, "ARTWORK")
+			button.icon:SetSize(TAB_ICON, TAB_ICON)
+			button.icon:SetPoint("LEFT", 6, 0)
+			button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 			button:SetScript("OnClick", function()
 				self.tabIndex, self.at, self.topRow, self.focus = button.index, 1, 1, "grid"
 				self:Show()
@@ -521,7 +540,12 @@ function page:ShowTabs()
 		button:SetWidth(width - 2)
 		button:ClearAllPoints()
 		button:SetPoint("LEFT", 48 + (index - 1) * width, 0)
-		button.label:SetWidth(width - 10)
+		local room = tab.icon and (TAB_ICON + 4) or 0
+		button.icon:SetShown(tab.icon ~= nil)
+		button.icon:SetTexture(tab.icon)
+		button.label:ClearAllPoints()
+		button.label:SetPoint("CENTER", room / 2 + (tab.icon and 2 or 0), 0)
+		button.label:SetWidth(width - 10 - room)
 		button.label:SetText(tab.name)
 		local on = index == self.tabIndex
 		button.bg:SetShown(on)

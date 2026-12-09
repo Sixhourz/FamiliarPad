@@ -335,12 +335,20 @@ function ns.BindName(layer, spot, deviceType)
 end
 
 -- A layer's title, as tokens: "Button", "{lt} + Button", "{lt} + {rt} + Button".
-function ns.LayerTitle(layer)
+-- With a button: its picture in place of the word ("{lt} + {right}"; the author, 9 Dec: the word
+-- alone "is confusing"), unless the button is one held for the layer.
+function ns.LayerTitle(layer, spot)
 	local parts = {}
 	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
 		table.insert(parts, "{" .. modifier .. "}")
+		if modifier == spot then
+			spot = nil
+		end
 	end
-	table.insert(parts, "Button")
+	if spot == "lt" or spot == "rt" then
+		spot = nil
+	end
+	table.insert(parts, spot and ("{" .. spot .. "}") or "Button")
 	return table.concat(parts, " + ")
 end
 

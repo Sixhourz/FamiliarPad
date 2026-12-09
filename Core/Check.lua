@@ -29,6 +29,7 @@ ns.GAME_ATLASES = {
 	"gamepad-actionbar-fx-triggerR-top-switch", "gamepad-targeting-left-shoulder-bg",
 	"gamepad-targeting-right-shoulder-bg", "gamepad-targeting-left-shoulder-pressed",
 	"gamepad-targeting-right-shoulder-pressed", "gamepad-targeting-friendly", "gamepad-targeting-hostile",
+	"gamepad-targeting-last-hostile", "gamepad-radial-icon-quests", "gamepad-radial-icon-viewbuffs", "gamepad-radial-icon-bags",
 	-- The button pictures in hints (Core/Devices.lua GLYPH_SETS)
 	"gamepad-ps-buttoncircle-normal", "gamepad-ps-buttoncrox-normal", "gamepad-ps-buttonsquare-normal",
 	"gamepad-ps-buttontriangle-normal", "gamepad-ps-dpadall-normal", "gamepad-ps-dpaddown-normal",

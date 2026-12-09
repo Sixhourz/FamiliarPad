@@ -113,7 +113,7 @@ function Run(ns)
 	MOCK.Pad("PADDLEFT")
 	equal(items.list[1].text, ns.ActionText({ kind = "special", name = "MOUNT" }), "Special actions")
 	MOCK.Pad("PAD1")
-	contains(ns.rings[id].button:GetAttribute("*macrotext-s5") or "", "SummonByID", "a special action runs its macro")
+	contains(ns.rings[id].button:GetAttribute("*macrotext-s5") or "", "/dismount [mounted]", "a special action runs its macro")
 
 	-- The stick picks a spot; X removes it.
 	UI.ShowPage(rings)
