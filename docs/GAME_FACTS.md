@@ -123,6 +123,19 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   no target gives "no target". Out of range the picture is the cursor's `Unable` twin.
   (Unknown: whether a friendly player counts as interactable; the debug log's `interactable=`
   line tells.)
+- **File.** In a fight with an attackable target the game turns soft interact off itself
+  (`blizzard_gamepadtargeting/targetlogic.lua`, fdid 6856499, `UpdateSoftTargetInteract`:
+  `SoftTargetInteract` 0 while `UnitAffectingCombat("player")` and the target can be attacked).
+  So there X is always the Attack entry.
+- **File.** A harmful spell sent with no target, or a dead one, makes the game target the soft
+  enemy (`targetlogic.lua`, `OnAbilityUsed` on `UNIT_SPELLCAST_SENT`).
+- **File.** The game re-decides X on `PLAYER_SOFT_INTERACT_CHANGED`, `PLAYER_SOFT_ENEMY_CHANGED`,
+  `PLAYER_TARGET_CHANGED`, `PLAYER_EQUIPMENT_CHANGED` (a frame later) and on entering or leaving
+  melee. The list is local to its file: it can be read around, not changed.
+- **CF.** The macro condition `[@softinteract,exists]` sees units only, never a world object
+  (ore, a chest, a mailbox). Controller Forever reads the game's pick from Lua out of a fight
+  and marks its button; in a fight it can't. (Padline's Interact Button doesn't do this yet:
+  with an enemy targeted its case wins over an object in reach.)
 - **Seen.** For an NPC with its own cursor (vendor, innkeeper, trainer's book) the game draws X's
   picture with `SetUnitCursorTexture(texture, unit)`. (Unseen: Padline drawing it the same way.)
 - **File.** L1 held shows the friendly targeting bar, R1 the hostile one, both the Shortcuts bar
