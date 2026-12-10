@@ -2,12 +2,12 @@
 -- its name over the screen.
 --   Picking:  D-pad or right stick jumps to the nearest piece that way · A Pick Up · X Hide
 --             (Padline's pieces) · Y Reset To Default (Padline's) or Undo (the game's) ·
---             View Next Piece · B Leave · Menu Save
+--             Create Each Piece in Turn · B Back, Menu Close (both leave)
 --   Holding:  left stick slides · D-pad nudges 1 · LT / RT size (Padline's) · L3 Snap ·
 --             A Put Down · B Put Back · Y Options
 --   Options:  D-pad up / down row, left / right change by 1 · LB / RB by 10 · B back
 -- Snapping lines a piece's middle up with the middle of the screen or another piece's middle.
--- Nothing is kept until Menu (Save). B (or Escape) with changes made asks first, in the game's
+-- Nothing is kept until Save and Exit. B, Menu (or Escape) with changes made asks first, in the game's
 -- own words for its Edit Mode: Save and Exit, Exit, Cancel (the author, 9 Dec: "it's easy to quit
 -- without saving"). It won't open in a fight, and a fight starting puts everything back and
 -- closes it (the game's frames can't move in a fight).
@@ -195,17 +195,20 @@ local function Hints()
 		table.insert(list, 1, { "ls", "Move" })
 	else
 		local piece = state.at
-		list = { { "dpad", "Go to a Piece" }, { "bottom", "Pick Up" } }
+		-- (The D-pad goes to the nearest piece that way; Create steps through every piece in turn,
+		-- so it reaches pieces on top of each other the D-pad can't. Options closes, Circle is
+		-- Back, both through the game's unsaved box; Save lives there. Group 4 review.)
+		list = { { "dpad", "Piece That Way" }, { "bottom", "Pick Up" } }
 		if piece and piece.show then
 			table.insert(list, { "left", Hidden(piece) and "Show" or "Hide" })
 		end
 		if piece then
 			table.insert(list, { "top", piece.own and "Reset To Default" or "Undo" })
 		end
-		table.insert(list, { "view", "Next Piece" })
+		table.insert(list, { "view", "Each Piece in Turn" })
 		table.insert(list, { "r3", "Grid" })
-		table.insert(list, { "right", "Leave" })
-		table.insert(list, { "menu", "Save" })
+		table.insert(list, { "right", "Back" })
+		table.insert(list, { "menu", "Close" })
 	end
 	-- (The shared prompt line: the window's order, right-aligned, on its dark band; group 4.)
 	UI.PieceHints(overlay.hintBar, overlay.hints, list)
@@ -1014,10 +1017,8 @@ function EditMode.Pad(spot)
 		ns.db.layout.grid = not ns.db.layout.grid
 		Grid()
 		PaintAll()
-	elseif spot == "right" then
+	elseif spot == "right" or spot == "menu" then
 		EditMode.Leave()
-	elseif spot == "menu" then
-		EditMode.Save()
 	end
 end
 

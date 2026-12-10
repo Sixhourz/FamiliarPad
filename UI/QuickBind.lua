@@ -110,10 +110,12 @@ local PICK_HOW = Game("GAMEPAD_EDIT_FRAME_EDIT_ACTION_BARS_INFO_FRAME_PICKUP_INS
 local BIND_TITLE = Game("GAMEPAD_EDIT_FRAME_BIND_INFO_FRAME_TITLE", "Bind to Action Bar")
 local BIND_HOW = Game("GAMEPAD_EDIT_FRAME_BIND_INFO_FRAME_BIND_INSTRUCTION", "Press the button combination you want to use for:")
 local UNBIND, CANCEL, BACK = UI.UNBIND, Game("FRAME_ACTION_CANCEL", "Cancel"), Game("FRAME_ACTION_BACK", "Back")
-local HINTS_PICK = { { "right", CANCEL }, { "right", "Hold: Change It" }, { "ltrt", "Hold: That Set" }, { "lbrb", "Hold: That Set" } }
-local HINTS_HAND = { { "left", UNBIND }, { "right", CANCEL }, { "top", "Choose Action" }, { "ltrt", "Hold: That Set" }, { "menu", "Leave" } }
-local HINTS_EMPTY = { { "top", "Choose Action" }, { "right", CANCEL }, { "ltrt", "Hold: That Set" }, { "menu", "Leave" } }
-local HINTS_CARRY = { { "right", BACK }, { "right", "Hold: Put It There" }, { "ltrt", "Hold: That Set" }, { "lbrb", "Hold: That Set" } }
+local HINTS_PICK = { { "right", CANCEL }, { "right", "Hold: Change It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
+local HINTS_HAND = { { "left", UNBIND }, { "right", CANCEL }, { "top", "Choose Action" }, { "ltrt", "Hold: Show Its Buttons" }, { "menu", "Close" } }
+local HINTS_EMPTY = { { "top", "Choose Action" }, { "right", CANCEL }, { "ltrt", "Hold: Show Its Buttons" }, { "menu", "Close" } }
+-- (Options closes and Circle is Back or Cancel in every piece. Holding a trigger or shoulder
+-- shows that set's buttons on the bar; group 4 review: "Hold: That Set" didn't read.)
+local HINTS_CARRY = { { "right", BACK }, { "right", "Hold: Put It There" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
 
 -- The banner: what is selected or in hand (its picture too), and what to press. game: one of
 -- the game's own shoulder-layer buttons (ns.GameLayerAction), for its picture.

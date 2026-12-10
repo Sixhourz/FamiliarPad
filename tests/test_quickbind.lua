@@ -71,6 +71,18 @@ function Run(ns)
 	-- 2. The pad is Quick Bind's.
 	check(overlay.gamePadButton, "it takes every pad button")
 	check(overlay.gamePadStick, "and both sticks (in the game the character can still be walked: the author, 9 Dec)")
+	-- The prompt line says what holding a trigger does, in plain words, and Options is Close as
+	-- in every piece (group 4 review).
+	local words = {}
+	for _, text in ipairs(overlay.hints) do
+		if text:IsShown() then
+			words[#words + 1] = text:GetText() or ""
+		end
+	end
+	words = table.concat(words, " | ")
+	contains(words, "Hold: Show Its Buttons", "holding a trigger: its buttons show")
+	contains(words, "Close", "Options Close")
+	check(not words:find("That Set", 1, true), "no \"Hold: That Set\"")
 
 	-- 3. The layer follows the buttons held.
 	Hold(true)

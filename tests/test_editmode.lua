@@ -153,9 +153,25 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(state.held, nil, "a locked piece won't pick up")
 
-	-- Menu saves: Padline's settings stay, the game's pieces go into a "Padline" copy of the preset.
+	-- Options closes through the game's unsaved box (group 4 review: Options means the same in
+	-- every piece); Save and Exit saves: Padline's settings stay, the game's pieces go into a
+	-- "Padline" copy of the preset.
+	local words = {}
+	for _, text in ipairs(EM.Overlay().hints) do
+		if text:IsShown() then
+			words[#words + 1] = text:GetText() or ""
+		end
+	end
+	words = table.concat(words, " | ")
+	contains(words, "Close", "the prompt line: Options Close")
+	contains(words, "Back", "Circle Back")
+	contains(words, "Each Piece in Turn", "Create: each piece in turn")
+	contains(words, "Piece That Way", "the D-pad: the piece that way")
+	check(not words:find("Save", 1, true), "no Save on the prompt line: it lives in the unsaved box")
 	MOCK.Pad("PADFORWARD")
-	check(not EM.IsOpen(), "Menu saves and closes")
+	check(EM.IsOpen() and state.unsaved, "Options with changes asks first, in the game's box")
+	MOCK.Pad("PAD1")
+	check(not EM.IsOpen(), "Save and Exit saves and closes")
 	check(UI.window:IsShown(), "the window comes back")
 	equal(#saves, 1, "the game's layout is saved once")
 	local saved = saves[1]

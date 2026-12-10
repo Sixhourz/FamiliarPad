@@ -8,9 +8,15 @@ until it's done (then move it to Done with its commit).
 - The redesign, group 4: the pieces in the game (built 10 Dec, tests only, unseen in the game). Try:
   - Quick Bind: the box's words are as big as the window's (14, 16, 20) and fit the box; a long
     spell name still fits. The prompt line is on a dark band, right-aligned, Back last.
-  - Bags: the prompt line in two rows (Sort, Group, Tab, Item Menu above; Mark as Junk, Use,
-    Close below), the window a little taller; the new-item dot is blue; no gold but the cell
-    with focus. At a vendor the same.
+  - Bags: the prompt line in two rows, the window a little taller; the new-item dot is blue; no
+    gold but the cell with focus. The focus edge sits outside the cell with a dark gap and stands
+    out against white, green, blue and purple item edges. {menu} Close closes the bags (also from
+    the item menu), {right} Back, {r3} Sort. The line above the grid says New, Quest Item or Junk
+    for an item with that mark. At a vendor the same.
+  - Edit Mode: {menu} Close and {right} Back both ask about unsaved changes in the game's box;
+    Save and Exit saves. The prompt line says Piece That Way (D-pad) and Each Piece in Turn ({view}).
+  - Quick Bind: the prompt line says Hold: Show Its Buttons for the triggers and shoulders, and
+    Close for {menu}.
   - Chat: the keyboard's prompt line in two rows, all readable.
   - Edit Mode: its buttons are in the prompt line at the bottom in the window's order.
   - A ring on its button: the name in the middle is bigger (16) and still fits.

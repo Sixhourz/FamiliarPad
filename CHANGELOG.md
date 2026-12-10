@@ -23,6 +23,10 @@ Plain words: what a player notices, not what the code does.
 - Padline's pieces in the game use the window's text sizes (14, 16 and 20): Quick Bind's box, Choose Action, the bags, chat, Edit Mode and the name in a ring's middle. The bar keeps the game's own look.
 - Every piece's prompt line is in the window's order, right-aligned with Back in the corner, on a dark band so it reads over the game world. In the bags and chat it can take two rows; the window grows to make room. Edit Mode's buttons are listed there, at the bottom, instead of a row at the top.
 - Gold now means only where you are in the pieces too: the bags' new-item dot is blue, and the item menu's title, Edit Mode's option values and Quick Bind's box edge are no longer gold.
+- {menu} and {right} mean the same in every piece: {menu} Close, {right} Back (or the game's Cancel). In the bags {menu} closes them (it used to Sort); Sort is on {r3}. In Edit Mode {menu} closes as {right} does, through the game's box that asks about unsaved changes, where Save and Exit saves (it used to save on {menu} at once). Quick Bind says Close for {menu}.
+- Edit Mode's prompt line says how its two ways of moving between pieces differ: the D-pad goes to the Piece That Way, {view} goes through Each Piece in Turn (it reaches pieces sitting on top of each other).
+- Quick Bind: holding a trigger or shoulder says Show Its Buttons (it was "That Set").
+- Bags: the cell with focus has the 2-unit gold edge outside the cell, with a dark gap, so it never sits on an item's quality edge. The line above the grid names each mark in words (New, Quest Item, Junk), and the group is in ordinary letters, not capitals.
 - Padline says "set" where it said "layer": Interface › Layer change is now Set change.
 - A fight closes the window as it starts, so every button is yours at once. Opening it in a fight (Hold {lstick} + {rstick}, the Game Menu's Padline button, /padline) shows the game's "You can't do that while in combat", and nothing opens. Afterwards it opens where it was.
 - Live Preview no longer shows section and tab buttons that do nothing there.

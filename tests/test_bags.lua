@@ -1,7 +1,8 @@
 -- Bags (promises at the top of UI/Bags.lua): a grid, 8 a row, one cell per item (stacks in
 -- several bags add up), in groups, then the free slots (All); the D-pad moves four ways and never
 -- onto an empty cell, LB / RB jump groups, LT / RT change tab; A goes on to the secure button
--- pointed at the item (and never in a fight); X marks junk; Y opens the item menu; Menu sorts.
+-- pointed at the item (and never in a fight); X marks junk; Y opens the item menu; R3 sorts;
+-- Options closes and Circle is Back; each mark is named on the line above the grid.
 -- The game's bag key opens Padline's bags. At a vendor: Sell is the grid with junk first, X
 -- Sell Junk, Y Repair All, A twice for anything that isn't junk; Buy and Buyback are lists.
 -- Where they open: Position (Left, Middle, Right, Bottom Right, Edit Mode's place) and Size,
@@ -131,7 +132,7 @@ function Run(ns)
 	local fang = CellOf("Broken Fang")
 	check(fang.junk:IsShown() and fang.icon.desaturated, "junk: the coin and a grey picture")
 	check(cells[state.at].selected:IsShown(), "the selected cell has the gold edge")
-	contains(frame.group:GetText(), "GEAR", "the line above the grid names the group")
+	contains(frame.group:GetText(), "Gear", "the line above the grid names the group, in sentence case")
 	contains(frame.where:GetText(), first.row.name, "and the item")
 
 	-- Moving.
@@ -186,7 +187,7 @@ function Run(ns)
 	ns.UI.Bags.Refresh()
 	check(MOCK.BindingOf("PAD1") ~= nil, "after the fight they open again, with A")
 
-	-- X marks junk; Y opens the item menu; Menu sorts.
+	-- X marks junk; Y opens the item menu; R3 sorts.
 	local selected = state.entries[state.at].row
 	MOCK.Pad("PAD3")
 	check(ns.db.bags.junk[selected.itemID], "X marks it as junk")
@@ -237,8 +238,47 @@ function Run(ns)
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PAD1")
 	equal(#MOCK.deleted, 1, "Destroy picked: it is destroyed")
+	MOCK.Pad("PADRSTICK")
+	check(MOCK.sorted, "R3 sorts with the game's own bag sort")
+	-- Options and Circle mean the same in every piece (group 4 review): Options closes, Circle
+	-- is Back, and Sort is off Options because it changes the order at once.
+	local words = {}
+	for _, text in ipairs(frame.hintTexts) do
+		if text:IsShown() then
+			words[#words + 1] = text:GetText() or ""
+		end
+	end
+	words = table.concat(words, " | ")
+	contains(words, "Close", "the prompt line: Options Close")
+	contains(words, "Back", "Circle Back")
+	contains(words, "Sort", "and R3 Sort")
+	MOCK.Pad("PAD4")
+	check(frame.menu:IsShown(), "(the item menu is open)")
 	MOCK.Pad("PADFORWARD")
-	check(MOCK.sorted, "Menu sorts with the game's own bag sort")
+	check(not frame:IsShown(), "Options in the item menu closes the bags")
+	check(not frame.menu:IsShown(), "and the menu")
+	Bags.Open()
+	MOCK.Pad("PADFORWARD")
+	check(not frame:IsShown(), "Options closes the bags")
+	Bags.Open()
+	-- Each mark is named in words on the line above the grid.
+	for at, entry in ipairs(state.entries) do
+		if entry.row and entry.row.group == "Junk" then
+			state.at = at
+			Bags.Refresh()
+			contains(frame.where:GetText(), "· Junk", "the coin is named: Junk")
+			break
+		end
+	end
+	for at, entry in ipairs(state.entries) do
+		if entry.row and entry.row.new then
+			state.at = at
+			Bags.Refresh()
+			contains(frame.where:GetText(), "· New", "the blue dot is named: New")
+			break
+		end
+	end
+	check(cells[1].selected.IsShown, "(the focus ring answers IsShown)")
 
 	-- Layout, at the three screens.
 	for _, size in ipairs(MOCK.SCREENS) do
@@ -447,6 +487,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	local saved = ns.db.bags.at and ns.db.bags.at.x
 	MOCK.Pad("PADFORWARD")
+	MOCK.Pad("PAD1") -- (Options asks first: Save and Exit)
 	equal(ns.db.bags.where, "edit", "saved: Where Edit Mode puts it")
 	Bags.Open()
 	check(math.abs(Middle() - saved) < 2, "they open there")

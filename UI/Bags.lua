@@ -313,7 +313,7 @@ local function Hints()
 	if binding then
 		list = { { "menu", "Cancel" } }
 	elseif state.menu then
-		list = { { "bottom", "Choose" }, { "right", "Back" } }
+		list = { { "bottom", "Choose" }, { "right", "Back" }, { "menu", "Close" } }
 	elseif ns.atVendor then
 		local tab = TabName()
 		local action = ({ Sell = "Sell", Buy = "Buy", Buyback = "Buyback" })[tab]
@@ -321,7 +321,8 @@ local function Hints()
 		if tab == "Sell" and entry and entry.row and state.armed == entry.row.itemID then
 			action = "Sell (press again)"
 		end
-		list = { { "bottom", action }, { "right", "Close" }, { "left", "Sell Junk" }, { "top", "Repair All" } }
+		list = { { "bottom", action }, { "right", "Back" }, { "left", "Sell Junk" }, { "top", "Repair All" },
+			{ "menu", "Close" } }
 		if not IsList() then
 			table.insert(list, { "lbrb", "Group" })
 		end
@@ -334,8 +335,10 @@ local function Hints()
 			action = "In Combat"
 		end
 		local junk = row and ns.db.bags.junk[row.itemID] and "Not Junk" or "Mark as Junk"
-		list = { { "bottom", action }, { "right", "Close" }, { "left", junk }, { "top", "Item Menu" },
-			{ "lbrb", "Group" }, { "ltrt", "Tab" }, { "menu", "Sort" } }
+		-- (Options closes and Circle is Back in every piece; Sort changes the order at once, so it
+		-- sits on R3, a written exception on the Style board; group 4 review.)
+		list = { { "bottom", action }, { "right", "Back" }, { "left", junk }, { "top", "Item Menu" },
+			{ "lbrb", "Group" }, { "ltrt", "Tab" }, { "r3", "Sort" }, { "menu", "Close" } }
 	end
 	UI.PieceHints(frame.hints, frame.hintTexts, list)
 end
@@ -449,9 +452,20 @@ local function DrawLabel()
 		frame.where:SetText("")
 		return
 	end
-	frame.group:SetText(("%s  |cff9aa3ad%d|r"):format(entry.group:upper(), GroupCount(entry.group)))
+	frame.group:SetText(("%s  |cff9aa3ad%d|r"):format(entry.group, GroupCount(entry.group)))
 	local color = QualityColor(entry.row.quality) or C.text
 	local name = ("|cff%02x%02x%02x%s|r"):format(color[1] * 255, color[2] * 255, color[3] * 255, entry.row.name)
+	-- (Each mark on a cell is a small picture, so its word is here: the blue dot New, the "!"
+	-- Quest Item, the coin Junk; group 4 review.)
+	local row = entry.row
+	if row.new then
+		name = name .. " · New"
+	end
+	if row.group == "Quest" then
+		name = name .. " · Quest Item"
+	elseif row.group == "Junk" then
+		name = name .. " · Junk"
+	end
 	if ns.atVendor then
 		local money = Money(entry.row.sell * entry.row.count)
 		frame.where:SetText(money ~= "" and (name .. " · Sells For " .. money) or name)
@@ -720,6 +734,11 @@ local function MenuPad(spot)
 		menu.at = math.min(#entries, menu.at + 1)
 	elseif spot == "right" then
 		state.menu = nil
+	elseif spot == "menu" then
+		state.menu = nil
+		DrawMenu()
+		Bags.Close()
+		return
 	elseif spot == "bottom" then
 		if menu.confirm then
 			if menu.at == 1 and not InCombatLockdown() then
@@ -781,9 +800,9 @@ function Bags.Pad(spot)
 		ChangeTab(-1)
 	elseif spot == "rt" then
 		ChangeTab(1)
-	elseif spot == "right" then
+	elseif spot == "right" or spot == "menu" then
 		Bags.Close()
-	elseif spot == "menu" and not ns.atVendor then
+	elseif spot == "r3" and not ns.atVendor then
 		if C_Container.SortBags then
 			C_Container.SortBags()
 			ns.Log("ui", "sort bags")
@@ -973,7 +992,23 @@ local function Make()
 		local over = CreateFrame("Frame", nil, cell)
 		over:SetAllPoints()
 		over:SetFrameLevel(cell.cooldown:GetFrameLevel() + 1)
-		cell.selected = UI.Outline(over, 3)
+		-- (Focus: the window's 2 px gold edge, outside the cell with a 2 px dark gap, so it never
+		-- sits on a quality edge and reads stronger than any of them; group 4 review. GAP is 8, so
+		-- the ring fits between cells.)
+		local ring = CreateFrame("Frame", nil, over)
+		ring:SetPoint("TOPLEFT", -4, 4)
+		ring:SetPoint("BOTTOMRIGHT", 4, -4)
+		local gap = CreateFrame("Frame", nil, over)
+		gap:SetPoint("TOPLEFT", -2, 2)
+		gap:SetPoint("BOTTOMRIGHT", 2, -2)
+		local gold, dark = UI.Outline(ring, 2), UI.Outline(gap, 2, { 0.02, 0.02, 0.02, 1 })
+		cell.selected = {
+			SetShown = function(_, shown)
+				gold:SetShown(shown)
+				dark:SetShown(shown)
+			end,
+			IsShown = function() return gold:IsShown() end,
+		}
 		-- (Gold is focus only: the new-item dot is blue; redesign group 4.)
 		cell.new = UI.Fill(over:CreateTexture(nil, "OVERLAY"), C.blue)
 		cell.new:SetSize(9, 9)
