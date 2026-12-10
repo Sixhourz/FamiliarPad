@@ -56,8 +56,12 @@ end
 local function Hints()
 	local list
 	if state.quick then
-		list = { { "bottom", state.quick.side == "people" and "Whisper" or "Send" }, { "right", "Back" },
-			{ "top", "Invite" }, { "dpad", "Move" }, { "view", "Keyboard" } }
+		-- (Invite only on a person: on a phrase Triangle does nothing, so it isn't shown. Redraw, 10 Dec.)
+		local people = state.quick.side == "people"
+		list = { { "bottom", people and "Whisper" or "Send" }, { "right", "Back" }, { "dpad", "Move" }, { "view", "Keyboard" } }
+		if people then
+			table.insert(list, { "top", "Invite" })
+		end
 	else
 		-- (Circle is Back in every piece. Options sends: every other button types, deletes, moves
 		-- the cursor or picks the channel while typing; a written exception on the Style board.)

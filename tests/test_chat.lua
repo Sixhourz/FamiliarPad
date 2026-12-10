@@ -147,12 +147,20 @@ function Run(ns)
 	MOCK.Pad("PADBACK")
 	check(frame.quick:IsShown(), "View shows quick chat")
 	check(not frame.keyPanel:IsShown(), "in place of the keys")
+	local function Says(word)
+		for _, text in ipairs(frame.hintTexts) do
+			if text:IsShown() and (text:GetText() or ""):find(word, 1, true) then return true end
+		end
+		return false
+	end
+	check(not Says("Invite"), "on a phrase the prompt line has no Invite (it does nothing there)")
 	MOCK.Pad("PAD1")
 	equal(MOCK.said[#MOCK.said][1], "On my way", "A sends the phrase to the channel")
 	Chat.Open()
 	MOCK.Pad("PADBACK")
 	MOCK.Pad("PADDRIGHT")
 	equal(frame.quick.people[1].text:GetText():match("^(%S+)"), "Elyra", "People: whoever talked last first")
+	check(Says("Invite"), "on a person: Invite")
 	MOCK.Pad("PAD4")
 	equal(MOCK.invited[1], "Elyra", "Y invites")
 	MOCK.Pad("PAD1")
