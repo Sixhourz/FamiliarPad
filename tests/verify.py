@@ -542,7 +542,7 @@ def spelled_problems():
 # the author's rule (10 Dec): spells are shown in the spellbook's own tabs, never as one list with
 # headings. The spell list (UI.SpellChoices) is read only by UI/Actions.lua, which makes the tabs
 # (UI.ActionTabs); a file listed here still reads it, until the group named redraws it.
-SPELL_LIST_WAITING = {"UI/Setup.lua": "redesign group 6 redraws the setup guide's first-spell step"}
+SPELL_LIST_WAITING = {}
 
 
 def spell_list_problems():

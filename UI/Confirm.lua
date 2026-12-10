@@ -3,7 +3,7 @@
 -- title, a line naming what goes, and two buttons, Cancel first and with the focus, then yes
 -- (named for the step: "Delete Ring", never "OK"). Left / Right move between them, A chooses,
 -- B is Cancel; the window closing (Options, a fight starting) is Cancel too. Used for Clear All
--- and Delete Ring (Rings › Options) and Delete Saved Profile (group 6).
+-- and Delete Ring (Rings › Options) and Delete Profile (Profiles, group 6).
 
 local _, ns = ...
 local UI = ns.UI

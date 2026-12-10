@@ -6,7 +6,7 @@
 --   1 Controller: the one Padline found; the D-pad picks another; pressed buttons light up.
 --   2 Buttons: the four sets on the same buttons; hold LT, RT, both. Padline's bar at the
 --     bottom of the screen changes with them, live (the guide sits above it).
---   3 First spell: pick a spell, hold LT or RT and press a button: it goes there.
+--   3 First spell: the spellbook's tabs on L2 / R2; pick a spell, Cross, then the button.
 --   4 Rings: pick a ring, then the button that opens it while held.
 --   5 Screens: Padline's own screens, each On or Off (nameplate start values wait for this).
 --   Done: what changed.
@@ -22,7 +22,8 @@ UI.Setup = Setup
 local W, H = 860, 520
 local ROWS = 6
 local STEPS = { "Controller", "Buttons", "First spell", "Rings", "Screens" }
-local TRY_SPOTS = { "bottom", "right", "left", "top", "lb", "rb" }
+-- (Buttons the controller step lights when pressed: none of them moves the guide on.)
+local TRY_SPOTS = { "left", "lb", "lt", "rt" }
 
 local frame
 -- step: 0 welcome, 1-5, 6 done. done[n]: a short line of what step n did, or "Skipped".
@@ -68,16 +69,6 @@ local function TriggerHeld()
 	end
 	local lt, rt = buttons[Index("PADLTRIGGER", 7)], buttons[Index("PADRTRIGGER", 8)]
 	return (lt and rt and "LTRT") or (lt and "LT") or (rt and "RT") or ""
-end
-
-local function Spells()
-	local list = {}
-	for _, entry in ipairs(UI.SpellChoices and UI.SpellChoices() or {}) do
-		if not entry.header then
-			table.insert(list, entry)
-		end
-	end
-	return list
 end
 
 local function Rings()
@@ -180,12 +171,14 @@ local function Make()
 	frame.sub:SetWidth(W - 2 * S.pad)
 	frame.sub:SetJustifyH("LEFT")
 
+	-- The spellbook's tabs for the first-spell step (the author, 10 Dec: every picker of actions has one
+	-- row of tabs on L2 / R2; UI.ActionStrip over UI.ActionTabs); the rows sit under them then.
+	frame.tabs = UI.ActionStrip(frame, W - 2 * S.pad, "setup.tabs")
+	frame.tabs.frame:SetPoint("TOPLEFT", S.pad, -124)
+	frame.tabs.frame:Hide()
 	frame.rows = {}
 	for index = 1, ROWS do
-		local line = Line(frame, S.tallRow)
-		line:SetPoint("TOPLEFT", S.pad, -128 - (index - 1) * 48)
-		line:SetPoint("TOPRIGHT", -S.pad, -128 - (index - 1) * 48)
-		frame.rows[index] = line
+		frame.rows[index] = Line(frame, S.tallRow)
 	end
 
 	-- Chips: the controller's buttons (step 1) or the four sets (step 2).
@@ -216,7 +209,7 @@ local function Make()
 	frame.aboutBox:SetPoint("CENTER", 0, -20)
 	frame.aboutBox:SetFrameLevel(frame:GetFrameLevel() + 30)
 	UI.Background(frame.aboutBox, C.panel)
-	frame.aboutTitle = UI.Text(frame.aboutBox, "GameFontNormalLarge", C.gold)
+	frame.aboutTitle = UI.Text(frame.aboutBox, "GameFontNormalLarge", C.text)
 	frame.aboutTitle:SetPoint("TOPLEFT", 16, -14)
 	frame.aboutText = UI.Text(frame.aboutBox, "GameFontHighlight", C.text)
 	frame.aboutText:SetPoint("TOPLEFT", 16, -44)
@@ -258,13 +251,14 @@ end
 local ABOUT = {
 	[1] = { "Your controller", "Padline shows every button the way your controller does: {bottom} is the bottom one of the four on yours. Binds are kept by where the button is, so changing this later keeps them all." },
 	[2] = { "Four sets on the same buttons", "A controller has few buttons, so each one holds four actions: alone, with {lt} held, with {rt} held, and with both held. {lt} + {bottom} means hold {lt}, then press {bottom}." },
-	[3] = { "Putting a spell on a button", "Hold {lt} or {rt} and press a button: the spell goes on that button in that set. Not sure yet? Skip it. Keybindings, or the spellbook's own Bind, do this any time." },
+	[3] = { "Putting a spell on a button", "Pick a spell and press {bottom}, then the button it goes on. Hold {lt}, {rt}, {lb} or {rb} first for that set. Not sure yet? {rb} goes on. Keybindings, or the spellbook's own Bind, do this any time." },
 	[4] = { "Rings", "A ring holds up to 12 actions on one button: hold it, point {rstick}, let go. The Rings page has them all, and lets you make your own." },
 	[5] = { "Padline's screens", "Each is your choice; Off keeps the game's own. They can all be changed later under Interface." },
 }
 
+-- (The window's order, Back in the corner; Close is written in by each step.)
 local function Hints(list)
-	UI.DrawHints(frame.hints, frame.hintTexts, list)
+	UI.DrawHints(frame.hints, frame.hintTexts, UI.OrderHints(list, true))
 end
 
 local function ShowRow(line, entry, selected)
@@ -306,7 +300,8 @@ local function Entries()
 		}
 	elseif step == 3 then
 		local list = {}
-		for _, entry in ipairs(Spells()) do
+		local tab = state.tabs and state.tabs[state.tabIndex]
+		for _, entry in ipairs(tab and tab.entries or {}) do
 			table.insert(list, { label = entry.text, icon = entry.icon, value = WhereText(entry.action), action = entry.action })
 		end
 		return list
@@ -359,22 +354,49 @@ function Setup.Refresh()
 	elseif state.at > state.top + ROWS - 1 then
 		state.top = state.at - ROWS + 1
 	end
-	local rowsShown = (step == 1 or step == 2) and 0 or ROWS
+	local tabbed = step == 3
+	local fit = tabbed and ROWS - 1 or ROWS
+	local below = tabbed and 44 or 0
+	for index, line in ipairs(frame.rows) do
+		line:ClearAllPoints()
+		line:SetPoint("TOPLEFT", S.pad, -128 - below - (index - 1) * 48)
+		line:SetPoint("TOPRIGHT", -S.pad, -128 - below - (index - 1) * 48)
+	end
+	frame.tabs.frame:SetShown(tabbed)
+	if tabbed then
+		state.tabs = state.tabs or UI.ActionTabs()
+		state.tabIndex = math.max(1, math.min(state.tabIndex or 1, #state.tabs))
+		frame.tabs:Set(state.tabs, state.tabIndex, function(index)
+			state.tabIndex, state.at, state.top = index, 1, 1
+			Setup.Refresh()
+		end)
+	end
+	if state.at > state.top + fit - 1 then
+		state.top = state.at - fit + 1
+	end
+	local rowsShown = (step == 1 or step == 2) and 0 or fit
 	frame.scroll = frame.scroll or UI.ScrollBar(frame.rows[1], frame.rows[ROWS])
-	frame.scroll:Set(state.top, ROWS, rowsShown > 0 and #state.entries or 0)
+	frame.scroll:ClearAllPoints()
+	frame.scroll:SetPoint("TOPRIGHT", frame.rows[1], "TOPRIGHT", -3, 0)
+	frame.scroll:SetPoint("BOTTOMRIGHT", frame.rows[fit], "BOTTOMRIGHT", -3, 0)
+	frame.scroll:Set(state.top, fit, rowsShown > 0 and #state.entries or 0)
 	for index, line in ipairs(frame.rows) do
 		local n = state.top + index - 1
 		ShowRow(line, index <= rowsShown and state.entries[n] or nil, n == state.at)
 	end
 
+	-- (A button pressed or a set held lights green: gold is focus only, redesign group 6.)
+	local LIT = { C.green[1], C.green[2], C.green[3], 0.45 }
+	local CLOSE, NEXT = { "menu", "Close" }, { "rb", step == 5 and "Finish" or "Next" }
+	local WAITING = { { "dpad", "Any Button: Put It There" }, { "right", "Never Mind" } }
 	if step == 0 then
 		frame.title:SetText("Welcome to Padline")
 		frame.sub:SetText("A short guide to your controller and Padline's screens. Padline changes nothing you don't pick here: until you change a button, every button does what the game's own controller mode does.")
 		frame.note:SetText("Hold {l3} + {r3} for a second to open Padline from anywhere. Help › Run Setup Again brings this guide back.")
-		Hints({ { "bottom", "Choose" }, { "dpad", "Move" }, { "menu", "Skip Setup" } })
+		Hints({ { "bottom", "Choose" }, { "dpad", "Move" }, CLOSE })
 	elseif step == 1 then
 		frame.title:SetText("Is this your controller?")
-		frame.sub:SetText("Padline found " .. (ns.DeviceName() or "a controller") .. ". Button pictures everywhere follow it. Press a few buttons to check: each lights up.")
+		frame.sub:SetText("Padline found " .. (ns.DeviceName() or "a controller") .. ". Button pictures everywhere follow it. Press these to check: each lights up.")
 		local device = ns.DeviceType()
 		for index, spot in ipairs(TRY_SPOTS) do
 			local chip = frame.chips[index + 2]
@@ -385,7 +407,7 @@ function Setup.Refresh()
 			chip.text:SetWidth(80)
 			chip:SetPoint("TOPLEFT", S.pad + (index - 1) * 100, -150)
 			chip.text:SetText("{" .. spot .. "}")
-			UI.Fill(chip.bg, state.pressed[spot] and C.gold or C.box)
+			UI.Fill(chip.bg, state.pressed[spot] and LIT or C.box)
 			chip:Show()
 		end
 		local chip = frame.chips[1]
@@ -401,8 +423,8 @@ function Setup.Refresh()
 			for _, deviceType in ipairs(ns.DEVICE_TYPES) do table.insert(names, ns.DEVICE_LABEL[deviceType]) end
 			return names
 		end)(), ", ") .. ".")
-		Hints({ { "bottom", "Looks Right" }, { "dpad", "Pick Another" }, { "right", "Back" }, { "left", "Skip This Step" },
-			{ "top", "What Is This?" }, { "menu", "Skip Setup" } })
+		Hints({ { "bottom", "Looks Right" }, { "dpad", "Pick Another" }, { "right", "Back" }, { "top", "What Is This?" },
+			NEXT, CLOSE })
 	elseif step == 2 then
 		frame.title:SetText("Four sets on the same buttons")
 		frame.sub:SetText("Each button has four: alone, with {lt} held, with {rt} held, and with both. Try it: hold {lt}, then {rt}, then both. Your bar at the bottom of the screen changes with them; nothing is cast while the guide is open.")
@@ -414,41 +436,44 @@ function Setup.Refresh()
 			chip.text:SetWidth(180)
 			chip:SetPoint("TOPLEFT", S.pad + (index - 1) * 200, -170)
 			chip.text:SetText(ns.LayerHeld(layer))
-			UI.Fill(chip.bg, held == layer and C.gold or state.seen[layer] and C.selected or C.box)
+			UI.Fill(chip.bg, held == layer and LIT or state.seen[layer] and C.selected or C.box)
 			chip:Show()
 		end
 		frame.note:SetText("A button can also do something else Out of Combat, or open a ring when held: both optional, in Quick Bind's Choose Action.")
-		Hints({ { "bottom", "Next" }, { "right", "Back" }, { "left", "Skip This Step" }, { "top", "What Is This?" },
-			{ "menu", "Skip Setup" } })
+		Hints({ { "bottom", "Got It" }, { "right", "Back" }, { "top", "What Is This?" }, NEXT, CLOSE })
 	elseif step == 3 then
 		frame.title:SetText("Put a spell on a button?")
-		frame.sub:SetText("Optional. Pick a spell, then hold {lt} or {rt} and press the button it goes on. Only that button changes; {bottom} {left} {top} {right} alone keep the game's Jump, Interact, Inspect and Back.")
-		frame.note:SetText(state.done[3] and ("Done: " .. state.done[3] .. ". Another one, or {bottom} for the next step.")
-			or "The same as the spellbook's own Bind: hold {lt} or {rt} and press a button. Your bar lights up where it lands.")
-		Hints({ { "ltrt", "Hold, Then a Button: Put It There" }, { "bottom", "Next" }, { "right", "Back" },
-			{ "left", "Skip This Step" }, { "top", "What Is This?" }, { "menu", "Skip Setup" } })
+		frame.sub:SetText("Optional. Pick a spell, press {bottom}, then the button it goes on. {lt} / {rt}: the tab.")
+		if state.waiting then
+			frame.note:SetText("Press the button for " .. ns.ActionText(state.waiting) .. ". " .. UI.BIND_HOW)
+			Hints(WAITING)
+		else
+			frame.note:SetText(state.done[3] and ("Done: " .. state.done[3] .. ". Another one, or {rb} for the next step.")
+				or "Only that button changes; {bottom} {left} {top} {right} alone keep the game's Jump, Interact, Inspect and Back.")
+			Hints({ { "bottom", "Put on a Button" }, { "dpad", "Move" }, { "ltrt", "Tab" }, { "right", "Back" },
+				{ "top", "What Is This?" }, NEXT, CLOSE })
+		end
 	elseif step == 4 then
 		frame.title:SetText("Rings: one button, up to 12 actions")
-		frame.sub:SetText("Hold the button, point {rstick}, let go. Pick a ring, then press the button that opens it (hold {lt}, {rt}, {lb} or {rb} first for another set).")
+		frame.sub:SetText("Hold the button, point {rstick}, let go. Pick a ring, press {bottom}, then the button that opens it (hold {lt}, {rt}, {lb} or {rb} first for another set).")
 		if state.waiting then
 			frame.note:SetText("Press the button for " .. ns.ActionText(state.waiting) .. ". {right}: never mind.")
-			Hints({ { "dpad", "Any Button: Put It There" }, { "right", "Never Mind" } })
+			Hints(WAITING)
 		else
-			frame.note:SetText(state.done[4] and ("Done: " .. state.done[4] .. ". {menu} or {left} goes on.")
+			frame.note:SetText(state.done[4] and ("Done: " .. state.done[4] .. ". {rb} goes on.")
 				or "That button then opens the ring instead of what it did before. {bottom} {left} {top} {right} alone stay the game's.")
-			Hints({ { "bottom", "Put on a Button" }, { "dpad", "Move" }, { "right", "Back" }, { "left", "Skip This Step" },
-				{ "top", "What Is This?" }, { "menu", "Next" } })
+			Hints({ { "bottom", "Put on a Button" }, { "dpad", "Move" }, { "right", "Back" }, { "top", "What Is This?" },
+				NEXT, CLOSE })
 		end
 	elseif step == 5 then
 		frame.title:SetText("Which of Padline's screens do you want?")
-		frame.sub:SetText("Each one is your choice; Off keeps the game's own. Nothing changes until you press {menu} to finish. They can all be changed later under Interface.")
-		Hints({ { "bottom", "On / Off" }, { "dpad", "Move" }, { "right", "Back" }, { "left", "Skip This Step" },
-			{ "top", "What Is This?" }, { "menu", "Finish" } })
+		frame.sub:SetText("Each one is your choice; Off keeps the game's own. Nothing changes until {rb} Finish. They can all be changed later under Interface.")
+		Hints({ { "bottom", "On / Off" }, { "dpad", "Move" }, { "right", "Back" }, { "top", "What Is This?" }, NEXT, CLOSE })
 	elseif step == 6 then
 		frame.title:SetText("All set")
 		frame.sub:SetText("Here's what changed. Everything else is as the game has it.")
 		frame.note:SetText("Hold {l3} + {r3}: Padline. Keybindings: every button. Rings: all the rings. Help › Run Setup Again: this guide.")
-		Hints({ { "bottom", "Play" }, { "right", "Back" }, { "top", "Open Padline" } })
+		Hints({ { "bottom", "Play" }, { "right", "Back" }, CLOSE })
 	end
 	frame.aboutBox:SetShown(state.about and ABOUT[step] ~= nil)
 	if state.about and ABOUT[step] then
@@ -459,6 +484,9 @@ end
 
 local function Go(step)
 	state.step, state.at, state.top, state.waiting, state.about = step, 1, 1, nil, false
+	if step == 3 then
+		state.tabs, state.tabIndex = UI.ActionTabs(), 1
+	end
 	if step == 5 and not state.screens then
 		state.screens = {}
 		for index, screen in ipairs(SCREENS) do
@@ -499,28 +527,67 @@ local function ApplyScreens()
 	ns.Send("SCREENS_CHANGED")
 end
 
+-- The guide's buttons (redesign group 6, the Style board): Options is Close on every step (it
+-- leaves the guide; nothing that wasn't picked changes), Circle is Back (the step before), R1 is
+-- Next along the steps at the top (an unfinished step is marked skipped; on Screens it is Finish,
+-- which sets what was picked), Cross is the step's own action, Triangle What Is This? (the closed
+-- list: On a guide step). Putting something on a button: Cross, then the button (hold a trigger
+-- or shoulder first for that set), as Rings does; L2 / R2 step the spellbook's tabs.
 function Setup.Pad(spot)
 	local step = state.step
 	ns.Log("input", "setup %s", spot)
-	if state.about then
-		if spot == "top" or spot == "right" then
-			state.about = false
-		elseif spot == "left" then
-			Skip()
-			return
+	if state.waiting then
+		if spot == "right" and UI.HeldLayer() == "" then
+			state.waiting = nil
+			UI.BindCancel()
+		else
+			-- (A shoulder by itself waits to be let go: held, it is its layer. UI.BindPress.)
+			UI.BindPress(spot, function(layer, button)
+				local action = state.waiting
+				if not action or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[button]) then
+					return
+				end
+				ns.SetBind(layer, button, "combat", action)
+				state.done[step] = ns.ActionText(action) .. " on " .. ns.BindKeys(layer, button)
+				state.waiting = nil
+				Setup.Refresh()
+			end)
 		end
 		Setup.Refresh()
 		return
 	end
-	if spot == "menu" and step ~= 5 and step ~= 4 and step ~= 6 then
+	if state.about then
+		if spot == "top" or spot == "right" then
+			state.about = false
+		end
+		Setup.Refresh()
+		return
+	end
+	if spot == "menu" then
 		Setup.Finish()
 		return
 	end
+	if spot == "rb" and step >= 1 and step <= 5 then
+		if step == 5 then
+			ApplyScreens()
+			Go(6)
+		else
+			Skip()
+		end
+		return
+	end
+	if spot == "top" and ABOUT[step] then
+		state.about = true
+		Setup.Refresh()
+		return
+	end
 	local entries = state.entries or {}
-	if step == 0 then
-		if spot == "up" or spot == "down" then
+	if spot == "up" or spot == "down" then
+		if step == 0 or step >= 3 then
 			state.at = math.max(1, math.min(#entries, state.at + (spot == "up" and -1 or 1)))
-		elseif spot == "bottom" then
+		end
+	elseif step == 0 then
+		if spot == "bottom" then
 			if state.at == 3 then
 				Setup.Finish()
 				return
@@ -529,8 +596,9 @@ function Setup.Pad(spot)
 			Go(1)
 			return
 		end
-	elseif spot == "top" and ABOUT[step] then
-		state.about = true
+	elseif spot == "right" and step >= 1 then
+		Go(step == 6 and (state.justController and 1 or 5) or (step == 1 and 0) or step - 1)
+		return
 	elseif step == 1 then
 		state.pressed[spot] = true
 		if spot == "dleft" or spot == "dright" then
@@ -545,12 +613,6 @@ function Setup.Pad(spot)
 			state.done[1] = "Controller: " .. ns.DEVICE_LABEL[ns.DeviceType()]
 			Next()
 			return
-		elseif spot == "right" then
-			Go(0)
-			return
-		elseif spot == "left" then
-			Skip()
-			return
 		end
 	elseif step == 2 then
 		if spot == "lt" or spot == "rt" then
@@ -563,89 +625,21 @@ function Setup.Pad(spot)
 			state.done[2] = state.done[2] or "Seen"
 			Next()
 			return
-		elseif spot == "right" then
-			Go(1)
-			return
-		elseif spot == "left" then
-			Skip()
-			return
 		end
-	elseif step == 3 then
-		local layer = UI.HeldLayer() -- (a trigger, or a shoulder for its layer)
-		local entry = entries[state.at]
-		if layer ~= "" and ns.CanBind(layer, spot) and entry then
-			ns.SetBind(layer, spot, "combat", entry.action)
-			state.done[3] = entry.label .. " on " .. ns.BindKeys(layer, spot)
-		elseif spot == "up" or spot == "down" then
-			state.at = math.max(1, math.min(#entries, state.at + (spot == "up" and -1 or 1)))
-		elseif spot == "bottom" then
-			Next()
-			return
-		elseif spot == "right" then
-			Go(2)
-			return
-		elseif spot == "left" then
-			Skip()
-			return
-		end
-	elseif step == 4 then
-		if state.waiting then
-			if spot == "right" and UI.HeldLayer() == "" then
-				state.waiting = nil
-				UI.BindCancel()
-			else
-				-- (A shoulder by itself waits to be let go: held, it is its layer. UI.BindPress.)
-				UI.BindPress(spot, function(layer, button)
-					local action = state.waiting
-					if not action or (layer == "" and ns.GAME_FACE and ns.GAME_FACE[button]) then
-						return
-					end
-					ns.SetBind(layer, button, "combat", action)
-					state.done[4] = ns.ActionText(action) .. " on " .. ns.BindKeys(layer, button)
-					state.waiting = nil
-					Setup.Refresh()
-				end)
-			end
-		elseif spot == "up" or spot == "down" then
-			state.at = math.max(1, math.min(#entries, state.at + (spot == "up" and -1 or 1)))
+	elseif step == 3 or step == 4 then
+		if step == 3 and (spot == "lt" or spot == "rt") then
+			state.tabIndex = (state.tabIndex - 1 + (spot == "lt" and -1 or 1)) % math.max(1, #state.tabs) + 1
+			state.at, state.top = 1, 1
 		elseif spot == "bottom" and entries[state.at] then
 			state.waiting = entries[state.at].action
-		elseif spot == "menu" then
-			Next()
-			return
-		elseif spot == "right" then
-			Go(3)
-			return
-		elseif spot == "left" then
-			Skip()
-			return
 		end
 	elseif step == 5 then
-		if spot == "up" or spot == "down" then
-			state.at = math.max(1, math.min(#entries, state.at + (spot == "up" and -1 or 1)))
-		elseif spot == "bottom" or spot == "dleft" or spot == "dright" then
+		if spot == "bottom" or spot == "dleft" or spot == "dright" then
 			state.screens[state.at] = not state.screens[state.at]
-		elseif spot == "menu" then
-			ApplyScreens()
-			Go(6)
-			return
-		elseif spot == "right" then
-			Go(4)
-			return
-		elseif spot == "left" then
-			Skip()
-			return
 		end
 	elseif step == 6 then
-		if spot == "bottom" or spot == "menu" then
+		if spot == "bottom" then
 			Setup.Finish()
-			return
-		elseif spot == "top" then
-			Setup.Finish()
-			UI.Toggle()
-			return
-		elseif spot == "right" then
-			Go(state.justController and 1 or 5)
 			return
 		end
 	end

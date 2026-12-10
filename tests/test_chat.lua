@@ -79,6 +79,15 @@ function Run(ns)
 	MOCK.Pad("PADLSTICK")
 	Type("e")
 	equal(state.text, "Hi therE", "L3 turns Shift on")
+	-- Circle is Back (group 4 review): it leaves with the typed text kept for the next time.
+	MOCK.Pad("PAD2")
+	check(not frame:IsShown(), "Circle leaves the keyboard")
+	SlashCmdList.PADLINE("chat")
+	equal(state.text, "Hi therE", "and the typed text is still there when it opens again")
+	-- One keyboard (rule 9): chat and Search draw the same UI.Keyboard; the key with focus has the
+	-- gold outline.
+	check(frame.keys == frame.keyGrid.keys and frame.keys[1][1].focus, "the shared keyboard")
+	check(frame.keys[state.row][state.col].focus:IsShown(), "the key with focus has the gold outline")
 
 	-- Suggestions.
 	for _ = 1, 8 do MOCK.Pad("PAD3") end

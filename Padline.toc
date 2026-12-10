@@ -39,6 +39,7 @@ UI\Live.lua
 UI\Icons.lua
 UI\TextBox.lua
 UI\Confirm.lua
+UI\Keyboard.lua
 UI\BarSlot.lua
 UI\Bar.lua
 UI\Wheel.lua

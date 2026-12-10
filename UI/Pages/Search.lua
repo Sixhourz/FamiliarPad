@@ -17,13 +17,10 @@ local S, C = UI.SIZES, UI.COLOR
 local Search = {}
 UI.Search = Search
 
-local KEYS = {
-	{ "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m" },
-	{ "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z" },
-	{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "SPACE", "DELETE", "CLEAR" },
-}
-local KEY_LABEL = { SPACE = "Space", DELETE = "Delete", CLEAR = "Clear" }
+-- (The keys are UI.Keyboard, the same keyboard as chat's: Cross types, Square deletes, Triangle
+-- is Space; rule 9, redesign group 5.)
 local KEY_W, KEY_H, KEY_GAP = 50, 34, 4
+local KEY_ROWS = #UI.KEYBOARD_KEYS
 local SHOWN = 9 -- results on screen at once; the list scrolls past that
 
 local page = { section = "Keybindings", tab = "Search", title = "Search", hidden = true,
@@ -107,7 +104,7 @@ function page:Build(frame)
 	local box = CreateFrame("Frame", nil, frame)
 	UI.Name(box, "search.box")
 	box:SetPoint("TOPLEFT", S.pad, -76)
-	box:SetSize(13 * (KEY_W + KEY_GAP) - KEY_GAP, S.row)
+	box:SetSize(10 * (KEY_W + KEY_GAP) - KEY_GAP, S.row)
 	UI.Background(box, C.box)
 	self.edge = UI.Fill(box:CreateTexture(nil, "ARTWORK"), C.gold)
 	self.edge:SetPoint("BOTTOMLEFT")
@@ -116,33 +113,17 @@ function page:Build(frame)
 	self.text = UI.Text(box, "GameFontHighlight", C.text)
 	self.text:SetPoint("LEFT", 10, 0)
 
-	self.keys = {}
-	for r, line in ipairs(KEYS) do
-		self.keys[r] = {}
-		for k, key in ipairs(line) do
-			local button = CreateFrame("Button", nil, frame)
-			UI.Name(button, "search.key")
-			button:SetSize(KEY_W, KEY_H)
-			button:SetPoint("TOPLEFT", box, "BOTTOMLEFT", (k - 1) * (KEY_W + KEY_GAP), -8 - (r - 1) * (KEY_H + KEY_GAP))
-			button.back = UI.Background(button, C.selected)
-			-- (Focus is the one look everywhere: the fill with a gold outline, never a gold key;
-			-- group 5.)
-			button.focus = UI.Outline(button, 2)
-			button.focus:SetShown(false)
-			button.label = UI.Text(button, KEY_LABEL[key] and "GameFontHighlightSmall" or "GameFontHighlight", C.text)
-			button.label:SetPoint("CENTER")
-			button.label:SetText(KEY_LABEL[key] or key)
-			button:SetScript("OnClick", function()
-				self.zone, self.key = "keys", { r, k }
-				self:OnPad("bottom")
-			end)
-			self.keys[r][k] = button
-		end
+	self.keyboard = UI.Keyboard(frame, "search.keyboard", KEY_W, KEY_H, KEY_GAP)
+	self.keyboard:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -8)
+	self.keyboard.onClick = function(r, k)
+		self.zone, self.key = "keys", { r, k }
+		self:OnPad("bottom")
 	end
+	self.keys = self.keyboard.keys
 
 	local list = CreateFrame("Frame", nil, frame)
 	UI.Name(list, "search.list")
-	local top = 76 + S.row + 8 + #KEYS * (KEY_H + KEY_GAP) + 12
+	local top = 76 + S.row + 8 + KEY_ROWS * (KEY_H + KEY_GAP) + 12
 	list:SetPoint("TOPLEFT", S.pad, -top)
 	list:SetPoint("TOPRIGHT", -S.pad, -top)
 	list:SetHeight(SHOWN * S.row)
@@ -178,13 +159,7 @@ function page:Show()
 	end
 	self.text:SetText(self.query .. (self.zone == "keys" and "|cfff0b44c_|r" or ""))
 	self.edge:SetShown(self.zone == "keys")
-	for r, line in ipairs(self.keys) do
-		for k, button in ipairs(line) do
-			local on = self.zone == "keys" and self.key[1] == r and self.key[2] == k
-			UI.Fill(button.back, C.selected)
-			button.focus:SetShown(on)
-		end
-	end
+	self.keyboard:Draw(self.zone == "keys" and self.key or nil)
 	self.at = math.max(1, math.min(count, self.at))
 	if self.at < self.top then
 		self.top = self.at
@@ -227,8 +202,6 @@ local function Type(key)
 		end
 	elseif key == "DELETE" then
 		Search.SetQuery(page.query:sub(1, -2))
-	elseif key == "CLEAR" then
-		Search.SetQuery("")
 	elseif #page.query < 30 then
 		Search.SetQuery(page.query .. key)
 	end
@@ -248,21 +221,14 @@ function page:OnPad(spot)
 		Type("DELETE")
 		return true
 	elseif self.zone == "keys" then
-		local r, k = self.key[1], self.key[2]
-		if spot == "up" then
-			self.key[1] = math.max(1, r - 1)
-		elseif spot == "down" then
-			if r == #KEYS then
-				if #self.results > 0 then
-					self.zone = "results"
-				end
-			else
-				self.key[1] = r + 1
+		if spot == "up" or spot == "down" or spot == "dleft" or spot == "dright" then
+			-- (Down from the last row of keys goes to the results; up from the first result
+			-- comes back.)
+			if not self.keyboard:Step(self.key, spot) and spot == "down" and #self.results > 0 then
+				self.zone = "results"
 			end
-		elseif spot == "dleft" or spot == "dright" then
-			self.key[2] = (k - 1 + (spot == "dleft" and -1 or 1)) % #KEYS[r] + 1
 		elseif spot == "bottom" then
-			Type(KEYS[r][k])
+			Type(self.keyboard:Key(self.key))
 			return true
 		elseif spot == "top" then
 			Type("SPACE")

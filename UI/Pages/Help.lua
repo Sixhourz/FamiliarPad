@@ -89,7 +89,6 @@ UI.AddPage({
 	section = "Help",
 	tab = "Debug",
 	back = helpPage, -- (B goes back to Help, then closes; the author couldn't back out, 8 Dec)
-	hints = { { "dpad", "Change" }, { "bottom", "Choose" }, { "right", "Back" }, { "top", "Reset To Default" }, { "ltrt", "Tab" }, { "lbrb", "Section" } },
 	title = "Help › Debug",
 	sub = "Writes down everything Padline sees and does, so a bug can be found from one file. Off costs nothing.",
 	Build = function(page, frame)
@@ -110,12 +109,18 @@ UI.AddPage({
 				open = function() UI.ShowText("Padline debug log", ns.LogText()) end,
 				about = "Shows the log in a box, selected, to copy and send." },
 			{ label = "Clear Log", kind = "text", get = function() return #ns.db.debug.lines .. " lines" end,
+				-- (The log can't come back, so it asks first in Padline's one dialog; redesign group 6.
+				-- The prompt line shows only what works on each row: no fixed list here.)
+				openLabel = "Clear Log",
 				open = function()
-					ns.ClearLog()
-					for _, row in ipairs(page.rows) do UI.RefreshRow(row) end
+					local count = #ns.db.debug.lines
+					UI.Confirm("Clear Log", ("Empty the debug log? Its %d lines can't be brought back."):format(count), "Clear Log", function()
+						ns.ClearLog()
+						for _, row in ipairs(page.rows) do UI.RefreshRow(row) end
+						UI.ShowResult(page, ("Cleared %d lines."):format(count))
+					end)
 				end,
-				clear = function() ns.ClearLog() end,
-				about = "Empties the log." },
+				about = "Empties the log, after asking." },
 		}
 		UI.StandardPage(page, frame, {
 			{

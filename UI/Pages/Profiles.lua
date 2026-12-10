@@ -43,8 +43,6 @@ UI.AddPage({
 	tab = "Profiles",
 	title = "Profiles",
 	sub = "Binds, rings and screen setup are kept together. Each spec has its own, used automatically.",
-	hints = { { "dpad", "Change" }, { "bottom", "Choose" }, { "right", "Back" }, { "left", "Delete" },
-		{ "lbrb", "Section" } },
 	Show = function(page)
 		RefreshAll(page)
 	end,
@@ -61,19 +59,28 @@ UI.AddPage({
 			set = function(value) pick = value end,
 			open = function()
 				if pick and ns.db.profiles[pick] and ns.CopyProfile(pick) then
-					ns.Print("Copied %s into %s. Undo puts back what was there.", pick, ns.ProfileName())
+					RefreshAll(page)
+					UI.ShowResult(page, ("Copied %s into %s. Undo puts back what was there."):format(pick, ns.ProfileName()))
+					return
 				end
 				RefreshAll(page)
 			end,
+			-- (Deleting a saved profile can't be undone, so it asks first in Padline's one dialog,
+			-- Cancel first; redesign group 6. What happened shows in the result line.)
+			clearLabel = "Delete",
 			clear = function()
-				if pick and ns.db.profiles[pick] then
-					ns.DeleteProfile(pick)
-					ns.Print("Deleted the saved profile %s.", pick)
-					pick = nil
+				local name = pick
+				if not (name and ns.db.profiles[name]) then
+					return
 				end
-				RefreshAll(page)
+				UI.Confirm("Delete Profile", ("Delete the saved profile %s? This can't be undone."):format(name), "Delete", function()
+					ns.DeleteProfile(name)
+					pick = nil
+					RefreshAll(page)
+					UI.ShowResult(page, ("Deleted the saved profile %s."):format(name))
+				end)
 			end,
-			about = "{dpadlr} picks a saved profile; {bottom} copies every bind, ring and screen setting from it into the profile in use. Undo puts back what was there, for 10 minutes. {left} deletes the saved profile picked.",
+			about = "{dpadlr} picks a saved profile; {bottom} copies every bind, ring and screen setting from it into the profile in use. Undo puts back what was there, for 10 minutes. {left} deletes the saved profile picked, after asking.",
 		}
 		UI.StandardPage(page, frame, {
 			{
@@ -82,17 +89,19 @@ UI.AddPage({
 						about = "The profile in use: this character and spec. Each spec keeps its own binds, and Padline switches with the spec." },
 					{ label = "Save As Profile", kind = "text", get = function() return #Names() .. " saved" end,
 						open = function()
-							ns.Print("Saved as %s.", ns.SaveProfile(ns.ProfileName()))
+							local saved = ns.SaveProfile(ns.ProfileName())
 							RefreshAll(page)
+							UI.ShowResult(page, ("Saved as %s."):format(saved))
 						end,
 						about = "Keeps a copy of the profile in use under its name, so any character can copy it." },
 					copy,
 					{ label = "Undo", kind = "text", get = function() return ns.CanUndo() and "Up to 10 minutes" or "Nothing to undo" end,
 						open = function()
-							if ns.UndoProfile() then
-								ns.Print("Put back what was there before.")
-							end
+							local undone = ns.UndoProfile()
 							RefreshAll(page)
+							if undone then
+								UI.ShowResult(page, "Put back what was there before.")
+							end
 						end,
 						about = "Puts back the profile as it was before the last Copy Profile, or the last Copy From Another Spec or Reset Keybindings under Keybindings › Config." },
 				} },
@@ -109,14 +118,14 @@ UI.AddPage({
 							UI.AskText("Import a profile", "Paste a Padline profile's text, then {bottom} (or Enter).", function(text)
 								local snapshot, why = ns.ReadProfileText(text)
 								if not snapshot then
-									ns.Print("Not imported: %s.", why)
+									UI.ShowResult(page, ("Not imported: %s."):format(why))
 									return
 								end
 								local name = "Imported " .. date("%d %b %H:%M")
 								ns.db.profiles[name] = snapshot
 								pick = name
-								ns.Print("Imported as %s. Copy Profile puts it into the profile in use.", name)
 								RefreshAll(page)
+								UI.ShowResult(page, ("Imported as %s. Copy Profile puts it into the profile in use."):format(name))
 							end)
 						end,
 						about = "Reads a profile someone shared. It is kept as a saved profile; Copy Profile puts it into use. Only actions Padline knows are kept." },

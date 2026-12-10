@@ -16,12 +16,8 @@ local S, C = UI.SIZES, UI.COLOR
 local Chat = {}
 UI.Chat = Chat
 
-local KEYS = {
-	{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" },
-	{ "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" },
-	{ "a", "s", "d", "f", "g", "h", "j", "k", "l", "'" },
-	{ "z", "x", "c", "v", "b", "n", "m", ",", ".", "?" },
-}
+-- (The keys are UI.Keyboard, the same keyboard as Search's; rule 9, redesign group 5.)
+local KEYS = UI.KEYBOARD_KEYS
 local SHIFTED = { ["1"] = "!", ["2"] = "@", ["3"] = "#", ["4"] = "$", ["5"] = "%", ["6"] = "^", ["7"] = "&",
 	["8"] = "*", ["9"] = "(", ["0"] = ")", ["'"] = "\"", [","] = ";", ["."] = ":", ["?"] = "/" }
 local W, H = 780, 440
@@ -121,12 +117,7 @@ function Chat.Refresh()
 		button:SetShown(words[index] ~= nil)
 		button.selected:SetShown(state.row == 0 and state.col == index and not state.quick)
 	end
-	for row, keys in ipairs(frame.keys) do
-		for col, key in ipairs(keys) do
-			key.label:SetText(KeyText(KEYS[row][col]))
-			key.selected:SetShown(row == state.row and col == state.col and not state.quick)
-		end
-	end
+	frame.keyGrid:Draw((state.row > 0 and not state.quick) and { state.row, state.col } or nil, KeyText)
 	frame.shift:SetText(("{l3} Shift: %s"):format(state.shift and "On" or "Off"))
 	frame.keyPanel:SetShown(not state.quick)
 	frame.quick:SetShown(state.quick ~= nil)
@@ -252,21 +243,21 @@ function Chat.Pad(spot)
 		return false
 	end
 	local goOn = false
-	if spot == "up" then
-		if state.row == 1 and #Suggestions() > 0 then
+	if state.row == 0 and (spot == "dleft" or spot == "dright") then
+		-- (The suggestions above the keys: a row of their own.)
+		local count = #Suggestions()
+		state.col = (state.col - 1 + (spot == "dleft" and -1 or 1)) % count + 1
+	elseif state.row == 0 and spot == "down" then
+		state.row, state.col = 1, math.min(state.col * 2 - 1, #KEYS[1])
+	elseif state.row == 0 and spot == "up" then
+		-- (the top already)
+	elseif spot == "up" or spot == "down" or spot == "dleft" or spot == "dright" then
+		local at = { state.row, state.col }
+		if frame.keyGrid:Step(at, spot) then
+			state.row, state.col = at[1], at[2]
+		elseif spot == "up" and #Suggestions() > 0 then
 			state.row, state.col = 0, 1
-		else
-			state.row = math.max(state.row == 0 and 0 or 1, state.row - 1)
 		end
-	elseif spot == "down" then
-		if state.row == 0 then state.col = math.min(state.col * 2 - 1, #KEYS[1]) end
-		state.row = math.min(#KEYS, state.row + 1)
-	elseif spot == "dleft" then
-		local count = state.row == 0 and #Suggestions() or #KEYS[1]
-		state.col = (state.col - 2) % count + 1
-	elseif spot == "dright" then
-		local count = state.row == 0 and #Suggestions() or #KEYS[1]
-		state.col = state.col % count + 1
 	elseif spot == "bottom" then
 		if state.row == 0 then
 			local word = Suggestions()[state.col]
@@ -306,12 +297,25 @@ function Chat.Pad(spot)
 	return goOn
 end
 
+-- The one focus look (redesign group 5): the selected fill with the 2-unit gold outline.
+local function Focus(frame, layer)
+	local fill = UI.Fill(frame:CreateTexture(nil, layer or "BACKGROUND"), C.selected)
+	fill:SetAllPoints()
+	local edge = UI.Outline(frame, 2)
+	return {
+		SetShown = function(_, shown)
+			fill:SetShown(shown and true or false)
+			edge:SetShown(shown)
+		end,
+		IsShown = function() return fill:IsShown() end,
+	}
+end
+
 local function Line(parent, width, name)
 	local line = CreateFrame("Frame", nil, parent)
 	UI.Name(line, name)
 	line:SetSize(width, 28)
-	line.selected = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
-	line.selected:SetAllPoints()
+	line.selected = Focus(line)
 	line.text = UI.Text(line, "GameFontHighlight", C.text)
 	line.text:SetPoint("LEFT", 10, 0)
 	line.text:SetWidth(width - 20)
@@ -388,31 +392,20 @@ local function Make()
 		button:SetSize(2 * KEY_W + KEY_GAP, 28)
 		button:SetPoint("TOPLEFT", left + (index - 1) * (2 * KEY_W + 2 * KEY_GAP), 0)
 		UI.Background(button, C.panel)
-		button.selected = UI.Fill(button:CreateTexture(nil, "BORDER"), C.selected)
-		button.selected:SetAllPoints()
+		button.selected = Focus(button, "BORDER")
 		button.label = UI.Text(button, "GameFontHighlight", C.text)
 		button.label:SetPoint("CENTER")
 		button.label:SetWidth(2 * KEY_W)
 		button.label:SetWordWrap(false)
 		frame.suggest[index] = button
 	end
-	frame.keys = {}
-	for row, keys in ipairs(KEYS) do
-		frame.keys[row] = {}
-		for col in ipairs(keys) do
-			local key = CreateFrame("Frame", nil, keyboard)
-			UI.Name(key, "chat.key")
-			key:SetSize(KEY_W, KEY_H)
-			key:SetPoint("TOPLEFT", left + (col - 1) * (KEY_W + KEY_GAP), -(36 + (row - 1) * (KEY_H + KEY_GAP)))
-			UI.Background(key, C.box)
-			key.selected = UI.Fill(key:CreateTexture(nil, "BORDER"), C.gold)
-			key.selected:SetAllPoints()
-			key.selected:SetAlpha(0.35)
-			key.label = UI.Text(key, "GameFontNormalLarge", C.text)
-			key.label:SetPoint("CENTER")
-			frame.keys[row][col] = key
-		end
+	frame.keyGrid = UI.Keyboard(keyboard, "chat.keys", KEY_W, KEY_H, KEY_GAP)
+	frame.keyGrid:SetPoint("TOPLEFT", left, -36)
+	frame.keyGrid.onClick = function(row, col)
+		state.row, state.col = row, col
+		Chat.Pad("bottom")
 	end
+	frame.keys = frame.keyGrid.keys
 	frame.shift = UI.Text(keyboard, "GameFontHighlightSmall", C.muted)
 	frame.shift:SetPoint("TOPLEFT", left, -(36 + 4 * (KEY_H + KEY_GAP) + 2))
 

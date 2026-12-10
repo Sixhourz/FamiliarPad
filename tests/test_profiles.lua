@@ -95,14 +95,27 @@ function Run(ns)
 	end
 	equal(imported, 1, "Import keeps the pasted profile as a saved one")
 
-	-- X deletes the saved profile picked.
-	local before = 0
-	for _ in pairs(ns.db.profiles) do before = before + 1 end
+	-- X deletes the saved profile picked, after asking in Padline's one dialog (group 6):
+	-- Cancel first and lit, so A straight away keeps it.
+	local function Count()
+		local count = 0
+		for _ in pairs(ns.db.profiles) do count = count + 1 end
+		return count
+	end
+	local before = Count()
 	UI.Select(page, RowOf(page, "Copy Profile"))
 	MOCK.Pad("PAD3")
-	local after = 0
-	for _ in pairs(ns.db.profiles) do after = after + 1 end
-	equal(after, before - 1, "X deletes the saved profile picked")
+	check(UI.ConfirmShown(), "X asks first")
+	equal(Count(), before, "nothing deleted yet")
+	MOCK.Pad("PAD1")
+	check(not UI.ConfirmShown(), "A on Cancel closes the box")
+	equal(Count(), before, "and keeps the profile")
+	MOCK.Pad("PAD3")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PAD1")
+	equal(Count(), before - 1, "Right, then A on Delete: the saved profile is deleted")
+	check(page.result:IsShown(), "and the result line says so")
+	contains(page.result.text:GetText(), "Deleted the saved profile", "in words")
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 		check(false, "profiles: " .. problem.text)
 	end
@@ -127,7 +140,12 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	UI.Select(page, RowOf(page, "Clear Log"))
 	MOCK.Pad("PAD1")
-	equal(#ns.db.debug.lines, 0, "Clear Log empties it")
+	check(UI.ConfirmShown(), "Clear Log asks first")
+	equal(#ns.db.debug.lines, 1000, "nothing cleared yet")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PAD1")
+	equal(#ns.db.debug.lines, 0, "Clear Log on the box empties it")
+	contains(page.result.text:GetText(), "Cleared", "and the result line says so")
 	UI.Select(page, RowOf(page, "Binds"))
 	MOCK.Pad("PAD1")
 	equal(ns.db.debug.layers.bind, false, "What to record: Binds off")

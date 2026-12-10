@@ -18,13 +18,18 @@ function Run(ns)
 	equal(UI.CurrentPage(), search, "View opens the search")
 	equal(search.section, "Camera and feel", "the rail stays on the section it came from")
 
-	-- Pad keys: the cursor starts on "a"; right x11 is "l", down twice and left reach "3".
+	-- Pad keys: the same keyboard as chat's (UI.Keyboard); the D-pad walks to each letter.
 	local function Type(word)
 		for letter in word:gmatch(".") do
-			for r, line in ipairs({ "abcdefghijklm", "nopqrstuvwxyz", "1234567890" }) do
-				local k = line:find(letter, 1, true)
-				if k then
-					search.zone, search.key = "keys", { r, k }
+			for r, line in ipairs(UI.KEYBOARD_KEYS) do
+				for k, key in ipairs(line) do
+					if key == letter then
+						search.zone = "keys"
+						while search.key[1] > r do MOCK.Pad("PADDUP") end
+						while search.key[1] < r do MOCK.Pad("PADDDOWN") end
+						while search.key[2] > k do MOCK.Pad("PADDLEFT") end
+						while search.key[2] < k do MOCK.Pad("PADDRIGHT") end
+					end
 				end
 			end
 			MOCK.Pad("PAD1")
@@ -44,7 +49,7 @@ function Run(ns)
 	equal(search.results[1].page.section, "Help", "from the Help page, never opened before")
 
 	-- Results: down from the last key row; D-pad changes it here; Y puts it back.
-	search.key = { 3, 1 }
+	search.key = { #UI.KEYBOARD_KEYS, 1 }
 	MOCK.Pad("PADDDOWN")
 	equal(search.zone, "results", "down from the last key row reaches the results")
 	check(ns.db.holdToOpen, "starts On")

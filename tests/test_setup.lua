@@ -1,6 +1,7 @@
 -- The setup guide: it opens the first time Padline does; every step can be skipped and nothing
--- changes unless it's picked; Just My Controller is one step; a spell goes on the button pressed
--- with LT or RT held; a ring on the button pressed; the Screens step sets nothing until Menu;
+-- changes unless it's picked; Just My Controller is one step; the first-spell step has the
+-- spellbook's tabs on L2 / R2, and A then the button (LT held: its set) puts the spell there; a
+-- ring the same; R1 is Next (Finish on Screens, which sets nothing until then); Options closes;
 -- a fight closes it; Help › Run Setup Again opens it; it fits the three screens.
 
 local HS = 78
@@ -85,16 +86,26 @@ function Run(ns)
 	equal(ns.BoundButtons(), 0, "nothing is cast or bound by trying")
 	Pad("PAD1")
 	equal(state.step, 3, "step 3: a first spell")
+	-- The spellbook's tabs on L2 / R2 (the author, 10 Dec), then Items, Macros, Special actions.
+	check(frame.tabs.frame:IsShown(), "the spellbook's tab row shows")
+	equal(state.tabs[1].name, "Arms", "its first tab is the spellbook's first")
+	check(state.tabs[1].icon ~= nil, "with the spellbook's picture")
 	equal(state.entries[1].label, "Heroic Strike", "your spells are listed")
 	equal(state.entries[1].value, "Not on a button", "with where they are")
+	Pad("PADRTRIGGER")
+	equal(state.tabIndex, 2, "R2 alone: the next tab")
+	Pad("PADLTRIGGER")
+	equal(state.tabIndex, 1, "L2 alone: back")
+	Pad("PAD1")
+	check(state.waiting ~= nil, "A: waiting for the button")
 	Pad("PAD1", true, false)
 	equal(ns.CombatAction("LT", "bottom") and (ns.CombatAction("LT", "bottom").shows or ns.CombatAction("LT", "bottom")).id, HS,
 		"LT held + A: Heroic Strike on LT + A")
 	equal(state.done[3], "Heroic Strike on {lt} + {bottom}", "the summary says so")
-	Pad("PAD1")
-	equal(state.step, 4, "A alone: on to rings")
-	Pad("PAD3")
-	equal(state.done[4], "Skipped", "X skips a step")
+	Pad("PADRSHOULDER")
+	equal(state.step, 4, "R1: on to rings")
+	Pad("PADRSHOULDER")
+	equal(state.done[4], "Skipped", "R1 on a step not done marks it skipped")
 	equal(state.step, 5, "step 5: screens")
 	equal(state.screens[2], false, "the chat keyboard row starts Off: View is the game's pop-up focus button (the author, 9 Dec)")
 	equal(state.screens[3], true, "nameplates show as they are: On (set on first load)")
@@ -105,20 +116,21 @@ function Run(ns)
 	check(ns.db.nameplates.started, "nothing set before Menu")
 	local view = ns.GetBind("", "view")
 	equal(view and view.hold, nil, "View untouched before Menu")
-	Pad("PADFORWARD")
-	equal(state.step, 6, "Menu finishes")
+	Pad("PADRSHOULDER")
+	equal(state.step, 6, "R1 Finish")
 	equal(ns.db.nameplates.started, false, "nameplates Off: the game's values put back")
 	view = ns.GetBind("", "view")
 	equal(view and view.hold, nil, "the chat keyboard isn't put on View unless picked: View keeps the game's pop-up focus")
 	Pad("PAD1")
+	check(not frame:IsShown(), "A: Play")
 
 	-- Rings: pick one, press the button; the game's face buttons alone stay the game's.
 	Setup.Open()
 	Pad("PAD1")
-	Pad("PAD3")
-	Pad("PAD3")
-	Pad("PAD3")
-	equal(state.step, 4, "skipped to rings")
+	Pad("PADRSHOULDER")
+	Pad("PADRSHOULDER")
+	Pad("PADRSHOULDER")
+	equal(state.step, 4, "R1 three times: rings")
 	check(#state.entries > 0, "the rings are listed")
 	local ring = state.entries[1].action
 	Pad("PAD1")
@@ -128,8 +140,11 @@ function Run(ns)
 	Pad("PADRSHOULDER")
 	equal(ns.CombatAction("", "rb") and ns.CombatAction("", "rb").name, ring.name, "RB opens the ring")
 	equal(state.done[4], ns.ActionText(ring) .. " on {rb}", "the summary says so")
+	Pad("PADRSHOULDER")
+	equal(state.step, 5, "R1 goes on")
+	-- Options is Close on every step: it leaves the guide.
 	Pad("PADFORWARD")
-	equal(state.step, 5, "Menu goes on")
+	check(not frame:IsShown(), "Options closes the guide")
 
 	-- A fight closes it.
 	MOCK.EnterCombat()
