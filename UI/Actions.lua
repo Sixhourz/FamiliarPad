@@ -247,7 +247,7 @@ end
 -- it is given (the page's width up to its panel): a paladin's seven tabs all show at 1280x800.
 -- Only when they truly don't fit does it scroll: the run of tabs that holds the one showing, and
 -- the next tab cut off at the edge (its name clipped) so it is plain there are more.
-local STRIP_GAP, STRIP_ICON, STRIP_KEY, PEEK_MIN = 4, 18, 30, 48
+local STRIP_GAP, STRIP_ICON, STRIP_KEY, PEEK_MIN = 4, 18, 34, 48 -- (STRIP_KEY: the key's picture, 28, and the 6 beside it)
 local Strip = {}
 Strip.__index = Strip
 

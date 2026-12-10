@@ -117,8 +117,23 @@ function Run(ns)
 	Holds("Add To Ring", add.tabList, add.strip, add.list)
 	UI.window:Hide()
 
-	-- Quick Bind's Choose Action: the same lists.
+	-- Quick Bind's Choose Action: the same lists, in the same strip (redrawn 10 Dec: its own tab
+	-- row cut the names to fit eight in a row).
 	Holds("Choose Action", UI.ActionTabs(), nil, {})
+	local Quick = UI.QuickBind
+	check(Quick.Enter(), "Quick Bind opens")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD4")
+	local fly = Quick.Frame().flyout
+	check(Quick.State().choosing ~= nil and fly.strip ~= nil, "Choose Action: the flyout's tabs are UI.ActionStrip")
+	Holds("Choose Action flyout", fly.tabList, fly.strip, {})
+	for index, tab in ipairs(fly.tabList) do
+		local button = fly.strip.buttons[index]
+		if button and button:IsShown() and index ~= fly.strip.peek then
+			equal(button.label:GetText(), tab.name, "Choose Action flyout: " .. tab.name .. " shows its whole name")
+		end
+	end
+	Quick.Leave()
 
 	-- A narrow row still shows the tab showing (it scrolls), with its picture.
 	local strip = UI.ActionStrip(UI.window, 300, "test.strip")

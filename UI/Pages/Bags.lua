@@ -45,7 +45,7 @@ UI.AddPage({
 								UI.EditMode.Focus("bags")
 							end
 						end,
-						about = "Opens Edit Mode with the bags picked: {bottom} picks them up, {lstick} moves them, {lt} {rt} size them, {menu} saves. Position then says Where Edit Mode puts it." },
+						about = "Opens Edit Mode with the bags picked: {bottom} picks them up, {lstick} moves them, {lt} {rt} size them; {menu} or {right} leaves, and the game's box asks Save and Exit. Position then says Where Edit Mode puts it." },
 					{ label = "Size", kind = "slider", default = ns.defaults.bags.scale, min = 0.7, max = 1.5, step = 0.05,
 						format = function(value) return value and ("%d%%"):format(math.floor(value * 100 + 0.5)) or "" end,
 						get = function() return ns.db.bags.scale end,

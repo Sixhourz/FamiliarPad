@@ -54,7 +54,7 @@ UI.AddPage({
 		local first = {
 			{ "Edit Mode", {
 				{ label = "Open Edit Mode", kind = "text", get = function() return #ns.PiecesInUse() .. " pieces" end, open = Open(nil),
-					about = "Every piece that can move gets a blue box and its name. {dpad} or {rstick} jumps to the nearest piece that way; {bottom} picks it up, {lstick} slides it, {dpad} nudges it, {lt} {rt} size it. {menu} saves; {right} leaves and puts everything back." },
+					about = "Every piece that can move gets a blue box and its name. {dpad} or {rstick} jumps to the nearest piece that way; {bottom} picks it up, {lstick} slides it, {dpad} nudges it, {lt} {rt} size it. {menu} or {right} leaves: with something changed, the game's box asks Save and Exit, Exit (puts everything back) or Cancel." },
 				{ label = "Snap", kind = "toggle",
 					get = function() return ns.db.layout.snap end,
 					set = function(value) ns.db.layout.snap = value end,

@@ -21,8 +21,8 @@ local S, C = UI.SIZES, UI.COLOR
 
 local WIDTH, PAD = 640, 12
 local HEAD_Y, HEAD_H = -10, 28
-local TABS_Y, TABS_H = -46, 54
-local GRID_Y = -108
+local TABS_Y, TABS_H = -46, 40
+local GRID_Y = -94
 local COLUMNS, ROWS = 8, 3
 local CELL_W, CELL_H, ICON = 77, 62, 52
 local INFO_H = 30
@@ -114,20 +114,16 @@ function UI.Flyout(host, parent)
 		fly.chips[which] = chip
 	end
 
+	-- (The one tab row of every action picker, rule 10: UI.ActionStrip, each tab its picture and its
+	-- whole name; it scrolls with the next tab cut off only when they don't all fit. A tab row of
+	-- its own here cut the names to fit eight in a row: redrawn 10 Dec from the build.)
 	local tabs = CreateFrame("Frame", nil, frame)
-	UI.Name(tabs, "flyout.tabs")
 	tabs:SetPoint("TOPLEFT", PAD, TABS_Y)
 	tabs:SetSize(WIDTH - 2 * PAD, TABS_H)
 	UI.Line(tabs, "BOTTOM")
-	local lt = UI.Text(tabs, "GameFontHighlightSmall", C.text)
-	lt.keySize = 18
-	lt:SetPoint("LEFT", 2, 0)
-	lt:SetText("{lt}")
-	local rt = UI.Text(tabs, "GameFontHighlightSmall", C.text)
-	rt.keySize = 18
-	rt:SetPoint("RIGHT", -2, 0)
-	rt:SetText("{rt}")
-	fly.tabsRow, fly.tabButtons = tabs, {}
+	fly.strip = UI.ActionStrip(tabs, WIDTH - 2 * PAD, "flyout.tabs")
+	fly.strip.frame:SetPoint("LEFT", 0, 0)
+	fly.tabsRow = tabs
 
 	local grid = CreateFrame("Frame", nil, frame)
 	UI.Name(grid, "flyout.grid")
@@ -275,28 +271,10 @@ function Fly:ShowWhich()
 end
 
 function Fly:ShowTabs()
-	local count = #self.tabList
-	local width = math.floor((WIDTH - 2 * PAD - 2 * KEY_W) / math.max(1, count))
-	for index, tab in ipairs(self.tabList) do
-		local button = self.tabButtons[index]
-		if not button then
-			button = UI.Tab(self.tabsRow, function(pressed)
-				self.tabIndex, self.at, self.topRow = pressed.index, 1, 1
-				self:Show()
-			end, nil, true)
-			button:SetHeight(TABS_H - 2)
-			self.tabButtons[index] = button
-		end
-		button.index = index
-		button:SetWidth(width - 2)
-		button:ClearAllPoints()
-		button:SetPoint("LEFT", KEY_W + (index - 1) * width, 0)
-		UI.TabShow(button, tab.name, index == self.tabIndex, tab.icon or 134400, true, true)
-		button:Show()
-	end
-	for index = count + 1, #self.tabButtons do
-		self.tabButtons[index]:Hide()
-	end
+	self.strip:Set(self.tabList, self.tabIndex, function(index)
+		self.tabIndex, self.at, self.topRow = index, 1, 1
+		self:Show()
+	end)
 end
 
 -- The game puts its compare tooltips beside an item's tooltip when Shift is down or its Always

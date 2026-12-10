@@ -10,6 +10,8 @@ Plain words: what a player notices, not what the code does.
 - Each page's title names the page you are on (Nameplates, Cast Bar, Config...), not its section.
 - The game's own settings say Game once, on their group's heading, instead of on every row. The game's cooldown numbers on Interface › Bar have a group of their own.
 - Quick chat: {top} Invite shows on the prompt line only on a person, where it works, not on a phrase.
+- Quick Bind › Choose Action: the tabs are the same strip as every other action picker, each its picture and its whole name; when they don't all fit, the row scrolls with the next tab cut off at the edge. Names were cut to fit eight in a row.
+- Edit Mode and Interface › Bags: the help says how leaving works now ({menu} or {right}, then the game's Save and Exit), not that {menu} saves.
 - The window is in the game's own metal frame, with Padline in the game's yellow in its title band. On the right of the band: {l3} with Simple or Advanced, and your profile.
 - Text in the window is bigger: 14, 16 and 20 (it was 10, 12 and 16). Rows are 36 tall.
 - Every settings page is one column of rows, so focus goes the way you press: up and down move, left and right change the value and never move focus. A page longer than the window scrolls.
