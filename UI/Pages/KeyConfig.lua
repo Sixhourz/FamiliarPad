@@ -69,7 +69,7 @@ end
 UI.AddPage({
 	section = "Keybindings",
 	tab = "Config",
-	title = "Keybindings",
+	title = "Config",
 	sub = "How the buttons behave. What is on them is the Binds tab.",
 	Show = function(page)
 		RefreshAll(page)

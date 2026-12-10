@@ -6,7 +6,7 @@ local UI = ns.UI
 UI.AddPage({
 	section = "Interface",
 	tab = "Chat",
-	title = "Interface",
+	title = "Chat",
 	sub = "A keyboard in the middle of the screen; the game's chat window stays where it is.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {

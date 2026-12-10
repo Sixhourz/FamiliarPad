@@ -18,7 +18,7 @@ end
 UI.AddPage({
 	section = "Interface",
 	tab = "Bags",
-	title = "Interface",
+	title = "Bags",
 	sub = "Bags made for the pad: a grid of your items, the game's tooltip beside it.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {

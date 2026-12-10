@@ -89,7 +89,7 @@ UI.AddPage({
 	section = "Help",
 	tab = "Debug",
 	back = helpPage, -- (B goes back to Help, then closes; the author couldn't back out, 8 Dec)
-	title = "Help › Debug",
+	title = "Debug",
 	sub = "Writes down everything Padline sees and does, so a bug can be found from one file. Off costs nothing.",
 	Build = function(page, frame)
 		local lines = {}

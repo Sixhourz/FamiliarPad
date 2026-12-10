@@ -646,7 +646,7 @@ end
 ---------------------------------------------------------------------------------------------
 -- Options tab
 ---------------------------------------------------------------------------------------------
-optionsPage = { section = "Rings", tab = "Options", title = "Rings",
+optionsPage = { section = "Rings", tab = "Options", title = "Options",
 	sub = "How a ring opens and picks. This ring first, then every ring." }
 -- (Its prompt line is the shared one, UI.RowHints: only what works on the row with focus.)
 

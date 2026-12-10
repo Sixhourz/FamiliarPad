@@ -29,6 +29,28 @@ function Run(ns)
 		end
 	end
 
+	-- Each page's title names the page it is (its tab), and a group of the game's own settings
+	-- says Game once, on its heading, never on each row (overseer, row 2 of the redraw, 10 Dec).
+	for _, each in ipairs(UI.pages) do
+		if not each.hidden then
+			UI.ShowPage(each)
+			if each.titleText then
+				equal(each.titleText:GetText(), each.tab, each.tab .. ": the title names the page")
+			end
+			for _, row in ipairs(each.rows or {}) do
+				check(not tostring(row.label or ""):find("· Game", 1, true), each.tab .. ": no row says Game itself (" .. tostring(row.label) .. ")")
+			end
+		end
+	end
+	UI.Open("Interface", "Nameplates")
+	local plates, tags = UI.CurrentPage(), {}
+	for _, item in ipairs(plates.items) do
+		if item.heading then
+			tags[item.frame.text:GetText()] = item.frame.gameTag and item.frame.gameTag:IsShown() or false
+		end
+	end
+	equal(tags["Quest marks"], false, "Nameplates: Padline's quest marks have no Game tag")
+	equal(tags["Nameplates"], true, "Nameplates: the game's group says Game on its heading")
 	UI.Open("Camera and feel", "Camera")
 	local page = UI.CurrentPage()
 	equal(page.section, "Camera and feel", "Camera and feel open")

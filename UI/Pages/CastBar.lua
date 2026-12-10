@@ -46,7 +46,7 @@ UI.AddPage({
 			return show == "padline" and UI.CastBar.Frame() or nil
 		end,
 	},
-	title = "Interface",
+	title = "Cast Bar",
 	sub = "Your cast bar and the target's.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {

@@ -14,7 +14,7 @@ local UI = ns.UI
 local Label = ns.GameText
 
 local function GameToggle(cvar, global, fallback, about)
-	local label = Label(global, fallback) .. " · Game"
+	local label = Label(global, fallback)
 	if GetCVar(cvar) == nil then
 		return { label = label, kind = "text", get = function() return "Not in this game" end,
 			about = about .. " This game has no such setting." }
@@ -37,7 +37,7 @@ end
 UI.AddPage({
 	section = "Interface",
 	tab = "Combat Tools",
-	title = "Interface",
+	title = "Combat Tools",
 	sub = "The game's own Cooldown Manager, Swing Timer and Damage Meter. Edit Mode places them.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
@@ -45,11 +45,11 @@ UI.AddPage({
 				{ Label("COOLDOWN_VIEWER_LABEL", "Cooldown Manager"), {
 					GameToggle("cooldownViewerEnabled", "ENABLE_COOLDOWN_VIEWER", "Enable Cooldown Manager",
 						"The game's bars of your spells' cooldowns and buffs. The game's own setting, the same as in its Options."),
-				} },
+				}, game = true },
 				{ Label("SWING_TIMER_LABEL", "Swing Timer"), {
 					GameToggle("showSwingTimer", "ENABLE_SWING_TIMER", "Enable Swing Timer",
 						"The game's bar timing your next auto attack swing. The game's own setting."),
-				} },
+				}, game = true },
 			},
 			{
 				{ Label("DAMAGE_METER_LABEL", "Damage Meter"), {
@@ -57,7 +57,7 @@ UI.AddPage({
 						"The game's own damage meter. The game's own setting."),
 					GameToggle("damageMeterResetOnNewInstance", "AUTO_RESET_DAMAGE_METER", "Auto Reset Damage Meter",
 						"The damage meter starts again each time you enter a dungeon or raid. The game's own setting."),
-				} },
+				}, game = true },
 			},
 		})
 	end,

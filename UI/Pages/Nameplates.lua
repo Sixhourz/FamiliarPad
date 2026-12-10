@@ -9,7 +9,7 @@ local UI = ns.UI
 
 local Label = ns.GameText
 
-local GAME = " · Game"
+local GAME = "" -- (was " · Game" on every row; the group's heading says it once now)
 
 local function Toggle(cvar, global, fallback, tip, tipFallback)
 	if not ns.NameplateSettingExists(cvar) then
@@ -113,8 +113,8 @@ UI.AddPage({
 		side = "left",
 		note = "Live: the nameplates around you change at once. With nobody near, stand by something that has one.",
 	},
-	title = "Interface",
-	sub = "Rows marked Game are WoW Forever's own nameplate settings, changed here too.",
+	title = "Nameplates",
+	sub = "Groups marked Game are WoW Forever's own nameplate settings, changed here too.",
 	Build = function(page, frame)
 		local marks = {
 			{ label = "Show Quest Marks", kind = "toggle",
@@ -195,8 +195,8 @@ UI.AddPage({
 				"UNIT_NAMEPLATES_INFO_DISPLAY_TOOLTIP", "Controls what information is displayed on nameplates."),
 		})
 		UI.StandardPage(page, frame, {
-			Groups({ { "Quest marks", marks }, { Label("NAMEPLATES_LABEL", "Nameplates"), which } }),
-			Groups({ { "Look", look }, { Label("UNIT_NAMEPLATES_INFO_DISPLAY", "Nameplate Information"), info } }),
+			Groups({ { "Quest marks", marks }, { Label("NAMEPLATES_LABEL", "Nameplates"), which, game = true } }),
+			Groups({ { "Look", look, game = true }, { Label("UNIT_NAMEPLATES_INFO_DISPLAY", "Nameplate Information"), info, game = true } }),
 		})
 	end,
 })
@@ -209,7 +209,7 @@ UI.AddPage({
 		note = "Live: the nameplates around you change at once. With nobody near, stand by something that has one.",
 	},
 	advanced = true,
-	title = "Interface",
+	title = "Nameplate details",
 	sub = "More of WoW Forever's own nameplate settings: aggro, cast bars and buffs.",
 	Build = function(page, frame)
 		local aggro = Rows({
@@ -243,9 +243,9 @@ UI.AddPage({
 				"UNIT_NAMEPLATES_SHOW_OFFSCREEN_TOOLTIP", "Controls whether nameplates for offscreen units are displayed."),
 		})
 		UI.StandardPage(page, frame, {
-			Groups({ { Label("UNIT_NAMEPLATES_THREAT_DISPLAY", "Aggro Display"), aggro },
-				{ Label("UNIT_NAMEPLATES_CAST_BAR_DISPLAY", "Cast Bar Information"), cast } }),
-			Groups({ { Label("UNIT_NAMEPLATES_ENEMY_NPC_AURA_DISPLAY", "Enemy NPC Buffs/Debuffs"), auras } }),
+			Groups({ { Label("UNIT_NAMEPLATES_THREAT_DISPLAY", "Aggro Display"), aggro, game = true },
+				{ Label("UNIT_NAMEPLATES_CAST_BAR_DISPLAY", "Cast Bar Information"), cast, game = true } }),
+			Groups({ { Label("UNIT_NAMEPLATES_ENEMY_NPC_AURA_DISPLAY", "Enemy NPC Buffs/Debuffs"), auras, game = true } }),
 		})
 	end,
 })

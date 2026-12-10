@@ -183,6 +183,22 @@ local function Arrange(page)
 end
 UI.ArrangeDocked = Arrange
 
+-- A group of the game's own settings says so once, on its heading (G1Open, part D): a small
+-- "Game" tag after the heading's words, in the blue the game's own settings are marked with.
+-- A group is all the game's or all Padline's, never mixed, so no row repeats it.
+function UI.GameTag(parent, after)
+	local tag = CreateFrame("Frame", nil, parent)
+	UI.Name(tag, "setting.game")
+	tag.text = UI.Text(tag, "GameFontNormalSmall", C.blue)
+	tag.text:SetPoint("CENTER")
+	tag.text:SetText("Game")
+	tag:SetSize(tag.text:GetStringWidth() + 16, 18)
+	tag:SetPoint("LEFT", after, "RIGHT", 8, 0)
+	UI.Outline(tag, 1, C.blue)
+	parent.gameTag = tag
+	return tag
+end
+
 -- The groups and rows of a page as one column in body: a heading per group, then its rows, in
 -- the order the page gives them (the columns of an older page one after another). Arrange shows
 -- the ones that fit.
@@ -197,6 +213,9 @@ local function ColumnRows(page, frame, body, columns)
 			heading.text = UI.Text(heading, "GameFontNormalSmall", C.muted)
 			heading.text:SetPoint("TOPLEFT", 2, -4)
 			heading.text:SetText(group[1])
+			if group.game then
+				UI.GameTag(heading, heading.text)
+			end
 			table.insert(page.items, { frame = heading, height = S.header, heading = true, space = 16, advanced = group.advanced })
 			for index, row in ipairs(group[2]) do
 				row.page = page
@@ -256,6 +275,7 @@ function UI.StandardPage(page, frame, columns)
 	local heading = UI.Text(frame, "GameFontNormalHuge", C.text)
 	heading:SetPoint("TOPLEFT", S.pad, -18)
 	heading:SetText(page.title or page.section)
+	page.titleText = heading
 	local sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	sub:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
 	sub:SetText(page.sub or "")

@@ -38,7 +38,7 @@ local function CooldownNumbers()
 		default = default == "1"
 	end
 	return {
-		label = label .. " · Game", kind = "toggle",
+		label = label, kind = "toggle",
 		get = function() return GetCVar(cvar) == "1" end,
 		set = function(value) SetCVar(cvar, value and "1" or "0") end,
 		default = default,
@@ -65,7 +65,7 @@ local ALPHA = { min = 0, max = 1, step = 0.05, format = Share }
 UI.AddPage({
 	section = "Interface",
 	tab = "Bar",
-	title = "Interface",
+	title = "Bar",
 	sub = "Padline's bar: four bars of eight, one for each set, like Forever's.",
 	live = {
 		side = "left",
@@ -93,8 +93,9 @@ UI.AddPage({
 					Row("toggle", "Cast Effects", "castEffects",
 						"A cast crosses its slot and bursts when it lands; an interrupt turns it red; an area spell waiting for its place is ringed. As Forever's."),
 					Row("toggle", "Spell Alerts", "alerts", "A spell the game lights up glows on its slot."),
-					CooldownNumbers(),
 				} },
+				-- (The game's own setting, in a group of its own so the group can say Game once.)
+				CooldownNumbers() and { "Cooldown numbers", { CooldownNumbers() }, game = true } or nil,
 			},
 			{
 				{ "The game's bar", {
@@ -111,7 +112,7 @@ UI.AddPage({
 UI.AddPage({
 	section = "Interface",
 	tab = "Set change",
-	title = "Interface",
+	title = "Set change",
 	sub = "How the bar changes when {lt} or {rt} is held. The start values are Forever's own.",
 	live = {
 		side = "left",

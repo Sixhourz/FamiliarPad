@@ -12,7 +12,7 @@ local S, C = UI.SIZES, UI.COLOR
 local ASIDE_W = 280
 local LINES = 12
 
-local page = { section = "Targeting", tab = "Interact", title = "Targeting",
+local page = { section = "Targeting", tab = "Interact", title = "Interact",
 	sub = "What {left} (Interact) does. The game picks the first line that fits. One line can be changed.",
 	at = 1, hints = { { "bottom", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
 		{ "ltrt", "Tab" }, { "lbrb", "Section" } } }

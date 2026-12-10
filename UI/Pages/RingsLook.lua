@@ -56,7 +56,7 @@ page = UI.AddPage({
 		Stop = function() UI.RingDemo(false) end,
 		Target = function() return UI.RingDemoFrame() end,
 	},
-	title = "Interface",
+	title = "Rings look",
 	sub = "How every ring looks, and where the game's Start menu opens.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {

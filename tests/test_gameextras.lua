@@ -15,15 +15,15 @@ function Run(ns)
 	for _, row in ipairs(page.rows) do
 		byCvar[row.label] = row
 	end
-	local cooldowns = byCvar["Enable Cooldown Manager · Game"]
+	local cooldowns = byCvar["Enable Cooldown Manager"]
 	check(cooldowns and cooldowns.kind == "toggle", "Enable Cooldown Manager, marked Game")
 	cooldowns.set(true)
 	equal(GetCVar("cooldownViewerEnabled"), "1", "turning it on sets the game's own setting")
 	cooldowns.set(false)
 	equal(GetCVar("cooldownViewerEnabled"), "0", "and off")
-	check(byCvar["Enable Swing Timer · Game"], "Enable Swing Timer")
-	check(byCvar["Enable Damage Meter · Game"], "Enable Damage Meter")
-	local reset = byCvar["Auto Reset Damage Meter · Game"]
+	check(byCvar["Enable Swing Timer"], "Enable Swing Timer")
+	check(byCvar["Enable Damage Meter"], "Enable Damage Meter")
+	local reset = byCvar["Auto Reset Damage Meter"]
 	check(reset and reset.get() == true, "Auto Reset Damage Meter shows the game's value")
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }

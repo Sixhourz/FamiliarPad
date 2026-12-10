@@ -25,7 +25,7 @@ end
 UI.AddPage({
 	section = "Targeting",
 	tab = "Game's Targeting",
-	title = "Targeting",
+	title = "Game's Targeting",
 	sub = "WoW Forever's own controller targeting settings, the same as in its Options.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
@@ -57,20 +57,20 @@ UI.AddPage({
 						"GAMEPAD_SWAP_FRIENDLY_TARGET_ACTIONS_TOOLTIP", "Swaps the directional pad and face button actions when holding the friendly target modifier."),
 					Toggle("GAMEPAD_SWAP_HOSTILE_TARGET_ACTIONS", "Swap Hostile Targeting Action Sides", "GamepadSwapHostileTargetActions",
 						"GAMEPAD_SWAP_HOSTILE_TARGET_ACTIONS_TOOLTIP", "Swaps the directional pad and face button actions when holding the hostile target modifier."),
-				} },
+				}, game = true },
 			},
 			{
 				{ Label("RAID_TARGETING_OPTIONS", "Raid Targeting Options"), {
 					Toggle("RAID_TARGETING_OPTIONS_HOVER_MODE", "Hover Mode", "GamepadRaidTargetingHoverMode",
 						"OPTIONS_TOOLTIP_RAID_TARGETING_OPTIONS_HOVER_MODE", "While raid targeting, spells will target the indicated player without changing the player's current target."),
-				} },
+				}, game = true },
 				{ Label("BINDING_NAME_INTERACTTARGET", "Interact With Target"), {
 					Toggle("ENABLE_INTERACT_SOUND_OPTION", "Interact Key Sound Cue", "softTargettingInteractKeySound",
 						"ENABLE_INTERACT_SOUND_OPTION_TOOLTIP", "Plays a sound cue when you become able or unable to interact with a target."),
 					-- (The game's Auto Loot: a setting, not an action. the author, 9 Dec: "It can go in targeting for now".)
 					Toggle("AUTO_LOOT_DEFAULT_TEXT", "Auto Loot", "autoLootDefault",
 						"OPTION_TOOLTIP_AUTO_LOOT_DEFAULT", "Sets Auto Looting as the default action when clicking on lootable things."),
-				} },
+				}, game = true },
 			},
 		})
 	end,

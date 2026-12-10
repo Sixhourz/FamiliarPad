@@ -48,7 +48,7 @@ local LIST_W = UI.COLUMN.width
 local VISIBLE = 13 -- (rows 36 tall since the redesign of 10 Dec)
 local MUTED = "|cff9aa3ad%s|r"
 
-local page = { section = "Keybindings", tab = "Binds", title = "Keybindings",
+local page = { section = "Keybindings", tab = "Binds", title = "Binds",
 	sub = "Everything you can bind, and the button each is on. A button is changed on your real bar.",
 	at = 1, top = 1, rows = {}, open = { unbound = true } }
 UI.BindsPage = page

@@ -59,7 +59,7 @@ UI.AddPage({
 		side = "left",
 		note = "Live: nothing to draw, you feel it. Turn the camera and walk about while you change a row.",
 	},
-	title = "Camera and feel",
+	title = "Camera",
 	sub = "WoW Forever's own controller camera and movement settings, the same as in its Options.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
@@ -90,7 +90,7 @@ UI.AddPage({
 						about = "When your character turns to face where the camera looks.",
 						width = 220,
 					}),
-				} },
+				}, game = true },
 			},
 			{
 				{ "Moving", {
@@ -112,7 +112,7 @@ UI.AddPage({
 						"OPTION_TOOLTIP_GAMEPAD_FACE_MOVEMENT_SWIMMING", "Always face the stick movement direction while swimming and not in combat."),
 					Row("toggle", "GAMEPAD_FACE_MOVEMENT_GLIDING", "Face Movement while Gliding", "GamePadFaceMovementFreeFlying", nil,
 						"OPTION_TOOLTIP_GAMEPAD_FACE_MOVEMENT_GLIDING", "Always face the stick movement direction while gliding and not in combat."),
-				} },
+				}, game = true },
 			},
 		})
 	end,
