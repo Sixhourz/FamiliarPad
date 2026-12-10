@@ -12,6 +12,7 @@ until it's done (then move it to Done with its commit).
   - Custom: the guide docks to the left, the game beside it. Highlighting a card puts it on (controller pictures change; on Targeting tap {lb} / {rb} in the world, the prompt line says Try; nameplates change on Screens). {bottom} keeps it, {right} goes back and puts it back, {menu} puts back what wasn't kept.
   - Pick each: four rows On / Off, the chat keyboard among them; Keep These ends on the bar.
   - Start a fight with the guide open: it closes, and what was only being tried goes back.
+  - UNPROVEN, check first: on the Targeting page, does tapping {rb} target an enemy? The page lets {lb} / {rb} through with SetPropagateKeyboardInput on a pad-enabled frame, which has never been proven to carry pad presses (bags and chat moved off it on 8 Dec). If it fails: read how Controller Forever lets a press through an open menu first, then bind {lb} / {rb} while the page is open through override bindings as UI.PadKeys does, out of a fight only.
 - The redesign, group 6: Setup, Help and Profiles, and one keyboard (built 10 Dec, tests only, unseen in the game). Try:
   - (The five-step setup tour was replaced 10 Dec by the reworked guide: see its entry above.)
   - Profiles: the row is Saved Profile (value: the profile picked); {bottom} Copy, {left} Delete opens a box with Cancel lit; Cancel keeps it; Right then {bottom} deletes, and the page says so.
