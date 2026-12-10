@@ -18,7 +18,8 @@ end
 
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
-	local right = { [5] = GameFaceButton("GameInteract"), [8] = GameFaceButton("GameJump") }
+	local right = { [5] = GameFaceButton("GameInteract"), [6] = GameFaceButton("GameInspect"),
+		[8] = GameFaceButton("GameJump") }
 	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
 	GamepadMainActionBarFrame.PageUnit = { actionBars = { topBar = {
 		GetActionButtonByIndex = function(_, index) return right[index] end,
@@ -128,6 +129,62 @@ function Run(ns)
 	ns.SetBind("", "dleft", "combat", nil)
 	ns.SetBind("", "left", "idle", nil)
 
+	-- The game's Inspect (it opens the target's menu on the UP click, mainactionbarframe.lua)
+	-- moved to other buttons (the author, 9 Dec: "It worked on some slots, but not others"): every
+	-- kind of slot sends the down and then the up, in a fight and out of one.
+	local INSPECT = { kind = "command", name = "INSPECT" }
+	local function Inspects(why, down, up)
+		wipe(gameClicks)
+		down()
+		check(gameClicks[2] == nil, why .. ": nothing lets go before the release")
+		up()
+		equal(table.concat(gameClicks, ", "), "GameInspect down, GameInspect up", why)
+	end
+	for _, fight in ipairs({ false, true }) do
+		local when = fight and " (in a fight)" or " (out of a fight)"
+		ns.SetBind("", "up", "combat", INSPECT)
+		ns.SetBind("LT", "top", "combat", INSPECT)
+		ns.SetBind("RT", "dright", "combat", INSPECT)
+		ns.SetBind("LTRT", "down", "combat", INSPECT)
+		if fight then
+			MOCK.EnterCombat()
+		end
+		Inspects("a bare button" .. when, function() MOCK.Press("PADDUP") end, function() MOCK.Press("PADDUP", true) end)
+		Inspects("a left trigger button" .. when, function()
+			MOCK.Triggers(true, false)
+			MOCK.Press("PAD4")
+		end, function()
+			MOCK.Press("PAD4", true)
+			MOCK.Triggers(false, false)
+		end)
+		Inspects("a left trigger button, the trigger let go first" .. when, function()
+			MOCK.Triggers(true, false)
+			MOCK.Press("PAD4")
+			MOCK.Triggers(false, false)
+		end, function() MOCK.Press("PAD4", true) end)
+		Inspects("a right trigger button" .. when, function()
+			MOCK.Triggers(false, true)
+			MOCK.Press("PADDRIGHT")
+		end, function()
+			MOCK.Press("PADDRIGHT", true)
+			MOCK.Triggers(false, false)
+		end)
+		Inspects("a both triggers button" .. when, function()
+			MOCK.Triggers(true, true)
+			MOCK.Press("PADDDOWN")
+		end, function()
+			MOCK.Press("PADDDOWN", true)
+			MOCK.Triggers(false, false)
+		end)
+		if fight then
+			MOCK.LeaveCombat()
+		end
+		ns.SetBind("", "up", "combat", nil)
+		ns.SetBind("LT", "top", "combat", nil)
+		ns.SetBind("RT", "dright", "combat", nil)
+		ns.SetBind("LTRT", "down", "combat", nil)
+	end
+
 	-- Clearing a button's Padline actions gives it back to the game.
 	ns.SetBind("", "right", "hold", nil)
 	ns.SetBind("", "right", "combat", nil)
@@ -150,5 +207,5 @@ function Run(ns)
 	contains(ns.LogText(), "cast    sent " .. MS .. " +", "and the time to the cast")
 	equal(ns.BindName("LT", "bottom", "ps"), "L2 + Cross", "names follow the controller")
 	equal(ns.BindName("LTRT", "p1", "deck"), "L2 + R2 + L4", "the Deck's back buttons")
-	GamepadMainActionBarFrame, GameInteract, GameJump = nil, nil, nil
+	GamepadMainActionBarFrame, GameInteract, GameInspect, GameJump = nil, nil, nil, nil
 end

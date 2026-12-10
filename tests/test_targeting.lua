@@ -45,6 +45,12 @@ function BeforeLoad()
 		slot:SetAttribute("type", "flyout")
 		unit[side .. "ClassAction"] = slot
 	end
+	-- (The game's Inspect, the top face button of its top bar: it acts on the up click.)
+	local inspect = CreateFrame("Button", "GameInspect", UIParent)
+	inspect:SetScript("OnClick", function(_, _, down)
+		table.insert(clicks, "inspect " .. (down and "down" or "up"))
+	end)
+	unit.actionBars.topBar = { GetActionButtonByIndex = function(_, index) return index == 6 and inspect or nil end }
 	MainMenuBarBackpackButton = CreateFrame("Button", nil, UIParent)
 	MOCK.spells[5019] = { "Shoot", 135139 }
 	MOCK.cvarValues.GamePadEmulateCtrl = "PADLSHOULDER"
@@ -352,6 +358,48 @@ function Run(ns)
 	UI.Bar.Refresh()
 	check(left.bg:IsShown() and left.icon:IsShown() and right.icon:IsShown(), "both defaults back: both slots with the game's pictures")
 
+	-- The game's Inspect moved onto a shoulder's layer (the author, 9 Dec, RB + D-pad up: "It worked
+	-- on some slots, but not others"): its down and its up both arrive, in a fight too, and
+	-- also when the shoulder is let go before the button.
+	ns.SetBind("RB", "up", "combat", { kind = "command", name = "INSPECT" })
+	ns.SetBind("LB", "top", "combat", { kind = "command", name = "INSPECT" })
+	for _, fight in ipairs({ false, true }) do
+		local when = fight and " (in a fight)" or " (out of a fight)"
+		if fight then
+			MOCK.EnterCombat()
+		end
+		for _, try in ipairs({ { "PADRSHOULDER", "PADDUP", "RB + D-pad up" }, { "PADLSHOULDER", "PAD4", "LB + Y" } }) do
+			local lb = try[1] == "PADLSHOULDER"
+			for _, first in ipairs({ "button", "shoulder" }) do
+				wipe(clicks)
+				MOCK.fired = {}
+				MOCK.Shoulders(lb, not lb)
+				MOCK.Press(try[1])
+				MOCK.Press(try[2])
+				equal(table.concat(clicks, ", "), "inspect down", try[3] .. when .. ": Inspect goes down")
+				if first == "button" then
+					MOCK.Press(try[2], true)
+					MOCK.Shoulders(false, false)
+					MOCK.Press(try[1], true)
+				else
+					MOCK.Shoulders(false, false)
+					MOCK.Press(try[1], true)
+					MOCK.Press(try[2], true)
+				end
+				equal(table.concat(clicks, ", "), "inspect down, inspect up",
+					try[3] .. when .. ", the " .. first .. " let go first: and comes up")
+				for _, fired in ipairs(MOCK.fired) do
+					check(not fired:find("/target", 1, true), try[3] .. when .. ": the shoulder's release is no tap (" .. fired .. ")")
+				end
+			end
+		end
+		if fight then
+			MOCK.LeaveCombat()
+		end
+	end
+	ns.SetBind("RB", "up", "combat", nil)
+	ns.SetBind("LB", "top", "combat", nil)
+
 	-- 11. Off: the game's again.
 	ns.SetOwnTargeting(false)
 	equal(ns.DefaultAction("LB", "bottom"), nil, "off: no default of Padline's")
@@ -363,4 +411,5 @@ function Run(ns)
 	check(ns.SpotChanged("lb"), "on again: LB is Padline's")
 	MainMenuBarBackpackButton = nil
 	GamepadMainActionBarFrame = nil
+	GameInspect = nil
 end
