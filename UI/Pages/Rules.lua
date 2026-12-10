@@ -6,8 +6,9 @@
 --   panel says which went. L2 / R2 do nothing: they are the tab buttons on every other page
 --   (redesign group 2, board G2Rules). Otherwise is chosen on the real bar (Quick Bind).
 --   L1 / R1 and Search work here as everywhere, and the prompt line says so.
--- The picker asks when (the conditions you can use), then what: Spells, Items, Macros or
--- Special actions, with LT / RT.
+-- The picker asks when (the conditions you can use), then what: one row of tabs on LT / RT,
+-- the spellbook's own (General, each spec, with its picture) then Items, Macros, Special actions
+-- (UI.ActionTabs and UI.ActionStrip, the same lists as Choose Action; the author, 10 Dec).
 
 local _, ns = ...
 local UI = ns.UI
@@ -19,7 +20,6 @@ local pick = { section = "Keybindings", tab = "Rule Pick", hidden = true, advanc
 	hints = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" }, { "bottom", "Choose" }, { "right", "Back" } } }
 local LINES = ns.RULES_MAX + 1 + 3 -- (the rules, Otherwise, and a rule's three rows while open)
 local VISIBLE = 13
-local PICK_TABS = { "Spells", "Items", "Macros", "Special actions" }
 
 -- Opens the rules of a button; B goes back to from (Keybindings › Binds).
 function UI.EditRules(layer, spot, from)
@@ -310,34 +310,9 @@ function pick:Build(frame)
 	self.heading:SetPoint("TOPLEFT", S.pad, -18)
 	self.sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	self.sub:SetPoint("TOPLEFT", self.heading, "BOTTOMLEFT", 0, -4)
-	-- The four lists as tabs, L2 and R2 at the ends (the shared tab widget).
-	local strip = CreateFrame("Frame", nil, frame)
-	UI.Name(strip, "rules.pick.tabs")
-	strip:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 8)
-	strip:SetSize(UI.COLUMN.width, S.tabs - 6)
-	self.strip = strip
-	self.tabPrev = UI.Text(strip, "GameFontHighlightSmall", C.text)
-	self.tabPrev.keySize = 20
-	self.tabPrev:SetPoint("LEFT")
-	self.tabPrev:SetText("{lt}")
-	self.tabs = {}
-	local previous = self.tabPrev
-	for index, name in ipairs(PICK_TABS) do
-		local tab = UI.Tab(strip, function()
-			self.tabIndex, self.at, self.top = index, 1, 1
-			self:Show()
-		end, "rules.pick.tab")
-		tab:SetHeight(S.tabs - 6)
-		tab:SetPoint("LEFT", previous, "RIGHT", 6, 0)
-		UI.TabShow(tab, name, false)
-		tab:SetWidth(tab.label:GetStringWidth() + 24)
-		self.tabs[index] = tab
-		previous = tab
-	end
-	self.tabNext = UI.Text(strip, "GameFontHighlightSmall", C.text)
-	self.tabNext.keySize = 20
-	self.tabNext:SetPoint("LEFT", previous, "RIGHT", 6, 0)
-	self.tabNext:SetText("{rt}")
+	-- The tabs, L2 and R2 at the ends (the shared tab row).
+	self.strip = UI.ActionStrip(frame, UI.COLUMN.width, "rules.pick.tabs")
+	self.strip.frame:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 8)
 	UI.PickLines(self, frame, { visible = VISIBLE, height = S.row, name = "rules.pick.row", width = UI.COLUMN.width,
 		place = function(line, index)
 			line:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP - S.tabs - 4 - (index - 1) * S.row)
@@ -351,7 +326,7 @@ function pick:Show()
 	if self.stage == "when" then
 		self.heading:SetText(name .. " · Rule: when")
 		self.sub:SetText("What has to be true for this rule. Rules are checked top to bottom; the first that's true acts.")
-		self.strip:Hide()
+		self.strip.frame:Hide()
 		self.list = {}
 		for _, condition in ipairs(ns.RuleConditions()) do
 			local mark = condition.key == self.when and "  |cff9aa3ad(now)|r" or ""
@@ -361,17 +336,15 @@ function pick:Show()
 		local when = ns.RuleCondition(self.when)
 		self.heading:SetText(name .. " · " .. (when and when.text or "") .. ": do")
 		self.sub:SetText("A spell, an item, a macro or a key binding." .. (when and when.unit == "focus" and " Cast on your focus." or ""))
-		self.strip:Show()
-		for index, tab in ipairs(self.tabs) do
-			UI.TabShow(tab, nil, index == self.tabIndex)
-		end
-		local source = UI.EditorChoices and UI.EditorChoices[self.tabIndex]
-		self.list = {}
-		for _, entry in ipairs(source and source() or {}) do
-			if entry.header or ns.RuleActionAllowed(entry.action) then
-				table.insert(self.list, entry)
-			end
-		end
+		self.strip.frame:Show()
+		self.tabList = UI.ActionTabs({ allow = ns.RuleActionAllowed })
+		self.tabIndex = math.max(1, math.min(self.tabIndex, #self.tabList))
+		self.strip:Set(self.tabList, self.tabIndex, function(index)
+			self.tabIndex, self.at, self.top = index, 1, 1
+			self:Show()
+		end)
+		local tab = self.tabList[self.tabIndex]
+		self.list = tab and tab.entries or {}
 	end
 	UI.PickDraw(self)
 	local hints = { { "view", "Search" }, { "lbrb", "Section" } }
@@ -388,7 +361,7 @@ function pick:OnPad(spot)
 	if UI.PickMove(self, spot) then
 		-- (moved)
 	elseif (spot == "lt" or spot == "rt") and self.stage == "what" then
-		self.tabIndex = (self.tabIndex - 1 + (spot == "lt" and -1 or 1)) % #PICK_TABS + 1
+		self.tabIndex = (self.tabIndex - 1 + (spot == "lt" and -1 or 1)) % math.max(1, #(self.tabList or {})) + 1
 		self.at, self.top = 1, 1
 	elseif spot == "bottom" then
 		local entry = self.list[self.at]

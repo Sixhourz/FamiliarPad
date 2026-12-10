@@ -16,6 +16,10 @@ Plain words: what a player notices, not what the code does.
 - Holding up or down on a list repeats, and speeds up.
 - Keybindings › Config: Reset To Default is now Reset Keybindings. It and Copy From Another Spec still ask nothing, and an Undo row with the time left now shows right under them for the 10 minutes Undo works (in that spec, until the game restarts).
 - A button's rules: {bottom} on a rule shows Change, Move Up and Move Down under it; {lt} / {rt} no longer move rules. {left} deletes a rule and says which one went. The rule picker's lists are tabs.
+- Every list you pick an action from shows the spellbook's own tabs in one row on {lt} / {rt}: General and each spec, each with the spellbook's picture and name, then Items, Macros, Special actions (a ring adds Mounts and Toys). Spells are never one long list with spec headings. This is the rule picker and Rings' Add To Ring, as Quick Bind's Choose Action already was.
+- Rings: the Items tab is gone. {bottom} on a spot (or the + spot) opens Add To Ring for that spot, and choosing puts it there. Rings has two tabs, Rings and Options.
+- Rings › Rings: one focus, the lit spot in the drawn ring. The ring showing is marked like a tab (gold text and a gold bar), not outlined; up and down change the ring and wrap round. The panel is About this ring, and what your last press did shows as a line with a light edge.
+- Rings › Options: Key Binding is now Keybindings ({left} Unbind Key, {bottom} Set). Clear All and Delete Ring ask first in a box, with Cancel first and chosen; {right} or a fight starting cancels. (They used to need {bottom} twice.)
 - Padline says "set" where it said "layer": Interface › Layer change is now Set change.
 - A fight closes the window as it starts, so every button is yours at once. Opening it in a fight (Hold {lstick} + {rstick}, the Game Menu's Padline button, /padline) shows the game's "You can't do that while in combat", and nothing opens. Afterwards it opens where it was.
 - Live Preview no longer shows section and tab buttons that do nothing there.

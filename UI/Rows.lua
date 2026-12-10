@@ -301,22 +301,8 @@ function UI.StandardPage(page, frame, columns)
 	page.about:SetJustifyH("LEFT")
 	page.default = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.default:SetPoint("TOPLEFT", page.about, "BOTTOMLEFT", 0, -8)
-	-- What the last press did, in words, with a light edge (the Style board's result line).
-	local result = CreateFrame("Frame", nil, aside)
-	UI.Name(result, "aside.result")
+	local result = UI.ResultLine(aside, ASIDE_WIDTH - 2 * S.pad)
 	result:SetPoint("TOPLEFT", page.default, "BOTTOMLEFT", 0, -14)
-	result:SetSize(ASIDE_WIDTH - 2 * S.pad, S.smallRow)
-	UI.Background(result, C.box)
-	local edge = result:CreateTexture(nil, "ARTWORK")
-	edge:SetColorTexture(C.text[1], C.text[2], C.text[3], 1)
-	edge:SetPoint("TOPLEFT")
-	edge:SetPoint("BOTTOMLEFT")
-	edge:SetWidth(3)
-	result.text = UI.Text(result, "GameFontHighlightSmall", C.text)
-	result.text:SetPoint("TOPLEFT", 12, -8)
-	result.text:SetWidth(ASIDE_WIDTH - 2 * S.pad - 20)
-	result.text:SetJustifyH("LEFT")
-	result:Hide()
 	page.result = result
 
 	-- (One column, UI.COLUMN.width wide, a margin left of it for its scroll bar on the right.)
@@ -358,6 +344,26 @@ local function Describe(page, row)
 end
 
 -- Shows what the last press did, under About, until focus moves.
+-- What the last press did, in words, with a light edge (the Style board's result line). Hidden
+-- until UI.ShowResult(page, text) with page.result = it; the focus moving hides it.
+function UI.ResultLine(parent, width)
+	local result = CreateFrame("Frame", nil, parent)
+	UI.Name(result, "aside.result")
+	result:SetSize(width, S.smallRow)
+	UI.Background(result, C.box)
+	local edge = result:CreateTexture(nil, "ARTWORK")
+	edge:SetColorTexture(C.text[1], C.text[2], C.text[3], 1)
+	edge:SetPoint("TOPLEFT")
+	edge:SetPoint("BOTTOMLEFT")
+	edge:SetWidth(3)
+	result.text = UI.Text(result, "GameFontHighlightSmall", C.text)
+	result.text:SetPoint("TOPLEFT", 12, -8)
+	result.text:SetWidth(width - 20)
+	result.text:SetJustifyH("LEFT")
+	result:Hide()
+	return result
+end
+
 function UI.ShowResult(page, text)
 	local result = page.result
 	if not result then

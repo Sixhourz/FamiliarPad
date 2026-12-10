@@ -539,6 +539,24 @@ def spelled_problems():
     return problems
 
 
+# the author's rule (10 Dec): spells are shown in the spellbook's own tabs, never as one list with
+# headings. The spell list (UI.SpellChoices) is read only by UI/Actions.lua, which makes the tabs
+# (UI.ActionTabs); a file listed here still reads it, until the group named redraws it.
+SPELL_LIST_WAITING = {"UI/Setup.lua": "redesign group 6 redraws the setup guide's first-spell step"}
+
+
+def spell_list_problems():
+    problems = []
+    for name in toc_files():
+        name = name.replace("\\", "/")
+        if name == "UI/Actions.lua" or name in SPELL_LIST_WAITING:
+            continue
+        for number, line in enumerate((ADDON / name).read_text(encoding="utf-8").splitlines(), 1):
+            if "UI.SpellChoices" in line and not line.lstrip().startswith("--"):
+                problems.append(f"{name}:{number}: reads the spell list itself; show spells in the spellbook's tabs (UI.ActionTabs, UI.ActionStrip)")
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -552,7 +570,7 @@ def source_problems():
                 written = re.match(r'\s*"([^"]+)"\s*(,|$)', call)
                 if written and written.group(1) not in KNOWN_ATLASES:
                     problems.append(f"{name}:{number}: atlas {written.group(1)!r} isn't known to exist in WoW Forever")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems()
 
 
 def run(test):

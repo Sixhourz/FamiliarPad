@@ -2,8 +2,15 @@
 -- that can be bound"). Quick Bind's Choose Action shows them as its tabs, Keybindings › Binds as
 -- its sections, and Interact's Attack line, Button rules, the Rings manager and the setup guide
 -- pick from the same ones.
---   UI.ActionTabs(): { { name, icon, entries, special = true for Special actions }, ... }:
+--   UI.ActionTabs(how): { { name, icon, entries, special = true for Special actions }, ... }:
 --     General and each spec of the spellbook, then Items, Macros, Special actions, Rings.
+--     how.ring: what a ring's spot can hold instead (Items, Mounts, Macros, Padline's own
+--     Special actions, Toys); how.allow(action): only those (a tab left with none goes).
+--   UI.ActionStrip(parent, width, name): the one row of those tabs inside the window, each
+--     with its picture and name, {lt} and {rt} at the ends; strip:Set(tabs, index).
+-- RULE (the author, 10 Dec, asked more than once): a list of spells is never one list with spec
+-- headings. Every picker of actions shows the spellbook's own tabs, General and each spec,
+-- each with the spellbook's picture and name, in one row on L2 / R2 (tests/test_spelltabs.lua).
 --     An entry: { action, text, icon or atlas, sub (what it belongs to), about, group }.
 --   UI.ActionAbout(entry): a line or two about it, for a panel.
 --   UI.PlaceKeys(places, game): where it is, short: the first button's keys and "+2" for more.
@@ -118,10 +125,8 @@ local function Rings()
 	end
 	return list
 end
--- (Interact's Attack line and the setup guide offer the same spells and items; Button
--- rules' picker Spells, Items, Macros and Special actions, in this order.)
+-- (Interact's Attack line and the setup guide offer the same spells and items.)
 UI.SpellChoices, UI.ItemChoices = Spells, Items
-UI.EditorChoices = { Spells, Items, Macros, Commands, Rings }
 
 -- The tabs: General and each spec of the spellbook (one each, the author 8 Dec), then the rest, each
 -- with a picture (the author, 9 Dec: a tab named by one letter can't be told from the next).
@@ -131,7 +136,64 @@ local OTHER_TABS = {
 	{ name = "Special actions", source = Commands, sub = "Special action", icon = "Interface\\Icons\\INV_Misc_Gear_01", special = true },
 	{ name = "Rings", source = Rings, sub = "Ring", icon = "Interface\\Icons\\INV_Jewelry_Ring_03" },
 }
-function UI.ActionTabs()
+-- What a ring can hold besides spells. (A ring's spot runs a macro, so only Padline's own
+-- special actions, not the game's commands; mounts are the mount spells you have.)
+local function Mounts()
+	local list = {}
+	local journal = C_MountJournal
+	if not (journal and journal.GetMountIDs and journal.GetMountInfoByID) then
+		return list
+	end
+	for _, mountID in ipairs(journal.GetMountIDs() or {}) do
+		local name, spellID, icon, _, _, _, _, _, _, hide, collected = journal.GetMountInfoByID(mountID)
+		if name and spellID and collected and not hide then
+			table.insert(list, { action = { kind = "spell", id = spellID, name = name }, text = name, icon = icon })
+		end
+	end
+	table.sort(list, function(a, b) return a.text < b.text end)
+	return list
+end
+
+local function OwnSpecials()
+	local list = {}
+	for _, entry in ipairs(Commands()) do
+		if entry.action.kind == "special" then
+			table.insert(list, entry)
+		end
+	end
+	return list
+end
+
+local function Toys()
+	local list = {}
+	local box = C_ToyBox
+	if not (box and box.GetNumToys and box.GetToyFromIndex and box.GetToyInfo) then
+		return list
+	end
+	for index = 1, box.GetNumToys() or 0 do
+		local itemID = box.GetToyFromIndex(index)
+		if itemID and itemID > 0 and (not PlayerHasToy or PlayerHasToy(itemID)) then
+			local _, name, icon = box.GetToyInfo(itemID)
+			if name then
+				table.insert(list, { action = { kind = "toy", id = itemID }, text = name, icon = icon })
+			end
+		end
+	end
+	table.sort(list, function(a, b) return a.text < b.text end)
+	return list
+end
+
+local RING_TABS = {
+	{ name = "Items", source = Items, sub = "Item", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
+	{ name = "Mounts", source = Mounts, sub = "Mount", icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
+	{ name = "Macros", source = Macros, sub = "Macro", icon = "Interface\\Icons\\INV_Misc_Note_01" },
+	{ name = "Special actions", source = OwnSpecials, sub = "Special action", icon = "Interface\\Icons\\INV_Misc_Gear_01", special = true },
+	{ name = "Toys", source = Toys, sub = "Toy", icon = "Interface\\Icons\\INV_Misc_Gift_01" },
+}
+
+function UI.ActionTabs(how)
+	how = how or {}
+	local allow = how.allow or function() return true end
 	local tabs, current = {}, nil
 	for _, entry in ipairs(Spells()) do
 		if entry.header then
@@ -143,7 +205,7 @@ function UI.ActionTabs()
 			table.insert(current.entries, entry)
 		end
 	end
-	for _, other in ipairs(OTHER_TABS) do
+	for _, other in ipairs(how.ring and RING_TABS or OTHER_TABS) do
 		local entries = {}
 		for _, entry in ipairs(other.source()) do
 			entry.sub = entry.group and (other.name .. " · " .. entry.group) or other.sub
@@ -152,7 +214,114 @@ function UI.ActionTabs()
 		end
 		table.insert(tabs, { name = other.name, icon = other.icon, entries = entries, special = other.special })
 	end
+	if how.allow then
+		-- (Only what may go there; a tab that had some and has none left goes, an empty one stays.)
+		for index = #tabs, 1, -1 do
+			local tab, kept = tabs[index], {}
+			for _, entry in ipairs(tab.entries) do
+				if allow(entry.action) then
+					table.insert(kept, entry)
+				end
+			end
+			if #kept == 0 and #tab.entries > 0 then
+				table.remove(tabs, index)
+			else
+				tab.entries = kept
+			end
+		end
+	end
 	return tabs
+end
+
+-- The tab row inside the window (the rule picker, a ring's Add To Ring): {lt}, the tabs, {rt}.
+-- Each tab is its picture and its name; the one showing is gold (UI.TabShow). Too many for the
+-- width: the row shows the run of tabs that holds the one showing, with "…" where more are.
+local STRIP_GAP, STRIP_ICON = 4, 18
+local Strip = {}
+Strip.__index = Strip
+
+function UI.ActionStrip(parent, width, name)
+	local S = UI.SIZES
+	local frame = CreateFrame("Frame", nil, parent)
+	UI.Name(frame, name)
+	frame:SetSize(width, S.tabs - 6)
+	local strip = setmetatable({ frame = frame, width = width, name = name, buttons = {}, first = 1 }, Strip)
+	strip.prev = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
+	strip.prev.keySize = 20
+	strip.prev:SetPoint("LEFT")
+	strip.prev:SetText("{lt}")
+	strip.next = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
+	strip.next.keySize = 20
+	strip.next:SetText("{rt}")
+	strip.more = { UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted), UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted) }
+	for _, mark in ipairs(strip.more) do
+		mark:SetText("…")
+	end
+	return strip
+end
+
+-- onPick(index) runs when a tab is clicked.
+function Strip:Set(tabs, index, onPick)
+	local key = 28 -- (room for {lt} or {rt})
+	local widths = {}
+	for i, tab in ipairs(tabs) do
+		local button = self.buttons[i]
+		if not button then
+			button = UI.Tab(self.frame, function(pressed)
+				if self.onPick then
+					self.onPick(pressed.index)
+				end
+			end, self.name and (self.name .. ".tab") or nil)
+			button:SetHeight(self.frame:GetHeight())
+			self.buttons[i] = button
+		end
+		button.index = i
+		UI.TabShow(button, tab.name, i == index, tab.icon or 134400)
+		widths[i] = math.ceil(button.label:GetStringWidth()) + STRIP_ICON + 24
+	end
+	self.onPick = onPick
+	local room = self.width - 2 * key
+	-- The run of tabs that fits, holding the one showing.
+	local function Fits(first)
+		local used, last = 0, first - 1
+		for i = first, #tabs do
+			local need = widths[i] + (i > first and STRIP_GAP or 0)
+			if used + need > room - ((first > 1 or i < #tabs) and 2 * 14 or 0) and i > first then
+				break
+			end
+			used, last = used + need, i
+		end
+		return last
+	end
+	local first = math.min(self.first or 1, index, #tabs)
+	if first < 1 then first = 1 end
+	while Fits(first) < index and first < index do
+		first = first + 1
+	end
+	self.first = first
+	local last = Fits(first)
+	local previous, gap = self.prev, 6
+	if first > 1 then
+		self.more[1]:ClearAllPoints()
+		self.more[1]:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+		previous = self.more[1]
+	end
+	self.more[1]:SetShown(first > 1)
+	for i, button in ipairs(self.buttons) do
+		local shown = i >= first and i <= last and tabs[i] ~= nil
+		button:SetShown(shown)
+		if shown then
+			button:ClearAllPoints()
+			button:SetWidth(widths[i])
+			button:SetPoint("LEFT", previous, "RIGHT", previous == self.prev and gap or STRIP_GAP, 0)
+			previous = button
+		end
+	end
+	self.more[2]:ClearAllPoints()
+	self.more[2]:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+	self.more[2]:SetShown(last < #tabs)
+	self.next:ClearAllPoints()
+	self.next:SetPoint("LEFT", last < #tabs and self.more[2] or previous, "RIGHT", 6, 0)
 end
 
 -- A line or two about an entry: the game's own description of a spell, how many of an item.

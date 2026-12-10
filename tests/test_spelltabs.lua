@@ -1,0 +1,92 @@
+-- the author's rule (10 Dec, asked more than once and dropped before): a list of spells is never one
+-- list with spec headings. Every picker of actions shows the spellbook's own tabs, General and
+-- each spec, each with the spellbook's picture and name, in one row on L2 / R2, then the other
+-- lists. This test holds every picker in the window to it: the rule picker and Add To Ring
+-- (and Quick Bind's Choose Action, which uses the same lists). tests/verify.py also fails any
+-- new file that reads the spell list itself (UI.SpellChoices) instead of UI.ActionTabs.
+-- (Keybindings › Binds folds each spec as a row of its list: the author's OK of 9 Dec.)
+
+local HOLY_LIGHT, SEAL, JUDGE, BLESS = 635, 21084, 20271, 19740
+local GENERAL_ICON, HOLY_ICON, RET_ICON = 135724, 135920, 135873
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.class = "PALADIN"
+	MOCK.spells[HOLY_LIGHT] = { "Holy Light", 135981 }
+	MOCK.spells[SEAL] = { "Seal of Righteousness", 132325 }
+	MOCK.spells[JUDGE] = { "Judgement", 135959 }
+	MOCK.spells[BLESS] = { "Blessing of Might", 135906 }
+	MOCK.spellbook = { { "General", GENERAL_ICON, { JUDGE } }, { "Holy", HOLY_ICON, { HOLY_LIGHT } },
+		{ "Retribution", RET_ICON, { SEAL, BLESS } } }
+end
+
+local BOOK = { { "General", GENERAL_ICON }, { "Holy", HOLY_ICON }, { "Retribution", RET_ICON } }
+
+-- A picker passes when its tab row starts with the spellbook's tabs, each its picture and name,
+-- and no list row is a heading.
+local function Holds(name, tabs, strip, list)
+	for index, book in ipairs(BOOK) do
+		local tab = tabs[index]
+		equal(tab and tab.name, book[1], name .. ": tab " .. index .. " is the spellbook's " .. book[1])
+		equal(tab and tab.icon, book[2], name .. ": with the spellbook's picture")
+		if strip then
+			local button = strip.buttons[index]
+			equal(button and button.label:GetText(), book[1], name .. ": the tab shows its name")
+			equal(button and button.icon:IsShown() and button.icon.texture, book[2], name .. ": and its picture")
+		end
+	end
+	for _, tab in ipairs(tabs) do
+		check(tab.name ~= "Spells", name .. ": no Spells tab")
+	end
+	for _, entry in ipairs(list) do
+		check(not entry.header, name .. ": no headings in the list (" .. tostring(entry.header) .. ")")
+	end
+end
+
+function Run(ns)
+	local UI = ns.UI
+	ns.db.welcomed = true
+	ns.db.advanced = true
+
+	-- The rule picker: when, then what.
+	UI.Open("Keybindings", "Binds")
+	UI.EditRules("", "bottom", UI.CurrentPage())
+	UI.PickRule(nil)
+	local pick = UI.CurrentPage()
+	MOCK.Pad("PAD1")
+	equal(pick.stage, "what", "the rule picker asks what")
+	Holds("rule picker", pick.tabList, pick.strip, pick.list)
+	equal(pick.list[1].text, "Judgement", "General's spells first")
+	MOCK.Pad("PADRTRIGGER")
+	equal(pick.tabList[pick.tabIndex].name, "Holy", "R2: Holy")
+	equal(pick.list[1].text, "Holy Light", "Holy's spells")
+	equal(UI.CurrentPage(), pick, "L2 / R2 are the picker's tabs here")
+	local names = {}
+	for _, tab in ipairs(pick.tabList) do table.insert(names, tab.name) end
+	contains(table.concat(names, ","), "Retribution,Items,Macros,Special actions", "then Items, Macros, Special actions")
+	UI.window:Hide()
+
+	-- Add To Ring.
+	local id = ns.NewRing()
+	UI.RingEdit.id = id
+	UI.Open("Rings", "Rings")
+	UI.AddToRing(1)
+	local add = UI.CurrentPage()
+	equal(add, UI.RingItemsPage, "Add To Ring opens")
+	Holds("Add To Ring", add.tabList, add.strip, add.list)
+	UI.window:Hide()
+
+	-- Quick Bind's Choose Action: the same lists.
+	Holds("Choose Action", UI.ActionTabs(), nil, {})
+
+	-- A narrow row still shows the tab showing (it scrolls), with its picture.
+	local strip = UI.ActionStrip(UI.window, 300, "test.strip")
+	local many = {}
+	for n = 1, 9 do
+		table.insert(many, { name = "Tab number " .. n, icon = 1000 + n })
+	end
+	strip:Set(many, 8)
+	check(strip.buttons[8]:IsShown(), "too many for the row: the one showing is still in it")
+	check(not strip.buttons[1]:IsShown(), "and the first ones make room")
+	check(strip.more[1]:IsShown(), "with a mark where more are")
+end

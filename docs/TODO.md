@@ -5,6 +5,19 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- The redesign, group 3: Rings, and the spellbook tabs (built 10 Dec, tests only, unseen in the game). Try:
+  - Rings › Rings: only the lit spot looks focused; the ring showing has gold text and a gold bar,
+    no outline. Up / Down change the ring and wrap; Up from the first ring lands on + New Ring.
+  - Cross on the + spot: Add To Ring opens; its tab row is General, then each spec with its
+    spellbook picture and name, then Items, Mounts, Macros, Special actions, Toys; L2 / R2 step it,
+    and the row scrolls with the tab showing still in it. Cross puts the pick in that spot and the
+    Rings tab says so in the line with a light edge. Circle goes back with nothing changed.
+  - The rule picker (Advanced: Choose Action, R3, + Add Rule, a condition): the same tab row.
+  - Rings › Options: Keybindings says Unbind Key on Square and Set on Cross. Clear All and Delete
+    Ring open a box with Cancel lit; Right then Cross does it; Circle cancels; pulling a mob with
+    the box open closes the window and nothing is deleted.
+  - Check the tab pictures: the Mounts tab uses Ability_Mount_RidingHorse and Toys uses
+    INV_Misc_Gift_01 (not yet seen in Forever).
 - The redesign, group 2: Keybindings (built 10 Dec, tests only, unseen in the game). Try:
   - Keybindings opens on Binds with focus on Quick Bind, row 1; A opens it. Triangle does nothing.
   - The prompt line on a spell on a button: Close, Search, Section, Tab, Unbind, Bind, Back; on

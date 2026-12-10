@@ -217,6 +217,7 @@ local function Make()
 		ns.Log("ui", "open %s", state.section)
 	end)
 	window:SetScript("OnHide", function()
+		if UI.CloseConfirm then UI.CloseConfirm() end -- (closing is Cancel)
 		if UI.Live then UI.Live.Stop() end
 		ns.Log("ui", "close")
 	end)
@@ -355,7 +356,7 @@ function UI.RowHints(page, row)
 			table.insert(list, { "top", "Reset To Default" })
 		end
 		if row.clear then
-			table.insert(list, { "left", "Clear" })
+			table.insert(list, { "left", row.clearLabel or "Clear" })
 		end
 		if row.open then
 			table.insert(list, { "bottom", row.openLabel or "Open" })
@@ -576,6 +577,9 @@ repeater:SetScript("OnUpdate", function(_, elapsed) UI.RepeatTick(elapsed) end)
 function UI.Pad(spot)
 	ns.Log("input", "window %s", spot)
 	local page = current
+	if UI.ConfirmPad and UI.ConfirmPad(spot) then
+		return
+	end
 	if page and page.OnPad and page:OnPad(spot) then
 		return
 	end

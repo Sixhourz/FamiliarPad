@@ -1,8 +1,12 @@
--- The ring manager (Rings tab, Items, Options): + New Ring makes an empty ring of your own; A
--- on its + spot goes to Items and puts the pick there; Items' A adds to the first free spot
--- or takes a ticked one out; the stick picks a spot; X removes; a full ring says so. Options:
--- Key Binding waits for a button, Pick With and Remember Last Pick per ring (the snippet reads
--- them), Rename, Clear All and Delete Ring need A twice and Delete takes it off its button.
+-- The ring manager (Rings tab, Add To Ring, Options; redesign group 3): one focus, the lit spot;
+-- the ring list works like tabs (gold bar, no outline) and wraps; + New Ring makes an empty ring
+-- of your own; A on its + spot opens Add To Ring and puts the pick there; its tabs are the
+-- spellbook's own (each spec with its picture) then Items, Mounts, Macros, Special actions,
+-- Toys, on L2 / R2; A adds to the first free spot or takes an In Ring one out; the stick picks a
+-- spot; X removes; a full ring says so; what a press did is the result line. Options:
+-- Keybindings waits for a button (Square: Unbind Key), Pick With and Remember Last Pick per
+-- ring (the snippet reads them), Rename, Clear All and Delete Ring ask in the one box (focus on
+-- Cancel, B and a fight cancel) and Delete takes it off its button.
 -- Padline's own rings can't change. Every tab passes the layout check. A shared profile text
 -- can't carry code in a ring.
 
@@ -57,6 +61,19 @@ function Run(ns)
 	check(not joined:find("demons"), "an empty ring of another class isn't listed")
 	contains(joined, "Yours", "Yours is always there")
 	equal(texts[#texts], "+", "+ New Ring is last")
+	-- One focus: the ring showing is marked as a tab (gold bar and text), not outlined.
+	local first = rings.lines[edit.at - (rings.top or 1) + 1]
+	check(first.bar:IsShown(), "the ring showing has the gold bar")
+	check(not first.edge:IsShown(), "and no focus outline: the lit spot is the one focus")
+	equal(rings.lines[1].text:GetText():find("From the game", 1, true) ~= nil, true, "headings in sentence case")
+	-- Up from the first ring wraps to + New Ring, which takes the focus look; Down comes back.
+	local was = edit.at
+	MOCK.Pad("PADDUP")
+	check(rings.list[edit.at].newRing, "Up from the first ring wraps to + New Ring")
+	local newLine = rings.lines[edit.at - (rings.top or 1) + 1]
+	check(newLine.edge:IsShown(), "+ New Ring wears the focus look")
+	MOCK.Pad("PADDDOWN")
+	equal(edit.at, was, "Down wraps back to the first ring")
 
 	-- Padline's ring can't change: A does nothing, no Replace hint.
 	equal(edit.id, "auras", "the first ring is picked")
@@ -91,15 +108,13 @@ function Run(ns)
 	MOCK.combat = true
 	MOCK.Pad("PAD4")
 	check(not UI.QuickBind.IsOpen(), "in a fight Y opens nothing")
-	contains(rings.note:GetText(), "waits for the fight", "and says why")
+	contains(rings.result.text:GetText(), "waits for the fight", "and says why, as the result line")
 	MOCK.combat = false
 	rings:Show()
 
 	-- + New Ring: an empty ring of your own.
-	for _ = 1, #rings.list do
-		MOCK.Pad("PADDDOWN")
-	end
-	check(rings.list[edit.at].newRing, "down to + New Ring")
+	MOCK.Pad("PADDUP")
+	check(rings.list[edit.at].newRing, "up to + New Ring")
 	MOCK.Pad("PAD1")
 	local id = edit.id
 	check(ns.IsOwnRing(id), "A makes a ring of your own")
@@ -107,20 +122,35 @@ function Run(ns)
 	equal(rings.ringName:GetText(), "Ring 1", "and shows it")
 	contains(rings.ringKind:GetText(), "0 of 12", "empty")
 
-	-- A on the + spot: Items, and the pick goes in that spot.
+	-- A on the + spot: Add To Ring, and the pick goes in that spot.
 	MOCK.Pad("PAD1")
-	equal(UI.CurrentPage(), UI.RingItemsPage, "A on the + spot opens Items")
+	equal(UI.CurrentPage(), UI.RingItemsPage, "A on the + spot opens Add To Ring")
 	local items = UI.CurrentPage()
-	contains(items.note:GetText(), "spot 1", "Items says where the pick goes")
-	equal(items.list[items.at].text, "Concentration Aura", "Spells first, in spellbook order")
+	contains(items.note:GetText(), "spot 1", "it says where the pick goes")
+	contains(items.ringName:GetText(), "Adding to Ring 1", "and which ring, in sentence case")
+	-- The spellbook's own tabs (the author, 10 Dec): one row on L2 / R2, each spec with its picture.
+	local names = {}
+	for index, tab in ipairs(items.tabList) do
+		names[index] = tab.name
+	end
+	equal(table.concat(names, ","), "Holy,Retribution,Items,Mounts,Macros,Special actions,Toys",
+		"tabs: each spellbook tab, then Items, Mounts, Macros, Special actions, Toys")
+	equal(items.strip.buttons[1].icon.texture, 135920, "the Holy tab shows the spellbook's Holy picture")
+	equal(items.strip.buttons[1].label:GetText(), "Holy", "and its name")
+	for _, entry in ipairs(items.list) do
+		check(not entry.header, "no spec headings in the list")
+	end
+	equal(items.list[items.at].text, "Concentration Aura", "Holy first, in spellbook order")
 	MOCK.Pad("PAD1")
 	equal(UI.CurrentPage(), rings, "choosing goes back to the Rings tab")
 	equal(ns.char.rings[id].slices[1].id, CONCENTRATION, "Concentration Aura is in spot 1")
 	equal(#ns.rings[id].slices, 1, "the ring is made again with it")
-	contains(rings.note:GetText(), "spot 1", "and says so")
+	contains(rings.result.text:GetText(), "spot 1", "and says so, as the result line")
 
-	-- Items' A adds to the first free spot; a ticked one comes out.
+	-- Add To Ring's A adds to the first free spot; an In Ring one comes out.
 	UI.ShowPage(UI.RingItemsPage)
+	items.tabIndex, items.at, items.top = 1, 1, 1
+	items:Show()
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PAD1")
 	equal(ns.char.rings[id].slices[2].id, DEVOTION, "Devotion Aura went in spot 2")
@@ -128,20 +158,23 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(#ns.char.rings[id].slices, 1, "A on a ticked one takes it out")
 	MOCK.Pad("PAD1")
-	MOCK.Pad("PADDRIGHT")
-	MOCK.Pad("PADDRIGHT")
+	for _ = 1, 3 do
+		MOCK.Pad("PADRTRIGGER")
+	end
+	equal(items.tabList[items.tabIndex].name, "Mounts", "R2 steps the tabs: Mounts")
+	equal(UI.CurrentPage(), items, "and stays on Add To Ring (L2 / R2 are its tabs here)")
 	equal(items.list[1].text, "Brown Horse", "Mounts: only the collected one")
 	MOCK.Pad("PAD1")
 	equal(ns.char.rings[id].slices[3].kind, "spell", "a mount goes in as its spell")
-	MOCK.Pad("PADDRIGHT")
-	MOCK.Pad("PADDRIGHT")
-	MOCK.Pad("PADDRIGHT")
+	for _ = 1, 3 do
+		MOCK.Pad("PADRTRIGGER")
+	end
 	equal(items.list[1].text, "Ethereal Portal", "Toys")
 	MOCK.Pad("PAD1")
 	local toy = ns.char.rings[id].slices[4]
 	equal(toy.kind .. " " .. toy.id, "toy 54452", "a toy")
 	equal(ns.rings[id].button:GetAttribute("*typerelease-s4"), "toy", "the ring's button uses it as a toy")
-	MOCK.Pad("PADDLEFT")
+	MOCK.Pad("PADLTRIGGER")
 	equal(items.list[1].text, ns.ActionText(ns.SPECIAL_ACTIONS[4].action), "Special actions: the shared list's own order")
 	MOCK.Pad("PAD1")
 	contains(ns.rings[id].button:GetAttribute("*macrotext-s5") or "", "/stopattack", "a special action runs its macro")
@@ -193,20 +226,22 @@ function Run(ns)
 	end
 	ns.RebuildRings("test")
 	UI.ShowPage(UI.RingItemsPage)
-	items.kind, items.at, items.top = 1, 1, 1
+	items.tabIndex, items.at, items.top = 1, 1, 1
 	items:Show()
 	MOCK.Pad("PAD1")
-	contains(items.note:GetText(), "full", "a full ring says so")
+	contains(items.result.text:GetText(), "full", "a full ring says so")
 	equal(#ns.char.rings[id].slices, 12, "and takes nothing")
 	ns.ClearRing(id)
 
-	-- Options: Key Binding waits for a button (LT held picks the layer).
+	-- Options: Keybindings waits for a button (LT held picks the set).
 	UI.ShowPage(UI.RingOptionsPage)
 	local options = UI.CurrentPage()
 	local ringIndex, ringRow = RowOf(options, "Ring")
 	equal(ringRow.get(), id, "Options are for the ring picked")
-	local bindIndex = RowOf(options, "Key Binding")
+	local bindIndex = RowOf(options, "Keybindings")
 	UI.Select(options, bindIndex)
+	contains(Legend(), "Unbind Key", "Square on Keybindings says Unbind Key (the shared prompt line)")
+	contains(Legend(), " Set", "and Cross says Set")
 	MOCK.Pad("PAD1")
 	contains(options.about:GetText(), "Press the button", "A waits for a button")
 	MOCK.Triggers(true, false)
@@ -214,7 +249,7 @@ function Run(ns)
 	MOCK.Triggers(false, false)
 	local bind = ns.GetBind("LT", "down")
 	equal(bind and bind.combat and bind.combat.name, id, "LT + D-pad down opens the ring")
-	contains(ns.WhereBound({ kind = "ring", name = id }), "{lt} + {down}", "Key Binding shows it")
+	contains(ns.WhereBound({ kind = "ring", name = id }), "{lt} + {down}", "Keybindings shows it")
 
 	-- Pick With and Remember Last Pick, per ring, reach the press snippet.
 	local stickIndex = RowOf(options, "Pick With")
@@ -249,7 +284,7 @@ function Run(ns)
 	equal(MOCK.fired[#MOCK.fired], "spell:Retribution Aura", "the middle: the last pick again (this ring remembers)")
 	MOCK.Triggers(false, false)
 
-	-- Rename, Clear All (A twice), Delete Ring (A twice, and off its button).
+	-- Rename, Clear All and Delete Ring (they ask in the one box, focus on Cancel).
 	UI.Open("Rings", "Options")
 	local _, renameRow = RowOf(options, "Rename")
 	renameRow.open()
@@ -262,18 +297,37 @@ function Run(ns)
 	local clearIndex = RowOf(options, "Clear All")
 	UI.Select(options, clearIndex)
 	MOCK.Pad("PAD1")
-	equal(#ns.char.rings[id].slices, 2, "Clear All: the first A only asks")
+	check(UI.ConfirmShown(), "Clear All asks first, in the box")
+	equal(#ns.char.rings[id].slices, 2, "and nothing went yet")
+	contains(Legend(), " Cancel", "the prompt line says Circle is Cancel")
 	MOCK.Pad("PAD1")
-	equal(#ns.char.rings[id].slices, 0, "the second A clears it")
+	check(not UI.ConfirmShown(), "A on the first button (Cancel, with the focus) closes it")
+	equal(#ns.char.rings[id].slices, 2, "and keeps every item")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PAD1")
+	equal(#ns.char.rings[id].slices, 0, "Right to Clear All, A: it clears")
+	contains(options.result.text:GetText(), "Clear All", "and the result line says so")
 	local deleteIndex = RowOf(options, "Delete Ring")
 	UI.Select(options, deleteIndex)
 	MOCK.Pad("PAD1")
-	MOCK.Pad("PADDUP")
-	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PAD2")
+	check(not UI.ConfirmShown() and ns.IsOwnRing(id), "B cancels, even with Delete Ring lit")
+	equal(UI.CurrentPage(), options, "and stays on Options")
 	MOCK.Pad("PAD1")
-	check(ns.IsOwnRing(id), "moving away cancels the first A")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.combat = true
+	MOCK.Fire("PLAYER_REGEN_DISABLED")
+	MOCK.combat = false
+	check(not UI.ConfirmShown() and ns.IsOwnRing(id), "a fight starting cancels it (the window closes)")
+	UI.Open("Rings", "Options")
+	UI.Select(options, deleteIndex)
 	MOCK.Pad("PAD1")
-	check(not ns.IsOwnRing(id), "A twice deletes the ring")
+	contains(UI.ConfirmShown() and "yes" or "", "yes", "asked again")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PAD1")
+	check(not ns.IsOwnRing(id), "Right to Delete Ring, A: it deletes the ring")
 	check(ns.rings[id] == nil, "it's gone from the rings")
 	equal(ns.GetBind("LT", "down"), nil, "and off its button")
 	UI.window:Hide()

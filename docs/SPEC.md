@@ -19,3 +19,14 @@ Steps 2 to 8 are built (8 Dec 2026), tested outside the game only.
 
 Answered from the game files: snippets get `PlayerInCombat` and `GetGamePadState`
 (`blizzard_restrictedaddonenvironment/restrictedenvironment.lua`, 1.60.1).
+
+## Standing rules for every screen
+
+- **Spells in the spellbook's tabs** (the author, 10 Dec, asked more than once): a list of spells is
+  never one list with spec headings. Every picker of actions shows one row of tabs on L2 / R2:
+  the spellbook's own (General, then each spec, each with the spellbook's picture and name),
+  then Items, Macros, Special actions (a ring adds Mounts and Toys). The tabs come from the game's
+  spellbook, not a fixed list; too many for the row, it scrolls and the tab showing stays in it.
+  One list and one row for all of them: `UI.ActionTabs` and `UI.ActionStrip` (UI/Actions.lua).
+  Held by `tests/test_spelltabs.lua` and the spell-list check in `tests/verify.py`.
+  Keybindings › Binds folds each spec as a row of its list (the author's OK, 9 Dec).
