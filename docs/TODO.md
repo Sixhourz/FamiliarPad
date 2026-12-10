@@ -5,10 +5,15 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- The setup guide, reworked (main 008d234, 10 Dec, tests only, unseen in the game). Try (Help › Run Setup Again):
+  - Welcome: the controller's picture, three lines, Default (Recommended) and Custom; {menu} closes and nothing changes.
+  - Default: one press; your bar lights, a strip above it says what was set (the box grows round the words). L1 / R1 target Padline's way; bags, nameplates and quest marks are Padline's; every other button does what it did; {view} still focuses pop-ups.
+  - The strip: hold {lt}, {rt}, both: the real bar shows that set; the boxed line loses its box after the first hold. Put a Spell on a Button opens Quick Bind; Try a Ring opens one (or says there is none); Change Setup goes back to Welcome.
+  - Custom: the guide docks to the left, the game beside it. Highlighting a card puts it on (controller pictures change; on Targeting tap {lb} / {rb} in the world, the prompt line says Try; nameplates change on Screens). {bottom} keeps it, {right} goes back and puts it back, {menu} puts back what wasn't kept.
+  - Pick each: four rows On / Off, the chat keyboard among them; Keep These ends on the bar.
+  - Start a fight with the guide open: it closes, and what was only being tried goes back.
 - The redesign, group 6: Setup, Help and Profiles, and one keyboard (built 10 Dec, tests only, unseen in the game). Try:
-  - Help › Run Setup Again, Show Me Around. Controller step: {left}, {lb}, {lt}, {rt} light green when pressed; {rb} goes on.
-  - First-spell step: a row of spellbook tabs (General, your specs with their pictures, Items, Macros, Special actions); {lt} / {rt} alone step it. {bottom} on a spell, then hold {lt} and press {bottom}: it lands on {lt} + {bottom}, and the line says so. {right} while waiting: Cancel. All seven tabs fit in one row; rows say Not Bound.
-  - Every step: {menu} closes the guide; {right} goes back a step; {rb} next (Finish on Screens).
+  - (The five-step setup tour was replaced 10 Dec by the reworked guide: see its entry above.)
   - Profiles: the row is Saved Profile (value: the profile picked); {bottom} Copy, {left} Delete opens a box with Cancel lit; Cancel keeps it; Right then {bottom} deletes, and the page says so.
   - Help › Debug: Clear Log asks first.
   - Search and chat: the same keyboard (numbers, then q w e r t y), the key with focus outlined in gold. In chat, type something, {right}, open it again: the text is still there.

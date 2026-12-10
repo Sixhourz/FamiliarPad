@@ -35,7 +35,7 @@ local helpPage = UI.AddPage({
 						about = "What Padline costs each frame, from the game's own add-on profiler." },
 					{ label = "Run Setup Again", kind = "text", get = function() return "/padline setup" end,
 						open = function() UI.Setup.Open() end,
-						about = "The setup guide: your controller, the four sets, a first spell, rings and Padline's screens. Every step can be skipped." },
+						about = "The setup guide: Default in one press, or Custom: your controller, targeting and Padline's screens. Closing it changes nothing you didn't keep." },
 					{ label = "Check In Game", kind = "text", get = function() return "/padline check" end,
 						open = function() UI.ShowText("Padline check", ns.CheckReport(), "Copy it, or send the saved file: the results are in the debug log too.") end,
 						about = "Checks what Padline needs from the game, and lists a few things to try with the pad." },
