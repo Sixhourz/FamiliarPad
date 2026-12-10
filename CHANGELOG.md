@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Changed
+- Live Preview: the docked window never covers the piece it previews. It docks on the other side when that side is clear, else it ends above the piece; then the tab row joins the rail and About keeps only the row's own words, so rows still show.
 - Keybindings › Binds: each section row shows its picture after the arrow, the spellbook's own for General and each spec.
 - Each page's title names the page you are on (Nameplates, Cast Bar, Config...), not its section.
 - The game's own settings say Game once, on their group's heading, instead of on every row. The game's cooldown numbers on Interface › Bar have a group of their own.

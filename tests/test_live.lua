@@ -195,6 +195,40 @@ function Run(ns)
 		end
 	end
 	ns.db.advanced = false
+
+	-- The docked window never covers the piece its page previews (group 1 promise 11; overseer,
+	-- 10 Dec: at 1280 wide it covered the left end of the bar). Every layout of the bar, all
+	-- four sets showing, every screen, each row picked in turn (a row may move or grow it).
+	local function Apart(a, b)
+		return a.right <= b.left or b.right <= a.left or a.top <= b.bottom or b.top <= a.bottom
+	end
+	for _, layout in ipairs({ "row", "cross", "compact" }) do
+		ns.db.bar.layout, ns.db.bar.all = layout, true
+		for _, where in ipairs({ { "Interface", "Bar" }, { "Interface", "Set change" }, { "Interface", "Rings look" },
+			{ "Interface", "Cast Bar" } }) do
+			for _, size in ipairs(SIZES) do
+				MOCK.uiParentSize = { size[1], size[2] }
+				OpenLive(where[1], where[2])
+				page = UI.CurrentPage()
+				for index = 1, #page.rows, 3 do
+					UI.Select(page, index)
+					MOCK.Flush()
+					MOCK.ResolveLayout()
+					local piece, dock = UI.PreviewBox(page), UI.DockBox()
+					check(dock ~= nil, where[2] .. ": docked")
+					if piece and dock then
+						check(Apart(piece, dock), ("%s, %s layout, %dx%d, row %d: the docked window (%d to %d across, down to %d) keeps off the piece (%d to %d across, up to %d)")
+							:format(where[2], layout, size[1], size[2], index, dock.left, dock.right, dock.bottom, piece.left, piece.right, piece.top))
+						check(dock.top - dock.bottom >= size[2] * 0.4, ("%s at %dx%d: still a useful height"):format(where[2], size[1], size[2]))
+					end
+				end
+				for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+					check(false, ("%s, %s layout, at %dx%d: %s"):format(where[2], layout, size[1], size[2], problem.text))
+				end
+			end
+		end
+	end
+	ns.db.bar.layout, ns.db.bar.all = ns.defaults.bar.layout, ns.defaults.bar.all
 	MOCK.uiParentSize = { 1920, 1080 }
 
 	-- Back to a page with nothing live: the window as it was, nothing left running.

@@ -238,6 +238,54 @@ local function Make()
 	end)
 end
 
+-- Where the piece a live page previews is on the screen, in UIParent's units, with the Live
+-- mark's edge and its tag round it: { left, right, bottom, top }, or nil when nothing shows.
+local MARK_EDGE, MARK_TAG, DOCK_GAP = 8, 30, 8
+function UI.PreviewBox(page)
+	local target = page and page.live and page.live.Target and page.live.Target()
+	if not (target and target:IsShown()) then
+		return nil
+	end
+	local left, bottom = target:GetLeft(), target:GetBottom()
+	if not (left and bottom) then
+		return nil
+	end
+	local scale = target:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	return { left = left * scale - MARK_EDGE, right = (left + target:GetWidth()) * scale + MARK_EDGE,
+		bottom = bottom * scale - MARK_EDGE, top = (bottom + target:GetHeight()) * scale + MARK_EDGE + MARK_TAG }
+end
+
+-- The docked window's box on the screen, in the same units (nil when not docked).
+function UI.DockBox()
+	if not window.docked then
+		return nil
+	end
+	local scale = window:GetScale()
+	local wide, tall = window:GetWidth() * scale, window:GetHeight() * scale
+	local left = window.dockedAt == "right" and UIParent:GetWidth() - wide or 0
+	local top = UIParent:GetHeight()
+	return { left = left, right = left + wide, bottom = top - tall, top = top }
+end
+
+local PlaceContent -- (below)
+
+-- A change on a live page may move or grow the piece (the bar's Layout or Size): the docked
+-- window fits again, and its rows with it, only when its place or height has to change.
+function UI.FitDocked(page)
+	if not (window.docked and page and page.docking) then
+		return
+	end
+	local side, tall, short = window.dockedAt, window:GetHeight(), window.dockShort
+	UI.FitToScreen()
+	if window.dockShort ~= short then
+		PlaceContent(page)
+		if UI.DockAnchor then UI.DockAnchor(page) end
+	end
+	if (window.dockedAt ~= side or window:GetHeight() ~= tall or window.dockShort ~= short) and page.items and UI.ArrangeDocked then
+		UI.ArrangeDocked(page)
+	end
+end
+
 -- The window keeps its size and shrinks as a whole to fit a small screen (the Deck at a large
 -- UI scale), never past the screen's edge.
 function UI.FitToScreen()
@@ -249,8 +297,29 @@ function UI.FitToScreen()
 		-- under three quarters of its size, so it stays readable on a small screen).
 		local scale = math.min(wanted, math.max(0.75, (width * 0.33) / UI.DOCK.width))
 		window:SetScale(scale)
-		window:SetSize(UI.DOCK.width, math.floor(height / scale))
-		local corner = window.docked == "right" and "TOPRIGHT" or "TOPLEFT"
+		-- It never covers the piece its page previews (group 1 promise 11; overseer, 10 Dec):
+		-- the other side if that one is clear, else it ends above the piece and its list scrolls.
+		local side, tall = window.docked, height / scale
+		local box = UI.Live and UI.PreviewBox(UI.Live.Showing())
+		if box then
+			local wide = UI.DOCK.width * scale
+			local function Covers(at)
+				local left = at == "right" and width - wide or 0
+				return box.left < left + wide and box.right > left and box.top > 0
+			end
+			if Covers(side) then
+				local other = side == "left" and "right" or "left"
+				if not Covers(other) then
+					side = other
+				else
+					tall = math.max(0, height - box.top - DOCK_GAP) / scale
+				end
+			end
+		end
+		window.dockedAt = side
+		window.dockShort = tall < height / scale
+		window:SetSize(UI.DOCK.width, math.floor(tall))
+		local corner = side == "right" and "TOPRIGHT" or "TOPLEFT"
 		window:SetPoint(corner, UIParent, corner)
 		return
 	end
@@ -262,7 +331,11 @@ end
 
 -- How tall a docked page's rows may be: the window less its bars and About this setting.
 function UI.DockRoom()
-	return window:GetHeight() - UI.FRAME.top - UI.FRAME.bottom - S.rail - S.tabs - S.prompt - UI.DOCK.about - 14
+	return window:GetHeight() - UI.FRAME.top - UI.FRAME.bottom - S.rail - (window.dockShort and 0 or S.tabs) - S.prompt - UI.DockAbout() - 14
+end
+-- About this setting's height docked: shorter when the window is (only the row's own words).
+function UI.DockAbout()
+	return window and window.docked and window.dockShort and UI.DOCK.aboutShort or UI.DOCK.about
 end
 -- How tall a full page's column of rows may be: the content less the page's title and margins.
 UI.PAGE_TOP = 84
@@ -475,6 +548,23 @@ local function DrawPageTabs(page)
 	end
 end
 
+-- The tab row and the content under it. Docked and short (ending above the piece it previews),
+-- the window has no tab row: the rail names the section and the tab together.
+PlaceContent = function(page)
+	local short = window.docked and window.dockShort
+	local strip
+	if window.docked then
+		strip = not short
+	else
+		strip = page.hidden or #PagesOf(page.section) > 1
+	end
+	window.strip:SetShown(strip and true or false)
+	window.content:ClearAllPoints()
+	window.content:SetPoint("TOPLEFT", strip and window.strip or window.rail, "BOTTOMLEFT")
+	window.content:SetPoint("BOTTOMRIGHT", window.hintBar, "TOPRIGHT")
+	window.sectionName:SetText(short and page.tab and page.tab ~= page.section and (page.section .. " › " .. page.tab) or page.section)
+end
+
 function UI.ShowPage(page)
 	if current and current.frame then
 		current.frame:Hide()
@@ -514,11 +604,7 @@ function UI.ShowPage(page)
 	DrawPageTabs(page)
 	-- (A section with one tab has no tab row: promise 3. A page opened from another keeps it,
 	-- for the way back.)
-	local strip = window.docked or page.hidden or #PagesOf(page.section) > 1
-	window.strip:SetShown(strip and true or false)
-	window.content:ClearAllPoints()
-	window.content:SetPoint("TOPLEFT", strip and window.strip or window.rail, "BOTTOMLEFT")
-	window.content:SetPoint("BOTTOMRIGHT", window.hintBar, "TOPRIGHT")
+	PlaceContent(page)
 	window.prevGlyph:SetText("{lb}")
 	window.nextGlyph:SetText("{rb}")
 	window.view:SetText("{l3} " .. (ns.db.advanced and "Advanced" or "Simple"))
@@ -535,6 +621,7 @@ function UI.ShowPage(page)
 	end
 	if page.docking and UI.Live then
 		UI.Live.Start(page)
+		UI.FitDocked(page) -- (the piece shows now: keep clear of it)
 	end
 	ns.Log("ui", "page %s%s", page.section, page.tab and (" › " .. page.tab) or "")
 end

@@ -16,7 +16,7 @@ UI.FONT = { small = 14, body = 16, title = 20 }
 UI.WINDOW = { width = 1280, height = 800 } -- (ConsolePort's size; the author picked a bigger window, 8 Dec)
 -- A page whose settings show on the screen itself opens docked: the window as one column down
 -- a side of the screen, the real thing beside it (the author, 8 Dec: live on screen; UI/Live.lua).
-UI.DOCK = { width = 470, about = 230 }
+UI.DOCK = { width = 470, about = 230, aboutShort = 124 }
 -- The rows' column on a full page, and the About panel beside it.
 UI.COLUMN = { width = 600, aside = 360 }
 

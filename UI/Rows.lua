@@ -240,14 +240,14 @@ local function DockedPage(page, frame, columns)
 	local body = CreateFrame("Frame", nil, frame)
 	UI.Name(body, "page.body")
 	body:SetPoint("TOPLEFT", S.pad, -14)
-	body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -S.pad, UI.DOCK.about)
+	page.dockBody = body
 	ColumnRows(page, frame, body, columns)
 
 	local aside = CreateFrame("Frame", nil, frame)
 	UI.Name(aside, "aside")
 	aside:SetPoint("BOTTOMLEFT")
 	aside:SetPoint("BOTTOMRIGHT")
-	aside:SetHeight(UI.DOCK.about - 10)
+	page.dockAside = aside
 	UI.Background(aside, C.panel)
 	UI.Line(aside, "TOP")
 	local width = UI.DOCK.width - 2 * S.pad
@@ -264,6 +264,23 @@ local function DockedPage(page, frame, columns)
 	page.liveNote:SetPoint("BOTTOMLEFT", S.pad, 10)
 	page.liveNote:SetWidth(width)
 	page.liveNote:SetJustifyH("LEFT")
+	page.aboutTitle = aboutTitle
+	UI.DockAnchor(page)
+end
+
+-- Where a docked page's rows end and About this setting starts. A short window (it ends above
+-- the piece it previews, UI.FitToScreen) keeps only the row's own words there: the Live note and
+-- the default show again when the window is full height.
+function UI.DockAnchor(page)
+	if not page.dockBody then
+		return
+	end
+	local about = UI.DockAbout()
+	local short = about ~= UI.DOCK.about
+	page.dockBody:SetPoint("BOTTOMRIGHT", page.dockBody:GetParent(), "BOTTOMRIGHT", -S.pad, about)
+	page.dockAside:SetHeight(about - 10)
+	page.liveNote:SetShown(not short)
+	page.default:SetShown(not short)
 end
 
 -- A page laid out the usual way: its title and line, then columns of groups, then the aside.

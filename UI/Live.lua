@@ -95,6 +95,9 @@ function Live.Label(page, text)
 	if target ~= (mark and mark.target) then
 		Live.Mark(target)
 	end
+	if UI.FitDocked then
+		UI.FitDocked(page) -- (the piece may have moved or grown: the docked window keeps clear)
+	end
 	if not mark then
 		return
 	end
