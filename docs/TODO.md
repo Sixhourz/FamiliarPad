@@ -5,6 +5,14 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- The redesign, group 5: the settings pages (built 10 Dec, tests only, unseen in the game). Try:
+  - Any page with Live Preview (Interface › Cast Bar): the card at the top of the side panel has a
+    grey edge and white title, no gold.
+  - Targeting › Interact: no capitals anywhere; "Yours to change" is white, not gold; the spell
+    name on that line is white; the small box says Right now.
+  - Search ({view} on a settings page): the key with focus is outlined in gold, not filled; the
+    prompt line says Back for {right}.
+  - Chat keyboard: {right} says Back.
 - The redesign, group 4: the pieces in the game (built 10 Dec, tests only, unseen in the game). Try:
   - Quick Bind: the box's words are as big as the window's (14, 16, 20) and fit the box; a long
     spell name still fits. The prompt line is on a dark band, right-aligned, Back last.

@@ -557,6 +557,24 @@ def spell_list_problems():
     return problems
 
 
+# A label in capitals (the author's screens use sentence case or the game's Title Case; redesign group 5):
+# a written text of two or more capital words.
+CAPITALS = re.compile(r'(?:SetText|=)\s*\(?\s*"([A-Z][A-Z\'{}]+(?: [A-Z\'{}·%d]+)+)"')
+
+
+def capitals_problems():
+    problems = []
+    for name in toc_files():
+        name = name.replace("\\", "/")
+        for number, line in enumerate((ADDON / name).read_text(encoding="utf-8").splitlines(), 1):
+            if line.lstrip().startswith("--"):
+                continue
+            for text in CAPITALS.findall(line):
+                if re.search(r"[A-Z]{2,}", text) and not re.search(r"[A-Z]+_[A-Z]", text):
+                    problems.append(f"{name}:{number}: a label in capitals ({text!r}): use sentence case")
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -570,7 +588,7 @@ def source_problems():
                 written = re.match(r'\s*"([^"]+)"\s*(,|$)', call)
                 if written and written.group(1) not in KNOWN_ATLASES:
                     problems.append(f"{name}:{number}: atlas {written.group(1)!r} isn't known to exist in WoW Forever")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems()
 
 
 def run(test):

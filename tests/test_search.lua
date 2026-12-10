@@ -32,6 +32,10 @@ function Run(ns)
 	end
 	Type("l3")
 	equal(search.query, "l3", "A types the key under the cursor")
+	-- One focus look (group 5): the key with focus has the gold outline, never a gold fill.
+	local keyOn = search.keys[search.key[1]][search.key[2]]
+	check(keyOn.focus:IsShown(), "the key with focus has the gold outline")
+	check(keyOn.back.colorTexture[1] < 0.5, "and keeps the plain key fill")
 	MOCK.Pad("PAD4")
 	equal(search.query, "l3 ", "Y types a space")
 	Type("r3")

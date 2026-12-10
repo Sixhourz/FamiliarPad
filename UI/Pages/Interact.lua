@@ -18,7 +18,9 @@ local page = { section = "Targeting", tab = "Interact", title = "Targeting",
 		{ "ltrt", "Tab" }, { "lbrb", "Section" } } }
 UI.InteractPage = page
 
-local GAME, YOURS, FOLLOWS = "THE GAME'S", "YOURS TO CHANGE", "FOLLOWS LINE %d"
+-- (Sentence case, never capitals; only the line you can change is marked in the text colour:
+-- gold is focus only. Redesign group 5.)
+local GAME, YOURS, FOLLOWS = "The game's", "Yours to change", "Follows line %d"
 local IN_PLACE = "In Place of Attack"
 local ABOUT_GAME = "The game's own. This line can't be changed: {left} presses the game's Interact for it."
 local ABOUT_WHEN = "Cast in a fight with an enemy targeted, and out of a fight wherever the game would Attack. "
@@ -88,7 +90,7 @@ local function MakeLine(parent, index)
 	line.label:SetJustifyH("LEFT")
 	line.label:SetWordWrap(false)
 	line.tag = UI.Text(line, "GameFontNormalSmall", C.muted)
-	line.tag:SetText("GAME")
+	line.tag:SetText(GAME)
 	line.icon = line:CreateTexture(nil, "ARTWORK")
 	line.icon:SetSize(20, 20)
 	line.value = UI.Text(line, "GameFontHighlight", C.text)
@@ -118,7 +120,7 @@ function page:Build(frame)
 	UI.Line(aside, "LEFT")
 	local previewTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	previewTitle:SetPoint("TOPLEFT", S.pad, -18)
-	previewTitle:SetText("PREVIEW")
+	previewTitle:SetText("Right now")
 	local preview = CreateFrame("Frame", nil, aside)
 	UI.Name(preview, "aside.preview")
 	preview:SetPoint("TOPLEFT", S.pad, -40)
@@ -133,7 +135,7 @@ function page:Build(frame)
 	self.previewIcon:SetPoint("RIGHT", -12, 0)
 	local aboutTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	aboutTitle:SetPoint("TOPLEFT", preview, "BOTTOMLEFT", 0, -18)
-	aboutTitle:SetText("ABOUT THIS LINE")
+	aboutTitle:SetText("About this line")
 	self.aboutName = UI.Text(aside, "GameFontNormal", C.text)
 	self.aboutName:SetPoint("TOPLEFT", aboutTitle, "BOTTOMLEFT", 0, -8)
 	self.aboutName:SetWidth(ASIDE_W - 2 * S.pad)
@@ -151,7 +153,7 @@ function page:Build(frame)
 	body:SetPoint("BOTTOMRIGHT", aside, "BOTTOMLEFT", -S.pad, S.pad)
 	self.lines = {}
 	self.listTitle = UI.Text(body, "GameFontNormalSmall", C.muted)
-	self.listTitle:SetText("WHAT {left} FINDS · THE FIRST LINE THAT FITS WINS")
+	self.listTitle:SetText("What {left} finds: the first line that fits wins")
 	for index = 1, LINES do
 		self.lines[index] = MakeLine(body, index)
 		local line = self.lines[index]
@@ -188,10 +190,10 @@ function page:Show()
 			line.tag:SetPoint("LEFT", line.label, "RIGHT", 8, 0)
 			line.tag:SetShown(entry.tag ~= nil)
 			line.tag:SetText(entry.tag or "")
-			local tagColor = entry.tag == YOURS and C.gold or C.muted
+			local tagColor = entry.tag == YOURS and C.text or C.muted
 			line.tag:SetTextColor(tagColor[1], tagColor[2], tagColor[3], 1)
 			line.value:SetText(entry.value)
-			local valueColor = (entry.icon and C.gold) or (mine and C.text) or C.muted
+			local valueColor = mine and C.text or C.muted
 			line.value:SetTextColor(valueColor[1], valueColor[2], valueColor[3], 1)
 			line.icon:SetShown(entry.icon ~= nil)
 			if entry.icon then

@@ -208,11 +208,11 @@ function Run(ns)
 		end
 	end
 	equal(page.entries[1].label, "1. In reach in front of you, with loot", "the game's first line first")
-	equal(page.entries[1].tag, "THE GAME'S", "marked as the game's")
+	equal(page.entries[1].tag, "The game's", "marked as the game's")
 	equal(page.entries[#page.entries].label, "8. No target", "its last line last")
 	local at, attack = RowOf("attack", "attack")
 	equal(attack.value, "Attack", "the Attack line says Attack to start")
-	equal(attack.tag, "YOURS TO CHANGE", "and is the one to change")
+	equal(attack.tag, "Yours to change", "and is the one to change")
 	equal(RowOf("swing"), nil, "no Start Attack Too until it is changed")
 	-- (A on a line of the game's does nothing.)
 	page.at = 1
@@ -271,7 +271,7 @@ function Run(ns)
 	equal(attack.value, "Judgement of Righteousness", "the Attack line shows the pick")
 	local frontAt, front = RowOf("attack", "front")
 	equal(front.value, "Judgement of Righteousness", "and so does the line that follows it")
-	equal(front.tag, "FOLLOWS LINE 5", "which says which line it follows")
+	equal(front.tag, "Follows line 5", "which says which line it follows")
 	equal(front.label, "6. No enemy targeted, one in front of you", "the numbers skip the setting row")
 	local swingAt, swing = RowOf("swing")
 	equal(swingAt, at + 1, "Start Attack Too sits under the Attack line")
@@ -317,7 +317,7 @@ function Run(ns)
 	MOCK.class = "HUNTER"
 	page:Show()
 	contains(page.entries[1].label, "pet's Move To", "a hunter: the pet's line first")
-	equal(select(2, RowOf("attack", "front")).tag, "FOLLOWS LINE 6", "and the numbers move with it")
+	equal(select(2, RowOf("attack", "front")).tag, "Follows line 6", "and the numbers move with it")
 	MOCK.class = "PALADIN"
 
 	GameInteract, GameJump, GamepadMainActionBarFrame = nil, nil, nil

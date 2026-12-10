@@ -1,5 +1,5 @@
 -- Camera and feel › Your Controller: which controller is in your hands. Every screen then
--- uses its button names. Binds are saved by spot, so changing it keeps every bind where the
+-- draws its button pictures. Binds are saved by spot, so changing it keeps every bind where the
 -- thumb expects it. Automatic goes by the name the game reads from the pad. (Hold Time is
 -- under Keybindings › Config.)
 
@@ -15,7 +15,7 @@ UI.AddPage({
 	section = "Camera and feel",
 	tab = "Your Controller",
 	title = "Your Controller",
-	sub = "Pick the one in your hands. Every screen then uses its button names.",
+	sub = "Pick the one in your hands. Every screen then draws its buttons.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
@@ -30,8 +30,8 @@ UI.AddPage({
 						about = "Binds are saved by where a button is, not by its name: Mortal Strike on {bottom} stays on that button with any controller." },
 					{ label = "Found by the Game", kind = "text", get = function() return ns.DeviceName() or "None yet" end,
 						about = "The name the game reads from the pad you used last." },
-					{ label = "Names in use", kind = "text", get = function() return ns.DEVICE_LABEL[ns.DeviceType()] end,
-						about = "Automatic picks this from the name above. Other controller uses Xbox names." },
+					{ label = "Pictures in use", kind = "text", get = function() return ns.DEVICE_LABEL[ns.DeviceType()] end,
+						about = "Automatic picks this from the name above. Other controller uses Xbox pictures." },
 				} },
 			},
 		})

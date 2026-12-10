@@ -90,10 +90,10 @@ end
 local function Hints()
 	if page.zone == "keys" then
 		return { { "bottom", "Type" }, { "left", "Delete" }, { "top", "Space" }, { "dpad", "Move" },
-			{ "right", "Close Search" } }
+			{ "right", "Back" } }
 	end
 	return { { "bottom", "Go To Setting" }, { "dpad", "Change" }, { "left", "Delete" }, { "top", "Reset To Default" },
-		{ "right", "Close Search" } }
+		{ "right", "Back" } }
 end
 
 function page:Build(frame)
@@ -125,6 +125,10 @@ function page:Build(frame)
 			button:SetSize(KEY_W, KEY_H)
 			button:SetPoint("TOPLEFT", box, "BOTTOMLEFT", (k - 1) * (KEY_W + KEY_GAP), -8 - (r - 1) * (KEY_H + KEY_GAP))
 			button.back = UI.Background(button, C.selected)
+			-- (Focus is the one look everywhere: the fill with a gold outline, never a gold key;
+			-- group 5.)
+			button.focus = UI.Outline(button, 2)
+			button.focus:SetShown(false)
 			button.label = UI.Text(button, KEY_LABEL[key] and "GameFontHighlightSmall" or "GameFontHighlight", C.text)
 			button.label:SetPoint("CENTER")
 			button.label:SetText(KEY_LABEL[key] or key)
@@ -177,9 +181,8 @@ function page:Show()
 	for r, line in ipairs(self.keys) do
 		for k, button in ipairs(line) do
 			local on = self.zone == "keys" and self.key[1] == r and self.key[2] == k
-			UI.Fill(button.back, on and C.gold or C.selected)
-			local color = on and C.box or C.text
-			button.label:SetTextColor(color[1], color[2], color[3], 1)
+			UI.Fill(button.back, C.selected)
+			button.focus:SetShown(on)
 		end
 	end
 	self.at = math.max(1, math.min(count, self.at))

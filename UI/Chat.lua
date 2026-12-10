@@ -63,7 +63,9 @@ local function Hints()
 		list = { { "bottom", state.quick.side == "people" and "Whisper" or "Send" }, { "right", "Back" },
 			{ "top", "Invite" }, { "dpad", "Move" }, { "view", "Keyboard" } }
 	else
-		list = { { "bottom", "Type" }, { "right", "Close" }, { "left", "Delete" }, { "top", "Space" },
+		-- (Circle is Back in every piece. Options sends: every other button types, deletes, moves
+		-- the cursor or picks the channel while typing; a written exception on the Style board.)
+		list = { { "bottom", "Type" }, { "right", "Back" }, { "left", "Delete" }, { "top", "Space" },
 			{ "lbrb", "Cursor" }, { "ltrt", "Channel" }, { "menu", "Send" }, { "view", "Quick Chat" } }
 	end
 	UI.PieceHints(frame.hints, frame.hintTexts, list)

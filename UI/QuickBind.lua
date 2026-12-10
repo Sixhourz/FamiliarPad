@@ -708,7 +708,7 @@ local function Make()
 	UI.Background(extras, C.window)
 	local label = UI.Text(extras, "GameFontNormalSmall", C.muted)
 	label:SetPoint("TOPLEFT", 8, -5)
-	label:SetText("NOT ON THE BAR")
+	label:SetText("Not on the bar")
 	overlay.extras, overlay.extraList = extras, {}
 
 	-- The flyout, over the lit bar: a frame of its own, so it can be made smaller as a whole.
