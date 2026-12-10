@@ -55,17 +55,30 @@ local function Refresh(row)
 end
 UI.RefreshRow = Refresh
 
+-- THE list row (a setting, a pick list's line, the Interact lines, the Rules, the Rings list,
+-- Search's results were six copies): a button the row's width, filled and edged in gold on the
+-- left while it is the one selected (UI.ListRowOn). What it shows is the caller's.
+function UI.ListRow(parent, name, height)
+	local row = CreateFrame("Button", nil, parent)
+	UI.Name(row, name)
+	row:SetHeight(height or S.row)
+	row.bg = UI.Fill(row:CreateTexture(nil, "BACKGROUND"), C.selected)
+	row.bg:SetAllPoints()
+	row.edge = UI.Fill(row:CreateTexture(nil, "ARTWORK"), C.gold)
+	row.edge:SetPoint("TOPLEFT")
+	row.edge:SetPoint("BOTTOMLEFT")
+	row.edge:SetWidth(3)
+	return row
+end
+
+function UI.ListRowOn(row, on)
+	row.bg:SetShown(on and true or false)
+	row.edge:SetShown(on and true or false)
+end
+
 local function MakeRow(parent, row, index)
-	local frame = CreateFrame("Button", nil, parent)
-	UI.Name(frame, "setting.row")
-	frame:SetHeight(S.row)
+	local frame = UI.ListRow(parent, "setting.row")
 	row.frame = frame
-	frame.highlight = UI.Fill(frame:CreateTexture(nil, "BACKGROUND"), C.selected)
-	frame.highlight:SetAllPoints()
-	frame.edge = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.gold)
-	frame.edge:SetPoint("TOPLEFT")
-	frame.edge:SetPoint("BOTTOMLEFT")
-	frame.edge:SetWidth(3)
 	if index > 1 then
 		UI.Line(frame, "TOP")
 	end
@@ -486,8 +499,7 @@ function UI.Select(page, index, step)
 	page.selected = index
 	for i, row in ipairs(page.rows) do
 		local on = i == index
-		row.frame.highlight:SetShown(on)
-		row.frame.edge:SetShown(on)
+		UI.ListRowOn(row.frame, on)
 	end
 	if page.items then
 		Arrange(page)
@@ -570,16 +582,8 @@ function UI.PickLines(page, frame, options)
 	local icon = height >= S.row and 24 or 20
 	page.lines, page.pickVisible = {}, options.visible
 	for index = 1, options.visible do
-		local line = CreateFrame("Button", nil, frame)
-		UI.Name(line, options.name)
-		line:SetHeight(height)
+		local line = UI.ListRow(frame, options.name, height)
 		options.place(line, index)
-		line.bg = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
-		line.bg:SetAllPoints()
-		line.edge = UI.Fill(line:CreateTexture(nil, "ARTWORK"), C.gold)
-		line.edge:SetPoint("TOPLEFT")
-		line.edge:SetPoint("BOTTOMLEFT")
-		line.edge:SetWidth(3)
 		line.icon = line:CreateTexture(nil, "ARTWORK")
 		line.icon:SetSize(icon, icon)
 		line.icon:SetPoint("LEFT", 10, 0)
@@ -669,8 +673,7 @@ function UI.PickDraw(page, note)
 			end
 			line.text:SetText(entry.header and ("|cff9aa3ad" .. entry.header:upper() .. "|r") or entry.text or "?")
 			line.count:SetText(not entry.header and note and note(entry) or "")
-			line.bg:SetShown(on)
-			line.edge:SetShown(on)
+			UI.ListRowOn(line, on)
 		end
 	end
 	page.scroll = page.scroll or UI.ScrollBar(page.lines[1], page.lines[visible])

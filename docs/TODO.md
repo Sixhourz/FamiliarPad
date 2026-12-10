@@ -107,5 +107,4 @@ Folded together (9 Dec, on the author's go):
 
 Rule from here: before a list, a helper or a widget is written, look for the one that exists and extend it.
 
-Still near copies:
-- The Rings page's own ring list, the Interact page's lines and the Rules page's case rows (each has columns of its own).
+- One list row, `UI.ListRow` / `UI.ListRowOn` (UI/Rows.lua): settings, the pick lists, the Interact lines, the Rules, the Rings list and Search's results were six copies of the same row (fill and gold edge while selected). Each page still lays out its own columns in it. The setup guide's cards and the pop-up menus (bag menu, Edit Mode options, chat) are a different look and stay their own.

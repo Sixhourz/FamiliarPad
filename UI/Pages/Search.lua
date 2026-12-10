@@ -144,17 +144,9 @@ function page:Build(frame)
 	list:SetHeight(SHOWN * S.row)
 	self.lines = {}
 	for index = 1, SHOWN do
-		local line = CreateFrame("Button", nil, list)
-		UI.Name(line, "search.result")
-		line:SetHeight(S.row)
+		local line = UI.ListRow(list, "search.result")
 		line:SetPoint("TOPLEFT", 0, -(index - 1) * S.row)
 		line:SetPoint("TOPRIGHT", 0, -(index - 1) * S.row)
-		line.highlight = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
-		line.highlight:SetAllPoints()
-		line.edge = UI.Fill(line:CreateTexture(nil, "ARTWORK"), C.gold)
-		line.edge:SetPoint("TOPLEFT")
-		line.edge:SetPoint("BOTTOMLEFT")
-		line.edge:SetWidth(3)
 		if index > 1 then
 			UI.Line(line, "TOP")
 		end
@@ -204,8 +196,7 @@ function page:Show()
 			line.label:SetText(("|cff9aa3ad%s › |r%s"):format(Path(result.page), result.row.label))
 			line.value:SetText(UI.RowValue(result.row))
 			local on = self.zone == "results" and self.top + index - 1 == self.at
-			line.highlight:SetShown(on)
-			line.edge:SetShown(on)
+			UI.ListRowOn(line, on)
 		end
 	end
 	self.scroll = self.scroll or UI.ScrollBar(self.lines[1], self.lines[SHOWN])

@@ -190,15 +190,7 @@ local function StickSpot(count)
 end
 
 local function Line(parent, width)
-	local line = CreateFrame("Button", nil, parent)
-	UI.Name(line, "rings.row")
-	line:SetHeight(S.row)
-	line.bg = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
-	line.bg:SetAllPoints()
-	line.edge = UI.Fill(line:CreateTexture(nil, "ARTWORK"), C.gold)
-	line.edge:SetPoint("TOPLEFT")
-	line.edge:SetPoint("BOTTOMLEFT")
-	line.edge:SetWidth(3)
+	local line = UI.ListRow(parent, "rings.row")
 	line.icon = line:CreateTexture(nil, "ARTWORK")
 	line.icon:SetSize(24, 24)
 	line.icon:SetPoint("LEFT", 10, 0)
@@ -349,8 +341,7 @@ function ringsPage:Show()
 		line:SetShown(entry ~= nil)
 		if entry then
 			local on = self.top + index - 1 == edit.at
-			line.bg:SetShown(on)
-			line.edge:SetShown(on)
+			UI.ListRowOn(line, on)
 			line.icon:SetShown(entry.id ~= nil)
 			if entry.header then
 				line.text:SetText("|cff9aa3ad" .. entry.header:upper() .. "|r")

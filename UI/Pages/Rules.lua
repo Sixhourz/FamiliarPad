@@ -29,17 +29,9 @@ local function Rules()
 end
 
 local function Line(parent, index)
-	local line = CreateFrame("Button", nil, parent)
-	UI.Name(line, "rules.row")
-	line:SetHeight(S.row)
+	local line = UI.ListRow(parent, "rules.row")
 	line:SetPoint("TOPLEFT", 0, -S.row * index)
 	line:SetPoint("TOPRIGHT", 0, -S.row * index)
-	line.bg = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
-	line.bg:SetAllPoints()
-	line.edge = UI.Fill(line:CreateTexture(nil, "ARTWORK"), C.gold)
-	line.edge:SetPoint("TOPLEFT")
-	line.edge:SetPoint("BOTTOMLEFT")
-	line.edge:SetWidth(3)
 	UI.Line(line, "TOP")
 	line.number = UI.Text(line, "GameFontHighlightSmall", C.muted)
 	line.number:SetPoint("LEFT", 12, 0)
@@ -137,8 +129,7 @@ function page:Show()
 		line:SetShown(entry ~= nil)
 		if entry then
 			local on = index == self.at
-			line.bg:SetShown(on)
-			line.edge:SetShown(on)
+			UI.ListRowOn(line, on)
 			local action
 			if entry.rule then
 				local rule = rules[entry.rule]

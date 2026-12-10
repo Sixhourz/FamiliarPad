@@ -83,15 +83,7 @@ local function Entries()
 end
 
 local function MakeLine(parent, index)
-	local line = CreateFrame("Button", nil, parent)
-	UI.Name(line, "interact.row")
-	line:SetHeight(S.smallRow)
-	line.highlight = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
-	line.highlight:SetAllPoints()
-	line.edge = UI.Fill(line:CreateTexture(nil, "ARTWORK"), C.gold)
-	line.edge:SetPoint("TOPLEFT")
-	line.edge:SetPoint("BOTTOMLEFT")
-	line.edge:SetWidth(3)
+	local line = UI.ListRow(parent, "interact.row", S.smallRow)
 	line.label = UI.Text(line, "GameFontHighlight", C.text)
 	line.label:SetJustifyH("LEFT")
 	line.label:SetWordWrap(false)
@@ -206,8 +198,7 @@ function page:Show()
 				line.icon:SetTexture(entry.icon)
 			end
 			local on = index == self.at
-			line.highlight:SetShown(on)
-			line.edge:SetShown(on)
+			UI.ListRowOn(line, on)
 		end
 	end
 	local entry = self.entries[self.at]
