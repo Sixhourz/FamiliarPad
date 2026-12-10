@@ -28,10 +28,15 @@ until it's done (then move it to Done with its commit).
   what Inspect on R1 + D-pad Up should have done (it opened the menu of the player targeted
   two seconds before); whether Circle held for Circle itself suits him; which Cast On his
   rings use when they stop him.
-- Targeting by direction (item 12: the ring at the feet while L1 / R1 is held, the game's own;
-  facts in `docs/GAME_FACTS.md`). Not built: it needs its scope and done test first, and a
-  look in the game at whether an addon may start it in a fight. the author wants it as a setting, on
-  by default.
+- Targeting by direction (item 12; built 10 Dec on the author's "Go with your recommended", tests
+  only, unseen in the game; scope, promises and done test at the top of `Core/Aim.lua`). Try:
+  - Hold R1 and push the right stick toward an enemy: the game's ring shows at your feet, the
+    enemy is targeted and the camera doesn't turn. Let go of R1: the target stays.
+  - The same with L1 and a friend.
+  - Tap R1 while turning the camera: the nearest enemy, as before.
+  - In a fight: the same, letting go of R1 before the stick. If the target jumps to the
+    nearest enemy on the release, say so (the unproven part).
+  - Targeting, Target In Direction, Off: the stick with R1 held turns the camera again.
 - Padline on the Start menu's wheel (item 4): not built. The wheel's list is the game's own
   and an addon's entry taints it (facts in `docs/GAME_FACTS.md`). Padline is in the Game Menu.
 

@@ -287,8 +287,10 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - Why a ring stops the character (the author, 9 Dec, item 18). With Cast On: Stick Release nothing of
   Padline's takes the walking stick; no ring was opened in either log. Ring logging now says,
   at open and close, who has the sticks and how far the walking stick was pushed.
-- Whether an addon may call `GamepadTargetLogic:BeginTargeting` in a fight without the game
-  blocking it (Controller Forever does; unseen from Padline).
+- Whether `C_GamepadTargeting.SetFilter` / `Enable` / `Disable` called by Padline itself work
+  in a fight and draw the game's ring (Controller Forever reaches the same calls through the
+  game's `GamepadTargetLogic`; `Core/Aim.lua` logs a refusal once), and whether the camera
+  still turns with the stick while it runs (Padline rests it with the two camera speeds).
 
 ## Bags
 

@@ -1,0 +1,184 @@
+-- Targeting by direction (Core/Aim.lua): the promises at its top.
+
+local calls = {}
+
+function BeforeLoad()
+	MOCK.geometry = true
+	C_GamepadTargeting = {
+		SetFilter = function(filter) table.insert(calls, "filter:" .. tostring(filter)) end,
+		Enable = function() table.insert(calls, "enable") end,
+		Disable = function() table.insert(calls, "disable") return true end,
+	}
+	Enum = Enum or {}
+	Enum.GamepadTargetingFilters = { Friendly = 1, Hostile = 0 }
+end
+
+local function Step()
+	MOCK.Advance(0.06)
+end
+-- The shoulder goes down by itself.
+local function Hold(key)
+	local lb = key == "PADLSHOULDER"
+	MOCK.fired = {}
+	MOCK.Triggers(false, false)
+	MOCK.Shoulders(lb, not lb)
+	MOCK.Press(key)
+	Step()
+end
+local function LetGo(key)
+	MOCK.Shoulders(false, false)
+	MOCK.Press(key, true)
+	Step()
+end
+local function Speeds()
+	return GetCVar("GamePadCameraYawSpeed"), GetCVar("GamePadCameraPitchSpeed")
+end
+
+function Run(ns)
+	SetCVar("GamePadCameraYawSpeed", "1.5")
+	SetCVar("GamePadCameraPitchSpeed", "1.2")
+	MOCK.Stick(0, 0)
+	check(ns.AimTargeting(), "on to start, with Padline's Targeting")
+
+	-- 1. A shoulder just held starts nothing, and its tap is a tap.
+	Hold("PADRSHOULDER")
+	equal(#calls, 0, "RB held with the stick still: nothing starts")
+	LetGo("PADRSHOULDER")
+	equal(MOCK.fired[1], "macro:/targetenemy", "and letting go is the tap: the nearest enemy")
+	equal(#calls, 0, "nothing of the game's targeting was called")
+
+	-- The stick pushed with RB held: enemies, the camera rests, the release is no tap.
+	Hold("PADRSHOULDER")
+	MOCK.Stick(0.8, 0.1)
+	Step()
+	equal(table.concat(calls, ","), "filter:0,enable", "the stick pushed: the game's targeting starts, on enemies")
+	equal(ns.AimState(), "rb", "and it runs")
+	local yaw, pitch = Speeds()
+	check(tonumber(yaw) <= 0.1 and tonumber(pitch) <= 0.1, "the camera rests while it runs")
+	Step()
+	equal(#calls, 2, "started once, not on every look")
+	MOCK.Stick(0, 0)
+	LetGo("PADRSHOULDER")
+	equal(calls[3], "disable", "RB let go: the game's targeting ends")
+	equal(ns.AimState(), nil, "nothing runs")
+	equal(#MOCK.fired, 0, "and the release is no tap: the pick stays")
+	yaw, pitch = Speeds()
+	equal(yaw, "1.5", "the camera's speed is back")
+	equal(pitch, "1.2", "both of them")
+
+	-- LB: friends.
+	calls = {}
+	Hold("PADLSHOULDER")
+	MOCK.Stick(-0.7, 0)
+	Step()
+	equal(calls[1], "filter:1", "LB and the stick: friends")
+	MOCK.Stick(0, 0)
+	LetGo("PADLSHOULDER")
+	equal(#MOCK.fired, 0, "no tap after it")
+
+	-- 1. The stick held for the camera before the press: a tap is still a tap.
+	calls = {}
+	MOCK.Stick(0.9, 0)
+	Hold("PADRSHOULDER")
+	Step()
+	equal(#calls, 0, "the stick already out at the press (the camera turning): nothing starts")
+	LetGo("PADRSHOULDER")
+	equal(MOCK.fired[1], "macro:/targetenemy", "and the tap targets the nearest enemy")
+	MOCK.Stick(0, 0)
+
+	-- 2. Another button pressed with the shoulder held: the stick is that button's.
+	calls = {}
+	Hold("PADLSHOULDER")
+	MOCK.Press("PAD1")
+	MOCK.Press("PAD1", true)
+	MOCK.Stick(0.8, 0)
+	Step()
+	equal(#calls, 0, "LB + A, then the stick: nothing starts")
+	MOCK.Stick(0, 0)
+	LetGo("PADLSHOULDER")
+
+	-- 5. A trigger held: over.
+	calls = {}
+	Hold("PADRSHOULDER")
+	MOCK.Stick(0.8, 0)
+	Step()
+	equal(#calls, 2, "running")
+	MOCK.Triggers(true, false)
+	Step()
+	equal(calls[3], "disable", "a trigger held with it: it ends")
+	local yawNow = Speeds()
+	equal(yawNow, "1.5", "and the camera is free")
+	MOCK.Stick(0, 0)
+	MOCK.Triggers(false, false)
+	LetGo("PADRSHOULDER")
+
+	-- In a fight nothing can be told to the header: the release reads the stick.
+	calls = {}
+	MOCK.combat = true
+	Hold("PADRSHOULDER")
+	MOCK.Stick(0.8, 0)
+	Step()
+	equal(calls[2], "enable", "in a fight it starts the same")
+	MOCK.Shoulders(false, false)
+	MOCK.Press("PADRSHOULDER", true)
+	Step()
+	equal(#MOCK.fired, 0, "let go with the stick still out: no tap")
+	MOCK.Stick(0, 0)
+	Hold("PADRSHOULDER")
+	LetGo("PADRSHOULDER")
+	equal(MOCK.fired[1], "macro:/targetenemy", "a plain tap in a fight is still a tap")
+	MOCK.combat = false
+	MOCK.Fire("PLAYER_REGEN_ENABLED")
+
+	-- 6. Off: nothing runs, and the release doesn't look at the stick.
+	calls = {}
+	ns.SetAimTargeting(false)
+	check(not ns.AimTargeting(), "off")
+	Hold("PADRSHOULDER")
+	MOCK.Stick(0.8, 0)
+	Step()
+	equal(#calls, 0, "off: the stick starts nothing")
+	LetGo("PADRSHOULDER")
+	equal(MOCK.fired[1], "macro:/targetenemy", "and the tap is a tap whatever the stick does")
+	MOCK.Stick(0, 0)
+	ns.SetAimTargeting(true)
+	ns.SetOwnTargeting(false)
+	check(not ns.AimTargeting(), "Padline's Targeting off: this is off too")
+	ns.SetOwnTargeting(true)
+
+	-- 7. A call the game refuses breaks nothing.
+	calls = {}
+	C_GamepadTargeting.Enable = function() error("blocked") end
+	Hold("PADRSHOULDER")
+	MOCK.Stick(0.8, 0)
+	local ok = pcall(Step)
+	check(ok, "a refused call is no error")
+	equal(ns.AimState(), nil, "and nothing runs")
+	yawNow = Speeds()
+	equal(yawNow, "1.5", "the camera untouched")
+	MOCK.Stick(0, 0)
+	LetGo("PADRSHOULDER")
+
+	-- The setting is on the Targeting page.
+	local UI = ns.UI
+	UI.Open("Targeting", "Game's Targeting")
+	local found
+	for _, row in ipairs(UI.CurrentPage().rows or {}) do
+		if row.label == "Target In Direction" then
+			found = row
+		end
+	end
+	check(found and found.get() == true, "Targeting has Target In Direction, On")
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		UI.FitToScreen()
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+			check(false, ("Targeting at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+	end
+	UI.window:Hide()
+	C_GamepadTargeting = nil
+	Enum.GamepadTargetingFilters = nil
+end

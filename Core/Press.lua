@@ -149,6 +149,12 @@ local PRESS = [[
 			self:SetAttribute("padline-now", p)
 			self:SetAttribute("padline-last", nil)
 			self:SetAttribute("padline-tap", true)
+			-- (Targeting by direction, Core/Aim.lua: where the aiming stick is now, so the
+			-- release can tell a stick pushed since from one held for the camera.)
+			local aim = control:GetAttribute("aimstick")
+			local at = aim and state and state.sticks and state.sticks[aim]
+			self:SetAttribute("padline-aimx", at and at.x or 0)
+			self:SetAttribute("padline-aimy", at and at.y or 0)
 			self:SetAttribute("padline-ticks", 0)
 			self:SetAttribute("useOnKeyDown", false)
 			CLEAR
@@ -235,7 +241,21 @@ local PRESS = [[
 	end
 	if self:GetAttribute("padline-tap") then
 		self:SetAttribute("padline-tap", nil)
-		if control:GetAttribute("shoulderused") then
+		local used = control:GetAttribute("shoulderused")
+		-- (Targeting by direction: the stick pushed while the shoulder was held picked the
+		-- target, so the release is no tap. In a fight nothing can tell the header, so the
+		-- stick itself is read here, as Controller Forever does.)
+		local aim = control:GetAttribute("aimstick")
+		if aim and not used then
+			local state = GetGamePadState()
+			local at = state and state.sticks and state.sticks[aim]
+			if at then
+				local dx = (at.x or 0) - (self:GetAttribute("padline-aimx") or 0)
+				local dy = (at.y or 0) - (self:GetAttribute("padline-aimy") or 0)
+				used = dx * dx + dy * dy > (control:GetAttribute("aimpush") or 0.12)
+			end
+		end
+		if used then
 			CLEAR
 			self:SetAttribute("padline-last", "held for its layer: no tap")
 			return
@@ -705,6 +725,14 @@ function ns.CommandMacro(name)
 	return nil
 end
 
+-- A shoulder held for something other than its tap (targeting by direction, Core/Aim.lua):
+-- its release is then no tap. Out of a fight only; in one the release reads the stick.
+function ns.ShoulderUsed()
+	if not InCombatLockdown() then
+		header:SetAttribute("shoulderused", true)
+	end
+end
+
 function ns.CanFireCommand(name)
 	return ns.COMMAND_GAME_BUTTON[name] ~= nil or ns.CommandMacro(name) ~= nil
 end
@@ -1005,6 +1033,9 @@ function ns.ApplyBinds(why)
 	local targeting = ns.OwnTargeting and ns.OwnTargeting() or false
 	header:SetAttribute("owntargeting", targeting or nil)
 	header:SetAttribute("shoulderused", nil)
+	local aiming = targeting and ns.AimTargeting and ns.AimTargeting()
+	header:SetAttribute("aimstick", aiming and ns.RingStick("Right") or nil)
+	header:SetAttribute("aimpush", ns.AIM_PUSH)
 	RingSettings()
 	ringsApplied = RingsNow()
 	local binds = ns.Binds()

@@ -39,6 +39,14 @@ UI.AddPage({
 						default = true,
 						about = "On: {lb} and {rb} are Padline's. Tapped, they target the nearest friend and the nearest enemy; held, each is a layer of targeting buttons (yourself, your pet, party members, the last enemy) that can all be changed under Keybindings. Off: the game's own targeting bars, as without Padline. It waits for a fight to end.",
 					},
+					{
+						label = "Target In Direction",
+						kind = "toggle",
+						get = function() return ns.db.aimTargeting ~= false end,
+						set = function(value) ns.SetAimTargeting(value) end,
+						default = true,
+						about = "On: hold {lb} or {rb} and push {rstick}. The game's own targeting by direction shows its ring at your feet and picks who the stick points at: friends on {lb}, enemies on {rb}. Let go to keep the target. The camera rests while you pick. Needs Padline's Targeting. In a fight, let go of {lb} or {rb} before the stick.",
+					},
 				} },
 				{ Label("TARGETING_HEADER", "Targeting"), {
 					Toggle("GAMEPAD_PARTY_TARGETING_TOGGLE", "Fixed Party Targeting", "GamepadUsePartyTargeting",

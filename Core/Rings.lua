@@ -204,15 +204,17 @@ function ns.RingTakeStick(ring)
 	end)
 end
 
--- The camera held still while a ring is open with Cast On: Stick Release and the camera's
--- stick aiming: the game's two stick speeds (GamePadCameraYawSpeed, GamePadCameraPitchSpeed)
--- set to 0, and put back as the ring closes. What they were is kept in the saved file, so a
--- reload with a ring open still puts them back (at login).
+-- The camera held still: the game's two stick speeds (GamePadCameraYawSpeed,
+-- GamePadCameraPitchSpeed) set to 0, and put back when nobody holds it any more. What they
+-- were is kept in the saved file, so a reload in the middle still puts them back (at login).
+-- who: "ring" (a ring open with Cast On: Stick Release) or "aim" (targeting by direction,
+-- Core/Aim.lua); the camera goes back when the last of them lets go.
 local CAMERA = { "GamePadCameraYawSpeed", "GamePadCameraPitchSpeed" }
-function ns.RingCamera(open, ring)
-	if open then
-		if ns.db.rings.castOn ~= "stick" or ns.db.ringCameraBefore
-			or (ring and ns.RingOption(ring.id, "stick") == "Left") then
+local holding = {}
+function ns.CameraHold(who, on)
+	holding[who] = on and true or nil
+	if next(holding) then
+		if ns.db.ringCameraBefore then
 			return
 		end
 		local before = {}
@@ -232,6 +234,13 @@ function ns.RingCamera(open, ring)
 		end
 		ns.db.ringCameraBefore = nil
 	end
+end
+-- A ring: only with Cast On: Stick Release and the camera's stick aiming.
+function ns.RingCamera(open, ring)
+	if open and (ns.db.rings.castOn ~= "stick" or (ring and ns.RingOption(ring.id, "stick") == "Left")) then
+		return
+	end
+	ns.CameraHold("ring", open)
 end
 ns.On("PLAYER_LOGIN", function() ns.RingCamera(false) end)
 

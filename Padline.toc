@@ -20,6 +20,7 @@ Core\Press.lua
 Core\Specials.lua
 Core\Targeting.lua
 Core\Rings.lua
+Core\Aim.lua
 Core\RingSources.lua
 Core\Pieces.lua
 Core\Nameplates.lua
