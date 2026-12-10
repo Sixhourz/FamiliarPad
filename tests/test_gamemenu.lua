@@ -130,6 +130,9 @@ function Run(ns)
 	menu.closeButton = nil
 
 	-- In a fight: the secure button can't move, show or change; the game's buttons still move.
+	ERR_NOT_IN_COMBAT = "You can't do that while in combat"
+	local errors = {}
+	UIErrorsFrame = { AddMessage = function(_, text) table.insert(errors, text) end }
 	MOCK.combat = true
 	MOCK.Fire("PLAYER_REGEN_DISABLED")
 	menu:Show()
@@ -138,10 +141,13 @@ function Run(ns)
 	button:Click("LeftButton", true)
 	check(not menu:IsShown(), "in a fight, the press still closes the menu")
 	MOCK.Advance(0.1)
-	check(UI.window:IsShown(), "and Padline opens (its window isn't secure)")
-	UI.window:Hide()
+	-- (Redesign group 1, promise 9: Padline doesn't open in a fight. The game's own words show in
+	-- its red error line, and nothing is queued.)
+	check(not UI.window:IsShown(), "and Padline doesn't open in a fight")
+	equal(errors[#errors], ERR_NOT_IN_COMBAT, "the game's own words say why, in its error line")
 	MOCK.combat = false
 	MOCK.Fire("PLAYER_REGEN_ENABLED")
 	-- (the game's own names, made here for the test)
 	GameMenuFrame, InputFunctionBindingButton_PAD2, GAMEMENU_OPTIONS, BLIZZARD_STORE = nil, nil, nil, nil
+	UIErrorsFrame, ERR_NOT_IN_COMBAT = nil, nil
 end

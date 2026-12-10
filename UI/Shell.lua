@@ -1,6 +1,8 @@
--- The window every setting screen lives in: a top bar (title, search, Simple / Advanced,
--- profile), the rail of sections across the top (LB / RB move along it), the page, and the
--- hint bar. Driven with the pad: the window takes pad buttons while it's open
+-- The window every setting screen lives in (redesign group 1, 10 Dec: scope, 13 promises and the
+-- done test in the spec doc, section "Redesign group 1"): the game's metal frame round it, its
+-- title band (Padline in the game's yellow; L3 with Simple / Advanced and the profile on the
+-- right), the rail of sections across the top (LB / RB move along it, wrapping), the tabs of the
+-- section under it (none when it has one), the page, and the prompt line. Driven with the pad: the window takes pad buttons while it's open
 -- (OnGamePadButtonDown), and the same scheme works on every screen:
 --   D-pad up/down move · left/right change · A choose · B back · X clear · Y Reset To Default
 --   LB/RB section · LT/RT tab · View search · Menu close · L3 Simple / Advanced
@@ -105,25 +107,34 @@ local function Make()
 	UI.Background(window, C.window)
 	window:Hide()
 	UI.AddRoot(window)
+	UI.GameFrame(window)
 
+	-- (Everything sits inside the frame's edges; the title band is the top of the frame.)
+	local F = UI.FRAME
+	local inner = CreateFrame("Frame", nil, window)
+	UI.Name(inner, "inner")
+	inner:SetPoint("TOPLEFT", F.side, -F.top)
+	inner:SetPoint("BOTTOMRIGHT", -F.side, F.bottom)
+	window.inner = inner
 	local top = CreateFrame("Frame", nil, window)
 	UI.Name(top, "top")
-	top:SetPoint("TOPLEFT")
-	top:SetPoint("TOPRIGHT")
-	top:SetHeight(S.top)
-	UI.Line(top, "BOTTOM")
-	local title = UI.Text(top, "GameFontNormalLarge", C.text)
-	title:SetPoint("LEFT", S.pad, 0)
+	top:SetPoint("TOPLEFT", F.side, 0)
+	top:SetPoint("TOPRIGHT", -F.side, 0)
+	top:SetHeight(F.top)
+	local title = UI.Text(top, "GameFontNormalLarge", C.title)
+	title:SetPoint("CENTER")
 	title:SetText("Padline")
+	window.title = title
 	window.profile = UI.Text(top, "GameFontHighlightSmall", C.muted)
 	window.profile:SetPoint("RIGHT", -S.pad, 0)
+	-- (L3 has no room on the prompt line, so its picture sits with what it changes.)
 	window.view = UI.Text(top, "GameFontHighlightSmall", C.text)
-	window.view:SetPoint("RIGHT", window.profile, "LEFT", -24, 0)
+	window.view.keySize = 20
 
 	local rail = CreateFrame("Frame", nil, window)
 	UI.Name(rail, "rail")
-	rail:SetPoint("TOPLEFT", top, "BOTTOMLEFT")
-	rail:SetPoint("TOPRIGHT", top, "BOTTOMRIGHT")
+	rail:SetPoint("TOPLEFT", inner, "TOPLEFT")
+	rail:SetPoint("TOPRIGHT", inner, "TOPRIGHT")
 	rail:SetHeight(S.rail)
 	UI.Background(rail, C.panel)
 	UI.Line(rail, "BOTTOM")
@@ -143,22 +154,22 @@ local function Make()
 		local tab = UI.Tab(rail, function() UI.ShowSection(section) end, "rail.tab", true)
 		tab.section = section
 		tab:SetHeight(S.rail)
-		tab:SetWidth(math.floor(#section * 7 + 24))
+		UI.TabShow(tab, section, false)
+		tab:SetWidth(math.floor(tab.label:GetStringWidth() + 24))
 		if previous then
 			tab:SetPoint("LEFT", previous, "RIGHT", 1, 0)
 		else
 			tab:SetPoint("LEFT", 52, 0)
 		end
-		UI.TabShow(tab, section, false)
 		window.tabs[index] = tab
 		previous = tab
 	end
 
 	local hints = CreateFrame("Frame", nil, window)
 	UI.Name(hints, "hints")
-	hints:SetPoint("BOTTOMLEFT")
-	hints:SetPoint("BOTTOMRIGHT")
-	hints:SetHeight(S.hints)
+	hints:SetPoint("BOTTOMLEFT", inner, "BOTTOMLEFT")
+	hints:SetPoint("BOTTOMRIGHT", inner, "BOTTOMRIGHT")
+	hints:SetHeight(S.prompt)
 	UI.Line(hints, "TOP")
 	window.hintTexts = {}
 	window.hintBar = hints
@@ -189,9 +200,9 @@ local function Make()
 
 	local content = CreateFrame("Frame", nil, window)
 	UI.Name(content, "content")
-	content:SetPoint("TOPLEFT", strip, "BOTTOMLEFT")
 	content:SetPoint("BOTTOMRIGHT", hints, "TOPRIGHT")
 	window.content = content
+	window.rail = rail
 
 	window:SetScript("OnGamePadButtonDown", function(self, key)
 		if not InCombatLockdown() then -- (blocked in a fight)
@@ -248,7 +259,13 @@ end
 
 -- How tall a docked page's rows may be: the window less its bars and About this setting.
 function UI.DockRoom()
-	return window:GetHeight() - S.top - S.rail - S.tabs - S.hints - UI.DOCK.about - 14
+	return window:GetHeight() - UI.FRAME.top - UI.FRAME.bottom - S.rail - S.tabs - S.prompt - UI.DOCK.about - 14
+end
+-- How tall a full page's column of rows may be: the content less the page's title and margins.
+UI.PAGE_TOP = 84
+function UI.PageRoom()
+	local strip = window.strip:IsShown() and S.tabs or 0
+	return UI.WINDOW.height - UI.FRAME.top - UI.FRAME.bottom - S.rail - strip - S.prompt - UI.PAGE_TOP - S.pad
 end
 
 -- One hint: the button's own picture, as the game's prompts show it, then what it does.
@@ -283,8 +300,67 @@ function UI.DrawHints(bar, texts, list)
 	end
 end
 
+-- The window's prompt line: always in the one order (the Style board), left to right Close,
+-- Search, Section, Tab, (Live Preview), Change, Reset To Default, Clear, Choose, Back, so a
+-- button is always in the same place. Close is on every page (Options closes from anywhere).
+UI.HINT_ORDER = { menu = 1, view = 2, lbrb = 3, ltrt = 4, r3 = 5, l3 = 5, dpad = 6, top = 7, left = 8, bottom = 9, right = 10 }
+function UI.OrderHints(list)
+	local sorted, close = {}, false
+	for index, hint in ipairs(list) do
+		sorted[index] = { hint[1], hint[2], index }
+		close = close or hint[1] == "menu"
+	end
+	if not close then
+		table.insert(sorted, { "menu", "Close", 0 })
+	end
+	table.sort(sorted, function(a, b)
+		local x, y = UI.HINT_ORDER[a[1]] or 6, UI.HINT_ORDER[b[1]] or 6
+		if x ~= y then
+			return x < y
+		end
+		return a[3] < b[3]
+	end)
+	for _, hint in ipairs(sorted) do
+		hint[3] = nil
+	end
+	return sorted
+end
 function UI.SetHints(list)
-	UI.DrawHints(window.hintBar, window.hintTexts, list)
+	UI.DrawHints(window.hintBar, window.hintTexts, UI.OrderHints(list))
+end
+
+-- A page of setting rows shows only what works on the row with focus (promise 5): Change on a
+-- row with a value, Choose (by its own name) on a row that opens something, Reset To Default
+-- and Clear where the row has them. Docked, the section, tab and Search buttons do nothing, so
+-- they aren't shown.
+function UI.RowHints(page, row)
+	local list = {}
+	if not page.docking then
+		table.insert(list, { "view", "Search" })
+		table.insert(list, { "lbrb", "Section" })
+		if #PagesOf(page.section) > 1 and not page.hidden then
+			table.insert(list, { "ltrt", "Tab" })
+		end
+		if page.live then
+			table.insert(list, { "r3", "Live Preview" })
+		end
+	end
+	if row then
+		if row.kind == "toggle" or row.kind == "choice" or row.kind == "slider" then
+			table.insert(list, { "dpad", "Change" })
+		end
+		if row.default ~= nil and row.set then
+			table.insert(list, { "top", "Reset To Default" })
+		end
+		if row.clear then
+			table.insert(list, { "left", "Clear" })
+		end
+		if row.open then
+			table.insert(list, { "bottom", row.openLabel or "Open" })
+		end
+	end
+	table.insert(list, { "right", "Back" })
+	return list
 end
 
 local current -- the page showing
@@ -314,13 +390,10 @@ local function DrawPageTabs(page)
 		for _, tab in ipairs(window.pageTabs) do
 			tab:Hide()
 		end
-		window.tabName:SetText(("%s  |cff9aa3ad%d of %d|r"):format(page.tab or page.section, at, #pages))
-		window.tabPrev:SetShown(#pages > 1)
-		window.tabNext:SetShown(#pages > 1)
-		window.tabPrev:SetText("{lt}")
-		window.tabNext:SetText("{rt}")
-		window.tabNext:ClearAllPoints()
-		window.tabNext:SetPoint("RIGHT", -14, 0)
+		-- (The live view is one page until Back: LT and RT do nothing there, so they aren't shown.)
+		window.tabName:SetText(page.tab or page.section)
+		window.tabPrev:Hide()
+		window.tabNext:Hide()
 		window.crumb:Hide()
 		return
 	end
@@ -328,7 +401,6 @@ local function DrawPageTabs(page)
 		local tab = PageTab(index)
 		local name = each.tab or each.section
 		tab.page = each
-		tab:SetWidth(math.floor(#name * 7 + 32))
 		tab:ClearAllPoints()
 		if previous then
 			tab:SetPoint("LEFT", previous, "RIGHT", 2, 0)
@@ -336,6 +408,7 @@ local function DrawPageTabs(page)
 			tab:SetPoint("LEFT", 52, 0)
 		end
 		UI.TabShow(tab, name, each == page)
+		tab:SetWidth(math.floor(tab.label:GetStringWidth() + 32))
 		tab:Show()
 		previous = tab
 	end
@@ -390,16 +463,31 @@ function UI.ShowPage(page)
 		UI.TabShow(tab, nil, tab.section == page.section)
 		tab:SetShown(not window.docked)
 	end
+	-- (Docked, LB and RB do nothing: the section by name alone.)
 	window.sectionName:SetShown(window.docked and true or false)
 	window.sectionName:SetText(page.section)
-	window.view:SetShown(not window.docked)
+	window.prevGlyph:SetShown(not window.docked)
+	window.nextGlyph:SetShown(not window.docked)
 	window.profile:SetShown(not window.docked)
 	DrawPageTabs(page)
+	-- (A section with one tab has no tab row: promise 3. A page opened from another keeps it,
+	-- for the way back.)
+	local strip = window.docked or page.hidden or #PagesOf(page.section) > 1
+	window.strip:SetShown(strip and true or false)
+	window.content:ClearAllPoints()
+	window.content:SetPoint("TOPLEFT", strip and window.strip or window.rail, "BOTTOMLEFT")
+	window.content:SetPoint("BOTTOMRIGHT", window.hintBar, "TOPRIGHT")
 	window.prevGlyph:SetText("{lb}")
 	window.nextGlyph:SetText("{rb}")
-	window.view:SetText(ns.db.advanced and "Advanced" or "Simple")
+	window.view:SetText("{l3} " .. (ns.db.advanced and "Advanced" or "Simple"))
+	window.view:ClearAllPoints()
+	if window.docked then
+		window.view:SetPoint("RIGHT", -12, 0)
+	else
+		window.view:SetPoint("RIGHT", window.profile, "LEFT", -24, 0)
+	end
 	window.profile:SetText("Profile: " .. (UnitName and UnitName("player") or "?"))
-	UI.SetHints(page.hints or (window.docked and UI.DOCKED_HINTS) or (page.live and UI.LIVE_HINTS) or UI.STANDARD_HINTS)
+	UI.SetHints(page.hints or UI.RowHints(page, page.rows and page.rows[page.selected or 1]))
 	if UI.Select then
 		UI.Select(page, page.selected or 1)
 	end
@@ -409,11 +497,6 @@ function UI.ShowPage(page)
 	ns.Log("ui", "page %s%s", page.section, page.tab and (" › " .. page.tab) or "")
 end
 
-UI.DOCKED_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" } }
-UI.STANDARD_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
-	{ "lbrb", "Section" }, { "view", "Search" } }
-UI.LIVE_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To Default" },
-	{ "r3", "Live Preview" }, { "lbrb", "Section" }, { "view", "Search" } }
 
 -- A live page's live view (the author, 8 Dec: "Keep the current layout, but instead of the interface
 -- changing when you goto the section, there needs to be a button to start editing and it shows
@@ -424,7 +507,7 @@ UI.LIVE_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To 
 local function LiveView(page)
 	if not page.liveView then
 		local view = setmetatable({ docking = true, normal = page, back = page, frame = false, rows = false,
-			items = false, advancedGroups = false, liveHint = false, liveCard = false,
+			items = false, liveHint = false, liveCard = false,
 			liveView = false }, { __index = page })
 		page.liveView = view
 	end
@@ -529,8 +612,38 @@ ns.Listen("ACTIVE_CHANGED", function(_, on)
 	end
 end)
 
+-- A fight closes the window as it starts, the way Controller Forever closes its menu, so every
+-- button is the player's at once (promise 9; PLAYER_REGEN_DISABLED comes before the lockdown).
+-- Quick Bind ends by itself with nothing changed (UI/QuickBind.lua). Reopened after the fight,
+-- the window is where it was. It doesn't open in a fight: the game's own words in its red error
+-- line, and nothing is queued.
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if window and window:IsShown() then
+		ns.Log("ui", "a fight started: the window closes")
+		window:Hide()
+	end
+end)
+function UI.RefuseInFight()
+	if not InCombatLockdown() then
+		return false
+	end
+	local text = ERR_NOT_IN_COMBAT or "You can't do that while in combat"
+	if UIErrorsFrame and UIErrorsFrame.AddMessage then
+		UIErrorsFrame:AddMessage(text, 1, 0.1, 0.1, 1)
+	end
+	ns.Log("ui", "not opened: in a fight")
+	return true
+end
+
 function UI.Toggle()
 	if ns.Asleep() then
+		return
+	end
+	if window and window:IsShown() then
+		window:Hide()
+		return
+	end
+	if UI.RefuseInFight() then
 		return
 	end
 	if not window then
@@ -554,7 +667,7 @@ function UI.Toggle()
 end
 
 function UI.Open(section, tab)
-	if ns.Asleep() then
+	if ns.Asleep() or UI.RefuseInFight() then
 		return
 	end
 	if not window then
@@ -567,8 +680,8 @@ function UI.Open(section, tab)
 	UI.ShowSection(section)
 end
 
--- Hold L3 + R3 for one second to open or close Padline from anywhere, in a fight too (the
--- window isn't secure). Read from the pad's state ten times a second; it fires once per hold.
+-- Hold L3 + R3 for one second to open or close Padline from anywhere (in a fight it says it
+-- can't, as the Game Menu's button and /padline do). Read from the pad's state ten times a second; it fires once per hold.
 ns.defaults.holdToOpen = true
 local HOLD_TIME = 1
 local function StickButton(key, fallback)

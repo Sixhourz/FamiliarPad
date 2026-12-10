@@ -5,6 +5,22 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- The redesign, group 1: the window frame and the menu (built 10 Dec, tests only, unseen in the
+  game). Try, on the Deck size (1280x800) and on the PC:
+  - Open with Hold L3 + R3: the game's metal frame round the window, Padline in yellow in its
+    band, nothing of the window under the frame's edges. Measure a capital letter at the
+    smallest size on a 1280x800 screenshot (the floor is 13 real pixels).
+  - R1 eight times: every section once, back to the first. L2 / R2 on a section with tabs wrap.
+  - Profiles (one tab): no tab row.
+  - Leave Targeting on row 3, go to Rings, come back: row 3 has focus.
+  - Every settings page is one column; left and right change a value and never move focus.
+  - The prompt line: Close first, Back last; on a switch it says Change, not Choose.
+  - L3: Advanced rows appear, the band says Advanced, focus stays.
+  - Options closes it. The Game Menu's Padline button opens it again on the same row.
+  - Start a fight with it open: it closes and every button casts. Try to open it in the fight:
+    the game's red line, "You can't do that while in combat", and nothing opens.
+  - A page with Live Preview: R3; docked at the side, no L1 / R1 / L2 / R2 pictures; the mark
+    round the real thing is light, not gold.
 - The 9 Dec night list (his 20 items and follow-ups; built 9 and 10 Dec, tests only, unseen in
   the game). Try:
   - Quick Bind: the box is in the middle with the game's words; the bar opens to all four

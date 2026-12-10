@@ -6,6 +6,14 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Changed
+- The window is in the game's own metal frame, with Padline in the game's yellow in its title band. On the right of the band: {l3} with Simple or Advanced, and your profile.
+- Text in the window is bigger: 14, 16 and 20 (it was 10, 12 and 16). Rows are 36 tall.
+- Every settings page is one column of rows, so focus goes the way you press: up and down move, left and right change the value and never move focus. A page longer than the window scrolls.
+- The row with focus has one look everywhere: filled, with a gold outline. Gold now means only where you are: that row, and the section and tab showing. Switches are green when On; the Live Preview mark round the real thing is a light edge, not gold.
+- The prompt line is always in the same order, Close first and Back last, and it shows only what works on the row with focus: Change on a setting, Open on a row that opens something.
+- A section with one tab has no tab row.
+- A fight closes the window as it starts, so every button is yours at once. Opening it in a fight (Hold {lstick} + {rstick}, the Game Menu's Padline button, /padline) shows the game's "You can't do that while in combat", and nothing opens. Afterwards it opens where it was.
+- Live Preview no longer shows section and tab buttons that do nothing there.
 - Bags are a grid, 8 a row, on All, on every other tab and on Sell at a vendor: each item's picture with its quality colour round it, how many, and marks for new, quest and junk (greyed, with a coin). All ends with your free slots as empty cells. The line above the grid names the selected item's group and the item (at a vendor, what it sells for). The D-pad moves up, down, left and right. Buy and Buyback stay lists.
 - Interface › Bags › Where They Open: Position (Left, Middle, Right, Bottom Right, or Where Edit Mode puts it), Move in Edit Mode, and Size. The bags are a piece in Edit Mode: move them there and Position follows. They always stay whole on the screen.
 - Targeting › Interact (it was Interact Button) is the game's own list for {left}, top to bottom: what is in reach in front of you, a target with loot, a target to talk to, Attack, and so on. The game's lines can't be changed. One can: Attack. {bottom} (Change) on it opens Choose Action from {left} on your real bar, and the spell or item chosen takes Attack's place, both with an enemy targeted and with none targeted and one in front of you. It stays on its own button too. Start Attack Too (On to start) is under the line; {top} is Reset To Default. There is no On / Off: while the line says Attack, {left} is the game's own button.

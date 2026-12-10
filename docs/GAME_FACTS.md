@@ -53,6 +53,16 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   (Unseen in Padline until the author presses it.)
 - **CF.** A mount is cast by name: `/cast [nomounted] <name>` then `/dismount [mounted]`. The Mount
   Journal's "random favourite" is script only.
+- **File.** `ERR_NOT_IN_COMBAT` is "You can't do that while in combat" (GlobalStrings, 1.60.1.71309);
+  `UIErrorsFrame:AddMessage(text, 1, 0.1, 0.1)` puts it in the game's red error line. Padline
+  says it when asked to open in a fight. (Unseen in Padline.)
+- **CF.** Controller Forever's menu closes on `PLAYER_REGEN_DISABLED` and doesn't open in a fight.
+  Padline's window does the same since the redesign of 10 Dec.
+- **Unseen.** The game's metal window frame is the layout `ButtonFrameTemplateNoPortrait` of
+  `NineSliceLayouts`, drawn with `NineSliceUtil.ApplyLayoutByName(frame, name)` (atlases
+  `UI-Frame-Metal-Corner*`, `_UI-Frame-Metal-Edge*`, `!UI-Frame-Metal-Edge*`; CF draws its Game's
+  border from the same pieces). Padline's window uses it; how much of the edge it covers
+  (`UI.FRAME`) is a guess until measured in the game.
 - **CF.** Adding a button to the Game Menu's own list taints Log Out; hiding `GameMenuFrame` from
   addon code taints the bars. Padline's Game Menu button is its own secure child of the menu and
   closes the menu with a `/click` of the game's B button.

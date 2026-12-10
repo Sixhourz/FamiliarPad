@@ -214,8 +214,8 @@ function pick:Build(frame)
 	self.tabText:SetPoint("TOPLEFT", S.pad, -72)
 	UI.PickLines(self, frame, { visible = VISIBLE, name = "rules.pick.row", width = UI.WINDOW.width - 2 * S.pad,
 		place = function(line, index)
-			line:SetPoint("TOPLEFT", S.pad, -100 - (index - 1) * S.smallRow)
-			line:SetPoint("TOPRIGHT", -S.pad, -100 - (index - 1) * S.smallRow)
+			line:SetPoint("TOPLEFT", S.pad, -108 - (index - 1) * S.smallRow)
+			line:SetPoint("TOPRIGHT", -S.pad, -108 - (index - 1) * S.smallRow)
 		end,
 		choose = function() self:OnPad("bottom") end })
 end

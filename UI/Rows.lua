@@ -1,8 +1,10 @@
 -- The one setting row, used by every page: a label on the left and its control on the right
--- (toggle, choice, slider, open, text), 34 tall. Rows come in titled groups, groups in
--- columns, with the About panel on the right (and a Live Preview card on top of it, on a page
--- whose settings show on the screen itself). The selected row has a gold edge;
--- the D-pad moves and changes, A chooses, X clears, Y puts the row back to its default.
+-- (toggle, choice, slider, open, text), 36 tall. Rows come in titled groups, all in one column
+-- (redesign group 1, promise 13: focus goes the way you press, Up and Down move, Left and Right
+-- change the value and never move focus), with the About panel on the right (and a Live
+-- Preview card on top of it, on a page whose settings show on the screen itself). The row with
+-- focus is filled and outlined in gold; the D-pad moves and changes, A chooses, X clears, Y puts
+-- the row back to its default. A column longer than the page scrolls.
 --
 -- A row: { label, kind, get = fn() value, set = fn(value), default, choices = { { value, text } },
 --   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn() }
@@ -12,7 +14,7 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-local ASIDE_WIDTH = 280
+local ASIDE_WIDTH = UI.COLUMN.aside
 
 local function ValueText(row)
 	local value = row.get and row.get()
@@ -36,7 +38,7 @@ local function Refresh(row)
 	frame.value:SetText(ValueText(row))
 	if row.kind == "toggle" then
 		local on = row.get()
-		UI.Fill(frame.knob, on and C.gold or C.line)
+		UI.Fill(frame.knob, on and C.green or C.edge)
 		-- (A switch: the dot sits right when On, left when Off. A plain filled box read as a
 		-- yellow square in the game, 8 Dec.)
 		UI.Fill(frame.dot, on and C.window or C.muted)
@@ -51,18 +53,18 @@ end
 UI.RefreshRow = Refresh
 
 -- THE list row (a setting, a pick list's line, the Interact lines, the Rules, the Rings list,
--- Search's results were six copies): a button the row's width, filled and edged in gold on the
--- left while it is the one selected (UI.ListRowOn). What it shows is the caller's.
+-- Search's results were six copies): a button the row's width, filled and outlined in gold
+-- (2 thick: 9.4 to 1 on the window) while it has focus (UI.ListRowOn). The one focus look of
+-- the Style board. What it shows is the caller's.
 function UI.ListRow(parent, name, height)
 	local row = CreateFrame("Button", nil, parent)
 	UI.Name(row, name)
 	row:SetHeight(height or S.row)
 	row.bg = UI.Fill(row:CreateTexture(nil, "BACKGROUND"), C.selected)
 	row.bg:SetAllPoints()
-	row.edge = UI.Fill(row:CreateTexture(nil, "ARTWORK"), C.gold)
-	row.edge:SetPoint("TOPLEFT")
-	row.edge:SetPoint("BOTTOMLEFT")
-	row.edge:SetWidth(3)
+	row.edge = UI.Outline(row, 2)
+	row.edge:SetShown(false)
+	row.bg:Hide()
 	return row
 end
 
@@ -90,10 +92,10 @@ local function MakeRow(parent, row, index)
 		frame.dot:SetSize(12, 12)
 		frame.value:SetPoint("RIGHT", frame.knob, "LEFT", -8, 0)
 	elseif row.kind == "slider" then
-		frame.track = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.line)
+		frame.track = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.edge)
 		frame.track:SetSize(120, 4)
 		frame.track:SetPoint("RIGHT", -64, 0)
-		frame.fill = UI.Fill(frame:CreateTexture(nil, "OVERLAY"), C.gold)
+		frame.fill = UI.Fill(frame:CreateTexture(nil, "OVERLAY"), C.text)
 		frame.fill:SetHeight(4)
 		frame.fill:SetPoint("LEFT", frame.track, "LEFT")
 		frame.value:SetPoint("RIGHT", -12, 0)
@@ -121,39 +123,6 @@ local function MakeRow(parent, row, index)
 	return frame
 end
 
--- A titled group of rows under parent, width wide; returns the group frame and its height.
--- An Advanced group (advanced = true) shows only in the Advanced view, and the D-pad skips its
--- rows in the Simple view; it goes last in its column so nothing moves when it hides.
-function UI.Group(page, parent, title, rows, width, advanced)
-	local group = CreateFrame("Frame", nil, parent)
-	UI.Name(group, "setting.group")
-	group:SetWidth(width)
-	local heading = UI.Text(group, "GameFontNormalSmall", C.muted)
-	heading:SetPoint("TOPLEFT", 2, 0)
-	heading:SetText(title:upper())
-	local box = CreateFrame("Frame", nil, group)
-	UI.Name(box, "setting.box")
-	box:SetPoint("TOPLEFT", 0, -S.header)
-	box:SetPoint("TOPRIGHT", 0, -S.header)
-	box:SetHeight(#rows * S.row)
-	if advanced then
-		page.advancedGroups = page.advancedGroups or {}
-		table.insert(page.advancedGroups, group)
-	end
-	for index, row in ipairs(rows) do
-		row.page = page
-		row.advanced = advanced or nil
-		table.insert(page.rows, row)
-		row.index = #page.rows
-		local frame = MakeRow(box, row, index)
-		frame:SetPoint("TOPLEFT", 0, -(index - 1) * S.row)
-		frame:SetPoint("TOPRIGHT", 0, -(index - 1) * S.row)
-	end
-	local height = S.header + #rows * S.row
-	group:SetHeight(height)
-	return group, height
-end
-
 local function Shown(row)
 	return not row.advanced or ns.db.advanced
 end
@@ -175,7 +144,7 @@ local function Arrange(page)
 		end
 	end
 	at = at or 1
-	local room = UI.DockRoom and UI.DockRoom() or 400
+	local room = page.docking and UI.DockRoom and UI.DockRoom() or UI.PageRoom and UI.PageRoom() or 400
 	local first = math.max(1, math.min(page.first or 1, #items))
 	if at <= first then
 		first = (items[at - 1] and items[at - 1].heading) and at - 1 or at -- (a group's first row brings its heading)
@@ -213,12 +182,11 @@ local function Arrange(page)
 end
 UI.ArrangeDocked = Arrange
 
-local function DockedPage(page, frame, columns)
+-- The groups and rows of a page as one column in body: a heading per group, then its rows, in
+-- the order the page gives them (the columns of an older page one after another). Arrange shows
+-- the ones that fit.
+local function ColumnRows(page, frame, body, columns)
 	page.rows, page.items = {}, {}
-	local body = CreateFrame("Frame", nil, frame)
-	UI.Name(body, "page.body")
-	body:SetPoint("TOPLEFT", S.pad, -14)
-	body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -S.pad, UI.DOCK.about)
 	page.body = body
 	for _, column in ipairs(columns) do
 		for _, group in ipairs(column) do
@@ -226,9 +194,9 @@ local function DockedPage(page, frame, columns)
 			UI.Name(heading, "setting.heading")
 			heading:SetHeight(S.header)
 			heading.text = UI.Text(heading, "GameFontNormalSmall", C.muted)
-			heading.text:SetPoint("TOPLEFT", 2, 0)
-			heading.text:SetText(group[1]:upper())
-			table.insert(page.items, { frame = heading, height = S.header, heading = true, space = 12, advanced = group.advanced })
+			heading.text:SetPoint("TOPLEFT", 2, -4)
+			heading.text:SetText(group[1])
+			table.insert(page.items, { frame = heading, height = S.header, heading = true, space = 16, advanced = group.advanced })
 			for index, row in ipairs(group[2]) do
 				row.page = page
 				row.advanced = group.advanced or nil
@@ -246,6 +214,14 @@ local function DockedPage(page, frame, columns)
 	page.scrollTop:SetPoint("TOPRIGHT", body, "TOPRIGHT", 17, 0)
 	page.scrollBottom:SetPoint("TOPRIGHT", body, "TOPRIGHT", 17, -40)
 	page.scroll = UI.ScrollBar(page.scrollTop, page.scrollBottom)
+end
+
+local function DockedPage(page, frame, columns)
+	local body = CreateFrame("Frame", nil, frame)
+	UI.Name(body, "page.body")
+	body:SetPoint("TOPLEFT", S.pad, -14)
+	body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -S.pad, UI.DOCK.about)
+	ColumnRows(page, frame, body, columns)
 
 	local aside = CreateFrame("Frame", nil, frame)
 	UI.Name(aside, "aside")
@@ -257,14 +233,14 @@ local function DockedPage(page, frame, columns)
 	local width = UI.DOCK.width - 2 * S.pad
 	local aboutTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	aboutTitle:SetPoint("TOPLEFT", S.pad, -12)
-	aboutTitle:SetText("ABOUT THIS SETTING")
+	aboutTitle:SetText("About this setting")
 	page.about = UI.Text(aside, "GameFontHighlight", C.text)
 	page.about:SetPoint("TOPLEFT", aboutTitle, "BOTTOMLEFT", 0, -6)
 	page.about:SetWidth(width)
 	page.about:SetJustifyH("LEFT")
 	page.default = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.default:SetPoint("TOPLEFT", page.about, "BOTTOMLEFT", 0, -6)
-	page.liveNote = UI.Text(aside, "GameFontHighlightSmall", C.gold)
+	page.liveNote = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.liveNote:SetPoint("BOTTOMLEFT", S.pad, 10)
 	page.liveNote:SetWidth(width)
 	page.liveNote:SetJustifyH("LEFT")
@@ -276,7 +252,6 @@ function UI.StandardPage(page, frame, columns)
 	if page.docking then
 		return DockedPage(page, frame, columns)
 	end
-	page.rows = {}
 	local heading = UI.Text(frame, "GameFontNormalHuge", C.text)
 	heading:SetPoint("TOPLEFT", S.pad, -18)
 	heading:SetText(page.title or page.section)
@@ -296,7 +271,7 @@ function UI.StandardPage(page, frame, columns)
 	-- is useful is the real thing: a page that has one gets a card for it, on top.)
 	local aboutTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	aboutTitle:SetPoint("TOPLEFT", S.pad, -18)
-	aboutTitle:SetText("ABOUT THIS SETTING")
+	aboutTitle:SetText("About this setting")
 	if page.live then
 		-- (the author, 8 Dec: the page keeps its layout; a button starts the live preview, on the screen
 		-- itself, and Back leaves it. 9 Dec: "way too hidden": it was one small line.)
@@ -326,27 +301,21 @@ function UI.StandardPage(page, frame, columns)
 	page.default = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.default:SetPoint("TOPLEFT", page.about, "BOTTOMLEFT", 0, -8)
 
+	-- (One column, UI.COLUMN.width wide, a margin left of it for its scroll bar on the right.)
 	local body = CreateFrame("Frame", nil, frame)
 	UI.Name(body, "page.body")
-	body:SetPoint("TOPLEFT", S.pad, -76)
-	body:SetPoint("BOTTOMRIGHT", aside, "BOTTOMLEFT", -S.pad, S.pad)
-	local available = UI.WINDOW.width - ASIDE_WIDTH - 2 * S.pad
-	local width = math.floor((available - S.gap * (#columns - 1)) / #columns)
-	for c, column in ipairs(columns) do
-		local y = 0
-		for _, group in ipairs(column) do
-			local frameGroup, height = UI.Group(page, body, group[1], group[2], width, group.advanced)
-			frameGroup:SetPoint("TOPLEFT", (c - 1) * (width + S.gap), -y)
-			y = y + height + 12
-		end
-	end
+	body:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP)
+	body:SetWidth(UI.COLUMN.width)
+	body:SetPoint("BOTTOM", frame, "BOTTOM", 0, S.pad)
+	ColumnRows(page, frame, body, columns)
 end
 
 local function Describe(page, row)
 	if not page.about then
 		return
 	end
-	page.about:SetText(row and row.about or "")
+	-- (Never empty, promise 6: a row with nothing to say shows what the page is for.)
+	page.about:SetText(row and row.about or page.sub or "")
 	if page.liveNote then
 		-- (A note may follow the settings: what a test shows depends on them.)
 		local note = page.live.note
@@ -373,9 +342,6 @@ end
 function UI.Select(page, index, step)
 	if #page.rows == 0 then
 		return
-	end
-	for _, group in ipairs(page.advancedGroups or {}) do
-		group:SetShown(ns.db.advanced and true or false)
 	end
 	index = math.max(1, math.min(#page.rows, index))
 	if not Shown(page.rows[index]) then
@@ -404,6 +370,9 @@ function UI.Select(page, index, step)
 		Arrange(page)
 	end
 	Describe(page, page.rows[index])
+	if not page.hints and UI.CurrentPage and UI.CurrentPage() == page and UI.RowHints then
+		UI.SetHints(UI.RowHints(page, page.rows[index]))
+	end
 end
 
 local function Change(row, delta)

@@ -245,7 +245,9 @@ function Region:SetText(text) self.text = text end
 function Region:GetText() return self.text end
 function Region:SetTextColor(r, g, b) self.color = { r, g, b } end
 function Region:GetTextColor() return unpack(self.color or { 1, 1, 1 }) end
-function Region:SetFontObject(font) self.font = font end
+function Region:SetFontObject(font) self.font, self.fontSize = font, nil end -- (the object's own size again)
+-- A size of its own (SetFont), as the client keeps it until the next SetFontObject.
+function Region:SetFont(file, height, flags) self.fontFile, self.fontSize, self.fontFlags = file, height, flags end
 function Region:SetJustifyH(justify) self.justify = justify end
 function Region:SetWordWrap(wrap) self.wrap = wrap end
 function Region:SetMaxLines(lines) self.maxLines = lines end
@@ -302,27 +304,35 @@ local function Atlases(text)
 	end
 	return width, height
 end
-local function TextWidth(text) return Letters(text) * 6 + (Atlases(text)) end
+-- The font's file, height and flags: a size set with SetFont, else by the font object it was
+-- made from (the game's: GameFontHighlight 12, ...Small 10, ...Large 16, ...Huge 20).
+local FONT_HEIGHT = { Small = 10, Large = 16, Huge = 20 }
+local function FontHeight(object)
+	if object and object.fontSize then
+		return object.fontSize
+	end
+	local font = tostring(object and object.font or "")
+	for word, height in pairs(FONT_HEIGHT) do
+		if font:find(word, 1, true) then
+			return height
+		end
+	end
+	return 12
+end
+-- A letter is half as wide as the font is tall (6 at the game's usual 12).
+local function TextWidth(text, height) return Letters(text) * (height or 12) / 2 + (Atlases(text)) end
 local function LineHeight(text, plain)
 	local _, tall = Atlases(text)
 	return math.max(plain, tall)
 end
-function Region:GetStringWidth() return TextWidth(self.text) end
--- Wrapped text: 12 pixels a line (or as tall as the tallest picture in it), as many lines as
+function Region:GetStringWidth() return TextWidth(self.text, FontHeight(self)) end
+-- Wrapped text: a line as tall as the font (or the tallest picture in it), as many lines as
 -- the width it's given takes.
 function Region:GetStringHeight()
-	return LineHeight(self.text, 12) * math.max(1, math.ceil(self:GetStringWidth() / (self.width or 200)))
+	return LineHeight(self.text, FontHeight(self)) * math.max(1, math.ceil(self:GetStringWidth() / (self.width or 200)))
 end
--- The font's file, height and flags, by the font object it was made from.
-local FONT_HEIGHT = { Small = 10, Large = 16, Huge = 20 }
 function Region:GetFont()
-	local font = tostring(self.font or "")
-	for word, height in pairs(FONT_HEIGHT) do
-		if font:find(word, 1, true) then
-			return "Fonts\\FRIZQT__.TTF", height, ""
-		end
-	end
-	return "Fonts\\FRIZQT__.TTF", 12, ""
+	return self.fontFile or "Fonts\\FRIZQT__.TTF", FontHeight(self), self.fontFlags or ""
 end
 
 ---------------------------------------------------------------------------
@@ -901,7 +911,6 @@ M.SCREENS = {
 	{ 1280, 800, "1280x800 as units" }, { 1920, 1080, "1920x1080 as units" }, { 3440, 1440, "3440x1440 as units" },
 }
 
-local FONT_LINE = 12
 local POINT_X = {
 	TOPLEFT = 0, LEFT = 0, BOTTOMLEFT = 0, TOP = 0.5, CENTER = 0.5, BOTTOM = 0.5,
 	TOPRIGHT = 1, RIGHT = 1, BOTTOMRIGHT = 1,
@@ -938,7 +947,7 @@ end
 
 -- How wide and tall a font string's text is, wrapped at width if it wraps.
 local function TextSize(object, width)
-	local textWidth = TextWidth(object.text)
+	local textWidth = TextWidth(object.text, FontHeight(object))
 	local lines = 1
 	if width and width > 0 and object.wrap ~= false and textWidth > width then
 		lines = math.ceil(textWidth / width)
@@ -946,7 +955,7 @@ local function TextSize(object, width)
 			lines = math.min(lines, object.maxLines)
 		end
 	end
-	return textWidth, tostring(object.text or "") == "" and 0 or lines * LineHeight(object.text, FONT_LINE)
+	return textWidth, tostring(object.text or "") == "" and 0 or lines * LineHeight(object.text, FontHeight(object))
 end
 
 -- Where an object is: { left, bottom, width, height }, or nil if nothing places it.
@@ -1081,12 +1090,12 @@ function Region:IsTruncated()
 	if not IsFontString(self) then
 		return false
 	end
-	local textWidth = TextWidth(self.text)
+	local textWidth = TextWidth(self.text, FontHeight(self))
 	local width = self:GetWidth()
 	if self.wrap == false or not M.geometry then
 		return width > 0 and textWidth > width + 0.5 and (self.width ~= nil or M.geometry)
 	end
-	local _, needed = TextSize({ text = self.text, wrap = true }, width)
+	local _, needed = TextSize({ text = self.text, wrap = true, font = self.font, fontSize = self.fontSize }, width)
 	return self:GetHeight() + 0.5 < needed
 end
 function Frame:GetChildren() return unpack(self.children) end

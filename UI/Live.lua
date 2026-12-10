@@ -6,14 +6,15 @@
 --
 --   page.live = {
 --     side = "left" or "right",     where the window docks: the side away from what changes
---     note = "text",                the gold line under About this setting
+--     note = "text",                the line under About this setting
 --     Start = fn(page),             the page shows: get the real thing on screen (a test cast,
 --     Stop = fn(page),              a ring held open, the bar playing its layer change); undo it
 --     Target = fn() frame or nil,   the frame to mark as Live (nil: nothing to mark, the
 --   }                               nameplates around the player or the feel of the camera)
 --
--- The mark is a gold edge round the real thing and a tag over it, "Live · Layout: Row", that
--- follows the row picked. It belongs to the thing it marks, so it hides and moves with it.
+-- The mark is a light edge round the real thing and a tag over it, "Live · Layout: Row", that
+-- follows the row picked. It is the text colour, never gold (redesign group 1: gold is only
+-- where you are, so two gold edges would read as two focuses). It belongs to the thing it marks, so it hides and moves with it.
 -- Nothing here runs in a fight: the window closes when one starts.
 
 local _, ns = ...
@@ -23,7 +24,7 @@ local C = UI.COLOR
 local Live = {}
 UI.Live = Live
 
-local mark -- the gold edge and its tag
+local mark -- the edge and its tag
 local showing -- the page whose live preview runs
 
 local function Try(what, fn, ...)
@@ -39,14 +40,16 @@ local function MakeMark()
 	mark:SetFrameStrata("HIGH")
 	mark.lines = { UI.Line(mark, "TOP"), UI.Line(mark, "BOTTOM"), UI.Line(mark, "LEFT"), UI.Line(mark, "RIGHT") }
 	for _, line in ipairs(mark.lines) do
-		UI.Fill(line, C.gold)
+		UI.Fill(line, C.text)
+		if line:GetHeight() == 1 then line:SetHeight(2) else line:SetWidth(2) end
 	end
 	mark.tag = CreateFrame("Frame", nil, mark)
 	UI.Name(mark.tag, "live.tag", "overhang")
 	mark.tag:SetHeight(20)
 	mark.tag:SetPoint("BOTTOMLEFT", mark, "TOPLEFT", 0, 2)
-	UI.Background(mark.tag, C.gold)
-	mark.text = UI.Text(mark.tag, "GameFontNormalSmall", C.window)
+	UI.Background(mark.tag, C.box)
+	UI.Outline(mark.tag, 1, C.text)
+	mark.text = UI.Text(mark.tag, "GameFontNormalSmall", C.text)
 	mark.text:SetPoint("LEFT", 8, 0)
 	mark.text:SetWordWrap(false)
 	mark:Hide()

@@ -35,7 +35,7 @@ local S, C = UI.SIZES, UI.COLOR
 
 local ASIDE_W = 300
 local LIST_W = UI.WINDOW.width - ASIDE_W - 2 * S.pad - S.gap
-local VISIBLE = 14
+local VISIBLE = 13 -- (rows 36 tall since the redesign of 10 Dec)
 local MUTED = "|cff9aa3ad%s|r"
 
 local page = { section = "Keybindings", tab = "Binds", title = "Keybindings",

@@ -1,17 +1,27 @@
--- One look for every screen: colours, sizes and the fonts, as in the mockups. A row is 34 tall
--- (UI.SIZES.row); every setting row uses UI/Rows.lua, never its own.
+-- One look for every screen: colours, sizes and the fonts, as in the mockups (the Style board,
+-- redesign of 10 Dec). A row is 36 tall (UI.SIZES.row); every setting row uses UI/Rows.lua,
+-- never its own. Inside the window text comes in three sizes, 14, 16 and 20 (UI.FONT; the author
+-- picked them, 10 Dec), and gold means only where you are: the row with focus and the section
+-- or tab showing.
 
 local _, ns = ...
 local UI = ns.UI
 
-UI.SIZES = { row = 34, smallRow = 28, tallRow = 44, header = 22, rail = 40, tabs = 34, hints = 34, top = 52, pad = 20, gap = 16 }
+UI.SIZES = { row = 36, smallRow = 28, tallRow = 44, header = 30, rail = 40, tabs = 40, hints = 34, prompt = 40, top = 30, pad = 20, gap = 16 }
+-- The game's metal frame round the window (UI.GameFrame): how much of the window's edge it
+-- covers, the title band at the top included. (A guess from the game's art until it is
+-- measured in the game.)
+UI.FRAME = { side = 10, top = 30, bottom = 10 }
+UI.FONT = { small = 14, body = 16, title = 20 }
 UI.WINDOW = { width = 1280, height = 800 } -- (ConsolePort's size; the author picked a bigger window, 8 Dec)
 -- A page whose settings show on the screen itself opens docked: the window as one column down
 -- a side of the screen, the real thing beside it (the author, 8 Dec: live on screen; UI/Live.lua).
 UI.DOCK = { width = 470, about = 230 }
+-- The rows' column on a full page, and the About panel beside it.
+UI.COLUMN = { width = 600, aside = 360 }
 
 UI.COLOR = {
-	window = { 0.082, 0.102, 0.125, 0.97 },
+	window = { 0.106, 0.090, 0.075, 0.97 }, -- (warm, inside the game's frame)
 	panel = { 0.075, 0.094, 0.125, 1 },
 	line = { 0.165, 0.192, 0.231, 1 },
 	selected = { 0.125, 0.149, 0.180, 1 },
@@ -23,6 +33,8 @@ UI.COLOR = {
 	red = { 1, 0.541, 0.478, 1 },
 	blue = { 0.498, 0.714, 1, 1 },
 	yellow = { 0.941, 0.827, 0.424, 1 },
+	edge = { 0.541, 0.580, 0.627, 1 }, -- (an Off switch, a slider's track: 5.8 to 1 on the window)
+	title = { 1, 0.820, 0, 1 }, -- (the game's yellow, the window's title only)
 }
 
 function UI.Fill(texture, color)
@@ -47,6 +59,7 @@ local function KeySize(text)
 end
 
 local function SetKeyedText(text, value)
+	text.raw = not ns.Secret(value) and value or nil -- (what it was given, tokens and all: tests read it)
 	if ns.Secret(value) or type(value) ~= "string" or not ns.HasKeys(value) then
 		keyed[text] = nil
 		return text:SetPlainText(value)
@@ -55,13 +68,52 @@ local function SetKeyedText(text, value)
 	return text:SetPlainText(ns.Keys(value, KeySize(text)))
 end
 
+-- The size a game font object becomes inside the window: its big ones 20, its small ones 14,
+-- the rest 16 (the game's own are 16 / 20, 10 and 12). Outside the window (the bar, the ring,
+-- the cast bar) text keeps the game's sizes for now.
+local function FontSize(font)
+	font = tostring(font or "")
+	if font:find("Huge", 1, true) or font:find("Large", 1, true) then
+		return UI.FONT.title
+	elseif font:find("Small", 1, true) then
+		return UI.FONT.small
+	end
+	return UI.FONT.body
+end
+UI.FontSize = FontSize
+local function InWindow(frame)
+	while frame do
+		if frame == UI.window then
+			return true
+		end
+		frame = frame.GetParent and frame:GetParent()
+	end
+	return false
+end
+local function Resize(text, font)
+	local file, _, flags = text:GetFont()
+	if file then
+		text:SetFont(file, FontSize(font), flags)
+	end
+end
+local function SetSizedFont(text, font)
+	text:SetGameFont(font)
+	Resize(text, font)
+end
+
 function UI.Text(parent, font, color)
-	local text = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+	font = font or "GameFontHighlight"
+	local text = parent:CreateFontString(nil, "OVERLAY", font)
 	if color then
 		text:SetTextColor(color[1], color[2], color[3], color[4] or 1)
 	end
 	text.SetPlainText = text.SetText
 	text.SetText = SetKeyedText
+	if InWindow(parent) then
+		text.SetGameFont = text.SetFontObject
+		text.SetFontObject = SetSizedFont
+		Resize(text, font)
+	end
 	return text
 end
 
@@ -110,6 +162,28 @@ function UI.Outline(frame, size, color)
 		end,
 		IsShown = function() return lines[1]:IsShown() end,
 	}
+end
+
+-- The game's own metal window frame round a window (the author picked it, 10 Dec): the game draws it,
+-- with the layout its own windows use (NineSliceUtil and NineSliceLayouts.ButtonFrameTemplateNo-
+-- Portrait, the frame of the game's windows without a portrait). Its pieces go on a frame of
+-- their own over the window's edges. A game without that layout gets a plain line instead.
+function UI.GameFrame(frame)
+	local art = CreateFrame("Frame", nil, frame)
+	UI.Name(art, "frame", "overlay")
+	art:SetAllPoints()
+	art:SetFrameLevel(frame:GetFrameLevel() + 20)
+	local util, layouts = rawget(_G, "NineSliceUtil"), rawget(_G, "NineSliceLayouts")
+	if util and util.ApplyLayoutByName and type(layouts) == "table" and layouts.ButtonFrameTemplateNoPortrait then
+		local ok, problem = pcall(util.ApplyLayoutByName, art, "ButtonFrameTemplateNoPortrait")
+		if ok then
+			art.game = true
+			return art
+		end
+		ns.Log("error", "the game's frame: %s", tostring(problem))
+	end
+	art.line = UI.Outline(art, 2, UI.COLOR.edge)
+	return art
 end
 
 -- Hint colours by button, as on the hint bar: A green, B red, X blue, Y yellow.
@@ -176,8 +250,8 @@ function UI.ScrollBar(first, last)
 		self.thumb:SetHeight(size)
 		self.thumb:SetPoint("TOP", self.track, "TOP", 0, -(length - size) * math.min(1, math.max(0, share)))
 		self.more = { up = top > 1, down = top + visible - 1 < total }
-		Tint(self.up, self.more.up and UI.COLOR.gold or UI.COLOR.line, 1)
-		Tint(self.down, self.more.down and UI.COLOR.gold or UI.COLOR.line, 1)
+		Tint(self.up, self.more.up and UI.COLOR.text or UI.COLOR.line, 1)
+		Tint(self.down, self.more.down and UI.COLOR.text or UI.COLOR.line, 1)
 	end
 	bar:Hide()
 	return bar
