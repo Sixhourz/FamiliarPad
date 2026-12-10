@@ -66,7 +66,7 @@ local function Hints()
 		list = { { "bottom", "Type" }, { "right", "Close" }, { "left", "Delete" }, { "top", "Space" },
 			{ "lbrb", "Cursor" }, { "ltrt", "Channel" }, { "menu", "Send" }, { "view", "Quick Chat" } }
 	end
-	UI.DrawHints(frame.hints, frame.hintTexts, list)
+	UI.PieceHints(frame.hints, frame.hintTexts, list)
 end
 
 -- The phrases and people for quick chat.
@@ -320,6 +320,7 @@ end
 
 local function Make()
 	frame = CreateFrame("Frame", nil, UIParent)
+	UI.Sized(frame) -- (the window's text sizes: redesign group 4)
 	UI.Name(frame, "chat")
 	frame:SetSize(W, H)
 	frame:SetPoint("CENTER", 0, -40)
@@ -445,6 +446,7 @@ local function Make()
 	frame.hints:SetPoint("BOTTOMRIGHT")
 	frame.hints:SetHeight(S.hints)
 	UI.Line(frame.hints, "TOP")
+	frame.hints.grow = function(extra) frame:SetHeight(H + extra) end
 	frame.hintTexts = {}
 
 	frame:EnableKeyboard(true)

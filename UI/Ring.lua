@@ -148,6 +148,7 @@ function UI.RingLayout(ring)
 	local display = ring.display
 	if not display then
 		display = CreateFrame("Frame", nil, ring.frame)
+		UI.Sized(display) -- (the middle's name at the window's sizes; redesign group 4)
 		UI.Name(display, "ring")
 		display:SetAllPoints()
 		display.ring = ring

@@ -69,8 +69,8 @@ local function SetKeyedText(text, value)
 end
 
 -- The size a game font object becomes inside the window: its big ones 20, its small ones 14,
--- the rest 16 (the game's own are 16 / 20, 10 and 12). Outside the window (the bar, the ring,
--- the cast bar) text keeps the game's sizes for now.
+-- the rest 16 (the game's own are 16 / 20, 10 and 12). Pieces in the game marked UI.Sized take
+-- them too; the bar and the cast bar keep the game's sizes (the game's own look).
 local function FontSize(font)
 	font = tostring(font or "")
 	if font:find("Huge", 1, true) or font:find("Large", 1, true) then
@@ -81,9 +81,15 @@ local function FontSize(font)
 	return UI.FONT.body
 end
 UI.FontSize = FontSize
+-- A piece in the game that takes the window's text sizes too (redesign group 4): Quick Bind,
+-- Choose Action, the bags, chat, Edit Mode, the ring's middle. Call before its texts are made.
+function UI.Sized(frame)
+	frame.padlineSized = true
+	return frame
+end
 local function InWindow(frame)
 	while frame do
-		if frame == UI.window then
+		if frame == UI.window or frame.padlineSized then
 			return true
 		end
 		frame = frame.GetParent and frame:GetParent()

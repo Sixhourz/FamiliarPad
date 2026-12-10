@@ -296,10 +296,10 @@ local function Draw()
 	if choosing then
 		PlaceFlyout()
 		overlay.flyout:Show()
-		UI.DrawHints(overlay.hintBar, overlay.hints, overlay.flyout.hints)
+		UI.PieceHints(overlay.hintBar, overlay.hints, overlay.flyout.hints)
 	else
 		overlay.flyout:Hide()
-		UI.DrawHints(overlay.hintBar, overlay.hints, state.carry and HINTS_CARRY
+		UI.PieceHints(overlay.hintBar, overlay.hints, state.carry and HINTS_CARRY
 			or sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or HINTS_PICK)
 	end
 	MarkNow()
@@ -598,7 +598,7 @@ function Quick.Pad(spot)
 			return
 		end
 		if state and state.choosing then
-			UI.DrawHints(overlay.hintBar, overlay.hints, overlay.flyout.hints)
+			UI.PieceHints(overlay.hintBar, overlay.hints, overlay.flyout.hints)
 		end
 		return
 	end
@@ -643,6 +643,7 @@ end
 
 local function Make()
 	overlay = CreateFrame("Frame", nil, UIParent)
+	UI.Sized(overlay) -- (the window's text sizes: redesign group 4)
 	UI.Name(overlay, "quick")
 	overlay:SetAllPoints(UIParent)
 	overlay:SetFrameStrata("HIGH")
@@ -660,8 +661,8 @@ local function Make()
 	banner:SetPoint("CENTER", 0, 110)
 	banner:SetSize(680, 104)
 	UI.Background(banner, C.window)
-	UI.Outline(banner, 1)
-	local tag = UI.Text(banner, "GameFontNormalSmall", C.gold)
+	UI.Outline(banner, 1, C.edge)
+	local tag = UI.Text(banner, "GameFontNormalSmall", C.muted) -- (gold is focus only)
 	tag:SetPoint("TOPLEFT", 16, -12)
 	tag:SetText(EDIT_TITLE)
 	overlay.tag = tag
@@ -710,6 +711,7 @@ local function Make()
 
 	-- The flyout, over the lit bar: a frame of its own, so it can be made smaller as a whole.
 	local hostFrame = CreateFrame("Frame", nil, UIParent)
+	UI.Sized(hostFrame) -- (the window's text sizes: redesign group 4)
 	UI.Name(hostFrame, "quick.flyout")
 	hostFrame:SetFrameStrata("FULLSCREEN")
 	hostFrame:SetSize(UI.FlyoutSize())

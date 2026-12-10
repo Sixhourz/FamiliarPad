@@ -280,35 +280,57 @@ function UI.HintText(spot, label)
 end
 
 -- A hint bar: { { "bottom", "Choose" }, { "right", "Back" }, ... } in the pad's own names, right
--- to left from the bar's right edge. texts keeps the font strings between calls.
-function UI.DrawHints(bar, texts, list)
+-- to left from the bar's right edge. texts keeps the font strings between calls. wrap: a line
+-- too long for the bar goes on in a row above, the first hints staying on the top row (a piece
+-- in the game is narrower than the window); returns how many rows.
+local HINT_GAP = 22
+function UI.DrawHints(bar, texts, list, wrap)
 	for _, text in ipairs(texts) do
 		text:Hide()
 	end
-	local previous
+	local room = wrap and (bar:GetWidth() - 2 * S.pad) or math.huge
+	-- Which row each hint goes on: filled from the last hint (Back, in the corner) leftwards.
+	local rowOf, rows, used = {}, 1, 0
 	for index = #list, 1, -1 do
-		local spot, label = list[index][1], list[index][2]
 		local text = texts[index] or UI.Text(bar, "GameFontHighlightSmall", C.text)
 		texts[index] = text
 		text.keySize = UI.HINT_KEY_SIZE
-		text:SetText(UI.HintText(spot, label))
+		text:SetText(UI.HintText(list[index][1], list[index][2]))
+		local width = text:GetStringWidth()
+		if used > 0 and used + HINT_GAP + width > room then
+			rows, used = rows + 1, 0
+		end
+		used = used + (used > 0 and HINT_GAP or 0) + width
+		rowOf[index] = rows
+	end
+	local rowHeight = bar.rowHeight or bar:GetHeight()
+	bar.rowHeight = rowHeight
+	local previous, row
+	for index = #list, 1, -1 do
+		local text = texts[index]
 		text:ClearAllPoints()
-		if previous then
-			text:SetPoint("RIGHT", previous, "LEFT", -22, 0)
+		if previous and rowOf[index] == row then
+			text:SetPoint("RIGHT", previous, "LEFT", -HINT_GAP, 0)
+		elseif wrap then
+			-- (Rows from the bottom: the last hints in the bottom row, by Back's corner.)
+			text:SetPoint("RIGHT", bar, "BOTTOMRIGHT", -S.pad, (rowOf[index] - 0.5) * rowHeight)
 		else
 			text:SetPoint("RIGHT", -S.pad, 0)
 		end
 		text:Show()
-		previous = text
+		previous, row = text, rowOf[index]
 	end
+	return rows
 end
 
 -- The window's prompt line: always in the one order (the Style board), left to right Close,
 -- Search, Section, Tab, (Live Preview), Change, Reset To Default, Clear, Choose, Back, so a
 -- button is always in the same place. Close is on every page (Options closes from anywhere).
 UI.HINT_ORDER = { menu = 1, view = 2, lbrb = 3, ltrt = 4, r3 = 5, l3 = 5, dpad = 6, dpadud = 6, dpadlr = 6, top = 7, left = 8, bottom = 9, right = 10 }
-function UI.OrderHints(list)
-	local sorted, close = {}, false
+-- piece: a piece in the game (Quick Bind, the bags, chat, Edit Mode): Options is its own there,
+-- so Close isn't added for it.
+function UI.OrderHints(list, piece)
+	local sorted, close = {}, piece and true or false
 	for index, hint in ipairs(list) do
 		sorted[index] = { hint[1], hint[2], index }
 		close = close or hint[1] == "menu"
@@ -328,6 +350,23 @@ function UI.OrderHints(list)
 	end
 	return sorted
 end
+-- A piece's prompt line: the same order and look as the window's, on a dark band so it reads
+-- over the game world (redesign group 4). bar: the piece's hint frame; texts: kept between calls.
+function UI.PieceHints(bar, texts, list)
+	if not bar.band then
+		bar.band = UI.Fill(bar:CreateTexture(nil, "BACKGROUND"), { 0.06, 0.05, 0.04, 0.85 })
+		bar.band:SetAllPoints()
+	end
+	local rows = UI.DrawHints(bar, texts, UI.OrderHints(list, true), true)
+	-- (Two rows when the piece is too narrow for one: the bar grows up, and the piece by as much,
+	-- so nothing above is covered. bar.grow(extra) lets the piece make the room.)
+	bar:SetHeight(rows * bar.rowHeight)
+	if bar.grow then
+		bar.grow((rows - 1) * bar.rowHeight)
+	end
+	return rows
+end
+
 function UI.SetHints(list)
 	UI.DrawHints(window.hintBar, window.hintTexts, UI.OrderHints(list))
 end

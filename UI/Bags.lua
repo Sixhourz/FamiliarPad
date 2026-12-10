@@ -41,6 +41,7 @@ local Bags = {}
 UI.Bags = Bags
 
 local W, H, ROW_H = 680, 600, 30
+local extraH = 0 -- (a prompt line in two rows makes the bags this much taller)
 local TOP, TABS, HEAD, FOOT = 58, 34, 24, 30
 local COLS, CELL, GAP = 8, 58, 8
 local COLUMNS = { { "Item", 30 }, { "Count", 360 }, { "Note", 420 }, { "Price", 530 } }
@@ -90,21 +91,21 @@ end
 -- Their scale: the Size setting, but never bigger than leaves room for the tooltips beside
 -- them and fits the screen's height.
 function Bags.Scale()
-	local fit = math.min(UIParent:GetWidth() * 0.62 / W, UIParent:GetHeight() * 0.94 / H)
+	local fit = math.min(UIParent:GetWidth() * 0.62 / W, UIParent:GetHeight() * 0.94 / (H + extraH))
 	return math.min(ns.db.bags.scale or 1, fit)
 end
 
 -- Their size on the screen, in UIParent's units.
 function Bags.Size()
 	local scale = Bags.Scale()
-	return W * scale, H * scale
+	return W * scale, (H + extraH) * scale
 end
 
 -- Their middle, from the middle of the screen in UIParent's units (as Edit Mode counts), for
 -- the Position set; always whole on the screen.
 function Bags.Spot()
 	local scale = Bags.Scale()
-	local width, height = W * scale, H * scale
+	local width, height = W * scale, (H + extraH) * scale
 	local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
 	local where, at = ns.db.bags.where, ns.db.bags.at
 	local x, y
@@ -336,7 +337,7 @@ local function Hints()
 		list = { { "bottom", action }, { "right", "Close" }, { "left", junk }, { "top", "Item Menu" },
 			{ "lbrb", "Group" }, { "ltrt", "Tab" }, { "menu", "Sort" } }
 	end
-	UI.DrawHints(frame.hints, frame.hintTexts, list)
+	UI.PieceHints(frame.hints, frame.hintTexts, list)
 end
 
 
@@ -827,6 +828,7 @@ end
 
 local function Make()
 	frame = CreateFrame("Frame", nil, UIParent)
+	UI.Sized(frame) -- (the window's text sizes: redesign group 4)
 	UI.Name(frame, "bags")
 	frame:SetSize(W, H)
 	frame:SetFrameStrata("DIALOG")
@@ -972,7 +974,8 @@ local function Make()
 		over:SetAllPoints()
 		over:SetFrameLevel(cell.cooldown:GetFrameLevel() + 1)
 		cell.selected = UI.Outline(over, 3)
-		cell.new = UI.Fill(over:CreateTexture(nil, "OVERLAY"), C.gold)
+		-- (Gold is focus only: the new-item dot is blue; redesign group 4.)
+		cell.new = UI.Fill(over:CreateTexture(nil, "OVERLAY"), C.blue)
 		cell.new:SetSize(9, 9)
 		cell.new:SetPoint("TOPLEFT", 4, -4)
 		cell.quest = UI.Text(over, "GameFontNormalLarge", C.yellow)
@@ -1012,6 +1015,12 @@ local function Make()
 	frame.hints:SetHeight(S.hints)
 	UI.Line(frame.hints, "TOP")
 	frame.hintTexts = {}
+	frame.hints.grow = function(extra)
+		if extra ~= extraH then
+			extraH = extra
+			frame:SetHeight(H + extra)
+		end
+	end
 
 	-- The item menu, over the list's right side.
 	local menu = CreateFrame("Frame", nil, frame)
@@ -1020,7 +1029,7 @@ local function Make()
 	menu:SetPoint("TOPRIGHT", -S.pad, -(TOP + TABS + HEAD))
 	menu:SetFrameLevel(frame:GetFrameLevel() + 20)
 	UI.Background(menu, C.panel)
-	menu.title = UI.Text(menu, "GameFontNormal", C.gold)
+	menu.title = UI.Text(menu, "GameFontNormal", C.text)
 	menu.title:SetPoint("TOPLEFT", 14, -12)
 	menu.title:SetWidth(272)
 	menu.title:SetJustifyH("LEFT")

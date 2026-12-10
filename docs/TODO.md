@@ -5,6 +5,15 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- The redesign, group 4: the pieces in the game (built 10 Dec, tests only, unseen in the game). Try:
+  - Quick Bind: the box's words are as big as the window's (14, 16, 20) and fit the box; a long
+    spell name still fits. The prompt line is on a dark band, right-aligned, Back last.
+  - Bags: the prompt line in two rows (Sort, Group, Tab, Item Menu above; Mark as Junk, Use,
+    Close below), the window a little taller; the new-item dot is blue; no gold but the cell
+    with focus. At a vendor the same.
+  - Chat: the keyboard's prompt line in two rows, all readable.
+  - Edit Mode: its buttons are in the prompt line at the bottom in the window's order.
+  - A ring on its button: the name in the middle is bigger (16) and still fits.
 - The redesign, group 3: Rings, and the spellbook tabs (built 10 Dec, tests only, unseen in the game). Try:
   - Rings › Rings: only the lit spot looks focused; the ring showing has gold text and a gold bar,
     no outline. Up / Down change the ring and wrap; Up from the first ring lands on + New Ring.

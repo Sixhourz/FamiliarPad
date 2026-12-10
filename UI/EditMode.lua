@@ -207,24 +207,8 @@ local function Hints()
 		table.insert(list, { "right", "Leave" })
 		table.insert(list, { "menu", "Save" })
 	end
-	for _, text in ipairs(overlay.hints) do
-		text:Hide()
-	end
-	local previous
-	for index, hint in ipairs(list) do
-		local text = overlay.hints[index] or UI.Text(overlay.hintBar, "GameFontHighlight", C.text)
-		overlay.hints[index] = text
-		text.keySize = UI.HINT_KEY_SIZE
-		text:SetText(UI.HintText(hint[1], hint[2]))
-		text:ClearAllPoints()
-		if previous then
-			text:SetPoint("LEFT", previous, "RIGHT", 24, 0)
-		else
-			text:SetPoint("LEFT", 16, 0)
-		end
-		text:Show()
-		previous = text
-	end
+	-- (The shared prompt line: the window's order, right-aligned, on its dark band; group 4.)
+	UI.PieceHints(overlay.hintBar, overlay.hints, list)
 	local width = 32
 	for index = 1, #list do
 		width = width + overlay.hints[index]:GetStringWidth() + (index > 1 and 24 or 0)
@@ -326,7 +310,7 @@ local function PaintOptions()
 			line:SetPoint("TOPRIGHT", -12, -40 - (index - 1) * UI.SIZES.smallRow)
 			line.label = UI.Text(line, "GameFontHighlight", C.text)
 			line.label:SetPoint("LEFT", 8, 0)
-			line.value = UI.Text(line, "GameFontHighlight", C.gold)
+			line.value = UI.Text(line, "GameFontHighlight", C.text)
 			line.value:SetPoint("RIGHT", -8, 0)
 			line.back = UI.Fill(line:CreateTexture(nil, "BACKGROUND"), C.selected)
 			line.back:SetAllPoints()
@@ -659,6 +643,7 @@ end
 
 local function Make()
 	overlay = CreateFrame("Frame", nil, UIParent)
+	UI.Sized(overlay) -- (the window's text sizes: redesign group 4)
 	UI.Name(overlay, "edit")
 	overlay:SetAllPoints(UIParent)
 	overlay:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -742,7 +727,7 @@ local function Make()
 	options:SetPoint("RIGHT", -40, 0)
 	options:SetWidth(300)
 	UI.Background(options, C.window)
-	options.title = UI.Text(options, "GameFontNormalLarge", C.gold)
+	options.title = UI.Text(options, "GameFontNormalLarge", C.text)
 	options.title:SetPoint("TOPLEFT", 16, -12)
 	options.note = UI.Text(options, "GameFontHighlightSmall", C.muted)
 	options.note:SetPoint("BOTTOMLEFT", 16, 10)
