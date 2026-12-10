@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Changed
+- The setup guide is new. Welcome says what Padline adds and offers Default (one press: Padline's targeting on {lb} {rb}, its bags, nameplates and quest marks; every other button stays the game's) or Custom: three short pages (your controller, targeting, Padline's screens) docked to the side, where the game itself shows the choice with focus. {bottom} keeps it; {right} or closing puts back what was there. It ends on your real bar: hold {lt} or {rt} to see a set, then Put a Spell on a Button, Try a Ring or Change Setup. Help › Run Setup Again opens Welcome. The five-step tour is gone.
 - Live Preview: the docked window never covers the piece it previews. It docks on the other side when that side is clear, else it ends above the piece; then the tab row joins the rail and About keeps only the row's own words, so rows still show.
 - Keybindings › Binds: each section row shows its picture after the arrow, the spellbook's own for General and each spec.
 - Each page's title names the page you are on (Nameplates, Cast Bar, Config...), not its section.

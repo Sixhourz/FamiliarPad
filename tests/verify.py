@@ -587,7 +587,6 @@ TRIANGLE = {
     "Options": "on a piece in hand (Edit Mode)",
     "Space": "on a keyboard (Search, chat)",
     "Invite": "on a person (quick chat)",
-    "What Is This?": "on a guide step (setup)",
 }
 TRIANGLE_HINT = re.compile(r'\{\s*"top",([^}]*)\}')
 

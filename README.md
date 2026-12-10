@@ -28,7 +28,7 @@ it on again and everything is back.
 
 ## First time in the game
 
-0. `/padline` opens the setup guide the first time (every step can be skipped).
+0. `/padline` opens the setup guide the first time: Default (one press) or Custom (three pages); closing it changes nothing.
 1. `/padline check`. Any line starting with NO is something the game doesn't give Padline.
 2. Try the thirteen steps it lists, and note any that didn't happen.
 3. Copy the box (or send `WTF\Account\<account>\SavedVariables\Padline.lua`).

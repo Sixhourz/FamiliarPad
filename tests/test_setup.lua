@@ -1,19 +1,38 @@
--- The setup guide: it opens the first time Padline does; every step can be skipped and nothing
--- changes unless it's picked; Just My Controller is one step; the first-spell step has the
--- spellbook's tabs on L2 / R2, and A then the button (LT held: its set) puts the spell there; a
--- ring the same; R1 is Next (Finish on Screens, which sets nothing until then); Options closes;
--- a fight closes it; Help › Run Setup Again opens it; it fits the three screens.
-
-local HS = 78
+-- The setup guide (reworked 10 Dec; spec doc "Setup guide rework"): it opens the first time
+-- Padline does, on Welcome. Default is one press: Padline's targeting on L1 / R1 and Padline's
+-- screens, every other button exactly as it was. Custom is three docked pages where the card with
+-- focus is put on for trying: Cross keeps it, Circle goes back and puts it back, closing puts back
+-- what wasn't kept, a fight closes it and puts back. It ends on the real bar, lit as Quick Bind
+-- lights it, with three tiles. Options closes; Help › Run Setup Again opens Welcome; it fits every
+-- screen size.
 
 function BeforeLoad()
 	MOCK.geometry = true
-	MOCK.spells[HS] = { "Heroic Strike", 132282 }
-	MOCK.spellbook = { { "Arms", 132355, { HS } } }
+end
+
+-- Every pad button the game has, alone and with the modifiers Padline's sets use.
+local PAD_KEYS = { "PAD1", "PAD2", "PAD3", "PAD4", "PAD5", "PAD6", "PADDUP", "PADDDOWN", "PADDLEFT", "PADDRIGHT",
+	"PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER", "PADLSTICK", "PADRSTICK", "PADBACK", "PADFORWARD",
+	"PADSYSTEM", "PADSOCIAL", "PADPADDLE1", "PADPADDLE2", "PADPADDLE3", "PADPADDLE4" }
+local SHOULDERS = { PADLSHOULDER = true, PADRSHOULDER = true }
+
+local function Serial(value)
+	if type(value) ~= "table" then
+		return tostring(value)
+	end
+	local keys = {}
+	for key in pairs(value) do table.insert(keys, tostring(key)) end
+	table.sort(keys)
+	local parts = {}
+	for _, key in ipairs(keys) do
+		local item = value[key]
+		if item == nil then item = value[tonumber(key)] end
+		table.insert(parts, key .. "=" .. Serial(item))
+	end
+	return "{" .. table.concat(parts, ",") .. "}"
 end
 
 function Run(ns)
-	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
 	local UI = ns.UI
 	local Setup = UI.Setup
@@ -23,137 +42,227 @@ function Run(ns)
 		MOCK.Pad(key)
 		MOCK.Triggers(false, false)
 	end
+	-- What every button does: Padline's binds; what each button of the four sets does (the
+	-- game's crossbar slot, or Padline's bind); and the binding of every pad key, alone and with
+	-- the modifiers, but L1 / R1 and the buttons of their sets. (Padline's targeting takes those
+	-- as Controller Forever does, so L1 + Cross can be Target Self; with no shoulder held each
+	-- still does the game's action, which the sets' line checks.)
+	local function Buttons()
+		local keys, sets = {}, {}
+		for _, key in ipairs(PAD_KEYS) do
+			local spot = UI.KeySpot(key)
+			if not SHOULDERS[key] and not ns.IN_BAR[spot] then
+				for _, mod in ipairs({ "", "SHIFT-", "CTRL-", "ALT-", "CTRL-SHIFT-" }) do
+					keys[mod .. key] = GetBindingAction(mod .. key) or ""
+				end
+			end
+		end
+		for _, layer in ipairs(ns.LAYERS_ORDER) do
+			for spot in pairs(ns.SPOT) do
+				if spot ~= "lb" and spot ~= "rb" then
+					sets[layer .. "+" .. spot] = Serial(ns.CombatAction(layer, spot))
+				end
+			end
+		end
+		return Serial(ns.Binds()) .. Serial(sets) .. Serial(keys)
+	end
 
-	-- First login with Padline: the guide opens by itself a few seconds in.
+	-- First login with Padline: the guide opens by itself a few seconds in, on Welcome.
 	check(not (Setup.Frame() and Setup.Frame():IsShown()), "not straight away at login")
 	MOCK.Advance(UI.WELCOME_DELAY)
 	local frame = Setup.Frame()
 	check(frame and frame:IsShown(), "the first login opens the setup guide by itself")
 	check(ns.db.welcomed, "only once")
-	frame:Hide()
+	equal(state.page, "welcome", "on Welcome")
+	Setup.Finish()
 	ns.db.welcomed = false
 
 	-- First open: the guide, not the window.
 	UI.Toggle()
-	frame = Setup.Frame()
-	check(frame and frame:IsShown(), "the first open shows the setup guide")
+	check(frame:IsShown(), "the first open shows the setup guide")
 	check(not (UI.window and UI.window:IsShown()), "not the settings window")
-	equal(state.step, 0, "on Welcome")
+	equal(state.page, "welcome", "on Welcome")
+	check(frame.cards[1]:IsShown() and frame.cards[2]:IsShown() and not frame.cards[3]:IsShown(), "two cards: Default, Custom")
+	check(frame.cards[1].tag:IsShown() and not frame.cards[2].tag:IsShown(), "Default is Recommended")
 
-	-- Skip Setup: nothing changes.
-	local before = GetCVar("nameplateShowAll")
-	Pad("PADDDOWN")
-	Pad("PADDDOWN")
-	Pad("PAD1")
-	check(not frame:IsShown(), "Skip Setup closes it")
-	equal(GetCVar("nameplateShowAll"), before, "and changes nothing")
-	equal(ns.BoundButtons(), 0, "no button taken")
+	-- Closing Welcome changes nothing.
+	local plates, buttons = GetCVar("nameplateShowAll"), Buttons()
+	Pad("PADFORWARD")
+	check(not frame:IsShown(), "Options closes it")
+	equal(GetCVar("nameplateShowAll"), plates, "and changes nothing")
+	equal(Buttons(), buttons, "no button changed")
+	check(not ns.OwnTargeting(), "targeting as it was")
 	UI.Toggle()
 	check(UI.window:IsShown(), "the next open is the settings window")
 	UI.Toggle()
 
-	-- Just My Controller: one step, then All set.
+	-- Default: one press. Padline's targeting on L1 / R1 and Padline's screens; no other button.
+	ns.db.bags.use, ns.db.questMarks.show = false, false
+	if ns.db.nameplates.started then
+		ns.PutBackNameplates()
+		ns.db.nameplates.started = false
+	end
+	local view = ns.GetBind("", "view")
+	local viewBefore = Serial(view)
+	buttons = Buttons()
 	Setup.Open()
-	Pad("PADDDOWN")
 	Pad("PAD1")
-	equal(state.step, 1, "Just My Controller: the controller step")
-	Pad("PAD4")
-	check(frame.aboutBox:IsShown(), "Y: What Is This?")
-	Pad("PAD4")
-	check(not frame.aboutBox:IsShown(), "Y again closes it")
-	Pad("PADDRIGHT")
-	equal(ns.db.device, ns.DEVICE_TYPES[2], "the D-pad picks another controller")
-	Pad("PADDLEFT")
-	Pad("PAD1")
-	equal(state.step, 6, "then All set")
-	check(state.done[1]:find("Controller:") ~= nil, "the summary says the controller")
-	Pad("PAD1")
-	check(not frame:IsShown(), "A: Play")
+	equal(state.page, "bar", "Default goes straight to the bar")
+	equal(Buttons(), buttons, "Default changes no other button: every bind, every button of the four sets and every other pad key is as it was")
+	equal(Serial(ns.GetBind("", "view")), viewBefore, "the chat keyboard isn't put on View: View keeps the game's pop-up focus (the author, 9 Dec)")
+	check(ns.OwnTargeting(), "Padline's targeting on")
+	check(ns.db.bags.use and ns.db.nameplates.started and ns.db.questMarks.show, "bags, nameplates and quest marks on")
+	check(frame.result:IsShown(), "the result line says what Default set")
+	check(frame.result.text:GetText():find("Every other button is the game's", 1, true) ~= nil, "and that every other button is the game's")
+	MOCK.ResolveLayout()
+	check(frame.result:GetHeight() >= frame.result.text:GetStringHeight() + 16 - 0.5, "the result line grows round its words")
 
-	-- Show Me Around: every step.
+	-- The end: the real bar, lit as Quick Bind lights it, showing the set held.
+	equal(UI.Bar.quick, "", "the bar is lit (nothing held: the set without a trigger)")
+	check(frame.how.box:IsShown(), "Hold L2 / R2 is boxed until a set has been held")
+	Pad("PADLTRIGGER", true, false)
+	check(ns.db.setsTried, "holding a trigger counts as tried")
+	MOCK.Triggers(true, false)
+	Setup.Refresh()
+	equal(UI.Bar.quick, "LT", "L2 held: the bar shows L2's set")
+	MOCK.Triggers(false, false)
+	Setup.Refresh()
+	check(not frame.how.box:IsShown(), "the box goes once tried")
+	check(frame.tiles[1]:IsShown() and frame.tiles[2]:IsShown() and frame.tiles[3]:IsShown(), "three tiles")
+	equal(state.at, 1, "Put a Spell on a Button has focus")
+	-- Try a Ring: the ring held open on the game, nothing cast.
+	Pad("PADDRIGHT")
+	equal(state.at, 2, "D-pad right: Try a Ring")
+	Pad("PAD1")
+	check(UI.RingDemoFrame() ~= nil or frame.result.text:GetText():find("No ring", 1, true), "Try a Ring opens a ring, or says there is none")
+	-- Change Setup: back to Welcome; the bar lets go.
+	Pad("PADDRIGHT")
+	Pad("PAD1")
+	equal(state.page, "welcome", "Change Setup: Welcome")
+	equal(UI.Bar.quick, nil, "the bar is the game's again")
+	check(UI.RingDemoFrame() == nil, "the ring closes")
+	Pad("PADFORWARD")
+	check(ns.OwnTargeting() and ns.db.bags.use, "what Default set stays after closing")
+
+	-- Put a Spell on a Button: the guide closes into Quick Bind.
+	Setup.Open()
+	Pad("PAD1")
+	Pad("PAD1")
+	check(not frame:IsShown(), "Put a Spell on a Button closes the guide")
+	check(UI.QuickBind.IsOpen(), "and opens Quick Bind on the bar")
+	UI.QuickBind.Leave(true)
+
+	-- Custom: three docked pages; the card with focus is put on, for trying.
+	ns.SetOwnTargeting(false)
+	ns.db.bags.use, ns.db.questMarks.show = false, false
+	ns.PutBackNameplates()
+	ns.db.nameplates.started = false
 	ns.db.device = "auto"
 	Setup.Open()
-	Pad("PAD1")
-	equal(state.step, 1, "step 1")
-	Pad("PAD1")
-	equal(state.step, 2, "step 2: the four sets")
-	Pad("PADLTRIGGER", true, false)
-	check(state.seen.LT, "LT held is seen")
-	Pad("PADRTRIGGER", true, true)
-	check(state.seen.LTRT, "both held")
-	Pad("PADRTRIGGER", false, true)
-	equal(state.done[2], "Tried the four sets", "LT and RT seen")
-	equal(ns.BoundButtons(), 0, "nothing is cast or bound by trying")
-	Pad("PAD1")
-	equal(state.step, 3, "step 3: a first spell")
-	-- The spellbook's tabs on L2 / R2 (the author, 10 Dec), then Items, Macros, Special actions.
-	check(frame.tabs.frame:IsShown(), "the spellbook's tab row shows")
-	equal(state.tabs[1].name, "Arms", "its first tab is the spellbook's first")
-	check(state.tabs[1].icon ~= nil, "with the spellbook's picture")
-	equal(state.entries[1].label, "Heroic Strike", "your spells are listed")
-	equal(state.entries[1].value, "Not Bound", "with where they are (Not Bound, as Binds says)")
-	Pad("PADRTRIGGER")
-	equal(state.tabIndex, 2, "R2 alone: the next tab")
-	Pad("PADLTRIGGER")
-	equal(state.tabIndex, 1, "L2 alone: back")
-	Pad("PAD1")
-	check(state.waiting ~= nil, "A: waiting for the button")
-	Pad("PAD1", true, false)
-	equal(ns.CombatAction("LT", "bottom") and (ns.CombatAction("LT", "bottom").shows or ns.CombatAction("LT", "bottom")).id, HS,
-		"LT held + A: Heroic Strike on LT + A")
-	equal(state.done[3], "Heroic Strike on {lt} + {bottom}", "the summary says so")
-	Pad("PADRSHOULDER")
-	equal(state.step, 4, "R1: on to rings")
-	Pad("PADRSHOULDER")
-	equal(state.done[4], "Skipped", "R1 on a step not done marks it skipped")
-	equal(state.step, 5, "step 5: screens")
-	equal(state.screens[2], false, "the chat keyboard row starts Off: View is the game's pop-up focus button (the author, 9 Dec)")
-	equal(state.screens[3], true, "nameplates show as they are: On (set on first load)")
-	Pad("PADDDOWN")
 	Pad("PADDDOWN")
 	Pad("PAD1")
-	equal(state.screens[3], false, "A turns the nameplates row Off")
-	check(ns.db.nameplates.started, "nothing set before Menu")
-	local view = ns.GetBind("", "view")
-	equal(view and view.hold, nil, "View untouched before Menu")
-	Pad("PADRSHOULDER")
-	equal(state.step, 6, "R1 Finish")
-	equal(ns.db.nameplates.started, false, "nameplates Off: the game's values put back")
-	view = ns.GetBind("", "view")
-	equal(view and view.hold, nil, "the chat keyboard isn't put on View unless picked: View keeps the game's pop-up focus")
+	equal(state.page, "controller", "Custom: Your controller")
+	check(frame.progress:IsShown(), "with Custom's progress")
+	equal(frame.progress.step:GetText(), "Step 1 of 3", "Step 1 of 3")
+	MOCK.ResolveLayout()
+	check(frame:GetLeft() < 1 and frame:GetTop() > UIParent:GetHeight() - 1, "docked to the left of the game")
+	check(Setup.Side():IsShown(), "the Live tag on the game beside it")
+	Pad("PADDDOWN")
+	equal(ns.db.device, ns.DEVICE_TYPES[1], "highlighting Another controller puts it on")
+	Pad("PADDRIGHT")
+	equal(ns.db.device, ns.DEVICE_TYPES[2], "D-pad right: the next one, on now")
+	Pad("PADDUP")
+	equal(ns.db.device, "auto", "back on the found one")
 	Pad("PAD1")
-	check(not frame:IsShown(), "A: Play")
+	equal(state.page, "targeting", "Cross keeps it: Targeting")
+	equal(state.kept.controller, "auto", "kept")
 
-	-- Rings: pick one, press the button; the game's face buttons alone stay the game's.
-	Setup.Open()
+	-- Targeting: Padline's is tried at once; L1 and R1 go through to the game.
+	check(ns.OwnTargeting(), "Padline's targeting on, for trying")
+	local hints = {}
+	for _, text in ipairs(frame.hintTexts) do
+		if text:IsShown() then table.insert(hints, text:GetText() or "") end
+	end
+	check(table.concat(hints, " "):find("Try", 1, true) ~= nil, "the prompt line says L1 / R1 Try")
+	frame:GetScript("OnGamePadButtonDown")(frame, "PADLSHOULDER")
+	check(frame.propagate, "L1 goes through to the game on Targeting")
+	frame:GetScript("OnGamePadButtonDown")(frame, "PAD1")
+	-- (Cross went to the guide, not the game: Padline's kept.)
+	equal(state.page, "screens", "Cross keeps it: Padline's screens")
+	check(not frame.propagate, "Cross is the guide's")
+	check(state.kept.targeting == true and ns.OwnTargeting(), "Padline's targeting kept")
+
+	-- Screens: All is tried; Circle goes back and puts back what was there.
+	check(ns.db.bags.use and ns.db.nameplates.started, "All is on for trying")
+	local view2 = Serial(ns.GetBind("", "view"))
+	equal(view2, viewBefore, "All leaves View alone")
+	Pad("PAD2")
+	equal(state.page, "targeting", "Circle: back to Targeting")
+	check(not ns.db.bags.use and not ns.db.nameplates.started, "and the screens are put back")
+	check(ns.OwnTargeting(), "the kept targeting stays")
+	Pad("PADDDOWN")
+	check(not ns.OwnTargeting(), "highlighting The game's puts the game's targeting on")
 	Pad("PAD1")
-	Pad("PADRSHOULDER")
-	Pad("PADRSHOULDER")
-	Pad("PADRSHOULDER")
-	equal(state.step, 4, "R1 three times: rings")
-	check(#state.entries > 0, "the rings are listed")
-	local ring = state.entries[1].action
+	equal(state.kept.targeting, false, "kept: the game's")
+	-- Pick each: rows On / Off, each put on as it changes, Keep These ends on the bar.
+	Pad("PADDDOWN")
+	equal(state.at, 2, "Pick each")
 	Pad("PAD1")
-	check(state.waiting ~= nil, "A: waiting for a button")
-	Pad("PAD3")
-	check(state.waiting ~= nil, "X alone is the game's Interact: not taken")
-	Pad("PADRSHOULDER")
-	equal(ns.CombatAction("", "rb") and ns.CombatAction("", "rb").name, ring.name, "RB opens the ring")
-	equal(state.done[4], ns.ActionText(ring) .. " on {rb}", "the summary says so")
-	Pad("PADRSHOULDER")
-	equal(state.step, 5, "R1 goes on")
-	-- Options is Close on every step: it leaves the guide.
+	equal(state.page, "pick", "Pick each: a row for each screen")
+	equal(frame.progress.step:GetText(), "Step 3 of 3", "still Step 3 of 3")
+	Pad("PADDDOWN")
+	Pad("PADDDOWN")
+	Pad("PADDDOWN")
+	Pad("PAD1")
+	check(state.pick.chat, "the chat keyboard can be picked")
+	equal(ns.GetBind("", "view").hold.name, "CHAT", "and is on View for trying")
+	Pad("PAD1")
+	check(not state.pick.chat, "and off again")
+	equal(Serial(ns.GetBind("", "view")), viewBefore, "View as it was")
+	Pad("PADDUP")
+	Pad("PADDUP")
+	Pad("PADDUP")
+	Pad("PAD1")
+	check(state.pick.bags and ns.db.bags.use, "bags On, on now")
+	Pad("PADDDOWN")
+	Pad("PADDDOWN")
+	Pad("PADDDOWN")
+	Pad("PADDDOWN")
+	Pad("PAD1")
+	equal(state.page, "bar", "Keep These: the bar")
+	check(ns.db.bags.use and not ns.db.nameplates.started, "what was picked stays")
+	check(frame.result:IsShown(), "the result line says what was set")
 	Pad("PADFORWARD")
-	check(not frame:IsShown(), "Options closes the guide")
+	check(ns.db.bags.use and not ns.OwnTargeting(), "kept after closing")
 
-	-- A fight closes it.
+	-- Closing in the middle puts back what was only being tried.
+	ns.db.bags.use = false
+	Setup.Open()
+	Pad("PADDDOWN")
+	Pad("PAD1")
+	Pad("PAD1")
+	check(ns.OwnTargeting(), "Padline's targeting on for trying")
+	Pad("PADFORWARD")
+	check(not frame:IsShown(), "Options closes")
+	check(not ns.OwnTargeting(), "and the game's targeting is back: it was only tried")
+	equal(ns.db.device, "auto", "the kept controller stays")
+
+	-- A fight closes it and puts back what was being tried.
+	Setup.Open()
+	Pad("PADDDOWN")
+	Pad("PAD1")
+	Pad("PAD1")
+	Pad("PAD1")
+	check(ns.db.bags.use, "All on for trying")
 	MOCK.EnterCombat()
 	check(not frame:IsShown(), "a fight closes the guide")
+	check(not ns.db.bags.use, "and puts back what was only being tried")
 	Setup.Open()
 	check(not frame:IsShown(), "it doesn't open in one")
 	MOCK.LeaveCombat()
+	check(ns.OwnTargeting(), "the kept targeting stays")
 
-	-- Help › Run Setup Again.
+	-- Help › Run Setup Again: Welcome, in place of the window.
 	UI.Open("Help", "Help")
 	local page = UI.CurrentPage()
 	for index, row in ipairs(page.rows) do
@@ -163,23 +272,34 @@ function Run(ns)
 	end
 	MOCK.Pad("PAD1")
 	check(frame:IsShown(), "Help › Run Setup Again opens it")
+	equal(state.page, "welcome", "on Welcome")
 	check(not UI.window:IsShown(), "in place of the window")
+	Setup.Finish()
 
-	-- Layout, every step, at the three screens.
+	-- Layout: every page at every screen size, with the longest controller name.
+	local pages = {
+		{ "welcome" }, { "controller" }, { "controller", 2 }, { "targeting" }, { "screens" }, { "pick" }, { "bar" },
+	}
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = size
-		for step = 0, 6 do
+		for _, entry in ipairs(pages) do
 			Setup.Open()
-			if step > 0 then
-				state.step = step
-				if step == 5 then state.screens = { true, true, true, true, true } end
-				Setup.Refresh()
-			end
+			state.other = "steam"
+			state.page = entry[1]
+			state.at = entry[2] or 1
+			state.showResult = entry[1] == "bar"
+			state.result = entry[1] == "bar" and "Default set: Padline's targeting on {lb} {rb}, and Padline's bags, nameplates and quest marks. Every other button is the game's." or nil
+			Setup.Refresh()
 			MOCK.ResolveLayout()
 			for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
-				check(false, ("%dx%d step %d: %s"):format(size[1], size[2], step, problem.text))
+				check(false, ("%dx%d %s: %s"):format(size[1], size[2], entry[1], problem.text))
 			end
+			if entry[1] ~= "welcome" and entry[1] ~= "bar" then
+				for _, problem in ipairs(LayoutFailures(UI.CheckLayout(Setup.Side()))) do
+					check(false, ("%dx%d %s beside: %s"):format(size[1], size[2], entry[1], problem.text))
+				end
+			end
+			Setup.Finish()
 		end
 	end
-	Setup.Finish()
 end
