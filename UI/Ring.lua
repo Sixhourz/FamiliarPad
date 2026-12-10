@@ -92,6 +92,12 @@ local function Point(display, elapsed)
 			display.fade = nil
 		end
 	end
+	if display.walked then -- (Debug on: how far the walking stick was out, and how fast the character went)
+		local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+		local walk = state and state.sticks and state.sticks[ns.RingStick(ns.RingOption(ring.id, "stick") == "Left" and "Right" or "Left")]
+		display.pushed = math.max(display.pushed, walk and walk.len or 0)
+		display.walked = math.max(display.walked, GetUnitSpeed and GetUnitSpeed("player") or 0)
+	end
 	local count = #display.used
 	local dx, dy = Aim(ring)
 	local at = dx and count > 0 and ns.SliceAt(dx, dy, count) or nil
@@ -161,6 +167,21 @@ function UI.RingLayout(ring)
 			display:SetScript("OnUpdate", Point)
 			if ns.RingCamera and ring.id then ns.RingCamera(true, ring) end
 			ns.Log("ring", "open %s", ring.name)
+			-- (the author, 9 Dec: the character stops while a ring is open. With Cast On: Stick
+			-- Release nothing of Padline's takes the walking stick, so what the game has is
+			-- written down: the next log shows what holds it.)
+			if ns.Logging("ring") then
+				local frame, keys = ring.frame, {}
+				for _, key in ipairs({ "PADLSTICKUP", "PADLSTICKDOWN", "PADLSTICKLEFT", "PADLSTICKRIGHT", "PADRSTICKUP" }) do
+					table.insert(keys, key .. "=" .. tostring(GetBindingAction and GetBindingAction(key, true) or "?"))
+				end
+				ns.Log("ring", "open: cast on %s · aim %s · ring takes sticks=%s · camera speeds %s / %s · moving %.1f · %s",
+					tostring(ns.db.rings.castOn), tostring(ns.RingOption(ring.id, "stick")),
+					tostring(frame.IsGamePadStickEnabled and frame:IsGamePadStickEnabled()),
+					tostring(GetCVar("GamePadCameraYawSpeed")), tostring(GetCVar("GamePadCameraPitchSpeed")),
+					GetUnitSpeed and GetUnitSpeed("player") or -1, table.concat(keys, " "))
+				display.walked, display.pushed = 0, 0
+			end
 		end)
 		ring.frame:HookScript("OnHide", function()
 			display:SetScript("OnUpdate", nil)
@@ -170,6 +191,11 @@ function UI.RingLayout(ring)
 				PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
 			end
 			ns.Log("ring", "close %s: %s", ring.name, picked and ns.ActionText(display.used[picked]) or "nothing")
+			if display.walked then
+				ns.Log("ring", "while open: walking stick out up to %.2f, speed up to %.1f (a stick out with speed 0: the character was held)",
+					display.pushed, display.walked)
+				display.walked, display.pushed = nil, nil
+			end
 		end)
 		UI.AddRoot(display, true)
 	end

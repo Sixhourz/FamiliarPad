@@ -101,9 +101,7 @@ end
 Quick.Extras = Extras
 
 -- (The game's own words for its Edit Action Bars, where it has them.)
-local function Game(global, fallback)
-	return type(_G[global]) == "string" and _G[global] or fallback
-end
+local Game = ns.GameText
 -- (the author, 9 Dec: "match the wording ... that the native game uses". Its two boxes: Edit Action
 -- Bars, "Press the button combination you want to change.", Cancel; and Bind to Action Bar,
 -- "Press the button combination you want to use for:", the action, Unbind, Cancel or Back.)

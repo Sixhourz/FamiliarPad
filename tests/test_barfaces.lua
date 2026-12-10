@@ -98,6 +98,19 @@ function Run(ns)
 	faces.x.SpecialActionIcon:SetTexture(nil)
 	main:UpdateInteractIcons()
 	equal(slots.left.icon.texture, "cursor of target", "a vendor targeted: the unit's cursor picture, drawn as the game draws it")
+	-- An NPC that only talks has no cursor picture of its own: the game falls back to its cog
+	-- (the author, 9 Dec: Padline's slot was black there, the game's showed a cog wheel).
+	SetUnitCursorTexture = function(texture)
+		texture:SetTexture(nil)
+		return false
+	end
+	UnitIsInInteractRange = function() return true end
+	main:UpdateInteractIcons()
+	equal(slots.left.icon.texture, "Interface\\Cursor\\Interact", "an NPC that only talks: the game's cog, as the game falls back")
+	UnitIsInInteractRange = function() return false end
+	main:UpdateInteractIcons()
+	equal(slots.left.icon.texture, "Interface\\Cursor\\UnableInteract", "out of reach: the game's greyed cog")
+	UnitIsInInteractRange = nil
 	MOCK.units.target = nil
 	UnitIsInteractable, SetUnitCursorTexture = nil, nil
 	faces.x.SpecialActionIcon:SetTexture("Interface\\Cursor\\Attack")

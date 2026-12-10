@@ -1,19 +1,14 @@
 -- The one setting row, used by every page: a label on the left and its control on the right
 -- (toggle, choice, slider, open, text), 34 tall. Rows come in titled groups, groups in
--- columns, with the Preview and About panel on the right. The selected row has a gold edge;
+-- columns, with the About panel on the right (and a Live Preview card on top of it, on a page
+-- whose settings show on the screen itself). The selected row has a gold edge;
 -- the D-pad moves and changes, A chooses, X clears, Y puts the row back to its default.
 --
 -- A row: { label, kind, get = fn() value, set = fn(value), default, choices = { { value, text } },
---   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn(),
---   preview = fn(previewFrame) }
+--   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn() }
 
 local _, ns = ...
 
--- One of the game's own texts by its global name, or the fallback if the game hasn't it.
-function ns.GameText(global, fallback)
-	local text = global and _G[global]
-	return type(text) == "string" and text ~= "" and text or fallback
-end
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
@@ -273,7 +268,6 @@ local function DockedPage(page, frame, columns)
 	page.liveNote:SetPoint("BOTTOMLEFT", S.pad, 10)
 	page.liveNote:SetWidth(width)
 	page.liveNote:SetJustifyH("LEFT")
-	page.liveNote:SetText(page.live.note or "Live: the change shows on your screen at once.")
 end
 
 -- A page laid out the usual way: its title and line, then columns of groups, then the aside.
@@ -297,26 +291,33 @@ function UI.StandardPage(page, frame, columns)
 	aside:SetWidth(ASIDE_WIDTH)
 	UI.Background(aside, C.panel)
 	UI.Line(aside, "LEFT")
-	local previewTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
-	previewTitle:SetPoint("TOPLEFT", S.pad, -18)
-	previewTitle:SetText("PREVIEW")
-	page.preview = CreateFrame("Frame", nil, aside)
-	UI.Name(page.preview, "aside.preview")
-	page.preview:SetPoint("TOPLEFT", S.pad, -40)
-	page.preview:SetSize(ASIDE_WIDTH - 2 * S.pad, 150)
-	UI.Background(page.preview, C.box)
+	-- (No Preview box: every one of them showed the setting's own name and value again, "just
+	-- toggles", the author, 9 Dec: "Either remove preview box or put something useful there". What
+	-- is useful is the real thing: a page that has one gets a card for it, on top.)
 	local aboutTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
-	aboutTitle:SetPoint("TOPLEFT", page.preview, "BOTTOMLEFT", 0, -18)
+	aboutTitle:SetPoint("TOPLEFT", S.pad, -18)
 	aboutTitle:SetText("ABOUT THIS SETTING")
 	if page.live then
 		-- (the author, 8 Dec: the page keeps its layout; a button starts the live preview, on the screen
-		-- itself, and Back leaves it.)
-		page.liveHint = UI.Text(aside, "GameFontNormal", C.gold)
-		page.liveHint:SetPoint("TOPLEFT", page.preview, "BOTTOMLEFT", 0, -12)
-		page.liveHint:SetWidth(ASIDE_WIDTH - 2 * S.pad)
-		page.liveHint:SetJustifyH("LEFT")
-		page.liveHint:SetText("{r3} Live Preview: see it on your screen as you change it")
-		aboutTitle:SetPoint("TOPLEFT", page.liveHint, "BOTTOMLEFT", 0, -18)
+		-- itself, and Back leaves it. 9 Dec: "way too hidden": it was one small line.)
+		local card = CreateFrame("Button", nil, aside)
+		UI.Name(card, "aside.live")
+		card:SetPoint("TOPLEFT", S.pad, -18)
+		card:SetSize(ASIDE_WIDTH - 2 * S.pad, 86)
+		UI.Background(card, C.box)
+		UI.Outline(card, 1)
+		page.liveHint = UI.Text(card, "GameFontNormalLarge", C.gold)
+		page.liveHint.keySize = 24
+		page.liveHint:SetPoint("TOPLEFT", 12, -12)
+		page.liveHint:SetText("{r3} Live Preview")
+		card.sub = UI.Text(card, "GameFontHighlightSmall", C.text)
+		card.sub:SetPoint("TOPLEFT", page.liveHint, "BOTTOMLEFT", 0, -8)
+		card.sub:SetWidth(ASIDE_WIDTH - 2 * S.pad - 24)
+		card.sub:SetJustifyH("LEFT")
+		card.sub:SetText("On your real screen, as you change it.")
+		card:SetScript("OnClick", function() UI.Pad("r3") end)
+		page.liveCard = card
+		aboutTitle:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -18)
 	end
 	page.about = UI.Text(aside, "GameFontHighlight", C.text)
 	page.about:SetPoint("TOPLEFT", aboutTitle, "BOTTOMLEFT", 0, -8)
@@ -346,6 +347,14 @@ local function Describe(page, row)
 		return
 	end
 	page.about:SetText(row and row.about or "")
+	if page.liveNote then
+		-- (A note may follow the settings: what a test shows depends on them.)
+		local note = page.live.note
+		if type(note) == "function" then
+			note = note()
+		end
+		page.liveNote:SetText(note or "Live: the change shows on your screen at once.")
+	end
 	if page.docking and UI.Live then
 		UI.Live.Label(page, row and (row.label .. ": " .. ValueText(row)) or nil)
 	end
@@ -358,116 +367,6 @@ local function Describe(page, row)
 		page.default:SetText("Default: " .. text)
 	else
 		page.default:SetText("")
-	end
-	if page.preview then
-		-- Every setting has a preview (the author's rule, 8 Dec: many boxes showed nothing). Each
-		-- drawing has its own frame in the box, so one never shows through another: the row's own,
-		-- else the page's, else the setting's value drawn big (UI.ValuePreview).
-		local draw = row and (row.preview or page.Preview or UI.ValuePreview)
-		page.previewParts = page.previewParts or {}
-		for _, part in pairs(page.previewParts) do
-			part:Hide()
-		end
-		if draw then
-			local part = page.previewParts[draw]
-			if not part then
-				part = CreateFrame("Frame", nil, page.preview)
-				UI.Name(part, "preview.part")
-				part:SetAllPoints()
-				page.previewParts[draw] = part
-			end
-			part:Show()
-			draw(part, row)
-		end
-	end
-end
-
--- A setting's value drawn big, for a setting with no picture of its own: a switch, a slider's
--- track with where the default sits, or each choice with the one picked lit.
-function UI.ValuePreview(part, row)
-	if not part.value then
-		part.title = UI.Text(part, "GameFontNormal", C.gold)
-		part.title:SetPoint("TOPLEFT", 12, -12)
-		part.title:SetPoint("TOPRIGHT", -12, -12)
-		part.title:SetJustifyH("LEFT")
-		part.title:SetWordWrap(false)
-		part.value = UI.Text(part, "GameFontHighlightLarge", C.text)
-		part.value:SetPoint("TOPLEFT", part.title, "BOTTOMLEFT", 0, -10)
-		part.value:SetPoint("TOPRIGHT", part.title, "BOTTOMRIGHT", 0, -10)
-		part.value:SetJustifyH("LEFT")
-		part.value:SetWordWrap(false)
-		part.track = UI.Fill(part:CreateTexture(nil, "ARTWORK"), C.line)
-		part.track:SetPoint("BOTTOMLEFT", 12, 34)
-		part.track:SetPoint("BOTTOMRIGHT", -12, 34)
-		part.track:SetHeight(8)
-		part.fill = UI.Fill(part:CreateTexture(nil, "ARTWORK", nil, 1), C.gold)
-		part.fill:SetPoint("TOPLEFT", part.track)
-		part.fill:SetPoint("BOTTOMLEFT", part.track)
-		part.tick = UI.Fill(part:CreateTexture(nil, "OVERLAY"), C.text)
-		part.tick:SetSize(2, 16)
-		part.tickText = UI.Text(part, "GameFontHighlightSmall", C.muted)
-		part.tickText:SetPoint("TOP", part.tick, "BOTTOM", 0, -2)
-		part.knob = UI.Fill(part:CreateTexture(nil, "ARTWORK"), C.line)
-		part.knob:SetSize(64, 30)
-		part.knob:SetPoint("BOTTOMLEFT", 12, 24)
-		part.dot = UI.Fill(part:CreateTexture(nil, "OVERLAY"), C.muted)
-		part.dot:SetSize(24, 24)
-		part.choices = {}
-	end
-	part.title:SetText(row.label or "")
-	part.value:SetText(ValueText(row))
-	local kind = row.kind
-	local slider = kind == "slider" and row.min and row.max
-	part.track:SetShown(slider and true or false)
-	part.fill:SetShown(slider and true or false)
-	part.tick:SetShown(slider and row.default ~= nil)
-	part.tickText:SetShown(slider and row.default ~= nil)
-	if slider then
-		local width = math.max(1, (part:GetWidth() or 200) - 24)
-		local function At(value)
-			return math.max(0, math.min(1, ((value or row.min) - row.min) / math.max(row.max - row.min, 0.0001))) * width
-		end
-		part.fill:SetWidth(math.max(1, At(row.get())))
-		if row.default ~= nil then
-			part.tick:ClearAllPoints()
-			part.tick:SetPoint("CENTER", part.track, "LEFT", At(row.default), 0)
-			part.tickText:SetText("Default")
-		end
-	end
-	local toggle = kind == "toggle"
-	part.knob:SetShown(toggle)
-	part.dot:SetShown(toggle)
-	if toggle then
-		local on = row.get() and true or false
-		UI.Fill(part.knob, on and C.gold or C.line)
-		UI.Fill(part.dot, on and C.window or C.muted)
-		part.dot:ClearAllPoints()
-		part.dot:SetPoint(on and "RIGHT" or "LEFT", part.knob, on and "RIGHT" or "LEFT", on and -3 or 3, 0)
-	end
-	local choices = kind == "choice" and row.choices or {}
-	part.value:SetShown(kind ~= "choice")
-	local value = kind == "choice" and row.get() or nil
-	local previous
-	for index = 1, math.max(#choices, #part.choices) do
-		local choice = choices[index]
-		local text = part.choices[index]
-		if choice and index <= 5 then
-			if not text then
-				text = UI.Text(part, "GameFontHighlight", C.text)
-				text:SetJustifyH("LEFT")
-				text:SetWordWrap(false)
-				part.choices[index] = text
-			end
-			text:ClearAllPoints()
-			text:SetPoint("TOPLEFT", previous or part.title, "BOTTOMLEFT", previous and 0 or 0, previous and -6 or -10)
-			text:SetPoint("RIGHT", part, "RIGHT", -12, 0)
-			local on = choice[1] == value
-			text:SetText((on and "|cfff0b44c> " or "|cff6b7480  ") .. choice[2] .. "|r")
-			text:Show()
-			previous = text
-		elseif text then
-			text:Hide()
-		end
 	end
 end
 

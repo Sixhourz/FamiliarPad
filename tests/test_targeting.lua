@@ -91,7 +91,7 @@ function Run(ns)
 	equal(MOCK.fired[1], "macro:/target player", "LB + A: yourself")
 	equal(#MOCK.fired, 1, "and letting go of LB targets nobody else")
 	local wanted = { PAD3 = "/target pet", PAD2 = "/assist", PADDUP = "/target party1", PADDRIGHT = "/target party2",
-		PADDDOWN = "/target party3", PADDLEFT = "/target party4", PAD4 = "/padline mark next" }
+		PADDDOWN = "/target party3", PADDLEFT = "/target party4" }
 	for key, text in pairs(wanted) do
 		Shoulder("PADLSHOULDER", key)
 		equal(MOCK.fired[1], "macro:" .. text, "LB + " .. key)
@@ -103,8 +103,26 @@ function Run(ns)
 	equal(MOCK.fired[1], "macro:/targetlastenemy", "RB + A: the last enemy")
 	Shoulder("PADRSHOULDER", "PAD2")
 	equal(MOCK.fired[1], "macro:/assist", "RB + B: the target's target")
+	-- (The markers: the game's own secure action on Padline's button, clicked by the macro.
+	-- SetRaidTarget itself is forbidden to addons here: the author's log, 9 Dec.)
+	check(PadlineMark ~= nil, "the marker button is there by name, for the macro to click")
+	equal(PadlineMark:GetAttribute("type"), "raidtarget", "and it is the game's own marker action")
+	equal(PadlineMark:GetAttribute("unit"), "target", "on the target")
+	Shoulder("PADLSHOULDER", "PAD4")
+	equal(MOCK.fired[1], "macro:/click PadlineMark LeftButton 1", "LB + Y: the next marker, by a click of the marker button")
+	equal(MOCK.fired[2], "raidtarget:set:1", "no marker: the first")
+	equal(#MOCK.fired, 2, "one marker a press (the release gives none)")
+	Shoulder("PADLSHOULDER", "PAD4")
+	equal(MOCK.fired[2], "raidtarget:set:2", "then the next")
 	Shoulder("PADRSHOULDER", "PAD4")
-	equal(MOCK.fired[1], "macro:/padline mark previous", "RB + Y: the marker before")
+	equal(MOCK.fired[1], "macro:/click PadlineMark RightButton 1", "RB + Y: the marker before")
+	equal(MOCK.fired[2], "raidtarget:set:1", "back to the first")
+	Shoulder("PADRSHOULDER", "PAD4")
+	equal(MOCK.fired[2], "raidtarget:clear", "before the first: off")
+	Shoulder("PADRSHOULDER", "PAD4")
+	equal(MOCK.fired[2], "raidtarget:set:8", "the one before, from none: the last")
+	Shoulder("PADLSHOULDER", "PAD4")
+	equal(MOCK.fired[2], "raidtarget:clear", "after the last: off")
 	Shoulder("PADRSHOULDER", "PAD3")
 	equal(#MOCK.fired, 0, "RB + X with no ranged weapon: nothing")
 	-- 5. Nothing there: nothing, not the bare D-pad's action.
@@ -139,18 +157,51 @@ function Run(ns)
 	MOCK.Press("PADRSHOULDER", true)
 	equal(#MOCK.fired, 0, "both pressed and let go with nothing else: no tap (they were held for their layer)")
 
-	-- The markers themselves.
+	-- The markers follow the target: out of a fight the button is told which one it wears.
 	MOCK.units.target = { name = "Kobold" }
-	local marker
+	local marker = 5
 	GetRaidTargetIndex = function() return marker end
-	SetRaidTarget = function(_, index) marker = index ~= 0 and index or nil end
-	equal(ns.StepMarker(1), 1, "no marker: the first")
-	equal(ns.StepMarker(1), 2, "then the next")
-	marker = 8
-	equal(ns.StepMarker(1), 0, "after the last: off")
-	equal(ns.StepMarker(-1), 8, "the one before, from none: the last")
-	GetRaidTargetIndex, SetRaidTarget = nil, nil
+	MOCK.Fire("PLAYER_TARGET_CHANGED")
+	equal(PadlineMark:GetAttribute("pl-at"), 5, "a new target: the button knows the marker it wears")
+	MOCK.fired = {}
+	PadlineMark:Click("LeftButton", true)
+	equal(MOCK.fired[1], "raidtarget:set:6", "and the next press gives the one after it")
+	PadlineMark:Click("LeftButton", false)
+	equal(#MOCK.fired, 1, "a release gives none")
+	marker = nil
+	MOCK.Fire("RAID_TARGET_UPDATE")
+	equal(PadlineMark:GetAttribute("pl-at"), 0, "a marker taken off by someone else: known too")
+	-- In a fight nothing may be told to the button: it walks on from the last it gave.
+	MOCK.combat = true
+	marker = 3
+	local okFight = pcall(MOCK.Fire, "PLAYER_TARGET_CHANGED")
+	check(okFight, "a target change in a fight touches no secure button")
+	equal(PadlineMark:GetAttribute("pl-at"), 0, "in a fight the button keeps its own count")
+	MOCK.combat = false
+	MOCK.Fire("PLAYER_REGEN_ENABLED")
+	equal(PadlineMark:GetAttribute("pl-at"), 3, "after the fight it is told again")
+	GetRaidTargetIndex = nil
 	MOCK.units.target = nil
+	MOCK.Fire("PLAYER_TARGET_CHANGED")
+	check(ns.StepMarker == nil, "no code of Padline's calls SetRaidTarget")
+
+	-- Pings: the game's own /ping, a unit first, else the spot; by number, in the game's words.
+	local ping = ns.SPECIALS.PINGATTACK
+	equal(ping.Macro(), "/ping [@mouseover,exists][@target,exists] 1\n/stopmacro [@mouseover,exists][@target,exists]\n/ping 1",
+		"Ping: Attack is the game's /ping on a unit, else the spot, one ping a press")
+	equal(ns.SPECIALS.PING.Macro(), "/ping [@mouseover,exists][@target,exists]\n/stopmacro [@mouseover,exists][@target,exists]\n/ping",
+		"Ping with no kind: the game picks it")
+	equal(ns.SPECIALS.PINGASSIST.Macro():match("/ping (%d)$"), "4", "Assist is kind 4")
+	equal(ns.ActionText({ kind = "special", name = "PINGONMYWAY" }), "Ping: On My Way", "named in the game's words")
+	local listed = {}
+	for _, entry in ipairs(ns.SPECIAL_ACTIONS) do
+		listed[entry.action.name] = entry
+	end
+	for _, name in ipairs({ "PING", "PINGATTACK", "PINGWARNING", "PINGONMYWAY", "PINGASSIST" }) do
+		check(listed[name] and listed[name].which == "combat", name .. " is in the special actions list, for a fight")
+		check(#ns.SPECIALS[name].Macro() <= 255, name .. " fits a macro")
+		check(not ns.SPECIALS[name].Macro():find("/run", 1, true), name .. " runs no script")
+	end
 
 	-- 7. No script, no game targeting button.
 	for _, entry in ipairs(ns.SPOTS) do

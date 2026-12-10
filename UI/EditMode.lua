@@ -7,9 +7,13 @@
 --             A Put Down · B Put Back · Y Options
 --   Options:  D-pad up / down row, left / right change by 1 · LB / RB by 10 · B back
 -- Snapping lines a piece's middle up with the middle of the screen or another piece's middle.
--- Nothing is kept until Menu (Save); B leaves and puts everything back. It won't open in a
--- fight, and a fight starting puts everything back and closes it (the game's frames can't move
--- in a fight).
+-- Nothing is kept until Menu (Save). B (or Escape) with changes made asks first, in the game's
+-- own words for its Edit Mode: Save and Exit, Exit, Cancel (the author, 9 Dec: "it's easy to quit
+-- without saving"). It won't open in a fight, and a fight starting puts everything back and
+-- closes it (the game's frames can't move in a fight).
+-- The status line and the legend sit at the top of the screen, over the pieces' boxes, and
+-- go to the bottom while the piece picked is at the top (the author, 9 Dec: the legend at the
+-- bottom was covered by the pieces there).
 
 local _, ns = ...
 local UI = ns.UI
@@ -23,6 +27,15 @@ local SLIDE = { slow = 220, normal = 420, fast = 760 } -- screen units a second 
 local STICK_DEAD = 0.25
 local JUMP_STICK, JUMP_WAIT = 0.6, 0.3
 local SCALE_STEP, SCALE_MIN, SCALE_MAX = 0.05, 0.5, 2
+
+-- Leaving with changes made, in the game's own words for its Edit Mode (editmodedialogs.lua,
+-- EditModeUnsavedChangesDialog): the question and its three answers.
+local Game = ns.GameText
+local CANCEL = Game("CANCEL", "Cancel")
+local UNSAVED_TEXT = Game("HUD_EDIT_MODE_UNSAVED_CHANGES_EXIT_DIALOG_TITLE",
+	"If you exit now you will lose any unsaved changes.|nHow would you like to proceed?")
+local UNSAVED = { { Game("HUD_EDIT_MODE_SAVE_AND_EXIT", "Save and Exit"), "save" }, { Game("HUD_EDIT_MODE_EXIT", "Exit"), "exit" },
+	{ CANCEL, "cancel" } }
 
 local overlay
 local state -- while open: { pieces, boxes, at, held, start, changes, saved = { piece -> before } ... }
@@ -142,10 +155,12 @@ local function Paint(box)
 	box:SetAlpha(Hidden(piece) and 0.7 or 1)
 end
 
+local PlaceHead
 local function PaintAll()
 	for _, box in pairs(state.boxes) do
 		Paint(box)
 	end
+	PlaceHead()
 	local piece = state.held or state.at
 	overlay.status:SetText(("Edit Mode · Padline    %s: %s    Snap: %s (%s)    Changes: %d"):format(
 		state.held and "Moving" or "Piece", piece and piece.name or "none",
@@ -167,7 +182,9 @@ end
 
 local function Hints()
 	local list
-	if state.options then
+	if state.unsaved then
+		list = { { "dpad", "Move" }, { "bottom", "Choose" }, { "right", CANCEL or "Cancel" } }
+	elseif state.options then
 		list = { { "dpad", "Change" }, { "lbrb", "By 10" }, { "right", "Back" } }
 	elseif state.held then
 		list = { { "dpad", "Nudge" }, { "bottom", "Put Down" }, { "right", "Put Back" }, { "top", "Options" },
@@ -214,6 +231,40 @@ local function Hints()
 	end
 	overlay.hintBar:SetWidth(width)
 	EditMode.hints = list
+	PlaceHead()
+end
+
+-- The status line, the legend and the lines under them: at the top, or at the bottom while
+-- the piece picked or held sits in the top part of the screen.
+function PlaceHead()
+	local piece = state and (state.held or state.at)
+	local box = piece and state.boxes[piece]
+	local top = box and box.GetTop and box:GetTop()
+	local screen = UIParent:GetHeight() or 768
+	-- (Down when the piece reaches the top 150; up again only once it is 40 clear of that, so
+	-- a piece moved along the line doesn't make it jump back and forth.)
+	local low = top ~= nil and top > screen - (overlay.headLow and 190 or 150)
+	if overlay.headLow == low then
+		return
+	end
+	overlay.headLow = low
+	local bar, hints = overlay.statusBar, overlay.hintBar
+	for _, part in ipairs({ bar, hints, overlay.say, overlay.numbers, overlay.lined }) do
+		part:ClearAllPoints()
+	end
+	if low then
+		hints:SetPoint("BOTTOM", overlay, "BOTTOM", 0, 16)
+		bar:SetPoint("BOTTOM", hints, "TOP", 0, 6)
+		overlay.say:SetPoint("BOTTOM", bar, "TOP", 0, 8)
+		overlay.numbers:SetPoint("BOTTOM", overlay.say, "TOP", 0, 6)
+		overlay.lined:SetPoint("BOTTOM", overlay.numbers, "TOP", 0, 4)
+	else
+		bar:SetPoint("TOP", overlay, "TOP", 0, -12)
+		hints:SetPoint("TOP", bar, "BOTTOM", 0, -6)
+		overlay.say:SetPoint("TOP", hints, "BOTTOM", 0, -8)
+		overlay.numbers:SetPoint("TOP", overlay.say, "BOTTOM", 0, -6)
+		overlay.lined:SetPoint("TOP", overlay.numbers, "BOTTOM", 0, -4)
+	end
 end
 
 local function Say(text)
@@ -620,19 +671,25 @@ local function Make()
 	overlay.shade:SetAllPoints()
 	overlay:Hide()
 
+	-- (The status line, the legend and their lines are drawn over the pieces' boxes: HEAD
+	-- levels up. Where they sit: PlaceHead.)
+	local HEAD = overlay:GetFrameLevel() + 40
 	local top = CreateFrame("Frame", nil, overlay)
 	UI.Name(top, "edit.status")
 	top:SetPoint("TOP", 0, -12)
 	top:SetSize(760, 30)
+	top:SetFrameLevel(HEAD)
 	UI.Background(top, C.window)
+	overlay.statusBar = top
 	overlay.status = UI.Text(top, "GameFontHighlight", C.text)
 	overlay.status:SetPoint("CENTER")
-	overlay.say = UI.Text(overlay, "GameFontNormal", C.yellow)
-	overlay.say:SetPoint("TOP", top, "BOTTOM", 0, -8)
-	overlay.numbers = UI.Text(overlay, "GameFontHighlightLarge", C.text)
-	overlay.numbers:SetPoint("TOP", overlay.say, "BOTTOM", 0, -6)
-	overlay.lined = UI.Text(overlay, "GameFontHighlightSmall", C.blue)
-	overlay.lined:SetPoint("TOP", overlay.numbers, "BOTTOM", 0, -4)
+	local lines = CreateFrame("Frame", nil, overlay)
+	UI.Name(lines, "edit.lines", "overlay")
+	lines:SetAllPoints()
+	lines:SetFrameLevel(HEAD)
+	overlay.say = UI.Text(lines, "GameFontNormal", C.yellow)
+	overlay.numbers = UI.Text(lines, "GameFontHighlightLarge", C.text)
+	overlay.lined = UI.Text(lines, "GameFontHighlightSmall", C.blue)
 
 	overlay.snapX = UI.Fill(overlay:CreateTexture(nil, "ARTWORK"), C.blue)
 	overlay.snapX:SetWidth(1)
@@ -643,11 +700,42 @@ local function Make()
 
 	local hints = CreateFrame("Frame", nil, overlay)
 	UI.Name(hints, "edit.hints")
-	hints:SetPoint("BOTTOM", 0, 16)
+	hints:SetPoint("TOP", top, "BOTTOM", 0, -6)
 	hints:SetSize(600, UI.SIZES.hints)
+	hints:SetFrameLevel(HEAD)
 	UI.Background(hints, C.window)
 	overlay.hintBar = hints
 	overlay.hints = {}
+	overlay.headLow = nil
+
+	-- Leaving with changes made: the game's own question for its Edit Mode, and its three answers.
+	local unsaved = CreateFrame("Frame", nil, overlay)
+	UI.Name(unsaved, "edit.unsaved")
+	unsaved:SetPoint("CENTER")
+	unsaved:SetFrameLevel(HEAD + 10)
+	UI.Background(unsaved, C.window)
+	UI.Outline(unsaved, 1)
+	unsaved.text = UI.Text(unsaved, "GameFontHighlight", C.text)
+	unsaved.text:SetPoint("TOP", 0, -16)
+	unsaved.text:SetWidth(400)
+	unsaved.text:SetText((UNSAVED_TEXT:gsub("|n", "\n")))
+	unsaved.rows = {}
+	for index, entry in ipairs(UNSAVED) do
+		local row = UI.ListRow(unsaved, "edit.unsaved.row")
+		row:SetPoint("TOPLEFT", 12, -76 - (index - 1) * UI.SIZES.row)
+		row:SetPoint("RIGHT", -12, 0)
+		row.label = UI.Text(row, "GameFontHighlight", C.text)
+		row.label:SetPoint("LEFT", 12, 0)
+		row.label:SetText(entry[1])
+		row:SetScript("OnClick", function()
+			state.unsaved.at = index
+			EditMode.Pad("bottom")
+		end)
+		unsaved.rows[index] = row
+	end
+	unsaved:SetSize(450, 76 + #UNSAVED * UI.SIZES.row + 12)
+	unsaved:Hide()
+	overlay.unsaved = unsaved
 
 	local options = CreateFrame("Frame", nil, overlay)
 	UI.Name(options, "edit.options")
@@ -683,7 +771,7 @@ local function Make()
 			self:SetPropagateKeyboardInput(not escape)
 		end
 		if escape then
-			EditMode.Leave(true)
+			EditMode.Pad("right") -- (as B: with changes made it asks first)
 		end
 	end)
 	UI.AddRoot(overlay, true)
@@ -747,6 +835,7 @@ local function Close()
 		end
 	end
 	overlay.options:Hide()
+	overlay.unsaved:Hide()
 	overlay:Hide()
 	state = nil
 	if EditMode.reopen and UI.Open then
@@ -762,6 +851,8 @@ local function Close()
 end
 
 function EditMode.Save()
+	state.unsaved = nil
+	overlay.unsaved:Hide()
 	local moves = {}
 	for piece in pairs(state.moved) do
 		if piece.game then
@@ -794,16 +885,31 @@ function EditMode.Save()
 	Close()
 end
 
--- force: leave without asking (Escape, a fight starting).
+local function PaintUnsaved()
+	local box = overlay.unsaved
+	box:SetShown(state.unsaved ~= nil)
+	for index, row in ipairs(box.rows) do
+		UI.ListRowOn(row, state.unsaved ~= nil and state.unsaved.at == index)
+	end
+end
+
+-- force: leave without asking (a fight starting, or Exit chosen).
 function EditMode.Leave(force)
 	if not state then
 		return
 	end
-	if state.changes > 0 and not force and not state.asked then
-		state.asked = true
-		Say(("Changes aren't saved. %s again leaves without them, %s saves."):format(Glyph("right"), Glyph("menu")))
+	if state.changes > 0 and not force then
+		-- (A piece in hand goes back down where it is first: the question is about all of it.)
+		state.options = nil
+		overlay.options:Hide()
+		state.unsaved = { at = 1 }
+		PaintUnsaved()
+		Hints()
+		ns.Log("ui", "edit: leaving with %d changes, asked", state.changes)
 		return
 	end
+	state.unsaved = nil
+	overlay.unsaved:Hide()
 	PutAllBack()
 	ns.Log("ui", "edit: left without saving")
 	Close()
@@ -835,8 +941,24 @@ function EditMode.Pad(spot)
 		return
 	end
 	ns.Log("input", "edit %s", spot)
-	if spot ~= "right" then
-		state.asked = nil
+	if state.unsaved then
+		local ask = state.unsaved
+		if spot == "up" or spot == "down" then
+			ask.at = math.max(1, math.min(#UNSAVED, ask.at + (spot == "down" and 1 or -1)))
+			PaintUnsaved()
+			return
+		end
+		local choice = spot == "bottom" and UNSAVED[ask.at][2] or spot == "right" and "cancel" or nil
+		if choice == "save" then
+			EditMode.Save()
+		elseif choice == "exit" then
+			EditMode.Leave(true)
+		elseif choice == "cancel" then
+			state.unsaved = nil
+			PaintUnsaved()
+			Hints()
+		end
+		return
 	end
 	if state.options then
 		return OptionsPad(spot)

@@ -24,11 +24,17 @@ Plain words: what a player notices, not what the code does.
 - Quick Bind picks up more: the game's own action on a face button (Jump, Interact, Inspect, Back) comes into hand as a copy and can be put on another button; a flyout in a slot (a paladin's Auras) moves to another button of the bar; Padline's targeting on {lb} and {rb} moves like any action.
 - Padline's default targeting can be taken off its button: Unbind works on it, in Quick Bind and in the Binds list, and binding it to another button moves it there. It stays off until it is bound again or Reset To Default. The bar's {lb} and {rb} slots follow: gone when the tap does nothing, the action's picture when it does something else.
 - Choose Action's tooltip never shows Currently Equipped beside it.
+- Edit Mode asks before it leaves with changes not saved: the game's own box ("If you exit now you will lose any unsaved changes."), with Save and Exit, Exit and Cancel. Its legend moved to the top of the screen, over every piece, and steps to the bottom while the piece picked is at the top.
+- Live Preview is a card at the top of the page's side panel, not one small line. The Preview box is gone: it only repeated the row. Inside Live Preview the tabs and sections can't be changed; Back leaves it.
+- Cast Bar's Live Preview with Show on the game's cast bar marks where the game draws it, and says what shows.
+- Target markers (Next Target Marker, Previous Target Marker) are given by the game's own marker action. In a fight they go on from the last marker given.
+- Rings: {top} on the Rings tab is Bind, for the ring picked: Quick Bind opens with it in hand.
 
 ### Removed
 - Keybindings' controller picture, its List and the button editor in the window. Quick Bind and the Binds list do their job.
 
 ### Added
+- Special actions: Ping, Ping: Attack, Ping: Warning, Ping: On My Way and Ping: Assist (Party and Combat). They ping what the crosshair is on or your target; with neither, the spot the game's pointer is on.
 - Quick Bind: binding on your real screen, the way the game's own Edit Action Bars works. From Keybindings ({top}), the Quick Bind special action or `/padline bind`, the window closes and your bar lights up where it sits. Press a button, holding {lt}, {rt}, {lb} or {rb} first for that set as in play: it is selected, and what is on it is in your hand. Press another button: it lands there, and what was there comes into your hand. With no set held, {left} is Unbind, {right} is Cancel and {top} is Choose Action. It works on every button: the {lb} and {rb} sets, the buttons the bar has no slot for (in a row at the bottom right), and empty ones. {menu} leaves. It closes if a fight starts.
 - Choose Action: a small list that opens from the button selected, pointing at it, with your bar still in view. Tabs with a picture and a name (General, each spec, Items, Macros, Special actions, Rings) on {lt} / {rt}; In Combat, Out of Combat and Hold on {lb} / {rb}; the game's tooltip beside it. {bottom} puts the action on the button. An action you already had on another button moves.
 - Keybindings › Binds: everything you can bind in one list, in sections that open and close, each row with the button it is on or Not Bound. Not on a button yet lists the spells you know that are on no button. {bottom} on a row is Bind: your bar lights up with it in hand and the button you press takes it. {left} is Unbind.
@@ -36,6 +42,9 @@ Plain words: what a player notices, not what the code does.
 - Padline's own targeting: {lb} and {rb} are Padline's buttons. Tapped, they target the nearest friend and the nearest enemy; held, each is a layer with what WoW Forever's own targeting bars do (yourself, your pet, the target's target, party members 1 to 4, the last enemy, Shoot, target markers; both held: focus, sheathe, bags, chat), every one of them a bind that can be changed. {lt} + {lb} opens the class ring where the game had its class button. Targeting › Padline's Targeting turns it off.
 - Setup no longer suggests the chat keyboard on {view} (held): that button is how the game focuses its pop-ups, such as Release Spirit, and a Hold there took it away.
 - Game windows (Toggle World Map, Open All Bags, Character, Spellbook, Talents, Game Menu) open by a click of the game's own menu button: no script, so no prompt to allow one and no taint. They are in the editor's Key Bindings tab too. The mount action casts one of your favourite mounts by name for the same reason.
+- Next Target Marker did nothing: the game refuses an addon's own call for it. Fixed (see Changed).
+- The Interact button went black on an NPC that is only talked to. It shows the game's cog there, greyed out of reach, as the game's own button does.
+- A ring opened with Cast On: Stick Release could leave the camera turning on a controller where the game refuses a camera speed of 0. It now falls back to the least the game takes.
 - An error on entering combat (the target's cast bar read a value the game keeps secret in a fight). Fixed.
 - The Interact button went black on a vendor or other NPC with its own cursor picture. It now draws that picture the way the game does.
 - Keybindings: the L1, R1 and L1 + R1 layers show what the game itself has on each button; a layer's name shows the button picked as its picture, not the word; the layers' row hides while a button is edited; the panel's heading no longer overlaps its first row; the face buttons' icons sit on their buttons.

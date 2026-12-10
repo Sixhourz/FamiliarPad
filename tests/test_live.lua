@@ -34,8 +34,10 @@ function Run(ns)
 	local normal = UI.CurrentPage()
 	check(not UI.window.docked, "Interface › Bar opens in the window's own layout")
 	check(Live.Showing() == nil, "with nothing live")
-	check(normal.preview ~= nil, "its Preview box")
-	check(normal.liveHint and normal.liveHint:GetText():find("Live Preview", 1, true), "and a line saying R3 starts the live preview")
+	check(normal.preview == nil, "no Preview box: it only said the setting's value again (the author, 9 Dec)")
+	check(normal.liveCard and normal.liveCard:IsVisible() and normal.liveHint:GetText():find("Live Preview", 1, true),
+		"a card on top of the side panel says R3 starts the live preview (the author, 9 Dec: one small line was \"way too hidden\")")
+	check(normal.liveCard:GetHeight() >= 60 and normal.liveCard:GetTop() >= normal.about:GetTop(), "big, and over About This Setting")
 	MOCK.Pad("PADDDOWN")
 	local picked = normal.selected
 
@@ -59,7 +61,13 @@ function Run(ns)
 	check(second ~= first, "the D-pad moves down the one column")
 	equal(mark.text:GetText(), "Live · " .. second.label .. ": " .. UI.RowValue(second), "and the tag follows")
 	equal(UI.window.docked, "left", "still docked: by page, never by row")
-	check(not page.preview, "no Preview box in the live view")
+	check(not page.liveCard, "no card for it in the live view itself")
+	-- A fixed flow (the author, 9 Dec): the section, tab and Search buttons do nothing here.
+	for _, key in ipairs({ "PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER", "PADBACK" }) do
+		MOCK.Pad(key)
+		check(UI.CurrentPage() == page and UI.window.docked == "left", key .. " in the live view: still the same page")
+	end
+	check(not (UI.Search and UI.Search.IsOpen and UI.Search.IsOpen()), "and Search didn't open")
 	-- Back: the page as it was.
 	MOCK.Pad("PADDDOWN")
 	local now = page.selected
@@ -93,11 +101,34 @@ function Run(ns)
 	MOCK.Advance(2.5)
 	cast.scripts.OnUpdate(cast, 2.5)
 	check(cast:IsShown(), "after its 2 seconds it starts again")
+	contains(page.liveNote:GetText(), "test cast", "the gold line says what runs")
 	ns.db.cast.show = "game"
 	UI.CastBar.Apply()
 	check(not cast:IsShown(), "Show = Game's Cast Bar: Padline's goes")
 	UI.Select(page, page.selected)
-	check(not mark:IsShown(), "and so does the mark")
+	check(not mark:IsShown(), "with no cast bar of the game's to find, so does the mark")
+	-- (the author, 9 Dec: "cast bar shows nothing in live preview", Show = Game's Cast Bar.)
+	PlayerCastingBarFrame = CreateFrame("Frame", nil, UIParent)
+	PlayerCastingBarFrame:SetSize(208, 16)
+	PlayerCastingBarFrame:SetPoint("BOTTOM", 0, 220)
+	PlayerCastingBarFrame:Hide()
+	UI.CastBar.Apply()
+	UI.Select(page, page.selected)
+	local ghost = UI.CastBar.Ghost()
+	check(ghost and ghost:IsShown(), "the game's cast bar: a box shows where the game draws it")
+	check(mark:IsShown() and mark:GetParent() == ghost, "marked Live")
+	contains(page.liveNote:GetText(), "where the game draws its cast bar", "and the gold line says what the box is")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	near(ghost:GetBottom(), PlayerCastingBarFrame:GetBottom() - 2, 1, "it sits on the game's cast bar")
+	ns.db.cast.show = "none"
+	UI.CastBar.Apply()
+	UI.Select(page, page.selected)
+	check(not ghost:IsShown() and not mark:IsShown(), "None: no box, no mark")
+	contains(page.liveNote:GetText(), "None", "and the gold line says why")
+	ns.db.cast.show = "game"
+	UI.CastBar.Apply()
+	check(ghost:IsShown(), "(the game's again: the box is back)")
 	ns.db.cast.show = "padline"
 	UI.CastBar.Apply()
 	check(cast:IsShown(), "back to Padline's: the test cast is back")
@@ -105,6 +136,8 @@ function Run(ns)
 	-- Interface › Rings look: a ring held open where rings open, at their size.
 	page = OpenLive("Interface", "Rings look")
 	check(not cast:IsShown(), "leaving Cast Bar ends the test cast")
+	check(not ghost:IsShown(), "and the box for the game's cast bar is gone")
+	PlayerCastingBarFrame = nil
 	local ring = UI.RingDemoFrame()
 	check(ring and ring:IsShown(), "Rings look: a ring is held open")
 	check(mark:GetParent() == ring, "and marked")

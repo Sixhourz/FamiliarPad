@@ -185,10 +185,33 @@ function Run(ns)
 	MOCK.Pad("PAD3")
 	equal(ns.db.bar.show, false, "X hides the bar")
 	contains(state.boxes[bar].name:GetText(), "Hidden", "its box says Hidden and stays")
+	-- Leaving with changes made asks, in the game's own words (the author, 9 Dec: "it's easy to quit
+	-- without saving ... options to save or not").
+	local ask = EM.Overlay().unsaved
 	MOCK.Pad("PAD2")
-	check(EM.IsOpen(), "B with changes asks first")
+	check(EM.IsOpen() and ask:IsShown(), "B with changes made: the box asks first")
+	contains(ask.text:GetText(), "lose any unsaved changes", "in the game's own words for its Edit Mode")
+	equal(ask.rows[1].label:GetText() .. " / " .. ask.rows[2].label:GetText() .. " / " .. ask.rows[3].label:GetText(),
+		"Save and Exit / Exit / Cancel", "with the game's three answers")
+	check(ask.rows[1].bg:IsShown() and not ask.rows[2].bg:IsShown(), "Save and Exit is picked first")
 	MOCK.Pad("PAD2")
-	check(not EM.IsOpen(), "B again leaves")
+	check(EM.IsOpen() and not ask:IsShown(), "B again: Cancel, still in Edit Mode")
+	equal(ns.db.bar.show, false, "and the change is still there")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PAD1")
+	check(EM.IsOpen() and not ask:IsShown(), "Cancel chosen: the same")
+	MOCK.Pad("PAD3") -- (X still shows and hides: the box is gone)
+	equal(ns.db.bar.show, true, "the pad is Edit Mode's again")
+	MOCK.Pad("PAD3")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD3")
+	equal(ns.db.bar.show, false, "while the box is up X does nothing")
+	MOCK.Pad("PADDDOWN")
+	check(ask.rows[2].bg:IsShown(), "D-pad down: Exit")
+	MOCK.Pad("PAD1")
+	check(not EM.IsOpen(), "Exit leaves without saving")
 	equal(ns.db.bar.show, true, "the bar is back")
 	equal(ns.db.bar.scale, 1.15, "with its saved size")
 	local point, _, _, px = PlayerFrame:GetPoint(1)
@@ -231,8 +254,67 @@ function Run(ns)
 		for _, problem in ipairs(UI.CheckOnScreen({ overlay.hintBar, overlay.options })) do
 			check(false, ("edit mode at %dx%d: %s"):format(size[1], size[2], problem.text))
 		end
-		EM.Leave(true)
+		-- The status line and the legend: at the top, over the pieces' boxes, never covered
+		-- (the author, 9 Dec: at the bottom the legend was covered by the pieces there).
+		MOCK.Pad("PAD2")
+		MOCK.Pad("PAD2")
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		local state = EM.State()
+		check(overlay.hintBar:GetTop() > size[2] - 100, ("the legend is at the top at %dx%d"):format(size[1], size[2]))
+		for piece, box in pairs(state.boxes) do
+			check(overlay.hintBar:GetFrameLevel() > box:GetFrameLevel() and overlay.statusBar:GetFrameLevel() > box:GetFrameLevel(),
+				"and drawn over the box of " .. piece.name)
+		end
+		for _, problem in ipairs(UI.CheckOnScreen({ overlay.hintBar, overlay.statusBar })) do
+			check(false, ("edit mode's legend at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		-- The unsaved changes box, in the middle and whole.
+		MOCK.Pad("PAD3")
+		MOCK.Pad("PAD2")
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		check(overlay.unsaved:IsShown(), "the unsaved changes box is up")
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
+			check(false, ("edit mode's unsaved box at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		for _, problem in ipairs(UI.CheckOnScreen({ overlay.unsaved, overlay.hintBar })) do
+			check(false, ("edit mode's unsaved box at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		MOCK.Pad("PADDDOWN")
+		MOCK.Pad("PAD1")
+		check(not EM.IsOpen(), "Exit")
 	end
+	MOCK.uiParentSize = MOCK.SCREENS[2]
+	-- A piece picked at the top of the screen: the legend goes to the bottom, out of its way.
+	EM.Enter()
+	do
+		local overlay, state = EM.Overlay(), EM.State()
+		local high
+		for _, piece in ipairs(state.pieces) do
+			local box = state.boxes[piece]
+			if box:GetTop() and (not high or box:GetTop() > state.boxes[high]:GetTop()) then
+				high = piece
+			end
+		end
+		EM.Focus(high.id)
+		MOCK.Pad("PAD1")
+		for _ = 1, 80 do
+			if state.boxes[high]:GetTop() and state.boxes[high]:GetTop() > MOCK.uiParentSize[2] - 100 then
+				break
+			end
+			EM.MoveBy(0, 10)
+			MOCK.Flush()
+			MOCK.ResolveLayout()
+		end
+		MOCK.Pad("PAD1")
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		check(state.boxes[high]:GetTop() > MOCK.uiParentSize[2] - 150, "set up: a piece at the top of the screen")
+		check(overlay.hintBar:GetBottom() < 100, "the legend is at the bottom while that piece is picked")
+		check(overlay.statusBar:GetBottom() > overlay.hintBar:GetTop(), "the status line over it")
+	end
+	EM.Leave(true)
 	-- With a character layout saved, the "Padline" copy goes before it (the game keeps account
 	-- layouts first), and a frame at scale 0.5 saves its offsets in its own scale.
 	local getLayouts = C_EditMode.GetLayouts

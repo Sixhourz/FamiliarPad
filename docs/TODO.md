@@ -5,6 +5,36 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- The 9 Dec night list (his 20 items and follow-ups; built 9 and 10 Dec, tests only, unseen in
+  the game). Try:
+  - Quick Bind: the box is in the middle with the game's words; the bar opens to all four
+    sets; picking up and putting down is one step each with no lag; Circle tapped with
+    nothing selected leaves, held half a second it is Circle itself.
+  - Loot: Square on a corpse loots with Auto Loot on; held, it loots all.
+  - A paladin's Auras in a slot: the game's own pop-up opens and picks.
+  - Bags: the bag button and a vendor open Padline's bags only.
+  - L1 + R1 with the bags or chat open: the bar comes back when they are let go.
+  - Unbind on Target Nearest Friend (L1): it goes, and stays off after a reload.
+  - Edit Mode: the legend at the top; Circle with a change shows the game's unsaved box.
+  - A settings page with a preview: the Live Preview card; inside, L1 / R1 / L2 / R2 do nothing.
+  - Cast Bar, Show on the game's: Live Preview marks where the game's bar is.
+  - Interact on an NPC that only talks: the cog, not black.
+  - L1 + Triangle with a target: a marker; again: the next one. In a fight too.
+  - Bind a Ping (Special actions, Party and Combat) and press it in a party.
+  - Rings tab, Triangle: Quick Bind with the ring in hand; press a button; the tab is back.
+  - Rings stopping the character: turn Debug on, open a ring while walking, send the saved
+    file (the log now says who had the sticks).
+- Asked of the author, 10 Dec: what the Interact preview doesn't do (item 11, his line was cut off);
+  what Inspect on R1 + D-pad Up should have done (it opened the menu of the player targeted
+  two seconds before); whether Circle held for Circle itself suits him; which Cast On his
+  rings use when they stop him.
+- Targeting by direction (item 12: the ring at the feet while L1 / R1 is held, the game's own;
+  facts in `docs/GAME_FACTS.md`). Not built: it needs its scope and done test first, and a
+  look in the game at whether an addon may start it in a fight. the author wants it as a setting, on
+  by default.
+- Padline on the Start menu's wheel (item 4): not built. The wheel's list is the game's own
+  and an addon's entry taints it (facts in `docs/GAME_FACTS.md`). Padline is in the Game Menu.
+
 - The Keybindings rethink (built 9 Dec on the author's "Build it.", unseen in the game; the promises
   and done tests are at the top of `UI/QuickBind.lua` and `UI/Pages/Keybindings.lua`). Try:
   - Quick Bind: Keybindings, Triangle: the window closes and the bar lights up. Move the left

@@ -32,7 +32,8 @@ ADDON = TESTS.parent
 # directions on Stick Release), PadlineRing<id> and
 # PadlineBagUse (the bag window's A), PadlineChatRun (the keyboard's slash commands) and
 # PadlineGameMenu (the Game Menu's Padline button, which the game's controller cursor clicks),
-# PadlineGameMenuEditMode (Padline's Edit Mode button over the game's in that menu).
+# PadlineGameMenuEditMode (Padline's Edit Mode button over the game's in that menu), PadlineMark
+# (target markers: the game's secure "raidtarget" action, clicked from a macro).
 ALLOWED_GLOBALS = {"PadlineDB", "PadlineCharDB", "SLASH_PADLINE1"}
 
 HARNESS = r"""
@@ -587,7 +588,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton") and not name.startswith("PadlineStick") and not name.startswith("PadlineRing") and name not in ("PadlineBagUse", "PadlineChatRun", "PadlineGameMenu", "PadlineGameMenuEditMode", "PadlineProbe")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton") and not name.startswith("PadlineStick") and not name.startswith("PadlineRing") and name not in ("PadlineBagUse", "PadlineChatRun", "PadlineGameMenu", "PadlineGameMenuEditMode", "PadlineProbe", "PadlineMark")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))

@@ -219,6 +219,11 @@ function ns.RingCamera(open, ring)
 		for _, name in ipairs(CAMERA) do
 			before[name] = GetCVar(name)
 			SetCVar(name, "0")
+			-- (Controller Forever's notes say this game takes nothing under 0.1 for these two.
+			-- Where a 0 isn't kept, the least it takes: the camera barely turns.)
+			if tonumber(GetCVar(name) or "") ~= 0 then
+				SetCVar(name, "0.1")
+			end
 		end
 		ns.db.ringCameraBefore = before
 	elseif ns.db.ringCameraBefore then

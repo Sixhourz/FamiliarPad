@@ -27,12 +27,23 @@ UI.AddPage({
 	tab = "Cast Bar",
 	live = {
 		side = "left",
-		note = "Live: a test cast of 2 seconds runs over and over on your cast bar while this page shows.",
+		note = function()
+			local show = ns.db.cast.show
+			if show == "game" then
+				return "Live: the box marks where the game draws its cast bar. It fills on a real cast. Position, Width and the rows under them are for Padline's cast bar."
+			elseif show == "none" then
+				return "Live: Show is None, so no cast bar shows."
+			end
+			return "Live: a test cast of 2 seconds runs over and over on your cast bar while this page shows."
+		end,
 		Start = function() UI.CastBar.Test(true) end,
 		Stop = function() UI.CastBar.Test(false) end,
 		Target = function()
-			local bar = UI.CastBar.Frame()
-			return ns.db.cast.show == "padline" and bar or nil
+			local show = ns.db.cast.show
+			if show == "game" then
+				return UI.CastBar.Ghost()
+			end
+			return show == "padline" and UI.CastBar.Frame() or nil
 		end,
 	},
 	title = "Interface",

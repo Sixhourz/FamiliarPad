@@ -176,6 +176,12 @@ M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 			end
 			return
 		end
+		if kind == "raidtarget" then
+			-- (SECURE_ACTIONS.raidtarget: "action" set or clear, "marker" the one to set.)
+			local action = ButtonAttribute(self, "action", button)
+			table.insert(M.fired, "raidtarget:" .. tostring(action) .. (action == "set" and (":" .. tostring(ButtonAttribute(self, "marker", button))) or ""))
+			return
+		end
 		local attribute = ACTION_ATTRIBUTE[kind]
 		if attribute then
 			local value = ButtonAttribute(self, attribute, button)

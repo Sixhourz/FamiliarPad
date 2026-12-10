@@ -418,12 +418,13 @@ UI.LIVE_HINTS = { { "dpad", "Change" }, { "right", "Back" }, { "top", "Reset To 
 -- A live page's live view (the author, 8 Dec: "Keep the current layout, but instead of the interface
 -- changing when you goto the section, there needs to be a button to start editing and it shows
 -- the current live preview"): the same page built again as one column down a side of the
--- screen, the real thing marked. R3 on the page opens it; Back, LB / RB or LT / RT leave it
--- for the normal pages. Made once per page, the first time.
+-- screen, the real thing marked. R3 on the page opens it and Back leaves it. It is a fixed
+-- flow (the author, 9 Dec: it "should remove the ability to move tabs/sections ... Back exits it so
+-- it's fine"): the section, tab and Search buttons do nothing in it. Made once per page.
 local function LiveView(page)
 	if not page.liveView then
 		local view = setmetatable({ docking = true, normal = page, back = page, frame = false, rows = false,
-			items = false, preview = false, previewParts = false, advancedGroups = false, liveHint = false,
+			items = false, advancedGroups = false, liveHint = false, liveCard = false,
 			liveView = false }, { __index = page })
 		page.liveView = view
 	end
@@ -462,7 +463,9 @@ function UI.Pad(spot)
 	if page and page.OnPad and page:OnPad(spot) then
 		return
 	end
-	if spot == "view" and UI.Search then
+	if page and page.docking and (spot == "view" or spot == "lb" or spot == "rb" or spot == "lt" or spot == "rt") then
+		return -- (the live view: one page until Back)
+	elseif spot == "view" and UI.Search then
 		UI.Search.Open()
 	elseif spot == "lb" or spot == "rb" then
 		local sections = {}

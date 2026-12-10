@@ -66,6 +66,24 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 
 ## Secure buttons and snippets
 
+- **Seen.** `SetRaidTarget` is forbidden to addon code in this game (the author's log, 9 Dec: Mark
+  Next did nothing, the game logged it as blocked). **File.** The game's own secure action does
+  it: a button with `type = "raidtarget"`, `unit`, `action` (`set`, `set-unmarked`, `clear`,
+  `clear-all`, `toggle`) and `marker` (`securetemplates.lua`). **CF.** One such button, clicked
+  from the bound button's macro (`/click <name> LeftButton 1`), with a wrapped snippet that
+  lines up the marker; a snippet can't ask which marker a unit wears, so it is told out of a
+  fight and counts on by itself in one.
+- **File.** A secure action button acts on the down click when its `useOnKeyDown` attribute is
+  true, or `pressAndHoldAction` is, whatever Cast On Key Down says
+  (`SecureActionButton_OnClick`); with `pressAndHoldAction` the release runs `typerelease`.
+- **File.** `/ping [conditions] <kind>` is a secure slash command
+  (`slashcommandsoverrides.lua`): kind `1` Attack, `2` Warning, `3` On My Way, `4` Assist (the
+  words work only in the game's own language), none = the game picks. With a unit it pings the
+  unit; with none it pings what is under the game's pointer. A line with conditions that
+  picked no unit does nothing, so a ping macro is two lines (**CF**): the unit line,
+  `/stopmacro` on the same conditions, then a bare `/ping`. The game's own keys are
+  `TOGGLEPINGLISTENER` (acts on release), `PINGATTACK`, `PINGWARNING`, `PINGONMYWAY`, `PINGASSIST`.
+
 - **Seen.** A restricted snippet refuses the word `function` anywhere in its text, even inside a
   string, and refuses curly braces ("The function keyword is not permitted").
 - **Seen.** A button bound to several keys gets ONE release: the first of those keys let go
@@ -214,6 +232,41 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   tab of fixed actions). Its Edit Layout takes the sticks with a full-screen frame and
   `EnableGamePadStick`. Padline's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.
 
+- **File.** Holding a shoulder natively starts the game's targeting by direction
+  (`blizzard_gamepadtargeting/targetlogic.lua`): `GamepadTargetLogic:BeginTargeting(filter)` sets
+  `C_GamepadTargeting.SetFilter(filter)` (`Enum.GamepadTargetingFilters.Friendly` / `Hostile`) and
+  `C_GamepadTargeting.Enable()`; the ring at the character's feet and the picking with the stick
+  are the game's engine. While the shoulder is held the right stick zooms the camera instead
+  of turning it, R3 flips the camera and L3 centres it (`GamepadHUDModifierBindings`). Letting
+  go calls `C_GamepadTargeting.Disable()`, which says whether a target was picked; if not, and
+  nothing else was pressed, the game targets the nearest one. Padline's own L1 / R1 take the
+  shoulders, so none of this runs. **CF.** Its Target Swinger calls `BeginTargeting` /
+  `EndTargeting` on the game's `GamepadTargetLogic` itself, only once the right stick is pushed
+  with the button held, sets `wasModifierUsed` first so the game doesn't try its own
+  nearest-target (blocked when an addon asked), and marks the hold as used so the release is
+  not a tap.
+- **File.** The Start menu's wheel (`GamepadRadial`, `gamepadradial.lua`) has three pages of
+  eight entries, each a name in `segmentOptions` or a handler table, in `mainMenuPages`; the
+  right page has five empty places. The lists are made inside the game's own code and
+  nothing offers a way to add to them: an addon's entry written in is addon-touched (tainted)
+  data the wheel reads each time it fills. Controller Forever adds nothing there, and watches
+  `segmentOptions` for taint.
+- **File.** The game's Inspect (the bare top face button) opens the target's menu on release,
+  when there is a target (`TargetFrame_OpenMenu`).
+- **File.** The Interact button's picture: the unit's own cursor picture
+  (`SetUnitCursorTexture(icon, unit)`), and when the unit has none, `Interface\Cursor\Interact`
+  (the cog), or `UnableInteract` out of reach (`UnitIsInInteractRange`).
+- **File.** Edit Mode's unsaved changes box: `HUD_EDIT_MODE_UNSAVED_CHANGES_EXIT_DIALOG_TITLE`
+  ("If you exit now you will lose any unsaved changes.|nHow would you like to proceed?"),
+  `HUD_EDIT_MODE_SAVE_AND_EXIT` (Save and Exit), `HUD_EDIT_MODE_EXIT` (Exit), `CANCEL`.
+- **File.** An item's tooltip shows Currently Equipped beside it when `alwaysCompareItems` is
+  on or the compare key is held (Shift; with Gamepad on, the left trigger stands in for
+  Shift), unless `GameTooltip_SuppressAutomaticCompareItem(tooltip)` was called; only another
+  item tooltip clears the compare tooltips (`TooltipDataRules.FinalizeItemTooltip`).
+- **CF.** A frame with `EnableGamePadStick` takes both sticks; the camera speed settings
+  (`GamePadCameraYawSpeed`, `GamePadCameraPitchSpeed`) refuse 0 on some set-ups (least 0.1).
+- **Seen.** The pad's mapped state has eight stick entries; 1/5, 2/6/8 and 3/7 move together.
+
 ## The bar's look
 
 - **File.** Pressed look while held, not timed. Icons are masked round or square with the slot's
@@ -230,6 +283,12 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - Whether L2 held makes L1 arrive as its own key (`/padline wheeltest`).
 - Why, for a few seconds, presses went to a nameless game button instead of Padline's (9 Dec log).
 - Whether `C_EditMode.SaveLayouts` from Padline saves cleanly.
+
+- Why a ring stops the character (the author, 9 Dec, item 18). With Cast On: Stick Release nothing of
+  Padline's takes the walking stick; no ring was opened in either log. Ring logging now says,
+  at open and close, who has the sticks and how far the walking stick was pushed.
+- Whether an addon may call `GamepadTargetLogic:BeginTargeting` in a fight without the game
+  blocking it (Controller Forever does; unseen from Padline).
 
 ## Bags
 

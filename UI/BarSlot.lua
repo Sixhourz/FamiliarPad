@@ -934,7 +934,14 @@ function Slot.Mirror(slot, game)
 			local cursorUnit = isSpecial and draw and ns.GameButton and game == ns.GameButton("", "left")
 				and Slot.InteractCursorUnit()
 			if cursorUnit then
-				pcall(draw, slot.icon, cursorUnit, nil, nil, false)
+				-- (The game's own fallback, UpdateInteractIcons: a unit with no cursor picture of
+				-- its own, an NPC that only talks, gets the cog, Interface\Cursor\Interact, or
+				-- UnableInteract out of reach. Without it the slot was black there: the author, 9 Dec.)
+				local ok, drawn = pcall(draw, slot.icon, cursorUnit, nil, nil, false)
+				if not (ok and drawn) then
+					slot.icon:SetTexCoord(0, 1, 0, 1)
+					slot.icon:SetTexture("Interface\\Cursor\\" .. (Ask("UnitIsInInteractRange", cursorUnit) and "" or "Unable") .. "Interact")
+				end
 				slot.icon:SetDesaturated(false)
 				slot.icon:SetVertexColor(1, 1, 1)
 			end

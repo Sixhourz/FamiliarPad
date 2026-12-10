@@ -40,6 +40,12 @@ local function Fill(target, defaults)
 end
 ns.Fill = Fill
 
+-- One of the game's own texts by its global name, or the fallback if the game hasn't it.
+function ns.GameText(global, fallback)
+	local text = global and _G[global]
+	return type(text) == "string" and text ~= "" and text or fallback
+end
+
 -- WoW Forever runs on the modern client: many old game functions moved into C_ namespaces.
 -- The old names (HasAction, GetActionCooldown, SendChatMessage...) exist only while the game
 -- loads its "deprecation fallbacks" (Blizzard_Deprecated*, CVar loadDeprecationFallbacks, on by

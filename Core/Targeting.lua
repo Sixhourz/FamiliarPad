@@ -113,31 +113,76 @@ function ns.DefaultOff(layer, spot, off)
 	end
 end
 
--- A target marker on the target: the next one free (step 1) or the one before (step -1), off
--- after the last, as the game's own button does it (targetactionbars/shared.lua). Not a
--- protected call, so it runs from the button's slash command.
+-- A target marker on the target: the next one (step 1) or the one before (step -1), off after
+-- the last, as the game's own button does it (targetactionbars/shared.lua). SetRaidTarget is
+-- forbidden to addon code in this game (the author's log, 9 Dec: Mark Next did nothing), so the
+-- marker is given by the game's own secure action "raidtarget" on a button of Padline's,
+-- PadlineMark, which the bound button's macro clicks ("/click PadlineMark LeftButton 1" the
+-- next, "RightButton" the one before): Controller Forever's way. Its snippet can't ask the
+-- game which marker the target wears, so the button is told ("pl-at") whenever the target or
+-- a marker changes out of a fight; in a fight it walks on from the last one it gave.
 local MARKERS = 8
-function ns.StepMarker(step)
-	if not (UnitExists and UnitExists("target") and SetRaidTarget and GetRaidTargetIndex) then
-		return nil
+local MARK_STEP = [[
+	if not down then
+		return false
 	end
-	local now = GetRaidTargetIndex("target")
-	local nextOne
-	if not now then
-		nextOne = step > 0 and 1 or MARKERS
+	local at = self:GetAttribute("pl-at") or 0
+	local to
+	if button == "RightButton" then
+		to = at == 0 and ]] .. MARKERS .. [[ or at - 1
 	else
-		nextOne = now + step
-		if nextOne < 1 or nextOne > MARKERS then
-			nextOne = 0
-		end
+		to = at == 0 and 1 or at + 1
 	end
-	SetRaidTarget("target", nextOne)
-	return nextOne
+	if to < 1 or to > ]] .. MARKERS .. [[ then
+		to = 0
+	end
+	if to == 0 then
+		self:SetAttribute("action", "clear")
+	else
+		self:SetAttribute("action", "set")
+		self:SetAttribute("marker", to)
+	end
+	self:SetAttribute("pl-at", to)
+]]
+local markButton
+local function MarkSync()
+	if not markButton or InCombatLockdown() then
+		return
+	end
+	local at = UnitExists and UnitExists("target") and GetRaidTargetIndex and GetRaidTargetIndex("target") or 0
+	if markButton:GetAttribute("pl-at") ~= at then
+		markButton:SetAttribute("pl-at", at)
+	end
+end
+function ns.MarkButton()
+	if markButton or not SecureHandlerWrapScript or InCombatLockdown() then
+		return markButton
+	end
+	local button = CreateFrame("Button", "PadlineMark", UIParent, "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
+	button:SetSize(1, 1)
+	button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -20, 20)
+	button:RegisterForClicks("AnyDown")
+	-- (Acts on the press whatever the game's Cast On Key Down says: securetemplates.lua.)
+	button:SetAttribute("useOnKeyDown", true)
+	button:SetAttribute("type", "raidtarget")
+	button:SetAttribute("unit", "target")
+	button:SetAttribute("action", "set")
+	button:SetAttribute("marker", 1)
+	button:SetAttribute("pl-at", 0)
+	if not pcall(SecureHandlerWrapScript, button, "OnClick", button, MARK_STEP) then
+		ns.Log("error", "target markers: the game refused the marker button's snippet")
+	end
+	markButton = button
+	MarkSync()
+	return markButton
+end
+for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "PLAYER_REGEN_ENABLED" }) do
+	ns.On(event, function()
+		ns.MarkButton()
+		MarkSync()
+	end)
 end
 
-ns.Command("mark", function(rest)
-	ns.StepMarker(rest == "previous" and -1 or 1)
-end, "put the next target marker on your target (previous: the one before)")
 ns.Command("sheathe", function()
 	if ToggleSheath then
 		ToggleSheath()
@@ -184,13 +229,39 @@ end
 ns.SPECIALS.MARKNEXT = {
 	text = "Next Target Marker",
 	icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",
-	Macro = function() return "/padline mark next" end,
+	Macro = function() return "/click PadlineMark LeftButton 1" end,
 }
 ns.SPECIALS.MARKPREVIOUS = {
 	text = "Previous Target Marker",
 	icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
-	Macro = function() return "/padline mark previous" end,
+	Macro = function() return "/click PadlineMark RightButton 1" end,
 }
+-- Pings (the author, 9 Dec: "Is ping a special action that's available?"). The game's own secure
+-- /ping, as its Ping keys send it (slashcommandsoverrides.lua, PingManager:SendMacroPing): on
+-- the unit under the crosshair or the target when there is one, else a bare /ping, which pings
+-- the spot the game's pointer is on. Two lines because the game's /ping gives up on a line
+-- with conditions that picked no unit; /stopmacro keeps it to one ping a press. The kind goes
+-- by its number (1 Attack, 2 Warning, 3 On My Way, 4 Assist): its words work only in the
+-- game's own language. No number: the game picks the kind from what is pinged.
+local PING_UNIT = "[@mouseover,exists][@target,exists]"
+local function PingMacro(kind)
+	local tail = kind and (" " .. kind) or ""
+	return "/ping " .. PING_UNIT .. tail .. "\n/stopmacro " .. PING_UNIT .. "\n/ping" .. tail
+end
+local PING = ns.GameText("PING", "Ping")
+local function Ping(name, kind, global, fallback, icon)
+	ns.SPECIALS[name] = {
+		text = kind and (PING .. ": " .. ns.GameText(global, fallback)) or PING,
+		icon = "Interface\\Icons\\" .. icon,
+		Macro = function() return PingMacro(kind) end,
+	}
+end
+Ping("PING", nil, nil, nil, "Spell_Fire_Flare")
+Ping("PINGATTACK", 1, "PING_TYPE_ATTACK", "Attack", "Ability_MeleeDamage")
+Ping("PINGWARNING", 2, "PING_TYPE_WARNING", "Warning", "Spell_Fire_SelfDestruct")
+Ping("PINGONMYWAY", 3, "PING_TYPE_ON_MY_WAY", "On My Way", "Ability_Rogue_Sprint")
+Ping("PINGASSIST", 4, "PING_TYPE_ASSIST", "Assist", "Spell_Holy_Heal")
+
 ns.SPECIALS.SHEATHE = {
 	text = "Sheathe/Unsheathe Weapon",
 	icon = "Interface\\Icons\\UI_WarMode",

@@ -295,6 +295,7 @@ end
 function CastBar.Apply()
 	CastBar.GameBar()
 	CastBar.Target()
+	CastBar.Ghost()
 	if Set("show") ~= "padline" then
 		CastBar.Stop()
 	else
@@ -305,10 +306,39 @@ function CastBar.Apply()
 	end
 end
 
+-- Live preview with Show: Game's Cast Bar (the author, 9 Dec: "cast bar shows nothing in live
+-- preview"). The game draws its bar only during a real cast, and its frame is the game's to
+-- run, so no test cast goes on it: a box of Padline's shows where it sits (where Edit Mode put
+-- it), for the live view's mark to stand on. With None nothing shows, and the page says so.
+local ghost
+function CastBar.Ghost()
+	local game = _G.PlayerCastingBarFrame or _G.CastingBarFrame
+	if not (CastBar.testing and game and Set("show") == "game") then
+		if ghost then
+			ghost:Hide()
+		end
+		return nil
+	end
+	if not ghost then
+		ghost = CreateFrame("Frame", nil, UIParent)
+		UI.Name(ghost, "castbar.ghost", "overlay")
+		ghost:SetFrameStrata("MEDIUM")
+		UI.Background(ghost, { 0, 0, 0, 0.45 })
+		UI.Outline(ghost, 1)
+		UI.AddRoot(ghost, true)
+	end
+	ghost:ClearAllPoints()
+	ghost:SetPoint("TOPLEFT", game, "TOPLEFT", -2, 2)
+	ghost:SetPoint("BOTTOMRIGHT", game, "BOTTOMRIGHT", 2, -2)
+	ghost:Show()
+	return ghost
+end
+
 -- Live preview (UI/Live.lua): a test cast of 2 seconds, over and over, while Interface › Cast
 -- Bar shows. A real cast takes the bar over; the test comes back when the page next asks.
 function CastBar.Test(on)
 	CastBar.testing = on or nil
+	CastBar.Ghost()
 	if not on then
 		if cast and cast.test then
 			CastBar.Stop()

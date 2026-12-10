@@ -400,6 +400,10 @@ function ringsPage:Show()
 			table.insert(hints, 2, { "left", "Remove" })
 		end
 	end
+	-- (the author, 9 Dec: "bind directly from the rings tab when hovering over a ring".)
+	if ring then
+		table.insert(hints, 2, { "top", "Bind" })
+	end
 	UI.SetHints(hints)
 end
 
@@ -437,6 +441,19 @@ function ringsPage:OnPad(spot)
 	elseif spot == "left" then
 		if Own() and Ring().slices[edit.spot] then
 			ns.RemoveRingSlice(edit.id, edit.spot)
+		end
+	elseif spot == "top" then
+		-- Bind: the ring in hand in Quick Bind, as Bind on a row of Keybindings > Binds; this
+		-- tab comes back after.
+		if Ring() then
+			if InCombatLockdown() then
+				self.message = "Binding waits for the fight to end."
+			else
+				local action = { kind = "ring", name = edit.id }
+				if UI.QuickBind.Enter({ carry = { action = action, text = ns.ActionText(action) }, back = self }) then
+					return true
+				end
+			end
 		end
 	else
 		return false

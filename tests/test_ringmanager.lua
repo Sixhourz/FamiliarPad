@@ -64,6 +64,37 @@ function Run(ns)
 	equal(UI.CurrentPage(), rings, "A on Padline's ring stays on the Rings tab")
 	contains(rings.note:GetText(), "Padline fills this ring", "and says why")
 
+	-- Bind from this tab (the author, 9 Dec): Y takes the ring into Quick Bind, in hand; the button
+	-- pressed there opens it, and this tab comes back.
+	local function Legend()
+		local shown = {}
+		for _, text in ipairs(UI.window.hintTexts) do
+			if text:IsShown() then
+				table.insert(shown, text:GetText())
+			end
+		end
+		return table.concat(shown, " | ")
+	end
+	contains(Legend(), " Bind", "a ring picked: Y is Bind, and the legend says so")
+	MOCK.Pad("PAD4")
+	check(UI.QuickBind.IsOpen(), "Y opens Quick Bind")
+	local hand = UI.QuickBind.State().carry
+	check(hand and hand.action.kind == "ring" and hand.action.name == "auras", "with the ring in hand")
+	MOCK.Pad("PADDUP")
+	local bound = ns.GetBind("", "up")
+	check(bound and bound.combat and bound.combat.kind == "ring" and bound.combat.name == "auras", "the button pressed there opens the ring")
+	check(not UI.QuickBind.IsOpen(), "and Quick Bind closes")
+	equal(UI.CurrentPage(), rings, "back on the Rings tab")
+	equal(edit.id, "auras", "on the same ring")
+	contains(rings.binding:GetText(), "dpadup", "which shows its new button")
+	ns.SetBind("", "up", "combat", nil)
+	MOCK.combat = true
+	MOCK.Pad("PAD4")
+	check(not UI.QuickBind.IsOpen(), "in a fight Y opens nothing")
+	contains(rings.note:GetText(), "waits for the fight", "and says why")
+	MOCK.combat = false
+	rings:Show()
+
 	-- + New Ring: an empty ring of your own.
 	for _ = 1, #rings.list do
 		MOCK.Pad("PADDDOWN")
