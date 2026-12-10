@@ -79,11 +79,14 @@ end
 
 local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-", LB = "lb-", RB = "rb-", LBRB = "lbrb-" }
 ns.LAYER_ATTRIBUTE = PREFIX
-local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "clickbutton", "marker", "unit",
-	"typerelease", "pressAndHoldAction", "tapmacro" }
--- (The last three only for a click of one of the game's own buttons, GameClick below.)
+local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "marker", "unit",
+	"typerelease", "pressAndHoldAction", "tapmacro", "upmacro" }
+-- (The last four only for a click of one of the game's own buttons, GameClick below. No
+-- "clickbutton": it holds a frame, and a snippet reads a frame from an attribute as nil
+-- (restrictedframes.lua HANDLE:GetAttribute), so the copy never arrived. the author's log of 9 Dec:
+-- the game's Interact got its press and never its release, so every press was its 0.5 s Hold.)
 local SLICE_FIELDS = { type = true, spell = true, item = true, macro = true, macrotext = true, action = true,
-	clickbutton = true, marker = true, unit = true }
+	marker = true, unit = true }
 
 local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
 local clock = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
@@ -221,6 +224,13 @@ local PRESS = [[
 	end
 	local p = self:GetAttribute("padline-now")
 	if not p or self:GetAttribute("useOnKeyDown") then
+		-- (The release of a press that holds one of the game's buttons down: its up, as a macro.)
+		local up = self:GetAttribute("upmacro")
+		if up then
+			self:SetAttribute("upmacro", nil)
+			self:SetAttribute("macro", nil)
+			self:SetAttribute("macrotext", up)
+		end
 		return
 	end
 	if self:GetAttribute("padline-tap") then
@@ -286,6 +296,7 @@ local PRESS = [[
 	end
 	self:SetAttribute("typerelease", nil)
 	self:SetAttribute("pressAndHoldAction", nil)
+	self:SetAttribute("upmacro", nil)
 	self:SetAttribute("padline-last", p .. mode)
 ]]
 
@@ -463,7 +474,7 @@ local function Button(spot)
 			if ns.Logging("press") then
 				lastPress = { at = debugprofilestop(), what = ns.BindName(layer, spot) }
 				local kind = self:GetAttribute("type")
-				local value = kind and self:GetAttribute(kind == "click" and "clickbutton" or kind)
+				local value = kind and self:GetAttribute(kind == "macro" and not self:GetAttribute("macro") and "macrotext" or kind)
 				ns.Log("press", "%s · %s %s (%s)", lastPress.what, tostring(kind),
 					type(value) == "table" and (value.GetName and value:GetName() or "frame") or tostring(value),
 					tostring(self:GetAttribute("padline-last")))
@@ -699,26 +710,28 @@ function ns.CanFireCommand(name)
 end
 
 -- A click of one of the game's own buttons (its Jump, Interact, Inspect and Back, or a crossbar
--- button). The game's "click" action passes no down press (SECURE_ACTIONS.click in
--- securetemplates.lua calls Click(button)), and these buttons act on the down press
--- (mainactionbarframe.lua: Jump runs JUMP down/up, Back acts on down, Interact is a hold
--- handler that needs both). So the press runs "/click <name> LeftButton 1" (the down), and
--- the release clicks it plainly (the up) through the game's press-and-hold path. A Hold's tap
--- fires on the release, so it sends both at once (tapmacro).
+-- button). These buttons act on the down press (mainactionbarframe.lua: Jump runs JUMP
+-- down/up, Back acts on down, Interact is a hold handler that needs both: its tap, with the
+-- game's Auto Loot, is the release inside 0.5 s). So the press runs "/click <name> LeftButton
+-- 1" (the down), and the release runs "/click <name> LeftButton 0" (the up) through the game's
+-- press-and-hold path ("typerelease" = macro; the snippet swaps the text in on the release).
+-- As Controller Forever does it. (Not the game's "click" action: its button is a frame, which
+-- a snippet can't copy: see FIELDS.) A Hold's tap fires on the release, so it sends both at
+-- once (tapmacro). A button with no name can't be clicked this way; the game's all have one.
 local function GameClick(button, mode, game)
 	local name = game.GetName and game:GetName()
 	if not name then
-		button:SetAttribute(mode .. "type", "click")
-		button:SetAttribute(mode .. "clickbutton", game)
+		ns.Log("error", "a game button with no name can't be pressed (%s)", mode)
 		return
 	end
 	local down = "/click " .. name .. " LeftButton 1"
+	local up = "/click " .. name .. " LeftButton 0"
 	button:SetAttribute(mode .. "type", "macro")
 	button:SetAttribute(mode .. "macrotext", down)
-	button:SetAttribute(mode .. "typerelease", "click")
-	button:SetAttribute(mode .. "clickbutton", game)
+	button:SetAttribute(mode .. "typerelease", "macro")
+	button:SetAttribute(mode .. "upmacro", up)
 	button:SetAttribute(mode .. "pressAndHoldAction", true)
-	button:SetAttribute(mode .. "tapmacro", down .. "\n/click " .. name .. " LeftButton")
+	button:SetAttribute(mode .. "tapmacro", down .. "\n" .. up)
 end
 
 local function SetMode(button, mode, action)
@@ -944,16 +957,38 @@ end
 -- the release: an up click, which only tells the game the shoulder was used (see the top).
 -- (Not for a click of a game button, which has its own release.)
 local function Consume(button, mode, marker)
-	if marker and button:GetAttribute(mode .. "type") and not button:GetAttribute(mode .. "typerelease")
-		and button:GetAttribute(mode .. "type") ~= "click" then
-		button:SetAttribute(mode .. "typerelease", "click")
-		button:SetAttribute(mode .. "clickbutton", marker)
+	local name = marker and marker.GetName and marker:GetName()
+	if name and button:GetAttribute(mode .. "type") and not button:GetAttribute(mode .. "typerelease") then
+		button:SetAttribute(mode .. "typerelease", "macro")
+		button:SetAttribute(mode .. "upmacro", "/click " .. name .. " LeftButton 0")
 		button:SetAttribute(mode .. "pressAndHoldAction", true)
+	end
+end
+
+-- Several binds changed as one (a move or a swap in Quick Bind is up to six): the buttons are
+-- made again once, when the last is written, not after each. (the author, 9 Dec: lag between picking
+-- a spell up and putting it down, worse on a swap.)
+local together, waiting = 0, nil
+function ns.BindsTogether(fn, ...)
+	together = together + 1
+	local ok, err = pcall(fn, ...)
+	together = together - 1
+	if together == 0 and waiting then
+		local why = waiting
+		waiting = nil
+		ns.ApplyBinds(why)
+	end
+	if not ok then
+		error(err, 0)
 	end
 end
 
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
 function ns.ApplyBinds(why)
+	if together > 0 then
+		waiting = waiting or why or "change"
+		return false
+	end
 	if InCombatLockdown() then
 		pending = why or "change"
 		ns.Log("bind", "rebuild queued until the fight ends (%s)", pending)
@@ -1004,6 +1039,13 @@ function ns.ApplyBinds(why)
 						game = ns.GameButton(layer, spot)
 					end
 					combat = game and { kind = "game", button = game } or nil
+				end
+				-- (A flyout in the crossbar slot: the game's own button opens it. From any other
+				-- button the game's pop-up stops with an error, SpellFlyout.lua:389 calling
+				-- the button's TogglePopup: the author, 9 Dec.)
+				if combat and combat.flyout then
+					local game = ns.GameButton(layer, spot)
+					combat = game and { kind = "game", button = game } or combat
 				end
 				local ring = combat and combat.kind == "ring" and ns.RingButtonName and ns.rings[combat.name]
 				SetMode(button, prefix .. "combat-", not ring and combat or nil)

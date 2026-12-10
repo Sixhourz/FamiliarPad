@@ -231,18 +231,24 @@ function ns.WhereBound(action, gameSpot, map)
 	return #found > 0 and table.concat(found, ", ") or "Not Bound"
 end
 
--- Takes an action off every button the player put it on (the game's own buttons and Padline's
--- default targeting keep theirs). Returns how many it came off. but: { layer, spot, which } to
--- leave alone (the button it was just put on).
+-- Takes an action off every button it is on: the ones the player put it on, and Padline's
+-- default targeting buttons too (ns.DefaultOff). The game's own face buttons keep theirs.
+-- Returns how many it came off. but: { layer, spot, which } to leave alone (the button it was
+-- just put on).
 function ns.UnbindAction(action, but)
 	local count = 0
-	for _, place in ipairs(ns.Places(action) or {}) do
-		local kept = but and place.layer == but.layer and place.spot == but.spot and place.which == but.which
-		if place.own and not kept then
-			ns.SetBind(place.layer, place.spot, place.which, nil)
-			count = count + 1
+	ns.BindsTogether(function()
+		for _, place in ipairs(ns.Places(action) or {}) do
+			local kept = but and place.layer == but.layer and place.spot == but.spot and place.which == but.which
+			if place.own and not kept then
+				ns.SetBind(place.layer, place.spot, place.which, nil)
+				count = count + 1
+			elseif not kept and ns.DefaultOff then
+				ns.DefaultOff(place.layer, place.spot, true)
+				count = count + 1
+			end
 		end
-	end
+	end)
 	return count
 end
 

@@ -20,11 +20,16 @@ Plain words: what a player notices, not what the code does.
 - Setup, step 2: the four sets show the buttons held, not the word.
 - Keybindings List: a column's heading shows the picked button's picture, as the controller view does.
 
+- Quick Bind reads as the game's own Edit Action Bars. Its box sits in the middle of the screen, with the game's words: Edit Action Bars, "Press the button combination you want to change.", and with an action in hand Bind to Action Bar, "Press the button combination you want to use for:" and the action. {right} with nothing selected is Cancel and leaves (Back, with an action from the Binds list in hand); {right} held for half a second is {right} itself, so it can still be changed. While it is open the bar shows all four sets, whatever its layout, and goes back after. You can still walk while it is open, as in the game's.
+- Quick Bind picks up more: the game's own action on a face button (Jump, Interact, Inspect, Back) comes into hand as a copy and can be put on another button; a flyout in a slot (a paladin's Auras) moves to another button of the bar; Padline's targeting on {lb} and {rb} moves like any action.
+- Padline's default targeting can be taken off its button: Unbind works on it, in Quick Bind and in the Binds list, and binding it to another button moves it there. It stays off until it is bound again or Reset To Default. The bar's {lb} and {rb} slots follow: gone when the tap does nothing, the action's picture when it does something else.
+- Choose Action's tooltip never shows Currently Equipped beside it.
+
 ### Removed
 - Keybindings' controller picture, its List and the button editor in the window. Quick Bind and the Binds list do their job.
 
 ### Added
-- Quick Bind: binding on your real screen, the way the game's own Edit Action Bars works. From Keybindings ({top}), the Quick Bind special action or `/padline bind`, the window closes and your bar lights up where it sits. Press a button, holding {lt}, {rt}, {lb} or {rb} first for that set as in play: it is selected, and what is on it is in your hand. Press another button: it lands there, and what was there comes into your hand. With no set held, {left} is Unbind, {right} is Cancel and {top} is Choose Action. It works on every button: the {lb} and {rb} sets, the buttons the bar has no slot for (in a row at the bottom right), and empty ones. {menu} leaves. Your character stands still while it is open, and it closes if a fight starts.
+- Quick Bind: binding on your real screen, the way the game's own Edit Action Bars works. From Keybindings ({top}), the Quick Bind special action or `/padline bind`, the window closes and your bar lights up where it sits. Press a button, holding {lt}, {rt}, {lb} or {rb} first for that set as in play: it is selected, and what is on it is in your hand. Press another button: it lands there, and what was there comes into your hand. With no set held, {left} is Unbind, {right} is Cancel and {top} is Choose Action. It works on every button: the {lb} and {rb} sets, the buttons the bar has no slot for (in a row at the bottom right), and empty ones. {menu} leaves. It closes if a fight starts.
 - Choose Action: a small list that opens from the button selected, pointing at it, with your bar still in view. Tabs with a picture and a name (General, each spec, Items, Macros, Special actions, Rings) on {lt} / {rt}; In Combat, Out of Combat and Hold on {lb} / {rb}; the game's tooltip beside it. {bottom} puts the action on the button. An action you already had on another button moves.
 - Keybindings › Binds: everything you can bind in one list, in sections that open and close, each row with the button it is on or Not Bound. Not on a button yet lists the spells you know that are on no button. {bottom} on a row is Bind: your bar lights up with it in hand and the button you press takes it. {left} is Unbind.
 - Keybindings › Config: Hold Time, Out of Combat Buttons (off: every button does its In Combat action all the time), Copy From Another Spec and Reset To Default.
@@ -197,6 +202,11 @@ Plain words: what a player notices, not what the code does.
 - The editor's Spells tab shows each spell once, at its highest rank.
 
 ### Fixed
+- {left} (the game's Interact) acts the moment you let go, and loots with the game's Auto Loot setting. Its release never reached the game's button, so every press was the game's half-second Hold: late, and with Auto Loot on it opened the loot window and looted nothing. Held half a second it is still the game's Hold. Jump's release arrives too.
+- Buttons answer faster: a cast no longer re-made all ten of Padline's buttons and drew every bar slot again. Quick Bind's moves and swaps re-make them once, not six times.
+- A flyout on a button (a paladin's Auras) opens instead of stopping with an error.
+- Open All Bags, the game's backpack button and the game's bag keys all open Padline's bags when Use Padline's Bags is on. At a vendor only Padline's bags show.
+- Holding {lb} + {rb} and opening the bags or the chat keyboard no longer leaves the bar on the {lb} + {rb} layout.
 - Mashing buttons no longer stops the bar's animations: the game's own buttons on the bar (Interact, Jump, Back, Inspect, the targeting bars, the class action buttons) were drawn again from scratch at every press, which restarted their attack flash (so it stayed lit) and their cooldown swipe.
 - Rings on Stick Release: resting in a slice, or moving the stick on a slant, could leave the
   ring stuck open, and letting go of its button then did nothing. Only the aiming stick's

@@ -601,6 +601,7 @@ local function PadHeld(key, fallback)
 	local buttons = state and state.buttons
 	return buttons and buttons[StickButton(key, fallback)] == true or false
 end
+UI.PadHeld = PadHeld
 local SHOULDER_KEY = { lb = { "PADLSHOULDER", 5 }, rb = { "PADRSHOULDER", 6 } }
 function UI.HeldLayer()
 	local lt, rt = PadHeld("PADLTRIGGER", 7), PadHeld("PADRTRIGGER", 8)

@@ -299,14 +299,43 @@ function Fly:ShowTabs()
 	end
 end
 
+-- The game puts its compare tooltips beside an item's tooltip when Shift is down or its Always
+-- Compare Items is on (tooltiputil.lua ShouldDoItemComparison), and only another ITEM's
+-- tooltip takes them away again (tooltipdatarules.lua FinalizeItemTooltip). LT stands in for
+-- Shift on a pad and LT changes the tab here, so the worn weapon stayed beside every spell
+-- (the author, 9 Dec). Choosing an action is no time to compare gear: they are hidden here, each
+-- time the game shows them for this tooltip.
+local quiet = {} -- the flyouts' frames
+local function NoCompare(tip)
+	for _, shopping in ipairs(tip and tip.shoppingTooltips or {}) do
+		shopping:Hide()
+	end
+end
+local hooked
+local function HookCompare()
+	if hooked or not (TooltipComparisonManager and TooltipComparisonManager.AnchorShoppingTooltips) then
+		return
+	end
+	hooked = true
+	hooksecurefunc(TooltipComparisonManager, "AnchorShoppingTooltips", function()
+		local owner = GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner()
+		if owner and quiet[owner] then
+			NoCompare(GameTooltip)
+		end
+	end)
+end
+
 -- The game's own tooltip for the action picked, beside the flyout (on the side with room).
 function Fly:Tip(entry)
 	local tip = GameTooltip
 	if not (tip and tip.SetOwner) then
 		return
 	end
+	quiet[self.frame] = true
+	HookCompare()
 	if not (entry and entry.action) then
 		tip:Hide()
+		NoCompare(tip)
 		return
 	end
 	local frame = self.frame
@@ -321,6 +350,9 @@ function Fly:Tip(entry)
 	if action.kind == "spell" and tip.SetSpellByID then
 		tip:SetSpellByID(action.id)
 	elseif action.kind == "item" and tip.SetItemByID then
+		if GameTooltip_SuppressAutomaticCompareItem then
+			GameTooltip_SuppressAutomaticCompareItem(tip) -- (the game's own switch for Always Compare Items)
+		end
 		tip:SetItemByID(action.id)
 	else
 		tip:SetText(entry.text or ns.ActionText(action))
@@ -330,6 +362,7 @@ function Fly:Tip(entry)
 		end
 	end
 	tip:Show()
+	NoCompare(tip)
 	self.tipped = true
 end
 
@@ -414,6 +447,7 @@ end
 function Fly:Hide()
 	if self.tipped and GameTooltip and GameTooltip.Hide then
 		GameTooltip:Hide()
+		NoCompare(GameTooltip)
 	end
 	self.tipped = nil
 end
@@ -436,8 +470,10 @@ function Fly:Choose()
 		end
 	end
 	local here = { layer = self.layer, spot = self.spot, which = self.which }
-	ns.SetBind(self.layer, self.spot, self.which, entry.action)
-	ns.UnbindAction(entry.action, here)
+	ns.BindsTogether(function()
+		ns.SetBind(self.layer, self.spot, self.which, entry.action)
+		ns.UnbindAction(entry.action, here)
+	end)
 	self.host:Chosen(self.which, entry.action, entry.text, from)
 end
 

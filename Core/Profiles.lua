@@ -91,6 +91,9 @@ function ns.ApplyProfile(snapshot, why)
 			if binds[layer][spot] and binds[layer][spot].rules then
 				ns.SetRules(layer, spot, nil)
 			end
+			if binds[layer][spot] and binds[layer][spot].off and ns.DefaultOff then
+				ns.DefaultOff(layer, spot, false) -- (a default taken off: back, unless the snapshot has it off)
+			end
 		end
 	end
 	for layer, spots in pairs(snapshot.binds or {}) do
@@ -104,6 +107,9 @@ function ns.ApplyProfile(snapshot, why)
 					end
 					if type(entry.rules) == "table" then -- (Button rules; SetRules drops any it can't use)
 						ns.SetRules(layer, spot, entry.rules)
+					end
+					if entry.off == true and ns.DefaultOff then
+						ns.DefaultOff(layer, spot, true)
 					end
 				end
 			end

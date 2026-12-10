@@ -21,7 +21,8 @@
 -- bar pages (the game's own code, which an addon can't run without taint).
 --
 -- A tap is the shoulder let go with no other button pressed meanwhile (Core/Press.lua). Unbind
--- Key on any of these gives its default back. With the setting off (Targeting › Padline's
+-- on an action put over one of these gives the default back; Unbind on the default itself, or
+-- putting its action on another button, takes it off (ns.DefaultOff). With the setting off (Targeting › Padline's
 -- Targeting), the shoulders are the game's again, as before.
 
 local _, ns = ...
@@ -76,6 +77,11 @@ function ns.DefaultAction(layer, spot)
 	if not ns.OwnTargeting() then
 		return nil
 	end
+	-- (Taken off by the player: Unbind, or the action put on another button. ns.DefaultOff.)
+	local bind = ns.GetBind and ns.GetBind(layer, spot)
+	if bind and bind.off then
+		return nil
+	end
 	local list = DEFAULTS[layer]
 	if list and list[spot] then
 		return list[spot]
@@ -89,6 +95,22 @@ function ns.DefaultAction(layer, spot)
 		end
 	end
 	return nil
+end
+
+-- A default taken off its button, or put back (the author, 9 Dec: Target Nearest Friend moved to
+-- another button stayed on LB too, and Unbind did nothing there). It is saved with the button's
+-- binds, so each spec has its own, and Reset To Default and Undo treat it as any bind. It stays
+-- off until then: unbound means unbound. The action bound to the button again from the list
+-- is the player's own bind, as on any button.
+function ns.DefaultOff(layer, spot, off)
+	local binds = ns.Binds()
+	local entry = binds[layer][spot] or {}
+	entry.off = off and true or nil
+	binds[layer][spot] = next(entry) and entry or nil
+	ns.Log("bind", "%s: Padline's default %s", ns.BindName(layer, spot), off and "off" or "back")
+	if ns.ApplyBinds then
+		ns.ApplyBinds("default " .. (off and "off" or "back"))
+	end
 end
 
 -- A target marker on the target: the next one free (step 1) or the one before (step -1), off

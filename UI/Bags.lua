@@ -1202,22 +1202,63 @@ ns.Listen("VENDOR_CHANGED", function(_, open)
 	end
 end)
 
--- The game's bag keys (Open All Bags, the backpack) open Padline's bags instead, when Use
--- Padline's Bags is on. The game's own bag frames are closed again right after they open.
+-- The game's bags open Padline's bags instead, when Use Padline's Bags is on: every way the
+-- game toggles them (containerframe.lua: ToggleAllBags, the Open All Bags key; ToggleBackpack;
+-- ToggleBag, which is what a click of the game's backpack button calls, and so Padline's own
+-- Open All Bags action: the author, 9 Dec, "opens the default bags, and not the Padline ones"). The
+-- game's own bag frames are closed again in the same frame, before they are drawn.
+-- (After the game's function, never in place of it: Bagnon swaps the game's nine bag functions
+-- for its own (Wildpants autoDisplay.lua), which makes every caller run as an add-on; the game
+-- then refuses protected things from them. A hook after the call leaves the game's code its own.)
+-- At a vendor the game opens its bags itself (merchantframe.lua OpenAllBags(self)): they close
+-- again, Padline's vendor view is the bag there. Mail, the bank, the auction house and trade
+-- keep the game's bags, which those windows use. In a fight the game's bags show.
 ns.AfterLoad(function()
-	local function Instead()
-		if not ns.db.bags.use or ns.atVendor or InCombatLockdown() or not ns.Active() then
-			return
-		end
+	local function Mine()
+		return ns.db.bags.use and ns.Active() and not InCombatLockdown()
+	end
+	local function CloseGame()
 		if CloseAllBags then
 			CloseAllBags()
 		end
-		Bags.Toggle()
+	end
+	-- (The game's functions call each other, ToggleBackpack calling ToggleBag: one press is
+	-- one toggle, the first of them in a frame.)
+	local toggledAt
+	local function Toggled()
+		if not Mine() then
+			return
+		end
+		CloseGame()
+		local now = GetTime()
+		if toggledAt == now then
+			return
+		end
+		toggledAt = now
+		-- (At a vendor Padline's bag is the vendor view, already open: the key closes nothing.)
+		if not ns.atVendor then
+			Bags.Toggle()
+		end
 	end
 	for _, name in ipairs({ "ToggleAllBags", "ToggleBackpack" }) do
 		if _G[name] then
-			hooksecurefunc(name, Instead)
+			hooksecurefunc(name, Toggled)
 		end
+	end
+	if _G.ToggleBag then
+		hooksecurefunc("ToggleBag", function(id)
+			-- (The bags a character carries, 0 to 4; not the keyring or a bank bag.)
+			if type(id) == "number" and id >= 0 and id <= (NUM_BAG_SLOTS or 4) then
+				Toggled()
+			end
+		end)
+	end
+	if _G.OpenAllBags then
+		hooksecurefunc("OpenAllBags", function(opener)
+			if opener and opener == _G.MerchantFrame and Mine() then
+				CloseGame()
+			end
+		end)
 	end
 end)
 

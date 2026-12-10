@@ -261,6 +261,19 @@ local function HandleOnly(name)
 		error("attempt to call method '" .. name .. "' (a nil value): only a frame handle inside a snippet has it", 3)
 	end
 end
+-- A snippet reads only plain values from an attribute: a frame kept in one comes back nil
+-- (restrictedframes.lua HANDLE:GetAttribute scrubs everything but strings, numbers, booleans and
+-- frame handles; a frame set from Lua is a table, not a handle). So a snippet can't copy a
+-- "clickbutton" from one attribute to another: the author's log of 9 Dec, the game's Interact never
+-- got its release.
+local getAttribute = Frame.GetAttribute
+function Frame:GetAttribute(name)
+	local value = getAttribute(self, name)
+	if M.restricted and type(value) == "table" then
+		return nil
+	end
+	return value
+end
 function Frame:GetFrameRef(name)
 	HandleOnly("GetFrameRef")
 	return self.attributes and self.attributes["frameref-" .. name]
@@ -1146,7 +1159,11 @@ end
 -- The game's bag keys and frames.
 M.gameBagsOpen = false
 function ToggleAllBags() M.gameBagsOpen = not M.gameBagsOpen end
-function ToggleBackpack() M.gameBagsOpen = not M.gameBagsOpen end
+-- (containerframe.lua: ToggleBackpack_Individual calls ToggleBag; the backpack button's click
+-- calls ToggleBag(0); the vendor's window calls OpenAllBags(self).)
+function ToggleBag(id) M.gameBagsOpen = not M.gameBagsOpen end
+function ToggleBackpack() ToggleBag(0) end
+function OpenAllBags(frame) M.gameBagsOpen = true end
 function CloseAllBags() M.gameBagsOpen = false end
 MerchantFrame = CreateFrame("Frame")
 -- The game's controller pointer skips a frame marked ignored (blizzard_gamepadsmartnavigation).

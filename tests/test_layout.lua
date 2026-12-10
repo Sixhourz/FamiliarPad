@@ -34,6 +34,20 @@ function Run(ns)
 	local problems = UI.CheckLayout(root)
 	equal(#problems, 0, "two labels apart: no problems")
 
+	-- A line drawn straight up has a box with no width; it is no problem (the author's report, 9 Dec:
+	-- "ZERO ring/Line 0x88.8" on a ring's wheel), while a picture with no width is.
+	local line = root:CreateLine(nil, "OVERLAY")
+	line:SetPoint("TOPLEFT", 100, -60)
+	line:SetPoint("BOTTOMRIGHT", root, "TOPLEFT", 100, -100)
+	Settle()
+	equal(Flags(UI.CheckLayout(root)).ZERO, nil, "a line straight up isn't ZERO")
+	local flat = root:CreateTexture(nil, "OVERLAY")
+	flat:SetPoint("TOPLEFT", 140, -60)
+	flat:SetPoint("BOTTOMRIGHT", root, "TOPLEFT", 140, -100)
+	Settle()
+	equal(Flags(UI.CheckLayout(root)).ZERO, 1, "a picture with no width is")
+	flat:Hide()
+
 	b:ClearAllPoints()
 	b:SetPoint("TOPLEFT", 30, -10)
 	Settle()

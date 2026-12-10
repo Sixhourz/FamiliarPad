@@ -178,7 +178,7 @@ local function Unbind(self, entry)
 	if count > 0 then
 		self.message = ("%s is off %s."):format(entry.text, count == 1 and "its button" or (count .. " buttons"))
 	elseif Keys(self, entry) then
-		self.message = "That button is the game's own, or Padline's default: it changes when something else is put on it."
+		self.message = "That button is the game's own: it changes when something else is put on it."
 	else
 		self.message = ("%s is on no button."):format(entry.text)
 	end

@@ -83,6 +83,12 @@ Bar.LAYOUTS = {
 	compact = { where = { [""] = { 0, 0 }, LT = { 0, 0 }, RT = { 0, 0 }, LTRT = { 0, 0 } }, size = { 300, 130 } },
 }
 function Bar.Layout()
+	-- (While a button is being bound, Quick Bind or the spellbook's Bind, the bar opens to all
+	-- four sets in the cross, whatever the layout, and goes back after: as the game's own
+	-- Bind does. the author, 9 Dec.)
+	if Bar.binding then
+		return Bar.LAYOUTS.cross
+	end
 	return Bar.LAYOUTS[ns.db and ns.db.bar and ns.db.bar.layout or "cross"] or Bar.LAYOUTS.cross
 end
 Bar.SLOTS = { "dleft", "up", "dright", "down", "left", "top", "right", "bottom" }
@@ -111,10 +117,14 @@ end
 -- blizzard_gamepad/utility/bindings/holdbindings.lua).
 -- (While a Padline window holds the pad's keys, the game's modifiers don't hear LT and RT, so
 -- the pad itself is asked too.)
-local function PadDown(key)
+-- (unknown: nil instead of false when the pad can't be read.)
+local function PadDown(key, unknown)
 	local pad = C_GamePad
 	local index = pad and pad.ButtonBindingToIndex and pad.ButtonBindingToIndex(key)
 	local state = index and pad.GetDeviceMappedState and pad.GetDeviceMappedState()
+	if unknown and not (state and state.buttons) then
+		return nil
+	end
 	return state and state.buttons and state.buttons[index + 1] == true or false
 end
 function Bar.HeldLayer()
@@ -257,6 +267,11 @@ local function ShoulderShown(layer, cover)
 		or shoulderDown.rb and "RB") or nil
 end
 
+-- The shoulder layer the Button bar shows now ("LB", "RB", "LBRB"), or nil.
+function Bar.ShoulderHeld()
+	return ShoulderShown("", nil)
+end
+
 local function FillSlot(slot, layer)
 	local cover = ns.LayerCover and ns.LayerCover(layer)
 	local shoulder = ShoulderShown(layer, cover)
@@ -371,7 +386,7 @@ local function ShowBar(bar, isHeld, animate)
 	bar.keybind:SetShown(isHeld and binding)
 	for _, slot in pairs(bar.slots) do
 		PlaceSlot(bar, slot, state)
-		slot.prompt:SetShown(isHeld and Set("prompts"))
+		slot.prompt:SetShown(isHeld and (Set("prompts") or binding))
 		if state == "held" then
 			if animate and highlight then
 				Fade(slot.focus, 1, Set("shadowTo"), Set("shadowTime"))
@@ -383,7 +398,7 @@ local function ShowBar(bar, isHeld, animate)
 		end
 	end
 	local compact = Set("layout") == "compact"
-	bar:SetShown(isHeld or ((Set("all") or binding) and not compact))
+	bar:SetShown(isHeld or binding or (Set("all") and not compact))
 end
 
 local function TriggerHeld(trigger, isHeld, animate)
@@ -602,9 +617,9 @@ end
 -- LB + LT / RB + RT prompts 30 lower).
 local extras
 local SHOULDERS = {
-	{ key = "Left", point = "BOTTOMRIGHT", x = -108, bg = "gamepad-targeting-left-shoulder-bg",
+	{ key = "Left", spot = "lb", point = "BOTTOMRIGHT", x = -108, bg = "gamepad-targeting-left-shoulder-bg",
 		lit = "gamepad-targeting-left-shoulder-pressed", icon = "gamepad-targeting-friendly" },
-	{ key = "Right", point = "BOTTOMLEFT", x = 108, bg = "gamepad-targeting-right-shoulder-bg",
+	{ key = "Right", spot = "rb", point = "BOTTOMLEFT", x = 108, bg = "gamepad-targeting-right-shoulder-bg",
 		lit = "gamepad-targeting-right-shoulder-pressed", icon = "gamepad-targeting-hostile" },
 }
 local CLASS_ACTIONS = {
@@ -623,6 +638,10 @@ local function MakeExtras()
 		shoulder.icon = root:CreateTexture(nil, "BACKGROUND")
 		shoulder.icon:SetAtlas(info.icon, true)
 		shoulder.icon:SetPoint("CENTER", shoulder.bg)
+		shoulder.own = root:CreateTexture(nil, "BACKGROUND", nil, 1)
+		shoulder.own:SetSize(22, 22)
+		shoulder.own:SetPoint("CENTER", shoulder.bg)
+		shoulder.own:Hide()
 		shoulder.lit = root:CreateTexture(nil, "OVERLAY")
 		shoulder.lit:SetAtlas(info.lit, true)
 		shoulder.lit:SetPoint("CENTER", shoulder.bg)
@@ -667,8 +686,18 @@ function Bar.Extras()
 		local lit = unit and unit[key .. "ShoulderHighlight"]
 		shoulder.lit:SetShown(lit ~= nil and lit:IsShown() == true)
 		local shown = unit == nil or not unit[key .. "ShoulderBackground"] or unit[key .. "ShoulderBackground"]:IsShown()
+		-- (Padline's own targeting: the slot shows what a tap of the shoulder does now. Its
+		-- default: the game's own picture. Something else put there: that action's. Nothing:
+		-- no slot. the author, 9 Dec: the two stayed after he moved the actions off.)
+		local own
+		if ns.OwnTargeting and ns.OwnTargeting() then
+			local action = Bar.Shows("", shoulder.info.spot)
+			shown = action ~= nil
+			own = action and not action.default and action or nil
+		end
 		shoulder.bg:SetShown(shown)
-		shoulder.icon:SetShown(shown)
+		shoulder.icon:SetShown(shown and not own)
+		shoulder.own:SetShown(own ~= nil and UI.ShowIcon(shoulder.own, own) ~= false)
 	end
 	for _, slot in ipairs(extras.actions) do
 		local button = unit and unit[slot.info.key]
@@ -692,6 +721,25 @@ local function Release(spot, entry)
 	PlaceSlot(entry.bar, entry.slot, entry.bar.state or "rest")
 end
 
+-- A shoulder's release can be lost: a window that takes the pad's keys (the bags, the chat
+-- keyboard) opened while it was held, so the release went to that window (the author, 9 Dec: L1 + R1
+-- + the bags left the bar on the L1 + R1 layout). While a shoulder is marked held the pad
+-- itself is asked, ten times a second; one that is up by then is let go here too.
+local SHOULDER_KEY = { lb = "PADLSHOULDER", rb = "PADRSHOULDER" }
+local shoulderWatch
+local function WatchShoulders()
+	for spot, key in pairs(SHOULDER_KEY) do
+		if shoulderDown[spot] and not Bar.quick and PadDown(key, true) == false then
+			ns.Log("bar", "%s is up on the pad, its release never came: let go", key)
+			Bar.Press("", spot, false)
+		end
+	end
+	if shoulderWatch and not (shoulderDown.lb or shoulderDown.rb) then
+		shoulderWatch:Cancel()
+		shoulderWatch = nil
+	end
+end
+
 function Bar.Press(layer, spot, isDown)
 	-- (A shoulder layer's buttons are on the Button bar. A shoulder of Padline's going down or
 	-- up changes what that bar shows.)
@@ -700,6 +748,9 @@ function Bar.Press(layer, spot, isDown)
 	end
 	if (spot == "lb" or spot == "rb") and (shoulderDown[spot] or false) ~= isDown then
 		shoulderDown[spot] = isDown or nil
+		if isDown and not shoulderWatch and C_Timer and C_Timer.NewTicker then
+			shoulderWatch = C_Timer.NewTicker(0.1, WatchShoulders)
+		end
 		if root then
 			for _, slot in pairs(bars[""].slots) do
 				FillSlot(slot, "")
@@ -736,7 +787,12 @@ local function Binding(on, quick)
 	if not quick and (not Set("bindHere") or not ns.Active()) then
 		on = false
 	end
+	local opened = (Bar.binding or false) ~= (on or false)
 	binding = on
+	Bar.binding = on or nil
+	if opened and Bar.LAYOUTS[Set("layout") or "cross"] ~= Bar.LAYOUTS.cross and not InCombatLockdown() then
+		Bar.Place()
+	end
 	local edit = _G.GamepadActionBarEditFrame
 	if not quick and edit and edit.PageUnit and not InCombatLockdown() then
 		Try("bind bar alpha", function() edit.PageUnit:SetAlpha(on and 0 or 1) end)
@@ -994,7 +1050,10 @@ ns.On("PLAYER_REGEN_ENABLED", function()
 	if root and not binding then root:SetShown(Bar.Wanted()) end
 end)
 -- What a slot holds may have changed: fill them all again.
-for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ACTIONBAR_SLOT_CHANGED",
+-- (Not ACTIONBAR_SLOT_CHANGED itself: the game sends it at every use of a slot. Core/Crossbar.lua
+-- passes it on as CROSSBAR_CHANGED when what a slot holds really changed.)
+ns.Listen("CROSSBAR_CHANGED", function() Bar.Refresh() end)
+for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 	"BAG_UPDATE_DELAYED", "UPDATE_BINDINGS", "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_EQUIPMENT_CHANGED" }) do
 	ns.On(event, function() Bar.Refresh() end)

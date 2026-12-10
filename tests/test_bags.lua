@@ -257,11 +257,40 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	check(not frame:IsShown(), "B closes")
 
+	-- Every way the game toggles its bags opens Padline's (the author, 9 Dec: the backpack button,
+	-- which Padline's own Open All Bags action clicks, opened the game's bags).
+	local function NextFrame() MOCK.now = MOCK.now + 0.02 end
+	NextFrame()
+	ToggleBag(0)
+	check(frame:IsShown() and not MOCK.gameBagsOpen, "the game's backpack button (ToggleBag) opens Padline's bags, not the game's")
+	NextFrame()
+	ToggleBag(0)
+	check(not frame:IsShown() and not MOCK.gameBagsOpen, "and closes them again")
+	NextFrame()
+	ToggleBackpack()
+	check(frame:IsShown() and not MOCK.gameBagsOpen, "ToggleBackpack, which calls ToggleBag itself: one toggle, not two")
+	NextFrame()
+	ToggleBackpack()
+	check(not frame:IsShown(), "and closed by it")
+	NextFrame()
+	ToggleBag(-2)
+	check(not frame:IsShown() and MOCK.gameBagsOpen, "the keyring is the game's own")
+	CloseAllBags()
+	NextFrame()
+
 	-- At a vendor.
 	MOCK.repairCost = 3500
 	MOCK.vendorPrices[1] = 25
 	MOCK.OpenVendor(1234, "Vendor", { MOCK.Link(HELM, "Raider's Helm") })
 	check(frame:IsShown(), "a vendor opens the bags")
+	-- (The game's vendor window opens the game's bags itself: merchantframe.lua.)
+	OpenAllBags(MerchantFrame)
+	check(not MOCK.gameBagsOpen, "the game's own bags, opened by its vendor window, close again (the author, 9 Dec: both showed)")
+	ToggleAllBags()
+	check(frame:IsShown() and not MOCK.gameBagsOpen, "the bag key at a vendor: Padline's vendor view stays, the game's bags stay shut")
+	OpenAllBags(UIParent)
+	check(MOCK.gameBagsOpen, "another window's bags (mail, the bank) are left to the game")
+	CloseAllBags()
 	equal(MerchantFrame:GetAlpha(), 0, "the game's vendor window steps aside")
 	equal(MerchantFrame.navIgnored, true, "and the game's controller pointer is told to leave it alone")
 	equal(state.entries[1].group, "Junk", "Sell: junk on top")

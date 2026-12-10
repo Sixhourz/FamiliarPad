@@ -77,8 +77,25 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **File.** A `SecureActionButtonTemplate` button has no `SetFrameRef`; `SecureHandlerSetFrameRef`
   refuses nil, so a cleared ref is a cleared `frameref-<label>` attribute.
 - **File.** The secure `click` action passes no down press. The game's own face buttons act on
-  the down press, so they are pressed with `/click <name> LeftButton 1` and released with a
-  plain click.
+  the down press, so they are pressed with `/click <name> LeftButton 1` and released with
+  `/click <name> LeftButton 0`, both as macros (`typerelease` = `macro`, the text swapped in by
+  the snippet on the release). Controller Forever does the same.
+- **File + seen.** A snippet reads a frame kept in an attribute as nil
+  (`restrictedframes.lua` `HANDLE:GetAttribute` scrubs everything but strings, numbers, booleans
+  and frame handles). So a snippet can never copy a `clickbutton` from one attribute to
+  another. Padline did, for the release of the game's buttons: the release never arrived
+  (the author's log, 9 Dec). The test mock now scrubs the same way.
+- **File.** The game's Interact button is a hold handler of 0.5 s (`mainactionbarframe.lua`,
+  `inputbuttonutility.lua` `CreateHoldClickHandler`): the tap is the RELEASE inside 0.5 s, and
+  it interacts with the game's Auto Loot setting; held 0.5 s it interacts with the opposite of
+  that setting (Auto Loot on: the hold opens the loot window and loots nothing). A press with no
+  release is always the hold.
+- **Seen.** The game sends `ACTIONBAR_SLOT_CHANGED` for a slot every time its action is USED,
+  not only when what it holds changes. Compare `GetActionInfo(slot)` before acting on it.
+- **File.** A flyout in an action slot (a paladin's Auras) opens only from the game's own
+  crossbar button (`actionbarbutton.lua` `HandleFlyoutClickOverride`). From another secure
+  button of type `action` the game's pop-up stops with an error (`SpellFlyout.lua:389`: it calls
+  the button's `TogglePopup`).
 - **File.** `SecureStateDriver` re-checks its condition every 0.2 s.
 - **File.** Macro conditions cannot see health, auras, cooldowns or power.
 - **Seen.** A key Padline binds to its own button loses the game's binding on that key
@@ -213,3 +230,16 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - Whether L2 held makes L1 arrive as its own key (`/padline wheeltest`).
 - Why, for a few seconds, presses went to a nameless game button instead of Padline's (9 Dec log).
 - Whether `C_EditMode.SaveLayouts` from Padline saves cleanly.
+
+## Bags
+
+- **File.** With the game's Gamepad mode on, `ToggleAllBags` goes straight to the combined bag
+  frame (`containerframe.lua`); the backpack button's click calls `ToggleBag(0)`; the vendor's
+  window calls `OpenAllBags(self)` and later `CloseAllBags(self)`, which only closes bags that
+  window opened. Every bag frame says `ContainerFrame.OpenBag` / `CloseBag` on `EventRegistry`
+  as it shows and hides.
+- **Read.** Bagnon (Wildpants `features/autoDisplay.lua`) replaces nine of the game's bag
+  functions with its own and calls the original only when its frame didn't handle it.
+  Controller Forever leaves the game's bags open underneath, faded, and follows the
+  `EventRegistry` messages. Padline hooks after the game's toggle functions and closes the
+  game's bags in the same frame.

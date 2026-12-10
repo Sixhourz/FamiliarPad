@@ -237,6 +237,70 @@ function Run(ns)
 	end
 	UI.Toggle()
 
+	-- A shoulder's release that never comes (the author, 9 Dec: L1 + R1 + the bags, whose window takes
+	-- the pad's keys, left the bar on the L1 + R1 layout): the pad itself is asked.
+	local indexWas = C_GamePad.ButtonBindingToIndex
+	C_GamePad.ButtonBindingToIndex = function(key)
+		return ({ PADLSHOULDER = 4, PADRSHOULDER = 5, PADLTRIGGER = 6, PADRTRIGGER = 7 })[key]
+	end
+	MOCK.Triggers(false, false)
+	MOCK.Shoulders(true, true)
+	MOCK.Press("PADLSHOULDER")
+	MOCK.Press("PADRSHOULDER")
+	equal(UI.Bar.ShoulderHeld(), "LBRB", "both shoulders down: the bar shows their layer")
+	MOCK.Advance(0.3)
+	equal(UI.Bar.ShoulderHeld(), "LBRB", "still held on the pad: still shown")
+	-- (Let go while another window had the keys: no release reaches Padline's buttons.)
+	MOCK.Shoulders(false, false)
+	_G.PadlineButton9.keyHeld, _G.PadlineButton10.keyHeld = nil, nil
+	MOCK.Advance(0.3)
+	equal(UI.Bar.ShoulderHeld(), nil, "let go with the release lost: the bar is back within a moment")
+	C_GamePad.ButtonBindingToIndex = indexWas
+
+	-- The defaults can be taken off and moved (the author, 9 Dec: he bound Target Nearest Friend to R1 +
+	-- R3 and Target Nearest Enemy to R3, "but the defaults stayed, and I can't unbind them";
+	-- and the bar's two shoulder slots kept showing them).
+	local FRIEND, ENEMY = { kind = "command", name = "TARGETNEARESTFRIEND" }, { kind = "command", name = "TARGETNEARESTENEMY" }
+	local left, right = UI.Bar.extras.shoulders[1], UI.Bar.extras.shoulders[2]
+	UI.Bar.Refresh()
+	check(left.bg:IsShown() and left.icon:IsShown() and not left.own:IsShown(), "LB's slot on the bar: the game's picture for the default")
+	-- Bound elsewhere, as Bind from the list does it: the default leaves LB.
+	ns.SetBind("RB", "r3", "combat", FRIEND)
+	equal(ns.UnbindAction(FRIEND, { layer = "RB", spot = "r3", which = "combat" }), 1, "put on R1 + R3: one other place gave it up")
+	equal(ns.DefaultAction("", "lb"), nil, "the default is off LB")
+	equal(ns.ButtonAction("", "lb"), nil, "LB tapped does nothing now")
+	UI.Bar.Refresh()
+	check(not left.bg:IsShown() and not left.icon:IsShown(), "and LB's slot is gone from the bar")
+	check(right.bg:IsShown(), "RB's stays: its default is still there")
+	equal(ns.ButtonAction("LB", "bottom") and ns.ButtonAction("LB", "bottom").name, "TARGETSELF", "LB held still reaches its layer")
+	-- Unbind from the list on a default itself.
+	equal(ns.UnbindAction(ENEMY), 1, "Unbind on Target Nearest Enemy, on nothing but its default: taken off")
+	equal(ns.DefaultAction("", "rb"), nil, "RB's default is off")
+	UI.Bar.Refresh()
+	check(not right.bg:IsShown(), "and its slot is gone")
+	-- Something else on the shoulder's tap: its slot shows that.
+	MOCK.spells[20271] = MOCK.spells[20271] or { "Judgement", 135959 }
+	ns.SetBind("", "rb", "combat", { kind = "spell", id = 20271 })
+	UI.Bar.Refresh()
+	check(right.bg:IsShown() and right.own:IsShown() and not right.icon:IsShown(), "a spell put on RB: the slot shows the spell's picture")
+	-- That spell taken off again: RB stays empty. Unbound means unbound.
+	ns.SetBind("", "rb", "combat", nil)
+	equal(ns.DefaultAction("", "rb"), nil, "the spell taken off again: the default stays off")
+	equal(ns.GetBind("", "rb") and ns.GetBind("", "rb").off, true, "kept with the button's binds")
+	-- Profiles' Undo and Reset To Default treat it as any bind.
+	local snapshot = ns.Snapshot and ns.Snapshot() or nil
+	if snapshot then
+		ns.DefaultOff("", "rb", false)
+		check(ns.DefaultAction("", "rb") ~= nil, "put back")
+		ns.ApplyProfile(snapshot, "test")
+		equal(ns.DefaultAction("", "rb"), nil, "a saved set of buttons with the default off: off again when it is applied")
+	end
+	check(ns.ResetProfile(), "Reset To Default")
+	check(ns.DefaultAction("", "lb") ~= nil and ns.DefaultAction("", "rb") ~= nil, "gives both defaults back")
+	equal(ns.GetBind("RB", "r3"), nil, "and takes the player's binds off, as before")
+	UI.Bar.Refresh()
+	check(left.bg:IsShown() and left.icon:IsShown() and right.icon:IsShown(), "both defaults back: both slots with the game's pictures")
+
 	-- 11. Off: the game's again.
 	ns.SetOwnTargeting(false)
 	equal(ns.DefaultAction("LB", "bottom"), nil, "off: no default of Padline's")

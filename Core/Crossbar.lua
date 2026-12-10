@@ -67,7 +67,9 @@ function ns.CrossbarAction(layer, spot)
 	elseif kind == "macro" then
 		shows = { kind = "macro", name = GetMacroInfo and GetMacroInfo(id) or tostring(id) }
 	end
-	return { kind = "action", slot = slot, shows = shows }
+	-- (flyout: the slot opens one of the game's pop-ups of spells, a paladin's Auras; only the
+	-- game's own crossbar button can open it, Core/Press.lua.)
+	return { kind = "action", slot = slot, shows = shows, flyout = kind == "flyout" or nil }
 end
 
 -- What a button does in a fight: the crossbar's slot if it holds something, else Padline's.
@@ -115,21 +117,54 @@ function ns.ButtonOwn(layer, spot)
 end
 -- Puts such a bundle on a button; nil empties it.
 function ns.SetButton(layer, spot, own)
-	for _, which in ipairs(ns.WHICH) do
-		ns.SetBind(layer, spot, which, own and own[which] or nil)
-	end
+	ns.BindsTogether(function()
+		for _, which in ipairs(ns.WHICH) do
+			ns.SetBind(layer, spot, which, own and own[which] or nil)
+		end
+	end)
 end
 
 -- The game's slot changed (its own Bind, or a spell dragged on): the buttons follow.
-ns.On("ACTIONBAR_SLOT_CHANGED", function(_, slot)
+-- (Only when what the slot HOLDS changed. The game sends ACTIONBAR_SLOT_CHANGED for a slot each
+-- time its action is used as well, the author's log of 9 Dec: every cast re-made all ten buttons and
+-- drew every bar slot again, which he felt as input delay. So each slot's content is kept, and
+-- the event is passed on, as CROSSBAR_CHANGED, only where it differs.)
+local held = {}
+local function Holds(slot)
+	local kind, id = GetActionInfo(slot)
+	return kind and (tostring(kind) .. ":" .. tostring(id)) or ""
+end
+local function Note()
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		for spot in pairs(IN_BAR) do
-			if ns.CrossbarSlot(layer, spot) == slot then
-				ns.Log("bind", "crossbar %s now %s", ns.BindName(layer, spot), ns.ActionText(ns.CombatAction(layer, spot)))
-				ns.ApplyBinds("crossbar slot changed")
-				return
+			local slot = ns.CrossbarSlot(layer, spot)
+			if slot then
+				held[slot] = Holds(slot)
 			end
 		end
+	end
+end
+ns.Listen("BINDS_APPLIED", Note)
+ns.On("ACTIONBAR_SLOT_CHANGED", function(_, changed)
+	local first
+	for _, layer in ipairs(ns.LAYERS_ORDER) do
+		for spot in pairs(IN_BAR) do
+			local slot = ns.CrossbarSlot(layer, spot)
+			-- (Slot 0 or none: the game means every slot.)
+			if slot and (slot == changed or not changed or changed == 0) then
+				local now = Holds(slot)
+				if now ~= held[slot] then
+					held[slot] = now
+					first = first or { layer, spot }
+				end
+			end
+		end
+	end
+	if first then
+		ns.Log("bind", "crossbar %s now %s", ns.BindName(first[1], first[2]),
+			ns.ActionText(ns.CombatAction(first[1], first[2])))
+		ns.ApplyBinds("crossbar slot changed")
+		ns.Send("CROSSBAR_CHANGED")
 	end
 end)
 

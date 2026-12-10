@@ -189,7 +189,10 @@ function UI.CheckLayout(root)
 			text = "?" -- (a count on the bar the game keeps secret: it is there, that's all we may know)
 		end
 		local empty = IsText(object) and (text == nil or text == "")
-		if not empty and (box.width < ROUNDING or box.height < ROUNDING) then
+		-- (A line drawn straight up or straight across has a box with no width or no height: it
+		-- is drawn all the same. the author's report, 9 Dec: "ZERO ring/Line 0x88.8" on a ring of four.)
+		local line = object:GetObjectType() == "Line"
+		if not empty and not line and (box.width < ROUNDING or box.height < ROUNDING) then
 			Report("ZERO", object, owner, box)
 		end
 		-- A button named as a token must have been drawn as its picture (UI.Text does it).
