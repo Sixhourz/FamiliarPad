@@ -3,7 +3,7 @@
 --
 -- Each spec of each character is a profile of its own and is used automatically when that
 -- spec is (its binds are PadlineCharDB.binds[spec]). Saved profiles (PadlineDB.profiles, by
--- name) are copies any character can take: Save As Profile keeps the one in use; Copy Profile
+-- name) are copies any character can take: Save As Profile keeps the one in use; Saved Profile + Copy
 -- puts a saved one into the spec in use, and Undo puts back what was there for 10 minutes.
 -- Share: a profile as text (Copy To Clipboard), and Import reads such text back, keeping only
 -- actions Padline knows. Reset To Default empties the spec's binds, so every button is the

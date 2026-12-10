@@ -7,9 +7,9 @@ until it's done (then move it to Done with its commit).
 
 - The redesign, group 6: Setup, Help and Profiles, and one keyboard (built 10 Dec, tests only, unseen in the game). Try:
   - Help › Run Setup Again, Show Me Around. Controller step: {left}, {lb}, {lt}, {rt} light green when pressed; {rb} goes on.
-  - First-spell step: a row of spellbook tabs (General, your specs with their pictures, Items, Macros, Special actions); {lt} / {rt} alone step it. {bottom} on a spell, then hold {lt} and press {bottom}: it lands on {lt} + {bottom}, and the line says so. {right} while waiting: never mind.
+  - First-spell step: a row of spellbook tabs (General, your specs with their pictures, Items, Macros, Special actions); {lt} / {rt} alone step it. {bottom} on a spell, then hold {lt} and press {bottom}: it lands on {lt} + {bottom}, and the line says so. {right} while waiting: Cancel. All seven tabs fit in one row; rows say Not Bound.
   - Every step: {menu} closes the guide; {right} goes back a step; {rb} next (Finish on Screens).
-  - Profiles: {left} on Copy Profile opens a box with Cancel lit; Cancel keeps it; Right then {bottom} deletes, and the page says so.
+  - Profiles: the row is Saved Profile (value: the profile picked); {bottom} Copy, {left} Delete opens a box with Cancel lit; Cancel keeps it; Right then {bottom} deletes, and the page says so.
   - Help › Debug: Clear Log asks first.
   - Search and chat: the same keyboard (numbers, then q w e r t y), the key with focus outlined in gold. In chat, type something, {right}, open it again: the text is still there.
 - The redesign, group 5: the settings pages (built 10 Dec, tests only, unseen in the game). Try:

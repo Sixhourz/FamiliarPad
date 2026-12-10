@@ -19,7 +19,8 @@ local S, C = UI.SIZES, UI.COLOR
 local Setup = {}
 UI.Setup = Setup
 
-local W, H = 860, 520
+-- (1000 wide: a class's seven tabs on the first-spell step fit in one row at 1280x800.)
+local W, H = 1000, 520
 local ROWS = 6
 local STEPS = { "Controller", "Buttons", "First spell", "Rings", "Screens" }
 -- (Buttons the controller step lights when pressed: none of them moves the guide on.)
@@ -84,7 +85,7 @@ local function Rings()
 	return list
 end
 
--- Where an action is now, for the lists: the buttons' pictures, or "Not on a button".
+-- Where an action is now, for the lists: the buttons' pictures, or Not Bound (the word Binds uses).
 local function WhereText(action)
 	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for _, entry in ipairs(ns.SPOTS) do
@@ -95,7 +96,7 @@ local function WhereText(action)
 			end
 		end
 	end
-	return "Not on a button"
+	return ns.GameText and ns.GameText("NOT_BOUND", "Not Bound") or "Not Bound"
 end
 
 ---------------------------------------------------------------------------
@@ -388,7 +389,7 @@ function Setup.Refresh()
 	-- (A button pressed or a set held lights green: gold is focus only, redesign group 6.)
 	local LIT = { C.green[1], C.green[2], C.green[3], 0.45 }
 	local CLOSE, NEXT = { "menu", "Close" }, { "rb", step == 5 and "Finish" or "Next" }
-	local WAITING = { { "dpad", "Any Button: Put It There" }, { "right", "Never Mind" } }
+	local WAITING = { { "dpad", "Any Button: Put It There" }, { "right", ns.GameText and ns.GameText("CANCEL", "Cancel") or "Cancel" } }
 	if step == 0 then
 		frame.title:SetText("Welcome to Padline")
 		frame.sub:SetText("A short guide to your controller and Padline's screens. Padline changes nothing you don't pick here: until you change a button, every button does what the game's own controller mode does.")
@@ -457,7 +458,7 @@ function Setup.Refresh()
 		frame.title:SetText("Rings: one button, up to 12 actions")
 		frame.sub:SetText("Hold the button, point {rstick}, let go. Pick a ring, press {bottom}, then the button that opens it (hold {lt}, {rt}, {lb} or {rb} first for another set).")
 		if state.waiting then
-			frame.note:SetText("Press the button for " .. ns.ActionText(state.waiting) .. ". {right}: never mind.")
+			frame.note:SetText("Press the button for " .. ns.ActionText(state.waiting) .. ". {right}: Cancel.")
 			Hints(WAITING)
 		else
 			frame.note:SetText(state.done[4] and ("Done: " .. state.done[4] .. ". {rb} goes on.")

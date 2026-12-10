@@ -1,4 +1,4 @@
--- Profiles: Save As Profile keeps the one in use; Copy Profile puts a saved one in and Undo
+-- Profiles: Save As Profile keeps the one in use; Saved Profile + Copy puts a saved one in and Undo
 -- puts back what was there; Reset To Default empties the spec's binds; a shared text reads
 -- back the same, a damaged one is refused and never run; Import keeps it as a saved profile.
 -- Help › Debug: the switch, Lines Kept, Clear Log, Copy Log's box; /padline perf.
@@ -35,8 +35,11 @@ function Run(ns)
 	-- Change the binds, then copy the saved profile back in.
 	ns.SetBind("LT", "bottom", "combat", hearth)
 	ns.SetBind("RT", "left", "combat", mortal)
-	local copyIndex, copy = RowOf(page, "Copy Profile")
-	equal(copy.get(), name, "Copy Profile points at the saved profile")
+	local copyIndex, copy = RowOf(page, "Saved Profile")
+	equal(copy.get(), name, "Saved Profile points at the saved profile")
+	equal(copy.openLabel, "Copy", "Cross on it: Copy")
+	equal(copy.clearLabel, "Delete", "Square on it: Delete")
+	check(name:find(" · ", 1, true) and not name:find(" - ", 1, true), "one separator in profile names")
 	UI.Select(page, copyIndex)
 	MOCK.Pad("PAD1")
 	equal(ns.GetBind("LT", "bottom").combat.id, 12294, "A copies it in")
@@ -103,7 +106,7 @@ function Run(ns)
 		return count
 	end
 	local before = Count()
-	UI.Select(page, RowOf(page, "Copy Profile"))
+	UI.Select(page, RowOf(page, "Saved Profile"))
 	MOCK.Pad("PAD3")
 	check(UI.ConfirmShown(), "X asks first")
 	equal(Count(), before, "nothing deleted yet")

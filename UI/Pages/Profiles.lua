@@ -5,7 +5,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-local pick -- the saved profile Copy Profile points at
+local pick -- the saved profile the Saved Profile row points at
 
 local function Names()
 	local names = {}
@@ -48,7 +48,9 @@ UI.AddPage({
 	end,
 	Build = function(page, frame)
 		local copy = {
-			label = "Copy Profile", kind = "choice", choicesFn = Choices, choices = Choices(),
+			-- (Named for the thing, the saved profile picked; Cross copies it in, Square deletes it:
+			-- a delete under a row called Copy was hard to find; group 6 review.)
+			label = "Saved Profile", kind = "choice", choicesFn = Choices, choices = Choices(), openLabel = "Copy",
 			get = function()
 				local names = Names()
 				if not (pick and ns.db.profiles[pick]) then
@@ -80,7 +82,7 @@ UI.AddPage({
 					UI.ShowResult(page, ("Deleted the saved profile %s."):format(name))
 				end)
 			end,
-			about = "{dpadlr} picks a saved profile; {bottom} copies every bind, ring and screen setting from it into the profile in use. Undo puts back what was there, for 10 minutes. {left} deletes the saved profile picked, after asking.",
+			about = "{dpadlr} picks a saved profile; {bottom} Copy puts every bind, ring and screen setting from it into the profile in use. Undo puts back what was there, for 10 minutes. {left} deletes the saved profile picked, after asking.",
 		}
 		UI.StandardPage(page, frame, {
 			{
@@ -103,7 +105,7 @@ UI.AddPage({
 								UI.ShowResult(page, "Put back what was there before.")
 							end
 						end,
-						about = "Puts back the profile as it was before the last Copy Profile, or the last Copy From Another Spec or Reset Keybindings under Keybindings › Config." },
+						about = "Puts back the profile as it was before the last Copy (Saved Profile), or the last Copy From Another Spec or Reset Keybindings under Keybindings › Config." },
 				} },
 			},
 			{
@@ -125,10 +127,10 @@ UI.AddPage({
 								ns.db.profiles[name] = snapshot
 								pick = name
 								RefreshAll(page)
-								UI.ShowResult(page, ("Imported as %s. Copy Profile puts it into the profile in use."):format(name))
+								UI.ShowResult(page, ("Imported as %s. Saved Profile, then Copy, puts it into the profile in use."):format(name))
 							end)
 						end,
-						about = "Reads a profile someone shared. It is kept as a saved profile; Copy Profile puts it into use. Only actions Padline knows are kept." },
+						about = "Reads a profile someone shared. It is kept as a saved profile; Saved Profile, then Copy, puts it into use. Only actions Padline knows are kept." },
 				} },
 			},
 		})

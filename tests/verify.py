@@ -575,6 +575,37 @@ def capitals_problems():
     return problems
 
 
+# Triangle's closed list (the Style board, section 1): one meaning for each kind of thing. A page
+# that gives Triangle another meaning fails here until the list (and the board) say it first.
+TRIANGLE = {
+    "Reset To Default": "on a setting; on Padline's piece in Edit Mode",
+    "Undo": "on the game's piece in Edit Mode (its own reset)",
+    "Bind": "on a ring",
+    "Choose Action": "on a bar button (Quick Bind)",
+    "Item Menu": "on an item (bags)",
+    "Repair All": "at a vendor (bags)",
+    "Options": "on a piece in hand (Edit Mode)",
+    "Space": "on a keyboard (Search, chat)",
+    "Invite": "on a person (quick chat)",
+    "What Is This?": "on a guide step (setup)",
+}
+TRIANGLE_HINT = re.compile(r'\{\s*"top",([^}]*)\}')
+
+
+def triangle_problems():
+    problems = []
+    for name in toc_files():
+        name = name.replace("\\", "/")
+        for number, line in enumerate((ADDON / name).read_text(encoding="utf-8").splitlines(), 1):
+            if line.lstrip().startswith("--"):
+                continue
+            for inside in TRIANGLE_HINT.findall(line):
+                for label in re.findall(r'"([^"]*)"', inside):
+                    if label not in TRIANGLE:
+                        problems.append(f"{name}:{number}: Triangle says {label!r}, which isn't on its closed list (TRIANGLE in verify.py, the Style board)")
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -588,7 +619,7 @@ def source_problems():
                 written = re.match(r'\s*"([^"]+)"\s*(,|$)', call)
                 if written and written.group(1) not in KNOWN_ATLASES:
                     problems.append(f"{name}:{number}: atlas {written.group(1)!r} isn't known to exist in WoW Forever")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems()
 
 
 def run(test):
