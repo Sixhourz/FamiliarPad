@@ -218,6 +218,24 @@ function Run(ns)
 	ns.db.ringLook.back, ns.db.ringLook.highlight = 0.85, "both"
 	MOCK.Pad("PAD3")
 	equal(#ns.char.rings[id].slices, 4, "X removes it")
+	contains(rings.result.text:GetText(), "Devotion Aura came out of spot 2", "and the result line names what went")
+	contains(Legend(), " Ring", "the prompt line says Up / Down change the ring")
+	contains(Legend(), " Spot", "and Left / Right the spot")
+	-- From a spot, one already in the ring says Move Here, and moves.
+	local moving = ns.char.rings[id].slices[2] -- (the mount)
+	edit.spot = 1
+	UI.AddToRing(1)
+	items.tabIndex, items.at, items.top = 1, 1, 1
+	for index, tab in ipairs(items.tabList) do
+		if tab.name == "Mounts" then items.tabIndex = index end
+	end
+	items:Show()
+	equal(items.list[1].text, "Brown Horse", "on Mounts")
+	contains(Legend(), "Move Here", "a mount already in the ring: Cross says Move Here")
+	MOCK.Pad("PAD1")
+	equal(ns.char.rings[id].slices[1].id, moving.id, "it moved to spot 1")
+	contains(rings.result.text:GetText(), "moved from spot", "and the result line says so")
+	equal(#ns.char.rings[id].slices, 4, "nothing doubled")
 	equal(ns.char.rings[id].slices[2].kind, "spell", "the next one moves up")
 
 	-- A full ring says so.
@@ -240,7 +258,7 @@ function Run(ns)
 	equal(ringRow.get(), id, "Options are for the ring picked")
 	local bindIndex = RowOf(options, "Keybindings")
 	UI.Select(options, bindIndex)
-	contains(Legend(), "Unbind Key", "Square on Keybindings says Unbind Key (the shared prompt line)")
+	contains(Legend(), UI.UNBIND, "Square on Keybindings says Unbind, the same word as Binds (the shared prompt line)")
 	contains(Legend(), " Set", "and Cross says Set")
 	MOCK.Pad("PAD1")
 	contains(options.about:GetText(), "Press the button", "A waits for a button")

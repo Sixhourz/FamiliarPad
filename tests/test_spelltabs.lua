@@ -63,7 +63,26 @@ function Run(ns)
 	equal(UI.CurrentPage(), pick, "L2 / R2 are the picker's tabs here")
 	local names = {}
 	for _, tab in ipairs(pick.tabList) do table.insert(names, tab.name) end
-	contains(table.concat(names, ","), "Retribution,Items,Macros,Special actions", "then Items, Macros, Special actions")
+	equal(table.concat(names, ","), "General,Holy,Retribution,Items,Macros,Special actions", "then Items, Macros, Special actions")
+	-- Seven tabs with the longest spec names all show at 1280x800, nothing cut off (the author approved
+	-- "all seven sit on L2 and R2"; a cut row reads as his tabs dropped again).
+	MOCK.uiParentSize = { 1280, 800 }
+	UI.FitToScreen()
+	local seven = {}
+	for _, name in ipairs({ "General", "Beast Mastery", "Marksmanship", "Assassination", "Items", "Macros", "Special actions" }) do
+		table.insert(seven, { name = name, icon = 1 })
+	end
+	pick.strip:Set(seven, 1)
+	for index = 1, 7 do
+		check(pick.strip.buttons[index]:IsShown(), "seven long tabs: tab " .. index .. " shows")
+	end
+	check(not pick.strip.peek and not pick.strip.more[2]:IsShown(), "and none is cut off")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+		check(false, "rule picker with seven long tabs: " .. problem.text)
+	end
+	pick:Show()
 	UI.window:Hide()
 
 	-- Add To Ring.
@@ -88,5 +107,7 @@ function Run(ns)
 	strip:Set(many, 8)
 	check(strip.buttons[8]:IsShown(), "too many for the row: the one showing is still in it")
 	check(not strip.buttons[1]:IsShown(), "and the first ones make room")
-	check(strip.more[1]:IsShown(), "with a mark where more are")
+	check(strip.more[1]:IsShown(), "with a mark where more are before")
+	strip:Set(many, 1)
+	check(strip.peek ~= nil and strip.buttons[strip.peek]:IsShown(), "more after: the next tab shows cut off at the edge")
 end

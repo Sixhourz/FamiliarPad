@@ -311,7 +311,8 @@ function pick:Build(frame)
 	self.sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	self.sub:SetPoint("TOPLEFT", self.heading, "BOTTOMLEFT", 0, -4)
 	-- The tabs, L2 and R2 at the ends (the shared tab row).
-	self.strip = UI.ActionStrip(frame, UI.COLUMN.width, "rules.pick.tabs")
+	-- (The page's whole width: the picker has no panel, and every tab should show.)
+	self.strip = UI.ActionStrip(frame, UI.WINDOW.width - 2 * UI.FRAME.side - 2 * (S.pad + 8), "rules.pick.tabs")
 	self.strip.frame:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 8)
 	UI.PickLines(self, frame, { visible = VISIBLE, height = S.row, name = "rules.pick.row", width = UI.COLUMN.width,
 		place = function(line, index)

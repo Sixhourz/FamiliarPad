@@ -7,7 +7,8 @@
 --     how.ring: what a ring's spot can hold instead (Items, Mounts, Macros, Padline's own
 --     Special actions, Toys); how.allow(action): only those (a tab left with none goes).
 --   UI.ActionStrip(parent, width, name): the one row of those tabs inside the window, each
---     with its picture and name, {lt} and {rt} at the ends; strip:Set(tabs, index).
+--     with its picture and name, {lt} and {rt} at the ends; strip:Set(tabs, index, onPick).
+--     Give it the page's width up to its panel, not the 600 column.
 -- RULE (the author, 10 Dec, asked more than once): a list of spells is never one list with spec
 -- headings. Every picker of actions shows the spellbook's own tabs, General and each spec,
 -- each with the spellbook's picture and name, in one row on L2 / R2 (tests/test_spelltabs.lua).
@@ -183,12 +184,16 @@ local function Toys()
 	return list
 end
 
+-- (Mounts and Toys: not yet proven in Forever, whose mounts may all be bag items. Each tab shows
+-- only if the game has its list; /padline check reports C_MountJournal.)
 local RING_TABS = {
 	{ name = "Items", source = Items, sub = "Item", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
-	{ name = "Mounts", source = Mounts, sub = "Mount", icon = "Interface\\Icons\\Ability_Mount_RidingHorse" },
+	{ name = "Mounts", source = Mounts, sub = "Mount", icon = "Interface\\Icons\\Ability_Mount_RidingHorse",
+		has = function() return C_MountJournal and C_MountJournal.GetMountIDs and true end },
 	{ name = "Macros", source = Macros, sub = "Macro", icon = "Interface\\Icons\\INV_Misc_Note_01" },
 	{ name = "Special actions", source = OwnSpecials, sub = "Special action", icon = "Interface\\Icons\\INV_Misc_Gear_01", special = true },
-	{ name = "Toys", source = Toys, sub = "Toy", icon = "Interface\\Icons\\INV_Misc_Gift_01" },
+	{ name = "Toys", source = Toys, sub = "Toy", icon = "Interface\\Icons\\INV_Misc_Gift_01",
+		has = function() return C_ToyBox and C_ToyBox.GetNumToys and true end },
 }
 
 function UI.ActionTabs(how)
@@ -206,13 +211,17 @@ function UI.ActionTabs(how)
 		end
 	end
 	for _, other in ipairs(how.ring and RING_TABS or OTHER_TABS) do
-		local entries = {}
-		for _, entry in ipairs(other.source()) do
-			entry.sub = entry.group and (other.name .. " · " .. entry.group) or other.sub
-			entry.tab = other.name
-			table.insert(entries, entry)
+		if other.has and not other.has() then
+			-- (the game has no such list: no tab)
+		else
+			local entries = {}
+			for _, entry in ipairs(other.source()) do
+				entry.sub = entry.group and (other.name .. " · " .. entry.group) or other.sub
+				entry.tab = other.name
+				table.insert(entries, entry)
+			end
+			table.insert(tabs, { name = other.name, icon = other.icon, entries = entries, special = other.special })
 		end
-		table.insert(tabs, { name = other.name, icon = other.icon, entries = entries, special = other.special })
 	end
 	if how.allow then
 		-- (Only what may go there; a tab that had some and has none left goes, an empty one stays.)
@@ -234,9 +243,11 @@ function UI.ActionTabs(how)
 end
 
 -- The tab row inside the window (the rule picker, a ring's Add To Ring): {lt}, the tabs, {rt}.
--- Each tab is its picture and its name; the one showing is gold (UI.TabShow). Too many for the
--- width: the row shows the run of tabs that holds the one showing, with "…" where more are.
-local STRIP_GAP, STRIP_ICON = 4, 18
+-- Each tab is its picture and its name; the one showing is gold (UI.TabShow). It takes the room
+-- it is given (the page's width up to its panel): a paladin's seven tabs all show at 1280x800.
+-- Only when they truly don't fit does it scroll: the run of tabs that holds the one showing, and
+-- the next tab cut off at the edge (its name clipped) so it is plain there are more.
+local STRIP_GAP, STRIP_ICON, STRIP_KEY, PEEK_MIN = 4, 18, 30, 48
 local Strip = {}
 Strip.__index = Strip
 
@@ -253,6 +264,7 @@ function UI.ActionStrip(parent, width, name)
 	strip.next = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
 	strip.next.keySize = 20
 	strip.next:SetText("{rt}")
+	-- ("…" where more tabs are before the first one shown, or after when none fits cut off.)
 	strip.more = { UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted), UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted) }
 	for _, mark in ipairs(strip.more) do
 		mark:SetText("…")
@@ -262,7 +274,6 @@ end
 
 -- onPick(index) runs when a tab is clicked.
 function Strip:Set(tabs, index, onPick)
-	local key = 28 -- (room for {lt} or {rt})
 	local widths = {}
 	for i, tab in ipairs(tabs) do
 		local button = self.buttons[i]
@@ -276,52 +287,61 @@ function Strip:Set(tabs, index, onPick)
 			self.buttons[i] = button
 		end
 		button.index = i
+		button.label:SetWidth(0) -- (a tab cut off before is whole again)
 		UI.TabShow(button, tab.name, i == index, tab.icon or 134400)
 		widths[i] = math.ceil(button.label:GetStringWidth()) + STRIP_ICON + 24
 	end
 	self.onPick = onPick
-	local room = self.width - 2 * key
-	-- The run of tabs that fits, holding the one showing.
+	local room = self.width - 2 * STRIP_KEY
+	-- The last tab of the run from first that fits whole.
 	local function Fits(first)
 		local used, last = 0, first - 1
 		for i = first, #tabs do
 			local need = widths[i] + (i > first and STRIP_GAP or 0)
-			if used + need > room - ((first > 1 or i < #tabs) and 2 * 14 or 0) and i > first then
+			if used + need > room and i > first then
 				break
 			end
 			used, last = used + need, i
 		end
-		return last
+		return last, used
 	end
-	local first = math.min(self.first or 1, index, #tabs)
-	if first < 1 then first = 1 end
-	while Fits(first) < index and first < index do
+	local first = math.max(1, math.min(self.first or 1, index, #tabs))
+	while select(1, Fits(first)) < index and first < index do
 		first = first + 1
 	end
+	-- (Scrolled back as far as it can while the one showing still fits: no room left empty.)
+	while first > 1 and select(1, Fits(first - 1)) >= index and select(1, Fits(first - 1)) >= select(1, Fits(first)) do
+		first = first - 1
+	end
 	self.first = first
-	local last = Fits(first)
-	local previous, gap = self.prev, 6
+	local last, used = Fits(first)
+	local peek = last < #tabs and room - used - STRIP_GAP >= PEEK_MIN and last + 1 or nil
+	local previous = self.prev
+	self.more[1]:ClearAllPoints()
 	if first > 1 then
-		self.more[1]:ClearAllPoints()
-		self.more[1]:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+		self.more[1]:SetPoint("LEFT", previous, "RIGHT", 2, 0)
 		previous = self.more[1]
 	end
 	self.more[1]:SetShown(first > 1)
 	for i, button in ipairs(self.buttons) do
-		local shown = i >= first and i <= last and tabs[i] ~= nil
+		local shown = tabs[i] ~= nil and i >= first and (i <= last or i == peek)
 		button:SetShown(shown)
 		if shown then
 			button:ClearAllPoints()
-			button:SetWidth(widths[i])
-			button:SetPoint("LEFT", previous, "RIGHT", previous == self.prev and gap or STRIP_GAP, 0)
+			local width = i == peek and (room - used - STRIP_GAP) or widths[i]
+			button:SetWidth(width)
+			button:SetPoint("LEFT", previous, "RIGHT", previous == self.prev and 6 or STRIP_GAP, 0)
+			-- (The cut-off tab keeps its picture; its name is clipped to the room left.)
+			UI.TabShow(button, nil, i == index, tabs[i].icon or 134400, i == peek)
 			previous = button
 		end
 	end
 	self.more[2]:ClearAllPoints()
-	self.more[2]:SetPoint("LEFT", previous, "RIGHT", 4, 0)
-	self.more[2]:SetShown(last < #tabs)
+	self.more[2]:SetPoint("LEFT", previous, "RIGHT", 2, 0)
+	self.more[2]:SetShown(last < #tabs and not peek)
+	self.peek = peek
 	self.next:ClearAllPoints()
-	self.next:SetPoint("LEFT", last < #tabs and self.more[2] or previous, "RIGHT", 6, 0)
+	self.next:SetPoint("LEFT", (last < #tabs and not peek) and self.more[2] or previous, "RIGHT", 6, 0)
 end
 
 -- A line or two about an entry: the game's own description of a spell, how many of an item.

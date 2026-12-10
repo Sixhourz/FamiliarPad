@@ -12,8 +12,12 @@ until it's done (then move it to Done with its commit).
     spellbook picture and name, then Items, Mounts, Macros, Special actions, Toys; L2 / R2 step it,
     and the row scrolls with the tab showing still in it. Cross puts the pick in that spot and the
     Rings tab says so in the line with a light edge. Circle goes back with nothing changed.
-  - The rule picker (Advanced: Choose Action, R3, + Add Rule, a condition): the same tab row.
-  - Rings › Options: Keybindings says Unbind Key on Square and Set on Cross. Clear All and Delete
+  - The rule picker (Advanced: Choose Action, R3, + Add Rule, a condition): the same tab row, all
+    seven tabs showing, none cut off.
+  - Rings tab prompt line: Ring (D-pad up / down picture) and Spot (left / right). Square Remove:
+    the line says what came out. From a spot, an item already In Ring says Move Here and moves.
+  - Whether Mounts and Toys tabs show at all (only if the game has those lists).
+  - Rings › Options: Keybindings says Unbind on Square (as Binds does) and Set on Cross. Clear All and Delete
     Ring open a box with Cancel lit; Right then Cross does it; Circle cancels; pulling a mob with
     the box open closes the window and nothing is deleted.
   - Check the tab pictures: the Mounts tab uses Ability_Mount_RidingHorse and Toys uses

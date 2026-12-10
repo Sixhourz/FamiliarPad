@@ -306,7 +306,7 @@ end
 -- The window's prompt line: always in the one order (the Style board), left to right Close,
 -- Search, Section, Tab, (Live Preview), Change, Reset To Default, Clear, Choose, Back, so a
 -- button is always in the same place. Close is on every page (Options closes from anywhere).
-UI.HINT_ORDER = { menu = 1, view = 2, lbrb = 3, ltrt = 4, r3 = 5, l3 = 5, dpad = 6, top = 7, left = 8, bottom = 9, right = 10 }
+UI.HINT_ORDER = { menu = 1, view = 2, lbrb = 3, ltrt = 4, r3 = 5, l3 = 5, dpad = 6, dpadud = 6, dpadlr = 6, top = 7, left = 8, bottom = 9, right = 10 }
 function UI.OrderHints(list)
 	local sorted, close = {}, false
 	for index, hint in ipairs(list) do

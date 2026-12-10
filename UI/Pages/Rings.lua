@@ -292,7 +292,7 @@ function ringsPage:Build(frame)
 	self.ringKind:SetWidth(ASIDE_W - 2 * S.pad)
 	self.ringKind:SetJustifyH("LEFT")
 	self.binding = Label(aside, self.ringKind, "Keybindings", 22)
-	self.addItems = Label(aside, self.binding, "Items")
+	self.addItems = Label(aside, self.binding, "Add an item")
 	self.options = Label(aside, self.addItems, "Options")
 	self.note = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	self.note:SetPoint("TOPLEFT", self.options, "BOTTOMLEFT", 0, -16)
@@ -410,8 +410,10 @@ function ringsPage:Show()
 		self.note:SetText("")
 	end
 	local hints = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" }, { "right", "Back" } }
+	-- (Up / Down change the ring, Left / Right the spot: both said, as the focus is in the ring.)
+	table.insert(hints, { "dpadud", "Ring" })
 	if count > 0 then
-		table.insert(hints, { "dpad", "Spot" })
+		table.insert(hints, { "dpadlr", "Spot" })
 	end
 	if not ring then
 		table.insert(hints, 1, { "bottom", "New Ring" })
@@ -464,8 +466,10 @@ function ringsPage:OnPad(spot)
 			return true
 		end
 	elseif spot == "left" then
-		if Own() and Ring().slices[edit.spot] then
+		local gone = Own() and Ring().slices[edit.spot]
+		if gone then
 			ns.RemoveRingSlice(edit.id, edit.spot)
+			self.message = ("%s came out of spot %d."):format(ns.ActionText(gone), edit.spot)
 		end
 	elseif spot == "top" then
 		-- Bind: the ring in hand in Quick Bind, as Bind on a row of Keybindings > Binds; this
@@ -564,8 +568,14 @@ function itemsPage:Show()
 	end
 	UI.ShowResult(self, self.message)
 	self.message = nil
-	self.hints = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" },
-		{ "bottom", edit.putAt and "Choose" or "Add / Remove" }, { "right", "Back" } }
+	-- (Cross on one already in the ring, from a spot: it moves to that spot. the author sees what it does.)
+	local entry = self.list[self.at]
+	local here = own and edit.putAt and entry and entry.action and ns.RingSpotOf(edit.id, entry.action)
+	local label = not edit.putAt and "Add / Remove" or here == edit.putAt and nil or here and "Move Here" or "Choose"
+	self.hints = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" }, { "right", "Back" } }
+	if label then
+		table.insert(self.hints, { "bottom", label })
+	end
 	UI.SetHints(self.hints)
 end
 
@@ -580,11 +590,17 @@ function itemsPage:Choose()
 		return
 	end
 	local name = ns.ActionText(action)
+	local was = edit.putAt and ns.RingSpotOf(edit.id, action)
+	if was and was == edit.putAt then
+		return -- (already there: nothing to do, and the prompt line offers nothing)
+	end
 	if edit.putAt then
 		local spot, why = ns.SetRingSlice(edit.id, edit.putAt, action)
 		if spot then
+			-- (One already in the ring moves here: ns.SetRingSlice takes it out of its old spot.)
 			edit.spot, edit.putAt = spot, nil
-			ringsPage.message = ("%s is in spot %d."):format(name, spot)
+			ringsPage.message = was and ("%s moved from spot %d to spot %d."):format(name, was, spot)
+				or ("%s is in spot %d."):format(name, spot)
 			UI.ShowPage(ringsPage)
 			return true
 		end
@@ -688,7 +704,7 @@ function optionsPage:Build(frame)
 			page:Show()
 		end,
 		about = "The ring these options are for. {dpadlr} changes it; the Rings tab picks it too." }
-	local bindRow = { label = "Keybindings", kind = "text", width = 180, openLabel = "Set", clearLabel = "Unbind Key",
+	local bindRow = { label = "Keybindings", kind = "text", width = 180, openLabel = "Set", clearLabel = UI.UNBIND,
 		get = function() return edit.id and ns.WhereBound({ kind = "ring", name = edit.id }) or "" end,
 		format = function(value) return value end,
 		open = function()
