@@ -4,7 +4,8 @@
 -- lists. This test holds every picker in the window to it: the rule picker and Add To Ring
 -- (and Quick Bind's Choose Action, which uses the same lists). tests/verify.py also fails any
 -- new file that reads the spell list itself (UI.SpellChoices) instead of UI.ActionTabs.
--- (Keybindings › Binds folds each spec as a row of its list: the author's OK of 9 Dec.)
+-- Keybindings › Binds folds each spec as a row of its list (the author's OK of 9 Dec); each of those rows
+-- shows the spellbook's picture for it, after its chevron (the author, 10 Dec).
 
 local HOLY_LIGHT, SEAL, JUDGE, BLESS = 635, 21084, 20271, 19740
 local GENERAL_ICON, HOLY_ICON, RET_ICON = 135724, 135920, 135873
@@ -83,6 +84,27 @@ function Run(ns)
 		check(false, "rule picker with seven long tabs: " .. problem.text)
 	end
 	pick:Show()
+	UI.window:Hide()
+
+	-- Keybindings › Binds: each spellbook tab is a section row with its picture, after the chevron.
+	UI.Open("Keybindings", "Binds")
+	local binds = UI.CurrentPage()
+	for _, book in ipairs(BOOK) do
+		local at
+		for index, entry in ipairs(binds.list) do
+			if entry.fold == "tab:" .. book[1] then at = index end
+		end
+		check(at ~= nil, "Binds: a section row for " .. book[1])
+		equal(at and binds.list[at].icon, book[2], "Binds: " .. book[1] .. " has the spellbook's picture")
+		local line = at and binds.lines[at - binds.top + 1]
+		if line then
+			equal(line.icon:IsShown() and line.icon.texture, book[2], "Binds: " .. book[1] .. "'s row draws it")
+			check(line.fold and line.fold:IsShown(), "Binds: " .. book[1] .. "'s row keeps its chevron")
+			MOCK.ResolveLayout()
+			check(line.fold:GetLeft() < line.icon:GetLeft(), "Binds: chevron, then picture")
+			check(line.icon:GetLeft() < line.text:GetLeft(), "Binds: picture, then name")
+		end
+	end
 	UI.window:Hide()
 
 	-- Add To Ring.

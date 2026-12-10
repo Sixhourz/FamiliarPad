@@ -57,9 +57,9 @@ UI.KeybindingsPage = page -- (the page Button rules and the search go back to)
 -- The list as it shows now: the sections, and the rows of those that are open.
 local function Lay(self)
 	local list = { { quick = true, text = "Quick Bind", about = "Starts from a button instead: the window closes, your bar lights up, and the button you press is the one you change." } }
-	local function Fold(key, text, count, level, about)
+	local function Fold(key, text, count, level, about, icon)
 		local open = self.open[key] and true or false
-		table.insert(list, { fold = key, text = text, count = count, level = level, open = open, about = about })
+		table.insert(list, { fold = key, text = text, count = count, level = level, open = open, about = about, icon = icon })
 		return open
 	end
 	local function Rows(entries, level, parent)
@@ -84,7 +84,7 @@ local function Lay(self)
 	for _, tab in ipairs(self.tabs) do
 		local key = "tab:" .. tab.name
 		if Fold(key, tab.name, #tab.entries, 0, tab.special and "The actions every class has, in four groups."
-			or tab.spells and "Spells from your spellbook." or nil) then
+			or tab.spells and "Spells from your spellbook." or nil, tab.icon) then
 			if tab.special then
 				for _, group in ipairs(ns.SPECIAL_GROUPS) do
 					local inside = {}

@@ -482,8 +482,8 @@ end
 --     choose = function() }): builds the rows. A click picks the row and chooses.
 --   UI.PickDraw(page, note): draws page.list; note(entry) gives a row's right-hand text.
 --   UI.PickMove(page, spot): D-pad up or down, over the headings, wrapping. True when it was one of them.
--- A list that opens and closes (Keybindings › Binds): an entry { fold = key, text, open } is a
--- row that can be picked, drawn with a chevron (right: closed, down: open), and any entry's
+-- A list that opens and closes (Keybindings › Binds): an entry { fold = key, text, open, icon } is a
+-- row that can be picked, drawn with a chevron (right: closed, down: open) then its picture, and any entry's
 -- level (1, 2) sets it in under its fold. What is under a closed fold is the page's to leave out.
 -- options.noteWidth: room kept for the right-hand note; options.keySize: its buttons' size.
 function UI.PickLines(page, frame, options)
@@ -519,15 +519,16 @@ function UI.PickLines(page, frame, options)
 	page.empty:SetText("Nothing here yet.")
 end
 
--- A fold's chevron, where a row's picture goes: pointing right while closed, down while open.
+-- A fold's chevron, in front of its picture: pointing right while closed, down while open.
+-- (A spec's row shows the spellbook's picture for it, after the chevron: the author, 10 Dec.)
 local FOLD_INDENT = 22
-local function FoldMark(line, open)
+local FOLD_MARK = 20
+local function FoldMark(line, open, x)
 	local mark = line.fold
 	if not mark then
 		mark = CreateFrame("Frame", nil, line)
 		UI.Name(mark, "pick.fold", "overlay")
 		mark:SetSize(12, 12)
-		mark:SetPoint("CENTER", line.icon, "CENTER")
 		mark.lines = {}
 		for index = 1, 2 do
 			mark.lines[index] = mark:CreateLine(nil, "OVERLAY")
@@ -536,6 +537,8 @@ local function FoldMark(line, open)
 		end
 		line.fold = mark
 	end
+	mark:ClearAllPoints()
+	mark:SetPoint("CENTER", line, "LEFT", x + 6, 0)
 	mark.open = open and true or false
 	for index, each in ipairs(mark.lines) do
 		local side = index == 1 and -1 or 1
@@ -567,11 +570,12 @@ function UI.PickDraw(page, note)
 		if entry then
 			local on = not entry.header and at == page.at
 			local indent = (entry.level or 0) * FOLD_INDENT
-			line.icon:SetPoint("LEFT", 10 + indent, 0)
-			line.text:SetWidth(line.textWidth - indent)
-			line.icon:SetShown(not entry.fold and (entry.icon ~= nil or entry.atlas ~= nil))
+			local mark = entry.fold and FOLD_MARK or 0
+			line.icon:SetPoint("LEFT", 10 + indent + mark, 0)
+			line.text:SetWidth(line.textWidth - indent - mark)
+			line.icon:SetShown(entry.icon ~= nil or entry.atlas ~= nil)
 			if entry.fold then
-				FoldMark(line, entry.open)
+				FoldMark(line, entry.open, 10 + indent)
 			elseif line.fold then
 				line.fold:Hide()
 			end
