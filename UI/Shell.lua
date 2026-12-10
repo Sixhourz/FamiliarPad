@@ -208,7 +208,9 @@ local function Make()
 		if not InCombatLockdown() then -- (blocked in a fight)
 			self:SetPropagateKeyboardInput(false) -- a pad press never goes on to the game
 		end
-		UI.Pad(KEY_SPOT[key] or key)
+		local spot = KEY_SPOT[key] or key
+		UI.Pad(spot)
+		UI.StartRepeat(spot, key)
 	end)
 	window:SetScript("OnShow", function()
 		UI.FitToScreen()
@@ -539,6 +541,37 @@ local function Step(list, item, delta)
 	return list[1]
 end
 
+-- Up and Down held repeat, and speed up (redesign group 2: a list of 50 special actions): the
+-- first repeat after 0.4 s, then every 0.1 s, every 0.05 s after eight. The game doesn't say
+-- when a button comes up while a window has the pad, so the pad itself is asked (UI.PadHeld).
+local REPEATS = { up = true, down = true }
+local held
+local repeater = CreateFrame("Frame")
+repeater:Hide()
+function UI.RepeatTick(elapsed)
+	if not held or not (window and window:IsShown()) or not UI.PadHeld(held.key) then
+		held = nil
+		repeater:Hide()
+		return
+	end
+	held.wait = held.wait - elapsed
+	if held.wait <= 0 then
+		held.count = held.count + 1
+		held.wait = held.count >= 8 and 0.05 or 0.1
+		UI.Pad(held.spot)
+	end
+end
+function UI.StartRepeat(spot, key)
+	if REPEATS[spot] then
+		held = { spot = spot, key = key, wait = 0.4, count = 0 }
+		repeater:Show()
+	else
+		held = nil
+		repeater:Hide()
+	end
+end
+repeater:SetScript("OnUpdate", function(_, elapsed) UI.RepeatTick(elapsed) end)
+
 -- The pad, in the window: the shell's own buttons first, then the page's rows.
 function UI.Pad(spot)
 	ns.Log("input", "window %s", spot)
@@ -764,7 +797,7 @@ function UI.BindPoll()
 	end
 end
 -- What a waiting screen says about layers.
-UI.BIND_HOW = "Hold {lt}, {rt}, {lb} or {rb} first for that layer."
+UI.BIND_HOW = "Hold {lt}, {rt}, {lb} or {rb} first for that set."
 
 ns.AfterLoad(function()
 	C_Timer.NewTicker(0.1, function()

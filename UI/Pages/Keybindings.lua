@@ -4,17 +4,23 @@
 -- groups"). Boards D1 and D2. The controller picture, the List and the in-window editor it
 -- replaces are gone: a button is changed on the real bar, in Quick Bind (UI/QuickBind.lua).
 --
--- Scope. On top, Quick Bind: the way in that starts from a button. Under it the list, in
+-- Redesign group 2 (10 Dec, spec doc "Redesign group 2", boards G2Binds and G2Special): Quick
+-- Bind is the list's first row, the list is one level deep, the prompt line names only what
+-- works on the row, and the panel is About this action, with no gold.
+--
+-- Scope. The list's first row is Quick Bind: the way in that starts from a button. Under it, in
 -- sections that open and close: Not on a button yet (the spells known that are on no button;
 -- only while there are some), General and each spec of the spellbook, Items, Macros, Special
--- actions (one section, its groups inside as sections of their own) and Rings. They are the
+-- actions (one section, its four groups inside as headings that focus skips) and Rings. They are the
 -- lists Quick Bind's Choose Action shows as its tabs (UI.ActionTabs: one list, rule 9). Each
 -- row: its picture, its name, and its button or Not Bound. The panel beside says what the row
 -- picked does and every place it is.
---   A on a section opens or closes it (D-pad right and left too; left on a row goes to its
+--   A on a section shows or hides it (D-pad right and left too; left on a row goes to its
 --   section). A on a row is Bind: the window closes, the bar lights up with the action in hand,
 --   and the next button pressed takes it (the spellbook's own Bind step); then the list is
---   back. X is Unbind: the action comes off every button the player put it on. Y opens Quick Bind.
+--   back. X is Unbind: the action comes off every button the player put it on. A on Quick Bind
+--   opens it. Y does nothing here (Triangle is the closed list of second actions: an action in
+--   this list has none).
 --
 -- Promises.
 --  1. Every action that can go on a button is in the list, once in its own section.
@@ -22,19 +28,23 @@
 --  3. Unbind never touches the game's own buttons (Jump on A) or Padline's default targeting.
 --  4. Nothing here changes a button without a press of A or X on its row.
 --  5. The page passes the layout check at every size, with the longest names.
+--  6. Quick Bind is reached like any row; the list is never more than one level deep.
+--  7. The prompt line names only what works on the row with focus: Unbind only on a row that
+--     is on a button; A says Bind, Show, Hide or Open.
+--  8. The panel names every button the row is on, and in words what the last press did.
 --
--- Done when seen in the game: Keybindings opens on Binds. Not on a button yet is open and
--- lists spells on no button. A on one: the window closes, the bar is lit, the banner names the
+-- Done when seen in the game: Keybindings opens on Binds, focus on Quick Bind. Not on a button
+-- yet is open and lists spells on no button. A on one: the window closes, the bar is lit, the banner names the
 -- spell; hold LT, press B: the list is back, the spell has left Not on a button yet and its
 -- row under its spec shows LT + B. X on that row: Not Bound again. Special actions opens to
--- four sections; Targeting opens to its actions, Target Nearest Enemy showing R1.
+-- four headings that Down skips; Target Nearest Enemy shows R1.
 
 local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-local ASIDE_W = 300
-local LIST_W = UI.WINDOW.width - ASIDE_W - 2 * S.pad - S.gap
+local ASIDE_W = UI.COLUMN.aside
+local LIST_W = UI.COLUMN.width
 local VISIBLE = 13 -- (rows 36 tall since the redesign of 10 Dec)
 local MUTED = "|cff9aa3ad%s|r"
 
@@ -46,7 +56,7 @@ UI.KeybindingsPage = page -- (the page Button rules and the search go back to)
 
 -- The list as it shows now: the sections, and the rows of those that are open.
 local function Lay(self)
-	local list = {}
+	local list = { { quick = true, text = "Quick Bind", about = "Starts from a button instead: the window closes, your bar lights up, and the button you press is the one you change." } }
 	local function Fold(key, text, count, level, about)
 		local open = self.open[key] and true or false
 		table.insert(list, { fold = key, text = text, count = count, level = level, open = open, about = about })
@@ -83,9 +93,10 @@ local function Lay(self)
 							table.insert(inside, entry)
 						end
 					end
-					local groupKey = "special:" .. group
-					if Fold(groupKey, group, #inside, 1) then
-						Rows(inside, 2, groupKey)
+					-- (A heading, not a section in a section: the list is one level deep.)
+					if #inside > 0 then
+						table.insert(list, { header = group, level = 1 })
+						Rows(inside, 1, key)
 					end
 				end
 			else
@@ -100,43 +111,65 @@ local function Keys(self, entry)
 	return UI.PlaceKeys(ns.Places(entry.action, self.map), entry.game)
 end
 
+-- The prompt line for the row with focus: only what works on it (promise 7), in the fixed order.
+local function Hints(self, entry)
+	local list = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" } }
+	if entry and not entry.fold and not entry.quick and ns.Places(entry.action, self.map) then
+		table.insert(list, { "left", UI.UNBIND })
+	end
+	if entry then
+		table.insert(list, { "bottom", entry.quick and "Open" or entry.fold and (entry.open and "Hide" or "Show") or "Bind" })
+	end
+	table.insert(list, { "right", "Back" })
+	return list
+end
+page.HintsFor = Hints
+
 local function Draw(self)
 	UI.PickDraw(self, function(entry)
-		if entry.fold then
+		if entry.quick then
+			return "Start from a button \226\128\186"
+		elseif entry.fold then
 			return MUTED:format(entry.count)
 		end
 		return Keys(self, entry) or MUTED:format("Not Bound")
 	end)
 	local entry = self.list[self.at]
-	local fold = entry and entry.fold
-	local shown = entry and not fold and UI.ShowIcon(self.icon, entry.action) ~= false
+	local plain = entry and (entry.fold or entry.quick)
+	local shown = entry and not plain and UI.ShowIcon(self.icon, entry.action) ~= false
 	self.icon:SetShown(shown and true or false)
 	self.name:SetPoint("TOPLEFT", self.icon, shown and "TOPRIGHT" or "TOPLEFT", shown and 12 or 0, -2)
 	self.name:SetWidth(ASIDE_W - 2 * S.pad - (shown and 56 or 0))
 	self.kind:SetWidth(ASIDE_W - 2 * S.pad - (shown and 56 or 0))
+	self.where:SetText("")
 	if not entry then
+		self.title:SetText("")
 		self.name:SetText("")
 		self.kind:SetText("")
 		self.about:SetText("")
-		self.where:SetText("")
-		self.how:SetText("")
-	elseif fold then
+	elseif entry.quick then
+		self.title:SetText("About Quick Bind")
+		self.name:SetText(entry.text)
+		self.kind:SetText("On your real bar")
+		self.about:SetText(entry.about)
+	elseif entry.fold then
+		self.title:SetText("About this section")
 		self.name:SetText(entry.text)
 		self.kind:SetText(entry.count == 1 and "1 action" or (entry.count .. " actions"))
 		self.about:SetText(entry.about or "")
-		self.where:SetText("")
-		self.how:SetText(entry.open and "{bottom} closes it." or "{bottom} opens it.")
 	else
+		self.title:SetText("About this action")
 		self.name:SetText(entry.text or "?")
 		self.kind:SetText(entry.sub or "")
 		self.about:SetText(UI.ActionAbout(entry))
-		self.where:SetText(ns.WhereBound(entry.action, entry.game, self.map))
-		self.how:SetText(self.message or ("{bottom} Bind closes this window: your bar lights up with it in hand, and the button you press takes it.\n\n{left} "
-			.. UI.UNBIND .. " takes it off its button."))
+		self.where:SetText("On: " .. ns.WhereBound(entry.action, entry.game, self.map))
 	end
+	-- What the last press did, in words (promise 8): shown once, until the next press.
+	self.result:SetShown(self.message ~= nil)
+	self.result.text:SetText(self.message or "")
+	self.result:SetHeight(math.max(S.smallRow, self.result.text:GetStringHeight() + 16))
 	self.message = nil
-	UI.SetHints({ { "bottom", fold and (entry.open and "Close" or "Open") or "Bind" }, { "left", UI.UNBIND },
-		{ "top", "Quick Bind" }, { "right", "Back" }, { "ltrt", "Tab" }, { "lbrb", "Section" }, { "view", "Search" } })
+	UI.SetHints(Hints(self, entry))
 end
 
 function page:Refresh()
@@ -191,11 +224,11 @@ function page:OnPad(spot)
 	local entry = self.list and self.list[self.at]
 	if UI.PickMove(self, spot) then
 		-- (moved)
-	elseif spot == "top" then
-		UI.QuickBind.Enter()
-		return true
 	elseif not entry then
 		return false
+	elseif spot == "bottom" and entry.quick then
+		UI.QuickBind.Enter()
+		return UI.QuickBind.IsOpen() or (Draw(self) or true)
 	elseif spot == "bottom" then
 		if entry.fold then
 			Toggle(self, entry)
@@ -205,7 +238,7 @@ function page:OnPad(spot)
 				return true
 			end
 		end
-	elseif spot == "left" and not entry.fold then
+	elseif spot == "left" and not entry.fold and not entry.quick then
 		Unbind(self, entry)
 	elseif spot == "dright" and entry.fold then
 		Toggle(self, entry, true)
@@ -240,49 +273,31 @@ function page:Build(frame)
 	UI.Background(aside, C.panel)
 	UI.Line(aside, "LEFT")
 
-	-- Quick Bind, the way in that starts from a button.
-	local quick = CreateFrame("Button", nil, frame)
-	UI.Name(quick, "binds.quick")
-	quick:SetPoint("TOPLEFT", S.pad, -76)
-	quick:SetSize(LIST_W, S.tallRow)
-	UI.Background(quick, C.box)
-	UI.Outline(quick, 1)
-	quick.title = UI.Text(quick, "GameFontNormal", C.gold)
-	quick.title:SetPoint("LEFT", 16, 0)
-	quick.title:SetText("Quick Bind")
-	quick.note = UI.Text(quick, "GameFontHighlightSmall", C.text)
-	quick.note:SetPoint("LEFT", quick.title, "RIGHT", 16, 0)
-	quick.note:SetText("Start from a button instead, on your real bar")
-	quick.open = UI.Text(quick, "GameFontHighlightSmall", C.text)
-	quick.open.keySize = 18
-	quick.open:SetPoint("RIGHT", -16, 0)
-	quick.open:SetText("{top} Open")
-	quick:SetScript("OnClick", function() UI.QuickBind.Enter() end)
-
 	local label = UI.Text(frame, "GameFontNormalSmall", C.muted)
-	label:SetPoint("TOPLEFT", quick, "BOTTOMLEFT", 0, -12)
-	label:SetText("EVERYTHING YOU CAN BIND")
+	label:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 4)
+	label:SetText("Everything you can bind")
 	local column = UI.Text(frame, "GameFontNormalSmall", C.muted)
-	column:SetPoint("TOPRIGHT", quick, "BOTTOMRIGHT", -20, -12)
-	column:SetText("BUTTON")
+	column:SetPoint("TOPLEFT", S.pad + 8 + LIST_W - 12 - 60, -UI.PAGE_TOP + 4)
+	column:SetWidth(60)
+	column:SetJustifyH("RIGHT")
+	column:SetText("Button")
 
-	UI.PickLines(self, frame, { visible = VISIBLE, height = S.row, name = "binds.row", width = LIST_W, noteWidth = 110,
-		keySize = 18,
+	UI.PickLines(self, frame, { visible = VISIBLE, height = S.row, name = "binds.row", width = LIST_W, noteWidth = 170,
+		keySize = 20,
 		place = function(line, index)
-			line:SetPoint("TOPLEFT", quick, "BOTTOMLEFT", 0, -32 - (index - 1) * S.row)
+			line:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP - 24 - (index - 1) * S.row)
 			line:SetWidth(LIST_W)
 		end,
 		choose = function() self:OnPad("bottom") end })
 
-	-- The row picked.
+	-- About the row with focus: no gold (gold is focus and the current tab only).
 	local width = ASIDE_W - 2 * S.pad
-	local title = UI.Text(aside, "GameFontNormalSmall", C.muted)
-	title:SetPoint("TOPLEFT", S.pad, -18)
-	title:SetText("THE ROW PICKED")
+	self.title = UI.Text(aside, "GameFontNormalSmall", C.muted)
+	self.title:SetPoint("TOPLEFT", S.pad, -18)
 	self.icon = aside:CreateTexture(nil, "ARTWORK")
 	self.icon:SetSize(44, 44)
-	self.icon:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
-	self.name = UI.Text(aside, "GameFontNormalLarge", C.gold)
+	self.icon:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -12)
+	self.name = UI.Text(aside, "GameFontNormalLarge", C.text)
 	self.name:SetJustifyH("LEFT")
 	self.name:SetWordWrap(false)
 	self.kind = UI.Text(aside, "GameFontHighlightSmall", C.muted)
@@ -293,21 +308,27 @@ function page:Build(frame)
 	self.about:SetPoint("TOPLEFT", self.icon, "BOTTOMLEFT", 0, -14)
 	self.about:SetWidth(width)
 	self.about:SetJustifyH("LEFT")
-	self.where = UI.Text(aside, "GameFontHighlight", C.gold)
-	self.where.keySize = 18
+	self.where = UI.Text(aside, "GameFontHighlight", C.text)
+	self.where.keySize = 20
 	self.where:SetPoint("TOPLEFT", self.about, "BOTTOMLEFT", 0, -12)
 	self.where:SetWidth(width)
 	self.where:SetJustifyH("LEFT")
-	self.how = UI.Text(aside, "GameFontHighlightSmall", C.muted)
-	self.how.keySize = 16
-	self.how:SetPoint("TOPLEFT", self.where, "BOTTOMLEFT", 0, -14)
-	self.how:SetWidth(width)
-	self.how:SetJustifyH("LEFT")
-	local foot = UI.Text(aside, "GameFontHighlightSmall", C.muted)
-	foot:SetPoint("BOTTOMLEFT", S.pad, 12)
-	foot:SetWidth(width)
-	foot:SetJustifyH("LEFT")
-	foot:SetText("The sections are the same lists as the tabs of Quick Bind's Choose Action.")
+	local result = CreateFrame("Frame", nil, aside)
+	UI.Name(result, "binds.result")
+	result:SetPoint("TOPLEFT", self.where, "BOTTOMLEFT", 0, -14)
+	result:SetSize(width, S.smallRow)
+	UI.Background(result, C.box)
+	local edge = result:CreateTexture(nil, "ARTWORK")
+	edge:SetColorTexture(C.text[1], C.text[2], C.text[3], 1)
+	edge:SetPoint("TOPLEFT")
+	edge:SetPoint("BOTTOMLEFT")
+	edge:SetWidth(3)
+	result.text = UI.Text(result, "GameFontHighlightSmall", C.text)
+	result.text:SetPoint("TOPLEFT", 12, -8)
+	result.text:SetWidth(width - 20)
+	result.text:SetJustifyH("LEFT")
+	result:Hide()
+	self.result = result
 end
 
 UI.AddPage(page)

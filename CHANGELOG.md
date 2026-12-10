@@ -12,6 +12,11 @@ Plain words: what a player notices, not what the code does.
 - The row with focus has one look everywhere: filled, with a gold outline. Gold now means only where you are: that row, and the section and tab showing. Switches are green when On; the Live Preview mark round the real thing is a light edge, not gold.
 - The prompt line is always in the same order, Close first and Back last, and it shows only what works on the row with focus: Change on a setting, Open on a row that opens something.
 - A section with one tab has no tab row.
+- Keybindings › Binds: Quick Bind is the first row of the list ({bottom} opens it); {top} no longer opens it. Special actions opens to its groups as headings, so the list is never more than one level deep. The panel beside is About this action: its name, what it does, every button it is on, and what your last Bind or Unbind did. {bottom} on a section says Show or Hide. Unbind shows only on a row that is on a button.
+- Holding up or down on a list repeats, and speeds up.
+- Keybindings › Config: Reset To Default is now Reset Keybindings. It and Copy From Another Spec still ask nothing, and an Undo row with the time left now shows right under them for the 10 minutes Undo works (in that spec, until the game restarts).
+- A button's rules: {bottom} on a rule shows Change, Move Up and Move Down under it; {lt} / {rt} no longer move rules. {left} deletes a rule and says which one went. The rule picker's lists are tabs.
+- Padline says "set" where it said "layer": Interface › Layer change is now Set change.
 - A fight closes the window as it starts, so every button is yours at once. Opening it in a fight (Hold {lstick} + {rstick}, the Game Menu's Padline button, /padline) shows the game's "You can't do that while in combat", and nothing opens. Afterwards it opens where it was.
 - Live Preview no longer shows section and tab buttons that do nothing there.
 - Bags are a grid, 8 a row, on All, on every other tab and on Sell at a vendor: each item's picture with its quality colour round it, how many, and marks for new, quest and junk (greyed, with a coin). All ends with your free slots as empty cells. The line above the grid names the selected item's group and the item (at a vendor, what it sells for). The D-pad moves up, down, left and right. Buy and Buyback stay lists.

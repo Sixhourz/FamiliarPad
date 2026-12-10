@@ -79,7 +79,7 @@ function ns.ApplyProfile(snapshot, why)
 		ns.Print("Profiles change after the fight.")
 		return false
 	end
-	ns.char.undo = { at = GetTime(), snapshot = ns.Snapshot() }
+	ns.char.undo = { at = GetTime(), snapshot = ns.Snapshot(), why = why, group = ns.TalentGroup() }
 	local binds = ns.Binds()
 	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for spot in pairs(Copy(binds[layer])) do
@@ -158,9 +158,22 @@ function ns.ResetProfile()
 	return ns.ApplyProfile({ binds = {} }, "reset")
 end
 
-function ns.CanUndo()
+-- Undo works for 10 minutes, in the spec it was made in, until the game restarts (GetTime
+-- starts again from the computer's start then, so a clock that went back means it is over).
+-- It puts back the whole profile as it was: what was bound after the change goes too.
+function ns.UndoLeft()
 	local undo = ns.char.undo
-	return undo ~= nil and GetTime() - undo.at <= UNDO_SECONDS
+	if not undo or undo.group ~= nil and undo.group ~= ns.TalentGroup() then
+		return nil
+	end
+	local since = GetTime() - undo.at
+	if since < 0 or since > UNDO_SECONDS then
+		return nil
+	end
+	return UNDO_SECONDS - since, undo.why
+end
+function ns.CanUndo()
+	return ns.UndoLeft() ~= nil
 end
 
 function ns.UndoProfile()

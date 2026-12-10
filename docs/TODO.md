@@ -5,6 +5,20 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- The redesign, group 2: Keybindings (built 10 Dec, tests only, unseen in the game). Try:
+  - Keybindings opens on Binds with focus on Quick Bind, row 1; A opens it. Triangle does nothing.
+  - The prompt line on a spell on a button: Close, Search, Section, Tab, Unbind, Bind, Back; on
+    a spell on no button there is no Unbind; on a section A says Show or Hide.
+  - Special actions: its groups are headings; Down never stops on one.
+  - Hold Down on the list: it repeats after a moment and speeds up; let go, it stops (the pad's
+    D-pad index comes from C_GamePad.ButtonBindingToIndex: unproven).
+  - A on a spell, press LT + B: the list is back and the panel says where it went. X: the panel
+    says it is off its button.
+  - Config: Reset Keybindings asks nothing; focus stays; an Undo row with the time left is under
+    it; Down, A: the binds are back and the row goes.
+  - A button's Rules (Advanced, R3 in Choose Action): L2 does nothing; A on a rule shows Change,
+    Move Up, Move Down; Move Down twice; X: the panel names the rule that went.
+  - Interface: the tab says Set change.
 - The redesign, group 1: the window frame and the menu (built 10 Dec, tests only, unseen in the
   game). Try, on the Deck size (1280x800) and on the PC:
   - Open with Hold L3 + R3: the game's metal frame round the window, Padline in yellow in its

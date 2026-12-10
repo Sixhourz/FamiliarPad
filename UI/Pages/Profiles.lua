@@ -1,5 +1,5 @@
 -- Profiles: the profile in use (this character's spec), saving it, copying a saved one in
--- (with Undo), sharing as text and importing. (Core/Profiles.lua.) Reset To Default and Copy
+-- (with Undo), sharing as text and importing. (Core/Profiles.lua.) Reset Keybindings and Copy
 -- From Another Spec are under Keybindings › Config; their Undo is here.
 
 local _, ns = ...
@@ -94,7 +94,7 @@ UI.AddPage({
 							end
 							RefreshAll(page)
 						end,
-						about = "Puts back the profile as it was before the last Copy Profile, or the last Copy From Another Spec or Reset To Default under Keybindings › Config." },
+						about = "Puts back the profile as it was before the last Copy Profile, or the last Copy From Another Spec or Reset Keybindings under Keybindings › Config." },
 				} },
 			},
 			{

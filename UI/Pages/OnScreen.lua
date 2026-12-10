@@ -1,5 +1,5 @@
--- Interface: the bar (what it shows, where, how big) and Layer change (how it changes when LT
--- or RT is held). Layer change starts on Forever's own numbers (UI/Bar.lua lists where each
+-- Interface: the bar (what it shows, where, how big) and Set change (how it changes when LT
+-- or RT is held). Set change starts on Forever's own numbers (UI/Bar.lua lists where each
 -- comes from), so a player who changes nothing sees Forever's bar.
 
 local _, ns = ...
@@ -66,7 +66,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Bar",
 	title = "Interface",
-	sub = "Padline's bar: four bars of eight, one for each layer, like Forever's.",
+	sub = "Padline's bar: four bars of eight, one for each set, like Forever's.",
 	live = {
 		side = "left",
 		note = "Live: the bar on your screen changes as you change a row.",
@@ -81,9 +81,9 @@ UI.AddPage({
 					Row("toggle", "Show Bar", "show", "Padline's bar at the bottom of the screen. Off: no bar; the buttons still work."),
 					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times }),
-					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's, Button above, {lt} left, {rt} right, {lt} + {rt} below. Row: side by side. Compact: one bar, the layer held.",
+					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's, Button above, {lt} left, {rt} right, {lt} + {rt} below. Row: side by side. Compact: one bar, the set held.",
 						{ choices = { { "cross", "Cross" }, { "row", "Row" }, { "compact", "Compact" } } }),
-					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the layer held. (Compact always shows one.)"),
+					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the set held. (Compact always shows one.)"),
 					Row("toggle", "Show Empty Slots", "empty", "Slots with nothing bound still show, so you can see where things go."),
 					Row("toggle", "Button Prompts", "prompts", "Each button's picture on its slot, on the bar held."),
 				} },
@@ -110,7 +110,7 @@ UI.AddPage({
 
 UI.AddPage({
 	section = "Interface",
-	tab = "Layer change",
+	tab = "Set change",
 	title = "Interface",
 	sub = "How the bar changes when {lt} or {rt} is held. The start values are Forever's own.",
 	live = {

@@ -1,16 +1,18 @@
 -- Keybindings: two tabs, Binds and Config (UI/Pages/Keybindings.lua, UI/Pages/KeyConfig.lua).
 -- Scope, promises and the in-game done test are at the top of UI/Pages/Keybindings.lua. Here:
 --  1. Keybindings opens on Binds; its tabs are Binds and Config;
---  2. the list: Not on a button yet (open, the spells on no button), then a section for
---     General, each spec, Items, Macros, Special actions and Rings, each with its count;
+--  2. the list: Quick Bind first, Not on a button yet (open, the spells on no button), then a
+--     section for General, each spec, Items, Macros, Special actions and Rings, with counts;
 --  3. sections open and close with A and the D-pad; left on a row goes to its section;
 --  4. a row shows its button, or Not Bound; Special actions is one section with its four
---     groups inside; the game's own buttons and Padline's defaults show too;
+--     groups inside as headings that focus skips; the game's own buttons and Padline's
+--     defaults show too; the prompt line names only what works (redesign group 2);
 --  5. A on a row is Bind: Quick Bind opens with it in hand, the next button takes it, the
 --     list comes back and shows it; X is Unbind, and never takes a default off;
 --  6. the page passes the layout check at every size with the longest names;
---  7. Config: Hold Time, Out of Combat Buttons, Copy From Another Spec, Reset To Default;
---     the last two can be undone; they are no longer on their old pages.
+--  7. Config: Hold Time, Out of Combat Buttons, Copy From Another Spec, Reset Keybindings;
+--     the last two can be undone from an Undo row that shows under them while Undo works;
+--     focus stays put; they are no longer on their old pages.
 
 local LONG = "Seal of the Exceptionally Long Spell Name Crusader"
 
@@ -66,10 +68,42 @@ function Run(ns)
 
 	-- 2. The list as it opens.
 	local specials = #ns.SpecialActions()
-	equal(Names(), ("[Not on a button yet 2], Judgement, %s, [General 1], [Retribution 2], [Items 0], [Macros 0], [Special actions %d], [Rings %d]")
+	equal(Names(), ("Quick Bind, [Not on a button yet 2], Judgement, %s, [General 1], [Retribution 2], [Items 0], [Macros 0], [Special actions %d], [Rings %d]")
 		:format(LONG, specials, #(ns.RING_ORDER or {})), "Not on a button yet is open, the rest are closed sections with their counts")
-	equal(page.at, 1, "the first row is picked")
-	contains(page.name:GetText(), "Not on a button yet", "the panel names the row picked")
+	equal(page.at, 1, "the first row is picked: Quick Bind (promise 6)")
+	equal(page.name:GetText(), "Quick Bind", "the panel names it")
+	local function HintText()
+		local said = {}
+		for _, hint in ipairs(UI.OrderHints(page.HintsFor(page, page.list[page.at]))) do
+			table.insert(said, hint[2])
+		end
+		return table.concat(said, ", ")
+	end
+	equal(HintText(), "Close, Search, Section, Tab, Open, Back", "the prompt line on Quick Bind")
+	MOCK.Pad("PAD4")
+	check(not UI.QuickBind.IsOpen(), "Y does nothing here (the closed list: an action has no second action)")
+	MOCK.Pad("PADDUP")
+	equal(page.list[page.at].text ~= "Quick Bind" and page.at, #page.list, "Up on the first row wraps to the last")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PADDDOWN")
+	contains(page.name:GetText(), "Not on a button yet", "Down: the section, named in the panel")
+	equal(HintText(), "Close, Search, Section, Tab, Hide, Back", "on an open section A says Hide, not Close")
+	-- Up and Down held repeat and speed up (group 2's long list); the pad is asked.
+	local padHeld, from = UI.PadHeld, page.at
+	UI.PadHeld = function() return true end
+	UI.StartRepeat("down", "PADDDOWN")
+	UI.RepeatTick(0.3)
+	equal(page.at, from, "held Down: nothing more before 0.4 s")
+	UI.RepeatTick(0.15)
+	equal(page.at, from + 1, "then it repeats")
+	UI.RepeatTick(0.1)
+	equal(page.at, from + 2, "every 0.1 s")
+	UI.PadHeld = function() return false end
+	UI.RepeatTick(0.5)
+	equal(page.at, from + 2, "let go: it stops")
+	UI.PadHeld = padHeld
+	page.at = from
+	page:OnPad("none")
 
 	-- 3. Opening and closing.
 	MOCK.Pad("PAD1")
@@ -93,6 +127,7 @@ function Run(ns)
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDDOWN")
 	equal(page.list[page.at].text, "Seal of Righteousness", "the spell's row under its spec")
+	equal(HintText(), "Close, Search, Section, Tab, " .. UI.UNBIND .. ", Bind, Back", "a row on a button: Unbind and Bind")
 	contains(Line().count:GetText(), "trigger-lt", "shows the button it is on: LT held")
 	contains(Line().count:GetText(), "buttonx", "and X")
 	contains(page.where:GetText(), "In Combat", "the panel says which of the button's actions it is")
@@ -100,27 +135,44 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	equal(page.list[page.at].text, LONG, "the next row")
 	contains(Line().count:GetText(), "Not Bound", "a spell on no button says Not Bound")
+	equal(HintText(), "Close, Search, Section, Tab, Bind, Back", "on no button: no Unbind")
 	At("Retribution")
 	MOCK.Pad("PAD1")
 	-- Special actions: one section, its groups inside.
 	At("Special actions")
 	MOCK.Pad("PAD1")
-	local inside = {}
-	for index = page.at + 1, page.at + #ns.SPECIAL_GROUPS do
+	local inside, folds = {}, 0
+	for index = page.at + 1, #page.list do
 		local entry = page.list[index]
-		table.insert(inside, entry.fold and entry.level == 1 and entry.text or "?")
+		if entry.header then
+			table.insert(inside, entry.header)
+		end
+		if entry.fold then
+			folds = folds + 1
+		end
 	end
-	equal(table.concat(inside, ","), table.concat(ns.SPECIAL_GROUPS, ","), "Special actions opens to its four groups, each a section inside")
-	check(not Find("Jump"), "which are closed")
-	At("Everyday")
-	MOCK.Pad("PAD1")
+	local groups = {}
+	for _, group in ipairs(ns.SPECIAL_GROUPS) do
+		for _, entry in ipairs(ns.SpecialActions()) do
+			if entry.group == group then
+				table.insert(groups, group)
+				break
+			end
+		end
+	end
+	equal(table.concat(inside, ","), table.concat(groups, ","), "Special actions opens to its groups (those with an action here), as headings")
+	equal(folds, 1, "no section inside it (only Rings after it): one level deep")
 	local jump = At("Jump")
-	equal(jump.level, 2, "a group's actions are set in twice")
+	equal(jump.level, 1, "a group's actions are set in once")
+	local special = Find("Special actions")
+	page.at = special
+	MOCK.Pad("PADDDOWN")
+	equal(page.list[page.at].text, page.list[special + 2].text, "Down from Special actions skips the Everyday heading")
+	check(not page.list[page.at].header, "focus never sits on a heading")
+	At("Jump")
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDDOWN")
 	contains(Line().count:GetText(), "buttona", "Jump shows the game's own A while that is unchanged")
-	At("Targeting")
-	MOCK.Pad("PAD1")
 	At("Target Nearest Enemy")
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDDOWN")
@@ -128,7 +180,7 @@ function Run(ns)
 	check(ns.CombatAction("", "rb") ~= nil, "set up: RB has Padline's default")
 	MOCK.Pad("PAD3")
 	equal(ns.DefaultAction("", "rb"), nil, "X takes a default off its button too (the author, 9 Dec: \"I can't unbind them\")")
-	contains(page.how:GetText(), "is off its button", "and the panel says so")
+	contains(page.result.text:GetText(), "is off its button", "and the panel says so")
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDDOWN")
 	contains(Line().count:GetText(), "Not Bound", "its row says Not Bound")
@@ -136,7 +188,7 @@ function Run(ns)
 	-- The game's own action on a face button stays: it changes when something else goes there.
 	At("Jump")
 	MOCK.Pad("PAD3")
-	contains(page.how:GetText(), "game's own", "X on Jump, on the game's own A: the panel says why nothing changed")
+	contains(page.result.text:GetText(), "game's own", "X on Jump, on the game's own A: the panel says why nothing changed")
 	check(UI.Bar.Shows("", "bottom") ~= nil, "and A keeps it")
 
 	-- 6. Layout, with everything open and the longest name picked.
@@ -184,7 +236,7 @@ function Run(ns)
 	MOCK.Pad("PAD3")
 	equal(MOCK.actions[ns.CrossbarSlot("LT", "right")], nil, "X: Unbind takes it off its button")
 	equal(page.list[assert(Find("Not on a button yet"))].count, 2, "and it is back under Not on a button yet")
-	contains(page.how:GetText(), "is off its button", "the panel says so")
+	contains(page.result.text:GetText(), "is off its button", "the panel says so")
 	-- In a fight neither changes anything.
 	MOCK.combat = true
 	At("Seal of Righteousness", Find("Retribution"))
@@ -203,7 +255,8 @@ function Run(ns)
 		rows[row.label] = row
 		rows[index] = row.label
 	end
-	equal(table.concat(rows, ", "), "Hold Time, Out of Combat Buttons, Copy From Another Spec, Reset To Default", "its four settings")
+	equal(table.concat(rows, ", "), "Hold Time, Out of Combat Buttons, Copy From Another Spec, Reset Keybindings, Undo", "its four settings, and the Undo row")
+	check(not UI.RowShown(rows["Undo"]), "Undo shows only while there is something to undo")
 	rows["Hold Time"].set(4)
 	equal(ns.db.holdTicks, 4, "Hold Time sets how long a Hold is")
 	rows["Hold Time"].set(3)
@@ -231,16 +284,44 @@ function Run(ns)
 	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")], nil, "in place of what was here")
 	equal(ns.GetBind("", "l3").combat.name, "JUMP", "the buttons off the bar too")
 	check(ns.char.binds[2].LT.top ~= nil, "the other spec keeps its own")
-	check(ns.CanUndo(), "and it can be undone")
+	check(ns.CanUndo() and UI.RowShown(rows["Undo"]), "and it can be undone: the Undo row shows")
 	ns.UndoProfile()
 	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")][2], 20154, "Undo puts back what was there")
 	equal(ns.GetBind("", "l3"), nil, "all of it")
-	-- Reset To Default.
-	rows["Reset To Default"].open()
-	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")], nil, "Reset To Default takes every bind off this spec")
-	check(ns.CanUndo(), "and can be undone")
+	-- Reset Keybindings, then Undo, with the pad (promise 6 of group 2).
+	UI.ShowPage(config)
+	UI.Select(config, 4)
+	local function ConfigHints()
+		local said = {}
+		for _, hint in ipairs(UI.OrderHints(UI.RowHints(config, config.rows[config.selected]))) do
+			table.insert(said, hint[2])
+		end
+		return table.concat(said, ", ")
+	end
+	equal(ConfigHints(), "Close, Search, Section, Tab, Reset, Back", "the prompt line names Reset")
+	MOCK.Pad("PAD1")
+	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")], nil, "A: Reset Keybindings takes every bind off this spec, with no question")
+	equal(config.selected, 4, "focus stays on Reset Keybindings, so a second A doesn't undo")
+	check(config.result:IsShown(), "the result line says what happened")
+	check(UI.RowShown(rows["Undo"]) and rows["Undo"].frame:IsShown(), "the Undo row shows under it")
+	contains(UI.RowValue(rows["Undo"]), "left", "with the time left")
+	MOCK.Pad("PADDDOWN")
+	equal(config.selected, 5, "Undo is one Down away")
+	equal(ConfigHints(), "Close, Search, Section, Tab, Undo, Back", "A says Undo")
+	MOCK.Pad("PAD1")
+	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")][2], 20154, "A on Undo puts them back")
+	check(not UI.RowShown(rows["Undo"]) and not rows["Undo"].frame:IsShown(), "and the row goes")
+	equal(config.selected, 4, "focus back on Reset Keybindings")
+	-- Undo ends: after 10 minutes, in another spec, or once the game restarts.
+	ns.ResetProfile()
+	MOCK.now = MOCK.now + 601
+	check(not ns.CanUndo(), "Undo ends after 10 minutes")
+	ns.char.undo.at = MOCK.now + 50
+	check(not ns.CanUndo(), "and after the game restarts (the clock went back)")
+	ns.char.undo.at, ns.char.undo.group = MOCK.now, 99
+	check(not ns.CanUndo(), "and in another spec")
+	ns.char.undo.group = ns.TalentGroup()
 	ns.UndoProfile()
-	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")][2], 20154, "Undo puts them back")
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.FitToScreen()

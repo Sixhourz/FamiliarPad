@@ -14,7 +14,7 @@
 --     in 0.5 s, then to 0 in 0.33 s once let go (actionbarbutton.xml, actionbartemplates.xml)
 --   * a press: the slot's pressed border, 4 smaller and 2 lower, for as long as the button is
 --     down (actionbarstyles.lua)
--- Every one of those numbers is a setting on Interface › Layer change, with Forever's as the
+-- Every one of those numbers is a setting on Interface › Set change, with Forever's as the
 -- default.
 --
 -- Each slot shows what its button does now: the In Combat action in a fight, the Out of
@@ -49,7 +49,7 @@ ns.defaults.bar = {
 	prompts = true, -- the button glyphs on the held bar
 	hideGame = true, -- the game's own bar made see-through
 	bindHere = true, -- the spellbook's Bind lights this bar
-	-- Layer change (Forever's numbers):
+	-- Set change (Forever's numbers):
 	expand = true, highlight = true, focusAlpha = 0.375, shadowTo = 0.4, shadowTime = 0.33,
 	flashTime = 0.3, glowFrom = 0.7, glowTo = 0.2, glowIn = 0.5, glowOut = 0.33,
 	pressTime = 0, pressShrink = 4, -- (a press shows while the button is down; pressTime: at least this long)
@@ -129,7 +129,7 @@ local function PadDown(key, unknown)
 end
 function Bar.HeldLayer()
 	if Bar.demo then
-		return Bar.demo -- (Interface › Layer change plays the change by itself, UI/Live.lua)
+		return Bar.demo -- (Interface › Set change plays the change by itself, UI/Live.lua)
 	end
 	local mode = _G.GamepadMode
 	local lt = mode and mode.IsLeftModifierDown and mode.IsLeftModifierDown() or PadDown("PADLTRIGGER")
@@ -954,7 +954,7 @@ function Bar.Box()
 end
 
 -- Live preview (UI/Live.lua). Interface › Bar: the bar shows while its page does. Interface ›
--- Layer change: the bar plays the change by itself, a second held and a second not, so it is
+-- Set change: the bar plays the change by itself, a second held and a second not, so it is
 -- seen without holding anything.
 local demo
 function Bar.Live(on, play)

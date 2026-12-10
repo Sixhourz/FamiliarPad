@@ -37,7 +37,7 @@ UI.AddPage({
 						get = function() return ns.OwnTargeting() end,
 						set = function(value) ns.SetOwnTargeting(value) end,
 						default = true,
-						about = "On: {lb} and {rb} are Padline's. Tapped, they target the nearest friend and the nearest enemy; held, each is a layer of targeting buttons (yourself, your pet, party members, the last enemy) that can all be changed under Keybindings. Off: the game's own targeting bars, as without Padline. It waits for a fight to end.",
+						about = "On: {lb} and {rb} are Padline's. Tapped, they target the nearest friend and the nearest enemy; held, each is a set of targeting buttons (yourself, your pet, party members, the last enemy) that can all be changed under Keybindings. Off: the game's own targeting bars, as without Padline. It waits for a fight to end.",
 					},
 					{
 						label = "Target In Direction",

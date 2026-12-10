@@ -123,8 +123,9 @@ local function MakeRow(parent, row, index)
 	return frame
 end
 
+-- (A row with shown() shows only while it says so: Config's Undo row.)
 local function Shown(row)
-	return not row.advanced or ns.db.advanced
+	return (not row.advanced or ns.db.advanced) and (row.shown == nil or row.shown() and true or false)
 end
 UI.RowShown = Shown
 
@@ -136,7 +137,7 @@ local function Arrange(page)
 	local items, at = {}, nil
 	for _, item in ipairs(page.items) do
 		item.frame:Hide()
-		if not item.advanced or ns.db.advanced then
+		if (not item.advanced or ns.db.advanced) and (not item.row or Shown(item.row)) then
 			table.insert(items, item)
 			if item.row and item.row.index == page.selected then
 				at = #items
@@ -300,6 +301,23 @@ function UI.StandardPage(page, frame, columns)
 	page.about:SetJustifyH("LEFT")
 	page.default = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.default:SetPoint("TOPLEFT", page.about, "BOTTOMLEFT", 0, -8)
+	-- What the last press did, in words, with a light edge (the Style board's result line).
+	local result = CreateFrame("Frame", nil, aside)
+	UI.Name(result, "aside.result")
+	result:SetPoint("TOPLEFT", page.default, "BOTTOMLEFT", 0, -14)
+	result:SetSize(ASIDE_WIDTH - 2 * S.pad, S.smallRow)
+	UI.Background(result, C.box)
+	local edge = result:CreateTexture(nil, "ARTWORK")
+	edge:SetColorTexture(C.text[1], C.text[2], C.text[3], 1)
+	edge:SetPoint("TOPLEFT")
+	edge:SetPoint("BOTTOMLEFT")
+	edge:SetWidth(3)
+	result.text = UI.Text(result, "GameFontHighlightSmall", C.text)
+	result.text:SetPoint("TOPLEFT", 12, -8)
+	result.text:SetWidth(ASIDE_WIDTH - 2 * S.pad - 20)
+	result.text:SetJustifyH("LEFT")
+	result:Hide()
+	page.result = result
 
 	-- (One column, UI.COLUMN.width wide, a margin left of it for its scroll bar on the right.)
 	local body = CreateFrame("Frame", nil, frame)
@@ -339,9 +357,23 @@ local function Describe(page, row)
 	end
 end
 
+-- Shows what the last press did, under About, until focus moves.
+function UI.ShowResult(page, text)
+	local result = page.result
+	if not result then
+		return
+	end
+	result.text:SetText(text or "")
+	result:SetHeight(math.max(S.smallRow, result.text:GetStringHeight() + 16))
+	result:SetShown(text ~= nil)
+end
+
 function UI.Select(page, index, step)
 	if #page.rows == 0 then
 		return
+	end
+	if page.result and index ~= page.selected then
+		page.result:Hide()
 	end
 	index = math.max(1, math.min(#page.rows, index))
 	if not Shown(page.rows[index]) then
@@ -403,13 +435,15 @@ UI.RowValue, UI.ChangeRow = ValueText, Change
 function UI.RowPad(page, spot)
 	local row = page.rows[page.selected or 1]
 	if spot == "up" or spot == "down" then
-		local step = spot == "up" and -1 or 1
-		local at = (page.selected or 1) + step
-		while page.rows[at] and not Shown(page.rows[at]) do
-			at = at + step
-		end
-		if page.rows[at] then
-			UI.Select(page, at, step)
+		-- (Wrapping from the last row to the first, over the rows the view hides: group 1.)
+		local step, count = spot == "up" and -1 or 1, #page.rows
+		local at = page.selected or 1
+		for _ = 1, count do
+			at = (at - 1 + step) % count + 1
+			if Shown(page.rows[at]) then
+				UI.Select(page, at, step)
+				break
+			end
 		end
 	elseif not row then
 		return
@@ -440,7 +474,7 @@ end
 --   UI.PickLines(page, frame, { visible, height, name, width, place = function(line, index),
 --     choose = function() }): builds the rows. A click picks the row and chooses.
 --   UI.PickDraw(page, note): draws page.list; note(entry) gives a row's right-hand text.
---   UI.PickMove(page, spot): D-pad up or down, over the headings. True when it was one of them.
+--   UI.PickMove(page, spot): D-pad up or down, over the headings, wrapping. True when it was one of them.
 -- A list that opens and closes (Keybindings › Binds): an entry { fold = key, text, open } is a
 -- row that can be picked, drawn with a chevron (right: closed, down: open), and any entry's
 -- level (1, 2) sets it in under its fold. What is under a closed fold is the page's to leave out.
@@ -539,7 +573,9 @@ function UI.PickDraw(page, note)
 			elseif entry.icon then
 				line.icon:SetTexture(entry.icon)
 			end
-			line.text:SetText(entry.header and ("|cff9aa3ad" .. entry.header:upper() .. "|r") or entry.text or "?")
+			-- (Headings in sentence case at 14, as on every page: Style board, V4.)
+			line.text:SetFontObject(entry.header and "GameFontNormalSmall" or "GameFontHighlight")
+			line.text:SetText(entry.header and ("|cff9aa3ad" .. entry.header .. "|r") or entry.text or "?")
 			line.count:SetText(not entry.header and note and note(entry) or "")
 			UI.ListRowOn(line, on)
 		end
@@ -549,17 +585,19 @@ function UI.PickDraw(page, note)
 	page.empty:SetShown(#list == 0)
 end
 
+-- Up and Down skip the headings and wrap from the last row to the first (as on every page).
 function UI.PickMove(page, spot)
 	if spot ~= "up" and spot ~= "down" then
 		return false
 	end
-	local step = spot == "up" and -1 or 1
-	local at = page.at + step
-	if page.list[at] and page.list[at].header then
-		at = at + step
-	end
-	if page.list[at] then
-		page.at = at
+	local list, step = page.list, spot == "up" and -1 or 1
+	local count, at = #list, page.at
+	for _ = 1, count do
+		at = (at - 1 + step) % count + 1
+		if not list[at].header then
+			page.at = at
+			break
+		end
 	end
 	return true
 end

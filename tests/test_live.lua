@@ -80,9 +80,9 @@ function Run(ns)
 	page = OpenLive("Interface", "Bar")
 	check(UI.CurrentPage() == page and UI.window.docked == "left", "R3 again: the same live view")
 
-	-- Interface › Layer change: the bar plays the change by itself.
-	page = OpenLive("Interface", "Layer change")
-	check(Live.Showing() == page, "Layer change: live")
+	-- Interface › Set change: the bar plays the change by itself.
+	page = OpenLive("Interface", "Set change")
+	check(Live.Showing() == page, "Set change: live")
 	equal(UI.Bar.HeldLayer(), "", "nothing held to begin with")
 	MOCK.Advance(1)
 	equal(UI.Bar.HeldLayer(), "LT", "a second on: the bar shows a trigger held")
@@ -93,7 +93,7 @@ function Run(ns)
 
 	-- Interface › Cast Bar: a test cast, over and over.
 	page = OpenLive("Interface", "Cast Bar")
-	equal(UI.Bar.HeldLayer(), "", "leaving Layer change stops the bar's play")
+	equal(UI.Bar.HeldLayer(), "", "leaving Set change stops the bar's play")
 	local cast = UI.CastBar.Frame()
 	check(cast and cast:IsShown(), "Cast Bar: a test cast shows on the real bar")
 	equal(cast.name:GetText(), "Test Cast", "named Test Cast")
@@ -172,7 +172,7 @@ function Run(ns)
 	check(page.liveNote:GetText():find("feel it", 1, true), "its note says to feel it")
 
 	-- Every docked page fits every screen, in both views, with each row picked in turn.
-	for _, where in ipairs({ { "Interface", "Bar" }, { "Interface", "Layer change" }, { "Interface", "Nameplates" },
+	for _, where in ipairs({ { "Interface", "Bar" }, { "Interface", "Set change" }, { "Interface", "Nameplates" },
 		{ "Interface", "Rings look" }, { "Interface", "Cast Bar" }, { "Camera and feel", "Camera" } }) do
 		for _, size in ipairs(SIZES) do
 			MOCK.uiParentSize = { size[1], size[2] }

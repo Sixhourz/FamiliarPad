@@ -96,10 +96,17 @@ function Run(ns)
 	MOCK.Pad("PADRSTICK")
 	local page = UI.CurrentPage()
 	equal(page.tab, "Cast Bar", "Interface › Cast Bar opens (its live view, R3)")
-	local last
-	for _ = 1, 12 do MOCK.Pad("PADDDOWN") end
+	local last, shown = nil, 0
+	for _, row in ipairs(page.rows) do
+		if UI.RowShown(row) then shown = shown + 1 end
+	end
+	UI.Select(page, 1)
+	for _ = 1, shown - 1 do MOCK.Pad("PADDDOWN") end
 	last = page.rows[page.selected]
-	equal(last.label, "Interruptible Spells", "Simple view: the D-pad stops before the Advanced rows")
+	equal(last.label, "Interruptible Spells", "Simple view: the D-pad's last row is before the Advanced rows")
+	MOCK.Pad("PADDDOWN")
+	equal(page.selected, 1, "and Down there wraps to the first row (redesign group 1)")
+	MOCK.Pad("PADDUP")
 	-- (The live view is docked: its rows are one list that follows the row picked.)
 	local function RowShows(label)
 		for _, item in ipairs(page.items) do
@@ -110,7 +117,10 @@ function Run(ns)
 	end
 	check(not RowShows("Latency Shading"), "and they don't show")
 	MOCK.Pad("PADLSTICK")
-	for _ = 1, 3 do MOCK.Pad("PADDDOWN") end
+	for _ = 1, #page.rows do
+		if page.rows[page.selected].label == "Latency Shading" then break end
+		MOCK.Pad("PADDDOWN")
+	end
 	equal(page.rows[page.selected].label, "Latency Shading", "L3 (Advanced view): the D-pad reaches them")
 	check(RowShows("Latency Shading"), "and they show")
 	MOCK.Pad("PADLSTICK")

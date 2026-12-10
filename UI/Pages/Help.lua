@@ -11,7 +11,7 @@ ns.WHATS_NEW = table.concat({
 	"- Each button: In Combat, Out of Combat and Hold actions, and rings.",
 	"- Targeting, Camera and Nameplates: WoW Forever's own settings, with the game's names.",
 	"- Special actions (in the Keybindings list): Mount, Eat / Drink and more on any button.",
-	"- Padline's bar changes layer like the game's.",
+	"- Padline's bar changes set like the game's.",
 	"- Edit Mode made for the pad.",
 	"- Profiles: one per spec, saved, shared and imported.",
 	"- Bags and chat made for the pad.",

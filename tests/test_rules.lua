@@ -2,7 +2,8 @@
 -- true one runs, else the In Combat action; a rule about the focus casts on the focus; an Out of
 -- Combat action still comes first out of a fight; with Interact's Attack line changed, what's in
 -- front of you still comes first; R3 in Choose Action opens them in the Advanced view; A adds (when, then
--- do), X deletes, LT / RT move; a profile keeps them; the pages fit.
+-- do), A on a rule shows Change / Move Up / Move Down, X deletes and says what went, L2 / R2 do
+-- nothing (redesign group 2); a profile keeps them; the pages fit.
 
 local HEROIC, REVENGE, INTERVENE, PUMMEL, HAMSTRING = 78, 6572, 3411, 6552, 1715
 local SIZES = MOCK.SCREENS
@@ -115,8 +116,9 @@ function Run(ns)
 	ns.db.advanced = true
 	UI.Open("Keybindings")
 	local binds = UI.CurrentPage()
-	-- (Quick Bind: A selects the button, Y is Choose Action, R3 there is its rules.)
-	MOCK.Pad("PAD4")
+	-- (Quick Bind: its row on Binds, then A selects the button, Y is Choose Action, R3 there is its rules.)
+	binds.at = 1
+	MOCK.Pad("PAD1")
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PAD4")
 	check(UI.QuickBind.State() and UI.QuickBind.State().choosing, "Choose Action is open for A")
@@ -133,12 +135,42 @@ function Run(ns)
 	equal(page.lines[1].action:GetText(), ns.ActionText({ kind = "spell", id = REVENGE }), "and what it does")
 	equal(page.lines[4].when:GetText(), "Otherwise", "then Otherwise")
 	equal(page.lines[4].action:GetText(), ns.ActionText({ kind = "spell", id = HEROIC }), "the In Combat action")
+	local function Said()
+		local said = {}
+		for _, hint in ipairs(UI.OrderHints(page:HintsFor(page.entries[page.at]))) do
+			table.insert(said, hint[2])
+		end
+		return table.concat(said, ", ")
+	end
+	equal(Said(), "Close, Search, Section, Delete Rule, Change, Back", "the prompt line on a rule")
 	MOCK.Pad("PADRTRIGGER")
-	equal(ns.Rules("", "bottom")[2].when, "stance:2", "RT moves a rule down")
-	MOCK.Pad("PADLTRIGGER")
-	equal(ns.Rules("", "bottom")[1].when, "stance:2", "LT moves it back up")
+	equal(ns.Rules("", "bottom")[1].when, "stance:2", "R2 does nothing here (it is the tab button everywhere else)")
+	equal(UI.CurrentPage(), page, "and stays on the page")
+	MOCK.Pad("PAD1")
+	equal(page.entries[page.at].sub, "change", "A on rule 1: its rows show, focus on Change")
+	local subs = {}
+	for _, entry in ipairs(page.entries) do
+		if entry.sub then table.insert(subs, entry.text) end
+	end
+	equal(table.concat(subs, ", "), "Change, Move Down", "rule 1 has no Move Up")
+	equal(Said(), "Close, Search, Section, Change, Back", "no Delete Rule on these rows")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PAD1")
+	equal(ns.Rules("", "bottom")[2].when, "stance:2", "Move Down moves it down")
+	equal(page.entries[page.at].sub, "down", "focus follows it, on Move Down again")
+	equal(page.entries[page.at].rule, 2, "under rule 2")
+	MOCK.Pad("PADDUP")
+	equal(page.entries[page.at].sub, "up", "Up: Move Up")
+	MOCK.Pad("PAD1")
+	equal(ns.Rules("", "bottom")[1].when, "stance:2", "Move Up moves it back")
+	equal(page.entries[page.at].sub, "change", "on rule 1 Move Up is gone: focus on Change")
+	MOCK.Pad("PAD2")
+	equal(page.open, nil, "B hides the rows")
+	equal(page.entries[page.at].rule, 1, "focus back on the rule")
+	equal(UI.CurrentPage(), page, "still on the rules")
 	MOCK.Pad("PAD3")
 	equal(#ns.Rules("", "bottom"), 2, "X deletes it")
+	contains(page.result.text:GetText(), "Rule 1 went: In Stance 2", "and the panel says which went")
 	-- + Add Rule: when (Mounted), then do (a spell).
 	for _ = 1, 3 do MOCK.Pad("PADDDOWN") end
 	equal(page.entries[page.at].add, true, "down to + Add Rule")
@@ -183,7 +215,8 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	equal(UI.CurrentPage(), binds, "B: back to Keybindings")
 	ns.db.advanced = false
-	MOCK.Pad("PAD4")
+	binds.at = 1
+	MOCK.Pad("PAD1")
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PAD4")
 	MOCK.Pad("PADRSTICK")

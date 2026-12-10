@@ -3,9 +3,12 @@
 --   Hold Time: how long a press is before it is a Hold (it was under Your Controller).
 --   Out of Combat Buttons: off, no button uses its Out of Combat action; they stay saved.
 --   Copy From Another Spec: this spec gets the other spec's buttons, as Padline saved them.
---   Reset To Default: every bind off this spec (it was under Profiles).
--- The last two change every button at once. There is no question first: Profiles › Undo puts
--- back what was there, for 10 minutes, and the row says so.
+--   Reset Keybindings: every bind off this spec (it was under Profiles; renamed in redesign
+--   group 2 so it no longer shares Triangle's word, Reset To Default).
+-- The last two change every button at once. There is no question first (the author's pick, 10 Dec):
+-- an Undo row shows under them while Undo works (10 minutes, this spec, until the game
+-- restarts), with the time left. Focus stays where it was, so a second press of A doesn't
+-- undo at once; Undo is one Down away. Board G2Config.
 
 local _, ns = ...
 local UI = ns.UI
@@ -46,7 +49,13 @@ function ns.CopySpec(group)
 	return ns.ApplyProfile({ binds = ns.CopyTable(binds) }, "copied spec " .. tostring(group))
 end
 
+-- What a reset leaves: every button as Padline starts, the game's own and Padline's targeting.
+local RESET_SAID = "Every button is back to how Padline starts: the game's own, and Padline's targeting on {lb} and {rb} while Padline's Targeting is on."
+
 local function RefreshAll(page)
+	if page.items and UI.ArrangeDocked then
+		UI.ArrangeDocked(page)
+	end
 	for _, row in ipairs(page.rows) do
 		if row.choicesFn then
 			row.choices = row.choicesFn()
@@ -62,8 +71,6 @@ UI.AddPage({
 	tab = "Config",
 	title = "Keybindings",
 	sub = "How the buttons behave. What is on them is the Binds tab.",
-	hints = { { "dpad", "Change" }, { "bottom", "Choose" }, { "right", "Back" }, { "top", "Reset To Default" },
-		{ "ltrt", "Tab" }, { "lbrb", "Section" }, { "view", "Search" } },
 	Show = function(page)
 		RefreshAll(page)
 	end,
@@ -97,21 +104,39 @@ UI.AddPage({
 							return pick
 						end,
 						set = function(value) pick = value end,
+						openLabel = "Copy",
 						open = function()
 							if pick and pick ~= 0 and ns.CopySpec(pick) then
-								ns.Print("This spec has the buttons of %s now. Profiles, Undo puts back what was there.", ns.SpecName(pick))
+								RefreshAll(page)
+								UI.ShowResult(page, ("This spec has the buttons of %s now. Undo is under Reset Keybindings, for 10 minutes."):format(ns.SpecName(pick)))
 							end
-							RefreshAll(page)
 						end,
-						about = "Each spec keeps its own buttons. {dpadlr} picks another spec; {bottom} puts its buttons on this one, in place of what is here. It happens at once: Profiles › Undo puts back what was there, for 10 minutes. Only what Padline saved is copied: a spell put on a button there with the spellbook's own Bind isn't known here." },
-					{ label = "Reset To Default", kind = "text", get = function() return "Game's own buttons" end,
+						about = "Each spec keeps its own buttons. {dpadlr} picks another spec; {bottom} puts its buttons on this one, in place of what is here. It happens at once, with no question: an Undo row shows under Reset Keybindings for 10 minutes. Only what Padline saved is copied: a spell put on a button there with the spellbook's own Bind isn't known here." },
+					{ label = "Reset Keybindings", kind = "text", get = function() return "As Padline starts" end,
+						openLabel = "Reset",
 						open = function()
 							if ns.ResetProfile() then
-								ns.Print("Every button is the game's own again. Profiles, Undo puts your binds back.")
+								RefreshAll(page)
+								UI.ShowResult(page, RESET_SAID)
 							end
-							RefreshAll(page)
 						end,
-						about = "Takes every bind off this spec, so each button does what the game does without Padline. It happens at once: Profiles › Undo puts them back, for 10 minutes." },
+						about = "Takes every bind off this spec. " .. RESET_SAID .. " It happens at once, with no question: an Undo row shows under this one for 10 minutes." },
+					{ label = "Undo", kind = "text",
+						shown = function() return ns.CanUndo() end,
+						get = function()
+							local left = ns.UndoLeft()
+							return left and ("%d:%02d left"):format(math.floor(left / 60), math.floor(left % 60)) or ""
+						end,
+						openLabel = "Undo",
+						open = function()
+							local _, why = ns.UndoLeft()
+							if ns.UndoProfile() then
+								UI.Select(page, page.selected - 1)
+								RefreshAll(page)
+								UI.ShowResult(page, why == "reset" and "Your binds are back, as they were before the reset." or "This spec's own buttons are back.")
+							end
+						end,
+						about = "Puts back this spec's buttons, rings and bar as they were before the last Reset Keybindings or Copy From Another Spec (or a profile copied under Profiles). Anything bound since then goes. It works for 10 minutes, in this spec, until the game restarts; then this row goes." },
 				} },
 			},
 		})

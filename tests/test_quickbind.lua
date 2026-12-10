@@ -56,8 +56,9 @@ function Run(ns)
 	MOCK.combat = false
 	UI.Open("Keybindings")
 	equal(UI.CurrentPage().tab, "Binds", "Keybindings opens on Binds")
-	MOCK.Pad("PAD4")
-	check(Quick.IsOpen(), "Y on Keybindings opens Quick Bind")
+	equal(UI.CurrentPage().list[UI.CurrentPage().at].text, "Quick Bind", "focus on its first row, Quick Bind")
+	MOCK.Pad("PAD1")
+	check(Quick.IsOpen(), "A on Quick Bind opens it")
 	check(not UI.window:IsShown(), "the window steps aside")
 	local overlay = Quick.Frame()
 	check(overlay:IsShown() and Bar.Box():IsShown(), "the bar shows, lit")
@@ -335,8 +336,9 @@ function Run(ns)
 	ns.SetBind("", "down", "combat", nil)
 
 	-- 11. Leaving.
-	MOCK.Pad("PAD4")
-	check(Quick.IsOpen(), "Y on Binds again")
+	UI.CurrentPage().at = 1
+	MOCK.Pad("PAD1")
+	check(Quick.IsOpen(), "A on Binds' Quick Bind row again")
 	MOCK.Pad("PADFORWARD")
 	check(not Quick.IsOpen() and not overlay:IsShown(), "Menu leaves")
 	check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "back on Keybindings, where it was opened")
