@@ -498,17 +498,26 @@ function Run(ns)
 	-- the layout check at every size.
 	ns.db.welcomed = true
 	UI.Open("Rings", "Rings")
-	local page = UI.CurrentPage()
 	local listed = {}
-	for _, entry in ipairs(page.list) do
-		table.insert(listed, entry.header or entry.id or "+")
+	for _, group in ipairs(UI.RingCardGroups()) do
+		table.insert(listed, "[" .. group.name .. "]")
+		for _, entry in ipairs(group.entries) do
+			table.insert(listed, entry.id or "+")
+		end
 	end
-	contains(table.concat(listed, ","), "From the game,mainmenu", "the Rings page: the Main Menu under From the game")
+	contains(table.concat(listed, ","), "[From the game]", "the Rings tab: a From the game group")
+	check(table.concat(listed, ","):find("%[From the game%].*mainmenu") ~= nil, "with the Main Menu card in it")
 	UI.RingEdit.id = MainMenu.ID
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.Open("Rings", "Rings")
 		UI.FitToScreen()
+		UI.ShowPage(UI.RingCardsPage)
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+			check(false, ("Rings cards, Main Menu, at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
 		UI.ShowPage(UI.RingsPage)
 		MOCK.Flush()
 		MOCK.ResolveLayout()
@@ -520,7 +529,7 @@ function Run(ns)
 	for _, atlas in pairs(MOCK.atlasesUsed) do
 		atlases[atlas] = true
 	end
-	check(atlases["gamepad-radial-icon-character"] and atlases["gamepad-radial-icon-gamemenu"], "drawn with the game's own pictures (its entries, and the ring's own in the list)")
+	check(atlases["gamepad-radial-icon-character"] and atlases["gamepad-radial-icon-gamemenu"], "drawn with the game's own pictures (its entries, and the ring's own on its card)")
 	UI.window:Hide()
 
 	-- Every page passes the layout check at every screen size, the longest names wrapped inside

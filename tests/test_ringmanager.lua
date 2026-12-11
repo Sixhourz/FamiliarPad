@@ -1,6 +1,6 @@
--- The ring manager (Rings tab, Add To Ring, Options; redesign group 3): one focus, the lit spot;
--- the ring list works like tabs (gold bar, no outline) and wraps; + New Ring makes an empty ring
--- of your own; A on its + spot opens Add To Ring and puts the pick there; its tabs are the
+-- The ring manager (Rings tab, Add To Ring, Options; redesign group 3, the cards 11 Dec): the
+-- Rings tab is cards in groups (this character, My Account, From the game); Cross opens the
+-- ring editor, Circle comes back; Triangle binds; a + card makes an empty ring of your own; A on its + spot opens Add To Ring and puts the pick there; its tabs are the
 -- spellbook's own (each spec with its picture) then Items, Mounts, Macros, Special actions,
 -- Toys, on L2 / R2; A adds to the first free spot or takes an In Ring one out; the stick picks a
 -- spot; X removes; a full ring says so; what a press did is the result line. Options:
@@ -47,42 +47,60 @@ function Run(ns)
 	local UI = ns.UI
 	ns.db.welcomed = true
 	local edit = UI.RingEdit
+	MOCK.unitNames.player = "Testpal"
 	UI.Open("Rings", "Rings")
-	local rings = UI.CurrentPage()
-	equal(rings, UI.RingsPage, "the Rings tab opens")
+	local cards = UI.CurrentPage()
+	equal(cards, UI.RingCardsPage, "the Rings tab opens on the cards")
+	local rings = UI.RingsPage
 
-	-- The list: From the game (the paladin's auras), Filled by Padline, Yours, + New Ring.
+	-- The cards, in groups as ConsolePort: this character by name, My Account, From the game.
 	local texts = {}
-	for _, entry in ipairs(rings.list) do
-		table.insert(texts, entry.header or entry.id or (entry.newRing and "+"))
+	for _, row in ipairs(cards.cardRows) do
+		for _, item in ipairs(row) do
+			table.insert(texts, item.bar and ("[" .. item.name .. "]") or item.plus and "+" or item.id)
+		end
 	end
 	local joined = table.concat(texts, ",")
-	contains(joined, "From the game,auras", "the auras ring is under From the game")
-	check(not joined:find("demons"), "an empty ring of another class isn't listed")
-	contains(joined, "Yours", "Yours is always there")
-	equal(texts[#texts], "+", "+ New Ring is last")
-	-- One focus: the ring showing is marked as a tab (gold bar and text), not outlined.
-	local first = rings.lines[edit.at - (rings.top or 1) + 1]
-	check(first.bar:IsShown(), "the ring showing has the gold bar")
-	check(not first.edge:IsShown(), "and no focus outline: the lit spot is the one focus")
-	equal(rings.lines[1].text:GetText():find("From the game", 1, true) ~= nil, true, "headings in sentence case")
-	-- Up from the first ring wraps to + New Ring, which takes the focus look; Down comes back.
-	local was = edit.at
-	MOCK.Pad("PADDUP")
-	check(rings.list[edit.at].newRing, "Up from the first ring wraps to + New Ring")
-	local newLine = rings.lines[edit.at - (rings.top or 1) + 1]
-	check(newLine.edge:IsShown(), "+ New Ring wears the focus look")
-	MOCK.Pad("PADDDOWN")
-	equal(edit.at, was, "Down wraps back to the first ring")
+	contains(joined, "[Testpal],quickchat,+,[My Account],+,[From the game],auras",
+		"the groups (Quick Chat is this character's own), each you can add to ending in a + card")
+	check(not joined:find("demons"), "an empty ring of another class isn't shown")
+	local function Lit()
+		for _, card in ipairs(cards.cards) do
+			if card:IsShown() and card.edge:IsShown() then
+				return card
+			end
+		end
+	end
+	-- The first ring has the focus; its card says what it is.
+	equal(edit.id, "quickchat", "the first ring has the focus")
+	contains(cards.ringKind:GetText(), "Testpal's ring", "About: this character's ring")
+	-- Right steps card to card, over the + cards, into the next group.
+	MOCK.Pad("PADDRIGHT")
+	equal(cards:FocusKey(), "plus:char", "Right: this character's + card")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PADDRIGHT")
+	equal(edit.id, "auras", "Right twice more: the first ring From the game")
+	local lit = Lit()
+	check(lit, "one card wears the focus look")
+	equal(lit.name:GetText(), ns.rings.auras.name, "its name, in gold")
+	equal(lit.count:GetText(), ("%d Items"):format(#ns.rings.auras.slices), "how many it holds")
+	contains(lit.bind:GetText(), "trigger-lt", "its button here, as pictures")
+	check(lit.pic:IsShown(), "with its round picture")
+	contains(cards.ringKind:GetText(), "From the game", "About says where it comes from")
 
-	-- Padline's ring can't change: A does nothing, no Replace hint.
-	equal(edit.id, "auras", "the first ring is picked")
+	-- Cross opens the ring editor; Padline's ring can't change there; Circle comes back.
 	MOCK.Pad("PAD1")
-	equal(UI.CurrentPage(), rings, "A on Padline's ring stays on the Rings tab")
+	equal(UI.CurrentPage(), rings, "Cross opens the ring editor")
+	equal(edit.id, "auras", "on that ring")
+	MOCK.Pad("PAD1")
+	equal(UI.CurrentPage(), rings, "A on Padline's ring stays in the editor")
 	contains(rings.note:GetText(), "Padline fills this ring", "and says why")
+	MOCK.Pad("PAD2")
+	equal(UI.CurrentPage(), cards, "Circle goes back to the cards")
+	equal(edit.id, "auras", "on the same card")
 
-	-- Bind from this tab (the author, 9 Dec): Y takes the ring into Quick Bind, in hand; the button
-	-- pressed there opens it, and this tab comes back.
+	-- Bind from the cards (the author, 9 Dec): Triangle takes the ring into Quick Bind, in hand; the
+	-- button pressed there opens it, and the cards come back.
 	local function Legend()
 		local shown = {}
 		for _, text in ipairs(UI.window.hintTexts) do
@@ -92,33 +110,40 @@ function Run(ns)
 		end
 		return table.concat(shown, " | ")
 	end
-	contains(Legend(), " Bind", "a ring picked: Y is Bind, and the legend says so")
+	contains(Legend(), " Bind", "a ring card: Triangle is Bind, and the legend says so")
+	contains(Legend(), " More", "Square is More")
 	MOCK.Pad("PAD4")
-	check(UI.QuickBind.IsOpen(), "Y opens Quick Bind")
+	check(UI.QuickBind.IsOpen(), "Triangle opens Quick Bind")
 	local hand = UI.QuickBind.State().carry
 	check(hand and hand.action.kind == "ring" and hand.action.name == "auras", "with the ring in hand")
 	MOCK.Pad("PADDUP")
 	local bound = ns.GetBind("", "up")
 	check(bound and bound.combat and bound.combat.kind == "ring" and bound.combat.name == "auras", "the button pressed there opens the ring")
 	check(not UI.QuickBind.IsOpen(), "and Quick Bind closes")
-	equal(UI.CurrentPage(), rings, "back on the Rings tab")
+	equal(UI.CurrentPage(), cards, "back on the cards")
 	equal(edit.id, "auras", "on the same ring")
-	contains(rings.binding:GetText(), "dpadup", "which shows its new button")
+	contains(Lit().bind:GetText(), "dpadup", "its card shows its new button")
+	contains(cards.binding:GetText(), "dpadup", "and so does About")
 	ns.SetBind("", "up", "combat", nil)
 	MOCK.combat = true
 	MOCK.Pad("PAD4")
-	check(not UI.QuickBind.IsOpen(), "in a fight Y opens nothing")
-	contains(rings.result.text:GetText(), "waits for the fight", "and says why, as the result line")
+	check(not UI.QuickBind.IsOpen(), "in a fight Triangle opens nothing")
+	contains(cards.result.text:GetText(), "waits for the fight", "and says why, as the result line")
 	MOCK.combat = false
-	rings:Show()
+	cards:Show()
 
-	-- + New Ring: an empty ring of your own.
-	MOCK.Pad("PADDUP")
-	check(rings.list[edit.at].newRing, "up to + New Ring")
+	-- A + card: an empty ring of this character's own, straight into the editor.
+	MOCK.Pad("PADDLEFT")
+	equal(cards:FocusKey(), "plus:account", "Left from the first game ring: My Account's + card")
+	contains(Legend(), "New Ring", "Cross says New Ring")
+	MOCK.Pad("PADDLEFT")
+	equal(cards:FocusKey(), "plus:char", "Left again: this character's + card")
 	MOCK.Pad("PAD1")
 	local id = edit.id
-	check(ns.IsOwnRing(id), "A makes a ring of your own")
+	equal(UI.CurrentPage(), rings, "Cross makes the ring and opens it")
+	check(ns.IsOwnRing(id) and not ns.IsAccountRing(id), "a ring of this character's own")
 	equal(ns.char.rings[id].name, "Ring 1", "named Ring 1")
+	contains(Legend(), " Spot", "the editor's D-pad steps the spots")
 	equal(rings.ringName:GetText(), "Ring 1", "and shows it")
 	contains(rings.ringKind:GetText(), "0 of 12", "empty")
 
@@ -218,8 +243,7 @@ function Run(ns)
 	MOCK.Pad("PAD3")
 	equal(#ns.char.rings[id].slices, 4, "X removes it")
 	contains(rings.result.text:GetText(), "Devotion Aura came out of spot 2", "and the result line names what went")
-	contains(Legend(), " Ring", "the prompt line says Up / Down change the ring")
-	contains(Legend(), " Spot", "and Left / Right the spot")
+	contains(Legend(), " Spot", "the prompt line says the D-pad steps the spots")
 	-- From a spot, one already in the ring says Move Here, and moves.
 	local moving = ns.char.rings[id].slices[2] -- (the mount)
 	edit.spot = 1
@@ -360,7 +384,7 @@ function Run(ns)
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.Open("Rings", "Rings")
 		UI.FitToScreen()
-		for _, page in ipairs({ UI.RingsPage, UI.RingItemsPage, UI.RingOptionsPage }) do
+		for _, page in ipairs({ UI.RingCardsPage, UI.RingsPage, UI.RingItemsPage, UI.RingOptionsPage }) do
 			UI.ShowPage(page)
 			MOCK.Flush()
 			MOCK.ResolveLayout()
@@ -385,4 +409,5 @@ function Run(ns)
 	equal(slices[1].text, "/padline say Hi", "Padline's own say line stays")
 	equal(slices[2].text, nil, "a macro slice keeps only its name")
 	C_MountJournal, C_ToyBox, PlayerHasToy = nil, nil, nil
+	MOCK.unitNames.player = nil
 end

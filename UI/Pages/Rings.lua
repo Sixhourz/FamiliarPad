@@ -18,14 +18,14 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-local LIST_W, ASIDE_W, VISIBLE = 300, 280, 13
+local ASIDE_W = 280
 local SLOT, BIG_SLOT = 44, 54
 -- Forever's own class rings; the rest of Padline's rings fill from bags, pet and markers.
 -- (The Main Menu is the game's own Start menu, Core/MainMenu.lua: from the game too.)
 local FROM_GAME = { auras = true, blessings = true, seals = true, demons = true, stones = true, mainmenu = true }
 
 -- What the three tabs share: the ring picked, the spot picked, where Items puts a pick.
-local edit = { at = 1, spot = 1 }
+local edit = { spot = 1 }
 UI.RingEdit = edit
 
 local function Ring()
@@ -49,45 +49,17 @@ local function SpotCount()
 	return count
 end
 
--- The ring list: { header = text } and { id = ring id } and { newRing = true }.
+-- Every ring the Rings tab shows, in its order (the Options tab's Ring choice).
 local function Entries()
-	local groups = { { "From the game" }, { "Filled by Padline" }, { "Yours" } }
-	for _, id in ipairs(ns.RING_ORDER) do
-		local ring = ns.rings[id]
-		if ring then
-			if ns.IsOwnRing(id) then
-				table.insert(groups[3], id)
-			elseif #ring.slices > 0 then
-				table.insert(groups[FROM_GAME[id] and 1 or 2], id)
-			end
-		end
-	end
 	local list = {}
-	for _, group in ipairs(groups) do
-		if #group > 1 or group[1] == "Yours" then
-			table.insert(list, { header = group[1] })
-			for index = 2, #group do
-				table.insert(list, { id = group[index] })
+	for _, group in ipairs(UI.RingCardGroups()) do
+		for _, entry in ipairs(group.entries) do
+			if entry.id then
+				table.insert(list, { id = entry.id })
 			end
 		end
 	end
-	table.insert(list, { newRing = true })
 	return list
-end
-
--- Keeps the list cursor on the ring picked (the other tabs can change it).
-local function Settle(list)
-	for index, entry in ipairs(list) do
-		if entry.id and entry.id == edit.id then
-			edit.at = index
-			return
-		end
-	end
-	edit.at = math.max(1, math.min(edit.at or 1, #list))
-	if list[edit.at].header then
-		edit.at = edit.at + 1
-	end
-	edit.id = list[edit.at].id
 end
 
 local function SpotName(index, count)
@@ -141,6 +113,8 @@ local function Draw(drawing, ring, plus, at)
 	drawing.wheel:Set(outer, count, look.back)
 	drawing.wheel:Light(at and look.highlight ~= "grow" and at or nil)
 	drawing.name:SetWidth(math.floor(2 * outer * UI.WHEEL.hubIn * 0.9))
+	-- (Your own rings: a slice this character can't use is greyed, and the middle says why.)
+	local known = ring and ring.own and ns.KnownSpells() or nil
 	for index = 1, count do
 		local slot = drawing.slots[index] or MakeSlot(drawing.frame, size)
 		drawing.slots[index] = slot
@@ -160,6 +134,9 @@ local function Draw(drawing, ring, plus, at)
 			-- after an atlas: its coordinates back to the whole.)
 			slot.icon:SetTexCoord(0, 1, 0, 1)
 			UI.ShowIcon(slot.icon, action)
+			local missing = known and ns.SliceMissing(action, known)
+			slot.icon:SetDesaturated(missing and true or false)
+			slot.icon:SetAlpha(missing and 0.5 or 1)
 		end
 		slot:Show()
 	end
@@ -174,7 +151,8 @@ local function Draw(drawing, ring, plus, at)
 		drawing.name:SetText(ring.name .. ": empty")
 		drawing.spot:SetText("")
 	elseif action then
-		drawing.name:SetText(ns.ActionText(action))
+		local missing = known and ns.SliceMissing(action, known)
+		drawing.name:SetText(ns.ActionText(action) .. (missing and ("\n" .. missing) or ""))
 		drawing.spot:SetText(SpotName(at, count))
 	elseif at then
 		drawing.name:SetText("Add an item")
@@ -251,35 +229,494 @@ local function Label(parent, anchor, title, gap)
 	return value
 end
 
-local ringsPage, itemsPage, optionsPage
+local ringsPage, itemsPage, optionsPage, cardsPage
+
+---------------------------------------------------------------------------------------------
+-- Rings tab: the rings as cards (the AccountRings board, agreed 11 Dec; ConsolePort's ring list,
+-- the author: "the same grouping and UI"). Groups on the Binds section bar, folding: this character by
+-- name, My Account (every character has it), From the game (Padline fills them). A card: the name
+-- in gold, "N Items", its bind here as button pictures or a muted Not Bound, and one big round
+-- picture on the right. A + card ends each group you can add to: {bottom} there makes an empty
+-- ring in that group. D-pad moves card to card; {bottom} opens the ring editor, {top} binds,
+-- {left} opens More: Rename, Move to, Copy to, Delete Ring.
+---------------------------------------------------------------------------------------------
+local CARD_W, CARD_H, CARD_GAP, CARD_ROW_GAP, CARD_PIC = 266, 96, 12, 10, 64
+local CARD_TOP = 24
+cardsPage = { section = "Rings", tab = "Rings", title = "Rings", fold = {},
+	sub = "Your rings, then My Account's, then the game's. {bottom} opens one." }
+
+-- The groups and their cards: { group, name, entries = { { id } | { plus = place } } }.
+local function CardGroups()
+	local me = UnitName and UnitName("player") or "This Character"
+	local groups = {
+		{ group = "char", name = me, entries = {} },
+		{ group = "account", name = "My Account", entries = {} },
+		{ group = "game", name = "From the game", entries = {} },
+	}
+	for _, id in ipairs(ns.RING_ORDER) do
+		local ring = ns.rings[id]
+		if ring then
+			if ns.IsAccountRing(id) and ns.IsOwnRing(id) then
+				table.insert(groups[2].entries, { id = id })
+			elseif ns.IsOwnRing(id) then
+				table.insert(groups[1].entries, { id = id })
+			elseif #ring.slices > 0 then
+				table.insert(groups[3].entries, { id = id })
+			end
+		end
+	end
+	table.insert(groups[1].entries, { plus = "char" })
+	table.insert(groups[2].entries, { plus = "account" })
+	return groups
+end
+UI.RingCardGroups = CardGroups
+
+-- What a card is, as a key that outlives a redraw.
+local function CardKey(item)
+	return item.bar and ("bar:" .. item.bar) or item.plus and ("plus:" .. item.plus) or item.id
+end
+
+-- A ring's buttons on this character, as pictures ("Not Bound" for none).
+local function CardBind(id)
+	local said = {}
+	for _, place in ipairs(ns.Places({ kind = "ring", name = id }) or {}) do
+		table.insert(said, ns.BindKeys(place.layer, place.spot))
+	end
+	return #said > 0 and table.concat(said, ", ") or nil
+end
+
+local function MakeCard(parent)
+	local card = UI.ListRow(parent, "rings.card", CARD_H)
+	card:SetWidth(CARD_W)
+	card.back = UI.Background(card, C.box)
+	card.back:SetDrawLayer("BACKGROUND", -1)
+	card.line = UI.Outline(card, 1, C.line)
+	card.pic = card:CreateTexture(nil, "ARTWORK")
+	card.pic:SetSize(CARD_PIC - 12, CARD_PIC - 12)
+	card.pic:SetPoint("RIGHT", -12 - 6, 0)
+	card.mask = UI.Round(card, card.pic)
+	card.rim = card:CreateTexture(nil, "OVERLAY")
+	card.rim:SetSize(CARD_PIC, CARD_PIC)
+	card.rim:SetPoint("CENTER", card.pic, "CENTER")
+	card.rim:SetAtlas("gamepad-actionbar-circleslot-border-normal")
+	card.name = UI.Text(card, "GameFontNormalLarge", C.gold)
+	card.name:SetPoint("TOPLEFT", 14, -12)
+	card.name:SetWidth(CARD_W - 14 - CARD_PIC - 12 - 12)
+	card.name:SetJustifyH("LEFT")
+	card.name:SetWordWrap(false)
+	card.name.padlineMayCut = true -- (About has it whole)
+	card.count = UI.Text(card, "GameFontHighlight", C.text)
+	card.count:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -4)
+	card.bind = UI.Text(card, "GameFontHighlightSmall", C.text)
+	card.bind:SetPoint("TOPLEFT", card.count, "BOTTOMLEFT", 0, -4)
+	card.bind:SetWidth(CARD_W - 14 - CARD_PIC - 12 - 12)
+	card.bind:SetJustifyH("LEFT")
+	card.bind:SetWordWrap(false)
+	card.bind.padlineMayCut = true
+	-- (The + card: a dark round with a + in it.)
+	card.disc = card:CreateTexture(nil, "ARTWORK")
+	card.disc:SetSize(52, 52)
+	card.disc:SetPoint("CENTER")
+	UI.Fill(card.disc, { 1, 1, 1, 0.05 })
+	card.discMask = UI.Round(card, card.disc)
+	card.plus = UI.Text(card, "GameFontNormalHuge", C.muted)
+	card.plus:SetPoint("CENTER", 0, 1)
+	card.plus:SetText("+")
+	return card
+end
+
+local function MakeBar(parent)
+	local bar = UI.ListRow(parent, "rings.barrow", S.row)
+	bar.bar = UI.Strip(bar, "BACKGROUND", 2)
+	bar.text = UI.Text(bar, "GameFontHighlight", C.text)
+	bar.text:SetPoint("LEFT", 14, 0)
+	bar.count = UI.Text(bar, "GameFontHighlightSmall", C.muted)
+	bar.count:SetPoint("RIGHT", -UI.FOLD_BAR - 16, 0)
+	return bar
+end
+
+-- The rows of the page: a bar, then its cards in rows of `columns`.
+local function CardRows(page, columns)
+	local rows = {}
+	for _, group in ipairs(CardGroups()) do
+		local open = not page.fold[group.group]
+		table.insert(rows, { { bar = group.group, name = group.name, count = #group.entries - (group.group == "game" and 0 or 1), open = open } })
+		if open then
+			local row
+			for index, entry in ipairs(group.entries) do
+				if (index - 1) % columns == 0 then
+					row = {}
+					table.insert(rows, row)
+				end
+				entry.group = group.group
+				table.insert(row, entry)
+			end
+		end
+	end
+	return rows
+end
+
+local function RowHeight(row)
+	return row[1].bar and (S.row + 4) or (CARD_H + CARD_ROW_GAP)
+end
+
+function cardsPage:Build(frame)
+	self.frame = frame
+	local aside = Aside(frame)
+	self.aside = aside
+	local head = UI.Text(aside, "GameFontNormalSmall", C.muted)
+	head:SetPoint("TOPLEFT", S.pad, -18)
+	head:SetText("About this ring")
+	self.aboutHead = head
+	self.ringName = UI.Text(aside, "GameFontNormalHuge", C.text)
+	self.ringName:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -8)
+	self.ringName:SetWidth(ASIDE_W - 2 * S.pad)
+	self.ringName:SetJustifyH("LEFT")
+	self.ringName:SetWordWrap(true)
+	self.ringKind = UI.Text(aside, "GameFontHighlightSmall", C.muted)
+	self.ringKind:SetPoint("TOPLEFT", self.ringName, "BOTTOMLEFT", 0, -4)
+	self.ringKind:SetWidth(ASIDE_W - 2 * S.pad)
+	self.ringKind:SetJustifyH("LEFT")
+	self.binding = Label(aside, self.ringKind, "Keybindings", 22)
+	self.where = Label(aside, self.binding, "Where it lives")
+	self.result = UI.ResultLine(aside, ASIDE_W - 2 * S.pad)
+	self.result:SetPoint("TOPLEFT", self.where, "BOTTOMLEFT", 0, -14)
+	self.area = CreateFrame("Frame", nil, frame)
+	UI.Name(self.area, "rings.cards")
+	self.area:SetPoint("TOPLEFT", S.pad, -CARD_TOP)
+	self.area:SetPoint("BOTTOMRIGHT", aside, "BOTTOMLEFT", -S.gap, S.pad + S.smallRow)
+	self.cards, self.bars = {}, {}
+	self.rowCount = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	self.rowCount:SetPoint("TOPRIGHT", self.area, "BOTTOMRIGHT", 0, -6)
+end
+
+-- The card (or bar) with the focus, found again by its key.
+local function Focused(page)
+	local row = page.cardRows[page.row or 1]
+	return row and row[math.min(page.col or 1, #row)]
+end
+
+function cardsPage:Show()
+	local width = self.area:GetWidth() or 0
+	if width <= 0 then
+		width = UI.WINDOW.width - ASIDE_W - 2 * S.pad - S.gap
+	end
+	local columns = math.max(1, math.floor((width + CARD_GAP) / (CARD_W + CARD_GAP)))
+	self.columns = columns
+	self.cardRows = CardRows(self, columns)
+	-- (Focus kept on the same card: by its key, else on the ring being edited, else the first card.)
+	local want = self.focusKey or edit.id
+	self.row, self.col = nil, nil
+	for r, row in ipairs(self.cardRows) do
+		for c, item in ipairs(row) do
+			if not self.row and want and CardKey(item) == want then
+				self.row, self.col = r, c
+			end
+		end
+	end
+	-- (First visit: the first ring there is, else the first card.)
+	for r, row in ipairs(self.cardRows) do
+		for c, item in ipairs(row) do
+			if not self.row and item.id then
+				self.row, self.col = r, c
+			end
+		end
+	end
+	if not self.row then
+		self.row, self.col = math.min(2, #self.cardRows), 1
+	end
+	local item = Focused(self)
+	self.focusKey = CardKey(item)
+	if item and item.id then
+		edit.id = item.id
+	end
+	-- (The view: from row `top`, as many rows as fit; the focus always in it.)
+	local height = self.area:GetHeight() or 0
+	if height <= 0 then
+		height = 520
+	end
+	self.top = math.max(1, math.min(self.top or 1, self.row))
+	local function Fits(top)
+		local used = 0
+		for r = top, self.row do
+			used = used + RowHeight(self.cardRows[r])
+		end
+		return used - CARD_ROW_GAP <= height
+	end
+	while self.top < self.row and not Fits(self.top) do
+		self.top = self.top + 1
+	end
+	local y, shown, cardAt, barAt = 0, 0, 0, 0
+	for r = self.top, #self.cardRows do
+		local row = self.cardRows[r]
+		if y + RowHeight(row) - CARD_ROW_GAP > height then
+			break
+		end
+		shown = r
+		for c, entry in ipairs(row) do
+			local on = r == self.row and c == math.min(self.col, #row)
+			if entry.bar then
+				barAt = barAt + 1
+				local bar = self.bars[barAt] or MakeBar(self.area)
+				self.bars[barAt] = bar
+				bar:ClearAllPoints()
+				bar:SetPoint("TOPLEFT", 0, -y)
+				bar:SetPoint("TOPRIGHT", 0, -y)
+				local barred = bar.bar:Set({ "options_listexpand_left", "_options_listexpand_middle",
+					entry.open and "options_listexpand_right_expanded" or "options_listexpand_right" }, UI.FOLD_BAR,
+					{ left = 4, right = 4, bottom = math.floor((S.row - UI.FOLD_BAR) / 2) })
+				bar.text:SetText((barred and "" or (entry.open and "− " or "+ ")) .. entry.name)
+				bar.count:SetText(entry.count > 0 and tostring(entry.count) or "")
+				bar:SetScript("OnClick", function()
+					self.row, self.col = r, 1
+					self.focusKey = CardKey(entry)
+					self:OnPad("bottom")
+				end)
+				UI.ListRowOn(bar, on)
+				bar:Show()
+			else
+				cardAt = cardAt + 1
+				local card = self.cards[cardAt] or MakeCard(self.area)
+				self.cards[cardAt] = card
+				card:ClearAllPoints()
+				card:SetPoint("TOPLEFT", (c - 1) * (CARD_W + CARD_GAP), -y)
+				local plus = entry.plus ~= nil
+				for _, part in ipairs({ card.pic, card.rim, card.name, card.count, card.bind }) do
+					part:SetShown(not plus)
+				end
+				card.disc:SetShown(plus)
+				card.plus:SetShown(plus)
+				local color = on and C.gold or C.muted
+				card.plus:SetTextColor(color[1], color[2], color[3], 1)
+				if not plus then
+					local ring = ns.rings[entry.id]
+					card.name:SetText(ring.name)
+					card.count:SetText(("%d Items"):format(#ring.slices))
+					local bind = CardBind(entry.id)
+					card.bind:SetText(bind or "Not Bound")
+					local tint = bind and C.text or C.muted
+					card.bind:SetTextColor(tint[1], tint[2], tint[3], 1)
+					card.pic:SetTexCoord(0, 1, 0, 1)
+					UI.ShowIcon(card.pic, { kind = "ring", name = entry.id })
+				end
+				card:SetScript("OnClick", function()
+					self.row, self.col = r, c
+					self.focusKey = CardKey(entry)
+					self:OnPad("bottom")
+				end)
+				UI.ListRowOn(card, on)
+				card:Show()
+			end
+		end
+		y = y + RowHeight(row)
+	end
+	for index = cardAt + 1, #self.cards do
+		self.cards[index]:Hide()
+	end
+	for index = barAt + 1, #self.bars do
+		self.bars[index]:Hide()
+	end
+	self.rowCount:SetShown(self.top > 1 or shown < #self.cardRows)
+	self.rowCount:SetText(("Rows %d to %d of %d"):format(self.top, shown, #self.cardRows))
+	self:Describe(item)
+	UI.ShowResult(self, self.message)
+	self.message = nil
+	local hints = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" }, { "dpad", "Move" }, { "right", "Back" } }
+	if item and item.bar then
+		table.insert(hints, 1, { "bottom", item.open and "Hide" or "Show" })
+	elseif item and item.plus then
+		table.insert(hints, 1, { "bottom", "New Ring" })
+	elseif item then
+		table.insert(hints, 1, { "bottom", "Open" })
+		table.insert(hints, 2, { "top", "Bind" })
+		table.insert(hints, 3, { "left", "More" })
+	end
+	self.hints = hints
+	UI.SetHints(hints)
+end
+
+-- About: the ring with the focus, where it lives, its buttons.
+function cardsPage:Describe(item)
+	local me = UnitName and UnitName("player") or "This Character"
+	self.aboutHead:SetText(item and item.id and "About this ring" or "About this")
+	if not item then
+		self.ringName:SetText("")
+		self.ringKind:SetText("")
+		self.binding:SetText("")
+		self.where:SetText("")
+	elseif item.bar then
+		self.ringName:SetText(item.name)
+		self.ringKind:SetText(("%d %s"):format(item.count, item.count == 1 and "ring" or "rings"))
+		self.binding:SetText("")
+		self.where:SetText(item.bar == "account" and "Rings every character on this account has."
+			or item.bar == "game" and "Rings Padline fills itself from what you know and carry. They can be copied, not changed."
+			or ("Rings only %s has."):format(me))
+	elseif item.plus then
+		self.ringName:SetText("New Ring")
+		self.ringKind:SetText(item.plus == "account" and "In My Account" or ("Only " .. me))
+		self.binding:SetText("Put it on a button with {top} Bind, once it is made.")
+		self.where:SetText(item.plus == "account"
+			and ("Makes an empty ring in My Account: every character on this account has it. The + under %s makes one only %s has. It opens in the ring editor."):format(me, me)
+			or ("Makes an empty ring only %s has. The + under My Account makes one every character has. It opens in the ring editor."):format(me))
+	else
+		local ring = ns.rings[item.id]
+		local account = ns.IsAccountRing(item.id)
+		self.ringName:SetText(ring.name)
+		if ns.IsOwnRing(item.id) then
+			self.ringKind:SetText(("%s · %d of %d Items"):format(account and "My Account ring" or (me .. "'s ring"), #ring.slices, ns.RING_MAX))
+		else
+			self.ringKind:SetText("From the game · fills itself")
+		end
+		self.binding:SetText(ns.WhereBound({ kind = "ring", name = item.id }))
+		self.where:SetText(account and "Every character on this account has it. A change here changes it for all of them; its options go with it. Binds stay each character's own."
+			or ns.IsOwnRing(item.id) and ("Only %s has it. {left} More › Move to puts it in My Account, so every character has it."):format(me)
+			or "Padline fills it from what you know and carry. {left} More › Copy to makes one of your own from it.")
+	end
+end
+
+function cardsPage:FocusKey()
+	return self.focusKey
+end
+
+-- More: what a ring allows, in the one list (the choice list, UI/Rows.lua).
+local function MoreList(page, item, card)
+	local me = UnitName and UnitName("player") or "This Character"
+	local own, account = ns.IsOwnRing(item.id), ns.IsAccountRing(item.id)
+	local choices = {}
+	if own then
+		table.insert(choices, { "rename", "Rename" })
+		table.insert(choices, { "move", account and ("Move to " .. me) or "Move to My Account" })
+		table.insert(choices, { "copy", account and ("Copy to " .. me) or "Copy to My Account" })
+		table.insert(choices, { "delete", "Delete Ring" })
+	else
+		table.insert(choices, { "copychar", "Copy to " .. me })
+		table.insert(choices, { "copyaccount", "Copy to My Account" })
+	end
+	local id = item.id
+	local function Done(text, to)
+		if to then
+			page.focusKey, edit.id = to, to
+		end
+		page.message = text
+		page:Show()
+	end
+	return {
+		label = "More", kind = "choice", menu = true, choices = choices, page = page, frame = card, anchor = card,
+		get = function() return nil end,
+		set = function(what)
+			if InCombatLockdown() then
+				Done("Rings change after the fight.")
+				return
+			end
+			local name = ns.rings[id] and ns.rings[id].name or "?"
+			if what == "rename" then
+				UI.AskText("Rename " .. name, "Up to 32 letters.", function(text)
+					ns.RenameRing(id, text)
+					Done(("Renamed to %s."):format(ns.rings[id] and ns.rings[id].name or text))
+				end)
+			elseif what == "move" then
+				local to = ns.MoveRing(id)
+				Done(("%s moved to %s."):format(name, account and me or "My Account"), to)
+			elseif what == "copy" or what == "copychar" or what == "copyaccount" then
+				local into = what == "copyaccount" or (what == "copy" and not account)
+				local to = ns.CopyRing(id, into)
+				Done(("%s copied to %s."):format(name, into and "My Account" or me), to)
+			elseif what == "delete" then
+				UI.Confirm("Delete Ring", ("Delete %s and take it off its button? This can't be undone."):format(name), "Delete Ring", function()
+					ns.DeleteRing(id)
+					page.focusKey = nil
+					Done(("%s deleted."):format(name))
+				end)
+			end
+			ns.Log("ui", "rings: More › %s on %s", what, tostring(id))
+		end,
+		closed = function() page:Show() end,
+		about = "What you can do with this ring.",
+	}
+end
+
+function cardsPage:OnPad(spot)
+	local rows = self.cardRows or {}
+	local item = Focused(self)
+	if spot == "up" or spot == "down" then
+		local r = self.row + (spot == "up" and -1 or 1)
+		if r < 1 then
+			r = #rows
+		elseif r > #rows then
+			r = 1
+		end
+		self.row = r
+		self.col = math.min(self.col or 1, #rows[r])
+		self.focusKey = CardKey(rows[r][self.col])
+	elseif spot == "dleft" or spot == "dright" then
+		-- (Card to card in reading order, over the rows, never onto a bar.)
+		local flat, at = {}, 1
+		for r, row in ipairs(rows) do
+			for c, each in ipairs(row) do
+				if not each.bar then
+					table.insert(flat, { r, c })
+					if r == self.row and c == self.col then
+						at = #flat
+					end
+				end
+			end
+		end
+		if item and not item.bar and #flat > 0 then
+			at = math.max(1, math.min(#flat, at + (spot == "dleft" and -1 or 1)))
+			self.row, self.col = flat[at][1], flat[at][2]
+			self.focusKey = CardKey(rows[self.row][self.col])
+		end
+	elseif spot == "bottom" and item then
+		if item.bar then
+			self.fold[item.bar] = item.open or nil
+		elseif item.plus then
+			if InCombatLockdown() then
+				self.message = "Rings change after the fight."
+			else
+				edit.id, edit.spot = ns.NewRing(nil, item.plus == "account"), 1
+				self.focusKey = edit.id
+				ns.Log("ui", "rings: new ring %s (%s)", edit.id, item.plus)
+				UI.ShowPage(ringsPage)
+				return true
+			end
+		else
+			edit.id, edit.spot = item.id, 1
+			UI.ShowPage(ringsPage)
+			return true
+		end
+	elseif spot == "top" and item and item.id then
+		if InCombatLockdown() then
+			self.message = "Binding waits for the fight to end."
+		else
+			local action = { kind = "ring", name = item.id }
+			if UI.QuickBind.Enter({ carry = { action = action, text = ns.ActionText(action) }, back = self }) then
+				return true
+			end
+		end
+	elseif spot == "left" and item and item.id then
+		local card
+		for _, each in ipairs(self.cards) do
+			if each:IsShown() and each.edge:IsShown() then
+				card = each
+			end
+		end
+		UI.OpenChoiceList(MoreList(self, item, card or self.area))
+		return true
+	else
+		return false
+	end
+	self:Show()
+	return true
+end
+
 
 ---------------------------------------------------------------------------------------------
 -- Rings tab
 ---------------------------------------------------------------------------------------------
-ringsPage = { section = "Rings", tab = "Rings", title = "Rings",
-	sub = "Pick a ring on the right. It is drawn as it will look in the game." }
+ringsPage = { section = "Rings", tab = "Ring", title = "Rings", hidden = true,
+	sub = "The ring drawn as it will look in the game." }
 
 function ringsPage:Build(frame)
-	local list = CreateFrame("Frame", nil, frame)
-	UI.Name(list, "rings.list")
-	list:SetPoint("TOPRIGHT", -S.pad, -76)
-	list:SetSize(LIST_W, VISIBLE * S.row)
-	self.lines = {}
-	for index = 1, VISIBLE do
-		local line = Line(list, LIST_W - UI.SCROLL_LANE)
-		line:SetPoint("TOPLEFT", 0, -(index - 1) * S.row)
-		line:SetPoint("TOPRIGHT", -UI.SCROLL_LANE, -(index - 1) * S.row)
-		line:SetScript("OnClick", function()
-			local entry = self.list and self.list[(self.top or 1) + index - 1]
-			if entry and not entry.header then
-				edit.at = (self.top or 1) + index - 1
-				edit.id, edit.spot = entry.id, 1
-				self:Show()
-			end
-		end)
-		self.lines[index] = line
-	end
-
 	local aside = Aside(frame, true)
 	Heading(aside, self)
 	self.heading:SetFontObject("GameFontNormalSmall")
@@ -308,7 +745,7 @@ function ringsPage:Build(frame)
 	local middle = CreateFrame("Frame", nil, frame)
 	UI.Name(middle, "rings.middle")
 	middle:SetPoint("TOPLEFT", aside, "TOPRIGHT", S.gap, -76)
-	middle:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -(S.pad + LIST_W + S.gap), S.pad)
+	middle:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -S.pad, S.pad)
 	self.drawing = MakeDrawing(middle, SLOT)
 	self.drawing.frame:SetPoint("CENTER", 0, 16)
 	self.aim = UI.Text(middle, "GameFontHighlightSmall", C.muted)
@@ -341,44 +778,7 @@ function ringsPage:CatchStick(frame)
 end
 
 function ringsPage:Show()
-	local list = Entries()
-	self.list = list
-	Settle(list)
-	self.top = math.max(1, math.min(self.top or 1, edit.at))
-	if edit.at > self.top + VISIBLE - 1 then
-		self.top = edit.at - VISIBLE + 1
-	end
-	for index, line in ipairs(self.lines) do
-		local entry = list[self.top + index - 1]
-		line:SetShown(entry ~= nil)
-		if entry then
-			local on = self.top + index - 1 == edit.at
-			-- (One focus: the lit spot. The ring showing is marked as a tab is; only + New Ring,
-			-- which has no spots, wears the focus look.)
-			UI.ListRowOn(line, on and entry.newRing)
-			line.bar:SetShown(on and entry.id ~= nil)
-			line.text:SetFontObject(entry.header and "GameFontNormalSmall" or "GameFontHighlight")
-			local color = on and entry.id and C.gold or C.text
-			line.text:SetTextColor(color[1], color[2], color[3], 1)
-			line.icon:SetShown(entry.id ~= nil)
-			if entry.header then
-				line.text:SetText("|cff9aa3ad" .. entry.header .. "|r")
-				line.count:SetText("")
-			elseif entry.newRing then
-				line.text:SetText("+ New Ring")
-				line.count:SetText("")
-			else
-				local ring = ns.rings[entry.id]
-				line.icon:SetTexCoord(0, 1, 0, 1)
-				UI.ShowIcon(line.icon, { kind = "ring", name = entry.id })
-				line.text:SetText(ring.name)
-				line.count:SetText(ns.IsOwnRing(entry.id) and #ring.slices or "auto")
-			end
-		end
-	end
-	self.scroll = self.scroll or UI.ScrollBar(self.lines[1], self.lines[VISIBLE])
-	self.scroll:Set(self.top, VISIBLE, #list)
-
+	self.back = cardsPage
 	local ring, own = Ring(), Own()
 	local count = SpotCount()
 	edit.spot = math.max(1, math.min(edit.spot or 1, math.max(count, 1)))
@@ -386,8 +786,8 @@ function ringsPage:Show()
 	self.drawing.frame:SetShown(ring ~= nil)
 	if ring then
 		self.ringName:SetText(ring.name)
-		self.ringKind:SetText(own and ("Your ring · %d of %d items"):format(#ring.slices, ns.RING_MAX)
-			or (FROM_GAME[edit.id] and "From the game · fills itself" or "Filled by Padline · fills itself"))
+		self.ringKind:SetText(own and ("%s · %d of %d Items"):format(ns.IsAccountRing(edit.id) and "My Account ring" or "Your ring",
+			#ring.slices, ns.RING_MAX) or "From the game · fills itself")
 		self.binding:SetText(ns.WhereBound({ kind = "ring", name = edit.id }))
 		self.addItems:SetText(own and "{bottom} on the + spot adds one; on a spot, replaces it."
 			or "Make your own ring to choose items.")
@@ -395,29 +795,26 @@ function ringsPage:Show()
 		self.aim:SetText(count > 0 and ("Point " .. (ns.RingOption(edit.id, "stick") == "Left" and "{lstick}" or "{rstick}")
 			.. " at a spot.") or "")
 	else
-		self.ringName:SetText("+ New Ring")
-		self.ringKind:SetText("An empty ring of your own.")
-		self.binding:SetText("Put it on a button with {top} Bind.")
-		self.addItems:SetText("Then fill it: {bottom} on its + spot.")
+		self.ringName:SetText("No ring")
+		self.ringKind:SetText("Pick one on the Rings tab.")
+		self.binding:SetText("")
+		self.addItems:SetText("")
 		self.options:SetText("")
 		self.aim:SetText("")
 	end
 	UI.ShowResult(self, self.message)
 	self.message = nil
 	if ring and not own then
-		self.note:SetText("Padline fills this ring from what you know and carry. Make your own with + New Ring.")
+		self.note:SetText("Padline fills this ring from what you know and carry. Make your own with the + card on the Rings tab, or More › Copy to.")
 	else
 		self.note:SetText("")
 	end
-	local hints = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" }, { "right", "Back" } }
-	-- (Up / Down change the ring, Left / Right the spot: both said, as the focus is in the ring.)
-	table.insert(hints, { "dpadud", "Ring" })
+	local hints = { { "view", "Search" }, { "lbrb", "Section" }, { "right", "Back" } }
+	-- (The D-pad walks the spots round the ring.)
 	if count > 0 then
-		table.insert(hints, { "dpadlr", "Spot" })
+		table.insert(hints, { "dpad", "Spot" })
 	end
-	if not ring then
-		table.insert(hints, 1, { "bottom", "New Ring" })
-	elseif own then
+	if own then
 		local filled = ring.slices[edit.spot] ~= nil
 		table.insert(hints, 1, { "bottom", filled and "Replace" or "Add" })
 		if filled then
@@ -428,44 +825,24 @@ function ringsPage:Show()
 	if ring then
 		table.insert(hints, 2, { "top", "Bind" })
 	end
+	self.hints = hints
 	UI.SetHints(hints)
 end
 
 -- (The look pass: a move sounds when the ring or the spot changes.)
 function ringsPage:FocusKey()
-	return (edit.at or 0) * 1000 + (edit.spot or 0)
+	return tostring(edit.id) .. ":" .. (edit.spot or 0)
 end
 function ringsPage:OnPad(spot)
-	local list = self.list or Entries()
-	if spot == "up" or spot == "down" then
-		-- (Wrapping, past the headings; held, the window repeats it.)
-		local step = spot == "up" and -1 or 1
-		local at = edit.at
-		for _ = 1, #list do
-			at = (at - 1 + step) % #list + 1
-			if not list[at].header then
-				break
-			end
-		end
-		if not list[at].header then
-			edit.at = at
-			edit.id, edit.spot = list[at].id, 1
-		end
-	elseif spot == "dleft" or spot == "dright" then
+	if spot == "up" or spot == "down" or spot == "dleft" or spot == "dright" then
 		local count = SpotCount()
 		if count > 0 then
-			edit.spot = (edit.spot - 1 + (spot == "dleft" and -1 or 1)) % count + 1
+			edit.spot = (edit.spot - 1 + ((spot == "dleft" or spot == "up") and -1 or 1)) % count + 1
 		end
+	elseif spot == "lt" or spot == "rt" then
+		return true -- (the editor is one page: {right} goes back to the cards)
 	elseif spot == "bottom" then
-		local entry = list[edit.at]
-		if entry and entry.newRing then
-			if InCombatLockdown() then
-				self.message = "Rings change after the fight."
-			else
-				edit.id, edit.spot = ns.NewRing(), 1
-				ns.Log("ui", "rings: new ring %s", edit.id)
-			end
-		elseif Own() then
+		if Own() then
 			UI.AddToRing(edit.spot)
 			return true
 		end
@@ -726,7 +1103,7 @@ function optionsPage:Build(frame)
 	local stickRow = { label = "Pick With", kind = "choice",
 		choices = { { "every", "Every Ring's" }, { "Right", "{rstick}" }, { "Left", "{lstick}" } },
 		get = function()
-			local options = edit.id and ns.char.ringOptions[edit.id]
+			local options = ns.RingOwnOptions(edit.id)
 			return options and options.stick or "every"
 		end,
 		set = function(value)
@@ -739,7 +1116,7 @@ function optionsPage:Build(frame)
 	local rememberRow = { label = "Remember Last Pick", kind = "choice",
 		choices = { { "every", "Every Ring's" }, { "on", "On" }, { "off", "Off" } },
 		get = function()
-			local options = edit.id and ns.char.ringOptions[edit.id]
+			local options = ns.RingOwnOptions(edit.id)
 			return options and options.remember or "every"
 		end,
 		set = function(value)
@@ -769,7 +1146,8 @@ function optionsPage:Build(frame)
 		function(name) return ("Delete %s and take it off its button? This can't be undone."):format(name) end,
 		function()
 			ns.DeleteRing(edit.id)
-			edit.id, edit.at = nil, 1
+			edit.id = nil
+			cardsPage.focusKey = nil
 		end)
 	local stickGet, stickSet = Global("stick")
 	local minGet, minSet = Global("stickMin")
@@ -834,7 +1212,8 @@ function optionsPage:OnPad(spot)
 	return false
 end
 
+UI.AddPage(cardsPage)
 UI.AddPage(ringsPage)
 UI.AddPage(itemsPage)
 UI.AddPage(optionsPage)
-UI.RingsPage, UI.RingItemsPage, UI.RingOptionsPage = ringsPage, itemsPage, optionsPage
+UI.RingsPage, UI.RingItemsPage, UI.RingOptionsPage, UI.RingCardsPage = ringsPage, itemsPage, optionsPage, cardsPage

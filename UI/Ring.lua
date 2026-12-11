@@ -76,7 +76,9 @@ local function CentreText(display, action)
 	if centre == "none" then
 		return ""
 	elseif action then
-		return ns.ActionText(action)
+		-- (A My Account ring's slice this character can't use: greyed, and the middle says so.)
+		local missing = display.unknown and display.unknown[action]
+		return ns.ActionText(action) .. (missing and ("\n" .. missing) or "")
 	elseif centre == "pick" then
 		return ""
 	end
@@ -546,6 +548,9 @@ function UI.RingLayout(ring)
 	-- (An empty ring has no slices round it: its name and Empty may use the wheel's width.
 	-- the author saw "Healthstones and Soulstones: empty" cut in a hub-wide middle, 10 Dec.)
 	display.name:SetWidth(math.floor(2 * outer * (count > 0 and UI.WHEEL.hubIn or UI.WHEEL.icons) * 0.9))
+	-- (Your own rings: a slice this character can't use is greyed, never dropped.)
+	local known = ring.own and ns.KnownSpells and ns.KnownSpells() or nil
+	display.unknown = {}
 	for index, action in ipairs(display.used) do
 		local slot = display.slots[index] or MakeSlot(display)
 		display.slots[index] = slot
@@ -554,6 +559,10 @@ function UI.RingLayout(ring)
 		slot:SetPoint("CENTER", radius * math.sin(angle), radius * math.cos(angle))
 		slot:SetSize(SLOT, SLOT)
 		slot.icon:SetTexture(UI.ActionIcon(action))
+		local missing = known ~= nil and ns.SliceMissing(action, known) or nil
+		display.unknown[action] = missing
+		slot.icon:SetDesaturated(missing ~= nil)
+		slot.icon:SetAlpha(missing and 0.5 or 1)
 		local items = action.kind == "item" and C_Item.GetItemCount(action.id) or 0
 		slot.count:SetText(items > 1 and items or "")
 		slot:Show()

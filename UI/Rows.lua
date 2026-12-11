@@ -821,6 +821,9 @@ local function ListClose(keep)
 	local row = list.row
 	list:Hide()
 	list.row = nil
+	if row.menu then
+		return -- (a menu of actions: its own page redraws; row.closed on Cancel)
+	end
 	if not keep and row.page and row.page.live and row.get() ~= list.old then
 		row.set(list.old)
 		ns.Log("ui", "%s: back to %s", row.label, ValueText(row))
@@ -860,20 +863,25 @@ function UI.OpenChoiceList(row)
 		probe:SetText(choice[2])
 		longest = math.max(longest, probe:GetStringWidth())
 	end
-	local least = frame.box:GetWidth() + CHOICE_LEFT + 4 + 8
-	local most = math.max(least, (frame:GetWidth() or least) - 24)
+	-- (A menu of actions, row.menu, opened on a card: no value of its own, nothing ticked, from
+	-- 160 wide to the card's width plus a bit, under or over row.anchor.)
+	local box = row.anchor or frame.box
+	local least = row.menu and 160 or (box:GetWidth() + CHOICE_LEFT + 4 + 8)
+	local most = math.max(least, (frame:GetWidth() or least) - 24 + (row.menu and 80 or 0))
 	local width = math.floor(math.min(most, math.max(least, longest + 28 + 8 + LIST_INSET * 2 + 4)))
 	local shown = math.min(count, LIST_ROWS)
 	local height = LIST_INSET * 2 + shown * S.smallRow + (count > LIST_ROWS and (S.smallRow - LIST_INSET) or 0)
 	list:SetSize(width, height)
 	list:ClearAllPoints()
 	-- (Under the box when the page has room below it, else above it.)
-	local below = frame.box:GetBottom()
+	local below = box:GetBottom()
 	local floor = row.page and row.page.frame and row.page.frame:GetBottom() or UI.window:GetBottom()
+	local side = row.menu and "LEFT" or "RIGHT"
+	local shift = row.menu and 0 or (4 + 8)
 	if below and floor and below - 2 - height < floor then
-		list:SetPoint("BOTTOMRIGHT", frame.box, "TOPRIGHT", 4 + 8, 2)
+		list:SetPoint("BOTTOM" .. side, box, "TOP" .. side, shift, 2)
 	else
-		list:SetPoint("TOPRIGHT", frame.box, "BOTTOMRIGHT", 4 + 8, -2)
+		list:SetPoint("TOP" .. side, box, "BOTTOM" .. side, shift, -2)
 	end
 	list:Show()
 	ListDraw()
@@ -895,6 +903,16 @@ function UI.ChoiceListPad(spot)
 			UI.Sound("move")
 		end
 		ListDraw()
+	elseif spot == "bottom" and row.menu then
+		local what = row.choices[list.at][1]
+		ns.Log("ui", "%s: %s", row.label, tostring(what))
+		ListClose(true)
+		row.set(what)
+	elseif spot == "right" and row.menu then
+		ListClose(false)
+		if row.closed then
+			row.closed()
+		end
 	elseif spot == "bottom" then
 		local changed = row.get() ~= row.choices[list.at][1]
 		if changed then
@@ -911,6 +929,7 @@ function UI.ChoiceListPad(spot)
 	end
 	return true
 end
+UI.ChoiceListAt = function() return UI.ChoiceListShown() and list.row.choices[list.at] or nil end
 
 -- The pad on a page of rows.
 function UI.RowPad(page, spot)
