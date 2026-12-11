@@ -10,7 +10,8 @@ local UI = ns.UI
 local Label = ns.GameText
 
 local function Number(cvar)
-	return function() return tonumber(GetCVar(cvar)) end, function(value) SetCVar(cvar, value) end
+	-- (Written as text, as the game's own settings write it: C_CVar.SetCVar(name, tostring(value)).)
+	return function() return tonumber(GetCVar(cvar)) end, function(value) SetCVar(cvar, tostring(value)) end
 end
 local function Bool(cvar)
 	return function() return GetCVar(cvar) == "1" end, function(value) SetCVar(cvar, value and "1" or "0") end

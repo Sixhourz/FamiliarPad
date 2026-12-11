@@ -245,4 +245,50 @@ function Run(ns)
 	UI.window:Hide()
 	check(UI.RingDemoFrame() == nil, "closing the window closes it")
 	check(Live.Showing() == nil, "and nothing is live")
+
+	-- Every row of every live page reaches the game: changed with the pad's Right, the value it
+	-- reads back is the new one, a row of the game's own setting holds it in the setting, and the
+	-- log says "live: <row> = <value> (game now <value>)" (the author, 11 Dec 8:13 AM: Turn Player with
+	-- Camera didn't take). Then Triangle puts it back.
+	ns.db.advanced = true
+	ns.db.debug.on = true
+	local checked = 0
+	for _, page in ipairs(UI.pages) do
+		if page.live and not page.hidden then
+			UI.Open(page.section, page.tab)
+			local open = UI.CurrentPage()
+			for index, row in ipairs(open.rows) do
+				if (row.kind == "toggle" or row.kind == "choice" or row.kind == "slider") and row.get and row.set
+					and UI.RowShown(row) and not UI.RowDimmed(row) then
+					local before = row.get()
+					UI.Select(open, index)
+					MOCK.Pad("PADDRIGHT")
+					local after = row.get()
+					local name = ("%s › %s › %s"):format(page.section, page.tab or "", tostring(row.label))
+					local single = row.kind == "choice" and #row.choices < 2
+						or row.kind == "slider" and before ~= nil and before >= row.max
+					if not single then
+						check(after ~= before, name .. ": the value changed (" .. tostring(before) .. " to " .. tostring(after) .. ")")
+					end
+					if row.cvar then
+						equal(tonumber(GetCVar(row.cvar)) or GetCVar(row.cvar), row.kind == "toggle" and (after and 1 or 0) or after,
+							name .. ": the game's setting holds it")
+					end
+					local logged = false
+					for _, line in ipairs(ns.db.debug.lines or {}) do
+						if tostring(line):find("live: " .. tostring(row.label):gsub("%p", "%%%0") .. " = ", 1) then logged = true end
+					end
+					check(logged, name .. ": logged as live")
+					checked = checked + 1
+					if row.default ~= nil then
+						MOCK.Pad("PAD4")
+					end
+				end
+			end
+		end
+	end
+	check(checked >= 20, "every live row tried (" .. checked .. ")")
+	ns.db.advanced = false
+	UI.window:Hide()
+
 end

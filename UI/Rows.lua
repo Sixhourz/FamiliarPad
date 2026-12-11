@@ -718,6 +718,12 @@ local function Change(row, delta)
 		UI.Sound("move")
 	end
 	ns.Log("ui", "%s: %s", row.label, ValueText(row))
+	-- (On a live page, what the game holds now, read back: the author, 11 Dec 8:13 AM, a Live Preview
+	-- change he didn't see take. A row of the game's own setting names it, raw.)
+	if row.page and row.page.live then
+		local now = row.cvar and GetCVar(row.cvar)
+		ns.Log("ui", "live: %s = %s (game now %s)", row.label, ValueText(row), now ~= nil and tostring(now) or ValueText(row))
+	end
 	Refresh(row)
 	return true
 end
