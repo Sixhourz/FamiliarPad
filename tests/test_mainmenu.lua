@@ -414,35 +414,10 @@ function Run(ns)
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "1")
 	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "on again: Padline's")
 
-	-- {menu} Goes Back First (the author, 11 Dec 9:31-9:35 AM CT): Off by default; On, Start is the game's
-	-- Game Menu key and nothing else, so the game's Escape order closes things and ends at its own
-	-- Game Menu. Padline adds no step to that order: one taints it all (the author's game, 11 Dec 12:15 PM).
+	-- {menu} Goes Back First: Off by default; how it backs out first: tests/test_startback.lua.
 	check(not MainMenu.BackFirst(), "Off by default")
-	local menuRing = ns.rings[MainMenu.ID].frame
-	local window = { shown = true }
-	RegisterGameMenuEscHandler(GameMenuEscPriority.AddOnPost, function()
-		if window.shown then window.shown = false return true end
-		return false
-	end)
 	MainMenu.SetBackFirst(true)
-	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "TOGGLEGAMEMENU", "On: Start is the game's Game Menu key")
-	MOCK.Stick(0, 0)
-	MOCK.units.target = "Creature-0-1-36-1-299-0000000001"
-	MOCK.gameMenus = 0
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	check(not menuRing:IsShown() and not window.shown and MOCK.units.target ~= nil, "first press: the game closes its window")
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	check(MOCK.units.target == nil, "next press: the game clears the target")
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	equal(MOCK.gameMenus, 1, "nothing left: the game's own Game Menu")
-	check(not menuRing:IsShown(), "never Padline's Main Menu")
-	ToggleGameMenu()
-	MOCK.gameMenus = 0
-	ToggleGameMenu()
-	equal(MOCK.gameMenus, 1, "Escape on the keyboard: the game's own, Padline nowhere in it")
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "On, nothing open: Start stays Padline's button")
 	MainMenu.SetStart(false)
 	check(not MainMenu.BackFirst(), "Main Menu Off: Back First does nothing")
 	equal(MOCK.BindingOf("PADFORWARD"), nil, "and Start is the game's own wheel")

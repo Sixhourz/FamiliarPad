@@ -99,7 +99,7 @@ UI.AddPage({
 						get = function() return ns.MainMenu.BackFirst() end,
 						set = function(value) ns.MainMenu.SetBackFirst(value) end,
 						dim = function() return not ns.db.mainMenu.start end,
-						about = "On: {menu} is the Escape key: each press closes what is open (a pop-up, a window, a spell waiting for its target, your target) in the game's own order, and once nothing is left it opens the game's Game Menu. Padline's Main Menu is then not on {menu}. Off: {menu} opens Padline's Main Menu. Needs {menu} Opens Padline's Main Menu." },
+						about = "On: {menu} backs out first. A window, a pop-up or a spell waiting for its target: the game closes it, in its own order, as Escape does. Your target: cleared, as {right} does. Once nothing is left, {menu} opens Padline's Main Menu. In a fight it clears the target, then opens the Main Menu (a window open in a fight closes with {right}). Off: {menu} opens the Main Menu at once. Needs {menu} Opens Padline's Main Menu." },
 				} },
 			},
 			{

@@ -266,13 +266,21 @@ function MainMenu.SetStart(on)
 	ns.ApplyBinds("Main Menu on Start " .. (on and "on" or "off"))
 end
 
--- {menu} Goes Back First (the author, 11 Dec 9:31-9:35 AM CT: "I just want to hook into it natively").
--- Off by default. On, Start is the game's own Game Menu key, TOGGLEGAMEMENU, and nothing else: the
--- game's Escape order closes what it closes, in its order, and ends at the game's own Game Menu.
--- Padline adds no step of its own to that order: a handler of an add-on's in it (the game's
--- RegisterGameMenuEscHandler) taints the whole order, keyboard Escape too, so the game's own steps
--- are blocked (the author's game, 11 Dec 12:15 PM CT: GAME_FACTS, "The Escape order"). The Main Menu is
--- then not on Start. Not with the Main Menu Off: Start is the game's own wheel then.
+-- {menu} Goes Back First (the author, 11 Dec 9:31-9:35 AM CT: "I just want to hook into it natively";
+-- 12:19 PM: "back out, and when there's nothing left, it opens Padline, inside and outside of
+-- combat"). Off by default. On:
+--   Out of a fight, while the game's own lists say something is open (a window in the game's
+--   panel places, one of UISpecialFrames, a pop-up, a menu, a spell waiting for its target, the
+--   Game Menu), Start is the game's own Game Menu key, TOGGLEGAMEMENU: its Escape order closes
+--   that, in its order. Once nothing is open, Start is Padline's button again.
+--   Padline's button (in a fight too, decided in its secure snippet, Core/Press.lua): with a
+--   target, the game's own Back, as Circle presses it (the /click of the game's bar button);
+--   without one, the Main Menu.
+--   As a fight starts Start is Padline's button, whatever is open (a window open in a fight
+--   closes with {right}).
+-- Padline adds no step to the game's Escape order and never presses a button from its Lua: a
+-- handler of an add-on's in that order taints all of it (the author's game, 11 Dec 12:15 PM CT:
+-- GAME_FACTS, "The Escape order"). Not with the Main Menu Off: Start is the game's own wheel then.
 function MainMenu.BackFirst()
 	local db = ns.db and ns.db.mainMenu
 	return db ~= nil and db.start == true and db.backFirst == true
@@ -282,3 +290,76 @@ function MainMenu.SetBackFirst(on)
 	ns.db.mainMenu.backFirst = on and true or false
 	ns.ApplyBinds("Start Goes Back First " .. (on and "on" or "off"))
 end
+
+-- What the game's own lists say is open, or nil: no list of named windows of Padline's, only the
+-- game's (UIParent's panel places, UISpecialFrames, its pop-ups, its menus, a spell waiting for its
+-- target, the Game Menu). Read out of a fight.
+local PANELS = { "left", "center", "right", "doublewide", "fullscreen" }
+function MainMenu.SomethingOpen()
+	if SpellIsTargeting and SpellIsTargeting() then
+		return "a spell waiting for its target"
+	end
+	local menu = _G.GameMenuFrame
+	if menu and menu:IsShown() then
+		return "the Game Menu"
+	end
+	if GetUIPanel then
+		for _, place in ipairs(PANELS) do
+			local frame = GetUIPanel(place)
+			if frame and frame:IsShown() then
+				return (frame.GetName and frame:GetName()) or "a window"
+			end
+		end
+	end
+	for _, name in ipairs(_G.UISpecialFrames or {}) do
+		local frame = _G[name]
+		if type(frame) == "table" and frame.IsShown and frame:IsShown() then
+			return name
+		end
+	end
+	local popups = _G.StaticPopup_HasDisplayedFrames or _G.StaticPopup_IsAnyDialogShown
+	if popups and popups() then
+		return "a pop-up"
+	end
+	local manager = _G.Menu and _G.Menu.GetManager and _G.Menu.GetManager()
+	if manager and manager.IsAnyMenuOpen and manager:IsAnyMenuOpen() then
+		return "a menu"
+	end
+	return nil
+end
+
+-- Start's key follows: on every change the game makes to its windows (post-hooks only, which
+-- don't taint), on its events, and every quarter second out of a fight for a window shown some
+-- other way. Only a change rebinds the one key (ns.ApplyStartKey, Core/Press.lua).
+local function Follow()
+	if ns.ApplyStartKey and MainMenu.BackFirst() and not InCombatLockdown() then
+		ns.ApplyStartKey()
+	end
+end
+MainMenu.Follow = Follow
+local hooked
+local function Hook()
+	if hooked then
+		return
+	end
+	hooked = true
+	for _, name in ipairs({ "ShowUIPanel", "HideUIPanel", "ToggleGameMenu", "CloseSpecialWindows",
+		"StaticPopup_Show", "StaticPopup_Hide" }) do
+		if type(_G[name]) == "function" then
+			hooksecurefunc(name, Follow)
+		end
+	end
+	if C_Timer and C_Timer.NewTicker then
+		C_Timer.NewTicker(0.25, Follow)
+	end
+end
+ns.On("PLAYER_LOGIN", Hook)
+for _, event in ipairs({ "CURRENT_SPELL_CAST_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+	ns.On(event, Follow)
+end
+-- (A fight starting: Start is Padline's button again, while that can still be changed.)
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if ns.ApplyStartKey and MainMenu.BackFirst() then
+		ns.ApplyStartKey(true)
+	end
+end)

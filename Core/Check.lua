@@ -421,10 +421,12 @@ function ns.CheckGame()
 		local buffs = _G[MainMenu.BUFFS_BUTTON]
 		Add(nil, "The Main Menu ring: View Buffs's button %s; Game Menu opens with {bottom} after it is picked",
 			buffs and ("there, " .. (buffs.IsEnabled and buffs:IsEnabled() and "on" or "off for now")) or "missing")
-		-- ({menu} Goes Back First: the switch, and what Start is bound to now.)
+		-- ({menu} Goes Back First: the switch, what Start is bound to now, and why.)
 		local action = GetBindingAction and GetBindingAction("PADFORWARD", true) or "?"
-		Add(not MainMenu.BackFirst() or action == "TOGGLEGAMEMENU", "{menu} Goes Back First: %s; Start runs %s",
-			MainMenu.BackFirst() and "On" or "Off", action ~= "" and action or "nothing")
+		local why = MainMenu.BackFirst() and (ns.startWhy and ("the game's Escape: " .. ns.startWhy .. " is open")
+			or "Padline's button: the game's Back with a target, else the Main Menu") or "Padline's Main Menu"
+		Add(nil, "{menu} Goes Back First: %s; Start runs %s (%s)",
+			MainMenu.BackFirst() and "On" or "Off", action ~= "" and action or "nothing", why)
 		-- (The game's controller cursor, which its Escape order turns on and off by itself.)
 		local cursor = {}
 		for _, name in ipairs({ "GamePadCursorAutoEnable", "GamePadCursorAutoDisableSticks", "GamePadCursorAutoDisableJump" }) do

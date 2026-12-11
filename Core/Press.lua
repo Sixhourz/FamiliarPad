@@ -299,6 +299,23 @@ local PRESS = [[
 			end
 			return false
 		end
+		-- (Start Goes Back First, Core/MainMenu.lua: Start with a target is the game's own Back,
+		-- as Circle presses it; with none, its ring as ever. In a fight too.)
+		local back = self:GetAttribute(p .. "backfirst")
+		if back and SecureCmdOptionParse("[@target,exists] back") == "back" then
+			CLEAR
+			self:SetAttribute("useOnKeyDown", true)
+			self:SetAttribute("type", "macro")
+			self:SetAttribute("macrotext", back)
+			local up = self:GetAttribute(p .. "backup")
+			if up then
+				self:SetAttribute("typerelease", "macro")
+				self:SetAttribute("upmacro", up)
+				self:SetAttribute("pressAndHoldAction", true)
+			end
+			self:SetAttribute("padline-last", "back first: the game's Back")
+			return
+		end
 		if ringButton or self:GetAttribute(p .. "hold-type") then
 			self:SetAttribute("useOnKeyDown", false)
 			CLEAR
@@ -1093,6 +1110,20 @@ for _, event in ipairs({ "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }) do
 	end)
 end
 
+-- The game's own Back as Circle presses it: the /click of the game's bar button, down then up;
+-- Padline's own stand-in once the game has blocked it. nil: no button to press.
+local function BackClicks()
+	if ns.backBlocked then
+		return ns.OWN_BACK, nil
+	end
+	local game = ns.GameButton("", "right")
+	local name = game and game.GetName and game:GetName()
+	if not name then
+		return nil
+	end
+	return "/click " .. name .. " LeftButton 1", "/click " .. name .. " LeftButton 0"
+end
+
 local function GameClick(button, mode, game)
 	if OwnBack(button, mode, game) then
 		return
@@ -1395,6 +1426,50 @@ function ns.BindsTogether(fn, ...)
 	end
 end
 
+-- {menu} Goes Back First (Core/MainMenu.lua). Start's key: Padline's button, or out of a fight,
+-- while the game has something open, the game's Game Menu key. Only a change rebinds it.
+local startKey -- "wheel" or "escape": what Start is bound to now
+ns.startWhy = nil
+function ns.ApplyStartKey(fight)
+	local button = buttons.menu
+	if InCombatLockdown() or not (bound.menu and button and ns.Active() and ns.MainMenu and ns.MainMenu.BackFirst()) then
+		return
+	end
+	local why = not fight and ns.MainMenu.SomethingOpen() or nil
+	local want = why and "escape" or "wheel"
+	ns.startWhy = why
+	if want == startKey then
+		return
+	end
+	startKey = want
+	if want == "escape" then
+		SetOverrideBinding(header, true, "PADFORWARD", "TOGGLEGAMEMENU")
+	else
+		SetOverrideBindingClick(header, true, "PADFORWARD", button:GetName())
+	end
+	ns.Log("bind", "Start: %s", why and ("the game's Escape (" .. why .. " open)") or "Padline's button (the game's Back with a target, else the Main Menu)")
+end
+function ns.StartKey()
+	return startKey
+end
+local function BackFirst(on)
+	local button = buttons.menu
+	local active = on and bound.menu and button and ns.MainMenu and ns.MainMenu.BackFirst()
+	local down, up
+	if active then
+		down, up = BackClicks()
+	end
+	if button then
+		button:SetAttribute("n-backfirst", down)
+		button:SetAttribute("n-backup", up)
+	end
+	startKey = active and "wheel" or nil
+	if active then
+		ns.ApplyStartKey()
+	end
+end
+
+
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
 function ns.ApplyBinds(why)
 	if together > 0 then
@@ -1523,11 +1598,9 @@ function ns.ApplyBinds(why)
 			end
 		end
 	end
-	-- ({menu} Goes Back First, Core/MainMenu.lua: Start is the game's own Game Menu key and nothing
-	-- else; Padline adds no step to the game's Escape order.)
-	if on and bound.menu and ns.MainMenu and ns.MainMenu.BackFirst() then
-		SetOverrideBinding(header, true, "PADFORWARD", "TOGGLEGAMEMENU")
-	end
+	-- ({menu} Goes Back First, Core/MainMenu.lua: Start's button does the game's Back with a target;
+	-- out of a fight, while the game has something open, Start is its Game Menu key.)
+	BackFirst(on)
 	-- (Double Tap, Core/DoubleTap.lua: the triggers' own buttons, bound only while a switch is On;
 	-- their tap is timed on the Hold's clock too.)
 	if ns.DoubleTapApply then

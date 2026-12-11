@@ -651,8 +651,17 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   `SecureHandlers.lua:72`, `Click`, `Core/MainMenu.lua:317`, `securecallfunction`,
   `Blizzard_GameMenuEsc.lua:101`, `ToggleGameMenu`). A tainted caller can't run a button's secure
   snippet.
-- So {menu} Goes Back First, On, is Start bound to TOGGLEGAMEMENU and nothing else: the game's own
-  Escape order, ending at the game's own Game Menu.
+- So {menu} Goes Back First (the author, 12:19 PM: back out, then Padline's Main Menu, in and out of fights)
+  is built without that order: out of a fight, while the game's own lists say something is open
+  (`GetUIPanel` for each panel place, a shown `UISpecialFrames` entry, a pop-up, a menu,
+  `SpellIsTargeting()`, `GameMenuFrame`), Padline's override binds Start to TOGGLEGAMEMENU, so the game's
+  Escape closes it in its own order; it follows by post-hooks (`hooksecurefunc` on `ShowUIPanel`,
+  `HideUIPanel`, `ToggleGameMenu`, `CloseSpecialWindows`, `StaticPopup_Show/Hide`), the spell-cast event
+  and a quarter-second check out of a fight. Otherwise, and always from `PLAYER_REGEN_DISABLED`, Start is
+  Padline's own secure button: its snippet reads `SecureCmdOptionParse("[@target,exists] back")` (the same
+  call Interact's pick and the button rules make) and with a target runs the game's own Back as Circle
+  does, the `/click` of the game's top-bar button at index 7 (`ns.GameButton("", "right")`), down on the
+  press and up on the release; without one it opens the Main Menu. Unseen in the game.
 - **File.** The game's own Start (`GamepadMode.OpenRadial`, holdbindings.lua 6904397) only stops a
   cinematic or toggles the wheel; it closes nothing first.
 
