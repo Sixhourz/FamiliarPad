@@ -95,8 +95,13 @@ local function Point(display, elapsed)
 	if display.walked then -- (Debug on: how far the walking stick was out, and how fast the character went)
 		local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 		local walk = state and state.sticks and state.sticks[ns.RingStick(ns.RingOption(ring.id, "stick") == "Left" and "Right" or "Left")]
+		local speed = GetUnitSpeed and GetUnitSpeed("player") or 0
 		display.pushed = math.max(display.pushed, walk and walk.len or 0)
-		display.walked = math.max(display.walked, GetUnitSpeed and GetUnitSpeed("player") or 0)
+		display.walked = math.max(display.walked, speed)
+		-- (The slowest while the walking stick was well out, and when: a stop shows here.)
+		if walk and (walk.len or 0) > 0.5 and (not display.slowest or speed < display.slowest) then
+			display.slowest, display.slowestAt = speed, GetTime() - (display.openedAt or GetTime())
+		end
 	end
 	local count = #display.used
 	local dx, dy = Aim(ring)
@@ -460,7 +465,7 @@ function UI.RingLayout(ring)
 					tostring(frame.IsGamePadStickEnabled and frame:IsGamePadStickEnabled()),
 					tostring(GetCVar("GamePadCameraYawSpeed")), tostring(GetCVar("GamePadCameraPitchSpeed")),
 					GetUnitSpeed and GetUnitSpeed("player") or -1, table.concat(keys, " "))
-				display.walked, display.pushed = 0, 0
+				display.walked, display.pushed, display.openedAt = 0, 0, GetTime()
 			end
 		end)
 		ring.frame:HookScript("OnHide", function()
@@ -476,9 +481,11 @@ function UI.RingLayout(ring)
 			local action = picked and display.used[picked]
 			ns.Log("ring", "close %s: %s%s", ring.name, action and ns.ActionText(action) or "nothing", action and UI.SendsText(action) or "")
 			if display.walked then
-				ns.Log("ring", "while open: walking stick out up to %.2f, speed up to %.1f (a stick out with speed 0: the character was held)",
-					display.pushed, display.walked)
-				display.walked, display.pushed = nil, nil
+				ns.Log("ring", "while open: walking stick out up to %.2f, speed up to %.1f, slowest with it well out %s · held: movement %d, camera %d (a stick out with speed 0: the character was held)",
+					display.pushed, display.walked,
+					display.slowest and ("%.1f at %.1f s"):format(display.slowest, display.slowestAt or 0) or "never well out",
+					ns.stickHeld and ns.stickHeld.Movement or 0, ns.stickHeld and ns.stickHeld.Camera or 0)
+				display.walked, display.pushed, display.slowest, display.slowestAt = nil, nil, nil, nil
 			end
 		end)
 		UI.AddRoot(display, true)

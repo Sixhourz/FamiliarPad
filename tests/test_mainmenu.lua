@@ -307,6 +307,25 @@ function Run(ns)
 	MOCK.Press("PAD2")
 	MOCK.Press("PAD2", true)
 
+	-- View Buffs as a special action for any button (the author, 11 Dec): the same press.
+	local special = { kind = "special", name = "VIEWBUFFS" }
+	equal(ns.ActionText(special), "View Buffs", "the special action View Buffs")
+	equal(UI.ActionAtlas(special), "gamepad-radial-icon-viewbuffs", "with the game's picture")
+	local listed
+	for _, entry in ipairs(ns.SPECIAL_ACTIONS) do
+		listed = listed or (entry.action.name == "VIEWBUFFS" and entry.group)
+	end
+	equal(listed, "Game Windows", "listed under Game Windows")
+	ns.SetBind("LT", "menu", "combat", special)
+	MOCK.fired, game.presses = {}, {}
+	MOCK.Triggers(true, false)
+	MOCK.Press("PADFORWARD")
+	MOCK.Press("PADFORWARD", true)
+	MOCK.Triggers(false, false)
+	equal(MOCK.fired[1], "macro:" .. press, "bound on LT + Start: the same press as the Main Menu's")
+	equal(table.concat(game.presses, " "), "down up", "the game's button gets its down and its up")
+	ns.SetBind("LT", "menu", "combat", nil)
+
 	-- Game Menu (Middle page, slice 7): the game's button for it answers only the mouse, so the
 	-- choice gives Cross the game's Game Menu key for a few seconds, with a word on the screen.
 	MOCK.fired = {}

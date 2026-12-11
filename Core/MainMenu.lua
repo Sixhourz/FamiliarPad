@@ -70,7 +70,7 @@ E.buffs = { label = { "RADIAL_LABEL_BUFFS", "View Buffs" }, icon = "gamepad-radi
 		return (buffs and buffs.HasActiveAura and buffs:HasActiveAura()) or (debuffs and debuffs.HasActiveAura and debuffs:HasActiveAura()) or false
 	end,
 	unusable = "No buffs to view",
-	about = "The game's own View Buffs: {left} {right} move between them." }
+	about = "The game's own View Buffs: {dleft} {dright} move between them." }
 E.collections = { label = { "RADIAL_LABEL_COLLECTIONS", "Collections" }, icon = "gamepad-radial-icon-collections", click = { "CollectionsMicroButton" } }
 E.bags = { label = { "RADIAL_LABEL_BAGS", "Bags" }, icon = "gamepad-radial-icon-bags", command = "TOGGLEBACKPACK" }
 E.professions = { label = { "RADIAL_LABEL_PROFESSIONS", "Professions" }, icon = "gamepad-radial-icon-professions", click = { "ProfessionMicroButton" } }

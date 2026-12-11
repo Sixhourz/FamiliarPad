@@ -79,7 +79,8 @@ function UI.ActionAtlas(action)
 		local ring = ns.rings and ns.rings[action.name]
 		return ring and ring.look and ring.look.atlas or nil
 	end
-	return action.atlas or (action.kind == "command" and COMMAND_ATLAS[action.name]) or nil
+	local special = action.kind == "special" and ns.SPECIALS and ns.SPECIALS[action.name]
+	return action.atlas or (action.kind == "command" and COMMAND_ATLAS[action.name]) or (special and special.atlas) or nil
 end
 
 -- Puts an action's picture on a texture: its atlas, else its icon. Returns whether it has one.

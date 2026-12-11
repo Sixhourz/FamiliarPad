@@ -18,7 +18,7 @@ local _, ns = ...
 -- as Forever's own rings (their pick clears on hide) and ConsolePort's Sticky Selection.
 -- castOn: when a ring casts. "stick": when the stick comes back to the middle, as the game's own
 -- rings do (the author, 8 Dec); "button": when the button that opened it is let go.
-ns.defaults.rings = { stickMin = 0.45, stick = "Right", remember = false, castOn = "stick" }
+ns.defaults.rings = { stickMin = 0.45, stick = "Right", remember = false, castOn = "stick", walk = true }
 ns.charDefaults.rings = {} -- the player's own rings, by id: { name, slices = { action } }
 -- Each ring's own options (any ring, Padline's too), by id: { stick = "Right" | "Left",
 -- remember = "on" | "off" }; a missing one follows Every Ring (ns.db.rings).
@@ -212,18 +212,18 @@ local function Attributes(action)
 end
 ns.SliceAttributes = Attributes
 
--- Out of a fight only (the frame is secure). A hidden frame takes nothing; the other stick
--- always goes on to the game (true: not handled here).
+-- A ring's frame takes no stick (out of a fight only: the frame is secure). A frame that takes
+-- sticks takes both, so it stopped the walking (the author, 11 Dec: the log said "ring takes
+-- sticks=true" with Cast On: Stick Release; a script for the sticks set after turning them off
+-- seems to turn them on again). The picking is read from the pad (UI/Ring.lua), and what the
+-- sticks do meanwhile is held by ns.StickHold (ns.RingCamera, below).
 function ns.RingTakeStick(ring)
 	local frame = ring.frame
 	if not (frame and frame.EnableGamePadStick) or InCombatLockdown() then
 		return
 	end
-	frame:EnableGamePadStick(ns.db.rings.castOn ~= "stick")
-	frame:SetScript("OnGamePadStick", function(_, stick)
-		local aim = ns.RingOption(ring.id, "stick") == "Left" and "Movement" or "Camera"
-		return stick ~= aim
-	end)
+	frame:SetScript("OnGamePadStick", nil)
+	frame:EnableGamePadStick(false)
 end
 
 -- The camera held still: the game's two stick speeds (GamePadCameraYawSpeed,
@@ -257,14 +257,24 @@ function ns.CameraHold(who, on)
 		ns.db.ringCameraBefore = nil
 	end
 end
--- A ring: only with Cast On: Stick Release and the camera's stick aiming.
+-- While a ring is open (any ring, the Main Menu and Live Preview's too; either Cast On): the
+-- aiming stick doesn't turn the camera or walk you (the author, 11 Dec: "it's fine if the wheel takes
+-- my right stick"), and the other one walks, unless Rings look › Walk While a Ring Is Open is off
+-- (ns.db.rings.walk), when you hold still. The stick's own events and direction keys still go on.
 function ns.RingCamera(open, ring)
-	if open and (ns.db.rings.castOn ~= "stick" or (ring and ns.RingOption(ring.id, "stick") == "Left")) then
+	if not open then
+		ns.StickHold("ring", nil)
 		return
 	end
-	ns.CameraHold("ring", open)
+	local left = ring and ns.RingOption(ring.id, "stick") == "Left"
+	local walk = ns.db.rings.walk ~= false
+	ns.StickHold("ring", {
+		Camera = not left or not walk or nil, -- (aiming with the left stick: the right one is the camera's)
+		Movement = left or not walk or nil,
+	})
 end
-ns.On("PLAYER_LOGIN", function() ns.RingCamera(false) end)
+-- (A camera speed set aside by an older build, while a ring was open: given back at login.)
+ns.On("PLAYER_LOGIN", function() ns.CameraHold("ring", false) end)
 
 local function MakeSecure(ring)
 	made = made + 1
