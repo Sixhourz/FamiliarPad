@@ -343,12 +343,68 @@ function Run(ns)
 	equal(table.concat(game.presses, " "), "down up", "the game's button gets its down and its up")
 	ns.SetBind("LT", "menu", "combat", nil)
 
-	-- Game Menu (Middle page, slice 7): the game's button for it answers only the mouse, so the
-	-- choice gives Cross the game's Game Menu key for a few seconds, with a word on the screen.
+	-- Game Menu (Middle page, slice 7), in one press: the game's button for it answers only with
+	-- the pointer over it (MainMenuMicroButtonMixin:OnClick), so the pick puts it under the pointer,
+	-- clicks it, and puts it back on the next frame. A copy of the game's button:
+	local madeMenu = not _G.GameMenuFrame
+	local gameMenu = _G.GameMenuFrame or CreateFrame("Frame", "GameMenuFrame", UIParent)
+	gameMenu:Hide()
+	local micro = CreateFrame("Button", "MainMenuMicroButton", UIParent)
+	micro:SetSize(30, 40)
+	micro:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -10, 5)
+	micro:SetAlpha(0.9)
+	local reachable = true
+	function micro:IsMouseOver()
+		local point, to, _, x, y = self:GetPoint(1)
+		local cx, cy = GetCursorPosition()
+		local scale = self:GetEffectiveScale()
+		return reachable and point == "CENTER" and to == UIParent and x == cx / scale and y == cy / scale
+	end
+	micro:SetScript("OnClick", function(self)
+		if self:IsMouseOver() then
+			gameMenu:SetShown(not gameMenu:IsShown())
+		end
+	end)
+	-- The pick's macro as the game runs it: each line in turn, a click or Padline's own command.
+	local function RunMacro(text)
+		for line in text:gmatch("[^\n]+") do
+			local name = line:match("^/click%s+(%S+)")
+			if name and _G[name] then
+				_G[name]:Click("LeftButton")
+			elseif line:match("^/padline ") then
+				SlashCmdList.PADLINE(line:match("^/padline (.*)$"))
+			end
+		end
+	end
 	MOCK.fired = {}
 	Start()
 	Choose(7, 12)
-	equal(MOCK.fired[1], "macro:/padline gamemenu", "Game Menu: Padline's command")
+	local pick = (MOCK.fired[1] or ""):match("^macro:(.*)$") or ""
+	equal(pick, "/padline gamemenu place\n/click MainMenuMicroButton\n/padline gamemenu after", "Game Menu: the game's own button, put under the pointer for the click")
+	RunMacro(pick)
+	check(gameMenu:IsShown(), "one press opens the game's Game Menu")
+	check(not MainMenu.Armed(), "and nothing is left on Cross")
+	equal(micro:GetAlpha(), 0, "the button is out of sight for that instant")
+	MOCK.Advance(0.01)
+	local point, to, relative, x, y = micro:GetPoint(1)
+	equal(table.concat({ point, to == UIParent and "UIParent" or "?", relative, x, y }, " "), "BOTTOMRIGHT UIParent BOTTOMRIGHT -10 5", "the next frame it is back where it was")
+	equal(micro:GetNumPoints(), 1, "with only its own anchor")
+	equal(micro:GetAlpha(), 0.9, "and as it was drawn")
+	gameMenu:Hide()
+	MOCK.EnterCombat()
+	RunMacro(pick)
+	check(gameMenu:IsShown(), "in a fight too")
+	MOCK.Advance(0.01)
+	gameMenu:Hide()
+	MOCK.LeaveCombat()
+	-- If the game's button can't be reached, Cross is the game's Game Menu key for a few seconds,
+	-- with a word on the screen (out of a fight).
+	reachable = false
+	RunMacro(pick)
+	check(not gameMenu:IsShown(), "the button out of reach: the Game Menu doesn't open")
+	MOCK.Advance(0.01)
+	check(MainMenu.Armed(), "so Cross opens it")
+	MainMenu.Disarm("test")
 	SlashCmdList.PADLINE("gamemenu")
 	equal((MOCK.BindingOf("PAD1") or {}).target, "TOGGLEGAMEMENU", "Cross is the game's Game Menu key now")
 	local notice = UI.Notice(MainMenu.Armed() and "{bottom} Game Menu" or nil)
@@ -363,6 +419,10 @@ function Run(ns)
 	SlashCmdList.PADLINE("gamemenu")
 	check(not MainMenu.Armed(), "in a fight it gives nothing")
 	MOCK.LeaveCombat()
+	_G.MainMenuMicroButton = nil -- (the stand-ins for the game's)
+	if madeMenu then
+		_G.GameMenuFrame = nil
+	end
 
 	-- In a fight: it opens, pages change, a spot presses; nothing is bound again from Lua.
 	MOCK.EnterCombat()

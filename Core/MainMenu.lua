@@ -82,11 +82,17 @@ E.talents = { label = { "RADIAL_LABEL_TALENTS", "Talents" }, icon = "gamepad-rad
 E.quests = { label = { "RADIAL_LABEL_QUEST_MAPS", "Quest & Maps" }, icon = "gamepad-radial-icon-quests", command = "TOGGLEQUESTLOG" }
 E.chat = { label = { "RADIAL_LABEL_CHAT", "Chat" }, icon = "gamepad-radial-icon-chat", special = "CHAT",
 	about = "Opens Padline's Chat Keyboard. The game's own Chat opens only from the game's own wheel." }
--- Game Menu: the game's button for it (MainMenuMicroButton) does nothing unless the mouse pointer
--- is over it (MainMenuMicroButtonMixin:OnClick, IsMouseOver), so a click of it does nothing (the author,
--- 11 Dec). Picking it gives {bottom} the game's own Game Menu key for a few seconds (MainMenu.Arm).
-E.gamemenu = { label = { "RADIAL_LABEL_GAME_MENU", "Game Menu" }, icon = "gamepad-radial-icon-gamemenu", slash = "/padline gamemenu",
-	arm = "TOGGLEGAMEMENU", about = "Then {bottom} opens the game's Game Menu. Out of a fight only." }
+-- Game Menu, in one press (the author, 11 Dec 2:37 PM CT: "a must"). The game's button for it
+-- (MainMenuMicroButton) acts only with the mouse pointer over it (MainMenuMicroButtonMixin:OnClick,
+-- IsMouseOver, mainmenubarmicrobuttons.lua 71346); that check is all that stops a click. So the
+-- pick's macro puts the button under the pointer for that instant (its place and alpha only, kept
+-- and put back on the next frame: MainMenu.PlaceGameMenu), clicks it (the game's own code opens the
+-- Game Menu, in a fight too), then looks: not open, and {bottom} is the game's own Game Menu key for
+-- a few seconds (MainMenu.Arm), out of a fight.
+MainMenu.GAME_MENU_BUTTON = "MainMenuMicroButton"
+E.gamemenu = { label = { "RADIAL_LABEL_GAME_MENU", "Game Menu" }, icon = "gamepad-radial-icon-gamemenu",
+	slash = "/padline gamemenu place\n/click " .. MainMenu.GAME_MENU_BUTTON .. "\n/padline gamemenu after",
+	arm = "TOGGLEGAMEMENU", about = "Opens the game's Game Menu, in a fight too." }
 E.spellbook = { label = { "RADIAL_LABEL_SPELLBOOK", "Spellbook" }, icon = "gamepad-radial-icon-spellbook", command = "TOGGLESPELLBOOK" }
 E.clock = { label = { "RADIAL_LABEL_CLOCK", "Clock" }, icon = "gamepad-radial-icon-stopwatch", click = { "TimeManagerClockButton" }, slash = "/stopwatch" }
 E.calendar = { label = { "RADIAL_LABEL_CALENDAR", "Calendar" }, icon = "gamepad-radial-icon-calendar", click = { "GameTimeFrame" }, slash = "/calendar" }
@@ -226,9 +232,58 @@ function MainMenu.Arm(command)
 	return true
 end
 function MainMenu.Armed() return armedAt ~= nil end
-ns.Command("gamemenu", function()
+-- The game's Game Menu button under the pointer for the pick's click. Only its place and alpha
+-- change (frame state, as Controller Forever and BagPad set the game's frames); the button is no
+-- secure one, so in a fight too. Put back on the next frame, after the macro's click.
+local placed
+local function PutBack()
+	local button = placed and placed.button
+	if not button then
+		return
+	end
+	button:ClearAllPoints()
+	for _, point in ipairs(placed.points) do
+		button:SetPoint(unpack(point))
+	end
+	button:SetAlpha(placed.alpha)
+	placed = nil
+end
+MainMenu.PutBackGameMenu = PutBack
+function MainMenu.PlaceGameMenu()
+	local button = _G[MainMenu.GAME_MENU_BUTTON]
+	if not button or not GetCursorPosition then
+		return false, "no " .. MainMenu.GAME_MENU_BUTTON
+	end
+	if not placed then
+		placed = { button = button, alpha = button:GetAlpha(), points = {} }
+		for index = 1, button:GetNumPoints() do
+			placed.points[index] = { button:GetPoint(index) }
+		end
+	end
+	local x, y = GetCursorPosition()
+	local scale = button:GetEffectiveScale()
+	button:ClearAllPoints()
+	button:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+	button:SetAlpha(0)
+	C_Timer.After(0, PutBack)
+	return button:IsMouseOver() and true or false, button:IsVisible() and "shown" or "hidden"
+end
+ns.Command("gamemenu", function(rest)
+	if rest == "place" then
+		local over, how = MainMenu.PlaceGameMenu()
+		ns.Log("ring", "game menu: the game's button under the pointer: %s (%s)", over and "yes" or "no", tostring(how))
+		return
+	end
+	local menu = _G.GameMenuFrame
+	if menu and menu:IsShown() then
+		ns.Log("ring", "game menu: opened by the game's own button, one press")
+		return
+	end
+	if rest == "after" then
+		ns.Log("ring", "game menu: the game's button did not open it")
+	end
 	MainMenu.Arm(E.gamemenu.arm)
-end, "{bottom} opens the game's Game Menu for a few seconds")
+end, "opens the game's Game Menu ({bottom} for a few seconds if its button can't be pressed)")
 
 -- The ring's pages, made again with the rings (out of a fight).
 ns.AddRingSource(MainMenu.ID, Label("FRAME_LABEL_MAIN_MENU", "Main Menu"), function()

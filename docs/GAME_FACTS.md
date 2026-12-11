@@ -520,7 +520,23 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   nothing (the author, 11 Dec, from the Main Menu ring). The other micro buttons have no such check.
   Controller Forever binds the key straight to the game's `TOGGLEGAMEMENU`, and its wheel gives A
   that command for a few seconds after Game Menu is picked (`ControllerForever_Wheel.lua` armKey).
-  Padline's Main Menu does the same with Cross (`MainMenu.Arm`). Unseen in the game.
+- **File (71346), one press.** The ring's pick is a stick release, and no key binding can carry it:
+  `TOGGLEGAMEMENU` (bindings_camelot.xml) has no `runOnUp`, so a key bound to it acts on the down only.
+  The game's own wheel opens it from its own code (`gamepadradial.lua` 250, `GameMenuFrame_Show`); its
+  segments are Frames, not Buttons, so nothing can `/click` them. No other game button opens the Game
+  Menu: in all of 71346's gamepad and game menu Lua only `gamemenuframe.lua` and `gamepadradial.lua` call
+  it. The game's Back (`mainactionbarframe.lua` 461, `BackFunction`) stops a cast, a spell waiting for its
+  target, clears the target, or lands a taxi; never the Game Menu. `MainMenuMicroButton` is no secure
+  button (`mainmenubarmicrobuttons.xml` 344) and its only check is the pointer. So Padline's pick is
+  `/padline gamemenu place` (the button's place under `GetCursorPosition`, alpha 0, its anchors kept and
+  put back on the next frame), `/click MainMenuMicroButton` (the game's own code: `CloseMenus`,
+  `CloseAllWindows`, `ShowUIPanel`), `/padline gamemenu after` (not open: Cross armed as before, out of
+  a fight). Each macro line runs on its own, so the click is not run by Padline's code. Unseen in the
+  game: whether `IsMouseOver` is true for the button where Forever hides it; the log says
+  "the game's button under the pointer: yes / no (shown / hidden)".
+- **Seen (11 Dec 2:37 PM CT log).** the author picked Game Menu twice and pressed Circle; the Game Menu came
+  0.5 s and 1.1 s after Circle. Circle was Padline's Back (the game's Back, above): it can't open it,
+  and Cross, not Circle, was armed. The recorder logs only the pad, so what opened it is not in the log.
 - **File.** Minimap Settings: `MinimapCluster.Tracking.Button:OpenMenu()` (gamepadradial.lua 786),
   a DropdownButton with no global name, in a hidden frame; its menu opens on a mouse press down
   only (`dropdownbutton.lua` OnMouseDown_Intrinsic), which `/click` never sends. Controller Forever
