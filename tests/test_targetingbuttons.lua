@@ -33,7 +33,7 @@ function Run(ns)
 		local titles = {}
 		for _, heading in ipairs(page.list.headings) do
 			if heading:IsShown() then
-				table.insert(titles, heading.raw or heading:GetText())
+				table.insert(titles, heading.text.raw or heading.text:GetText())
 			end
 		end
 		return table.concat(titles, " | ")
@@ -60,13 +60,27 @@ function Run(ns)
 	for _, group in ipairs(groups) do
 		for _, line in ipairs(group.lines) do
 			check(not (line.keys:find("up") and not line.keys:find("{up}") and not line.keys:find("{rstick}")), "no direction in words: " .. line.keys)
-			if group.title ~= "{lb} + {rb} held: the camera" then
+			if line.tag ~= "Game's" then
 				equal(line.tag, nil, "nothing marked at the start: " .. line.name)
 			end
 		end
 	end
-	equal(by["{lb} + {rb} held: the camera"].lines[1].tag, "Game's", "the camera is the game's own")
-	equal(by["{lb} + {rb} held: the camera"].lines[3].name, "Center Camera", "L3: Center Camera")
+	-- (One heading for L1 + R1: the game's camera is in it, marked Game's. Overseer, 11 Dec: two
+	-- L1 + R1 headings read as two sets.)
+	local camera = {}
+	for _, line in ipairs(by["{lb} + {rb} held"].lines) do
+		if line.tag == "Game's" then
+			table.insert(camera, line.keys .. " " .. line.name)
+		end
+	end
+	equal(table.concat(camera, ", "), "{rstick} Zoom In (up), {rstick} Zoom Out (down), {l3} Center Camera, {r3} Flip Camera",
+		"the camera's rows are in L1 + R1's set, one picture each, the direction with the name")
+	for _, group in ipairs(groups) do
+		check(not group.title:find("camera", 1, true), "no second L1 + R1 heading: " .. group.title)
+	end
+	-- (The sticks' presses drawn smaller: they fill their square more than the others.)
+	local function Drawn(spot) return tonumber(ns.SpotGlyph(spot, "ps", 20):match(":(%d+):%d+|a")) end
+	check(Drawn("l3") < Drawn("bottom") and Drawn("r3") < Drawn("bottom"), "L3 and R3 are drawn smaller, to sit in the row")
 
 	-- 2. Yours: the author's two changes (R1 + Cross Sit/Move Down, R1 + D-pad up Toggle World Map).
 	ns.SetBind("RB", "bottom", "combat", { kind = "command", name = "SITORSTAND" })
@@ -74,6 +88,15 @@ function Run(ns)
 	page:Show()
 	local shown = Shown()
 	check(Groups():find("{rb} held", 1, true), "R1's set is a group: " .. Groups())
+	-- Headings: the game's section bar, the picture in the rows' picture column, on one centre line.
+	local heading, row = page.list.headings[2], page.list.lines[3]
+	check(heading.bar:IsShown(), "a heading is the game's section bar")
+	local _, _, _, hx = heading.text:GetPoint()
+	local _, _, _, rx = row.keys:GetPoint()
+	equal(hx + heading.text.keySize / 2, rx + row.keys.keySize / 2, "its picture centred on the rows' pictures")
+	local point, _, relative = heading.text:GetPoint()
+	equal(point .. relative, "LEFTLEFT", "and on the bar's centre line, as its words are")
+	check(heading.text.keySize <= heading:GetHeight() - 8, "no picture taller than its bar")
 	local marked = 0
 	for _, names in pairs(shown) do
 		for _, name in ipairs(names) do

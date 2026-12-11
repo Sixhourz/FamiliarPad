@@ -240,7 +240,9 @@ local GLYPH_SETS = {
 		lb = "shoulder-l", rb = "shoulder-r", lt = "zl", rt = "zr", dpad = "dpad-all", up = "dpad-up", down = "dpad-down",
 		dleft = "dpad-left", dright = "dpad-right", dpadlr = "dpad-leftright", dpadud = "dpad-updown", l3 = "stick-l3",
 		r3 = "stick-r3", view = "minus", menu = "plus", rstick = "stick-r", lstick = "stick-l",
-		states = { normal = "normal", down = "pressed", focus = "selected", disabled = "disabled" } },
+		states = { normal = "normal", down = "pressed", focus = "selected", disabled = "disabled" },
+		-- (The game names this one differently: UiTextureAtlasElement 37021 at 1.60.1.71346.)
+		named = { ["dpad-left-normal"] = "dpad-left-default" } },
 }
 ns.GLYPH_STATES = { "normal", "down", "focus", "disabled" }
 -- (The game's "+" between two prompts.)
@@ -251,10 +253,11 @@ function ns.SpotAtlas(spot, deviceType, state)
 	deviceType = deviceType or ns.DeviceType()
 	local set = GLYPH_SETS[deviceType] or GLYPH_SETS.xbox
 	local part = set[spot]
-	if not part or spot == "prefix" or spot == "states" then
+	if not part or spot == "prefix" or spot == "states" or spot == "named" then
 		return nil
 	end
-	return set.prefix .. part .. "-" .. (set.states[state or "normal"] or set.states.normal)
+	local name = part .. "-" .. (set.states[state or "normal"] or set.states.normal)
+	return set.prefix .. (set.named and set.named[name] or name)
 end
 -- How much bigger than its box a prompt is drawn: the game's newer pictures sit on a 76 x 75
 -- sheet with room round them for the shadow, and the game draws those 5 out on every side of a
@@ -277,6 +280,11 @@ function ns.SpotGlyph(spot, deviceType, size)
 		return nil
 	end
 	size = size or 18
+	-- (The sticks' presses fill their square more than the other buttons do: drawn the same size
+	-- they stood taller than their row, the author's Targeting Buttons screenshot, 11 Dec.)
+	if spot == "l3" or spot == "r3" then
+		size = math.floor(size * 0.8 + 0.5)
+	end
 	local drawn = math.floor(size + 2 * ns.GlyphPad(atlas, size) + 0.5)
 	return ("|A:%s:%d:%d|a"):format(atlas, drawn, drawn)
 end
@@ -285,9 +293,10 @@ function ns.GlyphAtlases()
 	local out = { ns.GLYPH_PLUS }
 	for _, set in pairs(GLYPH_SETS) do
 		for key, part in pairs(set) do
-			if key ~= "prefix" and key ~= "states" then
+			if key ~= "prefix" and key ~= "states" and key ~= "named" then
 				for _, state in ipairs(ns.GLYPH_STATES) do
-					table.insert(out, set.prefix .. part .. "-" .. set.states[state])
+					local name = part .. "-" .. set.states[state]
+					table.insert(out, set.prefix .. (set.named and set.named[name] or name))
 				end
 			end
 		end

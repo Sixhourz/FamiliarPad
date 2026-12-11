@@ -48,7 +48,7 @@ MOCK = {
 		},
 		-- The look pass's pictures (UI/Look.lua), from the game's atlas tables at 1.60.1.71309
 		-- (UiTextureAtlasMember and UiTextureAtlas): a test that takes one away sees the plain look.
-		["gamepad-uiframemetal-focus-2x"] = { file = 6227333, width = 392, height = 265, leftTexCoord = 0.50293, rightTexCoord = 0.885742, topTexCoord = 0.288086, bottomTexCoord = 0.546875 },
+		["gamepad-uiframemetal-focus"] = { file = 6227333, width = 392, height = 265, leftTexCoord = 0.50293, rightTexCoord = 0.885742, topTexCoord = 0.288086, bottomTexCoord = 0.546875 },
 		["options_innerframe"] = { file = 1318750, width = 886, height = 618, leftTexCoord = 0.000976562, rightTexCoord = 0.866211, topTexCoord = 0.146484, bottomTexCoord = 0.75 },
 		["uiframe-activetab-left"] = { file = 4707839, width = 35, height = 42, leftTexCoord = 0.015625, rightTexCoord = 0.5625, topTexCoord = 0.496094, bottomTexCoord = 0.660156 },
 		["_uiframe-activetab-center"] = { file = 4707839, width = 1, height = 42, leftTexCoord = 0, rightTexCoord = 0.015625, topTexCoord = 0.00390625, bottomTexCoord = 0.167969 },

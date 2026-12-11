@@ -18,6 +18,10 @@ Plain words: what a player notices, not what the code does.
 - Main Menu: Game Menu did nothing (the game's button for it answers only the mouse): picking it now makes {bottom} open the game's Game Menu for a few seconds.
 - Main Menu: the pictures kept their own shape (the Game Menu's "?" looked squeezed), {lb} / {rb} no longer run under the title, and the wheel is solid enough that the bar doesn't show through.
 - Quick Bind: placing an action from the Binds list with a trigger held (R2 + Square) no longer leaves the bar on that trigger's set, and the press that placed it no longer reaches the button too. Quick Bind waits until every button is up before the list comes back.
+- Keybindings › Binds and every picker: items you wear that have a Use (a trinket) come first in Items, under Equipped, so they can go on a button or a ring.
+- Targeting › Targeting Buttons: each set's heading is the game's section bar with its pictures in line with the rows', one L1 + R1 set holds the camera rows too, and L3 / R3 pictures sit in their rows.
+- Main Menu: Social opens the game's friends window (Forever has no social button to click).
+- The window's gold glow and the Switch D-pad left picture now draw (Padline asked the game for the wrong names).
 - /padline check shows its report as lines you move through with the D-pad (the box showed nothing before).
 - Keybindings › Binds: a section's picture fits inside its bar, with no black square behind pictures.
 - About: the picture sits centred in the spellbook's gold frame (no dark corner).

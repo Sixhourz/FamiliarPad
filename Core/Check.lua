@@ -10,7 +10,7 @@ local _, ns = ...
 -- KNOWN_ATLASES (with where each was seen) the same.
 ns.GAME_ATLASES = {
 	-- (the look pass, UI/Look.lua: UI.LOOK_ATLASES)
-	"gamepad-uiframemetal-focus-2x", "options_innerframe", "uiframe-activetab-left", "_uiframe-activetab-center",
+	"gamepad-uiframemetal-focus", "options_innerframe", "uiframe-activetab-left", "_uiframe-activetab-center",
 	"uiframe-activetab-right", "options_tab_left", "options_tab_middle", "options_tab_right", "options_tab_active_left",
 	"options_tab_active_middle", "options_tab_active_right", "options_listexpand_left", "_options_listexpand_middle",
 	"options_listexpand_right", "options_listexpand_right_expanded", "options_list_active", "options_horizontaldivider",
@@ -48,7 +48,7 @@ ns.GAME_ATLASES = {
 	"gamepad-ps-stickl3-normal", "gamepad-ps-stickr-normal", "gamepad-ps-stickr3-normal",
 	"gamepad-ps-touchpad-normal", "gamepad-ps-triggerl1-normal", "gamepad-ps-triggerl2-normal",
 	"gamepad-ps-triggerr1-normal", "gamepad-ps-triggerr2-normal", "gamepad-switch-128x-dpad-all-normal",
-	"gamepad-switch-128x-dpad-down-normal", "gamepad-switch-128x-dpad-left-normal", "gamepad-switch-128x-dpad-leftright-normal",
+	"gamepad-switch-128x-dpad-down-normal", "gamepad-switch-128x-dpad-left-default", "gamepad-switch-128x-dpad-leftright-normal",
 	"gamepad-switch-128x-dpad-right-normal", "gamepad-switch-128x-dpad-up-normal", "gamepad-switch-128x-dpad-updown-normal",
 	"gamepad-switch-128x-face-a-normal", "gamepad-switch-128x-face-b-normal", "gamepad-switch-128x-face-x-normal",
 	"gamepad-switch-128x-face-y-normal", "gamepad-switch-128x-minus-normal", "gamepad-switch-128x-plus-normal",

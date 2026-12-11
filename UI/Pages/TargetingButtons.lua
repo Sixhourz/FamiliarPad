@@ -27,8 +27,10 @@ local S, C = UI.SIZES, UI.COLOR
 
 local SPOTS = { "bottom", "left", "right", "top", "up", "dright", "down", "dleft" }
 local LINE_H = S.smallRow
-local KEY_W = 96
+local KEY_W = 48 -- (one picture: the stick's direction is in the name)
 local TAG_GAP = 8
+local ROW_KEY, KEY_SIZE = 20, UI.FOLD_ICON -- (a row's picture; a heading's, inside the bar)
+local HEAD_H = UI.FOLD_BAR
 
 -- The groups, from the binds: { title, lines = { { keys, name, tag } } }, and which column each goes in.
 function UI.TargetingGroups()
@@ -39,7 +41,9 @@ function UI.TargetingGroups()
 		return { keys = keys, name = ns.ActionText(action), tag = tag or (not action.default and "Yours" or nil) }
 	end
 	local groups = {}
-	local tapped = { title = "Tapped", lines = {}, column = 1 }
+	-- (Columns: L1's and R1's sets on the left, tapped and L1 + R1, with the camera, on the right:
+	-- every button of every set bound still fits at 1280x800.)
+	local tapped = { title = "Tapped", lines = {}, column = 2 }
 	for _, spot in ipairs({ "lb", "rb" }) do
 		local action = ns.CombatAction("", spot)
 		if action then
@@ -47,7 +51,8 @@ function UI.TargetingGroups()
 		end
 	end
 	table.insert(groups, tapped)
-	for _, set in ipairs({ { "LB", "{lb} held", 1 }, { "RB", "{rb} held", 2 }, { "LBRB", "{lb} + {rb} held", 2 } }) do
+	local both
+	for _, set in ipairs({ { "LB", "{lb} held", 1 }, { "RB", "{rb} held", 1 }, { "LBRB", "{lb} + {rb} held", 2 } }) do
 		local group = { title = set[2], lines = {}, column = set[3] }
 		for _, spot in ipairs(SPOTS) do
 			local action = ns.CombatAction(set[1], spot)
@@ -56,19 +61,22 @@ function UI.TargetingGroups()
 			end
 		end
 		table.insert(groups, group)
+		both = group
 	end
-	-- (The game's own hold of both shoulders, done by Core/Zoom.lua: a stick bound on L1 + R1 is yours instead.)
-	local camera = { title = "{lb} + {rb} held: the camera", lines = {}, column = 1 }
+	-- (The game's own hold of both shoulders, done by Core/Zoom.lua, in the same set: one heading
+	-- for L1 + R1, Game's marks what is the camera's. A stick bound on L1 + R1 is yours instead.
+	-- The stick's direction goes with the name, so every row's picture sits in one column.)
 	local function Special(name)
 		return { kind = "special", name = name, default = true }
 	end
-	table.insert(camera.lines, Line("{rstick} up", Special("ZOOMIN"), "Game's"))
-	table.insert(camera.lines, Line("{rstick} down", Special("ZOOMOUT"), "Game's"))
+	local zoomIn, zoomOut = Line("{rstick}", Special("ZOOMIN"), "Game's"), Line("{rstick}", Special("ZOOMOUT"), "Game's")
+	zoomIn.name, zoomOut.name = zoomIn.name .. " (up)", zoomOut.name .. " (down)"
+	table.insert(both.lines, zoomIn)
+	table.insert(both.lines, zoomOut)
 	for _, each in ipairs({ { "l3", "CENTERCAMERA" }, { "r3", "FLIPCAMERA" } }) do
 		local mine = ns.CombatAction("LBRB", each[1])
-		table.insert(camera.lines, mine and Line("{" .. each[1] .. "}", mine) or Line("{" .. each[1] .. "}", Special(each[2]), "Game's"))
+		table.insert(both.lines, mine and Line("{" .. each[1] .. "}", mine) or Line("{" .. each[1] .. "}", Special(each[2]), "Game's"))
 	end
-	table.insert(groups, camera)
 	return groups
 end
 
@@ -87,13 +95,22 @@ function UI.TargetingButtons(parent, options)
 	list.empty:SetWidth(options.width)
 	list.empty:SetJustifyH("LEFT")
 	list.empty:SetText("Needs Padline's Targeting (Game's Targeting tab). Off, {lb} and {rb} are the game's own targeting bars.")
+	-- A set's heading: the game's section bar (as Keybindings › Binds' sections), its pictures in the
+	-- rows' picture column and on one centre line with its words (the author, 11 Dec: "headers are
+	-- aligned bad").
 	local function Heading(index)
 		local heading = list.headings[index]
 		if not heading then
-			heading = UI.Text(frame, "GameFontNormalSmall", C.muted)
-			heading.keySize = 20
-			heading:SetJustifyH("LEFT")
-			heading:SetWidth(width)
+			heading = CreateFrame("Frame", nil, frame)
+			UI.Name(heading, "targetingbuttons.heading")
+			heading:SetSize(width, HEAD_H)
+			heading.bar = UI.Strip(heading)
+			heading.bar:Set({ "options_listexpand_left", "_options_listexpand_middle", "_options_listexpand_middle" }, HEAD_H)
+			heading.text = UI.Text(heading, "GameFontNormalSmall", C.muted)
+			heading.text.keySize = KEY_SIZE
+			heading.text:SetPoint("LEFT", 4 + (ROW_KEY - KEY_SIZE) / 2, 0)
+			heading.text:SetJustifyH("LEFT")
+			heading.text:SetWordWrap(false)
 			list.headings[index] = heading
 		end
 		return heading
@@ -110,7 +127,7 @@ function UI.TargetingButtons(parent, options)
 			edge:SetPoint("TOPRIGHT")
 			edge:SetHeight(1)
 			line.keys = UI.Text(line, "GameFontHighlight", C.text)
-			line.keys.keySize = 20
+			line.keys.keySize = ROW_KEY
 			line.keys:SetPoint("LEFT", 4, 0)
 			line.keys:SetWidth(KEY_W - 8)
 			line.keys:SetJustifyH("LEFT")
@@ -137,10 +154,10 @@ function UI.TargetingButtons(parent, options)
 				headingAt = headingAt + 1
 				local heading = Heading(headingAt)
 				heading:ClearAllPoints()
-				heading:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y[column] - 6)
-				heading:SetText(group.title)
+				heading:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y[column])
+				heading.text:SetText(group.title)
 				heading:Show()
-				y[column] = y[column] + LINE_H
+				y[column] = y[column] + HEAD_H + 2
 				for _, each in ipairs(group.lines) do
 					lineAt = lineAt + 1
 					local line = Line(lineAt)

@@ -38,7 +38,7 @@ function Run(ns)
 	equal(page.tab, "Binds", "Keybindings opens on Binds")
 
 	-- 1. The window.
-	equal(window.glow and window.glow.atlas, "gamepad-uiframemetal-focus-2x", "the game's glow round the frame")
+	equal(window.glow and window.glow.atlas, "gamepad-uiframemetal-focus", "the game's glow round the frame")
 	check(window.glow:IsShown(), "the glow shows")
 	local _, _, _, x, y = window.glow:GetPoint(1)
 	equal(("%d,%d"):format(x, y), "-26,24", "the glow reaches 26 out at the sides, 24 at the top")

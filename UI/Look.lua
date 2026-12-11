@@ -22,7 +22,7 @@ local UI = ns.UI
 local C = UI.COLOR
 
 UI.LOOK_ATLASES = {
-	"gamepad-uiframemetal-focus-2x", "options_innerframe",
+	"gamepad-uiframemetal-focus", "options_innerframe",
 	"uiframe-activetab-left", "_uiframe-activetab-center", "uiframe-activetab-right",
 	"options_tab_left", "options_tab_middle", "options_tab_right",
 	"options_tab_active_left", "options_tab_active_middle", "options_tab_active_right",

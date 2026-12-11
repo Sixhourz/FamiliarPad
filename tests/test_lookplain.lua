@@ -6,7 +6,7 @@ function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.spells[20271] = { "Judgement", 135959 }
 	MOCK.spellbook = { { "General", 135000, { 20271 } } }
-	for _, name in ipairs({ "gamepad-uiframemetal-focus-2x", "options_innerframe", "uiframe-activetab-left",
+	for _, name in ipairs({ "gamepad-uiframemetal-focus", "options_innerframe", "uiframe-activetab-left",
 		"_uiframe-activetab-center", "uiframe-activetab-right", "options_tab_middle", "options_list_active",
 		"options_horizontaldivider", "spellbook-item-iconframe" }) do
 		MOCK.atlasInfo[name] = nil
@@ -47,7 +47,7 @@ function Run(ns)
 		end
 	end
 	equal(next(set), nil, "no missing picture set, and no half tab")
-	contains(ns.CheckReport(), "Look pictures: 9 of 18 there, plain look for: gamepad-uiframemetal-focus-2x, options_innerframe",
+	contains(ns.CheckReport(), "Look pictures: 9 of 18 there, plain look for: gamepad-uiframemetal-focus, options_innerframe",
 		"/padline check names the missing ones")
 	contains(ns.CheckReport(), "spellbook-item-iconframe", "every one")
 end

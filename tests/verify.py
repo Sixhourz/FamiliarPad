@@ -126,7 +126,9 @@ KNOWN_ATLASES = {
     "common-search-clearbutton",  # seen drawing in Hitlist's search box
     # The look pass (UI/Look.lua, 11 Dec): in the game's atlas tables at 1.60.1.71309 (UiTextureAtlasMember),
     # not yet seen drawn from Padline (the author's screenshot settles each). File: the FileDataID it is on.
-    "gamepad-uiframemetal-focus-2x",  # file 6227333; the game's glow round a metal frame with the pad
+    "gamepad-uiframemetal-focus",  # file 6227333; the game's glow round a metal frame with the pad. The name
+    # the game looks up is the atlas element's (UiTextureAtlasElement, any case): "-focus-2x" is only a
+    # member's name, and the author's check of 11 Dec (1.60.1.71346) found no picture by it.
     "options_innerframe",  # file 1318750; the game's Settings window's inner frame
     "uiframe-activetab-left",  # file 4707839; the game's lit tab (UIFrame tabs)
     "_uiframe-activetab-center",  # file 4707839
@@ -213,7 +215,7 @@ KNOWN_ATLASES = {
     "gamepad-ps-triggerr2-normal",
     "gamepad-switch-128x-dpad-all-normal",
     "gamepad-switch-128x-dpad-down-normal",
-    "gamepad-switch-128x-dpad-left-normal",
+    "gamepad-switch-128x-dpad-left-default",  # the game's own name for this one ("-default", not "-normal": UiTextureAtlasElement 37021, 71346)
     "gamepad-switch-128x-dpad-leftright-normal",
     "gamepad-switch-128x-dpad-right-normal",
     "gamepad-switch-128x-dpad-up-normal",

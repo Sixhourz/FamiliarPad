@@ -118,9 +118,9 @@ local function Make()
 	UI.GameFrame(window)
 	-- (The look pass: the game's gold glow round a metal frame that has the pad, under the frame
 	-- and the window's back; plain without it.)
-	if UI.HasArt("gamepad-uiframemetal-focus-2x") then
+	if UI.HasArt("gamepad-uiframemetal-focus") then
 		window.glow = window:CreateTexture(nil, "BACKGROUND", nil, -8)
-		window.glow:SetAtlas("gamepad-uiframemetal-focus-2x")
+		window.glow:SetAtlas("gamepad-uiframemetal-focus")
 		window.glow:SetPoint("TOPLEFT", -26, 24)
 		window.glow:SetPoint("BOTTOMRIGHT", 26, -24)
 	end

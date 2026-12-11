@@ -58,8 +58,11 @@ E.groupfinder = { label = { "RADIAL_LABEL_GROUP_FINDER", "Group Finder" }, icon 
 E.legacy = { label = { "RADIAL_LABEL_LEGACY", "Legacy" }, icon = "gamepad-radial-icon-legacy", click = { "LegacyMicroButton" } }
 E.shop = { label = { "RADIAL_LABEL_SHOP", "Shop" }, icon = "gamepad-radial-icon-shop", click = { "StoreMicroButton" } }
 E.communities = { label = { "RADIAL_LABEL_GUILD", "Communities" }, icon = "gamepad-radial-icon-communities", click = { "GuildMicroButton" } }
-E.social = { label = { "RADIAL_LABEL_SOCIAL", "Social" }, icon = "gamepad-radial-icon-social",
-	click = { "SocialsMicroButton", "FriendsMicroButton" }, slash = "/friends" }
+-- Social: Forever has no social button (its micro menu and chat have none; the game's wheel calls
+-- ToggleFriendsFrame, and the author's check of 11 Dec found no SocialsMicroButton). The game's own
+-- /friends opens the same window (slashcommands.lua: ToggleFriendsPanel), run from the slice's
+-- secure macro.
+E.social = { label = { "RADIAL_LABEL_SOCIAL", "Social" }, icon = "gamepad-radial-icon-social", slash = "/friends" }
 -- View Buffs: the game's own Shortcuts bar button for it (shortcutsactionbar.lua SetUpFaceTop: the
 -- same code as the game's wheel runs). It acts on the down press, so the click sends a down, then an
 -- up. Greyed with no buff or debuff to view, as the game's wheel greys it.

@@ -461,7 +461,19 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   and L1 + R1 zoom too. So the real Right stick event turns the camera by itself: the catch keeps
   Right with Camera (and Left with Movement). Keeping Right did not stop the stick's direction
   keys (Cast On: Stick Release): an Auras ring opened while walking got its keys and cast. The
-  catch now reads the pad at each frame's end to know what comes first next frame. Unseen yet.
+  catch now reads the pad at each frame's end to know what comes first next frame.
+- **Seen (11 Dec, 8:29 AM CT, 8329a2c).** With the real Right stick kept too, the camera stays still
+  while a ring is open, standing still; the log says "kept: right 64, camera 64 · direction keys 5":
+  keeping Right doesn't stop the Stick Release keys. (L1 + R1 zoom standing still: not yet confirmed.)
+- **File (11 Dec, 1.60.1.71346).** `C_Texture.GetAtlasInfo` and `SetAtlas` take the atlas ELEMENT's name
+  (UiTextureAtlasElement, any case), not a member's CommittedName: "gamepad-uiframemetal-focus-2x" is a
+  member of element "gamepad-uiframemetal-focus" and the author's check found no picture by the first. The
+  Switch D-pad left is "gamepad-switch-128x-dpad-left-default" (no "-normal"). Check a new atlas name
+  against the element table: `https://wago.tools/db2/UiTextureAtlasElement/csv?build=<build>`.
+- **File (71346).** Forever has no social button: no SocialsMicroButton, FriendsMicroButton or
+  QuickJoinToastButton (Blizzard_QuickJoin loads in mainline only). The game's wheel calls
+  `ToggleFriendsFrame`; the game's `/friends` (slashcommands.lua) runs `ToggleFriendsPanel`, so the
+  Main Menu's Social is that slash in its secure macro.
 - **Seen (11 Dec, the author's log).** A ring's secure frame logged `IsGamePadStickEnabled` true with
   Cast On: Stick Release, though `EnableGamePadStick(false)` ran, then `SetScript("OnGamePadStick")`
   after it; and walking stopped while rings were open. Padline's ring frames now set no stick
