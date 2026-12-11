@@ -161,9 +161,16 @@ function Tip.Hide()
 	end
 end
 
+-- The target's tooltip goes; a slice's stays (a new target while a ring is open).
+local function HideTarget()
+	if frame and not Tip.slice then
+		frame:Hide()
+	end
+end
+
 -- Shows it now if it should be up: a target, its time not over, nothing in the way.
 function Tip.Refresh()
-	if not frame or Tip.sample then
+	if not frame or Tip.sample or Tip.slice then
 		return
 	end
 	local wanted = Tip.On() and UnitExists("target") and endsAt ~= nil and (endsAt == 0 or GetTime() < endsAt)
@@ -180,19 +187,19 @@ function Tip.TargetChanged()
 	local mine = token
 	if not Tip.On() or not UnitExists("target") then
 		endsAt = nil
-		Tip.Hide()
+		HideTarget()
 		return
 	end
 	local seconds = Seconds()
 	endsAt = seconds > 0 and GetTime() + seconds or 0
 	Frame()
-	frame:Hide() -- (filled again for the new target)
+	HideTarget() -- (filled again for the new target)
 	Tip.Refresh()
 	if seconds > 0 then
 		C_Timer.After(seconds, function()
 			if mine == token then
 				endsAt = nil
-				Tip.Hide()
+				HideTarget()
 			end
 		end)
 	end
@@ -214,6 +221,57 @@ function Tip.Preview(on)
 			tip:SetText("Target Tooltip")
 			tip:AddLine("Target something: its tooltip shows here.", 0.8, 0.8, 0.8, true)
 		end
+	end)
+end
+
+-- Ring slice tooltips (the author, 11 Dec 8:55 AM CT: "rings on hover of the slice don't have tooltips"):
+-- the slice the stick lights shows its tooltip after a moment, beside the wheel on the slice's side,
+-- in this same frame (the target's tooltip is hidden whenever a ring is open, so the two never show
+-- together). Its lines are Choose Action's (UI.FillActionTip). Interface › Rings look › Slice
+-- Tooltips, On by default; the Main Menu follows it.
+Tip.SLICE_DELAY = 0.25
+local sliceToken = 0
+
+function Tip.SliceOn()
+	return not (ns.db and ns.db.ringLook and ns.db.ringLook.tips == false)
+end
+
+function Tip.SliceHide()
+	sliceToken = sliceToken + 1
+	if Tip.slice then
+		Tip.slice = nil
+		if frame then
+			frame:Hide()
+		end
+	end
+end
+
+-- display: the ring's drawing; action: the lit slice's (nil: none lit); right: the slice is on the
+-- wheel's right half, so the tooltip goes on the right.
+function Tip.Slice(display, action, right)
+	Tip.SliceHide()
+	if not action or not Tip.SliceOn() then
+		return
+	end
+	local mine = sliceToken
+	C_Timer.After(Tip.SLICE_DELAY, function()
+		if mine ~= sliceToken or not display:IsShown() then
+			return
+		end
+		Frame()
+		Tip.slice = true
+		frame:SetOwner(UIParent, "ANCHOR_NONE")
+		frame:ClearAllPoints()
+		if right then
+			frame:SetPoint("LEFT", display, "RIGHT", 12, 0)
+		else
+			frame:SetPoint("RIGHT", display, "LEFT", -12, 0)
+		end
+		UI.FillActionTip(frame, { action = action, text = action.text, about = action.about })
+		if action.unusable and UI.GameRingUsable and not UI.GameRingUsable(action) then
+			frame:AddLine(action.unusable, 0.6, 0.6, 0.6, true)
+		end
+		frame:Show()
 	end)
 end
 

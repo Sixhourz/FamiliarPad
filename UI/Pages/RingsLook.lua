@@ -77,6 +77,7 @@ page = UI.AddPage({
 					Row("choice", "Rumble on Pick", "rumble", "A short rumble each time the stick reaches a new slice.", {
 						choices = { { "off", "Off" }, { "light", "Light" }, { "strong", "Strong" } } }),
 					Row("toggle", "Sound on Cast", "sound", "A click when letting go casts a slice."),
+					Row("toggle", "Slice Tooltips", "tips", "The slice you point at shows its tooltip beside the wheel after a moment: the game's own for a spell or an item, a name and a line for anything else. The Main Menu too."),
 					{ label = "Walk While a Ring Is Open", kind = "toggle", default = ns.defaults.rings.walk,
 						get = function() return ns.db.rings.walk ~= false end,
 						set = function(value)

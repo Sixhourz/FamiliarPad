@@ -181,6 +181,45 @@ function Run(ns)
 	MOCK.cvarValues.SoftTargetTooltipDurationMs = nil
 	equal(Tip.ShowFor(), 5, "the choice gone: back to 5 s")
 
+	-- Ring slice tooltips: the lit slice's tooltip after 0.25 s, beside the wheel, in the same frame.
+	MOCK.Target(nil)
+	local auras = ns.rings.auras
+	local display = auras.display
+	MOCK.Stick(0, 0)
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD4")
+	check(auras.frame:IsShown(), "the Auras ring opens")
+	MOCK.Stick(0, 0.9)
+	display:GetScript("OnUpdate")(display, 0.02)
+	equal(display.at, 1, "the stick lights Devotion Aura")
+	check(not tip:IsShown(), "no tooltip at once")
+	MOCK.Advance(0.26)
+	check(tip:IsShown(), "after 0.25 s the slice's tooltip shows")
+	equal(tip.spellID, 10290, "the game's own tooltip for the spell")
+	local _, anchor = tip:GetPoint(1)
+	check(anchor == display, "beside the wheel")
+	MOCK.units.boar = BOAR
+	MOCK.Target(BOAR)
+	check(tip:IsShown() and tip.spellID == 10290, "a new target while the ring is open: the slice's tooltip stays")
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD4", true)
+	MOCK.Triggers(false, false)
+	check(not auras.frame:IsShown(), "let go: the ring closes")
+	check(not tip:IsShown() or tip.unit == "target", "and the slice's tooltip goes")
+	MOCK.Target(nil)
+	ns.db.ringLook.tips = false
+	MOCK.Stick(0, 0)
+	MOCK.Triggers(true, false)
+	MOCK.Press("PAD4")
+	MOCK.Stick(0, 0.9)
+	display:GetScript("OnUpdate")(display, 0.02)
+	MOCK.Advance(0.3)
+	check(not tip:IsShown(), "Slice Tooltips Off: none")
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD4", true)
+	MOCK.Triggers(false, false)
+	ns.db.ringLook.tips = nil
+
 	-- /padline check names the game's soft-target tooltip settings.
 	local found
 	for _, line in ipairs(ns.CheckGame()) do

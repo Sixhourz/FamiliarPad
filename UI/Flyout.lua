@@ -311,27 +311,10 @@ local function HookCompare()
 	end)
 end
 
--- The game's own tooltip for the action picked, beside the flyout (on the side with room).
-function Fly:Tip(entry)
-	local tip = GameTooltip
-	if not (tip and tip.SetOwner) then
-		return
-	end
-	quiet[self.frame] = true
-	HookCompare()
-	if not (entry and entry.action) then
-		tip:Hide()
-		NoCompare(tip)
-		return
-	end
-	local frame = self.frame
-	tip:SetOwner(frame, "ANCHOR_NONE")
-	tip:ClearAllPoints()
-	local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
-	local right = (frame:GetRight() or 0) * scale
-	local room = (UIParent:GetWidth() or 1280) * (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1) - right
-	local beside = room >= 300
-	tip:SetPoint(beside and "TOPLEFT" or "TOPRIGHT", frame, beside and "TOPRIGHT" or "TOPLEFT", beside and 8 or -8, 0)
+-- THE action tooltip's lines (Choose Action, ring slices): the game's own for a spell (with its
+-- rank on the name line's right) or an item; a name and its About for anything else. The caller
+-- owns, places and shows the tooltip. entry: { action, text, rankText, about }.
+function UI.FillActionTip(tip, entry)
 	local action = entry.action
 	if action.kind == "spell" and tip.SetSpellByID then
 		tip:SetSpellByID(action.id)
@@ -356,6 +339,30 @@ function Fly:Tip(entry)
 			tip:AddLine(ns.Keys(about, 14), 1, 1, 1, true) -- (buttons as their pictures here too)
 		end
 	end
+end
+
+-- The game's own tooltip for the action picked, beside the flyout (on the side with room).
+function Fly:Tip(entry)
+	local tip = GameTooltip
+	if not (tip and tip.SetOwner) then
+		return
+	end
+	quiet[self.frame] = true
+	HookCompare()
+	if not (entry and entry.action) then
+		tip:Hide()
+		NoCompare(tip)
+		return
+	end
+	local frame = self.frame
+	tip:SetOwner(frame, "ANCHOR_NONE")
+	tip:ClearAllPoints()
+	local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
+	local right = (frame:GetRight() or 0) * scale
+	local room = (UIParent:GetWidth() or 1280) * (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1) - right
+	local beside = room >= 300
+	tip:SetPoint(beside and "TOPLEFT" or "TOPRIGHT", frame, beside and "TOPRIGHT" or "TOPLEFT", beside and 8 or -8, 0)
+	UI.FillActionTip(tip, entry)
 	tip:Show()
 	NoCompare(tip)
 	self.tipped = true

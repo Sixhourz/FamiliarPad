@@ -16,6 +16,7 @@ ns.defaults.ringLook = {
 	rumble = "light", -- "off", "light", "strong": a short rumble on each new pick
 	sound = false, -- a click when a slice is cast
 	open = 0.1, -- the fade in, in seconds (0: none)
+	tips = true, -- the lit slice's tooltip beside the wheel (UI/TargetTooltip.lua)
 }
 local RUMBLE = { light = 0.25, strong = 0.6 }
 
@@ -135,6 +136,10 @@ local function Point(display, elapsed)
 		end
 	end
 	display.at = at
+	if UI.TargetTooltip then
+		local count = #display.used
+		UI.TargetTooltip.Slice(display, at and display.used[at], at and math.sin(ns.SliceAngle(at, count)) >= 0)
+	end
 	-- (What is lit is what the release picks: out of a fight the secure pick reads this, so a
 	-- stick moved inside one quarter, which sends no key, can't leave the pick on a neighbour.
 	-- the author hit the wrong slice on the Main Menu, 11 Dec.)
@@ -491,6 +496,7 @@ function UI.RingLayout(ring)
 		ring.frame:HookScript("OnHide", function()
 			display:SetScript("OnUpdate", nil)
 			open = math.max(0, open - 1)
+			if UI.TargetTooltip then UI.TargetTooltip.SliceHide() end
 			if open == 0 and UI.TargetTooltip then UI.TargetTooltip.Refresh() end
 			if display.game then
 				UI.Sound("radialClose")
