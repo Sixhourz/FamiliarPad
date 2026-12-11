@@ -340,6 +340,41 @@ function Run(ns)
 	check(not Quick.IsOpen(), "Quick Bind closes")
 	check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "and the list is back")
 	ns.SetBind("", "bottom", "combat", nil)
+	-- Placed with buttons still down (the author's log, 11 Dec 7:58 AM: R2 + Square from the list; the
+	-- Square reached Padline's button too, and the bar stayed on R2 after he let go).
+	for _, order in ipairs({ "R2 first", "Square first" }) do
+		check(Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } }), "in hand, " .. order)
+		Hold(false, true)
+		equal(Bar.HeldLayer(), "RT", "R2 held: the bar shows its set")
+		MOCK.padState.buttons[3] = true
+		MOCK.Pad("PAD3")
+		check(overlay:IsShown() and not overlay.propagate, "R2 + Square: Quick Bind keeps the press (it reaches no button)")
+		local placed = ns.GetBind("RT", "left")
+		check(placed and placed.combat and placed.combat.id == 20154, "it lands on R2 + Square")
+		check(Quick.IsOpen() and overlay:IsShown(), "and Quick Bind stays while buttons are down")
+		MOCK.Pad("PAD3")
+		check(overlay:IsShown() and not overlay.propagate, "a press meanwhile is kept too")
+		Tick()
+		-- (The window that comes back takes the pad: the game never hears R2 go up.)
+		if order == "R2 first" then
+			MOCK.PadTriggers(false, false)
+			Tick()
+			check(Quick.IsOpen(), "R2 up, Square still down: still waiting")
+			MOCK.padState.buttons[3] = false
+		else
+			MOCK.padState.buttons[3] = false
+			Tick()
+			check(Quick.IsOpen(), "Square up, R2 still down: still waiting")
+			MOCK.PadTriggers(false, false)
+		end
+		Tick()
+		check(not Quick.IsOpen(), "both up: Quick Bind closes")
+		check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "and the list is back")
+		Tick()
+		equal(Bar.HeldLayer(), "", "the bar is back on Button, though the game's own R2 never came up")
+		MOCK.Triggers(false, false)
+		ns.SetBind("RT", "left", "combat", nil)
+	end
 	check(Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } }), "in hand again")
 	MOCK.Pad("PADFORWARD")
 	check(not Quick.IsOpen() and ns.GetBind("", "bottom") == nil, "Menu leaves with nothing changed")
@@ -420,6 +455,7 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	for _ = 1, 6 do Tick() end
 	MOCK.padState.buttons[2] = false
+	Tick()
 	equal(ns.GetBind("", "right").combat.id, 20154, "B held: the action from the list goes on B")
 	check(not Quick.IsOpen(), "and Quick Bind closes, as for any other button")
 	ns.SetBind("", "right", "combat", nil)

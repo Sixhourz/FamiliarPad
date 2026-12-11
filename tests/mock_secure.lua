@@ -1009,6 +1009,10 @@ C_GamePad = C_GamePad or {}
 -- (Enable Gamepad, the game's setting: MOCK.padEnabled = false turns it off.)
 C_GamePad.IsEnabled = function() return M.padEnabled ~= false end
 C_GamePad.GetDeviceMappedState = C_GamePad.GetDeviceMappedState or function() return M.padState end
+-- (The pad's buttons as numbered in that state, from 0: buttons[index + 1].)
+local BUTTON_INDEX = { PAD1 = 0, PAD2 = 1, PAD3 = 2, PAD4 = 3, PADLSHOULDER = 4, PADRSHOULDER = 5,
+	PADLTRIGGER = 6, PADRTRIGGER = 7, PADLSTICK = 8, PADRSTICK = 9 }
+C_GamePad.ButtonBindingToIndex = C_GamePad.ButtonBindingToIndex or function(key) return BUTTON_INDEX[key] end
 -- Rumbles: MOCK.rumbles gets { type, strength } for each, and "stop" for each StopVibration.
 M.rumbles = {}
 C_GamePad.SetVibration = C_GamePad.SetVibration or function(kind, strength) table.insert(M.rumbles, { kind, strength }) end
@@ -1049,6 +1053,12 @@ GamepadMode = {
 	IsRightModifierDown = function() return gameRT end,
 	RegisterCrossBarModifierStateChanged = function(callback, owner) triggerCallbacks[owner] = callback end,
 }
+-- The pad's triggers only, as when a window that took the pad's keys got the release: the game's
+-- modifier (GamepadMode) stays as it was.
+function M.PadTriggers(lt, rt)
+	M.lt, M.rt = lt or false, rt or false
+	M.padState.buttons[7], M.padState.buttons[8] = M.lt, M.rt
+end
 function M.Triggers(lt, rt)
 	M.lt, M.rt = lt or false, rt or false
 	M.padState = M.padState or { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } } }

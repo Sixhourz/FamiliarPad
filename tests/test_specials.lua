@@ -65,6 +65,8 @@ function Run(ns)
 	MOCK.Triggers(true, false)
 	MOCK.Pad("PAD1")
 	MOCK.Triggers(false, false)
+	MOCK.Advance(0.1) -- (Quick Bind leaves once every button is up)
+	MOCK.Flush()
 	local bind = ns.GetBind("LT", "bottom")
 	equal(bind and bind.idle and bind.idle.name, "MOUNT", "LT + A gets the mount as its Out of Combat action")
 	local button = _G["PadlineButton" .. ns.SPOT.bottom.index]
@@ -83,6 +85,8 @@ function Run(ns)
 	MOCK.Triggers(false, true)
 	MOCK.Pad("PAD2")
 	MOCK.Triggers(false, false)
+	MOCK.Advance(0.1)
+	MOCK.Flush()
 	button = _G["PadlineButton" .. ns.SPOT.right.index]
 	equal(button and button:GetAttribute("r-idle-macrotext"), "/use item:4599", "Eat / Drink uses the highest-level food you can eat (not the level 45 one at 40)")
 	MOCK.bagLinks[0] = { MOCK.Link(117, "Tough Jerky"), MOCK.Link(8952, "Roasted Quail") }

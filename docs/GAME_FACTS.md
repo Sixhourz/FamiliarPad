@@ -442,6 +442,19 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   to 0 here. So, as Controller Forever's wheels do (`ControllerForever_Wheel.lua` camHold, proved
   in its game 11 Nov), a watcher frame that lets everything through and a catcher that keeps
   everything, shown just before the events to hold: `Core/StickHold.lua`.
+- **Seen (11 Dec, the author's 7:58 AM log).** A window that takes the pad's keys as it opens (Padline's
+  window coming back after Quick Bind) gets the release of a trigger held through it: the game's
+  crossbar modifier (`GamepadMode.IsRightModifierDown`) stays down until the next press of that
+  trigger. The pad's own state (`C_GamePad.GetDeviceMappedState`) is right: the bar asks it too.
+- **File.** The L1 prompt under party frames is `RaidTargetingFreeSelection`'s footer
+  (Blizzard_GamepadTargeting, RaidTargeting): a hint with no action, shown in a group when in a raid
+  or with Edit Mode's raid-style party frames, while no game window is open. Holding L1 shows the
+  game's friendly targeting bar (friendlytargetingactionbar.lua); with raid-style frames, in a raid
+  or with `GamepadUsePartyTargeting` off it starts `GroupTargeting`: the game's pointer on the frames,
+  the D-pad walks them (grid, wrapping) and each step `Click()`s the frame (targets it), or only
+  highlights with `GamepadRaidTargetingHoverMode`. Otherwise the D-pad is party1 to 4. With
+  Padline's own targeting on L1 the bar never shows, so the hint points at nothing. CF sets the
+  footer's `inputLegend` alpha to 0 (Skins.lua), never hides or rewires it.
 - **Seen (11 Dec, the author's 8:02 AM log on 300384e).** Keeping only the Camera event does not stop the
   camera: every ring close logged 502 Camera events kept, and still the camera turned while he
   stood still. While he walked (Left arrived first, so the catcher was up before Right) it held,

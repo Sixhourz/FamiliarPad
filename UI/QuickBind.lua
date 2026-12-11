@@ -558,7 +558,7 @@ local function LandCarry(layer, spot)
 		ns.UnbindAction(entry.action, { layer = layer, spot = spot, which = which })
 	end)
 	ns.Log("ui", "quick bind: %s on %s (%s), from the list", entry.text, ns.BindName(layer, spot), which)
-	Quick.Leave()
+	Quick.LeaveOnRelease()
 end
 
 -- With a button selected and no layer held, the face buttons are the commands, as in the game.
@@ -573,6 +573,9 @@ local COMMANDS = {
 
 -- A button is known (now, or when a lone shoulder is let go: UI.BindPress).
 local function Press(layer, spot)
+	if not state or state.leaving then
+		return -- (a lone shoulder let go while leaving: nothing more lands)
+	end
 	local sel = state.sel
 	-- (As the game's two boxes: with nothing selected, B is Cancel, or Back with an action from
 	-- the list in hand: it leaves. the author's log, 9 Dec: B pressed to back out put the action in
@@ -630,8 +633,8 @@ function host:Rules(layer, spot)
 end
 
 function Quick.Pad(spot)
-	if not state then
-		return
+	if not state or state.leaving then
+		return -- (leaving once every button is up: a press now is eaten)
 	end
 	ns.Log("input", "quick bind %s", spot)
 	if state.choosing then
@@ -653,9 +656,41 @@ function Quick.Pad(spot)
 	UI.BindPress(spot, Press)
 end
 
+-- Leaving with buttons still down (an action from the list just placed, R2 + Square): Quick Bind
+-- stays, eating their presses and releases, until every one is up, as the game's Edit Action Bars
+-- waits for the release. Else the press that placed it reached Padline's button too, and the
+-- window that came back took R2's release, so the bar stayed on R2 (the author's log, 11 Dec 7:58 AM).
+local LEAVE_WAIT = 3 -- (seconds at most)
+local function AnyHeld()
+	local pad = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	for _, down in pairs(pad and pad.buttons or {}) do
+		if down == true then
+			return true
+		end
+	end
+	return false
+end
+function Quick.LeaveOnRelease()
+	if not state then
+		return
+	end
+	if not AnyHeld() then
+		Quick.Leave()
+		return
+	end
+	state.leaving = GetTime()
+	ns.Log("ui", "quick bind: leaving once every button is up")
+end
+
 -- The layer shown follows the buttons held, as the bar does in play.
 local CIRCLE_HOLD = 0.5 -- (the game's own hold, as its Interact's)
 function Quick.Update()
+	if state and state.leaving then
+		if not AnyHeld() or GetTime() - state.leaving > LEAVE_WAIT then
+			Quick.Leave()
+		end
+		return
+	end
 	if not state or state.choosing then
 		return
 	end

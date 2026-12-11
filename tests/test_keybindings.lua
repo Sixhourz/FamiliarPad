@@ -253,6 +253,8 @@ function Run(ns)
 	MOCK.Flush()
 	MOCK.Pad("PAD2")
 	MOCK.Triggers(false, false)
+	MOCK.Advance(0.1) -- (Quick Bind leaves once every button is up)
+	MOCK.Flush()
 	local slot = MOCK.actions[ns.CrossbarSlot("LT", "right")]
 	equal(slot and slot[2], 99999, "LT + B takes it")
 	check(not UI.QuickBind.IsOpen() and UI.window:IsShown() and UI.CurrentPage() == page, "and the list is back")

@@ -17,6 +17,7 @@ Plain words: what a player notices, not what the code does.
 - Rings: the slice picked is always the one lit. Moving the stick within a quarter could pick a neighbour (most on the Main Menu's twelve). A slice also stays lit until the stick is a little past its edge, so it no longer flickers on a border.
 - Main Menu: Game Menu did nothing (the game's button for it answers only the mouse): picking it now makes {bottom} open the game's Game Menu for a few seconds.
 - Main Menu: the pictures kept their own shape (the Game Menu's "?" looked squeezed), {lb} / {rb} no longer run under the title, and the wheel is solid enough that the bar doesn't show through.
+- Quick Bind: placing an action from the Binds list with a trigger held (R2 + Square) no longer leaves the bar on that trigger's set, and the press that placed it no longer reaches the button too. Quick Bind waits until every button is up before the list comes back.
 - /padline check shows its report as lines you move through with the D-pad (the box showed nothing before).
 - Keybindings › Binds: a section's picture fits inside its bar, with no black square behind pictures.
 - About: the picture sits centred in the spellbook's gold frame (no dark corner).

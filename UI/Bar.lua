@@ -131,8 +131,12 @@ function Bar.HeldLayer()
 	if Bar.demo then
 		return Bar.demo -- (Interface › Set change plays the change by itself, UI/Live.lua)
 	end
-	-- (Core/DoubleTap.lua: the game's modifier, or the pad while the trigger's key is Padline's.)
-	local lt, rt = ns.TriggerHeld("LT"), ns.TriggerHeld("RT")
+	-- (Core/DoubleTap.lua: the game's modifier, or the pad while the trigger's key is Padline's.
+	-- A trigger the pad says is up is up: its release can go to a window that took the pad's keys
+	-- as it opened, and the game's modifier stays down (the author's log of 11 Dec 7:58 AM: placed from
+	-- the Binds list with R2 held, the bar stayed on R2 until the next press of it).)
+	local lt = ns.TriggerHeld("LT") and PadDown("PADLTRIGGER", true) ~= false
+	local rt = ns.TriggerHeld("RT") and PadDown("PADRTRIGGER", true) ~= false
 	return lt and rt and "LTRT" or lt and "LT" or rt and "RT" or ""
 end
 
@@ -492,6 +496,7 @@ function Bar.DoubleTapShown()
 end
 
 -- Called on every change of the triggers: the held bar grows and glows, the others rest.
+local triggerWatch
 function Bar.Update(animate)
 	if not root or not root:IsShown() then
 		return
@@ -508,6 +513,18 @@ function Bar.Update(animate)
 	TriggerHeld(triggers.both2, layer == "LTRT", animate)
 	if changed then
 		ns.Log("bar", "layer %s", ns.LAYER_NAME[layer])
+	end
+	-- (While a trigger set shows, the pad is asked ten times a second, for a release that never
+	-- reached the game: see Bar.HeldLayer.)
+	if layer ~= "" and not Bar.demo and not triggerWatch and C_Timer and C_Timer.NewTicker then
+		triggerWatch = C_Timer.NewTicker(0.1, function()
+			if held == "" or not root or not root:IsShown() then
+				triggerWatch:Cancel()
+				triggerWatch = nil
+				return
+			end
+			Bar.Update(true)
+		end)
 	end
 end
 
