@@ -114,8 +114,14 @@ local function Point(display, elapsed)
 	end
 	if at and display.at ~= false then
 		UI.RingRumble()
+		if display.game then
+			UI.Sound("radialPick")
+		end
 	end
 	display.at = at
+	if display.game then
+		return UI.GameRingPick(display, at)
+	end
 	local highlight = Look("highlight")
 	for index, slot in ipairs(display.slots) do
 		local on = index == at
@@ -143,6 +149,211 @@ local function MakeSlot(display)
 	return slot
 end
 
+-- The Main Menu ring's look (Core/MainMenu.lua; the author, 11 Dec 11:15 PM CT: "should look slightly
+-- different to indicate significance"; 11:38 PM CT: "fine if it deviates from the original design
+-- so it's obvious it's Padline's"). Padline's wheel, bigger than any other ring, each entry the
+-- game's own radial icon drawn bare with its name under it, always shown (other rings show only
+-- the picked one's name); the picked entry's name large in the hub; above the rim, in a band of
+-- its own, the game's banner with the title, the page dots and L1 / R1; under the wheel the
+-- game's D-pad strip. Names and icons are the display's own regions, so the layout check holds
+-- every name against every other. The frame keeps one size for every page (it is the ring's
+-- secure frame, sized out of a fight); a page change only redraws what is on it, and may come in
+-- a fight.
+UI.GAME_RING = {
+	radius = 240, -- the wheel's outer edge (an ordinary ring of twelve is about 185)
+	band = 74, -- above the rim: the banner; below it: the D-pad strip
+	at = 0.72, -- where an entry (icon and name together) sits, as a part of the radius
+	icon = 36,
+	gap = 2, -- between an icon and its name
+	lines = 2, -- a name wraps to two lines at most ("Padline Edit Mode", "Quest & Maps")
+}
+local G = UI.GAME_RING
+
+-- The radial sounds (the game's wheel's own, soundkitconstants at 1.60.1), on Padline's motion
+-- and sound setting like every other sound of Padline's.
+UI.SOUNDS.radialOpen = { "UI_GAMEPAD_RADIAL_OPEN", 370991 }
+UI.SOUNDS.radialClose = { "UI_GAMEPAD_RADIAL_CLOSE", 371001 }
+UI.SOUNDS.radialPick = { "UI_GAMEPAD_RADIAL_HIGHLIGHT", 370996 }
+UI.SOUNDS.radialPage = { "UI_GAMEPAD_RADIAL_TAB_OVER", 370999 }
+UI.SOUNDS.radialEmotes = { "UI_GAMEPAD_RADIAL_EMOTES_OPEN", 371000 }
+
+-- How wide a name may be: the space between two neighbours where the entries sit, less a gap.
+local function NameWidth(count)
+	local across = count > 1 and 2 * G.at * G.radius * math.sin(math.pi / count) or 2 * G.radius * G.at
+	return math.floor(math.min(120, across - 4))
+end
+
+local function Entry(display)
+	local entry = {}
+	entry.icon = display:CreateTexture(nil, "ARTWORK")
+	UI.Name(entry.icon, "ring.entry.icon")
+	entry.icon:SetSize(G.icon, G.icon)
+	entry.name = UI.Text(display, "GameFontHighlightSmall")
+	UI.Name(entry.name, "ring.entry.name")
+	entry.name:SetWordWrap(true)
+	entry.name:SetMaxLines(G.lines)
+	entry.name:SetJustifyH("CENTER")
+	return entry
+end
+
+local function MakeGameParts(display)
+	display.game = true
+	display.entries = {}
+	-- The banner: the game's own (gamepad-radial-menu-toptext), the title on it, the page dots under.
+	display.banner = display:CreateTexture(nil, "BACKGROUND", nil, 1)
+	UI.Name(display.banner, "ring.banner")
+	display.banner:SetAtlas("gamepad-radial-menu-toptext")
+	display.banner:SetSize(420, 64)
+	display.banner:SetPoint("TOP", 0, -2)
+	display.title = UI.Text(display, "GameFontNormalLarge", UI.COLOR.gold)
+	UI.Name(display.title, "ring.title")
+	display.title:SetPoint("TOP", display.banner, "TOP", 0, -10)
+	display.dots = {}
+	for dot = 1, 3 do
+		local texture = display:CreateTexture(nil, "ARTWORK")
+		UI.Name(texture, "ring.dot")
+		texture:SetSize(15, 15)
+		texture:SetPoint("TOP", display.banner, "TOP", (dot - 2) * 20, -38)
+		display.dots[dot] = texture
+	end
+	display.prev = UI.Text(display, "GameFontHighlight")
+	UI.Name(display.prev, "ring.prev")
+	display.prev:SetPoint("RIGHT", display.dots[1], "LEFT", -8, 0)
+	display.prev:SetText("{lb}")
+	display.next = UI.Text(display, "GameFontHighlight")
+	UI.Name(display.next, "ring.next")
+	display.next:SetPoint("LEFT", display.dots[3], "RIGHT", 8, 0)
+	display.next:SetText("{rb}")
+	-- The D-pad strip: the game's own (gamepad-radial-menu-bottomtext), Up and Down on it.
+	display.strip = display:CreateTexture(nil, "BACKGROUND", nil, 1)
+	UI.Name(display.strip, "ring.strip")
+	display.strip:SetAtlas("gamepad-radial-menu-bottomtext")
+	display.strip:SetSize(342, 66)
+	display.strip:SetPoint("BOTTOM", 0, 2)
+	display.up = UI.Text(display, "GameFontHighlight")
+	UI.Name(display.up, "ring.up")
+	display.up:SetPoint("RIGHT", display.strip, "CENTER", -12, 0)
+	display.down = UI.Text(display, "GameFontHighlight")
+	UI.Name(display.down, "ring.down")
+	display.down:SetPoint("LEFT", display.strip, "CENTER", 12, 0)
+	-- The hub: the picked entry's name, large; with nothing picked, the stick that picks.
+	display.name:SetFontObject("GameFontNormalLarge")
+	display.note = UI.Text(display, "GameFontDisableSmall")
+	UI.Name(display.note, "ring.note")
+	display.note:SetPoint("TOP", display.name, "BOTTOM", 0, -4)
+	display.note:SetWordWrap(true)
+	display.note:SetMaxLines(2)
+end
+
+local function Stick(ring)
+	return ns.RingOption(ring.id, "stick") == "Left" and "{lstick}" or "{rstick}"
+end
+
+-- The hub and the names for the entry picked (nil: none).
+function UI.GameRingPick(display, at)
+	local ring = display.ring
+	for index, entry in ipairs(display.entries) do
+		if index <= #display.used then
+			local action = display.used[index]
+			local color = not action.macro and UI.COLOR.muted or index == at and UI.COLOR.gold or UI.COLOR.text
+			entry.name:SetTextColor(color[1], color[2], color[3], 1)
+			entry.icon:SetAlpha(index == at and 1 or action.macro and 0.85 or 0.5)
+		end
+	end
+	display.wheel:Light(at)
+	local action = at and display.used[at]
+	if action then
+		display.name:SetText(action.text)
+		display.note:SetText(not action.macro and (action.missing or "") or "")
+	else
+		display.name:SetText(Stick(ring))
+		display.note:SetText("")
+	end
+end
+
+-- Draws one page: its entries round the wheel, the banner's title and dots, the strip's words.
+local function ShowPage(display, page)
+	local ring = display.ring
+	local slices = ring.pages and ring.pages[page] or {}
+	local count = #slices
+	local extra = page == #(ring.pages or {})
+	display.page = page
+	display.used = slices
+	display.wheel:Set(G.radius, count, Look("back"))
+	local width = NameWidth(count)
+	for index, action in ipairs(slices) do
+		local entry = display.entries[index] or Entry(display)
+		display.entries[index] = entry
+		local angle = ns.SliceAngle(index, count)
+		local x, y = G.at * G.radius * math.sin(angle), G.at * G.radius * math.cos(angle)
+		entry.name:SetWidth(width)
+		entry.name:SetText(action.text)
+		entry.icon:ClearAllPoints()
+		entry.name:ClearAllPoints()
+		if action.words then
+			-- (The Emotes page: names alone, as the game's.)
+			entry.icon:Hide()
+			entry.name:SetPoint("CENTER", display, "CENTER", x, y)
+		else
+			-- (Icon and name together, centred on their place: a name of one line or two.)
+			local tall = G.icon + G.gap + entry.name:GetStringHeight()
+			entry.icon:SetPoint("TOP", display, "CENTER", x, y + tall / 2)
+			entry.icon:SetAtlas(action.atlas)
+			entry.icon:SetDesaturated(not action.macro)
+			entry.icon:Show()
+			entry.name:SetPoint("TOP", entry.icon, "BOTTOM", 0, -G.gap)
+		end
+		entry.name:Show()
+	end
+	for index = count + 1, #display.entries do
+		display.entries[index].icon:Hide()
+		display.entries[index].name:Hide()
+	end
+	-- The banner: the ring's name, the Emotes page's own; three dots and L1 / R1 on the main pages.
+	display.title:SetText(extra and (ring.pages[page].title or "") or ring.name)
+	local pages = #ring.pages - 1
+	for dot, texture in ipairs(display.dots) do
+		texture:SetAtlas(dot == page and "gamepad-radialgamemenu-cursorbg-neutral" or "gamepad-radialgamemenu-cursorbg-inactive")
+		texture:SetShown(not extra and dot <= pages)
+	end
+	display.prev:SetShown(not extra)
+	display.next:SetShown(not extra)
+	display.down:ClearAllPoints()
+	if extra then
+		display.up:SetText("")
+		display.down:SetPoint("CENTER", display.strip, "CENTER", 0, 0)
+		display.down:SetText("{right} " .. (ring.pages.back or ""))
+	else
+		display.down:SetPoint("LEFT", display.strip, "CENTER", 12, 0)
+		display.up:SetText("{up} " .. (ring.pages[#ring.pages].title or ""))
+		display.down:SetText("{down} " .. (ring.pages.down or ""))
+	end
+	display.name:SetWidth(math.floor(2 * G.radius * UI.WHEEL.hubIn * 0.9))
+	display.note:SetWidth(math.floor(2 * G.radius * UI.WHEEL.hubIn * 0.9))
+	display.at = false
+	UI.GameRingPick(display, nil)
+end
+
+-- Lays the ring out (out of a fight): its frame's one size, and the page it opens on.
+function UI.GameRingLayout(ring, display)
+	if not display.game then
+		MakeGameParts(display)
+		ring.frame:HookScript("OnAttributeChanged", function(_, name, value)
+			if name == "page" and value and display.game and value ~= display.page then
+				local extra = value == #(ring.pages or {})
+				UI.Sound(extra and "radialEmotes" or "radialPage")
+				ShowPage(display, value)
+				-- (The page fades in, out of a fight: UI.Lively.)
+				UI.FadeIn(display, UI.MOTION.page)
+			end
+		end)
+	end
+	local outer = G.radius + 4
+	ring.frame:SetSize(2 * outer, 2 * (outer + G.band))
+	display.page = nil
+	ShowPage(display, ring.frame:GetAttribute("page") or ring.pages.first or 1)
+end
+
 -- Places the slices of a ring (called by Core/Rings.lua whenever they change, out of a fight).
 function UI.RingLayout(ring)
 	local display = ring.display
@@ -160,6 +371,12 @@ function UI.RingLayout(ring)
 		display.name:SetMaxLines(4)
 		ring.display = display
 		ring.frame:HookScript("OnShow", function()
+			-- (Gamepad mode off closes every root of Padline's, this one too, UI/Shell.lua: it
+			-- shows again with its ring. It was left hidden, so rings opened unseen after that.)
+			display:Show()
+			if display.game then
+				UI.Sound("radialOpen")
+			end
 			display.at = false
 			display.fade = (Look("open") or 0) > 0 and 0 or nil
 			display:SetAlpha(display.fade and 0 or 1)
@@ -186,6 +403,9 @@ function UI.RingLayout(ring)
 		end)
 		ring.frame:HookScript("OnHide", function()
 			display:SetScript("OnUpdate", nil)
+			if display.game then
+				UI.Sound("radialClose")
+			end
 			if ns.RingCamera then ns.RingCamera(false) end
 			local picked = ring.frame:GetAttribute("picked")
 			if picked and display.used[picked] and Look("sound") and PlaySound then
@@ -199,6 +419,9 @@ function UI.RingLayout(ring)
 			end
 		end)
 		UI.AddRoot(display, true)
+	end
+	if ring.look and ring.look.game and ring.pages then
+		return UI.GameRingLayout(ring, display)
 	end
 	-- Only slices the game can act on (the same ones Core/Rings.lua gave the button).
 	display.used = {}

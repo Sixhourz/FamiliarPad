@@ -337,6 +337,15 @@ function Frame:SetAttribute(name, value)
 	if M.restricted then
 		self.attributes = self.attributes or {}
 		self.attributes[name] = value
+		-- (As the game: a frame's OnAttributeChanged runs for an attribute set in a snippet too;
+		-- an add-on's hooked handler runs as the add-on's own code, outside the snippet.)
+		local changed = self.scripts and self.scripts.OnAttributeChanged
+		if changed then
+			local was = M.restricted
+			M.restricted = nil
+			changed(self, name, value)
+			M.restricted = was
+		end
 		return
 	end
 	return setAttribute(self, name, value)

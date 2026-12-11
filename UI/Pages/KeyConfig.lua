@@ -87,6 +87,10 @@ UI.AddPage({
 						get = function() return ns.db.idleButtons end,
 						set = function(value) ns.SetIdleButtons(value) end,
 						about = "On: a button can do something else out of a fight (a mount, food), its Out of Combat action. Off: every button does its In Combat action all the time; the Out of Combat actions stay saved." },
+					{ label = "{menu} Opens Padline's Main Menu", kind = "toggle", default = true,
+						get = function() return ns.db.mainMenu.start end,
+						set = function(value) ns.MainMenu.SetStart(value) end,
+						about = "On: {menu} opens Padline's Main Menu, with everything on the game's own menu wheel, with Padline's own on its first page. Off: {menu} opens the game's own wheel again. Turning Padline off gives it back too." },
 				} },
 			},
 			{

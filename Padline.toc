@@ -23,6 +23,7 @@ Core\Rings.lua
 Core\Aim.lua
 Core\Zoom.lua
 Core\RingSources.lua
+Core\MainMenu.lua
 Core\Pieces.lua
 Core\Nameplates.lua
 Core\QuestMarks.lua

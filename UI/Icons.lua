@@ -75,6 +75,10 @@ function UI.ActionAtlas(action)
 	if not action then
 		return nil
 	end
+	if action.kind == "ring" then
+		local ring = ns.rings and ns.rings[action.name]
+		return ring and ring.look and ring.look.atlas or nil
+	end
 	return action.atlas or (action.kind == "command" and COMMAND_ATLAS[action.name]) or nil
 end
 

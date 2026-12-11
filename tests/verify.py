@@ -33,7 +33,8 @@ ADDON = TESTS.parent
 # PadlineBagUse (the bag window's A), PadlineChatRun (the keyboard's slash commands) and
 # PadlineGameMenu (the Game Menu's Padline button, which the game's controller cursor clicks),
 # PadlineGameMenuEditMode (Padline's Edit Mode button over the game's in that menu), PadlineMark
-# (target markers: the game's secure "raidtarget" action, clicked from a macro).
+# (target markers: the game's secure "raidtarget" action, clicked from a macro), PadlineMenuKeys
+# (the Main Menu ring's page keys while it is open: L1 / R1, D-pad Up / Down, Circle).
 ALLOWED_GLOBALS = {"PadlineDB", "PadlineCharDB", "SLASH_PADLINE1"}
 
 HARNESS = r"""
@@ -161,6 +162,33 @@ KNOWN_ATLASES = {
     "gamepad-radial-icon-quests",
     "gamepad-radial-icon-viewbuffs",
     "gamepad-radial-icon-bags",
+    # The Main Menu ring (Core/MainMenu.lua, UI/Ring.lua, 11 Dec): the game's own Start wheel's pictures,
+    # named in gamepadradial.lua (fdid 8131543) and .xml (fdid 8131544) at 1.60.1.71309 and in its
+    # atlas tables (UiTextureAtlasMember); not yet seen drawn from Padline (the author's screenshot settles each)
+    "gamepad-radial-icon-groupfinder",
+    "gamepad-radial-icon-legacy",
+    "gamepad-radial-icon-shop",
+    "gamepad-radial-icon-communities",
+    "gamepad-radial-icon-social",
+    "gamepad-radial-icon-minimapsettings",
+    "gamepad-radial-icon-collections",
+    "gamepad-radial-icon-character",
+    "gamepad-radial-icon-professions",
+    "gamepad-radial-icon-talents",
+    "gamepad-radial-icon-chat",
+    "gamepad-radial-icon-gamemenu",
+    "gamepad-radial-icon-spellbook",
+    "gamepad-radial-icon-stopwatch",
+    "gamepad-radial-icon-calendar",
+    "Crosshair_PVP_128",  # gamepadradial.lua: the game's PvP entry
+    "gamepad-radial-icon-controllermap",  # atlas tables, the radials' own set: Padline's entry
+    "gamepad-radial-icon-editcrossbars-up",  # atlas tables: Quick Bind's entry
+    "gamepad-radial-icon-editradials-up",  # atlas tables: Padline Edit Mode's entry
+    "gamepad-radial-icon-gamemenu2",  # atlas tables: Reload UI's entry
+    "gamepad-radial-menu-toptext",  # gamepadradial.xml: the banner over the game's wheel
+    "gamepad-radial-menu-bottomtext",  # gamepadradial.xml: the D-pad strip under it
+    "gamepad-radialgamemenu-cursorbg-neutral",  # gamepadradial.xml: its page dots, the page showing
+    "gamepad-radialgamemenu-cursorbg-inactive",  # gamepadradial.xml: the other pages
     # blizzard_sharedxml/shared/inputicons/inputicontexture.lua (fdid 7009739): the prompts' button pictures
     "gamepad-ps-buttoncircle-normal",
     "gamepad-ps-buttoncrox-normal",
@@ -675,7 +703,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton") and not name.startswith("PadlineStick") and not name.startswith("PadlineRing") and name not in ("PadlineBagUse", "PadlineChatRun", "PadlineGameMenu", "PadlineGameMenuEditMode", "PadlineProbe", "PadlineMark")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton") and not name.startswith("PadlineStick") and not name.startswith("PadlineRing") and name not in ("PadlineBagUse", "PadlineChatRun", "PadlineGameMenu", "PadlineGameMenuEditMode", "PadlineProbe", "PadlineMark", "PadlineMenuKeys")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))

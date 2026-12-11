@@ -646,6 +646,9 @@ function Frame:SetAttribute(name, value)
 	end
 	self.attributes = self.attributes or {}
 	self.attributes[name] = value
+	if self.scripts and self.scripts.OnAttributeChanged then
+		self.scripts.OnAttributeChanged(self, name, value)
+	end
 end
 function Frame:GetAttribute(name) return self.attributes and self.attributes[name] end
 for _, name in ipairs({ "Show", "Hide", "SetPoint", "ClearAllPoints", "SetAllPoints" }) do

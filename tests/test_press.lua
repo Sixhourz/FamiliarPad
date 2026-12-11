@@ -36,7 +36,9 @@ end
 function Run(ns)
 	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
-	equal(ns.BoundButtons(), 0, "first start: no button taken from the game")
+	-- (the author's one exception, 11 Dec: Start opens Padline's Main Menu, on by default. tests/test_mainmenu.lua.)
+	equal(ns.BoundButtons(), 1, "first start: one button taken from the game, Start, for the Main Menu")
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "Start opens Padline's Main Menu")
 	equal(MOCK.BindingOf("PAD1"), nil, "A keeps the game's own binding")
 	equal(GetCVar("GamePadEmulateShift"), "none", "LT stays the game's: not made the pad's Shift")
 

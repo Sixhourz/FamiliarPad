@@ -21,7 +21,8 @@ local S, C = UI.SIZES, UI.COLOR
 local LIST_W, ASIDE_W, VISIBLE = 300, 280, 13
 local SLOT, BIG_SLOT = 44, 54
 -- Forever's own class rings; the rest of Padline's rings fill from bags, pet and markers.
-local FROM_GAME = { auras = true, blessings = true, seals = true, demons = true, stones = true }
+-- (The Main Menu is the game's own Start menu, Core/MainMenu.lua: from the game too.)
+local FROM_GAME = { auras = true, blessings = true, seals = true, demons = true, stones = true, mainmenu = true }
 
 -- What the three tabs share: the ring picked, the spot picked, where Items puts a pick.
 local edit = { at = 1, spot = 1 }
@@ -155,7 +156,10 @@ local function Draw(drawing, ring, plus, at)
 		slot.icon:SetShown(action ~= nil)
 		slot.plus:SetShown(action == nil)
 		if action then
-			slot.icon:SetTexture(UI.ActionIcon(action))
+			-- (An atlas too: the Main Menu's entries are the game's own pictures. A whole file
+			-- after an atlas: its coordinates back to the whole.)
+			slot.icon:SetTexCoord(0, 1, 0, 1)
+			UI.ShowIcon(slot.icon, action)
 		end
 		slot:Show()
 	end
@@ -370,7 +374,8 @@ function ringsPage:Show()
 				line.count:SetText("")
 			else
 				local ring = ns.rings[entry.id]
-				line.icon:SetTexture(UI.ActionIcon({ kind = "ring", name = entry.id }))
+				line.icon:SetTexCoord(0, 1, 0, 1)
+				UI.ShowIcon(line.icon, { kind = "ring", name = entry.id })
 				line.text:SetText(ring.name)
 				line.count:SetText(ns.IsOwnRing(entry.id) and #ring.slices or "auto")
 			end

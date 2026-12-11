@@ -311,6 +311,26 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   nothing offers a way to add to them: an addon's entry written in is addon-touched (tainted)
   data the wheel reads each time it fills. Controller Forever adds nothing there, and watches
   `segmentOptions` for taint.
+- **File.** The wheel's names and pictures, for Padline's own Main Menu (`Core/MainMenu.lua`):
+  `RADIAL_LABEL_*` (Bags, Professions, Character, Talents, Quest & Maps, Chat, Game Menu,
+  Spellbook; Group Finder, Legacy, Shop, Communities, Social, View Buffs, Minimap Settings,
+  Collections; Clock, Calendar, PvP; `RADIAL_LABEL_TARGET_EMOTES` Emotes,
+  `RADIAL_LABEL_TOGGLE_SIT` Sit / Stand), its title `FRAME_LABEL_MAIN_MENU` (Main Menu), and
+  pictures `gamepad-radial-icon-<name>` (PvP: `Crosshair_PVP_128`); the banner
+  `gamepad-radial-menu-toptext`, the D-pad strip `gamepad-radial-menu-bottomtext`, the page
+  dots `gamepad-radialgamemenu-cursorbg-neutral` / `-inactive`. Its sounds (soundkitconstants):
+  open 370991, close 371001, highlight 370996, page 370999, Emotes 371000. While it is open
+  L1 / R1 change page (round), D-pad Up is Emotes, Down is Sit / Stand, Circle goes back.
+  View Buffs, Minimap Settings and its Chat have no way in from an addon but the wheel itself.
+- **CF.** The game's own Start wheel opens from an addon by a click of the game's own button
+  for the Start binding, `InputFunctionBindingButton_PADFORWARD` (`ControllerForever_RuleBar.lua`
+  ~5230: `CLICK InputFunctionBindingButton_PADFORWARD:LeftButton`). Padline's View Buffs and
+  Minimap Settings send it a down and an up from a macro (`/click ... LeftButton 1`, then `0`);
+  without that button they are greyed. (Unseen in the game: that the wheel opens this way
+  while Padline holds Start.)
+- **Not yet seen.** An add-on's `HookScript("OnAttributeChanged")` on a secure frame runs when
+  a snippet sets one of its attributes, in a fight too (ConsolePort and the game's own secure
+  headers rely on it): the Main Menu redraws its page this way when L1 / R1 change it.
 - **File.** The game's Inspect (the bare top face button) opens the target's menu on release,
   when there is a target (`TargetFrame_OpenMenu`).
 - **File.** The Interact button's picture: the unit's own cursor picture

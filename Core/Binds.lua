@@ -105,6 +105,8 @@ function ns.ActionText(action)
 		return special and special.text or action.name
 	elseif action.kind == "chat" then
 		return action.name
+	elseif action.kind == "menu" then
+		return action.text or action.name
 	end
 	-- A game face button ("game", shown only) is named by its binding or its own word: Inspect, Back.
 	local text = _G["BINDING_NAME_" .. action.name]

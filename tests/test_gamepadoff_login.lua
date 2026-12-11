@@ -27,7 +27,7 @@ function Run(ns)
 	MOCK.GamepadMode(true)
 	check(ns.Active() and Bar.root:IsShown(), "Gamepad mode turned on: the bar shows")
 	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "in place of the game's")
-	equal(ns.BoundButtons(), 1, "and the bind takes its button")
+	equal(ns.BoundButtons(), 2, "and the bind takes its button (and Start, the Main Menu)")
 	MOCK.Advance(UI.WELCOME_DELAY + 1)
 	check(UI.Setup.Frame() and UI.Setup.Frame():IsShown(), "and the setup guide opens, a few seconds later")
 	GamepadMainActionBarFrame = nil

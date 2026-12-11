@@ -81,7 +81,7 @@ local CLICK = [[
 	if not slice then
 		return false
 	end
-	return "s" .. slice
+	return "s" .. (slice + (self:GetAttribute("padline-offset") or 0))
 ]]
 
 local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
@@ -186,6 +186,9 @@ local function Attributes(action)
 	elseif action.kind == "special" then
 		local text = ns.SpecialMacro and ns.SpecialMacro(action.name)
 		return text and { type = "macro", macrotext = text } or nil
+	elseif action.kind == "menu" then
+		-- (The Main Menu ring's places, Core/MainMenu.lua: the press made there.)
+		return action.macro and { type = "macro", macrotext = action.macro } or nil
 	end
 end
 ns.SliceAttributes = Attributes
@@ -277,15 +280,54 @@ local function Apply(ring)
 		button:SetAttribute(name, nil)
 	end
 	wipe(ring.attributes)
+	local function Put(at, action)
+		local attributes = action and Attributes(action)
+		for key, value in pairs(attributes or {}) do
+			local name = "*" .. (key == "type" and "typerelease" or key) .. "-s" .. at
+			button:SetAttribute(name, value)
+			table.insert(ring.attributes, name)
+		end
+		return attributes
+	end
 	local count = 0
-	for _, action in ipairs(ring.slices) do
-		local attributes = Attributes(action)
-		if attributes then
-			count = count + 1
-			for key, value in pairs(attributes) do
-				local name = "*" .. (key == "type" and "typerelease" or key) .. "-s" .. count
-				button:SetAttribute(name, value)
-				table.insert(ring.attributes, name)
+	if ring.pages then
+		-- A ring with pages (the Main Menu ring, Core/MainMenu.lua): every page's spots one after
+		-- another, each page its own size; page n's size and where its spots start are kept on
+		-- the button (padline-count<n>, padline-offset<n>), and the page shown sets "slices" and
+		-- "padline-offset", which the press snippet reads. Its last page is the extra one D-pad
+		-- Up opens.
+		local at = 0
+		for page, slices in ipairs(ring.pages) do
+			button:SetAttribute("padline-count" .. page, #slices)
+			button:SetAttribute("padline-offset" .. page, at)
+			table.insert(ring.attributes, "padline-count" .. page)
+			table.insert(ring.attributes, "padline-offset" .. page)
+			for place = 1, #slices do
+				Put(at + place, slices[place])
+			end
+			at = at + #slices
+		end
+		local first = ns.MainMenu.FIRST
+		count = #ring.pages[first]
+		button:SetAttribute("padline-first", first)
+		button:SetAttribute("padline-page", first)
+		button:SetAttribute("padline-offset", button:GetAttribute("padline-offset" .. first))
+		button:SetAttribute("padline-pages", #ring.pages - 1)
+		button:SetAttribute("padline-extra", #ring.pages)
+		-- (It stays open once let go only where the stick's coming back picks: Cast On: Stick
+		-- Release, the game's own way. With Button Release it is held like any ring.)
+		button:SetAttribute("padline-sticky", ns.db.rings.castOn == "stick" or nil)
+		button:SetAttribute("padline-down", ns.CommandMacro("SITORSTAND"))
+		if ring.frame then
+			ring.frame:SetAttribute("page", first)
+		end
+	else
+		for _, name in ipairs({ "padline-first", "padline-page", "padline-offset", "padline-pages", "padline-extra", "padline-sticky", "padline-down" }) do
+			button:SetAttribute(name, nil)
+		end
+		for _, action in ipairs(ring.slices) do
+			if Put(count + 1, action) then
+				count = count + 1
 			end
 		end
 	end
@@ -300,8 +342,10 @@ local function Apply(ring)
 end
 
 -- A ring of Padline's own: name and a function giving its slices now.
-function ns.AddRingSource(id, name, Make, about)
-	sources[id] = { name = name, Make = Make, about = about }
+-- look (optional): { game = true } draws it as the Main Menu ring (UI/Ring.lua), atlas its
+-- picture where a bind shows it.
+function ns.AddRingSource(id, name, Make, about, look)
+	sources[id] = { name = name, Make = Make, about = about, look = look }
 	table.insert(ns.RING_ORDER, id)
 end
 
@@ -355,12 +399,13 @@ function ns.RebuildRings(why)
 			ns.gone[id] = nil
 		end
 		if not ring then
-			ring = { id = id, about = source.about, own = source.own }
+			ring = { id = id, about = source.about, own = source.own, look = source.look }
 			MakeSecure(ring)
 		end
 		ns.rings[id] = ring
 		ring.name = source.own and ns.char.rings[id].name or source.name
-		ring.slices = source.Make() or {}
+		local slices, pages = source.Make()
+		ring.slices, ring.pages = slices or {}, pages
 		Apply(ring)
 		ns.RingTakeStick(ring)
 	end

@@ -6,11 +6,13 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Padline's own Main Menu, on {menu}: everything on the game's own menu wheel, with the game's names and pictures, plus Padline, Quick Bind, Padline Edit Mode and Reload UI on the page it opens on (twelve there; the game's eight keep their places). It is bigger than other rings and plainly Padline's: the game's banner above it with the page dots, every name always shown, the picked one's name large in the middle, and the game's D-pad strip under it. {lb} / {rb} change page, {up} is Emotes, {down} is Sit / Stand, {right} goes back or closes, {menu} again closes. View Buffs and Minimap Settings open the game's own wheel. The order is fixed. On by default; Keybindings › Config › {menu} Opens Padline's Main Menu gives {menu} back to the game, and so does turning Padline off.
 - The window is dressed in the game's own art: a gold glow round its frame, the Settings window's inner frame, the game's tabs, a picture before each section with the current one on the game's lit tab, the Settings section bars with + and − on Binds, the game's row highlight under the focus, its dividers, cut picture edges and the spellbook's frame round About's picture. A part whose picture the game lacks keeps the plain look, and /padline check names it.
 - Motion and sound: the focus glides on a single press, pages fade in, the result line glows once, the window rises in, and the game's own interface sounds play as you move, change tab, choose, switch, open and close. Never in a fight, no glide while a button is held. One setting turns it off: Camera and feel › Your Controller › Motion and Sound.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- After the game's Gamepad mode was turned off and on again, rings opened but were not drawn until a reload.
 - Switches are round-ended tracks: green with the dot on the right when On, grey with the dot on the left when Off. The square ones read as blocks in the game, Off brighter than On.
 - A setting you change with Left / Right shows a small arrow each side of its box.
 - About this setting, docked, is only as tall as the page's longest text needs, so more rows show; the Live note sits right under the default.

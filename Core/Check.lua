@@ -36,6 +36,10 @@ ns.GAME_ATLASES = {
 	"gamepad-targeting-right-shoulder-bg", "gamepad-targeting-left-shoulder-pressed",
 	"gamepad-targeting-right-shoulder-pressed", "gamepad-targeting-friendly", "gamepad-targeting-hostile",
 	"gamepad-targeting-last-hostile", "gamepad-radial-icon-quests", "gamepad-radial-icon-viewbuffs", "gamepad-radial-icon-bags",
+	-- (the Main Menu ring, Core/MainMenu.lua and UI/Ring.lua: the game's Start wheel's pictures)
+	"gamepad-radial-icon-groupfinder", "gamepad-radial-icon-legacy", "gamepad-radial-icon-shop", "gamepad-radial-icon-communities", "gamepad-radial-icon-social", "gamepad-radial-icon-minimapsettings", "gamepad-radial-icon-collections", "gamepad-radial-icon-character", "gamepad-radial-icon-professions", "gamepad-radial-icon-talents", "gamepad-radial-icon-chat", "gamepad-radial-icon-gamemenu", "gamepad-radial-icon-spellbook", "gamepad-radial-icon-stopwatch", "gamepad-radial-icon-calendar", "gamepad-radial-icon-controllermap", "gamepad-radial-icon-editcrossbars-up", "gamepad-radial-icon-editradials-up", "gamepad-radial-icon-gamemenu2",
+	"Crosshair_PVP_128", "gamepad-radial-menu-toptext", "gamepad-radial-menu-bottomtext",
+	"gamepad-radialgamemenu-cursorbg-neutral", "gamepad-radialgamemenu-cursorbg-inactive",
 	-- The button pictures in hints (Core/Devices.lua GLYPH_SETS)
 	"gamepad-ps-buttoncircle-normal", "gamepad-ps-buttoncrox-normal", "gamepad-ps-buttonsquare-normal",
 	"gamepad-ps-buttontriangle-normal", "gamepad-ps-dpadall-normal", "gamepad-ps-dpaddown-normal",
@@ -314,6 +318,14 @@ function ns.CheckGame()
 			Add(#missing == 0, "Look pictures: %d of %d there%s", #ns.UI.LOOK_ATLASES - #missing, #ns.UI.LOOK_ATLASES,
 				#missing > 0 and (", plain look for: " .. table.concat(missing, ", ")) or "")
 		end
+	end)
+
+	-- (The Main Menu ring: View Buffs and Minimap Settings press the game's own Start button; without
+	-- it they are greyed, Core/MainMenu.lua.)
+	Try("main menu", function()
+		local name = ns.MainMenu and ns.MainMenu.START_BUTTON
+		Add(name and _G[name] ~= nil, "The Main Menu ring: the game's own wheel button there (%s), so View Buffs and Minimap Settings open the game's wheel",
+			tostring(name))
 	end)
 
 	Try("nameplate settings", function()

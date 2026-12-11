@@ -80,7 +80,9 @@ function ns.CombatAction(layer, spot)
 	end
 	local bind = ns.GetBind(layer, spot)
 	-- (Nothing set: Padline's own targeting on the shoulders and their layers, Core/Targeting.lua.)
-	return bind and bind.combat or (ns.DefaultAction and ns.DefaultAction(layer, spot)) or nil
+	-- (Start: Padline's Main Menu, Core/MainMenu.lua.)
+	return bind and bind.combat or (ns.MainMenuAction and ns.MainMenuAction(layer, spot))
+		or (ns.DefaultAction and ns.DefaultAction(layer, spot)) or nil
 end
 
 -- The game's own face buttons on the bare layer, which Padline leaves alone until changed

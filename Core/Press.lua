@@ -176,6 +176,15 @@ local PRESS = [[
 		-- (The button's down again while its ring is already open, a held key sent twice:
 		-- nothing changes. Opening it again would forget which stick directions are held.)
 		if ringButton and ringButton:GetFrameRef("ring"):IsShown() and self:GetAttribute("padline-aimopen") then
+			-- (A ring that stays open, the Main Menu ring: pressed again after it was let go, it
+			-- closes, as the game's Start closes its own wheel. Core/MainMenu.lua.)
+			if ringButton:GetAttribute("padline-sticky") and not self:GetAttribute("padline-held") then
+				ringButton:GetFrameRef("ring"):Hide()
+				self:SetAttribute("padline-aimopen", nil)
+				self:ClearBindings()
+				self:SetAttribute("padline-closing", true)
+				self:SetAttribute("padline-last", "ring closed")
+			end
 			return false
 		end
 		if ringButton or self:GetAttribute(p .. "hold-type") then
@@ -185,6 +194,15 @@ local PRESS = [[
 				self:SetAttribute("padline-aimopen", true)
 				local ring = ringButton:GetFrameRef("ring")
 				ring:SetAttribute("picked", nil)
+				-- (A ring with pages, the Main Menu ring: it opens on its first page, that page's
+				-- size and place among its spots. Core/Rings.lua.)
+				local first = ringButton:GetAttribute("padline-first")
+				if first then
+					ringButton:SetAttribute("padline-page", first)
+					ringButton:SetAttribute("slices", ringButton:GetAttribute("padline-count" .. first))
+					ringButton:SetAttribute("padline-offset", ringButton:GetAttribute("padline-offset" .. first))
+					ring:SetAttribute("page", first)
+				end
 				ring:Show()
 				-- (A stick already pushed as the ring opens aims at once: its keys went down
 				-- before they were this button's, so their release may never be seen here.)
@@ -209,6 +227,20 @@ local PRESS = [[
 					local target = control:GetFrameRef("stick" .. index)
 					if key and target then
 						self:SetBindingClick(true, key, target, "LeftButton")
+					end
+				end
+				-- (A ring with pages: while it is open L1 / R1 change page, D-pad Up and Down do
+				-- its two extras and Circle closes it, each a click of PadlineMenuKeys. Bound here,
+				-- in secure code, and cleared with the stick's keys: no binding from Lua, so rule 3
+				-- holds.)
+				self:SetAttribute("padline-held", true)
+				if first then
+					local keys = control:GetFrameRef("menukeys")
+					for index = 1, 5 do
+						local key = control:GetAttribute("menukey" .. index)
+						if key and keys then
+							self:SetBindingClick(true, key, keys, control:GetAttribute("menuclick" .. index))
+						end
 					end
 				end
 			else
@@ -263,7 +295,11 @@ local PRESS = [[
 	end
 	local ringButton = self:GetFrameRef(p .. "ring")
 	if ringButton then
-		self:ClearBindings()
+		self:SetAttribute("padline-held", nil)
+		if self:GetAttribute("padline-closing") then
+			self:SetAttribute("padline-closing", nil)
+			return false
+		end
 		local ring = ringButton:GetFrameRef("ring")
 		local count = ringButton:GetAttribute("slices") or 0
 		local slice
@@ -276,6 +312,13 @@ local PRESS = [[
 			end
 			slice = math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
 		end
+		-- (A ring that stays open: let go with the stick in the middle, it stays, its keys still
+		-- bound; the stick coming back picks (STICK), or Circle or this button again closes it.)
+		if not slice and ringButton:GetAttribute("padline-sticky") and ring:IsShown() then
+			self:SetAttribute("padline-last", "ring stays open")
+			return false
+		end
+		self:ClearBindings()
 		local remember = ringButton:GetAttribute("padline-remember")
 		if remember then
 			remember = remember == "on"
@@ -388,7 +431,7 @@ do
 		table.insert(clear, ("self:SetAttribute(%q, nil)"):format(field))
 		local from = field == "type" and '"*typerelease-s"' or ('"*%s-s"'):format(field)
 		if SLICE_FIELDS[field] then
-			table.insert(slice, ("self:SetAttribute(%q, slice and ringButton:GetAttribute(%s .. slice))"):format(field, from))
+			table.insert(slice, ("self:SetAttribute(%q, at and ringButton:GetAttribute(%s .. at))"):format(field, from))
 		else
 			table.insert(slice, ("self:SetAttribute(%q, nil)"):format(field))
 		end
@@ -437,6 +480,9 @@ do
 		end
 	]]
 	override = override:gsub("COPYTEXT", function() return copyText end)
+	-- (at: the slice's place among the ring's attributes; a ring with pages keeps every page's,
+	-- the page now from padline-offset.)
+	table.insert(slice, 1, 'local at = slice and (slice + (ringButton:GetAttribute("padline-offset") or 0))')
 	STICK = STICK:gsub("SLICE", function() return table.concat(slice, "\n") end)
 	PRESS = PRESS:gsub("OVERRIDE", function() return override end)
 	PRESS = PRESS:gsub("INTERACT", function() return interact end)
@@ -471,6 +517,93 @@ for index = 1, 4 do
 				tostring(self:GetAttribute("padline-last")))
 		end
 	end)
+end
+
+-- The Main Menu ring's keys while it is open (Core/MainMenu.lua), as the game's own wheel has them
+-- (gamepadradial.lua's binding group): L1 / R1 the page before / after (round), D-pad Up its
+-- Emotes page, D-pad Down Sit / Stand, Circle back to the first page from Emotes, else closes.
+-- One button, PadlineMenuKeys, clicked with a different mouse button name for each; bound only
+-- while the ring is open, by the press snippet, and cleared with it.
+ns.MENU_KEYS = { { "PADLSHOULDER", "prev" }, { "PADRSHOULDER", "next" }, { "PADDUP", "up" }, { "PADDDOWN", "down" }, { "PAD2", "back" } }
+local MENU = [[
+	local press = control:GetFrameRef("press" .. (control:GetAttribute("ringpress") or 0))
+	local p = press and press:GetAttribute("padline-now")
+	local ringButton = p and press:GetFrameRef(p .. "ring")
+	local ring = ringButton and ringButton:GetFrameRef("ring")
+	self:SetAttribute("type", nil)
+	self:SetAttribute("macrotext", nil)
+	if not ring or not ring:IsShown() or not ringButton:GetAttribute("padline-first") then
+		if press then
+			press:ClearBindings()
+		end
+		return false
+	end
+	if not down then
+		return false
+	end
+	local page = ringButton:GetAttribute("padline-page") or 1
+	local first = ringButton:GetAttribute("padline-first")
+	local main = ringButton:GetAttribute("padline-pages") or 1
+	local extra = ringButton:GetAttribute("padline-extra")
+	if button == "back" then
+		if extra and page == extra then
+			page = first
+		else
+			ring:Hide()
+			press:SetAttribute("padline-aimopen", nil)
+			press:ClearBindings()
+			self:SetAttribute("padline-last", "closed")
+			return false
+		end
+	elseif button == "prev" or button == "next" then
+		if extra and page == extra then
+			return false
+		end
+		if button == "next" then
+			page = page % main + 1
+		else
+			page = (page - 2) % main + 1
+		end
+	elseif button == "up" then
+		if not extra then
+			return false
+		end
+		page = extra
+	elseif button == "down" then
+		local text = ringButton:GetAttribute("padline-down")
+		if not text then
+			return false
+		end
+		ring:Hide()
+		press:SetAttribute("padline-aimopen", nil)
+		press:ClearBindings()
+		self:SetAttribute("type", "macro")
+		self:SetAttribute("macrotext", text)
+		self:SetAttribute("padline-last", "down")
+		return
+	else
+		return false
+	end
+	ringButton:SetAttribute("padline-page", page)
+	ringButton:SetAttribute("slices", ringButton:GetAttribute("padline-count" .. page))
+	ringButton:SetAttribute("padline-offset", ringButton:GetAttribute("padline-offset" .. page))
+	-- (A page change forgets where the stick pointed on the last page.)
+	press:SetAttribute("padline-aim", nil)
+	ring:SetAttribute("page", page)
+	self:SetAttribute("padline-last", "page " .. page)
+	return false
+]]
+do
+	local keys = CreateFrame("Button", "PadlineMenuKeys", header, "SecureActionButtonTemplate")
+	keys:RegisterForClicks("AnyDown", "AnyUp")
+	keys:Hide()
+	keys:SetAttribute("useOnKeyDown", true)
+	SecureHandlerSetFrameRef(header, "menukeys", keys)
+	SecureHandlerWrapScript(keys, "OnClick", header, MENU)
+	for index, key in ipairs(ns.MENU_KEYS) do
+		header:SetAttribute("menukey" .. index, key[1])
+		header:SetAttribute("menuclick" .. index, key[2])
+	end
 end
 
 local function Button(spot)
@@ -717,7 +850,11 @@ function ns.CommandMacro(name)
 	if ns.COMMAND_MACRO[name] then
 		return ns.COMMAND_MACRO[name]
 	end
-	for _, button in ipairs(ns.COMMAND_CLICK[name] or {}) do
+	return ns.ClickMacro(ns.COMMAND_CLICK[name])
+end
+-- A click of the first of these buttons this game has, as macro text, or nil.
+function ns.ClickMacro(names)
+	for _, button in ipairs(names or {}) do
 		if _G[button] then
 			return "/click " .. button
 		end

@@ -1,0 +1,177 @@
+-- The Main Menu ring (the author, 11 Dec 11:13 PM CT: "we cannot add anything to WoW's default game
+-- menu wheel ... we'd want everything that exists and our own"; 11:15 PM CT: "Reuse its icons
+-- please. The game menu wheel should look slightly different"). Padline's own copy of the game's
+-- Start wheel, made as one of Padline's built-in rings (rule 9: Core/Rings.lua, UI/Ring.lua).
+--
+-- Everything here is the game's own: its entries, places, pages, names (RADIAL_LABEL_*) and
+-- icons (gamepad-radial-icon-*), from blizzard_gamepad gamepadradial.lua (fdid 8131543) at
+-- 1.60.1.71309. The game's three pages, opening on the Middle page, L1 / R1 between them; while
+-- it is open D-pad Up is the Emotes page and D-pad Down is Sit / Stand. The order is fixed, so
+-- the thumb learns it (overseer, 11 Dec): the game's own at its compass points.
+--
+-- Each place is a secure press: a /click of the game's own button for that window, or a slash
+-- command. Nothing is opened from Padline's Lua (an add-on opening the game's windows breaks the
+-- game's controller handling of them: Controller Forever's notes, the author's rule of 10 Dec). The
+-- game's wheel itself can't be added to: an add-on's entry is tainted data it reads each time it
+-- fills (docs/GAME_FACTS.md). Three of its entries have no clean way: View Buffs and Minimap
+-- Settings open the game's own Start menu (a press of its own Start button, as Controller
+-- Forever opens it; greyed, with a word on the switch, on a client without that button), and
+-- Chat opens Padline's Chat Keyboard.
+--
+-- Padline's own on the page it opens on: Padline, Quick Bind, Padline Edit Mode and Reload UI
+-- (the author, 11 Dec 11:38 PM CT; Reload UI the overseer's call). A fixed layout: nothing here is
+-- edited from the Rings page. Start opens it, on by default (the author's own exception to "a first
+-- enable takes over nothing"): ns.db.mainMenu.start (Core/MainMenu.lua, below).
+
+local _, ns = ...
+
+local MainMenu = {}
+ns.MainMenu = MainMenu
+
+MainMenu.ID = "mainmenu"
+MainMenu.PAGES = 4 -- Left, Middle, Right, and the Emotes page (D-pad Up)
+MainMenu.FIRST = 2 -- the Middle page, as the game's wheel opens
+MainMenu.EMOTES = 4
+MainMenu.PAGE_NAMES = { "Left", "Middle", "Right", "Emotes" }
+
+-- The game's own Start button: a press of it opens the game's own wheel, as Controller Forever's
+-- Start Menu action does (a CLICK of this button; the game's OPENRADIAL binding opened it with
+-- every trigger held too). Down, then up, as the game's binding would send it.
+MainMenu.START_BUTTON = "InputFunctionBindingButton_PADFORWARD"
+MainMenu.SWITCH_OFF = "Turn off {menu} Opens Padline's Main Menu to reach the game's own."
+MainMenu.GAME_START = "/click InputFunctionBindingButton_PADFORWARD LeftButton 1\n/click InputFunctionBindingButton_PADFORWARD LeftButton 0"
+
+local function Label(global, fallback)
+	local text = _G[global]
+	return type(text) == "string" and text ~= "" and text or fallback
+end
+
+-- An entry: key, the game's name (its global and the English text), the game's icon atlas, and
+-- how it opens: command (a game command Padline already fires, ns.CommandMacro), click (the game's
+-- buttons, the first this client has), slash (a slash command), special (Padline's own special
+-- action) or start (the game's own Start menu). about: a line for the Rings page.
+local E = {}
+E.groupfinder = { label = { "RADIAL_LABEL_GROUP_FINDER", "Group Finder" }, icon = "gamepad-radial-icon-groupfinder", click = { "LFDMicroButton" } }
+E.legacy = { label = { "RADIAL_LABEL_LEGACY", "Legacy" }, icon = "gamepad-radial-icon-legacy", click = { "LegacyMicroButton" } }
+E.shop = { label = { "RADIAL_LABEL_SHOP", "Shop" }, icon = "gamepad-radial-icon-shop", click = { "StoreMicroButton" } }
+E.communities = { label = { "RADIAL_LABEL_GUILD", "Communities" }, icon = "gamepad-radial-icon-communities", click = { "GuildMicroButton" } }
+E.social = { label = { "RADIAL_LABEL_SOCIAL", "Social" }, icon = "gamepad-radial-icon-social",
+	click = { "SocialsMicroButton", "FriendsMicroButton" }, slash = "/friends" }
+E.buffs = { label = { "RADIAL_LABEL_BUFFS", "View Buffs" }, icon = "gamepad-radial-icon-viewbuffs", start = true,
+	about = "Opens the game's own menu wheel: View Buffs is on its left page." }
+E.tracking = { label = { "RADIAL_LABEL_TRACKING", "Minimap Settings" }, icon = "gamepad-radial-icon-minimapsettings", start = true,
+	about = "Opens the game's own menu wheel: Minimap Settings is on its left page." }
+E.collections = { label = { "RADIAL_LABEL_COLLECTIONS", "Collections" }, icon = "gamepad-radial-icon-collections", click = { "CollectionsMicroButton" } }
+E.bags = { label = { "RADIAL_LABEL_BAGS", "Bags" }, icon = "gamepad-radial-icon-bags", command = "TOGGLEBACKPACK" }
+E.professions = { label = { "RADIAL_LABEL_PROFESSIONS", "Professions" }, icon = "gamepad-radial-icon-professions", click = { "ProfessionMicroButton" } }
+E.character = { label = { "RADIAL_LABEL_CHARACTER", "Character" }, icon = "gamepad-radial-icon-character", command = "TOGGLECHARACTER0" }
+E.talents = { label = { "RADIAL_LABEL_TALENTS", "Talents" }, icon = "gamepad-radial-icon-talents", command = "TOGGLETALENTS" }
+E.quests = { label = { "RADIAL_LABEL_QUEST_MAPS", "Quest & Maps" }, icon = "gamepad-radial-icon-quests", command = "TOGGLEQUESTLOG" }
+E.chat = { label = { "RADIAL_LABEL_CHAT", "Chat" }, icon = "gamepad-radial-icon-chat", special = "CHAT",
+	about = "Opens Padline's Chat Keyboard. The game's own Chat opens only from the game's own wheel." }
+E.gamemenu = { label = { "RADIAL_LABEL_GAME_MENU", "Game Menu" }, icon = "gamepad-radial-icon-gamemenu", command = "TOGGLEGAMEMENU" }
+E.spellbook = { label = { "RADIAL_LABEL_SPELLBOOK", "Spellbook" }, icon = "gamepad-radial-icon-spellbook", command = "TOGGLESPELLBOOK" }
+E.clock = { label = { "RADIAL_LABEL_CLOCK", "Clock" }, icon = "gamepad-radial-icon-stopwatch", click = { "TimeManagerClockButton" }, slash = "/stopwatch" }
+E.calendar = { label = { "RADIAL_LABEL_CALENDAR", "Calendar" }, icon = "gamepad-radial-icon-calendar", click = { "GameTimeFrame" }, slash = "/calendar" }
+E.pvp = { label = { "RADIAL_LABEL_PVP", "PvP" }, icon = "Crosshair_PVP_128", slash = "/pvp" }
+E.padline = { label = { nil, "Padline" }, icon = "gamepad-radial-icon-controllermap", special = "OPENPADLINE", own = true,
+	about = "Opens Padline's window. Out of a fight only." }
+E.quickbind = { label = { nil, "Quick Bind" }, icon = "gamepad-radial-icon-editcrossbars-up", special = "QUICKBIND", own = true,
+	about = "Opens Quick Bind. Out of a fight only." }
+E.editmode = { label = { nil, "Padline Edit Mode" }, icon = "gamepad-radial-icon-editradials-up", slash = "/padline edit", own = true,
+	about = "Opens Padline Edit Mode. Out of a fight only." }
+E.reload = { label = { "RELOADUI", "Reload UI" }, icon = "gamepad-radial-icon-gamemenu2", slash = "/reload", own = true,
+	about = "Reloads the interface." }
+-- The Emotes page: the game's eight target emotes, in its order, drawn as words (no icons).
+local EMOTES = {
+	{ "dance", "RADIAL_LABEL_DANCE", "Dance" }, { "point", "RADIAL_LABEL_POINT", "Point" },
+	{ "wave", "RADIAL_LABEL_WAVE", "Wave" }, { "kneel", "RADIAL_LABEL_KNEEL", "Kneel" },
+	{ "train", "RADIAL_LABEL_TRAIN", "Train" }, { "chicken", "RADIAL_LABEL_CHICKEN", "Chicken" },
+	{ "angry", "RADIAL_LABEL_ANGRY", "Angry" }, { "cheer", "RADIAL_LABEL_CHEER", "Cheer" },
+}
+for _, emote in ipairs(EMOTES) do
+	E["emote_" .. emote[1]] = { label = { emote[2], emote[3] }, slash = "/" .. emote[1], words = true }
+end
+MainMenu.ENTRIES = E
+
+-- The pages in Padline's order: slice 1 at the top, then clockwise (ns.SliceAt), each page its own
+-- size. the author, 11 Dec 11:38 PM CT: "More slices on the main page so Padline's own slices are a part
+-- of the main page." Left: the game's eight at its places. Middle, the page it opens on: twelve,
+-- the game's eight at its places as near as twelve allow (its north, east, south and west on the
+-- same; its diagonals one step toward north and south) and Padline's four between them. Right:
+-- the game's three, closed up (its five empty places gone). Emotes: the game's eight at its places.
+MainMenu.PAGE_KEYS = {
+	{ "shop", "legacy", "groupfinder", "collections", "tracking", "buffs", "social", "communities" },
+	{ "character", "professions", "padline", "bags", "quickbind", "spellbook", "gamemenu", "chat", "editmode", "quests", "reload", "talents" },
+	{ "calendar", "clock", "pvp" },
+	{ "emote_wave", "emote_point", "emote_dance", "emote_cheer", "emote_angry", "emote_chicken", "emote_train", "emote_kneel" },
+}
+
+-- The press for an entry: macro text, or nil when this client has nothing for it.
+function MainMenu.Macro(entry)
+	if entry.start then
+		return _G[MainMenu.START_BUTTON] and MainMenu.GAME_START or nil
+	end
+	if entry.command then
+		return ns.CommandMacro(entry.command)
+	end
+	if entry.special then
+		return ns.SpecialMacro and ns.SpecialMacro(entry.special)
+	end
+	return ns.ClickMacro(entry.click) or entry.slash
+end
+
+function MainMenu.Label(entry)
+	return Label(entry.label[1] or "", entry.label[2])
+end
+
+-- One page's slices in Padline's order, each a "menu" action:
+-- { kind = "menu", name = key, text = label, macro, atlas, about, own, words, start }.
+function MainMenu.PageSlices(page)
+	local slices = {}
+	for slice, key in ipairs(MainMenu.PAGE_KEYS[page]) do
+		local entry = E[key]
+		local macro = MainMenu.Macro(entry)
+		slices[slice] = { kind = "menu", name = key, text = MainMenu.Label(entry), macro = macro,
+			atlas = entry.icon, about = entry.about, own = entry.own, words = entry.words, start = entry.start,
+			-- (Greyed: what to do instead. View Buffs and Minimap Settings are on the game's own wheel.)
+			missing = not macro and (entry.start and MainMenu.SWITCH_OFF or "Not on this client") or nil }
+	end
+	return slices
+end
+
+-- The ring's pages, made again with the rings (out of a fight).
+ns.AddRingSource(MainMenu.ID, Label("FRAME_LABEL_MAIN_MENU", "Main Menu"), function()
+	local pages = {}
+	for page = 1, MainMenu.PAGES do
+		pages[page] = MainMenu.PageSlices(page)
+	end
+	-- (What the banner and the D-pad strip say: the game's own words.)
+	pages.first = MainMenu.FIRST
+	pages[MainMenu.EMOTES].title = Label("RADIAL_LABEL_TARGET_EMOTES", "Emotes")
+	pages.down = Label("RADIAL_LABEL_TOGGLE_SIT", "Sit / Stand")
+	pages.back = Label("BACK", "Back")
+	return pages[MainMenu.FIRST], pages
+end, "The game's own menu wheel as a Padline ring: everything on its wheel, in its places, with Padline's own on the page it opens on. {lb} / {rb} change page, {up} is Emotes, {down} is Sit / Stand. Its order is fixed.",
+	{ game = true, atlas = "gamepad-radial-icon-gamemenu" })
+
+-- Start opens it (the author, 11 Dec 11:38 PM CT: "On by default"), on its own (no trigger or shoulder
+-- held: those sets stay as they were, so a ring bound there isn't listed seven times). The switch (Keybindings › Config) gives Start back
+-- to the game's wheel; so do turning Padline off and disabling it, since then Padline takes no
+-- button at all (Core/Press.lua). Start is no button Quick Bind can put anything on.
+ns.defaults.mainMenu = { start = true }
+function MainMenu.Action(layer, spot)
+	if spot ~= "menu" or layer ~= "" or not (ns.db and ns.db.mainMenu and ns.db.mainMenu.start) then
+		return nil
+	end
+	if not (ns.rings and ns.rings[MainMenu.ID]) then
+		return nil
+	end
+	return { kind = "ring", name = MainMenu.ID, default = true }
+end
+ns.MainMenuAction = MainMenu.Action
+
+function MainMenu.SetStart(on)
+	ns.db.mainMenu.start = on and true or false
+	ns.ApplyBinds("Main Menu on Start " .. (on and "on" or "off"))
+end
