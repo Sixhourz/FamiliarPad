@@ -8,6 +8,7 @@ local UI = ns.UI
 local C = UI.COLOR
 
 local box
+local DrawLines -- (below: the read-only lines)
 
 local function Make()
 	box = CreateFrame("Frame", nil, UIParent)
@@ -66,6 +67,10 @@ local function Make()
 			box:Hide()
 		elseif spot == "bottom" and box.done then
 			Done()
+		elseif box.list and box.list:IsShown() and (spot == "up" or spot == "down" or spot == "lb" or spot == "rb") then
+			local step = (spot == "up" or spot == "down") and 1 or #box.list.rows - 1
+			box.list.top = box.list.top + ((spot == "up" or spot == "lb") and -step or step)
+			DrawLines()
 		end
 	end
 	box:SetScript("OnGamePadButtonDown", Pad)
@@ -151,10 +156,118 @@ function UI.ShowText(title, text, note, swatches)
 	box.hints:SetText(Hints(false))
 	-- (Shown first, then the text: set while the box was hidden, the game drew none of it,
 	-- seen 8 Dec. Hitlist's copy box, which works in the game, does it in this order.)
+	if box.list then box.list:Hide() end
+	scroll:Show()
 	box:Show()
 	box.edit:SetText(text or "")
 	box.edit:HighlightText()
 	box.edit:SetFocus()
+	-- (How much of a long text the game keeps in the box: the check's report, 11 KB, showed
+	-- nothing in the author's game, 8 to 11 Dec. GAME_FACTS waits on these numbers.)
+	ns.Log("ui", "copy box %q: %d letters given, %s kept, %s tall", tostring(title), #(text or ""),
+		tostring(box.edit.GetNumLetters and box.edit:GetNumLetters()), tostring(box.edit:GetHeight()))
+	return box
+end
+
+-- Read-only lines in the same box (the check's report): plain text in a list the D-pad moves,
+-- never one long text in the copy box, which drew nothing of the report in the author's game. A long
+-- line is broken: "heading: a, b, c" becomes the heading, then one item per line under it;
+-- anything else wraps at a word, so no line is longer than UI.LINE_MAX letters.
+UI.LINE_MAX = 110
+local LINE_H = 16
+function UI.BreakLines(text)
+	local out = {}
+	for line in (tostring(text or "") .. "\n"):gmatch("([^\n]*)\n") do
+		if #line <= UI.LINE_MAX then
+			table.insert(out, line)
+		else
+			local head, items = line:match("^(.*:%s)(.+)$")
+			local short = items and #head <= UI.LINE_MAX and items:find(", ")
+			for item in ((items or "") .. ", "):gmatch("(.-), ") do
+				if #item > 60 then short = false end
+			end
+			if short then
+				table.insert(out, (head:gsub("%s+$", "")))
+				for item in (items .. ", "):gmatch("(.-), ") do
+					table.insert(out, "        " .. item)
+				end
+			else
+				local rest = line
+				while #rest > UI.LINE_MAX do
+					local cut = rest:sub(1, UI.LINE_MAX):match("^.*() ") or UI.LINE_MAX
+					table.insert(out, rest:sub(1, cut - 1))
+					rest = "    " .. rest:sub(cut + 1)
+				end
+				table.insert(out, rest)
+			end
+		end
+	end
+	if out[#out] == "" then
+		table.remove(out)
+	end
+	return out
+end
+
+function DrawLines()
+	local list = box.list
+	local total = #list.all
+	list.top = math.max(1, math.min(list.top, math.max(1, total - #list.rows + 1)))
+	for index, row in ipairs(list.rows) do
+		local line = list.all[list.top + index - 1]
+		row:SetText(line or "")
+		row:SetShown(line ~= nil)
+	end
+	local last = math.min(total, list.top + #list.rows - 1)
+	box.hints:SetText(("Lines %d to %d of %d    {up} {down} Move    {lb} {rb} Page    {right} Back"):format(list.top, last, total))
+end
+
+function UI.ShowLines(title, text, note, swatches)
+	if not box then
+		Make()
+	end
+	box.done = nil
+	local scroll = box.edit:GetParent()
+	scroll:Hide()
+	if swatches then
+		Swatches(swatches)
+	elseif box.swatches then
+		box.swatches:Hide()
+	end
+	local list = box.list
+	if not list then
+		list = CreateFrame("Frame", nil, box)
+		UI.Name(list, "textbox.lines")
+		list.rows = {}
+		box.list = list
+	end
+	list:ClearAllPoints()
+	list:SetPoint("TOPLEFT", 20, swatches and -132 or -64)
+	list:SetPoint("BOTTOMRIGHT", -20, 50)
+	local count = math.floor((box:GetHeight() - (swatches and 132 or 64) - 50) / LINE_H)
+	for index = 1, count do
+		local row = list.rows[index]
+		if not row then
+			row = list:CreateFontString(nil, "OVERLAY", "ChatFontSmall")
+			UI.Name(row, "textbox.line")
+			row:SetJustifyH("LEFT")
+			row:SetWordWrap(false)
+			row:SetWidth(680)
+			list.rows[index] = row
+		end
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", 0, -(index - 1) * LINE_H)
+		row:Show()
+	end
+	for index = count + 1, #list.rows do
+		list.rows[index]:Hide()
+		list.rows[index] = nil
+	end
+	list.all, list.top = UI.BreakLines(text), 1
+	box.title:SetText(title)
+	box.note:SetText(note or "")
+	list:Show()
+	box:Show()
+	DrawLines()
 	return box
 end
 
@@ -171,6 +284,8 @@ function UI.AskText(title, note, done)
 	box.title:SetText(title)
 	box.note:SetText(note or "")
 	box.hints:SetText(Hints(true))
+	if box.list then box.list:Hide() end
+	scroll:Show()
 	box:Show()
 	box.edit:SetText("")
 	box.edit:SetFocus()

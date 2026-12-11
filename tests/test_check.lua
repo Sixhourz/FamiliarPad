@@ -43,8 +43,36 @@ function Run(ns)
 	SlashCmdList.PADLINE("check")
 	local box = UI.TextBox()
 	check(box:IsShown(), "/padline check shows the report in the box")
-	contains(box.edit:GetText(), "Padline check", "with the report")
-	contains(box.edit:GetText(), "the grey should read 808080", "and a line saying what to do with the swatches")
+	-- (As read-only lines, not one long text in the copy box: the box drew none of the report in
+	-- the author's game, 8 to 11 Dec.)
+	check(box.list and box.list:IsShown(), "as lines the D-pad moves")
+	check(not box.edit:GetParent():IsShown(), "not in the copy box")
+	equal(box.list.rows[1]:GetText(), "Padline check", "the first line on top")
+	local all = table.concat(box.list.all, "\n")
+	contains(all, "should read 808080", "every line of the report is there, the swatches' too")
+	local longest = 0
+	for _, line in ipairs(box.list.all) do
+		longest = math.max(longest, #line)
+	end
+	check(longest <= UI.LINE_MAX, ("no line longer than %d letters (longest %d)"):format(UI.LINE_MAX, longest))
+	local plain = 0
+	for line in report:gmatch("[^\n]+") do
+		if #line <= UI.LINE_MAX then
+			plain = plain + 1
+			check(all:find(line, 1, true) ~= nil, "kept whole: " .. line:sub(1, 40))
+		end
+	end
+	check(plain > 10, "the short lines are kept whole")
+	-- A long list breaks into one item a line under its heading.
+	local broken = UI.BreakLines("NO  Game pictures: 2 of 40 there, missing: " .. string.rep("some-atlas-name, ", 20) .. "last-one")
+	equal(broken[1], "NO  Game pictures: 2 of 40 there, missing:", "the heading on its own line")
+	equal(broken[#broken], "        last-one", "then each item on its own line")
+	-- The D-pad moves it.
+	local first = box.list.top
+	box:GetScript("OnGamePadButtonDown")(box, "PADDDOWN")
+	equal(box.list.top, first + 1, "D-pad Down: one line on")
+	box:GetScript("OnGamePadButtonDown")(box, "PADDUP")
+	equal(box.list.top, first, "D-pad Up: back")
 	-- The colour swatches above the text (GAME_FACTS "Colours"): black, grey, white, then
 	-- Padline's own as set, each with its value under it, and the game's own yellow text.
 	local strip = box.swatches

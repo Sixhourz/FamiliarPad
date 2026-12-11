@@ -479,7 +479,7 @@ function ns.CheckReport()
 		ns.Log("check", "%s%s", mark, ns.KeyNames(line.text))
 	end
 	table.insert(out, "")
-	table.insert(out, "Colours: take a screenshot of this box. Each swatch above has its set value under it; the grey should read 808080.")
+	table.insert(out, "Colours: screenshot this box. Each swatch above has its value under it; the grey should read 808080.")
 	table.insert(out, "")
 	table.insert(out, "Try with the pad (say which did not happen):")
 	for index, step in ipairs(ns.CHECK_STEPS) do
@@ -501,7 +501,7 @@ ns.Command("check", function()
 	end
 	ns.Print("check: %d OK, %d not. The whole list is in the box, and in the debug log.", good, bad)
 	local shown = ns.UI and ns.UI.ShowText
-		and pcall(ns.UI.ShowText, "Padline check", report, "Copy it, or send the saved file: the results are in the debug log too.", ns.CheckSwatches())
+		and pcall(ns.UI.ShowLines, "Padline check", report, "To send it: the saved file has it, in the debug log.", ns.CheckSwatches())
 	if not shown then
 		for line in report:gmatch("[^\n]+") do
 			ns.Print("%s", line)

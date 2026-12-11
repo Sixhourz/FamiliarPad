@@ -40,7 +40,7 @@ local helpPage = UI.AddPage({
 						open = function() UI.Setup.Open() end,
 						about = "The setup guide: Default in one press, or Custom: your controller, targeting and Padline's screens. Closing it changes nothing you didn't keep." },
 					{ label = "Check In Game", kind = "text", get = function() return "/padline check" end,
-						open = function() UI.ShowText("Padline check", ns.CheckReport(), "Copy it, or send the saved file: the results are in the debug log too.") end,
+						open = function() UI.ShowLines("Padline check", ns.CheckReport(), "To send it: the saved file has it, in the debug log.", ns.CheckSwatches()) end,
 						about = "Checks what Padline needs from the game, and lists a few things to try with the pad." },
 					{ label = "Something Not Working", kind = "text", get = function() return "Debug" end,
 						open = function() UI.Open("Help", "Debug") end,
