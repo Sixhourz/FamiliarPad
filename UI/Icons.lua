@@ -10,6 +10,7 @@ local QUESTION = 134400 -- the game's question mark icon
 local COMMAND_ATLAS = { JUMP = "gamepad-ability-icon-jump", TARGETNEARESTENEMY = "gamepad-targeting-hostile",
 	TARGETNEARESTFRIEND = "gamepad-targeting-friendly", BACK = "128-redbutton-exit", INSPECT = "crosshair_inspect_32" }
 local COMMAND_ICON = {
+	TOGGLEAUTORUN = "Interface\\Icons\\INV_Boots_05",
 	INTERACTTARGET = "Interface\\Cursor\\Interact",
 	TARGETNEARESTENEMYPLAYER = "Interface\\Icons\\Ability_DualWield",
 	TARGETNEARESTFRIENDPLAYER = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",

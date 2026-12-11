@@ -44,6 +44,28 @@ function UI.AimAbout()
 	return table.concat(lines, "\n")
 end
 
+-- Targeting Distance (held list item 13, the author 11 Dec): how far the game's Target Nearest Enemy /
+-- Friend look, which is what Padline's {lb} / {rb} run (Core/Targeting.lua). The game's own
+-- setting, targetNearestDistance, in yards; its default is the game's. The row shows only where
+-- the game has the setting (/padline check says).
+local DISTANCE = "targetNearestDistance"
+function ns.TargetDistanceDefault()
+	local ok, value = pcall(function() return C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(DISTANCE) end)
+	return ok and tonumber(value) or nil
+end
+local function DistanceChoices()
+	local default = ns.TargetDistanceDefault() or 41
+	local list = {}
+	for _, yards in ipairs({ 20, 30, default, 50 }) do
+		if not list[yards] then
+			list[yards] = true
+			table.insert(list, { yards, yards == default and ("%d yards (Game's)"):format(yards) or ("%d yards"):format(yards) })
+		end
+	end
+	table.sort(list, function(a, b) return a[1] < b[1] end)
+	return list
+end
+
 UI.AddPage({
 	section = "Targeting",
 	tab = "Game's Targeting",
@@ -68,6 +90,16 @@ UI.AddPage({
 						set = function(value) ns.SetAimTargeting(value) end,
 						default = true,
 						about = function() return UI.AimAbout() end,
+					},
+					{
+						label = "Targeting Distance",
+						kind = "choice",
+						choices = DistanceChoices(),
+						shown = function() return ns.TargetDistanceDefault() ~= nil end,
+						get = function() return tonumber(GetCVar(DISTANCE)) end,
+						set = function(value) SetCVar(DISTANCE, tostring(value)) end,
+						default = ns.TargetDistanceDefault(),
+						about = "How far Target Nearest Enemy and Target Nearest Friend look, in yards: what {lb} and {rb} do when tapped. Nearer: a far enemy isn't picked by mistake. Farther: casters and hunters reach theirs. The game's own setting; its own is the game's default.",
 					},
 				} },
 				{ Label("TARGETING_HEADER", "Targeting"), {

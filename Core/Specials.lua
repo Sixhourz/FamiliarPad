@@ -334,6 +334,8 @@ ns.SPECIAL_ACTIONS = {
 		about = "The game's own Interact key: it talks, loots, opens and gathers, whatever is nearest. There is no separate loot action, because this one already loots." },
 	{ action = { kind = "command", name = "JUMP" }, group = "Everyday", which = "combat", game = "bottom",
 		about = "The game's own Jump." },
+	{ action = { kind = "command", name = "TOGGLEAUTORUN" }, group = "Everyday", which = "combat", game = "l3",
+		about = "The game's own Auto Run, which starts on {l3}: you run on until you press it again or move. The game runs it only from a button's own key, so it works on a button with nothing else on it in any set ({l3}, {r3}, a paddle); on a button with other actions, pressing it says so." },
 	{ action = { kind = "command", name = "BACK" }, group = "Everyday", which = "combat", game = "right",
 		about = "The game's own Back, which starts on {right}. One thing each press, the first that applies: stops your cast, cancels a spell waiting for a target, clears your target, or lands a flight early. It doesn't stop auto attack." },
 	{ action = { kind = "special", name = "STOPALL" }, group = "Everyday", which = "combat",
@@ -410,8 +412,8 @@ ns.SPECIAL_ACTIONS = {
 		about = "Puts the next target marker on your target; after the last one, takes it off." },
 	{ action = { kind = "special", name = "MARKPREVIOUS" }, group = "Party and Combat", which = "combat",
 		about = "Puts the target marker before on your target; before the first one, takes it off." },
-	{ action = { kind = "special", name = "PING" }, group = "Party and Combat", which = "combat",
-		about = "Pings what the crosshair is on or your target for your group; with neither, the spot the game's pointer is on. The game picks the kind." },
+	{ action = { kind = "special", name = "PING" }, group = "Party and Combat", which = "combat", game = "r3",
+		about = "The game's own ping key, which starts on {r3}: a tap pings what the crosshair is on (the game picks the kind), a hold opens the game's ping wheel and the stick picks Attack, Warning, On My Way or Assist as you let go. On a button with other actions in any set it can only tap: one ping, the kind the game picks." },
 	{ action = { kind = "special", name = "PINGATTACK" }, group = "Party and Combat", which = "combat",
 		about = "The same ping, as Attack." },
 	{ action = { kind = "special", name = "PINGWARNING" }, group = "Party and Combat", which = "combat",
@@ -474,3 +476,8 @@ function ns.SpecialAbout(action)
 	end
 	return nil
 end
+
+-- (Auto Run on a button that can't take it straight, ns.StraightKey: the press says why.)
+ns.Command("autorun", function()
+	ns.Print("Auto Run works only on a button with nothing else on it in any set, such as {l3}: the game runs it from the key itself. Move the other actions off that button, or put Auto Run on another.")
+end, "why Auto Run does nothing on a button with other actions")

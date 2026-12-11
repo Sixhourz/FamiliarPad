@@ -43,6 +43,7 @@ end
 
 -- (Blizzard's own names, used only if the game's binding names are missing.)
 ns.COMMAND_SAID = {
+	TOGGLEAUTORUN = "Toggle Autorun", -- (the game's BINDING_NAME_TOGGLEAUTORUN, where the game has none)
 	TARGETNEARESTFRIEND = "Target Nearest Friend", TARGETNEARESTENEMY = "Target Nearest Enemy", TARGETSELF = "Target Self",
 	TARGETPET = "Target Pet", ASSISTTARGET = "Assist Target", TARGETLASTHOSTILE = "Target Previous Enemy",
 	TARGETFOCUS = "Target Focus", TARGETPARTYMEMBER1 = "Target Party Member 1", TARGETPARTYMEMBER2 = "Target Party Member 2",

@@ -322,6 +322,7 @@ function Run(ns)
 	MOCK.Target(nil) -- (Interact's mark, made again with the binds, follows the target)
 	MOCK.group = nil
 	ns.SetBind("", "l3", "combat", nil)
+	ns.SetGameFaceOff("l3", false) -- (the game's own Auto Run back, as its Binds row does)
 	ns.SetHealer(false)
 	equal(Snapshot(ns), before, "Off again: every button, attribute and binding as before")
 	_G.CompactPartyFrameMember2 = nil -- (the stand-in for the game's frame)

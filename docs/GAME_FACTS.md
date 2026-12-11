@@ -701,6 +701,37 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   Padline bind again (log: "the game's own controls let go"). In a fight it waits for the end.
   Unseen in the game.
 
+## The game's own L3 and R3 (Auto Run, ping)
+
+- **Seen.** the author's game: L3 auto runs and R3 pings (a tap pings, a hold opens the ping wheel), with
+  no add-on. His recorder (`Padline-saved-*.lua`, 11 Dec) reads `PADLSTICK now: (nothing) · game's
+  own: (nothing)`: these keys are bound by the game's controller binding context, which
+  `GetBindingAction` doesn't show. So Padline lists them from what is known (`ns.GAME_FACE.l3`,
+  `.r3`), as it lists A's Jump.
+- **File.** `TOGGLEPINGSYSTEM` is a plain binding in context `GamepadModeInGameCore`
+  (blizzard_gamepad/bindings.xml, fdid 6188183, lines 10-12): `GamepadMode.TogglePingSystem(keystate
+  == "down")` (holdbindings.lua 6904397, lines 297-310). The keyboard's ping key is
+  `TOGGLEPINGLISTENER`, `runOnUp`, `C_Ping.TogglePingListener(keystate == "down")` (blizzard_pingui
+  bindings.xml 7937887, lines 3-5); the wheel comes up after `PingRadialKeyDownDuration` held, and
+  a release before that is the contextual ping (blizzard_pingui.lua 5279556, lines 154-198). The
+  ping frames are the game's secure ones (`C_PingSecure`): no add-on code can start a ping.
+- **File.** `InputFunctionBindingButton_<KEY>` exists only for a key a binding set gives a function
+  (inputfunctionbinding.lua 7333321, lines 10-25 and 45-50). No set gives one for ping or auto run:
+  the stick clicks' only function bindings are Center Camera / Flip Camera under the HUD modifier
+  (6856499, lines 216-217) and the radial wheel's Cancel (gamepadradial.lua 8131543, line 503). So no
+  game button can be clicked down and up for them.
+- **Padline.** Both need the key itself, press and release: a button holding Auto Run
+  (`TOGGLEAUTORUN`) or Ping (`TOGGLEPINGLISTENER`) has its key bound straight to that command
+  (`ns.StraightKey`, Core/Press.lua), but only where nothing else needs the key: no Hold, no Button
+  rules, no Out of Combat action of another kind, and nothing on any other set of that button, of
+  Padline's or in a crossbar slot (a key bound straight does the same with a trigger held). So the
+  stick clicks and the paddles, never a face button or the D-pad. Elsewhere Ping is one press of
+  `/ping` (no wheel) and Auto Run runs `/padline autorun`, which says why. **CF** binds the ping key
+  straight too (`ControllerForever_RuleBar.lua`, "Ping Wheel"), and found `TOGGLEPINGSYSTEM` from an
+  add-on took A (11-10); Padline leaves the game's own R3 alone instead.
+- **Unseen.** That a key bound straight to `TOGGLEPINGLISTENER` opens the wheel on a hold and the
+  stick picks with the pad; that `TOGGLEAUTORUN` bound to a paddle runs.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

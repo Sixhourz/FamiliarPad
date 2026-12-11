@@ -202,6 +202,7 @@ function Run(ns)
 	equal(r3:GetAttribute("n-combat-macrotext"), "/cast [@cursor] Rain of Fire(Rank 1)", "after the fight: one press, Rank 1")
 	MOCK.Fire("SPELL_TEXT_UPDATE", BLIZZARD)
 	ns.SetBind("", "r3", "combat", nil)
+	ns.SetGameFaceOff("r3", false) -- (the game's own ping back, as its Binds row does)
 
 	-- 1 again: back to Press Twice, every attribute and binding as it was.
 	ns.SetBind("", "dleft", "combat", nil)

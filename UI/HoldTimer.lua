@@ -25,7 +25,9 @@ ns.defaults.holdTimerDelay = 2 -- clock counts (0.2 s each) before the ring show
 Hold.DELAYS = { { 1, "0.2 s" }, { 2, "0.4 s" }, { 3, "0.6 s" } }
 Hold.MODES = { { "bar", "On the Bar" }, { "both", "Bar and Crosshair" }, { "off", "Off" } }
 local COUNT = 0.2 -- (the game's state driver: one look, one count, every 0.2 s)
-local CROSS_SIZE, CROSS_BELOW = 46, 40 -- the copy by the crosshair, and how far under it
+-- (The copy on the crosshair: the game's swing timer's size round the dot, gamepadreticle.xml
+-- 6429359 l.9-10, which draws the same press-and-hold ring art.)
+local CROSS_SIZE = 26
 
 local holds = {} -- by spot, while held: { layer, ticks, need, look (when the last count came), slot }
 local newest -- the spot held last: the copy by the crosshair shows it
@@ -50,23 +52,28 @@ local function Progress(entry, now)
 end
 Hold.Progress = Progress
 
--- The copy by the crosshair: the same ring, and the Hold's picture once it is full. It sits under
--- the game's crosshair (GamepadReticle, where Controller Forever puts its ring), else under the
--- middle of the screen.
+-- The copy on the crosshair (the author, 11 Dec 4:25 PM): the ring alone, centred on the game's
+-- crosshair dot (GamepadReticle) at the size of the game's own swing timer there, drawn just over
+-- it, else on the middle of the screen. Nothing of the game's crosshair is touched: Padline's own
+-- frame only sits on it. No picture: it would hide the dot.
 local function Cross()
 	if cross then
 		return cross
 	end
 	cross = CreateFrame("Frame", nil, UIParent)
 	UI.Name(cross, "holdtimer.cross")
-	cross:SetFrameStrata("HIGH")
+	cross:SetFrameStrata("MEDIUM") -- (the crosshair is LOW)
 	cross:SetSize(CROSS_SIZE, CROSS_SIZE)
 	cross:EnableMouse(false)
-	-- (A slot of its own, round, holding nothing: the ring and the picture are drawn as on the bar.)
+	-- (A round slot of its own, holding nothing and drawing nothing: only its ring shows, drawn as
+	-- on the bar, UI.Slot.HoldTimer.)
 	cross.slot = UI.Slot.Make(cross, nil, false)
 	cross.slot:SetPoint("CENTER")
-	UI.Slot.Size(cross.slot, math.floor(CROSS_SIZE / 1.62 + 0.5), "rest")
-	cross.slot.art:Hide()
+	UI.Slot.Size(cross.slot, CROSS_SIZE / 1.62, "rest")
+	for _, region in ipairs({ cross.slot:GetRegions() }) do
+		region:SetAlpha(0)
+	end
+	cross.slot.over:SetAlpha(0)
 	cross:Hide()
 	return cross
 end
@@ -79,9 +86,9 @@ local function PlaceCross()
 		ok, x = pcall(reticle.GetCenter, reticle)
 	end
 	if ok and type(x) == "number" then
-		frame:SetPoint("CENTER", reticle, "CENTER", 0, -CROSS_BELOW)
+		frame:SetPoint("CENTER", reticle, "CENTER", 0, 0)
 	else
-		frame:SetPoint("CENTER", UIParent, "CENTER", 0, -CROSS_BELOW)
+		frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 	end
 end
 
@@ -131,10 +138,7 @@ local function Start(spot, layer, ticks, need)
 	if mode == "both" then
 		PlaceCross()
 		UI.Slot.HoldMark(cross.slot, nil)
-		cross.slot.holdAction = hold
-		-- (The Hold's picture, dim, from the start: by the crosshair it says what is coming.)
-		cross.slot.icon:SetShown(hold and UI.ShowIcon(cross.slot.icon, hold) or false)
-		cross.slot.icon:SetAlpha(0.45)
+		cross.slot.holdAction = nil -- (no picture over the dot)
 		cross:Show()
 		newest = spot
 	end

@@ -472,6 +472,14 @@ function ns.CheckGame()
 		Add(nil, "Nameplate defaults: %s", table.concat(defaults, " "))
 	end)
 
+	Try("targeting distance", function()
+		-- (Held list item 13: the game's targetNearestDistance, which Targeting Distance sets.)
+		local ok, value = pcall(GetCVar, "targetNearestDistance")
+		local default = ns.TargetDistanceDefault and ns.TargetDistanceDefault()
+		Add(default ~= nil, "Targeting Distance: the game's targetNearestDistance %s (default %s)",
+			ok and value ~= nil and tostring(value) or "missing", tostring(default))
+	end)
+
 	Try("the target tooltip", function()
 		-- (The game's own soft-target tooltip, which Gamepad mode turns off for enemies and friends,
 		-- and whether this client has the time Show For's first choice copies.)

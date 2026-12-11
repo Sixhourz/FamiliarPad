@@ -70,7 +70,8 @@ function ns.SetBind(layer, spot, which, action, group)
 	-- Only its Binds row (that), Reset To Default and Undo bring it back (ns.SetGameFaceOff).
 	local face = layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]
 	if face then
-		if action and action.kind == "command" and action.name == face.name then
+		if action and ((action.kind == "command" and action.name == face.name)
+			or (face.as and action.kind == face.as.kind and action.name == face.as.name)) then
 			action = nil
 			entry[which] = nil
 			if not entry.combat then

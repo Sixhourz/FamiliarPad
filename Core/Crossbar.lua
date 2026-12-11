@@ -92,6 +92,14 @@ ns.GAME_FACE = {
 	left = { kind = "game", name = "INTERACTTARGET", texture = "Interface\\Cursor\\Interact" },
 	top = { kind = "game", name = "INSPECT", atlas = "crosshair_inspect_32" },
 	right = { kind = "game", name = "BACK", atlas = "128-redbutton-exit", out = 6 },
+	-- (The stick clicks, in the game's controller mode: L3 its Auto Run, R3 its ping, a tap pings
+	-- and a hold opens the ping wheel. Bound by the game's own binding context, which Lua can't
+	-- read: GAME_FACTS, "The game's own L3 and R3". as: the action that is the same thing in
+	-- Padline, for moving it. Held list items 7 and 17, the author 11 Dec.)
+	l3 = { kind = "game", name = "TOGGLEAUTORUN", texture = "Interface\\Icons\\INV_Boots_05",
+		as = { kind = "command", name = "TOGGLEAUTORUN" } },
+	r3 = { kind = "game", name = "PING", texture = "Interface\\Icons\\Spell_Fire_Flare",
+		as = { kind = "special", name = "PING" } },
 }
 
 -- What a button does In Combat, for every screen that shows it (the bar, Keybindings, the

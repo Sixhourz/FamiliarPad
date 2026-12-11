@@ -461,6 +461,10 @@ function Run(ns)
 		extras[spot] = true
 	end
 	check(extras.l3 and not extras.menu, "the stick clicks are in the row of buttons not on the bar; Menu isn't: it is the way out")
+	-- (L3 has the game's own Auto Run, R3 its ping, as A has Jump: held list items 7 and 17.)
+	equal(ns.ButtonAction("", "l3") and ns.ButtonAction("", "l3").name, "TOGGLEAUTORUN", "L3: the game's own Auto Run")
+	equal(ns.ButtonAction("", "r3") and ns.ButtonAction("", "r3").name, "PING", "R3: the game's own ping")
+	ns.SetGameFaceOff("l3", true) -- (L3 empty for the steps below)
 	ns.SetBind("LT", "left", "combat", SEAL)
 	Hold(true)
 	MOCK.Pad("PAD3")
@@ -474,7 +478,8 @@ function Run(ns)
 	Hold(false, true)
 	MOCK.Pad("PAD4")
 	equal(Slot("RT", "top"), 20154, "and it moves from L3 to a shoulder-free layer: RT + Y")
-	equal(ns.GetBind("", "l3"), nil, "L3 is empty again")
+	equal((ns.GetBind("", "l3") or {}).combat, nil, "L3 is empty again")
+	ns.SetGameFaceOff("l3", false) -- (the game's own Auto Run back)
 	Hold()
 
 	-- 9. Nothing is lost when a fight starts with an action loose in hand.

@@ -200,7 +200,7 @@ function Run(ns)
 	equal(toy.kind .. " " .. toy.id, "toy 54452", "a toy")
 	equal(ns.rings[id].button:GetAttribute("*typerelease-s4"), "toy", "the ring's button uses it as a toy")
 	MOCK.Pad("PADLTRIGGER")
-	equal(items.list[1].text, ns.ActionText(ns.SPECIAL_ACTIONS[4].action), "Special actions: the shared list's own order")
+	equal(items.list[1].text, ns.ActionText(ns.SPECIAL_ACTIONS[5].action), "Special actions: the shared list's own order")
 	MOCK.Pad("PAD1")
 	contains(ns.rings[id].button:GetAttribute("*macrotext-s5") or "", "/stopattack", "a special action runs its macro")
 

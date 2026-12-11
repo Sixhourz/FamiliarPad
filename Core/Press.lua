@@ -1031,6 +1031,9 @@ ns.COMMAND_MACRO = {
 	ASSISTTARGET = "/assist", FOCUSTARGET = "/focus", TARGETSELF = "/target player", SITORSTAND = "/sit",
 	-- (the author, 8 Dec: "where's the special action for cancel/stop cast?" The game's own two.)
 	STOPCASTING = "/stopcasting", STOPATTACK = "/stopattack",
+	-- (Auto Run is only a key of the game's: a macro can't run it. On a button with nothing else
+	-- its key is bound straight to it, ns.StraightKey; anywhere else the press says why.)
+	TOGGLEAUTORUN = "/padline autorun",
 	-- (Padline's own targeting, Core/Targeting.lua: what Forever's targeting bars do.)
 	TARGETPET = "/target pet", TARGETLASTHOSTILE = "/targetlastenemy", TARGETFOCUS = "/target focus",
 	TARGETPARTYMEMBER1 = "/target party1", TARGETPARTYMEMBER2 = "/target party2",
@@ -1075,6 +1078,45 @@ function ns.ShoulderUsed()
 	if not InCombatLockdown() then
 		header:SetAttribute("shoulderused", true)
 	end
+end
+
+-- The game's keys that need the key itself, its press AND its release (runOnUp), which no button
+-- of an add-on can hand on: the game's Auto Run, and its ping key, whose hold opens the ping
+-- wheel (blizzard_pingui bindings.xml: C_Ping.TogglePingListener(keystate == "down")). GAME_FACTS,
+-- "The game's own L3 and R3". Held list items 7 and 17 (the author, 11 Dec).
+local STRAIGHT = { command = { TOGGLEAUTORUN = "TOGGLEAUTORUN" }, special = { PING = "TOGGLEPINGLISTENER" } }
+function ns.StraightCommand(action)
+	local kinds = action and STRAIGHT[action.kind]
+	return kinds and kinds[action.name] or nil
+end
+-- The command a button's key is bound straight to, or nil: only where nothing else needs that
+-- key, since a key bound straight does the same with a trigger or shoulder held. So: its Button
+-- action is such a key (In Combat; Out of Combat none or the same), with no Hold and no Button
+-- rules, and no other set of that button has anything, of Padline's or in a crossbar slot (the
+-- stick clicks and the paddles, as a rule; never the shoulders, triggers or {menu}).
+local NEVER_STRAIGHT = { lb = true, rb = true, menu = true }
+function ns.StraightKey(spot, binds)
+	if NEVER_STRAIGHT[spot] or (ns.DoubleTapOn and ns.DoubleTapOn() and (spot == "l3" or spot == "r3" or ns.IN_BAR[spot])) then
+		return nil
+	end
+	binds = binds or ns.Binds()
+	local bind = binds[""][spot]
+	local command = ns.StraightCommand(ns.CombatAction("", spot))
+	if not command or (bind and (bind.hold or bind.rules)) then
+		return nil
+	end
+	if bind and bind.idle and ns.db.idleButtons and ns.StraightCommand(bind.idle) ~= command then
+		return nil
+	end
+	for _, layer in ipairs(ns.BIND_LAYERS) do
+		if layer ~= "" and ns.CanBind(layer, spot) and ns.LayerLive(layer) then
+			local other = binds[layer][spot]
+			if (other and (other.combat or other.idle or other.hold)) or ns.CrossbarSlot(layer, spot) or ns.CombatAction(layer, spot) then
+				return nil
+			end
+		end
+	end
+	return command
 end
 
 function ns.CanFireCommand(name)
@@ -1482,6 +1524,23 @@ end
 
 
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
+-- A button of Padline's whose key it doesn't take now: nothing left on it.
+local function Unused(button, spot)
+	for _, layer in ipairs(ns.BIND_LAYERS) do
+		for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
+			SetMode(button, PREFIX[layer] .. mode, nil)
+		end
+		RingRef(button, PREFIX[layer], nil)
+		OverrideRefs(button, PREFIX[layer], nil, spot)
+		button:SetAttribute(PREFIX[layer] .. "own", nil)
+	end
+end
+-- The keys bound straight to a game command now (ns.StraightKey), by spot.
+local straightKeys = {}
+function ns.StraightBound(spot)
+	return straightKeys[spot]
+end
+
 function ns.ApplyBinds(why)
 	if together > 0 then
 		waiting = waiting or why or "change"
@@ -1510,6 +1569,7 @@ function ns.ApplyBinds(why)
 	ringsApplied = RingsNow()
 	local binds = ns.Binds()
 	wipe(bound)
+	wipe(straightKeys)
 	local holds = 0
 	-- (With the game's Gamepad mode off Padline takes no button: every key is the game's.)
 	local on = ns.Active()
@@ -1518,7 +1578,16 @@ function ns.ApplyBinds(why)
 	for _, entry in ipairs(ns.SPOTS) do
 		local spot = entry.spot
 		local button = buttons[spot]
-		if on and Changed(binds, spot) then
+		local straight = on and ns.StraightKey(spot, binds)
+		if straight then
+			-- (The key itself to the game's command, press and release: Auto Run, the ping wheel.)
+			SetOverrideBinding(header, true, entry.key, straight)
+			bound[spot] = true
+			straightKeys[spot] = straight
+			if button then
+				Unused(button, spot)
+			end
+		elseif on and Changed(binds, spot) then
 			button = Button(spot)
 			bound[spot] = true
 			button:SetAttribute("padline-pending", nil)
@@ -1556,6 +1625,12 @@ function ns.ApplyBinds(why)
 							game = ns.GameButton(layer, spot)
 						end
 						combat = game and { kind = "game", button = game } or nil
+						-- (The game's own L3 / R3 on a button Padline takes for another set: the
+						-- same thing as Padline's, Ping as one press, Auto Run saying why it can't.)
+						local face = not combat and layer == "" and not ns.GameFaceOff(spot) and ns.GAME_FACE[spot]
+						if face and face.as then
+							combat = face.as
+						end
 					end
 					-- (A flyout in the crossbar slot: the game's own button opens it. From any other
 					-- button the game's pop-up stops with an error, SpellFlyout.lua:389 calling
@@ -1599,14 +1674,7 @@ function ns.ApplyBinds(why)
 			end
 			SetOverrideBindingClick(header, true, entry.key, button:GetName())
 		elseif button then
-			for _, layer in ipairs(ns.BIND_LAYERS) do
-				for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
-					SetMode(button, PREFIX[layer] .. mode, nil)
-				end
-				RingRef(button, PREFIX[layer], nil)
-				OverrideRefs(button, PREFIX[layer], nil, spot)
-				button:SetAttribute(PREFIX[layer] .. "own", nil)
-			end
+			Unused(button, spot)
 		end
 	end
 	-- ({menu} Goes Back First, Core/MainMenu.lua: Start's button does the game's Back with a target;

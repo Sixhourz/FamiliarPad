@@ -1242,6 +1242,9 @@ for name, boxes in pairs({ nameplateStackingTypes = {}, nameplateInfoDisplay = {
 	M.cvarDefaults[name] = M.cvarValues[name]
 end
 
+-- The game's Target Nearest distance in yards (targetNearestDistance; the modern client's 41).
+M.cvarValues.targetNearestDistance, M.cvarDefaults.targetNearestDistance = "41", "41"
+
 -- Nameplates: MOCK.plates[unit] is the plate frame the game made for it; MOCK.unitTips[unit]
 -- the tooltip lines C_TooltipInfo.GetUnit gives; MOCK.questObjectives[questID] the quest
 -- log's objectives.
