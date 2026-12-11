@@ -431,6 +431,10 @@ function ringsPage:Show()
 	UI.SetHints(hints)
 end
 
+-- (The look pass: a move sounds when the ring or the spot changes.)
+function ringsPage:FocusKey()
+	return (edit.at or 0) * 1000 + (edit.spot or 0)
+end
 function ringsPage:OnPad(spot)
 	local list = self.list or Entries()
 	if spot == "up" or spot == "down" then

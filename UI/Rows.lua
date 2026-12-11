@@ -295,6 +295,7 @@ local function ColumnRows(page, frame, body, columns)
 			heading.text = UI.Text(heading, "GameFontNormalSmall", C.muted)
 			heading.text:SetPoint("TOPLEFT", 2, -4)
 			heading.text:SetText(group[1])
+			UI.Divider(heading, "BOTTOM") -- (the game's divider under a group's name: the look pass)
 			if group.game then
 				UI.GameTag(heading, heading.text)
 			end
@@ -336,6 +337,7 @@ local function DockedPage(page, frame, columns)
 	local aboutTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	aboutTitle:SetPoint("TOPLEFT", S.pad, -12)
 	aboutTitle:SetText("About this setting")
+	UI.AboutRule(aside, aboutTitle, width)
 	page.about = UI.Text(aside, "GameFontHighlight", C.text)
 	page.about:SetPoint("TOPLEFT", aboutTitle, "BOTTOMLEFT", 0, -6)
 	page.about:SetWidth(width)
@@ -451,6 +453,7 @@ function UI.StandardPage(page, frame, columns)
 		page.liveCard = card
 		aboutTitle:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -18)
 	end
+	UI.AboutRule(aside, aboutTitle, ASIDE_WIDTH - 2 * S.pad)
 	page.about = UI.Text(aside, "GameFontHighlight", C.text)
 	page.about:SetPoint("TOPLEFT", aboutTitle, "BOTTOMLEFT", 0, -8)
 	page.about:SetWidth(ASIDE_WIDTH - 2 * S.pad)

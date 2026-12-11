@@ -227,6 +227,30 @@ function Run(ns)
 	window:Hide()
 	equal(MOCK.sounds[1], 851, "closing plays IG_MAINMENU_CLOSE")
 
+	-- 8. Every page (batch 2): a group's name on the game's divider, About's title too; the
+	-- tabs of every action picker (UI.ActionStrip) in the game's tab art, the picture on it.
+	UI.Open("Camera and feel", "Your Controller")
+	local function Divided(frame)
+		for _, region in ipairs({ frame:GetRegions() }) do
+			if region.atlas == "options_horizontaldivider" and region:IsShown() then return true end
+		end
+		return false
+	end
+	local settings = UI.CurrentPage()
+	check(Divided(settings.items[1].frame), "a group's name on the game's divider")
+	check(Divided(settings.about:GetParent()), "About this setting's title on it too")
+	local strip = UI.ActionStrip(settings.frame, 600, "test.tabs")
+	strip.frame:SetPoint("TOPLEFT", 20, -20)
+	strip:Set({ { name = "General", icon = 135000 }, { name = "Items", icon = 134400 } }, 1, function() end)
+	local first, second = strip.buttons[1], strip.buttons[2]
+	equal(Atlases(first.art), "options_tab_active_left options_tab_active_middle options_tab_active_right", "a picker's tab showing: the game's active tab")
+	equal(Atlases(second.art), "options_tab_left options_tab_middle options_tab_right", "the others: the game's tab")
+	local _, _, _, _, iconY = first.icon:GetPoint(1)
+	local _, _, _, _, labelY = first.label:GetPoint(1)
+	check(iconY == labelY and iconY < 0, "its picture and name sit on the art together")
+	check(first.icon.edge and first.icon.edge:IsShown(), "the picture's edge cut, with a dark edge")
+	strip.frame:Hide()
+
 	-- 7. The cost: each Binds row gains its bar (3), its wash (1) and its picture's edge (1),
 	-- made with the row; nothing runs each frame (no OnUpdate of the look's own).
 	local textures = 0

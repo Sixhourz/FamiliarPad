@@ -322,9 +322,7 @@ function page:Build(frame)
 	local width = ASIDE_W - 2 * S.pad
 	self.title = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	self.title:SetPoint("TOPLEFT", S.pad, -18)
-	local rule = UI.Divider(aside)
-	rule:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -6)
-	rule:SetWidth(width)
+	UI.AboutRule(aside, self.title, width)
 	self.icon = aside:CreateTexture(nil, "ARTWORK")
 	self.icon:SetSize(44, 44)
 	-- (The spellbook's gold frame round the picture, the look pass: the picture moves in and down

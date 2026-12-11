@@ -317,6 +317,9 @@ function UI.TabShow(tab, text, on, icon, fit, tall)
 		tab.icon:SetPoint("LEFT", 6, 0)
 		tab.label:SetPoint("CENTER", icon and room / 2 + 2 or 0, 0)
 	end
+	if not tall and icon then
+		UI.IconEdge(tab.icon) -- (its edge cut and a thin dark edge, as every picture: the look pass)
+	end
 	if fit then
 		tab.label:SetWordWrap(false)
 		tab.label:SetWidth(tab:GetWidth() - (tall and 4 or 8) - room)
@@ -336,6 +339,8 @@ function UI.TabShow(tab, text, on, icon, fit, tall)
 		if not tall and down ~= 0 then
 			tab.label:ClearAllPoints()
 			tab.label:SetPoint("CENTER", icon and room / 2 + 2 or 0, down)
+			tab.icon:ClearAllPoints()
+			tab.icon:SetPoint("LEFT", 6, down)
 		end
 	end
 end

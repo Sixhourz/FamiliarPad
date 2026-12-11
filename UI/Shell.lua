@@ -771,16 +771,26 @@ repeater:SetScript("OnUpdate", function(_, elapsed) UI.RepeatTick(elapsed) end)
 -- for any other Cross that played none of its own.)
 local PadPress
 local MOVES = { up = true, down = true, dleft = true, dright = true }
+-- Where a page's focus is, to tell a move from a press that moved nothing: its row (page.selected
+-- or page.at), or page:FocusKey() for a page that keeps its own (Rings: a ring and a spot).
+local function FocusOf(page)
+	if not page then
+		return nil
+	end
+	if page.FocusKey then
+		return page:FocusKey()
+	end
+	return (page.selected or 0) * 10000 + (page.at or 0)
+end
 function UI.Pad(spot)
 	local page = current
-	local before = page and (page.selected or 0) * 10000 + (page.at or 0)
+	local before = FocusOf(page)
 	UI.moving, UI.paging, UI.soundPlayed = MOVES[spot], nil, nil
 	PadPress(spot)
 	UI.moving, UI.paging = nil, nil
 	if window:IsShown() then
 		local now = current
-		local after = now and (now.selected or 0) * 10000 + (now.at or 0)
-		if MOVES[spot] and now == page and after ~= before then
+		if MOVES[spot] and now == page and FocusOf(now) ~= before then
 			UI.Sound("move")
 		elseif spot == "bottom" and not UI.soundPlayed then
 			UI.Sound("choose")

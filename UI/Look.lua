@@ -144,6 +144,14 @@ function UI.Divider(frame, edge)
 	return line
 end
 
+-- The divider under an About panel's title, 3 below it, the panel's width less its margins.
+function UI.AboutRule(parent, title, width)
+	local rule = UI.Divider(parent)
+	rule:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+	rule:SetWidth(width)
+	return rule
+end
+
 -- A picture's own edge cut off, as the game's buttons do, and a thin dark edge round it (drawn
 -- with it: shown and hidden by the picture's own SetShown).
 local ICON_CUT = { 0.08, 0.92, 0.08, 0.92 }

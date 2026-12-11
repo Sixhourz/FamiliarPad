@@ -484,22 +484,31 @@ local function Step(list, value, step)
 end
 
 -- The pad, while the flyout is open. False: not one of its buttons (Menu).
+-- (The look pass: the game's sounds for a move, a tab, Choose and Back, as in the window.)
 function Fly:OnPad(spot)
 	if spot == "up" or spot == "down" or spot == "dleft" or spot == "dright" then
+		local before = self.at
 		self:Move(spot)
+		if self.at ~= before then
+			UI.Sound("move")
+		end
 	elseif spot == "lt" or spot == "rt" then
 		self.tabIndex = (self.tabIndex - 1 + (spot == "lt" and -1 or 1)) % #self.tabList + 1
 		self.at, self.topRow = 1, 1
+		UI.Sound("tab")
 	elseif self.slot and (spot == "lb" or spot == "rb" or spot == "left" or spot == "r3") then
 		return true -- (one place: nothing to switch, unbind or rule)
 	elseif spot == "lb" or spot == "rb" then
 		self.which = Step(Whichs(), self.which, spot == "lb" and -1 or 1)
+		UI.Sound("tab")
 	elseif spot == "bottom" then
+		UI.Sound("choose")
 		self:Choose()
 		return true
 	elseif spot == "left" then
 		ns.SetBind(self.layer, self.spot, self.which, nil)
 	elseif spot == "right" then
+		UI.Sound("close")
 		self.host:CloseChoose()
 		return true
 	elseif spot == "r3" and ns.db.advanced and self.host.Rules then

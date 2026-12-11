@@ -284,6 +284,7 @@ function Strip:Set(tabs, index, onPick)
 				end
 			end, self.name and (self.name .. ".tab") or nil)
 			button:SetHeight(self.frame:GetHeight())
+			UI.DressTab(button, "tab") -- (the game's Settings tabs, as the window's strip: the look pass)
 			self.buttons[i] = button
 		end
 		button.index = i
