@@ -33,6 +33,7 @@ Core\Check.lua
 Core\Record.lua
 UI\Layout.lua
 UI\Theme.lua
+UI\Look.lua
 UI\Glyph.lua
 UI\Shell.lua
 UI\Rows.lua

@@ -99,9 +99,10 @@ function Run(ns)
 		local line = at and binds.lines[at - binds.top + 1]
 		if line then
 			equal(line.icon:IsShown() and line.icon.texture, book[2], "Binds: " .. book[1] .. "'s row draws it")
-			check(line.fold and line.fold:IsShown(), "Binds: " .. book[1] .. "'s row keeps its chevron")
+			-- (The look pass: the game's section bar, its + or − at the right end, stands for the chevron.)
+			check(line.bar:IsShown() and not (line.fold and line.fold:IsShown()), "Binds: " .. book[1] .. "'s row on the game's section bar")
 			MOCK.ResolveLayout()
-			check(line.fold:GetLeft() < line.icon:GetLeft(), "Binds: chevron, then picture")
+			check(line.bar[1]:GetLeft() < line.icon:GetLeft(), "Binds: the bar, then picture")
 			check(line.icon:GetLeft() < line.text:GetLeft(), "Binds: picture, then name")
 		end
 	end

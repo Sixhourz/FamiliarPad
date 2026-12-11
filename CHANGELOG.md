@@ -6,6 +6,8 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- The window is dressed in the game's own art: a gold glow round its frame, the Settings window's inner frame, the game's tabs, a picture before each section with the current one on the game's lit tab, the Settings section bars with + and − on Binds, the game's row highlight under the focus, its dividers, cut picture edges and the spellbook's frame round About's picture. A part whose picture the game lacks keeps the plain look, and /padline check names it.
+- Motion and sound: the focus glides on a single press, pages fade in, the result line glows once, the window rises in, and the game's own interface sounds play as you move, change tab, choose, switch, open and close. Never in a fight, no glide while a button is held. One setting turns it off: Camera and feel › Your Controller › Motion and Sound.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed

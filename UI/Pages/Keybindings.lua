@@ -53,6 +53,7 @@ local S, C = UI.SIZES, UI.COLOR
 local ASIDE_W = 300
 local LIST_W = 436
 local COLUMN_GAP = 24
+local FRAMED = UI.ICON_FRAME
 local PER_COLUMN = 13 -- (rows 36 tall since the redesign of 10 Dec)
 local VISIBLE = 2 * PER_COLUMN
 local MUTED = "|cff9aa3ad%s|r"
@@ -153,9 +154,16 @@ local function Draw(self)
 	local plain = entry and (entry.fold or entry.quick)
 	local shown = entry and not plain and UI.ShowIcon(self.icon, entry.action) ~= false
 	self.icon:SetShown(shown and true or false)
-	self.name:SetPoint("TOPLEFT", self.icon, shown and "TOPRIGHT" or "TOPLEFT", shown and 12 or 0, -2)
-	self.name:SetWidth(ASIDE_W - 2 * S.pad - (shown and 56 or 0))
-	self.kind:SetWidth(ASIDE_W - 2 * S.pad - (shown and 56 or 0))
+	-- (In the spellbook's frame, the words keep clear of it: UI.ICON_FRAME.)
+	local framed = self.icon.frame ~= nil
+	if framed then
+		self.icon.frame:SetShown(shown and true or false)
+	end
+	local beside = shown and (framed and 12 + FRAMED.right or 12) or -self.iconX
+	local taken = shown and self.iconX + 44 + beside or 0
+	self.name:SetPoint("TOPLEFT", self.icon, shown and "TOPRIGHT" or "TOPLEFT", beside, -2)
+	self.name:SetWidth(ASIDE_W - 2 * S.pad - taken)
+	self.kind:SetWidth(ASIDE_W - 2 * S.pad - taken)
 	self.where:SetText("")
 	if not entry then
 		self.title:SetText("")
@@ -181,11 +189,10 @@ local function Draw(self)
 	end
 	-- (A long name, cut short in its column, is whole here: it may take two lines.)
 	local below = self.name:GetStringHeight() + 4 + self.kind:GetStringHeight() + 2
-	self.about:SetPoint("TOPLEFT", self.icon, "BOTTOMLEFT", 0, -14 - math.max(0, below - 44))
+	local under = shown and framed and FRAMED.bottom or 0
+	self.about:SetPoint("TOPLEFT", self.icon, "BOTTOMLEFT", -(self.iconX or 0), -14 - math.max(under, below - 44))
 	-- What the last press did, in words (promise 8): shown once, until the next press.
-	self.result:SetShown(self.message ~= nil)
-	self.result.text:SetText(self.message or "")
-	self.result:SetHeight(math.max(S.smallRow, self.result.text:GetStringHeight() + 16))
+	UI.ShowResult(self, self.message)
 	self.message = nil
 	UI.SetHints(Hints(self, entry))
 end
@@ -286,6 +293,11 @@ function page:Build(frame)
 	UI.Background(aside, C.panel)
 	UI.Line(aside, "LEFT")
 
+	-- (The column labels stand on the game's divider, as its Settings lists: the look pass.)
+	local labels = CreateFrame("Frame", nil, frame)
+	labels:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 4)
+	labels:SetSize(2 * LIST_W + COLUMN_GAP, 22)
+	UI.Divider(labels, "BOTTOM")
 	local label = UI.Text(frame, "GameFontNormalSmall", C.muted)
 	label:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 4)
 	label:SetText("Everything you can bind")
@@ -310,9 +322,18 @@ function page:Build(frame)
 	local width = ASIDE_W - 2 * S.pad
 	self.title = UI.Text(aside, "GameFontNormalSmall", C.muted)
 	self.title:SetPoint("TOPLEFT", S.pad, -18)
+	local rule = UI.Divider(aside)
+	rule:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -6)
+	rule:SetWidth(width)
 	self.icon = aside:CreateTexture(nil, "ARTWORK")
 	self.icon:SetSize(44, 44)
-	self.icon:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -12)
+	-- (The spellbook's gold frame round the picture, the look pass: the picture moves in and down
+	-- by what the frame takes, inside the panel and under the divider.)
+	self.iconX = 0
+	if UI.IconFrame(self.icon) then
+		self.iconX = FRAMED.left - 16
+	end
+	self.icon:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", self.iconX, self.iconX > 0 and -(12 + FRAMED.top - 4) or -12)
 	self.name = UI.Text(aside, "GameFontNormalLarge", C.text)
 	self.name:SetJustifyH("LEFT")
 	self.kind = UI.Text(aside, "GameFontHighlightSmall", C.muted)
@@ -320,7 +341,7 @@ function page:Build(frame)
 	self.kind:SetJustifyH("LEFT")
 	self.kind:SetWordWrap(false)
 	self.about = UI.Text(aside, "GameFontHighlight", C.text)
-	self.about:SetPoint("TOPLEFT", self.icon, "BOTTOMLEFT", 0, -14)
+	self.about:SetPoint("TOPLEFT", self.icon, "BOTTOMLEFT", -self.iconX, -14)
 	self.about:SetWidth(width)
 	self.about:SetJustifyH("LEFT")
 	self.where = UI.Text(aside, "GameFontHighlight", C.text)
@@ -328,21 +349,10 @@ function page:Build(frame)
 	self.where:SetPoint("TOPLEFT", self.about, "BOTTOMLEFT", 0, -12)
 	self.where:SetWidth(width)
 	self.where:SetJustifyH("LEFT")
-	local result = CreateFrame("Frame", nil, aside)
+	-- (THE result line, UI.ResultLine: it glows once as it shows.)
+	local result = UI.ResultLine(aside, width)
 	UI.Name(result, "binds.result")
 	result:SetPoint("TOPLEFT", self.where, "BOTTOMLEFT", 0, -14)
-	result:SetSize(width, S.smallRow)
-	UI.Background(result, C.box)
-	local edge = result:CreateTexture(nil, "ARTWORK")
-	edge:SetColorTexture(C.text[1], C.text[2], C.text[3], 1)
-	edge:SetPoint("TOPLEFT")
-	edge:SetPoint("BOTTOMLEFT")
-	edge:SetWidth(3)
-	result.text = UI.Text(result, "GameFontHighlightSmall", C.text)
-	result.text:SetPoint("TOPLEFT", 12, -8)
-	result.text:SetWidth(width - 20)
-	result.text:SetJustifyH("LEFT")
-	result:Hide()
 	self.result = result
 end
 

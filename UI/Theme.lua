@@ -163,6 +163,7 @@ function UI.Outline(frame, size, color)
 		table.insert(lines, line)
 	end
 	return {
+		lines = lines, -- (the focus glide moves them: UI.Glide)
 		SetShown = function(_, shown)
 			for _, line in ipairs(lines) do line:SetShown(shown and true or false) end
 		end,
@@ -323,11 +324,20 @@ function UI.TabShow(tab, text, on, icon, fit, tall)
 	if text then
 		tab.label:SetText(text)
 	end
+	tab.on = on and true or false -- (the one showing, whatever its look)
 	UI.Fill(tab.bg, on and C.selected or C.box)
 	tab.bg:SetShown(on or not tab.plain)
 	local color = on and C.gold or C.text
 	tab.label:SetTextColor(color[1], color[2], color[3], 1)
 	tab.underline:SetShown(on and true or false)
+	if tab.dress then
+		-- (In the game's art, UI/Look.lua: the name sits on it.)
+		local down = UI.TabArt(tab, on)
+		if not tall and down ~= 0 then
+			tab.label:ClearAllPoints()
+			tab.label:SetPoint("CENTER", icon and room / 2 + 2 or 0, down)
+		end
+	end
 end
 
 -- THE round cut (the ring's slices, the Rings manager's, the Keybindings pins, chords, dots and

@@ -15,6 +15,14 @@ local S, C = UI.SIZES, UI.COLOR
 
 UI.SECTIONS = { "Keybindings", "Rings", "Targeting", "Interface", "Edit Mode", "Camera and feel",
 	"Profiles", "Help" }
+-- A picture before each section's name on the rail (the look pass: the LookBinds board, 11 Dec),
+-- the game's own icons.
+UI.SECTION_ICONS = {
+	Keybindings = "Interface\\Icons\\INV_Misc_Key_03", Rings = "Interface\\Icons\\INV_Jewelry_Ring_03",
+	Targeting = "Interface\\Icons\\Ability_Hunter_SniperShot", Interface = "Interface\\Icons\\INV_Misc_Gear_01",
+	["Edit Mode"] = "Interface\\Icons\\Trade_Engineering", ["Camera and feel"] = "Interface\\Icons\\Ability_Marksmanship",
+	Profiles = "Interface\\Icons\\Spell_Nature_Polymorph", Help = "Interface\\Icons\\INV_Misc_QuestionMark",
+}
 UI.pages = {}
 local state = { section = "Keybindings", tabs = {} }
 
@@ -108,6 +116,14 @@ local function Make()
 	window:Hide()
 	UI.AddRoot(window)
 	UI.GameFrame(window)
+	-- (The look pass: the game's gold glow round a metal frame that has the pad, under the frame
+	-- and the window's back; plain without it.)
+	if UI.HasArt("gamepad-uiframemetal-focus-2x") then
+		window.glow = window:CreateTexture(nil, "BACKGROUND", nil, -8)
+		window.glow:SetAtlas("gamepad-uiframemetal-focus-2x")
+		window.glow:SetPoint("TOPLEFT", -26, 24)
+		window.glow:SetPoint("BOTTOMRIGHT", 26, -24)
+	end
 
 	-- (Everything sits inside the frame's edges; the title band is the top of the frame.)
 	local F = UI.FRAME
@@ -116,6 +132,16 @@ local function Make()
 	inner:SetPoint("TOPLEFT", F.side, -F.top)
 	inner:SetPoint("BOTTOMRIGHT", -F.side, F.bottom)
 	window.inner = inner
+	-- (The game's Settings inner frame over the back, its page side only: from 202 of its 886
+	-- across, right of the line it draws for its own list. It darkens the page's edges.)
+	local back = window:CreateTexture(nil, "BACKGROUND", nil, 1)
+	if UI.ArtPart(back, "options_innerframe", 202 / 886, 1, 0, 1) then
+		back:SetPoint("TOPLEFT", inner)
+		back:SetPoint("BOTTOMRIGHT", inner)
+		window.innerArt = back
+	else
+		back:Hide()
+	end
 	local top = CreateFrame("Frame", nil, window)
 	UI.Name(top, "top")
 	top:SetPoint("TOPLEFT", F.side, 0)
@@ -153,9 +179,11 @@ local function Make()
 	for index, section in ipairs(UI.SECTIONS) do
 		local tab = UI.Tab(rail, function() UI.ShowSection(section) end, "rail.tab", true)
 		tab.section = section
+		tab.picture = UI.SECTION_ICONS[section]
 		tab:SetHeight(S.rail)
-		UI.TabShow(tab, section, false)
-		tab:SetWidth(math.floor(tab.label:GetStringWidth() + 24))
+		UI.DressTab(tab, "rail")
+		UI.TabShow(tab, section, false, tab.picture)
+		tab:SetWidth(math.floor(tab.label:GetStringWidth() + 24 + (tab.picture and 22 or 0)))
 		if previous then
 			tab:SetPoint("LEFT", previous, "RIGHT", 1, 0)
 		else
@@ -216,11 +244,17 @@ local function Make()
 	end)
 	window:SetScript("OnShow", function()
 		UI.FitToScreen()
+		UI.Sound("open")
+		UI.FadeIn(window, UI.MOTION.open, UI.MOTION.rise)
 		ns.Log("ui", "open %s", state.section)
 	end)
 	window:SetScript("OnHide", function()
 		if UI.CloseConfirm then UI.CloseConfirm() end -- (closing is Cancel)
 		if UI.Live then UI.Live.Stop() end
+		-- (Closed at once. Not as a fight starts: the fight's own sounds are the player's.)
+		if not (UnitAffectingCombat and UnitAffectingCombat("player")) then
+			UI.Sound("close")
+		end
 		ns.Log("ui", "close")
 	end)
 	-- Escape closes it, as other windows (or the search, when it shows); every other key goes on
@@ -514,7 +548,8 @@ local function PageTab(index)
 	local tab = window.pageTabs[index]
 	if not tab then
 		tab = UI.Tab(window.strip, function(self) UI.ShowPage(self.page) end)
-		tab:SetHeight(S.tabs - 6)
+		-- (In the game's art the tab stands on the strip's foot, as the game's own; plain, 6 short.)
+		tab:SetHeight(UI.DressTab(tab, "tab") and S.tabs or S.tabs - 6)
 		window.pageTabs[index] = tab
 	end
 	return tab
@@ -615,11 +650,14 @@ function UI.ShowPage(page)
 		page:Build(page.frame)
 	end
 	page.frame:Show()
+	if UI.paging then
+		UI.FadeIn(page.frame, UI.MOTION.page) -- (a section or tab change: the page fades in)
+	end
 	if page.Show then
 		page:Show()
 	end
 	for _, tab in ipairs(window.tabs) do
-		UI.TabShow(tab, nil, tab.section == page.section)
+		UI.TabShow(tab, nil, tab.section == page.section, tab.picture)
 		tab:SetShown(not window.docked)
 	end
 	-- (Docked, LB and RB do nothing: the section by name alone.)
@@ -712,7 +750,9 @@ function UI.RepeatTick(elapsed)
 	if held.wait <= 0 then
 		held.count = held.count + 1
 		held.wait = held.count >= 8 and 0.05 or 0.1
+		UI.repeating = true -- (held: the focus jumps, no glide)
 		UI.Pad(held.spot)
+		UI.repeating = nil
 	end
 end
 function UI.StartRepeat(spot, key)
@@ -726,8 +766,28 @@ function UI.StartRepeat(spot, key)
 end
 repeater:SetScript("OnUpdate", function(_, elapsed) UI.RepeatTick(elapsed) end)
 
--- The pad, in the window: the shell's own buttons first, then the page's rows.
+-- The pad, in the window: the shell's own buttons first, then the page's rows. (The look pass:
+-- each press plays the game's sound for it, once: a move, a section or tab, Back, or Choose
+-- for any other Cross that played none of its own.)
+local PadPress
+local MOVES = { up = true, down = true, dleft = true, dright = true }
 function UI.Pad(spot)
+	local page = current
+	local before = page and (page.selected or 0) * 10000 + (page.at or 0)
+	UI.moving, UI.paging, UI.soundPlayed = MOVES[spot], nil, nil
+	PadPress(spot)
+	UI.moving, UI.paging = nil, nil
+	if window:IsShown() then
+		local now = current
+		local after = now and (now.selected or 0) * 10000 + (now.at or 0)
+		if MOVES[spot] and now == page and after ~= before then
+			UI.Sound("move")
+		elseif spot == "bottom" and not UI.soundPlayed then
+			UI.Sound("choose")
+		end
+	end
+end
+PadPress = function(spot)
 	ns.Log("input", "window %s", spot)
 	local page = current
 	if UI.ConfirmPad and UI.ConfirmPad(spot) then
@@ -747,15 +807,20 @@ function UI.Pad(spot)
 				table.insert(sections, section)
 			end
 		end
+		UI.paging = true
+		UI.Sound("tab")
 		UI.ShowSection(Step(sections, state.section, spot == "lb" and -1 or 1))
 	elseif spot == "lt" or spot == "rt" then
 		local pages = PagesOf(state.section)
 		if #pages > 1 then
+			UI.paging = true
+			UI.Sound("tab")
 			UI.ShowPage(Step(pages, page.normal or page, spot == "lt" and -1 or 1))
 		end
 	elseif spot == "r3" and page and page.live and not page.docking then
 		UI.ShowPage(LiveView(page))
 	elseif spot == "right" and page and page.back then
+		UI.Sound("close")
 		if page.normal then
 			page.normal.selected = page.selected
 		end

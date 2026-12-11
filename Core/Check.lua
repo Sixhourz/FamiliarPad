@@ -9,6 +9,12 @@ local _, ns = ...
 -- Every game picture (atlas) Padline draws. tests/verify.py keeps this list and its own
 -- KNOWN_ATLASES (with where each was seen) the same.
 ns.GAME_ATLASES = {
+	-- (the look pass, UI/Look.lua: UI.LOOK_ATLASES)
+	"gamepad-uiframemetal-focus-2x", "options_innerframe", "uiframe-activetab-left", "_uiframe-activetab-center",
+	"uiframe-activetab-right", "options_tab_left", "options_tab_middle", "options_tab_right", "options_tab_active_left",
+	"options_tab_active_middle", "options_tab_active_right", "options_listexpand_left", "_options_listexpand_middle",
+	"options_listexpand_right", "options_listexpand_right_expanded", "options_list_active", "options_horizontaldivider",
+	"spellbook-item-iconframe",
 	"common-search-clearbutton", "gamepad-ability-icon-jump", "crosshair_inspect_32", "128-redbutton-exit",
 	"gamepad-actionbar-bg", "gamepad-actionbar-focus-bg-section", "gamepad-actionbar-focus-keybind-bg",
 	"gamepad-actionbar-slot-bg-empty", "gamepad-actionbar-fx-trigger-behind", "gamepad-actionbar-fx-triggerL-top",
@@ -301,6 +307,12 @@ function ns.CheckGame()
 			end
 			Add(#noAtlas == 0, "Game pictures: %d of %d there%s", #ns.GAME_ATLASES - #noAtlas, #ns.GAME_ATLASES,
 				#noAtlas > 0 and (", missing: " .. table.concat(noAtlas, ", ")) or "")
+		end
+		-- (The look pass: a part whose picture is missing keeps the plain look, never a white box.)
+		if ns.UI and ns.UI.MissingArt then
+			local missing = ns.UI.MissingArt()
+			Add(#missing == 0, "Look pictures: %d of %d there%s", #ns.UI.LOOK_ATLASES - #missing, #ns.UI.LOOK_ATLASES,
+				#missing > 0 and (", plain look for: " .. table.concat(missing, ", ")) or "")
 		end
 	end)
 

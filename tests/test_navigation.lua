@@ -33,7 +33,7 @@ local function ShownTabs(UI)
 	for _, tab in ipairs(UI.window.pageTabs) do
 		if tab:IsShown() then
 			table.insert(names, tab.label:GetText())
-			if tab.underline:IsShown() then on = tab.label:GetText() end
+			if tab.on then on = tab.label:GetText() end
 		end
 	end
 	return names, on
@@ -60,7 +60,7 @@ function Run(ns)
 	UI.Open("Targeting")
 	local railOn
 	for _, tab in ipairs(UI.window.tabs) do
-		if tab.bg:IsShown() then railOn = tab.section end
+		if tab.on then railOn = tab.section end
 	end
 	equal(railOn, "Targeting", "the rail marks the section")
 

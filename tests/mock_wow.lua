@@ -46,6 +46,26 @@ MOCK = {
 			file = 8244541, width = 110, height = 89,
 			leftTexCoord = 0.44, rightTexCoord = 0.87, topTexCoord = 0.4, bottomTexCoord = 0.75,
 		},
+		-- The look pass's pictures (UI/Look.lua), from the game's atlas tables at 1.60.1.71309
+		-- (UiTextureAtlasMember and UiTextureAtlas): a test that takes one away sees the plain look.
+		["gamepad-uiframemetal-focus-2x"] = { file = 6227333, width = 392, height = 265, leftTexCoord = 0.50293, rightTexCoord = 0.885742, topTexCoord = 0.288086, bottomTexCoord = 0.546875 },
+		["options_innerframe"] = { file = 1318750, width = 886, height = 618, leftTexCoord = 0.000976562, rightTexCoord = 0.866211, topTexCoord = 0.146484, bottomTexCoord = 0.75 },
+		["uiframe-activetab-left"] = { file = 4707839, width = 35, height = 42, leftTexCoord = 0.015625, rightTexCoord = 0.5625, topTexCoord = 0.496094, bottomTexCoord = 0.660156 },
+		["_uiframe-activetab-center"] = { file = 4707839, width = 1, height = 42, leftTexCoord = 0, rightTexCoord = 0.015625, topTexCoord = 0.00390625, bottomTexCoord = 0.167969 },
+		["uiframe-activetab-right"] = { file = 4707839, width = 37, height = 42, leftTexCoord = 0.015625, rightTexCoord = 0.59375, topTexCoord = 0.324219, bottomTexCoord = 0.488281 },
+		["options_tab_left"] = { file = 1318750, width = 7, height = 23, leftTexCoord = 0.592773, rightTexCoord = 0.599609, topTexCoord = 0.0507812, bottomTexCoord = 0.0732422 },
+		["options_tab_middle"] = { file = 1318750, width = 1, height = 23, leftTexCoord = 0.589844, rightTexCoord = 0.59082, topTexCoord = 0.0234375, bottomTexCoord = 0.0458984 },
+		["options_tab_right"] = { file = 1318750, width = 7, height = 23, leftTexCoord = 0.592773, rightTexCoord = 0.599609, topTexCoord = 0.102539, bottomTexCoord = 0.125 },
+		["options_tab_active_left"] = { file = 1318750, width = 7, height = 26, leftTexCoord = 0.592773, rightTexCoord = 0.599609, topTexCoord = 0.0234375, bottomTexCoord = 0.0488281 },
+		["options_tab_active_middle"] = { file = 1318750, width = 1, height = 26, leftTexCoord = 0.589844, rightTexCoord = 0.59082, topTexCoord = 0.0478516, bottomTexCoord = 0.0732422 },
+		["options_tab_active_right"] = { file = 1318750, width = 7, height = 26, leftTexCoord = 0.592773, rightTexCoord = 0.599609, topTexCoord = 0.0751953, bottomTexCoord = 0.100586 },
+		["options_listexpand_left"] = { file = 4571485, width = 12, height = 26, leftTexCoord = 0.0078125, rightTexCoord = 0.101562, topTexCoord = 0.65625, bottomTexCoord = 0.859375 },
+		["_options_listexpand_middle"] = { file = 4571485, width = 1, height = 26, leftTexCoord = 0, rightTexCoord = 0.0078125, topTexCoord = 0.21875, bottomTexCoord = 0.421875 },
+		["options_listexpand_right"] = { file = 4571485, width = 28, height = 26, leftTexCoord = 0.0078125, rightTexCoord = 0.226562, topTexCoord = 0.4375, bottomTexCoord = 0.640625 },
+		["options_listexpand_right_expanded"] = { file = 4571485, width = 28, height = 26, leftTexCoord = 0.242188, rightTexCoord = 0.460938, topTexCoord = 0.4375, bottomTexCoord = 0.640625 },
+		["options_list_active"] = { file = 1318750, width = 187, height = 21, leftTexCoord = 0.589844, rightTexCoord = 0.772461, topTexCoord = 0.000976562, bottomTexCoord = 0.0214844 },
+		["options_horizontaldivider"] = { file = 1318750, width = 630, height = 1, leftTexCoord = 0.000976562, rightTexCoord = 0.616211, topTexCoord = 0.143555, bottomTexCoord = 0.144531 },
+		["spellbook-item-iconframe"] = { file = 5506565, width = 138, height = 131, leftTexCoord = 0.854492, rightTexCoord = 0.989258, topTexCoord = 0.136719, bottomTexCoord = 0.264648 },
 	},
 	SECRET = setmetatable({}, { __tostring = function() return "secret" end }),
 }
@@ -89,7 +109,10 @@ function GetAddOnMemoryUsage() return M.memory end
 function time() return 1790000000 + math.floor(M.now) end
 function issecretvalue(value) return value == M.SECRET end
 function PlaySound(kit) table.insert(M.sounds, kit) end
-SOUNDKIT = { IG_QUEST_LIST_COMPLETE = 878, UI_EPICLOOT_TOAST = 31578, RAID_WARNING = 8959 }
+SOUNDKIT = { IG_QUEST_LIST_COMPLETE = 878, UI_EPICLOOT_TOAST = 31578, RAID_WARNING = 8959,
+	-- (the look pass's, from soundkitconstants at 1.60.1)
+	SCROLLBAR_STEP = 229883, IG_CHARACTER_INFO_TAB = 841, IG_MAINMENU_OPTION = 852, IG_MAINMENU_OPTION_CHECKBOX_ON = 856,
+	IG_MAINMENU_OPTION_CHECKBOX_OFF = 857, IG_MAINMENU_OPEN = 850, IG_MAINMENU_CLOSE = 851 }
 -- Milliseconds, for timings: MOCK.now in seconds, and a millisecond more each time it's asked,
 -- so whatever is timed takes a little.
 M.profileCalls = 0

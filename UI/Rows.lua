@@ -66,6 +66,9 @@ UI.RefreshRow = Refresh
 -- Search's results were six copies): a button the row's width, filled and outlined in gold
 -- (2 thick: 9.4 to 1 on the window) while it has focus (UI.ListRowOn). The one focus look of
 -- the Style board. What it shows is the caller's.
+-- (The look pass: under the outline, the game's own row highlight, options_list_active, a gold
+-- line and a faint gold wash, over a dark fill. The focus glides to a row on a single press:
+-- UI.Glide.)
 function UI.ListRow(parent, name, height)
 	local row = CreateFrame("Button", nil, parent)
 	UI.Name(row, name)
@@ -75,12 +78,33 @@ function UI.ListRow(parent, name, height)
 	row.edge = UI.Outline(row, 2)
 	row.edge:SetShown(false)
 	row.bg:Hide()
+	row.focusParts = { row.bg }
+	if UI.HasArt("options_list_active") then
+		UI.Fill(row.bg, UI.FOCUS_FILL)
+		row.wash = row:CreateTexture(nil, "BACKGROUND", nil, 3)
+		row.wash:SetAtlas("options_list_active")
+		row.wash:SetAllPoints()
+		row.wash:Hide()
+		table.insert(row.focusParts, row.wash)
+	end
+	for _, line in ipairs(row.edge.lines) do
+		table.insert(row.focusParts, line)
+	end
 	return row
 end
+UI.FOCUS_FILL = { 0, 0, 0, 0.25 } -- (under the game's wash: text on it 9.7 to 1, measured)
 
 function UI.ListRowOn(row, on)
 	row.bg:SetShown(on and true or false)
 	row.edge:SetShown(on and true or false)
+	if row.wash then
+		row.wash:SetShown(on and true or false)
+	end
+	if on then
+		local parent = row:GetParent()
+		UI.Glide(row, parent.padlineFocus)
+		parent.padlineFocus = row
+	end
 end
 
 local SWITCH_H = 18
@@ -504,6 +528,9 @@ function UI.ShowResult(page, text)
 	result.text:SetText(text or "")
 	result:SetHeight(math.max(S.smallRow, result.text:GetStringHeight() + 16))
 	result:SetShown(text ~= nil)
+	if text ~= nil then
+		UI.Glow(result) -- (once, as it shows: the look pass)
+	end
 end
 
 function UI.Select(page, index, step)
@@ -548,6 +575,7 @@ end
 local function Change(row, delta)
 	if row.kind == "toggle" then
 		row.set(not row.get())
+		UI.Sound(row.get() and "on" or "off")
 	elseif row.kind == "choice" then
 		local value, list = row.get(), row.choices
 		local at = 1
@@ -562,6 +590,9 @@ local function Change(row, delta)
 		row.set(math.max(row.min, math.min(row.max, math.floor(value / (row.step or 1) + 0.5) * (row.step or 1))))
 	else
 		return false
+	end
+	if row.kind ~= "toggle" then
+		UI.Sound("move")
 	end
 	ns.Log("ui", "%s: %s", row.label, ValueText(row))
 	Refresh(row)
@@ -635,6 +666,9 @@ function UI.PickLines(page, frame, options)
 		line.icon = line:CreateTexture(nil, "ARTWORK")
 		line.icon:SetSize(icon, icon)
 		line.icon:SetPoint("LEFT", 10, 0)
+		UI.IconEdge(line.icon)
+		-- (A fold row on the game's Settings section bar, its own + and −: the look pass.)
+		line.bar = UI.Strip(line, "BACKGROUND", 2)
 		line.count = UI.Text(line, "GameFontHighlight", C.muted)
 		line.count:SetPoint("RIGHT", -12, 0)
 		line.count:SetJustifyH("RIGHT")
@@ -671,6 +705,7 @@ end
 -- (A spec's row shows the spellbook's picture for it, after the chevron: the author, 10 Dec.)
 local FOLD_INDENT = 22
 local FOLD_MARK = 20
+local FOLD_BAR, FOLD_BAR_END = 26, 42 -- (the bar's height; the count, clear of its + and −)
 local function FoldMark(line, open, x)
 	local mark = line.fold
 	if not mark then
@@ -744,15 +779,22 @@ function UI.PickDraw(page, note)
 			line.icon:SetPoint("LEFT", 10 + indent + mark, 0)
 			line.text:SetWidth(line.textWidth - indent - mark)
 			line.icon:SetShown(pictured)
-			if entry.fold then
+			-- (The game's section bar over the row, its + or − at the right end where the count
+			-- was; the chevron only where the game lacks the bar.)
+			local barred = entry.fold and line.bar:Set({ "options_listexpand_left", "_options_listexpand_middle",
+				entry.open and "options_listexpand_right_expanded" or "options_listexpand_right" }, FOLD_BAR,
+				{ left = 4 + indent, right = 4, bottom = math.floor((line:GetHeight() - FOLD_BAR) / 2) })
+			if not entry.fold then
+				line.bar:SetShown(false)
+			end
+			line.count:SetPoint("RIGHT", barred and -FOLD_BAR_END or -12, 0)
+			if entry.fold and not barred then
 				FoldMark(line, entry.open, chevron)
 			elseif line.fold then
 				line.fold:Hide()
 			end
-			if entry.atlas then
-				line.icon:SetAtlas(entry.atlas)
-			elseif entry.icon then
-				line.icon:SetTexture(entry.icon)
+			if entry.atlas or entry.icon then
+				UI.SetIcon(line.icon, entry.icon, entry.atlas)
 			end
 			-- (Headings in sentence case at 14, as on every page: Style board, V4.)
 			line.text:SetFontObject(entry.header and "GameFontNormalSmall" or "GameFontHighlight")
@@ -761,6 +803,7 @@ function UI.PickDraw(page, note)
 			if line.fitNote and not entry.header then
 				-- (The name gets what the note leaves: about 35 letters beside Not Bound.)
 				local room = line.count:GetText() ~= "" and line.count:GetStringWidth() + 16 or 0
+				room = room + (barred and FOLD_BAR_END - 12 or 0)
 				line.text:SetWidth(line:GetWidth() - 10 - indent - mark - (pictured and line.icon:GetWidth() + 10 or 0) - 12 - room)
 			end
 			UI.ListRowOn(line, on)

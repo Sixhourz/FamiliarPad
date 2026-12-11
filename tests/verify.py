@@ -121,6 +121,26 @@ def bad_escape(line):
 # keeps the old picture, so every atlas Padline uses is listed here with where it was found.
 KNOWN_ATLASES = {
     "common-search-clearbutton",  # seen drawing in Hitlist's search box
+    # The look pass (UI/Look.lua, 11 Dec): in the game's atlas tables at 1.60.1.71309 (UiTextureAtlasMember),
+    # not yet seen drawn from Padline (the author's screenshot settles each). File: the FileDataID it is on.
+    "gamepad-uiframemetal-focus-2x",  # file 6227333; the game's glow round a metal frame with the pad
+    "options_innerframe",  # file 1318750; the game's Settings window's inner frame
+    "uiframe-activetab-left",  # file 4707839; the game's lit tab (UIFrame tabs)
+    "_uiframe-activetab-center",  # file 4707839
+    "uiframe-activetab-right",  # file 4707839
+    "options_tab_left",  # file 1318750; the game's Settings tabs
+    "options_tab_middle",  # file 1318750
+    "options_tab_right",  # file 1318750
+    "options_tab_active_left",  # file 1318750
+    "options_tab_active_middle",  # file 1318750
+    "options_tab_active_right",  # file 1318750
+    "options_listexpand_left",  # file 4571485; the game's Settings section bar
+    "_options_listexpand_middle",  # file 4571485
+    "options_listexpand_right",  # file 4571485; its +
+    "options_listexpand_right_expanded",  # file 4571485; its -
+    "options_list_active",  # file 1318750; the row highlight (the game's radial menu, gamepadradial.xml fdid 8131544)
+    "options_horizontaldivider",  # file 1318750; the game's Settings divider
+    "spellbook-item-iconframe",  # file 5506565; the spellbook's icon frame
     # Named in Forever 1.60.1's own bar code (blizzard_gamepadactionbars), not yet seen drawing from Padline:
     # mainactionbarframe.lua (fdid 7050703): the game's own Jump, Inspect and Back face buttons
     "gamepad-ability-icon-jump",
