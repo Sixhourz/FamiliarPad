@@ -296,6 +296,48 @@ function Run(ns)
 	equal(Bar.DoubleTapShown(), nil, "let go: no Double Tap set on the bar")
 	equal(ltBar.slots.bottom.spell, OP, "LT's bar shows its own set again")
 	check(not Bar.triggers.lt.twin:IsShown(), "with LT's picture once")
+	check(Bar.bars.LT.state ~= "held", "and resting: the game's modifier, stale while LT's key is Padline's, isn't asked")
+	-- (the author, 11 Dec: "it can also prevent using the trigger normally". The game's modifier doesn't
+	-- follow LT while its key is Padline's: the bar follows LT's own button and the pad.)
+	Trigger(true, false, "PADLTRIGGER")
+	check(Bar.bars.LT.state == "held", "LT held on its own: LT's bar is the held one")
+	equal(Bar.HeldLayer(), "LT", "the set held: LT")
+	Trigger(false, false, "PADLTRIGGER", true)
+	check(Bar.bars.LT.state ~= "held", "let go: resting")
+	equal(Bar.HeldLayer(), "", "no set held")
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers() -- (that press was a tap: its wait runs out)
+
+	-- A second press whose release never came (the game gave it to another bind) leaves no set
+	-- up: the next hold of LT is LT's own.
+	TapLT()
+	Trigger(true, false, "PADLTRIGGER")
+	equal(ns.DoubleTapHeld(), "LTLT", "tap, then hold: LT LT")
+	MOCK.Triggers(false, false) -- (let go, but the release is lost)
+	_G.PadlineTrigger1.keyHeld = nil
+	Trigger(true, false, "PADLTRIGGER")
+	equal(ns.DoubleTapHeld(), nil, "LT pressed again: no Double Tap set left from before")
+	equal(Fire("PAD1"), LT_A, "LT + A, Overpower")
+	Trigger(false, false, "PADLTRIGGER", true)
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers()
+	-- ...and at the clock's next look, with nothing pressed: the pad says LT is up.
+	TapLT()
+	Trigger(true, false, "PADLTRIGGER")
+	equal(ns.DoubleTapHeld(), "LTLT", "tap, then hold: LT LT again")
+	MOCK.Triggers(false, false)
+	_G.PadlineTrigger1.keyHeld = nil
+	MOCK.UpdateDrivers()
+	equal(ns.DoubleTapHeld(), nil, "its release lost: the clock's next look ends it")
+	equal(Bar.DoubleTapShown(), nil, "and the bar shows it")
+	TapLT()
+	Trigger(true, false, "PADLTRIGGER")
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers()
+	equal(ns.DoubleTapHeld(), "LTLT", "held: the clock leaves it be")
+	Trigger(false, false, "PADLTRIGGER", true)
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers()
 
 	-- Binds: a Double Tap bind is named where it is while its switch is On, as tokens; Off, nowhere,
 	-- and Unbind still takes it off.

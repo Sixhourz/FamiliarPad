@@ -218,6 +218,19 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   else pressed, not held past the hold time. The second press must be the same trigger, the other
   not held. Players complained when a trigger held for its own set, let go and pressed again soon
   after opened the Double Tap set: Fast is CF's default.
+- **CF.** While a trigger's key is an addon's, the game's own idea of which set is held goes stale
+  (`GamepadMode.IsLeftModifierDown`, its modifier callback, its own bar): it follows the trigger
+  through the key's own binding (`GAMEPADLEFTMOD`). CF recorded "Bottom" for two seconds after the
+  triggers were let go (10-11), so it shows the set and binds the buttons itself, asking the pad
+  (`TriggerTap.lua`, setkeys and `cr-nb-bare`). Padline's bar asks the pad for such a trigger, and
+  follows its button's press and release (`ns.TriggerDown`, `DOUBLE_TAP_TRIGGER`); before 11 Dec it
+  waited on the game's callback and never moved (the author: "it can also prevent using the trigger
+  normally").
+- **Padline.** A mark never outlives its trigger: a press of a trigger that isn't a second press
+  clears it, and so does the clock's next look (0.2 s) once the pad says that trigger is up. A
+  second press's release lost to another bind left the mark up in the tests, and the next plain
+  hold was the Double Tap set. Lua asks "is this trigger held" of one helper (`ns.TriggerHeld`);
+  the game's bar in use (`GetActiveBar`) is not asked while a trigger's key is Padline's. Each press, release, wait and mark is in the recorder (`press` lines).
 - **Padline.** The mark lives on the press header (`dtmark`); every taken button's press reads it
   first. While a switch is On the eight bar buttons and both stick clicks are Padline's, so every
   press is seen. The second press's own release is never a tap (a missed release once turned the

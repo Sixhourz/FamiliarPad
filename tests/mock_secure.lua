@@ -973,18 +973,32 @@ end
 
 -- Forever's own crossbar modifiers: MOCK.Triggers(lt, rt) holds LT and/or RT, as the game's
 -- GamepadMode reports them and as GetGamePadState shows them (buttons 7 and 8 here).
+-- The game's modifier follows a trigger through its key's own binding (GAMEPADLEFTMOD /
+-- GAMEPADRIGHTMOD): while an addon has the key, it doesn't, and keeps what it last was (Controller
+-- Forever, recorded 10-11: "Bottom" for two seconds after the triggers were let go), and the
+-- game says nothing.
 local triggerCallbacks = {}
+local gameLT, gameRT = false, false
 GamepadMode = {
-	IsLeftModifierDown = function() return M.lt == true end,
-	IsRightModifierDown = function() return M.rt == true end,
+	IsLeftModifierDown = function() return gameLT end,
+	IsRightModifierDown = function() return gameRT end,
 	RegisterCrossBarModifierStateChanged = function(callback, owner) triggerCallbacks[owner] = callback end,
 }
 function M.Triggers(lt, rt)
 	M.lt, M.rt = lt or false, rt or false
 	M.padState = M.padState or { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } } }
 	M.padState.buttons = { [5] = M.lb or false, [6] = M.rb or false, [7] = M.lt, [8] = M.rt, [9] = M.l3 or false, [10] = M.rr3 or false }
-	for _, callback in pairs(triggerCallbacks) do
-		callback()
+	local was = tostring(gameLT) .. tostring(gameRT)
+	if not M.BindingOf("PADLTRIGGER") then
+		gameLT = M.lt
+	end
+	if not M.BindingOf("PADRTRIGGER") then
+		gameRT = M.rt
+	end
+	if tostring(gameLT) .. tostring(gameRT) ~= was then
+		for _, callback in pairs(triggerCallbacks) do
+			callback()
+		end
 	end
 end
 

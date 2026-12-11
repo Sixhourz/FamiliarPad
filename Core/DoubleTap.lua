@@ -117,9 +117,9 @@ local TRIGGER = [[
 			control:SetAttribute("dtmark", mine)
 			self:SetAttribute("padline-last", "double tap")
 		else
-			if other then
-				control:SetAttribute("dtmark", nil)
-			end
+			-- (Not a second press: no mark is left up, its own from a release that never came
+			-- included, so this hold is its own set.)
+			control:SetAttribute("dtmark", nil)
 			self:SetAttribute("padline-last", "trigger")
 		end
 		control:SetAttribute("dtused", other and true or nil)
@@ -184,6 +184,17 @@ local function Button(entry)
 		button:SetAttribute("padline-own", entry.own)
 		button:SetAttribute("padline-other", entry.other)
 		SecureHandlerWrapScript(button, "OnClick", header, TRIGGER)
+		-- (Watching only: the bar follows the trigger, and the recorder has each press and release
+		-- with what it did. "padline-pending" changes on every press and release; a hook on the
+		-- click itself isn't relied on, as the snippet stops it.)
+		button:HookScript("OnAttributeChanged", function(self, name, value)
+			if name == "padline-pending" then
+				ns.Send("DOUBLE_TAP_TRIGGER", entry.which, value and true or false)
+			elseif name == "padline-last" then
+				ns.Log("press", "%s %s · wait %s · mark %s", entry.which, tostring(value),
+					tostring(header:GetAttribute("dtwait") or "none"), tostring(header:GetAttribute("dtmark") or "none"))
+			end
+		end)
 		buttons[entry.which] = button
 	end
 	return button
@@ -197,8 +208,41 @@ end
 ns.pressHeader:HookScript("OnAttributeChanged", function(_, name, value)
 	if name == "dtmark" then
 		ns.Send("DOUBLE_TAP", value == "ll-" and "LTLT" or value == "rr-" and "RTRT" or nil)
+	elseif name == "dtwait" then
+		ns.Log("press", "Double Tap wait %s", value == "ll-" and "LT" or value == "rr-" and "RT" or "over")
 	end
 end)
+
+-- Whether a trigger's key is Padline's now ("LT" / "RT"): bound to its button, out of a fight.
+-- Then the game's own idea of which set is held goes stale (Controller Forever, recorded 10-11:
+-- "Bottom" for two seconds after the triggers were let go), so the pad is asked instead.
+function ns.DoubleTapBound(which)
+	for _, entry in ipairs(ns.DOUBLE_TAP) do
+		if entry.which == which then
+			return ns.pressHeader:GetAttribute("dton-" .. entry.prefix) and true or false
+		end
+	end
+	return false
+end
+
+-- Whether a trigger ("LT" / "RT") is down on the pad, by the number the press reads it by.
+function ns.TriggerDown(which)
+	local index = ns.pressHeader:GetAttribute(which == "LT" and "lt" or "rt")
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	return index and state and state.buttons and state.buttons[index] == true or false
+end
+
+-- THE answer to "is this trigger held" for Lua ("LT" / "RT"): the game's own modifier, unless the
+-- trigger's key is Padline's (then it is stale: the pad says). Every Lua reader of the trigger
+-- sets uses it (UI/Bar.lua Bar.HeldLayer); Padline's window asks the pad itself (UI.HeldLayer).
+function ns.TriggerHeld(which)
+	if ns.DoubleTapBound(which) then
+		return ns.TriggerDown(which)
+	end
+	local mode = _G.GamepadMode
+	local ask = mode and (which == "LT" and mode.IsLeftModifierDown or mode.IsRightModifierDown)
+	return ask and ask() or ns.TriggerDown(which)
+end
 
 -- The layer the mark holds now ("LTLT", "RTRT"), or nil: the set the next press uses while its
 -- trigger is held.

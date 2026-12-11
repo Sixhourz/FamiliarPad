@@ -120,6 +120,19 @@ local TICK = [[
 	-- (Double Tap, Core/DoubleTap.lua: the wait for the trigger's second press, one count less per
 	-- check. Fast is two counts: 0.2 to 0.4 s after the release.)
 	local head = self:GetFrameRef("header")
+	-- (A mark held only while its trigger is: the pad says it is up, the mark goes, should its
+	-- release never have come. Looked at each count while one is up.)
+	local mark = head and head:GetAttribute("dtmark")
+	if mark then
+		local pad = GetGamePadState()
+		local pressed = pad and pad.buttons
+		local index = head:GetAttribute(mark == "ll-" and "lt" or "rt") or 0
+		if pressed and not pressed[index] then
+			head:SetAttribute("dtmark", nil)
+		else
+			again = true
+		end
+	end
 	local wait = head and head:GetAttribute("dtwait")
 	if wait then
 		local waited = (head:GetAttribute("dtwaitticks") or 0) + 1

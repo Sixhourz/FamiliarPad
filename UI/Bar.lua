@@ -131,9 +131,8 @@ function Bar.HeldLayer()
 	if Bar.demo then
 		return Bar.demo -- (Interface › Set change plays the change by itself, UI/Live.lua)
 	end
-	local mode = _G.GamepadMode
-	local lt = mode and mode.IsLeftModifierDown and mode.IsLeftModifierDown() or PadDown("PADLTRIGGER")
-	local rt = mode and mode.IsRightModifierDown and mode.IsRightModifierDown() or PadDown("PADRTRIGGER")
+	-- (Core/DoubleTap.lua: the game's modifier, or the pad while the trigger's key is Padline's.)
+	local lt, rt = ns.TriggerHeld("LT"), ns.TriggerHeld("RT")
 	return lt and rt and "LTRT" or lt and "LT" or rt and "RT" or ""
 end
 
@@ -676,7 +675,9 @@ function Bar.GameBar()
 			if down then
 				local unit = game.PageUnit
 				local active = unit and unit.GetActiveBar and unit:GetActiveBar()
-				layer = LayerOfGameBar(active) or Bar.HeldLayer()
+				-- (The game's bar in use is stale while a trigger's key is Padline's.)
+				local stale = ns.DoubleTapBound("LT") or ns.DoubleTapBound("RT")
+				layer = (not stale and LayerOfGameBar(active)) or Bar.HeldLayer()
 			end
 			Bar.Press(layer, spot, down and true or false)
 		end)
@@ -1116,6 +1117,9 @@ ns.On("PLAYER_LOGIN", function()
 		mode.RegisterCrossBarModifierStateChanged(function() Bar.Update(true) end, Bar)
 	end
 end)
+-- ...and Padline's trigger buttons, while a trigger's key is theirs (Double Tap): the game says
+-- nothing then.
+ns.Listen("DOUBLE_TAP_TRIGGER", function() Bar.Update(true) end)
 ns.On("PLAYER_REGEN_DISABLED", function()
 	fighting = true
 	if root and not binding then root:SetShown(Bar.Wanted()) end
