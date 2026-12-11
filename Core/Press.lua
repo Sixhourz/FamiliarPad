@@ -746,7 +746,41 @@ end
 -- As Controller Forever does it. (Not the game's "click" action: its button is a frame, which
 -- a snippet can't copy: see FIELDS.) A Hold's tap fires on the release, so it sends both at
 -- once (tapmacro). A button with no name can't be clicked this way; the game's all have one.
+-- The game's own Back, once the game has blocked it: Padline's own stand-in until a reload.
+-- the author's log of 10 Dec: after a vendor, every Circle press was FORBIDDEN SpellStopCasting,
+-- SpellStopTargeting and ClearTarget (another add-on's taint in the game's bar buttons, whose
+-- click runs the game's Lua). The same three as slash commands run from Padline's secure button,
+-- reading nothing of the game's. Differences from the game's: one press does all three, not the
+-- first that applies, and it doesn't land a flight.
+ns.OWN_BACK = "/stopspelltarget\n/stopcasting\n/cleartarget"
+ns.BACK_CALLS = { SpellStopCasting = true, SpellStopTargeting = true, ClearTarget = true }
+local function OwnBack(button, mode, game)
+	if not (ns.backBlocked and game and game == ns.GameButton("", "right")) then
+		return false
+	end
+	button:SetAttribute(mode .. "type", "macro")
+	button:SetAttribute(mode .. "macrotext", ns.OWN_BACK)
+	return true
+end
+for _, event in ipairs({ "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }) do
+	ns.On(event, function(_, addon, call)
+		local name = tostring(call or ""):match("^([%w_]+)")
+		if ns.backBlocked or not ns.BACK_CALLS[name] then
+			return
+		end
+		ns.backBlocked = tostring(addon or "?")
+		ns.Log("bind", "the game's Back was blocked (%s, blamed on %s): Padline's own Back stands in until /reload",
+			tostring(call), ns.backBlocked)
+		ns.Print("The game blocked its own Back (it blames %s). {right} does Padline's own Back until you /reload.",
+			ns.backBlocked)
+		ns.ApplyBinds("the game's Back blocked")
+	end)
+end
+
 local function GameClick(button, mode, game)
+	if OwnBack(button, mode, game) then
+		return
+	end
 	local name = game.GetName and game:GetName()
 	if not name then
 		ns.Log("error", "a game button with no name can't be pressed (%s)", mode)
@@ -861,6 +895,10 @@ end
 
 local function Changed(binds, spot)
 	if InteractHere("", spot) then
+		return true
+	end
+	-- (The game's Back blocked: Padline's stand-in takes the button.)
+	if spot == "right" and ns.backBlocked then
 		return true
 	end
 	-- (Padline's own targeting: both shoulders, and every button with a place on their layers.)

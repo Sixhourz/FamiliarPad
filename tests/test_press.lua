@@ -19,7 +19,7 @@ end
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
 	local right = { [5] = GameFaceButton("GameInteract"), [6] = GameFaceButton("GameInspect"),
-		[8] = GameFaceButton("GameJump") }
+		[7] = GameFaceButton("GameBack"), [8] = GameFaceButton("GameJump") }
 	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
 	GamepadMainActionBarFrame.PageUnit = { actionBars = { topBar = {
 		GetActionButtonByIndex = function(_, index) return right[index] end,
@@ -207,5 +207,21 @@ function Run(ns)
 	contains(ns.LogText(), "cast    sent " .. MS .. " +", "and the time to the cast")
 	equal(ns.BindName("LT", "bottom", "ps"), "L2 + Cross", "names follow the controller")
 	equal(ns.BindName("LTRT", "p1", "deck"), "L2 + R2 + L4", "the Deck's back buttons")
-	GamepadMainActionBarFrame, GameInteract, GameInspect, GameJump = nil, nil, nil, nil
+	-- The game blocks its own Back (another add-on's taint, the author's log of 10 Dec): Circle does
+	-- Padline's own stand-in until a reload, nothing of the game's button.
+	ns.SetOwnTargeting(false)
+	equal(MOCK.BindingOf("PAD2"), nil, "B is the game's own Back")
+	MOCK.Fire("ADDON_ACTION_FORBIDDEN", "TradeSkillMaster", "SpellStopCasting()")
+	check(MOCK.BindingOf("PAD2") ~= nil, "blocked: Padline takes B")
+	local clicksWas, firedWas = #gameClicks, #MOCK.fired
+	Press("PAD2")
+	equal(MOCK.fired[firedWas + 1], "macro:" .. ns.OWN_BACK, "B runs Padline's own Back")
+	equal(#gameClicks, clicksWas, "and never clicks the game's Back button")
+	contains(ns.LogText(), "blamed on TradeSkillMaster", "the log says who the game blamed")
+	MOCK.Fire("ADDON_ACTION_FORBIDDEN", "TradeSkillMaster", "ClearTarget()")
+	equal(#MOCK.fired, firedWas + 1, "told once, nothing more")
+	ns.backBlocked = nil
+	ns.ApplyBinds("test")
+	equal(MOCK.BindingOf("PAD2"), nil, "a new session: the game's Back again")
+	GamepadMainActionBarFrame, GameInteract, GameInspect, GameJump, GameBack = nil, nil, nil, nil, nil
 end

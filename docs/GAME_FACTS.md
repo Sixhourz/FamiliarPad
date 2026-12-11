@@ -139,6 +139,37 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **Seen.** A Cross that a menu takes still clicks the secure button its binding points at:
   clear the button's `type1` in its PreClick (which runs before the click reads it) unless the
   press is meant to use the item (the bags' Inspect equipped the item, 10 Dec).
+- **Seen.** At a vendor (the author's log, 10 Dec 6:39 PM): the second visit, with the vendor as an
+  interactable target, the game's `SetPreferredGamepadInteractTarget()` turned FORBIDDEN in the
+  frame the vendor's window opened, blamed on TradeSkillMaster, and from then on every Back press
+  (the game's bar button, clicked by Padline's `/click`) was FORBIDDEN `SpellStopCasting`,
+  `SpellStopTargeting`, `ClearTarget`, until a reload. The first visit, target not interactable,
+  showed nothing. In that frame Padline also marked the window ignored for the pointer
+  (`SmartNavigation_MarkFrameIgnored`) and closed the game's bags (`CloseAllBags`), and on the
+  first visit's close called `CloseMerchant()`, all from its own code. Whether TradeSkillMaster
+  does it with Padline off: **not known yet** (test: Padline off, TSM on, target a vendor, open
+  it, leave, press Back).
+- **CF.** Never open, close or mark the game's windows from add-on code (`OpenAllBags`,
+  `CloseAllBags`, `ShowUIPanel`, `HideUIPanel`, the pointer's marks, `InsertLink`): it runs the
+  game's window-focus manager (`ContainerFrame.OpenBag` -> `FrameControlsManager`, `SmartNavigation`
+  OnHide -> `InputBindingManager:RemoveSet`) as the add-on's, and later the game's interact target
+  and its bar buttons' clicks are FORBIDDEN (CF's TaintWatch record of 17 Oct; its Preview and
+  BagRead notes). CF fades a game frame with an Alpha animation of its own aimed at it
+  (`SetTarget`), nothing set on the frame, and closes a game window by clicking the game's own
+  button from a secure macro. Padline leaves a vendor that way since 11 Dec (`/click
+  MerchantFrameCloseButton`, unseen); it still sets the vendor's window aside with the pointer's
+  mark and closes the game's bags there, until the vendor is redone so the game's windows keep
+  working as the game made them (the author, 10 Dec evening; docs/TODO.md).
+- **CF.** Among override bindings with priority the newest wins, and the game's pointer binds its
+  keys again for a window it points at (the vendor window's delayed update did it): CF puts its
+  own back over them after (`Binds:putBackOver`). So a vendor window that is only faded, not
+  marked, can take the pad's keys while unseen; that is why Padline's mark can't simply go.
+- **File.** `merchantframe.lua` (vanilla, 5613337): the window's OnShow calls `OpenAllBags(self)`,
+  its OnHide `CloseMerchant()` and `CloseAllBags(self)`; the window is a `ButtonFrameTemplate`, so
+  its close button is `MerchantFrameCloseButton` (merchantframe.xml 5613830).
+- **Unseen.** Once the game blocks its own Back (any of `SpellStopCasting`, `SpellStopTargeting`,
+  `ClearTarget`, whoever is blamed), Padline puts its own Back on Circle until a reload:
+  `/stopspelltarget`, `/stopcasting`, `/cleartarget` from its secure button (`ns.OWN_BACK`).
 - **Seen.** `C_GamepadTargeting` called by Padline works out of a fight (Target In Direction,
   the author 10 Dec). In a fight: not yet seen.
 
@@ -344,4 +375,5 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   functions with its own and calls the original only when its frame didn't handle it.
   Controller Forever leaves the game's bags open underneath, faded, and follows the
   `EventRegistry` messages. Padline hooks after the game's toggle functions and closes the
-  game's bags in the same frame.
+  game's bags in the same frame, except at a vendor, where it fades them (11 Dec). The bag key's
+  close is the same kind of call CF avoids: next to change (docs/TODO.md).

@@ -1172,6 +1172,16 @@ function ToggleBackpack() ToggleBag(0) end
 function OpenAllBags(frame) M.gameBagsOpen = true end
 function CloseAllBags() M.gameBagsOpen = false end
 MerchantFrame = CreateFrame("Frame")
+-- The vendor window's close button (ButtonFrameTemplate's, $parentCloseButton): its click hides
+-- the window, whose OnHide closes the vendor and the bags it opened (merchantframe.lua).
+do
+	local close = CreateFrame("Button", "MerchantFrameCloseButton", MerchantFrame)
+	close:SetScript("OnClick", function()
+		M.vendorClosedBy = "the game's close button"
+		M.gameBagsOpen = false
+		CloseMerchant()
+	end)
+end
 -- The game's controller pointer skips a frame marked ignored (blizzard_gamepadsmartnavigation).
 function SmartNavigation_MarkFrameIgnored(frame) frame.navIgnored = true end
 function SmartNavigation_ClearIgnoreStatus(frame) frame.navIgnored = nil end

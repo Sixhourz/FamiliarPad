@@ -6,6 +6,8 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Fixed
+- Leaving a vendor from Padline's bags clicks the vendor window's own close button, as the game would, instead of closing the vendor from Padline's code. the author's log showed the game's Back dead after a vendor until a reload. A fight that closes the bags at a vendor now brings the vendor's own window back.
+- If the game blocks its own Back anyway (another add-on's doing), {right} does Padline's own Back until a reload, and Padline says so in chat once.
 - Bags: Link in Chat puts the item's link in Padline's chat keyboard. Opening the game's chat from Padline was blocked by the game and left the game's controller code broken until a reload.
 - Bags: while they are open, items keep their places. An item that leaves leaves an empty cell; new items go at the end. They are put in order again when the bags open, on a tab change, a junk mark or Sort.
 - Bags: free space is one total (Free: 24 of 68), and the money line sits above the prompt line, never on it.

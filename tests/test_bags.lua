@@ -429,10 +429,21 @@ function Run(ns)
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
 		check(false, "vendor: " .. problem.text)
 	end
+	local firedWas = #MOCK.fired
 	MOCK.Pad("PAD2")
 	check(not frame:IsShown(), "B closes")
+	equal(MOCK.fired[firedWas + 1], "macro:" .. UI.Bags.VENDOR_CLOSE,
+		"and leaves the vendor through its window's own close button, clicked as the game (not CloseMerchant from Padline's code)")
+	equal(MOCK.vendorClosedBy, "the game's close button", "which closes the vendor")
 	equal(MerchantFrame:GetAlpha(), 1, "and the game's vendor window is back")
 	equal(MerchantFrame.navIgnored, nil, "with the pointer's mark taken off")
+	-- (A fight hides the bags at a vendor: the vendor's window comes back, the vendor stays.)
+	MOCK.OpenVendor(1234, "Vendor", { MOCK.Link(HELM, "Raider's Helm") })
+	check(frame:IsShown() and MerchantFrame:GetAlpha() == 0, "a vendor again")
+	MOCK.EnterCombat()
+	check(not frame:IsShown() and MerchantFrame:GetAlpha() == 1, "a fight: the bags close and the game's vendor window is back")
+	MOCK.LeaveCombat()
+	CloseMerchant()
 
 	-- Sell Junk on its own when a vendor opens.
 	ns.db.bags.autoSell = true

@@ -51,6 +51,10 @@ local MARGIN, ABOVE_BAG_BAR = 24, 100 -- from the screen's edge; Bottom Right si
 local POSITIONS = { left = true, middle = true, right = true, bottomright = true, edit = true }
 
 local frame, use
+-- (The game's vendor window set aside while Padline's vendor view is up: GameVendor.)
+local vendorAside = false
+-- The vendor window's own close button, clicked as the game (a secure macro).
+Bags.VENDOR_CLOSE = "/click MerchantFrameCloseButton"
 local binding, bindTicker
 local state = { tab = 1, vendorTab = 1, at = 1, offset = 0, entries = {}, free = 0, armed = nil, menu = nil }
 
@@ -1172,6 +1176,11 @@ local function Make()
 		end
 		GameTooltip:Hide()
 		ns.Log("ui", "close Bags")
+		-- (At a vendor the vendor stays open: its window comes back. A press that leaves also
+		-- closes it, as the game: PadKeys below.)
+		if vendorAside then
+			Bags.GameVendor(false)
+		end
 	end)
 
 	use = CreateFrame("Button", "PadlineBagUse", UIParent, "SecureActionButtonTemplate")
@@ -1181,15 +1190,26 @@ local function Make()
 	-- (Cross only uses the item when Bags.Pad says so. Its PreClick runs before the click reads
 	-- type1, so a Cross that chose in the item menu, its Destroy box or Bind finds no action:
 	-- the author saw Inspect equip the item, 10 Dec.)
+	-- A press that leaves the vendor (Circle, Options) also clicks the game's own close button on
+	-- the vendor's window, from the same secure button: the window closes as the game, as if
+	-- the player had clicked it. (Closing it from Padline's code, CloseMerchant, ran the game's
+	-- window and controller code as Padline's: GAME_FACTS, taint.)
 	UI.PadKeys(frame, use, "bottom", function(spot)
 		local go = Bags.Pad(spot)
-		if spot == "bottom" and not InCombatLockdown() then
+		if InCombatLockdown() then
+			return
+		end
+		if spot == "bottom" then
 			if go then
 				PointUse()
 			else
 				use:SetAttribute("type1", nil)
 				use:SetAttribute("item1", nil)
 			end
+		elseif spot then
+			local leave = ns.atVendor and not frame:IsShown() and _G.MerchantFrameCloseButton and true or nil
+			use:SetAttribute("type-" .. spot, leave and "macro" or nil)
+			use:SetAttribute("macrotext-" .. spot, leave and Bags.VENDOR_CLOSE or nil)
 		end
 	end)
 end
@@ -1215,9 +1235,6 @@ function Bags.Close()
 	end
 	if frame and frame:IsShown() then
 		frame:Hide()
-		if ns.atVendor and CloseMerchant then
-			CloseMerchant()
-		end
 	end
 end
 
@@ -1285,6 +1302,7 @@ local function GameVendor(aside)
 	if not MerchantFrame then
 		return
 	end
+	vendorAside = aside and true or false
 	MerchantFrame:SetAlpha(aside and 0 or 1)
 	local mark = aside and SmartNavigation_MarkFrameIgnored or SmartNavigation_ClearIgnoreStatus
 	if mark then
@@ -1377,7 +1395,7 @@ end)
 
 -- The game's Gamepad mode goes off: the vendor's own window is the game's again.
 ns.Listen("ACTIVE_CHANGED", function(_, on)
-	if not on and MerchantFrame and MerchantFrame:GetAlpha() == 0 then
+	if not on and vendorAside then
 		GameVendor(false)
 	end
 end)

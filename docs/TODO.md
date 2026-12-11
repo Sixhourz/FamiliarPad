@@ -15,6 +15,10 @@ until it's done (then move it to Done with its commit).
 - Switches drawn as square blocks in the game; value rows show no < > marks; About panel gap.
 - Colours read lighter than set in his screenshots: tell HDR or gamma from Padline's own textures before changing any.
 - The blocked-action recorder missed ADDON_ACTION_BLOCKED for Link in Chat: find why.
+- The bag key (ToggleAllBags, ToggleBackpack, ToggleBag) still closes the game's bags from Padline's code (CloseAllBags) away from a vendor: the same kind of call Controller Forever never makes (GAME_FACTS, taint). Change it as at the vendor: leave them open and faded, and close them with a secure click of the game's backpack button.
+- Vendor: does TradeSkillMaster alone (Padline off) block the game's Back after a vendor? the author's one-minute test (GAME_FACTS).
+- Vendor and the game's other windows (the author, 10 Dec 6:51 PM: "I dont want to break interface interactions bc the game does it for controller really well"): facts on how the game's controller mode moves between open windows (the triggers), what its bags do beside a vendor, bank, trade and mail, how Controller Forever joins in; a list of every place Padline sets aside, hides or takes input from a game window; then a proposal where the game's window stays and Padline's bags are one stop beside it. Facts and proposal to the overseer, then a card for the author.
+- Bags: pick up an item and take it somewhere (the author: "Whatever you recommend"; the overseer chose taking it somewhere, not slot rearranging). Facts first on how the game's own controller mode, Controller Forever and ConsolePort do it, with a direct button; then spec and board to the overseer.
 
 ## Waiting on the author
 
