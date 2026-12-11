@@ -66,6 +66,9 @@ MOCK = {
 		["options_list_active"] = { file = 1318750, width = 187, height = 21, leftTexCoord = 0.589844, rightTexCoord = 0.772461, topTexCoord = 0.000976562, bottomTexCoord = 0.0214844 },
 		["options_horizontaldivider"] = { file = 1318750, width = 630, height = 1, leftTexCoord = 0.000976562, rightTexCoord = 0.616211, topTexCoord = 0.143555, bottomTexCoord = 0.144531 },
 		["spellbook-item-iconframe"] = { file = 5506565, width = 138, height = 131, leftTexCoord = 0.854492, rightTexCoord = 0.989258, topTexCoord = 0.136719, bottomTexCoord = 0.264648 },
+		-- The choice list's look (UI/Rows.lua): the game's diamond frame glow and its dropdown mark, 1.60.1.71346.
+		["gamepad-uiframediamondmetal-focus-small"] = { file = 6227333, width = 55, height = 55, leftTexCoord = 0.394531, rightTexCoord = 0.448242, topTexCoord = 0.586914, bottomTexCoord = 0.640625 },
+		["common-dropdown-icon-radialtick-yellow"] = { file = 5390329, width = 18, height = 18, leftTexCoord = 0.138672, rightTexCoord = 0.173828, topTexCoord = 0.449219, bottomTexCoord = 0.519531 },
 		-- Quick Bind's mark (UI/QuickMark.lua): the game's action bar art at 1.60.1.71309.
 		["gamepad-actionbar-circleslot-border-selected"] = { file = 8261942, width = 80, height = 80, leftTexCoord = 0.44873, rightTexCoord = 0.487793, topTexCoord = 0.375977, bottomTexCoord = 0.454102 },
 		["gamepad-actionbar-squareslot-border-selected"] = { file = 8261942, width = 80, height = 80, leftTexCoord = 0.44873, rightTexCoord = 0.487793, topTexCoord = 0.456055, bottomTexCoord = 0.53418 },
@@ -323,6 +326,7 @@ function Region:SetSnapToPixelGrid(snap) self.snapToPixelGrid = snap end
 function Region:SetTexelSnappingBias(bias) self.texelSnappingBias = bias end
 function Region:SetTexCoord(...) self.texCoord = { ... } end
 function Region:SetRotation(radians) self.rotation = radians end
+function Region:SetTextureSliceMargins(left, top, right, bottom) self.sliceMargins = { left, top, right, bottom } end
 function Region:SetDesaturated(desaturated) self.desaturated = desaturated end
 function Region:GetEffectiveScale() return (M.uiScale or 1) * M.OwnScale(self.parent) end
 function Region:SetVertexColor(r, g, b) self.vertexColor = { r, g, b } end

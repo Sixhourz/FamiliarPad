@@ -77,6 +77,31 @@ function Run(ns)
 	equal(UI.window:GetWidth(), UI.WINDOW.width, "the window's own width")
 	check(Live.Showing() == nil, "nothing live")
 	equal(normal.selected, now, "on the row picked in the live view")
+	-- One value in both views (the author, 11 Dec 5:19 PM, twice): a switch changed in the live view
+	-- reads the same on the page after Back, and the other way round.
+	local function Switch(view)
+		for _, row in ipairs(view.rows) do
+			if row.kind == "toggle" and row.frame then
+				return row
+			end
+		end
+	end
+	local pageSwitch = Switch(normal)
+	page = OpenLive("Interface", "Bar")
+	local liveSwitch = Switch(page)
+	equal(liveSwitch.label, pageSwitch.label, "the same switch in both views: " .. pageSwitch.label)
+	local was = liveSwitch.get()
+	liveSwitch.set(not was)
+	UI.RefreshRow(liveSwitch)
+	MOCK.Pad("PAD2")
+	equal(pageSwitch.frame.value:GetText(), UI.RowValue(pageSwitch), "after Back the page's row reads the changed value")
+	equal(pageSwitch.get(), not was, "which is the one saved value")
+	pageSwitch.set(was)
+	UI.RefreshRow(pageSwitch)
+	page = OpenLive("Interface", "Bar")
+	equal(liveSwitch.frame.value:GetText(), UI.RowValue(liveSwitch), "and the live view reads the page's change")
+	equal(UI.RowValue(liveSwitch), UI.RowValue(pageSwitch), "both views say the same")
+	MOCK.Pad("PAD2")
 	page = OpenLive("Interface", "Bar")
 	check(UI.CurrentPage() == page and UI.window.docked == "left", "R3 again: the same live view")
 

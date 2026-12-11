@@ -151,6 +151,18 @@ function Run(ns)
 	MOCK.Press("PAD2", true)
 	Draw()
 	check(not cross:IsShown(), "let go: the copy goes")
+	-- Its size is a setting (the author, 11 Dec 5:21 PM): Large, at the next hold, picture and all.
+	ns.db.holdTimerCrossSize = 48
+	MOCK.Press("PAD2")
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers()
+	Draw()
+	check(cross:IsShown(), "held again: the copy shows")
+	check(math.abs(cross.slot.holdTimer:GetWidth() - 48) < 0.5, "Large: the ring 48 across")
+	check(math.abs(cross.icon:GetWidth() - 48 * 15 / 26) < 0.5, "the picture grows with it")
+	MOCK.Press("PAD2", true)
+	Draw()
+	ns.db.holdTimerCrossSize = nil
 
 	-- Off: nothing.
 	Hold.SetMode("off")

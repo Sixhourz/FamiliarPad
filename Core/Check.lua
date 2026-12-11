@@ -154,6 +154,7 @@ ns.GAME_ATLASES = {
 	"gamepad-actionbar-targeting-overlayglow", "gamepad-hud-actionbar-cast-fill",
 	"gamepad-hud-actionbar-channel-fill", "gamepad-hud-actionbar-casting-complete-glow",
 	"gamepad-press&hold-loadbar-bg", "gamepad-press&hold-loadbar-glw-bg", "gamepad-press&hold-spinnertip",
+	"gamepad-uiframediamondmetal-focus-small", "common-dropdown-icon-radialtick-yellow",
 	"gamepad-hud-actionbar-channel-complete-glow",
 }
 

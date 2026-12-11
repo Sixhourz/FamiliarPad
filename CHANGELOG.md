@@ -6,6 +6,8 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Keybindings › Config › Crosshair Hold Ring Size: Small (the game's swing timer's size), Medium or Large, for the hold timer's copy on the crosshair; the Hold's picture grows with it.
+- Choice lists wear the game's own small box: its diamond metal frame with the gold glow round it while it is open, and the game's dropdown dot on the current choice, in place of the white outline and the old checkbox tick.
 - The hold timer's copy on the crosshair now sits on the game's crosshair dot, the size of the game's own swing timer there, and moves as the swing timer does: the bright spinner tip rides the ring's front edge and a soft glow grows in as it fills. The Hold's picture sits in its middle, dim while it fills and bright once letting go does the Hold.
 - Interface › Nameplates has every setting of the game's own Nameplates options: Names (My Name, NPC Names, Critters and Companions, Friendly Players, Enemy Players and their Minions), the friendly players' Minions, Only Show Names and Use Class Color for Names, Show Offscreen Nameplates, Debuff Padding and Rarity Icon. Nameplate details adds Enemy Player Buffs/Debuffs, Friendly Player Buffs/Debuffs, Simplify Nameplates and Nameplate Class Color. A setting that belongs to the one above it is drawn in, as in the game's options. All with the game's names, live as you change them.
 - /padline check lists which targeting reach settings the game has. WoW Forever has no setting for how far {lb} and {rb} look, so Padline has none either.
@@ -32,6 +34,8 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Live Preview and the page now always show the same value: a setting changed in one read the old value in the other until a reload.
+- A slider's right arrow no longer sits on the first digit of a long value ("0.33 s").
 - Choose Action no longer shows a tooltip with only a name (the box that said only Attack and sat past the window's right edge).
 - After Edit Mode, the map or another game window closed, the face buttons and the D-pad could stop doing anything until a reload: the game took those keys back for its own empty bar. Padline now puts its buttons back on top the moment the game's window lets go of the controller (in a fight, as the fight ends).
 - Quick Bind: the box hides while Choose Action is open, so it no longer sits under the list. With an empty button selected, {right} goes back to nothing selected (pressed again, it selects {right}'s own button), and the prompt line says so.

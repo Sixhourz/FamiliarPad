@@ -179,7 +179,11 @@ end
 -- the art (MinimalSliderWithSteppersTemplate's pieces: the bar's three parts, its thumb, and its
 -- Left / Right steppers as the marks that say Left and Right move it), with a fill to the value.
 -- Without the art: a track, a lighter fill, a round knob and the chevrons. One part, every slider.
-local SLIDER_W, SLIDER_H = 120, 20
+-- (100 wide, its left end where the 120 one's was, so labels keep their room; the value's room on
+-- its right is what the 20 went to.)
+local SLIDER_W, SLIDER_H = 100, 20
+local SLIDER_VALUE_W = 50 -- (the value's room right of the slider)
+local SLIDER_GAP = 9 + 4 + 8 -- (the right arrow, its gap from the track, and a gap before the value)
 UI.SLIDER_ART = { bar = { "Minimal_SliderBar_Left", "_Minimal_SliderBar_Middle", "Minimal_SliderBar_Right" },
 	thumb = "Minimal_SliderBar_Button", less = "Minimal_SliderBar_Button_Left", more = "Minimal_SliderBar_Button_Right" }
 function UI.Slider(parent)
@@ -261,9 +265,14 @@ local function MakeRow(parent, row, index)
 		frame.value:SetPoint("RIGHT", left, "LEFT", -8, 0)
 	elseif row.kind == "slider" then
 		frame.slider = UI.Slider(frame)
-		frame.slider:SetPoint("RIGHT", -64, 0)
+		-- (The value's own room, right-aligned, and the slider's right arrow clear of it: at -64 the
+		-- arrow sat on the first digit of a six-letter value, "0.33 s": the author's screenshot, 11 Dec
+		-- 5:16 PM. SLIDER_VALUE_W holds "0.33 s" at the game's size, about 46.)
+		frame.slider:SetPoint("RIGHT", -(12 + SLIDER_VALUE_W + SLIDER_GAP), 0)
 		frame.fill = frame.slider.fill
 		frame.value:SetPoint("RIGHT", -12, 0)
+		frame.value:SetWidth(SLIDER_VALUE_W)
+		frame.value:SetJustifyH("RIGHT")
 	elseif row.kind == "choice" then
 		frame.box = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.box)
 		frame.box:SetSize(row.width or 140, row.width and 30 or 24)
@@ -752,8 +761,17 @@ UI.RowValue, UI.ChangeRow = ValueText, Change
 -- leaves it as it was. At most 8 rows, then it scrolls with "Rows a to b of n". On a Live Preview
 -- page, moving shows each choice live, as Left / Right do, and {right} puts the old one back.
 local LIST_ROWS = 8
-local LIST_INSET = 4
-local TICK = "Interface\\Buttons\\UI-CheckBox-Check"
+-- Its look (held list item 1, the author 11 Dec 12:22 PM: the white outline and the old checkbox tick
+-- weren't Padline's): the game's small box, its diamond metal frame (the NineSlice "Dialog" layout,
+-- as its own pop-ups), with the game's gold glow for a diamond frame round it while it is open
+-- (it has the attention: the author's rule, 2:31 PM), and the current choice marked with the game's own
+-- dropdown mark, a yellow dot (common-dropdown-icon-radialtick-yellow), as its own menus. Plain
+-- without the art: the frame an outline, the mark a round dot.
+local LIST_INSET = 10
+local LIST_GLOW = "gamepad-uiframediamondmetal-focus-small"
+-- (The glow's bright line is 10 in from its picture's edge, on the frame's edge; its corners 22.)
+local LIST_GLOW_OUT, LIST_GLOW_CORNER = 10, 22
+local LIST_MARK = "common-dropdown-icon-radialtick-yellow"
 local list
 local function ListMake(parent)
 	list = CreateFrame("Frame", nil, parent)
@@ -761,16 +779,31 @@ local function ListMake(parent)
 	list:SetFrameLevel(parent:GetFrameLevel() + 40)
 	list:EnableMouse(true)
 	UI.Background(list, C.window)
-	UI.Outline(list, 2, C.edge)
+	UI.GameFrame(list, "Dialog")
+	if UI.HasArt(LIST_GLOW) then
+		list.glow = list:CreateTexture(nil, "BACKGROUND", nil, -8)
+		list.glow:SetAtlas(LIST_GLOW)
+		if list.glow.SetTextureSliceMargins then -- (corners kept whole as it stretches)
+			list.glow:SetTextureSliceMargins(LIST_GLOW_CORNER, LIST_GLOW_CORNER, LIST_GLOW_CORNER, LIST_GLOW_CORNER)
+		end
+		list.glow:SetPoint("TOPLEFT", -LIST_GLOW_OUT, LIST_GLOW_OUT)
+		list.glow:SetPoint("BOTTOMRIGHT", LIST_GLOW_OUT, -LIST_GLOW_OUT)
+	end
+	local marked = UI.HasArt(LIST_MARK)
 	list.lines = {}
 	for index = 1, LIST_ROWS do
 		local line = UI.ListRow(list, "choicelist.row", S.smallRow)
 		line:SetPoint("TOPLEFT", LIST_INSET, -LIST_INSET - (index - 1) * S.smallRow)
 		line:SetPoint("TOPRIGHT", -LIST_INSET, -LIST_INSET - (index - 1) * S.smallRow)
 		line.tick = line:CreateTexture(nil, "ARTWORK")
-		line.tick:SetSize(16, 16)
-		line.tick:SetPoint("LEFT", 6, 0)
-		line.tick:SetTexture(TICK)
+		line.tick:SetSize(12, 12)
+		line.tick:SetPoint("LEFT", 10, 0)
+		if marked then
+			line.tick:SetAtlas(LIST_MARK)
+		else
+			UI.Fill(line.tick, C.title)
+			UI.Round(line, line.tick)
+		end
 		line.text = UI.Text(line, "GameFontHighlight", C.text)
 		line.text:SetPoint("LEFT", 28, 0)
 		line.text:SetPoint("RIGHT", -8, 0)

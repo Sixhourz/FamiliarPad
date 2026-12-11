@@ -190,9 +190,23 @@ function Run(ns)
 	equal(slider and slider.more.atlas, "Minimal_SliderBar_Button_Right", "its Right stepper")
 	if slider then
 		UI.SliderSet(slider, 0.5)
-		equal(math.floor(slider.fill:GetWidth() + 0.5), 55, "half way: the fill half the bar inside its ends")
+		equal(math.floor(slider.fill:GetWidth() + 0.5), 45, "half way: the fill half the bar inside its ends")
 		UI.SliderSet(slider, 1)
-		equal(math.floor(slider.fill:GetWidth() + 0.5), 110, "full: to the bar's right end")
+		equal(math.floor(slider.fill:GetWidth() + 0.5), 90, "full: to the bar's right end")
+	end
+	-- Every slider's value clears its right arrow, at the longest value ("0.33 s": the arrow sat on
+	-- its first digit, the author's screenshot, 11 Dec 5:16 PM). The value's room holds 50, the game's
+	-- "0.33 s" about 46.
+	for _, where in ipairs({ { "Interface", "Bags" }, { "Interface", "Set change" } }) do
+		UI.Open(where[1], where[2])
+		MOCK.ResolveLayout()
+		for _, row in ipairs(UI.CurrentPage().rows) do
+			if row.kind == "slider" and row.frame and row.frame:IsShown() then
+				local more, value = row.frame.slider.more, row.frame.value
+				check(value:GetLeft() >= more:GetRight() + 4, row.label .. ": the value's room starts clear of the right arrow")
+				check(value:GetWidth() >= 50, row.label .. ": room for a six-letter value")
+			end
+		end
 	end
 	-- A switch: on and off.
 	UI.Open("Camera and feel", "Your Controller")

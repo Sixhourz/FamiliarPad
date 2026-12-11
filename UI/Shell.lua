@@ -672,6 +672,14 @@ function UI.ShowPage(page)
 		page:Build(page.frame)
 	end
 	page.frame:Show()
+	-- (Every row reads the saved value again as its page shows: the live view and the page are two
+	-- builds of one page, and a change in one wasn't seen in the other until a reload. the author,
+	-- 11 Dec 5:19 PM, reported twice.)
+	for _, row in ipairs(page.rows or {}) do
+		if row.frame and UI.RefreshRow then
+			UI.RefreshRow(row)
+		end
+	end
 	if UI.paging then
 		UI.FadeIn(page.frame, UI.MOTION.page) -- (a section or tab change: the page fades in)
 	end

@@ -180,14 +180,17 @@ end
 -- with the layout its own windows use (NineSliceUtil and NineSliceLayouts.ButtonFrameTemplateNo-
 -- Portrait, the frame of the game's windows without a portrait). Its pieces go on a frame of
 -- their own over the window's edges. A game without that layout gets a plain line instead.
-function UI.GameFrame(frame)
+-- layout: the game's NineSlice layout by name; the window's metal frame with its title band when
+-- left out, "Dialog" for a small box with no title (the game's diamond metal, as its pop-ups).
+function UI.GameFrame(frame, layout)
+	layout = layout or "ButtonFrameTemplateNoPortrait"
 	local art = CreateFrame("Frame", nil, frame)
 	UI.Name(art, "frame", "overlay")
 	art:SetAllPoints()
 	art:SetFrameLevel(frame:GetFrameLevel() + 20)
 	local util, layouts = rawget(_G, "NineSliceUtil"), rawget(_G, "NineSliceLayouts")
-	if util and util.ApplyLayoutByName and type(layouts) == "table" and layouts.ButtonFrameTemplateNoPortrait then
-		local ok, problem = pcall(util.ApplyLayoutByName, art, "ButtonFrameTemplateNoPortrait")
+	if util and util.ApplyLayoutByName and type(layouts) == "table" and layouts[layout] then
+		local ok, problem = pcall(util.ApplyLayoutByName, art, layout)
 		if ok then
 			art.game = true
 			return art

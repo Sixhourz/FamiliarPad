@@ -27,9 +27,15 @@ Hold.MODES = { { "bar", "On the Bar" }, { "both", "Bar and Crosshair" }, { "off"
 local COUNT = 0.2 -- (the game's state driver: one look, one count, every 0.2 s)
 -- (The copy on the crosshair: the game's swing timer's size round the dot, gamepadreticle.xml
 -- 6429359 l.9-10, which draws the same press-and-hold ring art.)
-local CROSS_SIZE = 26
--- (The Hold's picture inside it, round, filling the ring's hole: the ring art's hole is 0.58 of it.)
-local CROSS_ICON = 15
+-- Its size is a setting (the author, 11 Dec 5:21 PM): Small is the swing timer's.
+Hold.CROSS_SIZES = { { 26, "Small" }, { 36, "Medium" }, { 48, "Large" } }
+Hold.CROSS_DEFAULT = 26
+ns.defaults.holdTimerCrossSize = Hold.CROSS_DEFAULT
+function Hold.CrossSize()
+	return ns.db and ns.db.holdTimerCrossSize or Hold.CROSS_DEFAULT
+end
+-- (The Hold's picture inside it, round, filling the ring's hole: 15 of the ring's 26.)
+local CROSS_ICON = 15 / 26
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local holds = {} -- by spot, while held: { layer, ticks, need, look (when the last count came), slot }
@@ -69,13 +75,11 @@ local function Cross()
 	cross = CreateFrame("Frame", nil, UIParent)
 	UI.Name(cross, "holdtimer.cross")
 	cross:SetFrameStrata("MEDIUM") -- (the crosshair is LOW)
-	cross:SetSize(CROSS_SIZE, CROSS_SIZE)
 	cross:EnableMouse(false)
 	-- (A round slot of its own, holding nothing and drawing nothing: only its ring shows, drawn as
 	-- on the bar, UI.Slot.HoldTimer.)
 	cross.slot = UI.Slot.Make(cross, nil, false)
 	cross.slot:SetPoint("CENTER")
-	UI.Slot.Size(cross.slot, CROSS_SIZE / 1.62, "rest")
 	for _, region in ipairs({ cross.slot:GetRegions() }) do
 		region:SetAlpha(0)
 	end
@@ -84,7 +88,6 @@ local function Cross()
 	holder:SetAllPoints()
 	holder:SetFrameLevel(cross.slot:GetFrameLevel() + 10) -- (over the ring's frames)
 	cross.icon = holder:CreateTexture(nil, "ARTWORK")
-	cross.icon:SetSize(CROSS_ICON, CROSS_ICON)
 	cross.icon:SetPoint("CENTER")
 	cross.mask = holder:CreateMaskTexture()
 	cross.mask:SetTexture(ROUND, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -94,8 +97,23 @@ local function Cross()
 	cross:Hide()
 	return cross
 end
+-- (Sized as it shows, so a changed setting takes at the next hold.)
+local function SizeCross(frame)
+	local size = Hold.CrossSize()
+	if frame.size == size then
+		return
+	end
+	frame.size = size
+	frame:SetSize(size, size)
+	UI.Slot.Size(frame.slot, size / 1.62, "rest")
+	if frame.slot.holdTimer then
+		frame.slot.holdTimer:SetSize(size, size)
+	end
+	frame.icon:SetSize(size * CROSS_ICON, size * CROSS_ICON)
+end
 local function PlaceCross()
 	local frame = Cross()
+	SizeCross(frame)
 	frame:ClearAllPoints()
 	local reticle = _G.GamepadReticle
 	local ok, x = false, nil

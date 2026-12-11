@@ -165,6 +165,11 @@ KNOWN_ATLASES = {
     # and the spinner tip on the ring's front edge (head at the top at no turn, tail behind it anticlockwise).
     "gamepad-press&hold-loadbar-glw-bg",
     "gamepad-press&hold-spinnertip",
+    # The choice list (UI/Rows.lua, held list item 1): the gold glow the game puts round its diamond metal frame
+    # (file 6227333, beside gamepad-uiframemetal-focus) and its dropdown menus' current-choice dot (file 5390329),
+    # in the atlas tables at 1.60.1.71346, not yet seen drawn from Padline.
+    "gamepad-uiframediamondmetal-focus-small",
+    "common-dropdown-icon-radialtick-yellow",
     # The slider (UI.Slider, 11 Dec): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 (file 4567914) in the
     # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from Padline.
     "Minimal_SliderBar_Left",
