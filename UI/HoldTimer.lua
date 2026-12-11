@@ -20,10 +20,10 @@ local UI = ns.UI
 local Hold = {}
 UI.HoldTimer = Hold
 
-ns.defaults.holdTimer = "bar"
+ns.defaults.holdTimer = "both" -- (the author, 11 Dec 4:21 PM: "good defaults", with the crosshair copy on)
 ns.defaults.holdTimerDelay = 2 -- clock counts (0.2 s each) before the ring shows (the author, 11 Dec 4:08 PM)
 Hold.DELAYS = { { 1, "0.2 s" }, { 2, "0.4 s" }, { 3, "0.6 s" } }
-Hold.MODES = { { "bar", "On the Bar" }, { "both", "On the Bar and by the Crosshair" }, { "off", "Off" } }
+Hold.MODES = { { "bar", "On the Bar" }, { "both", "Bar and Crosshair" }, { "off", "Off" } }
 local COUNT = 0.2 -- (the game's state driver: one look, one count, every 0.2 s)
 local CROSS_SIZE, CROSS_BELOW = 46, 40 -- the copy by the crosshair, and how far under it
 
@@ -34,7 +34,7 @@ Hold.driver = driver -- (the tests run its drawing)
 local cross
 
 function Hold.Mode()
-	return ns.db and ns.db.holdTimer or "bar"
+	return ns.db and ns.db.holdTimer or "both"
 end
 function Hold.Delay()
 	return ns.db and ns.db.holdTimerDelay or 2

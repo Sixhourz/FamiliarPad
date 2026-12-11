@@ -2,7 +2,7 @@
 -- has the Hold's own picture on its corner. While it is held, a ring fills round its slot on the
 -- bar, following the press clock's own counts: it creeps between two counts but is never drawn
 -- full until the counts say letting go does the Hold; then it glows and the Hold's picture takes
--- the slot's middle until the release. Hold Timer On the Bar and by the Crosshair shows a copy
+-- the slot's middle until the release. Hold Timer Bar and Crosshair shows a copy
 -- under the crosshair too; Off shows nothing.
 
 local SEAL, HEAL = 20154, 635
@@ -40,7 +40,27 @@ function Run(ns)
 	check(slot.holdIcon:IsShown(), "with a picture")
 	equal(slot.holdIcon:GetTexture(), 135920, "the Hold's own picture (Holy Light)")
 	check(not Bar.SlotOf("", "left").holdMark:IsShown(), "no Hold: no mark")
-	equal(Hold.Mode(), "bar", "Hold Timer: On the Bar at first")
+	-- (Its picture takes the slot's colours: the author, 11 Dec 4:16 PM.)
+	local function Colour()
+		local r, g, b = slot.holdIcon:GetVertexColor()
+		return ("%.1f %.1f %.1f"):format(r, g, b)
+	end
+	equal(Colour(), "1.0 1.0 1.0", "usable: as it is")
+	MOCK.noMana["spell" .. HEAL] = true
+	MOCK.unusable["spell" .. HEAL] = true
+	MOCK.Fire("SPELL_UPDATE_USABLE")
+	MOCK.Flush()
+	equal(Colour(), "0.5 0.5 1.0", "no mana: blue")
+	MOCK.noMana["spell" .. HEAL] = nil
+	MOCK.Fire("SPELL_UPDATE_USABLE")
+	MOCK.Flush()
+	equal(Colour(), "0.4 0.4 0.4", "can't be used: grey")
+	MOCK.unusable["spell" .. HEAL] = nil
+	MOCK.Fire("SPELL_UPDATE_USABLE")
+	MOCK.Flush()
+	equal(Colour(), "1.0 1.0 1.0", "usable again")
+	equal(Hold.Mode(), "both", "Hold Timer: Bar and Crosshair at first (the author, 4:21 PM)")
+	Hold.SetMode("bar")
 	check(not slot.holdTimer or not slot.holdTimer:IsShown(), "not held: no ring")
 
 	-- Held: the ring follows the counts.

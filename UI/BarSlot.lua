@@ -275,6 +275,7 @@ function Slot.HoldMark(slot, hold)
 	slot.holdMark:SetShown(on)
 	slot.holdBack:SetShown(on)
 	slot.holdIcon:SetShown(on and pictured)
+	Slot.HoldUsable(slot)
 end
 
 -- The hold timer (UI/HoldTimer.lua): while a button with a Hold is held, a ring fills round its
@@ -646,6 +647,43 @@ function Slot.Usable(slot, usable, noMana)
 	end
 	slot.unusable = not usable
 	PromptState(slot)
+	Slot.HoldUsable(slot)
+end
+
+-- The Hold's picture on the corner takes the same colours as the slot's own (the author, 11 Dec 4:16 PM:
+-- it never greyed): grey when it can't be used, blue without the mana, and, having no range dot
+-- of its own, red out of range. Asked of the game for the Hold's own spell or item.
+function Slot.HoldUsable(slot)
+	local hold = slot.holdAction
+	if not (hold and slot.holdIcon and slot.holdIcon:IsShown()) then
+		return
+	end
+	local usable, noMana, inRange = true, false, nil
+	if hold.kind == "spell" and hold.id and C_Spell then
+		if C_Spell.IsSpellUsable then
+			usable, noMana = C_Spell.IsSpellUsable(hold.id)
+		end
+		if C_Spell.IsSpellInRange and UnitExists("target") then
+			inRange = C_Spell.IsSpellInRange(hold.id, "target")
+		end
+	elseif (hold.kind == "item" or hold.kind == "toy") and hold.id and C_Item and C_Item.IsUsableItem then
+		usable, noMana = C_Item.IsUsableItem(hold.id)
+	end
+	if ns.Secret(usable) or ns.Secret(noMana) then
+		usable, noMana = true, false
+	end
+	if ns.Secret(inRange) then
+		inRange = nil
+	end
+	if not usable and noMana then
+		slot.holdIcon:SetVertexColor(0.5, 0.5, 1)
+	elseif not usable then
+		slot.holdIcon:SetVertexColor(0.4, 0.4, 0.4)
+	elseif inRange == false then
+		slot.holdIcon:SetVertexColor(0.9, 0.2, 0.2)
+	else
+		slot.holdIcon:SetVertexColor(1, 1, 1)
+	end
 end
 
 -- The range dot, as Forever's: grey in range, red out of it, none for an action without a
@@ -676,6 +714,7 @@ function Slot.Range(slot, inRange, checks)
 		end
 	end
 	PromptState(slot)
+	Slot.HoldUsable(slot) -- (the Hold's range: a range check runs as the target moves)
 end
 
 function Slot.Count(slot)
