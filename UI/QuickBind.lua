@@ -883,14 +883,8 @@ local function Make()
 	banner:SetSize(BANNER_WIDTH, 104)
 	UI.Background(banner, C.window)
 	UI.Outline(banner, 1, C.edge)
-	-- (The look pass: the game's gold glow faintly round it, as round the window: it has the pad.)
-	if UI.HasArt("gamepad-uiframemetal-focus") then
-		banner.glow = banner:CreateTexture(nil, "BACKGROUND", nil, -8)
-		banner.glow:SetAtlas("gamepad-uiframemetal-focus")
-		banner.glow:SetPoint("TOPLEFT", -20, 18)
-		banner.glow:SetPoint("BOTTOMRIGHT", 20, -18)
-		banner.glow:SetAlpha(0.6)
-	end
+	-- (No glow round it: the game's is cut for its rounded metal frame and showed round corners
+	-- outside this square box. the author, 11 Dec 1:58 PM.)
 	-- (The game's title in the game's yellow, as the window's title: board QuickBindLook a.)
 	local tag = UI.Text(banner, "GameFontNormalLarge", C.title)
 	tag:SetPoint("TOPLEFT", 16, -12)
