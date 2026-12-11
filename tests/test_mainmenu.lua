@@ -1,9 +1,10 @@
 -- The Main Menu ring (Core/MainMenu.lua, UI/Ring.lua; the author, 11 Dec): Padline's own copy of the
 -- game's Start wheel, opened by Start, on by default. Its four pages (Left 8, Middle 12 with
--- Padline's own, Right 3, Emotes 8) in a fixed order; L1 / R1 change page, D-pad Up is Emotes,
--- D-pad Down is Sit / Stand, Circle goes back or closes, Start again closes. Every spot is a
--- secure press; View Buffs and Minimap Settings press the game's own Start button, greyed with a
--- word on the switch where that button isn't there. The switch gives Start back, and so does
+-- Padline's own, Right 3, Emotes 8; Left has 7 since Minimap Settings went, 11 Dec) in a fixed
+-- order; L1 / R1 change page, D-pad Up is Emotes, D-pad Down is Sit / Stand, Circle goes back or
+-- closes, Start again closes. Every spot is a secure press; View Buffs presses the game's own
+-- Shortcuts bar button (greyed with nothing to view), Game Menu gives Cross the game's Game Menu
+-- key for a few seconds. The switch gives Start back, and so does
 -- Padline being off. The ring passes the layout check on every page at every screen size.
 
 function BeforeLoad()
@@ -17,6 +18,18 @@ function BeforeLoad()
 	end)
 	-- (The game's backpack button, which Bags clicks.)
 	CreateFrame("Button", "MainMenuBarBackpackButton", UIParent)
+	-- The game's Shortcuts bar button for View Buffs: it notes each press.
+	local buffs = CreateFrame("Button", "GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton6", UIParent)
+	buffs.presses = {}
+	buffs:SetScript("OnClick", function(self, mouse, down)
+		table.insert(self.presses, down and "down" or "up")
+	end)
+	-- The game's buff and debuff frames: whether there is anything to view.
+	BuffFrame = { aura = true, HasActiveAura = function(self) return self.aura end }
+	DebuffFrame = { aura = false, HasActiveAura = function(self) return self.aura end }
+	-- The Game Menu's picture as the game has it: taller than wide (AtlasInfo, 1.60.1).
+	MOCK.atlasInfo["gamepad-radial-icon-gamemenu"] = { file = 1, width = 82, height = 128,
+		leftTexCoord = 0.708, rightTexCoord = 0.748, topTexCoord = 0.824, bottomTexCoord = 0.949 }
 end
 
 local function Names(display)
@@ -72,8 +85,8 @@ function Run(ns)
 	check(ring ~= nil, "the Main Menu ring is made at login")
 	equal(ring.name, "Main Menu", "named as the game's own: Main Menu")
 	equal(#ring.pages, 4, "four pages: Left, Middle, Right and Emotes")
-	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "8 12 3 8",
-		"Left 8, Middle 12 (the game's 8 and Padline's 4), Right 3 (closed up), Emotes 8")
+	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "7 12 3 8",
+		"Left 7 (the game's 8 less Minimap Settings), Middle 12 (the game's 8 and Padline's 4), Right 3 (closed up), Emotes 8")
 	equal(ring.slices, ring.pages[2], "it opens on the Middle page, as the game's own")
 	-- Everything the game's wheel has, and Padline's own on the page it opens on.
 	local all = {}
@@ -83,10 +96,11 @@ function Run(ns)
 		end
 	end
 	for _, name in ipairs({ "Bags", "Professions", "Character", "Talents", "Quest & Maps", "Chat", "Game Menu", "Spellbook",
-		"Group Finder", "Legacy", "Shop", "Communities", "Social", "View Buffs", "Minimap Settings", "Collections",
+		"Group Finder", "Legacy", "Shop", "Communities", "Social", "View Buffs", "Collections",
 		"Clock", "Calendar", "PvP" }) do
 		check(all[name] ~= nil and all[name] <= 3, name .. " is on it, on a main page")
 	end
+	equal(all["Minimap Settings"], nil, "Minimap Settings is not on it (only the game's wheel or the mouse opens it)")
 	for _, name in ipairs({ "Padline", "Quick Bind", "Padline Edit Mode", "Reload UI" }) do
 		equal(all[name], 2, name .. " is on the page it opens on")
 	end
@@ -114,7 +128,13 @@ function Run(ns)
 		"every name shows round the wheel, always")
 	check(display.dots[2]:IsShown() and display.dots[2].atlas == "gamepad-radialgamemenu-cursorbg-neutral", "the page dots: the middle one lit")
 	equal(display.dots[1].atlas, "gamepad-radialgamemenu-cursorbg-inactive", "the others not")
-	equal(Drawn(display.prev), Keyed("{lb}"), "L1 beside the dots")
+	equal(Drawn(display.prev), Keyed("{lb}"), "L1 on the banner")
+	equal(display.prev.points.RIGHT[1], display.title, "L1 tied to the title's left end, R1 to its right: never under it")
+	equal(display.next.points.LEFT[1], display.title, "(R1)")
+	-- Each picture keeps its own shape inside its square: the Game Menu's is taller than wide.
+	local gm = display.entries[7].icon
+	equal(math.floor(gm:GetWidth() + 0.5) .. "x" .. math.floor(gm:GetHeight() + 0.5), "23x36", "the Game Menu's picture 23 by 36, not squeezed into 36 by 36")
+	check(display.wheel.fill:GetAlpha() >= 0.95, "the wheel's fill nearly solid, so the bar doesn't show through")
 	equal(Drawn(display.up), Keyed("{up} Emotes"), "the D-pad strip: Up is Emotes")
 	equal(Drawn(display.down), Keyed("{down} Sit / Stand"), "Down is Sit / Stand")
 	Tick(ring)
@@ -142,7 +162,7 @@ function Run(ns)
 	MOCK.Press("PADRSHOULDER")
 	MOCK.Press("PADRSHOULDER", true)
 	equal(display.page, 1, "R1 again: round to the Left page")
-	equal(#display.used, 8, "its eight")
+	equal(#display.used, 7, "its seven")
 	MOCK.Press("PADLSHOULDER")
 	MOCK.Press("PADLSHOULDER", true)
 	equal(display.page, 3, "L1: back round to the Right page")
@@ -206,17 +226,61 @@ function Run(ns)
 	Start()
 	check(not ring.frame:IsShown(), "Start again: closed, as the game's own")
 
-	-- View Buffs (Left page, slice 6 of 8): a press of the game's own Start button, down and up,
-	-- so the game's wheel opens.
-	local game = _G[MainMenu.START_BUTTON]
+	-- View Buffs (Left page, slice 5 of 7): a press of the game's own Shortcuts bar button for it,
+	-- down and up (it acts on the down), as Controller Forever's View Buffs.
+	local game = _G[MainMenu.BUFFS_BUTTON]
+	ns.db.debug.on = true
+	ns.db.debug.lines = ns.db.debug.lines or {}
+	local logged = #ns.db.debug.lines
 	MOCK.fired = {}
 	Start()
 	MOCK.Press("PADLSHOULDER")
 	MOCK.Press("PADLSHOULDER", true)
-	equal(display.entries[6].name:GetText(), "View Buffs", "View Buffs sixth on the Left page")
-	Choose(6, 8)
-	equal(MOCK.fired[1], "macro:" .. MainMenu.GAME_START, "View Buffs: a press of the game's own Start button")
+	equal(display.entries[5].name:GetText(), "View Buffs", "View Buffs fifth on the Left page")
+	Choose(5, 7)
+	local press = "/click " .. MainMenu.BUFFS_BUTTON .. " LeftButton 1\n/click " .. MainMenu.BUFFS_BUTTON .. " LeftButton 0"
+	equal(MOCK.fired[1], "macro:" .. press, "View Buffs: a press of the game's own Shortcuts button")
 	equal(table.concat(game.presses, " "), "down up", "the game's button gets its down and its up")
+	local said = table.concat(ns.db.debug.lines, "\n", logged + 1)
+	contains(said, "sends /click " .. MainMenu.BUFFS_BUTTON .. " LeftButton 1", "the log says what the choice sent")
+	contains(said, MainMenu.BUFFS_BUTTON .. " there", "and that the game's button is there")
+	-- Nothing to view: greyed, with the word why, as the game's wheel greys it.
+	BuffFrame.aura = false
+	Start()
+	MOCK.Press("PADLSHOULDER")
+	MOCK.Press("PADLSHOULDER", true)
+	Point(5, 7)
+	Tick(ring)
+	equal(display.note:GetText(), "No buffs to view", "no buff or debuff: the hub says there is nothing to view")
+	equal(display.entries[5].name.color[1], UI.COLOR.muted[1], "its name greyed")
+	DebuffFrame.aura = true
+	UI.GameRingPick(display, 5)
+	equal(display.note:GetText(), "", "a debuff is enough, as the game's")
+	BuffFrame.aura, DebuffFrame.aura = true, false
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD2")
+	MOCK.Press("PAD2", true)
+
+	-- Game Menu (Middle page, slice 7): the game's button for it answers only the mouse, so the
+	-- choice gives Cross the game's Game Menu key for a few seconds, with a word on the screen.
+	MOCK.fired = {}
+	Start()
+	Choose(7, 12)
+	equal(MOCK.fired[1], "macro:/padline gamemenu", "Game Menu: Padline's command")
+	SlashCmdList.PADLINE("gamemenu")
+	equal((MOCK.BindingOf("PAD1") or {}).target, "TOGGLEGAMEMENU", "Cross is the game's Game Menu key now")
+	local notice = UI.Notice(MainMenu.Armed() and "{bottom} Game Menu" or nil)
+	check(notice:IsShown(), "a word on the screen says so")
+	MOCK.Advance(MainMenu.ARM_SECONDS + 0.1)
+	check(not MainMenu.Armed(), "a few seconds later it is taken back")
+	check((MOCK.BindingOf("PAD1") or {}).target ~= "TOGGLEGAMEMENU", "Cross is Padline's again")
+	check(not notice:IsShown(), "and the word goes")
+	SlashCmdList.PADLINE("gamemenu")
+	MOCK.EnterCombat()
+	check(not MainMenu.Armed(), "a fight starting takes it back at once")
+	SlashCmdList.PADLINE("gamemenu")
+	check(not MainMenu.Armed(), "in a fight it gives nothing")
+	MOCK.LeaveCombat()
 
 	-- In a fight: it opens, pages change, a spot presses; nothing is bound again from Lua.
 	MOCK.EnterCombat()
@@ -230,30 +294,29 @@ function Run(ns)
 	equal(MOCK.fired[1], "macro:/pvp", "PvP chosen: /pvp")
 	MOCK.LeaveCombat()
 
-	-- The greyed fallback: on a client without the game's Start button, View Buffs and Minimap
-	-- Settings are greyed and say how to reach the game's own wheel.
-	_G[MainMenu.START_BUTTON] = nil
+	-- The greyed fallback: on a client without the game's Shortcuts button, View Buffs is greyed.
+	_G[MainMenu.BUFFS_BUTTON] = nil
 	ns.RebuildRings("test")
 	ns.ApplyBinds("test")
-	local buffs = ring.pages[1][6]
+	local buffs = ring.pages[1][5]
 	equal(buffs.macro, nil, "no button: View Buffs has no press")
-	equal(buffs.missing, MainMenu.SWITCH_OFF, "it says to turn the switch off")
+	equal(buffs.missing, "Not on this client", "it says so")
 	MOCK.fired = {}
 	Start()
 	MOCK.Press("PADLSHOULDER")
 	MOCK.Press("PADLSHOULDER", true)
-	Point(6, 8)
+	Point(5, 7)
 	Tick(ring)
-	equal(Drawn(display.note), Keyed(MainMenu.SWITCH_OFF), "the hub says how to reach the game's wheel")
-	equal(display.entries[6].name.color[1], UI.COLOR.muted[1], "its name greyed")
-	check(display.entries[6].icon.desaturated, "its picture greyed")
+	equal(display.note:GetText(), "Not on this client", "the hub says so")
+	equal(display.entries[5].name.color[1], UI.COLOR.muted[1], "its name greyed")
+	check(display.entries[5].icon.desaturated, "its picture greyed")
 	MOCK.Stick(0, 0)
 	MOCK.Press("PAD2")
 	MOCK.Press("PAD2", true)
-	_G[MainMenu.START_BUTTON] = game
+	_G[MainMenu.BUFFS_BUTTON] = game
 	ns.RebuildRings("test")
 	ns.ApplyBinds("test")
-	check(ring.pages[1][6].macro ~= nil, "the button back: View Buffs presses again")
+	check(ring.pages[1][5].macro ~= nil, "the button back: View Buffs presses again")
 
 	-- The switch gives Start back to the game's wheel; on again, Padline's.
 	MainMenu.SetStart(false)
@@ -299,7 +362,7 @@ function Run(ns)
 	UI.window:Hide()
 
 	-- Every page passes the layout check at every screen size, the longest names wrapped inside
-	-- their slices ("Padline Edit Mode", "Quest & Maps", "Minimap Settings"), and stays on the screen.
+	-- their slices ("Padline Edit Mode", "Quest & Maps"), and stays on the screen.
 	PlaySound = played
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
@@ -348,4 +411,14 @@ function Run(ns)
 	end
 	_G[MainMenu.START_BUTTON] = nil
 	MainMenuBarBackpackButton = nil
+	-- /padline check names each spot's game button, there or missing.
+	local report = ns.CheckReport()
+	contains(report, "The Main Menu ring: ", "/padline check has a Main Menu line")
+	contains(report, "missing: ", "the buttons this mock lacks are named")
+	contains(report, "View Buffs's button there", "and View Buffs's button is there")
+
+	-- (The stand-ins for the game's frames go, so no global is left behind.)
+	rawset(_G, "BuffFrame", nil)
+	rawset(_G, "DebuffFrame", nil)
+	rawset(_G, MainMenu.BUFFS_BUTTON, nil)
 end

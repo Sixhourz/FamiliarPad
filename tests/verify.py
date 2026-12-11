@@ -172,7 +172,6 @@ KNOWN_ATLASES = {
     "gamepad-radial-icon-shop",
     "gamepad-radial-icon-communities",
     "gamepad-radial-icon-social",
-    "gamepad-radial-icon-minimapsettings",
     "gamepad-radial-icon-collections",
     "gamepad-radial-icon-character",
     "gamepad-radial-icon-professions",

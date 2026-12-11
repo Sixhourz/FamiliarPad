@@ -412,7 +412,34 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   dots `gamepad-radialgamemenu-cursorbg-neutral` / `-inactive`. Its sounds (soundkitconstants):
   open 370991, close 371001, highlight 370996, page 370999, Emotes 371000. While it is open
   L1 / R1 change page (round), D-pad Up is Emotes, Down is Sit / Stand, Circle goes back.
-  View Buffs, Minimap Settings and its Chat have no way in from an addon but the wheel itself.
+  Its Minimap Settings has no way in from an addon but the wheel itself (below).
+- **Seen (11 Dec, typed in chat).** View Buffs from an addon: a click of the game's own LB + RB
+  Shortcuts bar button for it, `/click GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton6
+  LeftButton 1` (the author: "This works"). The same code as the wheel's View Buffs runs from the game's
+  own handler (`shortcutsactionbar.lua` SetUpFaceTop: BuffFrame, else DebuffFrame,
+  `SetGamepadFocus`); Controller Forever's View Buffs is this click (`ControllerForever_RuleBar.lua`
+  3919). Its handler acts only on the down (`targetactionbars/shared.lua` SetButtonHandler: `if down
+  or upAndDown`), so a bare `/click` of it (an up) does nothing. The game disables the button when
+  BuffFrame has no aura, but refreshes that only while the Shortcuts bar shows. Same bar: button 2
+  is View Objectives, 4 is Chat (the chat box's `SetGamepadFocus`). Unseen: from Padline's ring.
+- **File.** The game's Game Menu button (`MainMenuMicroButton`) acts only with the mouse pointer
+  over it (`MainMenuMicroButtonMixin:OnClick`: `if self:IsMouseOver()`), so a `/click` of it does
+  nothing (the author, 11 Dec, from the Main Menu ring). The other micro buttons have no such check.
+  Controller Forever binds the key straight to the game's `TOGGLEGAMEMENU`, and its wheel gives A
+  that command for a few seconds after Game Menu is picked (`ControllerForever_Wheel.lua` armKey).
+  Padline's Main Menu does the same with Cross (`MainMenu.Arm`). Unseen in the game.
+- **File.** Minimap Settings: `MinimapCluster.Tracking.Button:OpenMenu()` (gamepadradial.lua 786),
+  a DropdownButton with no global name, in a hidden frame; its menu opens on a mouse press down
+  only (`dropdownbutton.lua` OnMouseDown_Intrinsic), which `/click` never sends. Controller Forever
+  has no controller way to it either.
+- **File.** The wheel's pictures are not square (AtlasInfo, forever branch): Game Menu 82 by 128,
+  Quest & Maps 70 by 128, Chat 128 by 112. Drawn in a square they look squeezed (the author, 11 Dec):
+  `UI.FitAtlas` keeps each one's shape.
+- **File.** `spellbook-item-iconframe` is 138 by 131 with an 80 by 80 hole at 41, 18 (measured from
+  the game's file); `UI.IconFrame` covers the hole and one pixel under its bevel.
+- **Seen (11 Dec, in-game layout check at 3440x1440, UI scale 0.64).** "Main Menu" in
+  GameFontNormalLarge measures 113 by 20; the mock's guess is 72 by 16. Place things against a
+  text's ends, not at fixed offsets beside it.
 - **CF.** The game's own Start wheel opens from an addon by a click of the game's own button
   for the Start binding, `InputFunctionBindingButton_PADFORWARD` (`ControllerForever_RuleBar.lua`
   ~5230: `CLICK InputFunctionBindingButton_PADFORWARD:LeftButton`). Padline's View Buffs and

@@ -166,6 +166,7 @@ UI.GAME_RING = {
 	icon = 36,
 	gap = 2, -- between an icon and its name
 	lines = 2, -- a name wraps to two lines at most ("Padline Edit Mode", "Quest & Maps")
+	fill = 0.96, -- the wheel's fill at least this solid
 }
 local G = UI.GAME_RING
 
@@ -207,22 +208,24 @@ local function MakeGameParts(display)
 	display.banner:SetPoint("TOP", 0, -2)
 	display.title = UI.Text(display, "GameFontNormalLarge", UI.COLOR.gold)
 	UI.Name(display.title, "ring.title")
-	display.title:SetPoint("TOP", display.banner, "TOP", 0, -10)
+	display.title:SetPoint("TOP", display.banner, "TOP", 0, -8)
 	display.dots = {}
 	for dot = 1, 3 do
 		local texture = display:CreateTexture(nil, "ARTWORK")
 		UI.Name(texture, "ring.dot")
 		texture:SetSize(15, 15)
-		texture:SetPoint("TOP", display.banner, "TOP", (dot - 2) * 20, -38)
+		texture:SetPoint("TOP", display.banner, "TOP", (dot - 2) * 20, -40)
 		display.dots[dot] = texture
 	end
 	display.prev = UI.Text(display, "GameFontHighlight")
 	UI.Name(display.prev, "ring.prev")
-	display.prev:SetPoint("RIGHT", display.dots[1], "LEFT", -8, 0)
+	-- (L1 / R1 either side of the title, not of the dots: in the author's game, 11 Dec, the title stood
+	-- taller and wider than the mock's and ran under them. Tied to its ends, they clear it at any size.)
+	display.prev:SetPoint("RIGHT", display.title, "LEFT", -10, 0)
 	display.prev:SetText("{lb}")
 	display.next = UI.Text(display, "GameFontHighlight")
 	UI.Name(display.next, "ring.next")
-	display.next:SetPoint("LEFT", display.dots[3], "RIGHT", 8, 0)
+	display.next:SetPoint("LEFT", display.title, "RIGHT", 10, 0)
 	display.next:SetText("{rb}")
 	-- The D-pad strip: the game's own (gamepad-radial-menu-bottomtext), Up and Down on it.
 	display.strip = display:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -249,22 +252,37 @@ local function Stick(ring)
 	return ns.RingOption(ring.id, "stick") == "Left" and "{lstick}" or "{rstick}"
 end
 
+-- Whether an entry can act now: it has a press, and nothing says no (View Buffs with no buff or
+-- debuff to view, as the game's wheel greys it). Read each time the hub or a pick is drawn.
+function UI.GameRingUsable(action)
+	if not action.macro then
+		return false
+	end
+	if action.usable then
+		local ok, yes = pcall(action.usable)
+		return ok and yes and true or false
+	end
+	return true
+end
+
 -- The hub and the names for the entry picked (nil: none).
 function UI.GameRingPick(display, at)
 	local ring = display.ring
 	for index, entry in ipairs(display.entries) do
 		if index <= #display.used then
 			local action = display.used[index]
-			local color = not action.macro and UI.COLOR.muted or index == at and UI.COLOR.gold or UI.COLOR.text
+			local ok = UI.GameRingUsable(action)
+			local color = not ok and UI.COLOR.muted or index == at and UI.COLOR.gold or UI.COLOR.text
 			entry.name:SetTextColor(color[1], color[2], color[3], 1)
-			entry.icon:SetAlpha(index == at and 1 or action.macro and 0.85 or 0.5)
+			entry.icon:SetAlpha(index == at and 1 or ok and 0.85 or 0.5)
+			entry.icon:SetDesaturated(not ok)
 		end
 	end
 	display.wheel:Light(at)
 	local action = at and display.used[at]
 	if action then
 		display.name:SetText(action.text)
-		display.note:SetText(not action.macro and (action.missing or "") or "")
+		display.note:SetText(not action.macro and (action.missing or "") or not UI.GameRingUsable(action) and (action.unusable or "") or "")
 	else
 		display.name:SetText(Stick(ring))
 		display.note:SetText("")
@@ -279,7 +297,9 @@ local function ShowPage(display, page)
 	local extra = page == #(ring.pages or {})
 	display.page = page
 	display.used = slices
-	display.wheel:Set(G.radius, count, Look("back"))
+	-- (Its fill nearly solid, whatever Background says: the names stay readable over the bar's
+	-- pictures behind it. the author's screenshot, 11 Dec: the bar showed through under Game Menu.)
+	display.wheel:Set(G.radius, count, math.max(Look("back") or 0, G.fill))
 	local width = NameWidth(count)
 	for index, action in ipairs(slices) do
 		local entry = display.entries[index] or Entry(display)
@@ -295,13 +315,16 @@ local function ShowPage(display, page)
 			entry.icon:Hide()
 			entry.name:SetPoint("CENTER", display, "CENTER", x, y)
 		else
-			-- (Icon and name together, centred on their place: a name of one line or two.)
+			-- (Icon and name together, centred on their place: a name of one line or two. The icon
+			-- keeps its own shape inside its square, as the game draws it: the author saw them squeezed,
+			-- the Game Menu's "?" most, 11 Dec.)
 			local tall = G.icon + G.gap + entry.name:GetStringHeight()
-			entry.icon:SetPoint("TOP", display, "CENTER", x, y + tall / 2)
+			local top = y + tall / 2
 			entry.icon:SetAtlas(action.atlas)
-			entry.icon:SetDesaturated(not action.macro)
+			UI.FitAtlas(entry.icon, action.atlas, G.icon)
+			entry.icon:SetPoint("CENTER", display, "CENTER", x, top - G.icon / 2)
 			entry.icon:Show()
-			entry.name:SetPoint("TOP", entry.icon, "BOTTOM", 0, -G.gap)
+			entry.name:SetPoint("TOP", display, "CENTER", x, top - G.icon - G.gap)
 		end
 		entry.name:Show()
 	end
@@ -354,6 +377,36 @@ function UI.GameRingLayout(ring, display)
 	ShowPage(display, ring.frame:GetAttribute("page") or ring.pages.first or 1)
 end
 
+-- What a picked slice sends, for the log: its press's first line, and the game's button it clicks,
+-- there or missing (the author's log of 11 Dec named only the choice).
+function UI.SendsText(action)
+	local first = action.macro and tostring(action.macro):match("^[^\n]*") or "nothing"
+	local target = action.target
+	return (" · sends %s%s"):format(first, target and (" · %s %s"):format(target, _G[target] and "there" or "missing") or "")
+end
+
+-- A word in the lower middle of the screen for a few seconds (Game Menu: "{bottom} Game Menu");
+-- nil takes it away. Plain, no clicks.
+local notice
+function UI.Notice(text)
+	if not notice then
+		notice = CreateFrame("Frame", nil, UIParent)
+		notice:SetFrameStrata("DIALOG")
+		notice:SetSize(400, 40)
+		notice:SetPoint("CENTER", UIParent, "CENTER", 0, -160)
+		notice.back = notice:CreateTexture(nil, "BACKGROUND")
+		notice.back:SetAllPoints()
+		notice.back:SetColorTexture(0, 0, 0, 0.7)
+		notice.text = UI.Text(notice, "GameFontNormalLarge", UI.COLOR.text)
+		UI.Name(notice.text, "notice.text")
+		notice.text:SetPoint("CENTER")
+	end
+	notice.text:SetText(text or "")
+	notice:SetWidth(math.max(200, (notice.text:GetStringWidth() or 0) + 48))
+	notice:SetShown(text ~= nil)
+	return notice
+end
+
 -- Places the slices of a ring (called by Core/Rings.lua whenever they change, out of a fight).
 function UI.RingLayout(ring)
 	local display = ring.display
@@ -380,7 +433,7 @@ function UI.RingLayout(ring)
 			display.at = false
 			display.fade = (Look("open") or 0) > 0 and 0 or nil
 			display:SetAlpha(display.fade and 0 or 1)
-			display.wheel.fill:SetAlpha(Look("back") or 0.85)
+			display.wheel.fill:SetAlpha(display.game and math.max(Look("back") or 0, G.fill) or Look("back") or 0.85)
 			Point(display, 0)
 			display:SetScript("OnUpdate", Point)
 			if ns.RingCamera and ring.id then ns.RingCamera(true, ring) end
@@ -411,7 +464,8 @@ function UI.RingLayout(ring)
 			if picked and display.used[picked] and Look("sound") and PlaySound then
 				PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
 			end
-			ns.Log("ring", "close %s: %s", ring.name, picked and ns.ActionText(display.used[picked]) or "nothing")
+			local action = picked and display.used[picked]
+			ns.Log("ring", "close %s: %s%s", ring.name, action and ns.ActionText(action) or "nothing", action and UI.SendsText(action) or "")
 			if display.walked then
 				ns.Log("ring", "while open: walking stick out up to %.2f, speed up to %.1f (a stick out with speed 0: the character was held)",
 					display.pushed, display.walked)
