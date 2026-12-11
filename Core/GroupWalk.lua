@@ -1,0 +1,398 @@
+-- Walk Group Frames (the author, 11 Dec): the game's own L1 walk over the party and raid frames, on a
+-- button he picks, since Padline's targeting holds L1. Hold the special action's button: its
+-- press targets where the walk stands (the last member it targeted, else the top-left frame), and
+-- while it is held the bare D-pad steps over the frames as the screen shows them and targets
+-- each, in a fight too. Let go, the D-pad is as before.
+--
+-- Facts (1.60.1.71346, docs/GAME_FACTS.md "Walk Group Frames"):
+--   The game's walk is GroupTargeting (blizzard_gamepadtargeting/grouptargeting.lua): its pointer
+--   (SmartNavigation) on CompactRaidFrameContainer or CompactPartyFrame, grid navigation with
+--   wrapping, each step Click()s the frame, which targets its unit. The friendly targeting bar
+--   (friendlytargetingactionbar.lua) starts it while L1 is held, in a raid, with raid-style party
+--   frames, or with GamepadUsePartyTargeting off; it starts on the target's frame, else top-left.
+--   All of it is the game's own Lua: driving it from an add-on would taint the pointer that every
+--   game window uses (the author's rule on the game's windows). So Padline walks on its own secure
+--   header, the way Healer {dpad} moves its pick (Core/Healer.lua), and targets with "/target".
+--   A snippet can't ask where a frame is or which unit is the target (restrictedenvironment.lua),
+--   and secure frames don't move in a fight, so the steps are worked out out of a fight from where
+--   the frames are and kept on the header: "walk-<dir>-<unit>" for every unit and direction.
+--
+-- In Padline (nothing bound in a fight, rule 3):
+--   While the special action is on a button, the four D-pad buttons are Padline's. The header
+--   holds "walkbtn" (the held button's number in GetGamePadState), "walkset" (its set) and "walkat"
+--   (where the walk stands); the press (Core/Press.lua) walks when that button is held and the set
+--   pressed is its set. Off its button, nothing of it is left on the header.
+
+local _, ns = ...
+
+local header = ns.pressHeader
+
+-- The four directions the D-pad's spots walk (as Healer {dpad}'s).
+local DIRS = { up = { 0, 1 }, down = { 0, -1 }, left = { -1, 0 }, right = { 1, 0 } }
+ns.WALK_DIRS = { up = "up", down = "down", dleft = "left", dright = "right" }
+
+-- Where the special action is: its set and button, the first place found.
+function ns.GroupWalkPlace()
+	if not ns.Binds then
+		return nil
+	end
+	for _, layer in ipairs(ns.BIND_LAYERS) do
+		if ns.LayerLive(layer) then
+			for spot, bind in pairs(ns.Binds()[layer] or {}) do
+				for _, which in ipairs(ns.WHICH) do
+					local action = bind[which]
+					if action and action.kind == "special" and action.name == "GROUPWALK" then
+						return layer, spot
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+function ns.GroupWalkTakes()
+	return ns.GroupWalkPlace() ~= nil
+end
+
+-- The steps --------------------------------------------------------------------------------
+
+-- (Pure, tested.) From each frame { unit, x, y, w, h } (screen centre and size), the frame each
+-- direction steps to: the nearest ahead (no more off to the side than ahead, a frame out of line
+-- costing twice its distance); past the edge it wraps to the farthest in that line, as the game's
+-- pointer wraps. nil: nothing that way.
+function ns.WalkSteps(frames)
+	local steps = {}
+	for _, from in ipairs(frames) do
+		steps[from.unit] = {}
+		for dir, way in pairs(DIRS) do
+			local slack = (way[1] ~= 0 and from.w or from.h) / 4
+			local best, bestScore, wrap, wrapScore
+			for _, to in ipairs(frames) do
+				if to ~= from then
+					local dx, dy = to.x - from.x, to.y - from.y
+					local ahead = dx * way[1] + dy * way[2]
+					local aside = math.abs(dx * way[2] - dy * way[1])
+					if ahead > slack and aside <= ahead then
+						local score = ahead + 2 * aside
+						if not bestScore or score < bestScore then
+							best, bestScore = to, score
+						end
+					elseif ahead < -slack then
+						local score = 2 * aside + ahead
+						if not wrapScore or score < wrapScore then
+							wrap, wrapScore = to, score
+						end
+					end
+				end
+			end
+			local to = best or wrap
+			steps[from.unit][dir] = to and to.unit or nil
+		end
+	end
+	return steps
+end
+
+-- (Pure, tested.) The frame the walk starts on: the top row's leftmost.
+function ns.WalkFirst(frames)
+	local first
+	for _, frame in ipairs(frames) do
+		if not first or frame.y > first.y + first.h / 4
+			or (math.abs(frame.y - first.y) <= first.h / 4 and frame.x < first.x) then
+			first = frame
+		end
+	end
+	return first and first.unit or nil
+end
+
+-- A unit the walk may stop on: you, a party member or a raid member (no pets).
+local function Member(unit)
+	return type(unit) == "string" and (unit == "player" or unit:match("^party%d$") or unit:match("^raid%d+$"))
+		and UnitExists(unit) and true or false
+end
+
+-- The game's group frames shown now, under a root, a few levels down.
+local function Collect(frame, list, seen, depth)
+	if not frame or depth > 4 or not frame.IsVisible or not frame:IsVisible() then
+		return
+	end
+	local unit = frame.unit
+	if Member(unit) and not seen[unit] then
+		local x, y = frame:GetCenter()
+		local scale = frame:GetEffectiveScale() or 1
+		local w, h = frame:GetWidth() or 0, frame:GetHeight() or 0
+		if x and y and w > 0 and h > 0 then
+			seen[unit] = true
+			table.insert(list, { unit = unit, x = x * scale, y = y * scale, w = w * scale, h = h * scale })
+		end
+	end
+	if frame.GetChildren then
+		for _, child in ipairs({ frame:GetChildren() }) do
+			Collect(child, list, seen, depth + 1)
+		end
+	end
+end
+local function ShownFrames()
+	local list, seen = {}, {}
+	if IsInRaid and IsInRaid() then
+		Collect(rawget(_G, "CompactRaidFrameContainer"), list, seen, 0)
+	end
+	if #list == 0 then
+		Collect(rawget(_G, "CompactPartyFrame"), list, seen, 0)
+	end
+	if #list == 0 and not (IsInRaid and IsInRaid()) then
+		Collect(rawget(_G, "PlayerFrame"), list, seen, 3)
+		Collect(rawget(_G, "PartyFrame"), list, seen, 0)
+	end
+	return list
+end
+
+-- With no frame of the game's shown (another add-on's frames): the group's own order, you first,
+-- a raid by its groups. Up / Down step one, Left / Right one group of five in a raid.
+local function OrderSteps()
+	local order = {}
+	if IsInRaid and IsInRaid() then
+		local byGroup = {}
+		for index = 1, 40 do
+			local unit = "raid" .. index
+			if UnitExists(unit) then
+				local group = 1
+				if GetRaidRosterInfo then
+					local _, _, subgroup = GetRaidRosterInfo(index)
+					group = subgroup or 1
+				end
+				table.insert(byGroup, { unit = unit, group = group, index = index })
+			end
+		end
+		table.sort(byGroup, function(a, b)
+			if a.group ~= b.group then
+				return a.group < b.group
+			end
+			return a.index < b.index
+		end)
+		for _, entry in ipairs(byGroup) do
+			table.insert(order, entry.unit)
+		end
+	else
+		table.insert(order, "player")
+		for index = 1, 4 do
+			if UnitExists("party" .. index) then
+				table.insert(order, "party" .. index)
+			end
+		end
+	end
+	local steps, count = {}, #order
+	local jump = (IsInRaid and IsInRaid()) and 5 or 1
+	for at, unit in ipairs(order) do
+		local function Step(by)
+			return count > 1 and order[(at - 1 + by) % count + 1] or nil
+		end
+		steps[unit] = { up = Step(-1), down = Step(1), left = Step(-jump), right = Step(jump) }
+	end
+	return steps, order[1]
+end
+
+-- Out of a fight: the steps from where the frames are now, written on the header.
+local written = {}
+local function Clear()
+	for name in pairs(written) do
+		header:SetAttribute(name, nil)
+	end
+	wipe(written)
+end
+local function Write(name, value)
+	header:SetAttribute(name, value)
+	written[name] = true
+end
+local walkFrames = 0
+function ns.GroupWalkSync(why)
+	if InCombatLockdown() then
+		return false
+	end
+	Clear()
+	if not header:GetAttribute("walkbtn") or not (IsInGroup and IsInGroup()) then
+		return false
+	end
+	local frames = ShownFrames()
+	local steps, first
+	if #frames > 0 then
+		steps, first = ns.WalkSteps(frames), ns.WalkFirst(frames)
+	else
+		steps, first = OrderSteps()
+	end
+	walkFrames = #frames
+	local count = 0
+	for unit, ways in pairs(steps) do
+		count = count + 1
+		Write("walkin-" .. unit, true)
+		for dir, to in pairs(ways) do
+			Write("walk-" .. dir .. "-" .. unit, to)
+		end
+	end
+	Write("walkfirst", first)
+	local at = header:GetAttribute("walkat")
+	if at and not steps[at] then
+		header:SetAttribute("walkat", nil)
+	end
+	ns.Log("bind", "Walk Group Frames: %d members, %s (%s)", count,
+		#frames > 0 and "as the frames are shown" or "in the group's order", why or "roster")
+	return true
+end
+function ns.GroupWalkFrames()
+	return walkFrames
+end
+
+-- The secure side ---------------------------------------------------------------------------
+
+-- The special action's own button: its press targets where the walk stands.
+local START = [[
+	if not down then
+		return false
+	end
+	local at = control:GetAttribute("walkat")
+	if not (at and control:GetAttribute("walkin-" .. at) and UnitExists(at)) then
+		at = control:GetAttribute("walkfirst")
+	end
+	if at and UnitExists(at) then
+		control:SetAttribute("walkat", at)
+		self:SetAttribute("macrotext", "/target " .. at)
+		self:SetAttribute("padline-last", "walk " .. at)
+	else
+		self:SetAttribute("macrotext", "")
+		self:SetAttribute("padline-last", "walk: nobody there")
+	end
+]]
+local start
+local function Start()
+	if not start and not InCombatLockdown() then
+		start = CreateFrame("Button", "PadlineGroupWalk", UIParent, "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
+		start:SetSize(1, 1)
+		start:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -20, 20)
+		start:RegisterForClicks("AnyDown")
+		start:SetAttribute("useOnKeyDown", true)
+		start:SetAttribute("type", "macro")
+		start:SetAttribute("macrotext", "")
+		if not pcall(SecureHandlerWrapScript, start, "OnClick", header, START) then
+			ns.Log("error", "Walk Group Frames: the game refused the button's snippet")
+		end
+	end
+	return start
+end
+
+ns.SPECIALS.GROUPWALK = {
+	text = "Walk Group Frames",
+	icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02",
+	Macro = function()
+		Start()
+		return "/click PadlineGroupWalk LeftButton 1"
+	end,
+}
+
+-- From ns.ApplyBinds, out of a fight: which button walks, then the steps.
+local function ButtonNumber(spot)
+	local entry = ns.SPOT[spot]
+	local index = entry and C_GamePad and C_GamePad.ButtonBindingToIndex and C_GamePad.ButtonBindingToIndex(entry.key)
+	return index and index + 1 or nil
+end
+function ns.GroupWalkApply(active)
+	local layer, spot = ns.GroupWalkPlace()
+	if not active then
+		layer, spot = nil, nil
+	end
+	if layer then
+		Start()
+	end
+	local set = layer and ns.LAYER_ATTRIBUTE[layer]
+	header:SetAttribute("walkbtn", spot and ButtonNumber(spot) or nil)
+	header:SetAttribute("walkset", set or nil)
+	-- (On a shoulder's own bare set with Padline's targeting, a press with the shoulder held is
+	-- that shoulder's set.)
+	header:SetAttribute("walkalso", set == "n-" and (spot == "lb" or spot == "rb") and (spot .. "-") or nil)
+	if not layer then
+		header:SetAttribute("walkat", nil)
+	end
+	ns.GroupWalkSync("binds")
+end
+
+-- The frames move or the group changes: the steps again, once the game has laid its frames out.
+local again = 0
+local function SyncSoon(why)
+	if not header:GetAttribute("walkbtn") then
+		return
+	end
+	ns.GroupWalkSync(why)
+	again = again + 1
+	local mine = again
+	C_Timer.After(0.5, function()
+		if mine == again then
+			ns.GroupWalkSync(why)
+		end
+	end)
+end
+ns.On("GROUP_ROSTER_UPDATE", function() SyncSoon("roster") end)
+ns.On("PLAYER_ENTERING_WORLD", function() SyncSoon("entering the world") end)
+ns.On("PLAYER_REGEN_ENABLED", function() SyncSoon("after the fight") end)
+ns.On("EDIT_MODE_LAYOUTS_UPDATED", function() SyncSoon("Edit Mode") end)
+
+-- The game's L1 hint ---------------------------------------------------------------------------
+-- Under raid-style party frames the game shows an L1 prompt for its own walk (RaidTargeting
+-- FreeSelection's footer). While Padline holds L1 the game's walk never starts, so the prompt
+-- points at nothing: made clear, as Controller Forever does (Skins.lua), never hidden or
+-- rewired, since the game's prompt footers are part of its controller handling (the author's own
+-- exception to the windows rule, 11 Dec). Back to as it was once Padline lets L1 go.
+local hintHooked, hintCleared = false, false
+local function HintLegend()
+	local selection = rawget(_G, "RaidTargetingFreeSelection")
+	local footer = type(selection) == "table" and selection.raidTargetingFooter
+	local legend = type(footer) == "table" and footer.inputLegend
+	return type(legend) == "table" and legend.SetAlpha and legend or nil
+end
+function ns.PadlineHoldsL1()
+	return ns.SpotButton and ns.SpotButton("lb") ~= nil or false
+end
+function ns.GameL1Hint()
+	local legend = HintLegend()
+	if not legend then
+		return nil
+	end
+	local hold = ns.PadlineHoldsL1()
+	if hold then
+		if legend:GetAlpha() ~= 0 then
+			legend:SetAlpha(0)
+		end
+		hintCleared = true
+		if not hintHooked and legend.HookScript then
+			hintHooked = true
+			legend:HookScript("OnShow", function(self)
+				if ns.PadlineHoldsL1() then
+					self:SetAlpha(0)
+				end
+			end)
+		end
+	elseif hintCleared then
+		legend:SetAlpha(1)
+		hintCleared = false
+	end
+	return hold and "clear" or "shown"
+end
+-- (Read only, for /padline check.)
+function ns.GameL1HintState()
+	local legend = HintLegend()
+	if not legend then
+		return nil
+	end
+	return legend:GetAlpha() == 0 and "clear" or "shown"
+end
+local hintAgain = 0
+local function HintSoon()
+	ns.GameL1Hint()
+	hintAgain = hintAgain + 1
+	local mine = hintAgain
+	C_Timer.After(1, function()
+		if mine == hintAgain then
+			ns.GameL1Hint()
+		end
+	end)
+end
+ns.Listen("BINDS_APPLIED", HintSoon)
+ns.On("GROUP_ROSTER_UPDATE", HintSoon)
+ns.On("PLAYER_ENTERING_WORLD", HintSoon)

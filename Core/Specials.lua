@@ -395,6 +395,8 @@ ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "command", name = "TARGETPARTYMEMBER4" }, group = "Party and Combat", which = "combat", about = "Targets the fourth member of your party." },
 	{ action = { kind = "special", name = "HEALER" }, group = "Party and Combat", which = "combat",
 		about = "Switches Healer {dpad} on and off, in a fight too: in a party {dpad} alone picks a member and helpful spells go to the pick. Targeting › Healer {dpad}." },
+	{ action = { kind = "special", name = "GROUPWALK" }, group = "Party and Combat", which = "combat",
+		about = "The game's own walk over your party or raid frames: hold this button and {dpad} steps from frame to frame as the screen shows them and targets each, in a fight too. Its press targets where you last stopped, else the top-left frame." },
 	{ action = { kind = "special", name = "MARKNEXT" }, group = "Party and Combat", which = "combat",
 		about = "Puts the next target marker on your target; after the last one, takes it off." },
 	{ action = { kind = "special", name = "MARKPREVIOUS" }, group = "Party and Combat", which = "combat",

@@ -481,6 +481,18 @@ function ns.CheckGame()
 			tip and tostring(tip.ShowFor()) or "?", table.concat(parts, " "))
 	end)
 
+	Try("walk group frames", function()
+		-- (Core/GroupWalk.lua: where the special action is, what the walk steps over, and the
+		-- game's prompt under the party frames.)
+		local layer, spot = ns.GroupWalkPlace()
+		local hint = ns.GameL1HintState()
+		Add(nil, "Walk Group Frames: %s; %s; the game's {lb} hint: %s",
+			spot and ("on " .. ns.LayerTitle(layer, spot)) or "on no button",
+			ns.pressHeader:GetAttribute("walkfirst") and (ns.GroupWalkFrames() > 0
+				and (ns.GroupWalkFrames() .. " frames as shown") or "the group's order") or "nobody to walk",
+			(hint == "clear" and "clear" or hint or "not found") .. (ns.PadlineHoldsL1() and " (Padline holds {lb})" or ""))
+	end)
+
 	Try("the log", function()
 		local blocked = 0
 		for _, line in ipairs(ns.db.debug.lines or {}) do

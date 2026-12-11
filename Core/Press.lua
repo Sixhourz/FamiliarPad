@@ -210,6 +210,32 @@ local PRESS = [[
 				p = shoulder
 			end
 		end
+		-- (Walk Group Frames, Core/GroupWalk.lua: with its button held, the D-pad of its set steps
+		-- over the group's frames as the screen shows them and targets each; the steps were worked
+		-- out out of a fight. No place yet: the top-left frame.)
+		local wdir = self:GetAttribute("padline-walk")
+		local wbtn = wdir and control:GetAttribute("walkbtn")
+		if wbtn and pressed and pressed[wbtn] and (p == control:GetAttribute("walkset") or p == control:GetAttribute("walkalso")) then
+			local at = control:GetAttribute("walkat")
+			local unit
+			if at and control:GetAttribute("walkin-" .. at) and UnitExists(at) then
+				unit = control:GetAttribute("walk-" .. wdir .. "-" .. at)
+			else
+				unit = control:GetAttribute("walkfirst")
+			end
+			CLEAR
+			self:SetAttribute("useOnKeyDown", true)
+			self:SetAttribute("padline-now", p)
+			if unit and UnitExists(unit) then
+				control:SetAttribute("walkat", unit)
+				self:SetAttribute("type", "macro")
+				self:SetAttribute("macrotext", "/target " .. unit)
+				self:SetAttribute("padline-last", "walk " .. unit)
+			else
+				self:SetAttribute("padline-last", "walk: nobody there")
+			end
+			return
+		end
 		-- (Healer D-pad, Core/Healer.lua: the bare D-pad in a party moves the pick and does nothing
 		-- else: Up / Down through you and party1 to 4, wrapping, skipping empty places; Left you;
 		-- Right your focus when it is in the party. A friendly target is let go, an enemy stays; with
@@ -1208,6 +1234,10 @@ local function Changed(binds, spot)
 	if ns.DoubleTapOn and ns.DoubleTapOn() and ((ns.IN_BAR and ns.IN_BAR[spot]) or spot == "l3" or spot == "r3") then
 		return true
 	end
+	-- (Walk Group Frames, Core/GroupWalk.lua: the D-pad, while its special action is on a button.)
+	if ns.GroupWalkTakes and ns.WALK_DIRS[spot] and ns.GroupWalkTakes() then
+		return true
+	end
 	-- (Healer D-pad, Core/Healer.lua: the D-pad, and every button with a helpful spell on a set.)
 	if ns.HealerTakes and ns.HealerTakes() and (ns.HEALER_DIRS[spot] or ns.HealSpot(spot)) then
 		return true
@@ -1398,6 +1428,7 @@ function ns.ApplyBinds(why)
 	-- (With the game's Gamepad mode off Padline takes no button: every key is the game's.)
 	local on = ns.Active()
 	local healing = ns.HealerTakes and ns.HealerTakes() or false
+	local walking = ns.GroupWalkTakes and ns.GroupWalkTakes() or false
 	for _, entry in ipairs(ns.SPOTS) do
 		local spot = entry.spot
 		local button = buttons[spot]
@@ -1412,6 +1443,7 @@ function ns.ApplyBinds(why)
 			button:SetAttribute("padline-aimstick", aiming and (spot == "lb" or spot == "rb") and ns.AimPicks
 				and ns.AimPicks(spot) and ns.RingStick("Right") or nil)
 			button:SetAttribute("padline-heal", healing and ns.HEALER_DIRS[spot] or nil)
+			button:SetAttribute("padline-walk", walking and ns.WALK_DIRS[spot] or nil)
 			local anyHold = false
 			for _, layer in ipairs(ns.BIND_LAYERS) do
 				local prefix = PREFIX[layer]
@@ -1504,6 +1536,10 @@ function ns.ApplyBinds(why)
 	-- (Healer D-pad, Core/Healer.lua: the header's switches, the friend watch.)
 	if ns.HealerApply then
 		ns.HealerApply(on)
+	end
+	-- (Walk Group Frames, Core/GroupWalk.lua: which button walks, and the steps.)
+	if ns.GroupWalkApply then
+		ns.GroupWalkApply(on)
 	end
 	clock:SetAttribute("count", holds)
 	clock:SetAttribute("ticks", ns.db.holdTicks)
