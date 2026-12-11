@@ -287,7 +287,7 @@ local function FillSlot(slot, layer)
 	end
 	-- (Healer {dpad}, Core/Healer.lua: in a party the bare D-pad picks a member; its slots show the
 	-- picker's arrows, the D-pad's own pictures, in place of their actions.)
-	if layer == "" and not own and ns.HEALER_DIRS[slot.spot] and ns.HealerPick and ns.HealerPick() then
+	if layer == "" and not own and ns.DPAD_DIRS[slot.spot] and ns.HealerPick and ns.HealerPick() then
 		Slot.Fill(slot, nil)
 		local atlas = ns.SpotAtlas(slot.spot, ns.DeviceType())
 		if atlas then
@@ -1232,7 +1232,7 @@ function Bar.Healer()
 	local picking = ns.HealerPick and ns.HealerPick() ~= nil
 	if picking ~= (Bar.picking or false) then
 		Bar.picking = picking
-		for spot in pairs(ns.HEALER_DIRS) do
+		for spot in pairs(ns.DPAD_DIRS) do
 			local slot = bar.slots[spot]
 			if slot then
 				FillSlot(slot, "")

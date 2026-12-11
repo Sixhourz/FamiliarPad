@@ -33,8 +33,7 @@ local _, ns = ...
 
 ns.defaults.healer = { on = false, targetPick = false }
 
--- The bare D-pad's spots and the way each moves the pick.
-ns.HEALER_DIRS = { up = "up", down = "down", dleft = "left", dright = "right" }
+-- (The bare D-pad's spots and the way each moves the pick: ns.DPAD_DIRS, Core/Devices.lua.)
 
 -- Spells a healer casts on friends, by name, for when the game can't say (C_Spell.IsSpellHelpful
 -- answers nil). Every "Blessing of" and "Greater Blessing of" too.
@@ -77,20 +76,7 @@ end
 -- Whether its special action is on any button (then the buttons are Padline's even while Off, so
 -- the special action can switch it on in a fight).
 local function SpecialBound()
-	if not ns.Binds then
-		return false
-	end
-	for _, layer in ipairs(ns.BIND_LAYERS) do
-		for _, bind in pairs(ns.Binds()[layer] or {}) do
-			for _, which in ipairs(ns.WHICH) do
-				local action = bind[which]
-				if action and action.kind == "special" and action.name == "HEALER" then
-					return true
-				end
-			end
-		end
-	end
-	return false
+	return ns.SpecialPlace("HEALER") ~= nil
 end
 -- Whether the D-pad and the helpful spells' buttons are Padline's now.
 function ns.HealerTakes()

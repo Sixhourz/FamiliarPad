@@ -19,6 +19,9 @@ ns.SPOTS = {
 	{ spot = "p1", key = "PADPADDLE1" }, { spot = "p2", key = "PADPADDLE2" },
 	{ spot = "p3", key = "PADPADDLE3" }, { spot = "p4", key = "PADPADDLE4" },
 }
+-- The bare D-pad's four spots and the way each one points (Healer {dpad}'s pick and Walk Group
+-- Frames both move by it).
+ns.DPAD_DIRS = { up = "up", down = "down", dleft = "left", dright = "right" }
 ns.SPOT = {}
 for index, entry in ipairs(ns.SPOTS) do
 	entry.index = index

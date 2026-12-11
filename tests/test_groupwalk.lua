@@ -153,6 +153,16 @@ function Run(ns)
 	MOCK.Triggers(false, false)
 	equal(fired, "action:" .. ns.CrossbarSlot("LT", "down"), "LT held too: LT + Down, as before")
 
+	-- With Healer {dpad} on too: the walk wins while its button is held, the pick is back after.
+	ns.SetHealer(true)
+	equal(Walk("PADDDOWN"), "macro:/target player", "Healer on: held, Down still walks")
+	equal(header:GetAttribute("healpick"), nil, "and leaves Healer's pick alone")
+	equal(Fire("PADDDOWN"), "macro:/cleartarget [help]", "let go: Down moves Healer's pick again")
+	equal(header:GetAttribute("healpick"), "party1", "to the first member")
+	equal(header:GetAttribute("walkat"), "player", "and leaves the walk where it was")
+	ns.SetHealer(false)
+	equal(Walk("PADDUP"), "macro:/target party4", "Healer off: the walk goes on from where it was")
+
 	-- 5. In a fight.
 	MOCK.EnterCombat()
 	equal(Walk("PADDDOWN"), "macro:/target player", "5. in a fight the walk goes on")

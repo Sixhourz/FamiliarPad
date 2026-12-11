@@ -27,28 +27,12 @@ local _, ns = ...
 
 local header = ns.pressHeader
 
--- The four directions the D-pad's spots walk (as Healer {dpad}'s).
+-- Each way the D-pad points (ns.DPAD_DIRS) as a step on the screen.
 local DIRS = { up = { 0, 1 }, down = { 0, -1 }, left = { -1, 0 }, right = { 1, 0 } }
-ns.WALK_DIRS = { up = "up", down = "down", dleft = "left", dright = "right" }
 
 -- Where the special action is: its set and button, the first place found.
 function ns.GroupWalkPlace()
-	if not ns.Binds then
-		return nil
-	end
-	for _, layer in ipairs(ns.BIND_LAYERS) do
-		if ns.LayerLive(layer) then
-			for spot, bind in pairs(ns.Binds()[layer] or {}) do
-				for _, which in ipairs(ns.WHICH) do
-					local action = bind[which]
-					if action and action.kind == "special" and action.name == "GROUPWALK" then
-						return layer, spot
-					end
-				end
-			end
-		end
-	end
-	return nil
+	return ns.SpecialPlace("GROUPWALK")
 end
 function ns.GroupWalkTakes()
 	return ns.GroupWalkPlace() ~= nil

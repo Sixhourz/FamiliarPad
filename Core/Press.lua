@@ -1235,11 +1235,11 @@ local function Changed(binds, spot)
 		return true
 	end
 	-- (Walk Group Frames, Core/GroupWalk.lua: the D-pad, while its special action is on a button.)
-	if ns.GroupWalkTakes and ns.WALK_DIRS[spot] and ns.GroupWalkTakes() then
+	if ns.GroupWalkTakes and ns.DPAD_DIRS[spot] and ns.GroupWalkTakes() then
 		return true
 	end
 	-- (Healer D-pad, Core/Healer.lua: the D-pad, and every button with a helpful spell on a set.)
-	if ns.HealerTakes and ns.HealerTakes() and (ns.HEALER_DIRS[spot] or ns.HealSpot(spot)) then
+	if ns.HealerTakes and ns.HealerTakes() and (ns.DPAD_DIRS[spot] or ns.HealSpot(spot)) then
 		return true
 	end
 	-- (Padline's own targeting: both shoulders, and every button with a place on their layers.)
@@ -1442,8 +1442,8 @@ function ns.ApplyBinds(why)
 			-- on its release: Core/Aim.lua. Any other shoulder's tap is its tap, the camera turned or not.)
 			button:SetAttribute("padline-aimstick", aiming and (spot == "lb" or spot == "rb") and ns.AimPicks
 				and ns.AimPicks(spot) and ns.RingStick("Right") or nil)
-			button:SetAttribute("padline-heal", healing and ns.HEALER_DIRS[spot] or nil)
-			button:SetAttribute("padline-walk", walking and ns.WALK_DIRS[spot] or nil)
+			button:SetAttribute("padline-heal", healing and ns.DPAD_DIRS[spot] or nil)
+			button:SetAttribute("padline-walk", walking and ns.DPAD_DIRS[spot] or nil)
 			local anyHold = false
 			for _, layer in ipairs(ns.BIND_LAYERS) do
 				local prefix = PREFIX[layer]

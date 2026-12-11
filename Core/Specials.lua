@@ -275,7 +275,7 @@ function ns.WhereBound(action, gameSpot, map, builtin)
 		local said = WHICH_SAID[place.which] .. ": " .. ns.BindKeys(place.layer, place.spot)
 		-- (Healer {dpad} on: the bare D-pad picks a party member; the bind is kept for when it is
 		-- Off, out of a party or in a raid. Core/Healer.lua.)
-		if place.layer == "" and ns.HEALER_DIRS and ns.HEALER_DIRS[place.spot] and ns.HealerOn and ns.HealerOn() then
+		if place.layer == "" and ns.DPAD_DIRS and ns.DPAD_DIRS[place.spot] and ns.HealerOn and ns.HealerOn() then
 			said = said .. " (Healer {dpad}: Picks a Party Member)"
 		end
 		table.insert(found, said)
@@ -424,6 +424,27 @@ ns.SPECIAL_ACTIONS = {
 		builtin = function() return not ns.OwnTargeting() and not (ns.Binds().LBRB and ns.Binds().LBRB.top) and "{lb} + {rb} + {top}" or nil end,
 		about = "The game's own View Buffs: your buffs and debuffs get the pointer, {dleft} {dright} move between them, {right} backs out. Nothing happens with none to view. In a fight too." },
 }
+
+-- Where a special action is on a button now: the first set and button found, on a set that acts
+-- (Healer {dpad} and Walk Group Frames take the D-pad while theirs is anywhere). nil: on none.
+function ns.SpecialPlace(name)
+	if not ns.Binds then
+		return nil
+	end
+	for _, layer in ipairs(ns.BIND_LAYERS) do
+		if ns.LayerLive(layer) then
+			for spot, bind in pairs(ns.Binds()[layer] or {}) do
+				for _, which in ipairs(ns.WHICH) do
+					local action = bind[which]
+					if action and action.kind == "special" and action.name == name then
+						return layer, spot
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
 
 -- Those a button can run in this game (a command needs a slash command, a game button to click
 -- or one of the game's own face buttons).

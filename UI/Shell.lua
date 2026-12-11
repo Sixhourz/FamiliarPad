@@ -251,6 +251,7 @@ local function Make()
 	end)
 	window:SetScript("OnHide", function()
 		if UI.CloseConfirm then UI.CloseConfirm() end -- (closing is Cancel)
+		if UI.CloseChoiceList then UI.CloseChoiceList() end -- (and leaves a choice as it was)
 		if UI.Live then UI.Live.Stop() end
 		if UI.TargetTooltip then UI.TargetTooltip.Refresh() end
 		-- (Closed at once. Not as a fight starts: the fight's own sounds are the player's.)
@@ -537,6 +538,8 @@ function UI.RowHints(page, row)
 		end
 		if row.open then
 			table.insert(list, { "bottom", row.openLabel or "Open" })
+		elseif row.kind == "choice" then
+			table.insert(list, { "bottom", "Open List" })
 		end
 	end
 	table.insert(list, { "right", "Back" })
@@ -632,6 +635,11 @@ PlaceContent = function(page)
 end
 
 function UI.ShowPage(page)
+	-- (Another page: an open choice list is left as it was. The same page drawn again, after a
+	-- live choice was shown, keeps it open.)
+	if UI.CloseChoiceList and UI.ChoiceListPage() ~= page then
+		UI.CloseChoiceList()
+	end
 	if current and current.frame then
 		current.frame:Hide()
 	end
@@ -805,6 +813,9 @@ PadPress = function(spot)
 	ns.Log("input", "window %s", spot)
 	local page = current
 	if UI.ConfirmPad and UI.ConfirmPad(spot) then
+		return
+	end
+	if UI.ChoiceListPad and UI.ChoiceListPad(spot) then
 		return
 	end
 	if page and page.OnPad and page:OnPad(spot) then

@@ -691,7 +691,18 @@ function UI.Select(page, index, step)
 	end
 end
 
-local function Change(row, delta)
+-- Where a choice row's value is in its list (1 when it is none of them).
+local function ChoiceAt(row)
+	local value, at = row.get(), 1
+	for i, choice in ipairs(row.choices) do
+		if choice[1] == value then
+			at = i
+		end
+	end
+	return at
+end
+
+local function Change(row, delta, to)
 	if Dimmed(row) then
 		ns.Log("ui", "%s: greyed, left as it is", row.label)
 		return false
@@ -700,14 +711,8 @@ local function Change(row, delta)
 		row.set(not row.get())
 		UI.Sound(row.get() and "on" or "off")
 	elseif row.kind == "choice" then
-		local value, list = row.get(), row.choices
-		local at = 1
-		for i, choice in ipairs(list) do
-			if choice[1] == value then
-				at = i
-			end
-		end
-		row.set(list[(at - 1 + delta) % #list + 1][1])
+		local list = row.choices
+		row.set(to ~= nil and list[to][1] or list[(ChoiceAt(row) - 1 + delta) % #list + 1][1])
 	elseif row.kind == "slider" then
 		local value = (row.get() or row.min) + delta * (row.step or 1)
 		row.set(math.max(row.min, math.min(row.max, math.floor(value / (row.step or 1) + 0.5) * (row.step or 1))))
@@ -728,6 +733,184 @@ local function Change(row, delta)
 	return true
 end
 UI.RowValue, UI.ChangeRow = ValueText, Change
+
+-- THE choice list (overseer's GO on the ChoiceList board, 11 Dec; the author's call, 8:12 AM: every
+-- choice row opens a list of all its options on {bottom}; Left / Right still cycle). One list for
+-- every choice row, under the row's box, or above it when there's no room below; as wide as the
+-- longest name, up to the row's width (a longer name ends in "..." and About has it whole). The
+-- current value is ticked and has the focus. Up / Down move and wrap, {bottom} picks, {right}
+-- leaves it as it was. At most 8 rows, then it scrolls with "Rows a to b of n". On a Live Preview
+-- page, moving shows each choice live, as Left / Right do, and {right} puts the old one back.
+local LIST_ROWS = 8
+local LIST_INSET = 4
+local TICK = "Interface\\Buttons\\UI-CheckBox-Check"
+local list
+local function ListMake()
+	list = CreateFrame("Frame", nil, UI.window)
+	UI.Name(list, "choicelist", "overlay")
+	list:SetFrameLevel(UI.window:GetFrameLevel() + 40)
+	list:EnableMouse(true)
+	UI.Background(list, C.window)
+	UI.Outline(list, 2, C.edge)
+	list.lines = {}
+	for index = 1, LIST_ROWS do
+		local line = UI.ListRow(list, "choicelist.row", S.smallRow)
+		line:SetPoint("TOPLEFT", LIST_INSET, -LIST_INSET - (index - 1) * S.smallRow)
+		line:SetPoint("TOPRIGHT", -LIST_INSET, -LIST_INSET - (index - 1) * S.smallRow)
+		line.tick = line:CreateTexture(nil, "ARTWORK")
+		line.tick:SetSize(16, 16)
+		line.tick:SetPoint("LEFT", 6, 0)
+		line.tick:SetTexture(TICK)
+		line.text = UI.Text(line, "GameFontHighlight", C.text)
+		line.text:SetPoint("LEFT", 28, 0)
+		line.text:SetPoint("RIGHT", -8, 0)
+		line.text:SetJustifyH("LEFT")
+		line.text:SetWordWrap(false)
+		line.text.padlineMayCut = true -- (About has the whole name)
+		line:SetScript("OnClick", function()
+			list.at = list.top + index - 1
+			UI.ChoiceListPad("bottom")
+		end)
+		list.lines[index] = line
+	end
+	list.count = UI.Text(list, "GameFontHighlightSmall", C.muted or C.text)
+	list.count:SetPoint("BOTTOMRIGHT", -12, LIST_INSET + 6)
+	list:Hide()
+end
+
+local function ListDescribe()
+	local row, page = list.row, list.row.page
+	if page and page.about then
+		local choice = row.choices[list.at]
+		local about = UI.RowAbout(row)
+		page.about:SetText(choice[2] .. (about and ("\n\n" .. about) or ""))
+	end
+end
+
+local function ListDraw()
+	local row, count = list.row, #list.row.choices
+	list.top = math.max(1, math.min(list.top, list.at, count - LIST_ROWS + 1))
+	if list.at > list.top + LIST_ROWS - 1 then
+		list.top = list.at - LIST_ROWS + 1
+	end
+	for index, line in ipairs(list.lines) do
+		local at = list.top + index - 1
+		local choice = row.choices[at]
+		line:SetShown(choice ~= nil)
+		if choice then
+			line.text:SetText(choice[2])
+			line.tick:SetShown(at == list.ticked)
+			UI.ListRowOn(line, at == list.at)
+		end
+	end
+	list.count:SetShown(count > LIST_ROWS)
+	list.count:SetText(("Rows %d to %d of %d"):format(list.top, math.min(count, list.top + LIST_ROWS - 1), count))
+	ListDescribe()
+	UI.SetHints({ { "dpad", "Move" }, { "bottom", "Choose" }, { "right", "Cancel" } })
+end
+
+function UI.ChoiceListShown()
+	return list ~= nil and list:IsShown()
+end
+function UI.ChoiceListPage()
+	return UI.ChoiceListShown() and list.row and list.row.page or nil
+end
+
+-- Closes it; with keep false (Circle, the window or page going), puts back the value it opened on.
+local function ListClose(keep)
+	local row = list.row
+	list:Hide()
+	list.row = nil
+	if not keep and row.page and row.page.live and row.get() ~= list.old then
+		row.set(list.old)
+		ns.Log("ui", "%s: back to %s", row.label, ValueText(row))
+	end
+	Refresh(row)
+	if row.page then
+		Describe(row.page, row)
+		if UI.CurrentPage and UI.CurrentPage() == row.page and UI.RowHints then
+			UI.SetHints(UI.RowHints(row.page, row))
+		end
+	end
+end
+function UI.CloseChoiceList()
+	if UI.ChoiceListShown() then
+		ListClose(false)
+		ns.Log("ui", "choice list: closed")
+	end
+end
+
+function UI.OpenChoiceList(row)
+	if Dimmed(row) then
+		ns.Log("ui", "%s: greyed, left as it is", row.label)
+		return false
+	end
+	if not list then
+		ListMake()
+	end
+	local frame, count = row.frame, #row.choices
+	list.row, list.old = row, row.get()
+	list.at = ChoiceAt(row)
+	list.ticked = row.choices[list.at] and row.choices[list.at][1] == list.old and list.at or nil
+	list.top = list.at
+	-- (As wide as the longest name, from the box's width up to the row's.)
+	local longest = 0
+	local probe = list.lines[1].text
+	for _, choice in ipairs(row.choices) do
+		probe:SetText(choice[2])
+		longest = math.max(longest, probe:GetStringWidth())
+	end
+	local least = frame.box:GetWidth() + CHOICE_LEFT + 4 + 8
+	local most = math.max(least, (frame:GetWidth() or least) - 24)
+	local width = math.floor(math.min(most, math.max(least, longest + 28 + 8 + LIST_INSET * 2 + 4)))
+	local shown = math.min(count, LIST_ROWS)
+	local height = LIST_INSET * 2 + shown * S.smallRow + (count > LIST_ROWS and (S.smallRow - LIST_INSET) or 0)
+	list:SetSize(width, height)
+	list:ClearAllPoints()
+	-- (Under the box when the page has room below it, else above it.)
+	local below = frame.box:GetBottom()
+	local floor = row.page and row.page.frame and row.page.frame:GetBottom() or UI.window:GetBottom()
+	if below and floor and below - 2 - height < floor then
+		list:SetPoint("BOTTOMRIGHT", frame.box, "TOPRIGHT", 4 + 8, 2)
+	else
+		list:SetPoint("TOPRIGHT", frame.box, "BOTTOMRIGHT", 4 + 8, -2)
+	end
+	list:Show()
+	ListDraw()
+	ns.Log("ui", "%s: list open (%d choices)", row.label, count)
+	return true
+end
+
+-- A press while the list is open: it takes every one ({menu} closes the window, as everywhere).
+function UI.ChoiceListPad(spot)
+	if not UI.ChoiceListShown() then
+		return false
+	end
+	local row, count = list.row, #list.row.choices
+	if spot == "up" or spot == "down" then
+		list.at = (list.at - 1 + (spot == "up" and -1 or 1)) % count + 1
+		if row.page and row.page.live then
+			Change(row, 0, list.at) -- (live: each choice shows as the focus reaches it)
+		else
+			UI.Sound("move")
+		end
+		ListDraw()
+	elseif spot == "bottom" then
+		local changed = row.get() ~= row.choices[list.at][1]
+		if changed then
+			Change(row, 0, list.at)
+		end
+		ns.Log("ui", "%s: %s picked from the list", row.label, ValueText(row))
+		ListClose(true)
+	elseif spot == "right" then
+		ns.Log("ui", "%s: list closed, left as it was", row.label)
+		ListClose(false)
+	elseif spot == "menu" then
+		ListClose(false)
+		return false
+	end
+	return true
+end
 
 -- The pad on a page of rows.
 function UI.RowPad(page, spot)
@@ -751,6 +934,8 @@ function UI.RowPad(page, spot)
 	elseif spot == "bottom" then
 		if row.open then
 			row.open()
+		elseif row.kind == "choice" then
+			UI.OpenChoiceList(row)
 		else
 			Change(row, 1)
 		end
