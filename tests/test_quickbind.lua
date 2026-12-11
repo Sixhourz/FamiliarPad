@@ -17,6 +17,8 @@
 -- 10. an action in hand from the list (Keybindings › Binds) lands on the next button, moves
 --     off its old one, and the list comes back;
 -- 11. Menu leaves: bar and window as before; /padline bind and the special action open it.
+-- 18. the game's own action on a bare face button can be unbound (the author, 10 Dec: Back on Circle
+--     couldn't be); the box is as tall as what it says, the row off the bar holds its mark.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -533,4 +535,49 @@ function Run(ns)
 	equal(Bar.Layout(), Bar.LAYOUTS.compact, "closed: the layout is back")
 	ns.db.bar.layout = "cross"
 	Bar.Place()
+
+	-- 18. The game's own action taken off its face button; the box and the row fit what they hold.
+	local function Inside(inner, outer, what)
+		check(inner:GetLeft() >= outer:GetLeft() - 0.5 and inner:GetRight() <= outer:GetRight() + 0.5
+			and inner:GetBottom() >= outer:GetBottom() - 0.5 and inner:GetTop() <= outer:GetTop() + 0.5, what)
+	end
+	Quick.Enter()
+	MOCK.Pad("PAD1")
+	check(Quick.State().sel and Quick.State().sel.game, "A: the game's Jump in hand")
+	contains(overlay.sub:GetText(), "takes it off", "the box says Unbind takes the game's own off")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	Inside(overlay.sub, overlay.banner, "its two lines stay in the box")
+	MOCK.Pad("PAD3")
+	check(ns.GameFaceOff("bottom"), "X: Unbind takes the game's Jump off A")
+	equal(ns.ButtonAction("", "bottom"), nil, "A does nothing now")
+	equal(Bar.Shows("", "bottom"), nil, "and its slot shows nothing")
+	equal(Quick.State().sel, nil, "the hand is empty")
+	MOCK.Pad("PADFORWARD")
+	check(MOCK.BindingOf("PAD1") ~= nil, "Padline takes A, so the game's Jump doesn't run")
+	ns.SetGameFaceOff("bottom", false)
+	local back = ns.ButtonAction("", "bottom")
+	check(back and back.kind == "game" and back.name == "JUMP", "put back: A is the game's Jump again")
+	Quick.Enter()
+	Hold(true)
+	MOCK.Pad("PADDUP")
+	Hold()
+	contains(overlay.title:GetText(), "Not Bound", "an empty button: its picture in the title")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	Inside(overlay.sub, overlay.banner, "the line under it stays in the box")
+	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
+		check(false, "Quick Bind, an empty button: " .. problem.text)
+	end
+	MOCK.Pad("PADLSTICK")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	local markFrame = UI.Live.MarkFrame()
+	check(markFrame and markFrame:IsShown() and markFrame.target and markFrame.target.spot == "l3", "L3, off the bar, is marked in its row")
+	Inside(markFrame, overlay.extras, "its mark stays in the row's panel")
+	Inside(markFrame.tag, overlay.extras, "and so does its tag")
+	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
+		check(false, "Quick Bind, L3 selected: " .. problem.text)
+	end
+	MOCK.Pad("PADFORWARD")
 end

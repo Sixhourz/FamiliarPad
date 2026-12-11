@@ -8,7 +8,7 @@
 --     groups inside as headings that focus skips; the game's own buttons and Padline's
 --     defaults show too; the prompt line names only what works (redesign group 2);
 --  5. A on a row is Bind: Quick Bind opens with it in hand, the next button takes it, the
---     list comes back and shows it; X is Unbind, and never takes a default off;
+--     list comes back and shows it; X is Unbind, the game's own face action too;
 --  6. the page passes the layout check at every size with the longest names;
 --  7. Config: Hold Time, Out of Combat Buttons, Copy From Another Spec, Reset Keybindings;
 --     the last two can be undone from an Undo row that shows under them while Undo works;
@@ -188,11 +188,12 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	contains(Line().count:GetText(), "Not Bound", "its row says Not Bound")
 	ns.DefaultOff("", "rb", false)
-	-- The game's own action on a face button stays: it changes when something else goes there.
+	-- The game's own action on a face button comes off too (the author, 10 Dec: Back couldn't).
 	At("Jump")
 	MOCK.Pad("PAD3")
-	contains(page.result.text:GetText(), "game's own", "X on Jump, on the game's own A: the panel says why nothing changed")
-	check(UI.Bar.Shows("", "bottom") ~= nil, "and A keeps it")
+	contains(page.result.text:GetText(), "Jump is off its button", "X on Jump, on the game's own A: off it")
+	equal(UI.Bar.Shows("", "bottom"), nil, "and A shows nothing")
+	ns.SetGameFaceOff("bottom", false)
 
 	-- 6. Layout, with everything open and the longest name picked.
 	At(LONG)
@@ -240,6 +241,17 @@ function Run(ns)
 	equal(MOCK.actions[ns.CrossbarSlot("LT", "right")], nil, "X: Unbind takes it off its button")
 	equal(page.list[assert(Find("Not on a button yet"))].count, 2, "and it is back under Not on a button yet")
 	contains(page.result.text:GetText(), "is off its button", "the panel says so")
+	-- The game's own Back on B can be unbound from its row too (the author, 10 Dec), and is then on no button.
+	do
+		local BACK = { kind = "command", name = "BACK" }
+		contains(ns.WhereBound(BACK, "right"), "{right} (game)", "set up: Back is on the game's B")
+		equal(ns.UnbindAction(BACK, nil, "right"), 1, "Unbind on Back takes it off B")
+		check(ns.GameFaceOff("right"), "saved as B's off")
+		equal(ns.WhereBound(BACK, "right"), "Not Bound", "and its row says Not Bound")
+		equal(ns.UnbindAction(BACK, { layer = "LT", spot = "up", which = "combat" }, "right"), 0, "moving an action elsewhere never takes the game's own off")
+		ns.SetGameFaceOff("right", false)
+		contains(ns.WhereBound(BACK, "right"), "{right} (game)", "put back: on B again")
+	end
 	-- In a fight neither changes anything.
 	MOCK.combat = true
 	At("Seal of Righteousness", Find("Retribution"))

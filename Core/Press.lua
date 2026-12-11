@@ -901,6 +901,10 @@ local function Changed(binds, spot)
 	if spot == "right" and ns.backBlocked then
 		return true
 	end
+	-- (The game's own face action taken off: Padline takes the button, to do nothing there.)
+	if ns.GameFaceOff and ns.GameFaceOff(spot) then
+		return true
+	end
 	-- (Padline's own targeting: both shoulders, and every button with a place on their layers.)
 	if ns.OwnTargeting and ns.OwnTargeting() and (spot == "lb" or spot == "rb" or (ns.IN_BAR and ns.IN_BAR[spot])) then
 		return true
@@ -1104,7 +1108,7 @@ function ns.ApplyBinds(why)
 					if ns.SHOULDER_SPOT[layer] then
 						-- (Padline's own targeting: nothing of the game's on a shoulder layer.)
 						game = not targeting and shoulderBar and ns.OverrideButton(shoulderBar, spot, true)
-					else
+					elseif not (layer == "" and ns.GameFaceOff(spot)) then
 						game = ns.GameButton(layer, spot)
 					end
 					combat = game and { kind = "game", button = game } or nil

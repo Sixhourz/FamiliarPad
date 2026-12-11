@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Fixed
+- Quick Bind: the box is as tall as what it says, so its last line no longer hangs below it. The row of buttons not on the bar has bigger button pictures, a solid panel with an edge, and room for the Selected mark and its tag inside it.
 - Leaving a vendor from Padline's bags clicks the vendor window's own close button, as the game would, instead of closing the vendor from Padline's code. the author's log showed the game's Back dead after a vendor until a reload. A fight that closes the bags at a vendor now brings the vendor's own window back.
 - If the game blocks its own Back anyway (another add-on's doing), {right} does Padline's own Back until a reload, and Padline says so in chat once.
 - Bags: Link in Chat puts the item's link in Padline's chat keyboard. Opening the game's chat from Padline was blocked by the game and left the game's controller code broken until a reload.
@@ -20,6 +21,7 @@ Plain words: what a player notices, not what the code does.
 - The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
 
 ### Changed
+- The game's own Jump, Interact, Inspect and Back can be taken off their face buttons: {left} Unbind in Quick Bind, or on their row in Keybindings › Binds. The button then does nothing until something is put on it; Reset To Default puts them back.
 - Keybindings › Binds: {top} opens Quick Bind from any row again, and the Quick Bind row shows {bottom} beside Start from a button.
 - The setup guide is new. Welcome says what Padline adds and offers Default (one press: Padline's targeting on {lb} {rb}, its bags, nameplates and quest marks; every other button stays the game's) or Custom: three short pages (your controller, targeting, Padline's screens) docked to the side, where the game itself shows the choice with focus. {bottom} keeps it; {right} or closing puts back what was there. It ends on your real bar: hold {lt} or {rt} to see a set, then Put a Spell on a Button, Try a Ring or Change Setup. Help › Run Setup Again opens Welcome. The five-step tour is gone.
 - Live Preview: the docked window never covers the piece it previews. It docks on the other side when that side is clear, else it ends above the piece; then the tab row joins the rail and About keeps only the row's own words, so rows still show.

@@ -26,7 +26,8 @@
 --     the player's own action: it moves, its slot empty meanwhile;
 --     Padline's default (Target Nearest Friend on LB): it moves too, the default taken off;
 --     the game's own action on a bare face button (Jump, Interact, Inspect, Back): a copy.
---       The game's button keeps it until something else is chosen for it;
+--       The game's button keeps it until something else is chosen for it, or X Unbind takes
+--       it off (the author, 10 Dec: Back on B couldn't be unbound; ns.SetGameFaceOff);
 --     a flyout or a set in the game's slot (a paladin's Auras): it moves slot to slot, as
 --       the game moves it, so only between buttons of the bar.
 -- From a row of Keybindings › Binds it opens with that action in hand, as the spellbook's Bind
@@ -136,6 +137,14 @@ local function Say(title, sub, action, game, head, how)
 	overlay.sub:SetWidth(shown and 590 or 648)
 	overlay.title:SetText(title)
 	overlay.sub:SetText(sub or "")
+	-- (The box is as tall as what it says, pictures in the text included: the author, 10 Dec, its last
+	-- line hung below a box of a fixed 104. GAME_FACTS, sizes on a real screen.)
+	local tall = 12 + overlay.tag:GetStringHeight() + (how and (6 + overlay.how:GetStringHeight() + 4) or 8)
+		+ overlay.title:GetStringHeight()
+	if (sub or "") ~= "" then
+		tall = tall + 6 + overlay.sub:GetStringHeight()
+	end
+	overlay.banner:SetHeight(math.max(math.ceil(tall + 14), 48 + 2 * 14))
 end
 local NEXT = "Press the next button to change, or {right} " .. CANCEL .. "."
 local function SayPick(after)
@@ -160,12 +169,18 @@ local function PlaceBanner(choosing)
 	end
 end
 
-local EXTRA, EXTRA_STEP = 34, 52
+-- (the author, 10 Dec, at 3440x1440: the row was hard to read, its button pictures small and the
+-- Selected tag over its name. The pictures are the size of the window's button tokens now (22,
+-- 34.8 wide in the game), and the row has room above its buttons for the mark and its tag, and
+-- round them for the mark's edge: nothing of it leaves the row's panel.)
+local EXTRA, EXTRA_STEP, EXTRA_KEY = 40, 60, 22
+local EXTRA_EDGE, EXTRA_HIGH = 14, EXTRA + 44 -- (the mark is 8 out, its tag 22 above that)
+local EXTRA_TAG_ROOM = 8 + 2 + 20 + 6
 local function MakeExtra(parent, index)
 	local extra = CreateFrame("Frame", nil, parent)
 	UI.Name(extra, "quick.extra")
-	extra:SetSize(EXTRA_STEP - 4, EXTRA + 26)
-	extra:SetPoint("BOTTOMLEFT", (index - 1) * EXTRA_STEP + 6, 4)
+	extra:SetSize(EXTRA_STEP - 8, EXTRA_HIGH)
+	extra:SetPoint("BOTTOMLEFT", (index - 1) * EXTRA_STEP + EXTRA_EDGE, EXTRA_EDGE)
 	extra.back = UI.Fill(extra:CreateTexture(nil, "BACKGROUND"), C.box)
 	extra.back:SetSize(EXTRA, EXTRA)
 	extra.back:SetPoint("TOP")
@@ -173,8 +188,8 @@ local function MakeExtra(parent, index)
 	extra.icon:SetAllPoints(extra.back)
 	UI.Round(extra, extra.icon, extra.back)
 	extra.key = UI.Text(extra, "GameFontHighlightSmall", C.text)
-	extra.key.keySize = 16
-	extra.key:SetPoint("BOTTOM", 0, 1)
+	extra.key.keySize = EXTRA_KEY
+	extra.key:SetPoint("BOTTOM", 0, 0)
 	return extra
 end
 
@@ -182,7 +197,7 @@ end
 local function ShowExtras()
 	local list = Extras()
 	local lifted = UI.Bar.lifted
-	overlay.extras:SetWidth(#list * EXTRA_STEP + 8)
+	overlay.extras:SetWidth(#list * EXTRA_STEP - 8 + 2 * EXTRA_EDGE)
 	for index, spot in ipairs(list) do
 		local extra = overlay.extraList[index] or MakeExtra(overlay.extras, index)
 		overlay.extraList[index] = extra
@@ -353,7 +368,8 @@ local function Select(layer, spot)
 	state.sel, state.changed = sel, nil
 	local keys = ns.BindKeys(layer, spot)
 	if sel.own then
-		SayHand(Text(sel.own), keys, Icon(sel.own), sel.game and "The game's own: it stays on its button too" or nil)
+		SayHand(Text(sel.own), keys, Icon(sel.own),
+			sel.game and "The game's own: put on another button, it stays here too. {left} " .. UNBIND .. " takes it off" or nil)
 	else
 		-- (What the game itself has on a shoulder layer's button, while Padline's Targeting is off.)
 		local game = not shows and ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction
@@ -455,10 +471,9 @@ local function Unbind()
 		return -- (nothing on it)
 	end
 	if sel.game then
-		SayHand(Text(sel.own), ns.BindKeys(sel.layer, sel.spot), Icon(sel.own), "The game's own: {top} Choose Action puts something else there")
-		return
-	end
-	if sel.raw then
+		-- (the author, 10 Dec: Back couldn't be taken off {right}. Off now, as a default is.)
+		ns.SetGameFaceOff(sel.spot, true)
+	elseif sel.raw then
 		ClearCursor()
 		PickupAction(sel.own.slot)
 		ClearCursor()
@@ -690,7 +705,7 @@ local function Make()
 	overlay.sub:SetPoint("TOPLEFT", overlay.title, "BOTTOMLEFT", 0, -6)
 	overlay.sub:SetWidth(648)
 	overlay.sub:SetJustifyH("LEFT")
-	overlay.sub:SetWordWrap(false)
+	overlay.sub:SetWordWrap(true) -- (two lines rather than cut: the box grows)
 	overlay.banner = banner
 
 	local hints = CreateFrame("Frame", nil, overlay)
@@ -704,11 +719,12 @@ local function Make()
 	local extras = CreateFrame("Frame", nil, overlay)
 	UI.Name(extras, "quick.extras")
 	extras:SetPoint("BOTTOMRIGHT", -24, 56)
-	extras:SetSize(300, 90)
 	UI.Background(extras, C.window)
+	UI.Outline(extras, 1, C.edge)
 	local label = UI.Text(extras, "GameFontNormalSmall", C.muted)
-	label:SetPoint("TOPLEFT", 8, -5)
+	label:SetPoint("TOPLEFT", EXTRA_EDGE, -8)
 	label:SetText("Not on the bar")
+	extras:SetSize(300, 8 + label:GetStringHeight() + EXTRA_TAG_ROOM + EXTRA_HIGH + EXTRA_EDGE)
 	overlay.extras, overlay.extraList = extras, {}
 
 	-- The flyout, over the lit bar: a frame of its own, so it can be made smaller as a whole.

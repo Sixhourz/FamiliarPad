@@ -225,17 +225,18 @@ function ns.WhereBound(action, gameSpot, map)
 		table.insert(found, WHICH_SAID[place.which] .. ": " .. ns.BindKeys(place.layer, place.spot))
 	end
 	-- The game's own button for it, while that button is unchanged.
-	if gameSpot and not ns.CombatAction("", gameSpot) then
+	if gameSpot and not ns.CombatAction("", gameSpot) and not ns.GameFaceOff(gameSpot) then
 		table.insert(found, 1, "{" .. gameSpot .. "} (game)")
 	end
 	return #found > 0 and table.concat(found, ", ") or "Not Bound"
 end
 
 -- Takes an action off every button it is on: the ones the player put it on, and Padline's
--- default targeting buttons too (ns.DefaultOff). The game's own face buttons keep theirs.
--- Returns how many it came off. but: { layer, spot, which } to leave alone (the button it was
--- just put on).
-function ns.UnbindAction(action, but)
+-- default targeting buttons too (ns.DefaultOff). gameSpot: the game's own face button for it
+-- (Back on {right}...), taken off too (ns.SetGameFaceOff) while it still has it; moving an
+-- action elsewhere leaves the game's button as it is (but given). Returns how many it came
+-- off. but: { layer, spot, which } to leave alone (the button it was just put on).
+function ns.UnbindAction(action, but, gameSpot)
 	local count = 0
 	ns.BindsTogether(function()
 		for _, place in ipairs(ns.Places(action) or {}) do
@@ -247,6 +248,10 @@ function ns.UnbindAction(action, but)
 				ns.DefaultOff(place.layer, place.spot, true)
 				count = count + 1
 			end
+		end
+		if gameSpot and not but and not ns.CombatAction("", gameSpot) and not ns.GameFaceOff(gameSpot) then
+			ns.SetGameFaceOff(gameSpot, true)
+			count = count + 1
 		end
 	end)
 	return count

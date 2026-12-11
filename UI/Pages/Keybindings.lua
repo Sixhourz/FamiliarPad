@@ -210,7 +210,7 @@ local function Unbind(self, entry)
 		self.message = "Binding waits for the fight to end."
 		return
 	end
-	local count = ns.UnbindAction(entry.action)
+	local count = ns.UnbindAction(entry.action, nil, entry.game)
 	if count > 0 then
 		self.message = ("%s is off %s."):format(entry.text, count == 1 and "its button" or (count .. " buttons"))
 	elseif Keys(self, entry) then

@@ -96,7 +96,29 @@ ns.GAME_FACE = {
 -- Binds list, Quick Bind): Padline's action or default, the crossbar slot, or the game's own face
 -- button. nil: nothing.
 function ns.ButtonAction(layer, spot)
-	return ns.CombatAction(layer, spot) or (layer == "" and ns.GAME_FACE[spot]) or nil
+	return ns.CombatAction(layer, spot) or (layer == "" and not ns.GameFaceOff(spot) and ns.GAME_FACE[spot]) or nil
+end
+
+-- The game's own action taken off its bare face button (the author, 10 Dec: "I cannot unbind Back
+-- when it's in the default position"): saved as the button's "off", as Padline's default
+-- targeting is (ns.DefaultOff), so each spec has its own and Reset To Default and Undo treat it
+-- as any bind. Padline then takes the button and it does nothing, until something is put on it.
+function ns.GameFaceOff(spot)
+	local bind = ns.GAME_FACE[spot] and ns.GetBind and ns.GetBind("", spot)
+	return bind and bind.off and true or false
+end
+function ns.SetGameFaceOff(spot, off)
+	if not ns.GAME_FACE[spot] then
+		return
+	end
+	local binds = ns.Binds()
+	local entry = binds[""][spot] or {}
+	entry.off = off and true or nil
+	binds[""][spot] = next(entry) and entry or nil
+	ns.Log("bind", "%s: the game's own %s", ns.BindName("", spot), off and "off" or "back")
+	if ns.ApplyBinds then
+		ns.ApplyBinds("game's own " .. (off and "off" or "back"))
+	end
 end
 
 -- What the player has put on a button, as one bundle to move (Quick Bind): the In Combat
