@@ -497,6 +497,13 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 
 Seen 10 Dec on the author's 3440x1440 screen at UI scale 0.64 (UIParent about 2867 x 1200, about 1.2
 pixels a unit), from his layout report and screenshots. The tests' mock is set from these.
+- **Seen.** A line with a button picture in it is as tall as the picture (the author's screenshot of
+  Targeting › Healer {dpad}, 11 Dec): the page's line under the title began with a picture drawn
+  half as tall again as its letters, grew past the page's top, and the first group's heading sat
+  on it. A page's title and that line now draw pictures at their letters' size, and
+  `tests/test_window.lua` holds every page's line `UI.PAGE_GAP` clear of the rows.
+- **Seen.** One space after an inline picture (`|A...|a alone`) left the word touching the picture;
+  `UI.Text` puts two after a picture that a word follows.
 - **Seen.** A button picture asked for at 22 (`|A|` markup 34 with its pad) measures 34.8 x 34.
   Anchor what follows a picture to the picture itself, 8 clear, never to a fixed x (the rail's
   first tab at x 52 was 3.2 from L1).

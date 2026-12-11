@@ -58,6 +58,11 @@ local function KeySize(text)
 	return math.min(22, math.floor((height or 12) * 1.5 + 0.5))
 end
 
+-- A picture followed by a word gets a second space: one alone left the word against the
+-- picture in the game (the author's screenshot, 11 Dec: "{dpad} alone").
+local function Spaced(text)
+	return (text:gsub("|a (%w)", "|a  %1"))
+end
 local function SetKeyedText(text, value)
 	text.raw = not ns.Secret(value) and value or nil -- (what it was given, tokens and all: tests read it)
 	if ns.Secret(value) or type(value) ~= "string" or not ns.HasKeys(value) then
@@ -65,7 +70,7 @@ local function SetKeyedText(text, value)
 		return text:SetPlainText(value)
 	end
 	keyed[text] = value
-	return text:SetPlainText(ns.Keys(value, KeySize(text)))
+	return text:SetPlainText(Spaced(ns.Keys(value, KeySize(text))))
 end
 
 -- The size a game font object becomes inside the window: its big ones 20, its small ones 14,
@@ -125,7 +130,7 @@ end
 
 ns.Listen("DEVICE_CHANGED", function()
 	for text, value in pairs(keyed) do
-		text:SetPlainText(ns.Keys(value, KeySize(text)))
+		text:SetPlainText(Spaced(ns.Keys(value, KeySize(text))))
 	end
 end)
 

@@ -402,13 +402,19 @@ function UI.StandardPage(page, frame, columns)
 	if page.docking then
 		return DockedPage(page, frame, columns)
 	end
+	-- (A button's picture in the title or the line under it is as tall as their letters: drawn
+	-- half as tall again, the line grew past the page's top and the first group's heading sat on
+	-- it. the author's screenshot of Healer {dpad}, 11 Dec.)
 	local heading = UI.Text(frame, "GameFontNormalHuge", C.text)
+	heading.keySize = UI.FONT.title
 	heading:SetPoint("TOPLEFT", S.pad, -18)
 	heading:SetText(page.title or page.section)
 	page.titleText = heading
 	local sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	sub.keySize = UI.FONT.small
 	sub:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
 	sub:SetText(page.sub or "")
+	page.subText = sub
 
 	local aside = CreateFrame("Frame", nil, frame)
 	UI.Name(aside, "aside")
@@ -467,6 +473,9 @@ function UI.StandardPage(page, frame, columns)
 	-- (One column, UI.COLUMN.width wide, a margin left of it for its scroll bar on the right.)
 	local body = CreateFrame("Frame", nil, frame)
 	UI.Name(body, "page.body")
+	-- (The rows start at the page's top, as on every page, so the rows that fit are the same
+	-- count everywhere; tests/test_window.lua holds the title and its line, at their real
+	-- heights, UI.PAGE_GAP clear of it.)
 	body:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP)
 	body:SetWidth(UI.COLUMN.width)
 	body:SetPoint("BOTTOM", frame, "BOTTOM", 0, S.pad)

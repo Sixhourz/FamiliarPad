@@ -26,6 +26,16 @@ function Run(ns)
 				check(false, ("%s at %dx%d: %s"):format(page.title or page.section, size[1], size[2], problem.text))
 			end
 			check(UI.window:GetScale() * UI.WINDOW.width <= size[1], "the window fits the screen's width")
+			-- (The line under the title, pictures and all, ends clear of the rows: the author's screenshot
+			-- of Healer {dpad}, 11 Dec, had the first heading on it.)
+			if page.subText and page.body and page.subText:GetText() ~= "" then
+				local sub, body = MOCK.Rect(page.subText), MOCK.Rect(page.body)
+				if sub and body then
+					local clear = sub.bottom - (body.bottom + body.height)
+					check(clear >= UI.PAGE_GAP, ("%s at %dx%d: the line under the title ends %s above the rows (%d wanted)"):format(
+						page.title or page.section, size[1], size[2], math.floor(clear * 10 + 0.5) / 10, UI.PAGE_GAP))
+				end
+			end
 		end
 	end
 

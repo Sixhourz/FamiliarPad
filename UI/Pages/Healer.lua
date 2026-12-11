@@ -12,7 +12,7 @@ local S, C = UI.SIZES, UI.COLOR
 local ASIDE_W = UI.COLUMN.aside
 
 local page = { section = "Targeting", tab = "Healer {dpad}", title = "Healer {dpad}",
-	sub = "{dpad} alone picks a party member. Helpful spells go to the pick. The target stays." }
+	sub = "In a party, {dpad} alone picks a member. Helpful spells go to the pick. The target stays." }
 UI.HealerPage = page
 
 local function InCombat()

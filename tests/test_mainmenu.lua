@@ -43,7 +43,8 @@ end
 -- A text with button tokens as drawn (the pictures' sizes left out).
 local Keys
 local function Keyed(text)
-	return (Keys(text, 1):gsub(":%d+:%d+|a", "|a"))
+	-- (UI.Text leaves two spaces after a picture followed by a word, UI/Theme.lua.)
+	return (Keys(text, 1):gsub(":%d+:%d+|a", "|a"):gsub("|a (%w)", "|a  %1"))
 end
 local function Drawn(region)
 	return (region:GetText():gsub(":%d+:%d+|a", "|a"))

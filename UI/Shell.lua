@@ -386,6 +386,7 @@ function UI.DockAbout(page)
 end
 -- How tall a full page's column of rows may be: the content less the page's title and margins.
 UI.PAGE_TOP = 84
+UI.PAGE_GAP = 8 -- (clear between the line under the title and the rows)
 function UI.PageRoom()
 	local strip = window.strip:IsShown() and S.tabs or 0
 	return UI.WINDOW.height - UI.FRAME.top - UI.FRAME.bottom - S.rail - strip - S.prompt - UI.PAGE_TOP - S.pad
