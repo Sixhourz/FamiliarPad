@@ -282,6 +282,21 @@ local function FillSlot(slot, layer)
 		slot:SetShown(shown or Set("empty") or binding)
 		return
 	end
+	-- (Healer {dpad}, Core/Healer.lua: in a party the bare D-pad picks a member; its slots show the
+	-- picker's arrows, the D-pad's own pictures, in place of their actions.)
+	if layer == "" and not own and ns.HEALER_DIRS[slot.spot] and ns.HealerPick and ns.HealerPick() then
+		Slot.Fill(slot, nil)
+		local atlas = ns.SpotAtlas(slot.spot, ns.DeviceType())
+		if atlas then
+			slot.icon:SetAtlas(atlas)
+			slot.icon:Show()
+		end
+		slot.picker = true
+		Slot.Alert(slot, false)
+		slot:Show()
+		return
+	end
+	slot.picker = nil
 	local action = own or Bar.Shows(layer, slot.spot)
 	if own then
 		layer = shoulder
@@ -509,6 +524,7 @@ function Bar.Refresh()
 	end
 	RangeChecks()
 	Bar.Extras()
+	Bar.Healer()
 	Bar.Update(false)
 	Wake()
 end
@@ -1148,6 +1164,49 @@ ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
 ns.Listen("INTERACT_MARK", function() Bar.Refresh() end)
 ns.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
 ns.Listen("DOUBLE_TAP", function(_, layer) Bar.DoubleTap(layer) end)
+
+-- Healer {dpad} (Core/Healer.lua): who the next helpful spell goes to, above the D-pad of the
+-- Button bar, grey when dead, offline or out of range; the D-pad's slots follow the switch.
+function Bar.Healer()
+	if not root then
+		return
+	end
+	local bar = bars[""]
+	if not bar.healerName then
+		bar.healerName = UI.Text(bar, "GameFontHighlightSmall", UI.COLOR.text)
+		UI.Name(bar.healerName, "bar.healer")
+		bar.healerName:SetPoint("BOTTOM", bar.slots.up, "TOP", 0, 6)
+		bar.healerName:SetWordWrap(false)
+	end
+	local who = ns.HealerWho and ns.HealerWho()
+	local name = who and UI.HealerName and UI.HealerName(who)
+	bar.healerName:SetText(name and (name .. (who == "target" and " (Target)" or "")) or "")
+	bar.healerName:SetShown(name ~= nil)
+	local picking = ns.HealerPick and ns.HealerPick() ~= nil
+	if picking ~= (Bar.picking or false) then
+		Bar.picking = picking
+		for spot in pairs(ns.HEALER_DIRS) do
+			local slot = bar.slots[spot]
+			if slot then
+				FillSlot(slot, "")
+			end
+		end
+	end
+end
+function Bar.HealerName()
+	local text = bars[""] and bars[""].healerName
+	return text and text:IsShown() and text:GetText() or nil
+end
+ns.Listen("HEALER_PICK", function() Bar.Healer() end)
+ns.Listen("HEALER_CHANGED", function() Bar.Healer() end)
+ns.On("GROUP_ROSTER_UPDATE", function() Bar.Healer() end)
+ns.On("PLAYER_TARGET_CHANGED", function() Bar.Healer() end)
+ns.On("UNIT_HEALTH", function(_, unit)
+	if unit and ns.HealerWho and unit == ns.HealerWho() then
+		Bar.Healer()
+	end
+end)
+ns.On("UNIT_CONNECTION", function() Bar.Healer() end)
 ns.Listen("DEVICE_CHANGED", function() Glyphs() end)
 
 -- Cooldowns: the swipes, and the charges' count.

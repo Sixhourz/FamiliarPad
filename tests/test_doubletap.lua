@@ -383,6 +383,17 @@ function Run(ns)
 	contains(said, "Double Tap: LT On, RT Off, Speed fast; LT: CLICK PadlineTrigger1:LeftButton", "the check's line: switches and LT's binding")
 	contains(said, "set held: none", "and the set held")
 
+	-- A shoulder that is Padline's (its own targeting) between the tap and the second press ends
+	-- the wait, as the bar's buttons do. (A button the game keeps isn't seen: GAME_FACTS.)
+	ns.SetOwnTargeting(true)
+	check(MOCK.BindingOf("PADRSHOULDER") ~= nil, "own targeting: the shoulders are Padline's")
+	TapLT()
+	Fire("PADRSHOULDER")
+	Trigger(true, false, "PADLTRIGGER")
+	equal(ns.DoubleTapHeld(), nil, "tap, a shoulder, then hold: LT's own set, not Double Tap")
+	Trigger(false, false, "PADLTRIGGER", true)
+	ns.SetOwnTargeting(false)
+
 	-- Profiles carry the sets.
 	local snapshot = ns.Snapshot()
 	check(snapshot.binds.LTLT and snapshot.binds.LTLT.left ~= nil, "a profile keeps LT LT's binds")

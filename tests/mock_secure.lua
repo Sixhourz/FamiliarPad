@@ -196,6 +196,8 @@ M.TEMPLATES.SecureActionButtonTemplate = function(frame)
 				value = ButtonAttribute(self, "macrotext", button)
 			end
 			table.insert(M.fired, kind .. ":" .. tostring(value))
+			-- (Who it went to: the button's unit, as the game's spell and action types take it.)
+			M.firedUnit = ButtonAttribute(self, "unit", button)
 			-- (/click <name> [mouse button] [down], as the game's CLICK slash command runs it.)
 			if kind == "macro" and type(value) == "string" then
 				for line in value:gmatch("[^\n]+") do
@@ -260,6 +262,12 @@ local function Environment(frame)
 		IsGamePadEnabled = function() return true end,
 		GetGamePadState = function() return M.padState or { buttons = {} } end,
 		SecureCmdOptionParse = function(text) return M.ParseOptions(text) end,
+		-- (restrictedenvironment.lua: the unit questions a snippet may ask.)
+		UnitExists = function(unit) return M.units[unit] ~= nil end,
+		UnitIsDead = function(unit) return M.dead[unit] == true end,
+		UnitPlayerOrPetInParty = function(unit) return M.inParty[unit] == true end,
+		PlayerCanAssist = function(unit) return M.units[unit] ~= nil and not M.hostile[unit] end,
+		PlayerInGroup = function() return M.group end,
 		tostring = tostring, tonumber = tonumber, type = type, pairs = pairs, ipairs = ipairs,
 		select = select, string = string, table = table, math = math, strsplit = strsplit, print = print,
 	}
@@ -1248,6 +1256,16 @@ end
 M.said, M.invited = {}, {}
 function SendChatMessage(text, chatType, language, target) table.insert(M.said, { text, chatType, target }) end
 function IsInGroup() return M.group ~= nil end
+-- (Healer D-pad: MOCK.inParty[unit] for UnitPlayerOrPetInParty; MOCK.offline, MOCK.far.)
+M.inParty, M.offline, M.far = {}, {}, {}
+function UnitPlayerOrPetInParty(unit) return M.inParty[unit] == true end
+function UnitIsConnected(unit) return M.units[unit] ~= nil and not M.offline[unit] end
+function UnitInRange(unit) return M.units[unit] ~= nil and not M.far[unit], true end
+function UnitCanAssist(_, unit) return M.units[unit] ~= nil and not M.hostile[unit] end
+-- (The form bar: MOCK.forms = { spellID, ... }.)
+M.forms = {}
+function GetNumShapeshiftForms() return #M.forms end
+function GetShapeshiftFormInfo(index) return 136116, false, true, M.forms[index] end
 function IsInRaid() return M.group == "raid" end
 function IsInGuild() return M.guild == true end
 function Ambiguate(name) return (name:match("^[^-]+")) end

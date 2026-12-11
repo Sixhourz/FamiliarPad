@@ -226,6 +226,40 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   window reads the pad itself on each look for the tap and the hold (`UI.DoubleTapWatch`).
 - **Unseen.** With LT / RT bound to Padline's buttons: the game's own trigger sets, and LT as Shift
   (`GamePadEmulateShift`), still work. `/padline check` has a Double Tap line and two steps.
+- **Known limit.** Only Padline's own buttons end the wait for the second press. A press of a button
+  the game keeps (View, Start when the Main Menu ring is off, the paddles, the shoulders with the
+  game's own targeting) between a tap and the second press isn't seen: tap {lt}, that button, then
+  {lt} inside the wait still opens the Double Tap set. The shoulders with Padline's own targeting
+  (the default) and Start with the Main Menu ring are Padline's and do end it (`test_doubletap.lua`).
+  Padline takes no more buttons for this (overseer, 11 Dec).
+
+## Healer D-pad (Core/Healer.lua)
+
+- **CF.** Controller Forever's "Heal Focus" (`ControllerForever_HealFocus.lua`, 3.9.68): the D-pad
+  picks on a secure header, so it works in a fight. A pick runs `/cleartarget [help]` (an enemy target
+  stays), or `/target <unit>` with Target Who You Pick. A state driver
+  `[@target,help,nodead] friend; none` says when a living friend is targeted; a friend targeted after
+  the pick wins over it again. A helpful spell goes to the friendly target, else the pick, else you.
+  Helpful: never a form spell (`GetShapeshiftFormInfo`'s spells, Prowl, Stealth, Shadowform), a list
+  of heal names, else `C_Spell.IsSpellHelpful`. Party frames: `PartyFrame.MemberFrame1..4`,
+  `CompactPartyFrameMember1..5`, `PartyMemberFrame1..4`, the unit in `.displayedUnit`, `.unit` or
+  the `unit` attribute. CF wrote on the game's own bar buttons once and backed out (taint, its 9 Nov
+  note).
+- **File.** In restricted code (`restrictedenvironment.lua`, fdid 7276832): `UnitExists`,
+  `UnitIsDead`, `UnitPlayerOrPetInParty`, `PlayerCanAssist`, `PlayerInGroup()` ("party", "raid" or
+  nil) and `SecureCmdOptionParse` can be called; the press reads them on each press.
+- **Padline.** Never written on the game's buttons: the D-pad, and each button with a heal on any set
+  (marked `<set>-help` out of a fight), are Padline's own while it is on, and those buttons carry the
+  unit (`unit` attribute on the press). Off, nothing is taken. Bound as a special action (Healer
+  {dpad}) the same buttons are taken while Off too, so the action can switch it on in a fight. Alone
+  and in a raid every press is as Off. Picks: Up / Down next and previous member (empty places
+  skipped), Left you, Right your focus if it is in the party.
+- **Padline.** Targeting a second friend straight after a first doesn't change the driver's state, so
+  it doesn't end a pick; the pick lets the friendly target go (`/cleartarget [help]`), so a friend
+  targeted after a pick is always a change.
+- **Unseen.** All of it: the unit on Padline's buttons, `/cleartarget [help]` keeping an enemy, the
+  driver, picking in a fight, the green edge on the game's party frames (and which of the three
+  names Forever uses), the name over the D-pad. `/padline check` has a Healer line and two steps.
 
 ## Values the game keeps secret in a fight
 

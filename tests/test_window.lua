@@ -35,7 +35,7 @@ function Run(ns)
 		if not each.hidden then
 			UI.ShowPage(each)
 			if each.titleText then
-				equal(each.titleText:GetText(), each.tab, each.tab .. ": the title names the page")
+				equal(each.titleText.raw or each.titleText:GetText(), each.tab, each.tab .. ": the title names the page")
 			end
 			for _, row in ipairs(each.rows or {}) do
 				check(not tostring(row.label or ""):find("· Game", 1, true), each.tab .. ": no row says Game itself (" .. tostring(row.label) .. ")")

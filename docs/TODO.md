@@ -16,6 +16,16 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- Healer D-pad, built 11 Dec (tests only, unseen in the game; spec step 3). Try on a paladin in a party
+  (Targeting › Healer {dpad}):
+  - Off first: the D-pad does its own binds, as before.
+  - On, alone: still its own binds. In a party: Down picks the first member, the bar's name over the
+    D-pad says who, their party frame gets a green edge. Up / Down step, Left is you, Right your focus.
+  - With an enemy targeted, pick and cast Flash of Light: the heal lands on the pick, the enemy stays
+    targeted. Target a friend: the heal goes to the friend; pick again: back to the pick.
+  - In a fight: pick, heal. Bind Healer {dpad} (Special actions) and switch it in a fight.
+  - Target Who You Pick On: a pick also targets them. In a raid: the D-pad's own binds.
+  - `/padline check` has a Healer line: on or off, group, pick, where heals go, party frame found.
 - Double Tap, built 11 Dec (tests only, unseen in the game; spec step 2). Try (Keybindings › Config):
   - Both switches Off first: hold LT, RT and both and press a button: the game's own sets, as before.
   - Double Tap {lt} On. The same again: LT's set, RT's and both still work. With LT as Shift (Your

@@ -20,6 +20,7 @@ Core\Interact.lua
 Core\Press.lua
 Core\DoubleTap.lua
 Core\Specials.lua
+Core\Healer.lua
 Core\Targeting.lua
 Core\Rings.lua
 Core\Aim.lua
@@ -47,6 +48,7 @@ UI\Confirm.lua
 UI\Keyboard.lua
 UI\BarSlot.lua
 UI\Bar.lua
+UI\Healer.lua
 UI\Wheel.lua
 UI\Ring.lua
 UI\CastBar.lua
@@ -62,6 +64,7 @@ UI\Pages\Targeting.lua
 UI\Pages\Interact.lua
 UI\Pages\TargetingButtons.lua
 UI\Pages\Ground.lua
+UI\Pages\Healer.lua
 UI\Pages\Camera.lua
 UI\Pages\Controller.lua
 UI\Pages\OnScreen.lua

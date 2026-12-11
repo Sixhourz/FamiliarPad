@@ -197,6 +197,51 @@ local PRESS = [[
 				p = shoulder
 			end
 		end
+		-- (Healer D-pad, Core/Healer.lua: the bare D-pad in a party moves the pick and does nothing
+		-- else: Up / Down through you and party1 to 4, wrapping, skipping empty places; Left you;
+		-- Right your focus when it is in the party. A friendly target is let go, an enemy stays; with
+		-- Target Who You Pick the pick is targeted.)
+		local hdir = self:GetAttribute("padline-heal")
+		if hdir and p == "n-" and control:GetAttribute("heal") and PlayerInGroup() == "party" then
+			local unit
+			if hdir == "left" then
+				unit = "player"
+			elseif hdir == "right" then
+				if UnitExists("focus") and UnitPlayerOrPetInParty("focus") then
+					unit = "focus"
+				end
+			else
+				local pick = control:GetAttribute("healpick") or "player"
+				local at = 0
+				for index = 1, 4 do
+					if pick == "party" .. index then
+						at = index
+					end
+				end
+				local step = hdir == "down" and 1 or 4
+				for _ = 1, 5 do
+					at = (at + step) % 5
+					local there = at == 0 and "player" or ("party" .. at)
+					if UnitExists(there) then
+						unit = there
+						break
+					end
+				end
+			end
+			CLEAR
+			self:SetAttribute("useOnKeyDown", true)
+			self:SetAttribute("padline-now", p)
+			if unit then
+				control:SetAttribute("healpick", unit)
+				control:SetAttribute("healover", true)
+				self:SetAttribute("type", "macro")
+				self:SetAttribute("macrotext", control:GetAttribute("healtarget") and ("/target " .. unit) or "/cleartarget [help]")
+				self:SetAttribute("padline-last", "pick " .. unit)
+			else
+				self:SetAttribute("padline-last", "pick: nobody there")
+			end
+			return
+		end
 		self:SetAttribute("padline-now", p)
 		self:SetAttribute("padline-last", nil)
 		OVERRIDE
@@ -486,6 +531,24 @@ do
 		end
 	]]
 	interact = interact:gsub("COPYTEXT", function() return copyText end)
+	-- (Healer D-pad, Core/Healer.lua: a layer marked as a helpful spell goes to the living friendly
+	-- target while no pick took over since (always with Target Who You Pick), else the pick, else
+	-- you; a pick no longer there becomes you. Only in a party. An unmarked layer keeps its own.)
+	interact = interact .. [[
+		if control:GetAttribute("heal") and self:GetAttribute(PFX .. "help") and PlayerInGroup() == "party" then
+			local unit
+			if control:GetAttribute("healfriend") and (control:GetAttribute("healtarget") or not control:GetAttribute("healover")) then
+				unit = "target"
+			else
+				unit = control:GetAttribute("healpick") or "player"
+				if not UnitExists(unit) then
+					unit = "player"
+					control:SetAttribute("healpick", nil)
+				end
+			end
+			self:SetAttribute("unit", unit)
+		end
+	]]
 	-- While one of Forever's override bars covers this layer (LB or RB held: its targeting bars;
 	-- the shortcuts, stance or vehicle bar), the press is that bar's: its button for this spot,
 	-- as the game's own PressActionButton would send it (mainactionbarframe.lua).
@@ -967,6 +1030,7 @@ local function SetMode(button, mode, action)
 		button:SetAttribute(mode .. "g-" .. field, nil)
 	end
 	button:SetAttribute(mode .. "interact", nil)
+	button:SetAttribute(mode .. "help", nil) -- (Healer D-pad's mark, written after: Core/Healer.lua)
 	button:SetAttribute(mode .. "i-s", nil)
 	button:SetAttribute(mode .. "i-c", nil)
 	for index = 1, ns.RULES_MAX do
@@ -1080,6 +1144,10 @@ local function Changed(binds, spot)
 	-- (Double Tap, Core/DoubleTap.lua: the eight bar buttons and both stick clicks, so every press
 	-- between a tap and the second press is seen, and a Double Tap set can be pressed.)
 	if ns.DoubleTapOn and ns.DoubleTapOn() and ((ns.IN_BAR and ns.IN_BAR[spot]) or spot == "l3" or spot == "r3") then
+		return true
+	end
+	-- (Healer D-pad, Core/Healer.lua: the D-pad, and every button with a helpful spell on a set.)
+	if ns.HealerTakes and ns.HealerTakes() and (ns.HEALER_DIRS[spot] or ns.HealSpot(spot)) then
 		return true
 	end
 	-- (Padline's own targeting: both shoulders, and every button with a place on their layers.)
@@ -1263,6 +1331,7 @@ function ns.ApplyBinds(why)
 	local holds = 0
 	-- (With the game's Gamepad mode off Padline takes no button: every key is the game's.)
 	local on = ns.Active()
+	local healing = ns.HealerTakes and ns.HealerTakes() or false
 	for _, entry in ipairs(ns.SPOTS) do
 		local spot = entry.spot
 		local button = buttons[spot]
@@ -1276,6 +1345,7 @@ function ns.ApplyBinds(why)
 			-- on its release: Core/Aim.lua. Any other shoulder's tap is its tap, the camera turned or not.)
 			button:SetAttribute("padline-aimstick", aiming and (spot == "lb" or spot == "rb") and ns.AimPicks
 				and ns.AimPicks(spot) and ns.RingStick("Right") or nil)
+			button:SetAttribute("padline-heal", healing and ns.HEALER_DIRS[spot] or nil)
 			local anyHold = false
 			for _, layer in ipairs(ns.BIND_LAYERS) do
 				local prefix = PREFIX[layer]
@@ -1320,6 +1390,12 @@ function ns.ApplyBinds(why)
 					SetMode(button, prefix .. "idle-", idle and idle.kind ~= "ring" and idle or nil)
 					local hold = ns.HoldAction(layer, spot)
 					SetMode(button, prefix .. "hold-", hold)
+					-- (Healer D-pad: each helpful spell's mark, Core/Healer.lua.)
+					if healing then
+						button:SetAttribute(prefix .. "combat-help", not ring and ns.HealMark(combat) or nil)
+						button:SetAttribute(prefix .. "idle-help", idle and ns.HealMark(idle) or nil)
+						button:SetAttribute(prefix .. "hold-help", hold and ns.HealMark(hold) or nil)
+					end
 					anyHold = anyHold or hold ~= nil
 					RingRef(button, prefix, ring)
 					OverrideRefs(button, prefix, layer, spot)
@@ -1353,6 +1429,10 @@ function ns.ApplyBinds(why)
 	-- their tap is timed on the Hold's clock too.)
 	if ns.DoubleTapApply then
 		holds = ns.DoubleTapApply(holds, on)
+	end
+	-- (Healer D-pad, Core/Healer.lua: the header's switches, the friend watch.)
+	if ns.HealerApply then
+		ns.HealerApply(on)
 	end
 	clock:SetAttribute("count", holds)
 	clock:SetAttribute("ticks", ns.db.holdTicks)

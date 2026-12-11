@@ -264,7 +264,13 @@ function ns.WhereBound(action, gameSpot, map, builtin)
 		table.insert(found, builtin)
 	end
 	for _, place in ipairs(ns.Places(action, map) or {}) do
-		table.insert(found, WHICH_SAID[place.which] .. ": " .. ns.BindKeys(place.layer, place.spot))
+		local said = WHICH_SAID[place.which] .. ": " .. ns.BindKeys(place.layer, place.spot)
+		-- (Healer {dpad} on: the bare D-pad picks a party member; the bind is kept for when it is
+		-- Off, out of a party or in a raid. Core/Healer.lua.)
+		if place.layer == "" and ns.HEALER_DIRS and ns.HEALER_DIRS[place.spot] and ns.HealerOn and ns.HealerOn() then
+			said = said .. " (Healer {dpad}: Picks a Party Member)"
+		end
+		table.insert(found, said)
 	end
 	-- The game's own button for it, while that button is unchanged.
 	if gameSpot and not ns.CombatAction("", gameSpot) and not ns.GameFaceOff(gameSpot) then
@@ -379,6 +385,8 @@ ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "command", name = "TARGETPARTYMEMBER2" }, group = "Party and Combat", which = "combat", about = "Targets the second member of your party." },
 	{ action = { kind = "command", name = "TARGETPARTYMEMBER3" }, group = "Party and Combat", which = "combat", about = "Targets the third member of your party." },
 	{ action = { kind = "command", name = "TARGETPARTYMEMBER4" }, group = "Party and Combat", which = "combat", about = "Targets the fourth member of your party." },
+	{ action = { kind = "special", name = "HEALER" }, group = "Party and Combat", which = "combat",
+		about = "Switches Healer {dpad} on and off, in a fight too: in a party {dpad} alone picks a member and helpful spells go to the pick. Targeting › Healer {dpad}." },
 	{ action = { kind = "special", name = "MARKNEXT" }, group = "Party and Combat", which = "combat",
 		about = "Puts the next target marker on your target; after the last one, takes it off." },
 	{ action = { kind = "special", name = "MARKPREVIOUS" }, group = "Party and Combat", which = "combat",

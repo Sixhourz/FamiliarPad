@@ -186,6 +186,8 @@ ns.CHECK_STEPS = {
 	"Bar: hold {lt}, then {rt}: Padline's bar changes set like the game's. The game's own bar stays hidden.",
 	"Ground Spells (a warlock, mage, druid or hunter): Targeting › Ground Spells, Ground Spells At Your Target. Target an enemy and press Rain of Fire (or Blizzard) once: it starts on the enemy. Clear the target and press: it drops at the crosshair; say where that was (the middle of the screen, or the game's pointer). With No Target on Do Not Cast: nothing. At the Crosshair: one press drops it there. Press Twice: two presses, as the game does.",
 	"Double Tap, first with both switches Off: hold {lt} and press {bottom}, then {rt} and {bottom}, then both: the game's own sets, as before. Keybindings › Config, Double Tap {lt} On, then /padline check again. Hold {lt}: the bar changes to the {lt} set as before, and {bottom} casts its action; hold {rt}, then both: the same. If your controller has {lt} as Shift (Your Controller), Shift-click something with {lt} held: does it still act as Shift?",
+	"Healer {dpad} (a healer, in a party): first, with it Off, put a heal on a button and target an enemy. Targeting › Healer {dpad} On, /padline check again (the Healer line). Press {down}: the first member is picked, a green edge shows on their party frame, their name shows above {dpad} on the bar, and the enemy is still your target. Cast the heal: it lands on the pick, and the enemy stays targeted. Cast a harmful spell: it goes to the enemy.",
+	"Healer {dpad} in a fight: move the pick with {up} / {down} and heal again; the edge follows. Put Healer {dpad} (Special actions, Party and Combat) on a button and switch it off and on in the fight. Target a friend: heals go to them and the bar names them (Target); {up}: the pick takes over and the friend is let go. Leave the party: {dpad} does its own binds again.",
 	"Double Tap {lt} {lt}: in Quick Bind, tap {lt}, then hold it: the box says Set: {lt} {lt} + Button; press {bottom}, choose a spell. Leave. Tap {lt}, then hold it: the left bar shows the {lt} {lt} set with {lt} twice under it; {bottom} casts that spell, and an empty slot does nothing. Let go: the bar is back. Hold {lt}, press {bottom} (its own set), let go and press {lt} again at once: its own set, never {lt} {lt}. Say whether Fast is too quick or too slow for you; try Normal and Slow.",
 }
 
@@ -369,6 +371,33 @@ function ns.CheckGame()
 			ns.KeyNames("{lt}"), tostring(GetCVar and GetCVar("GamePadEmulateShift")),
 			ns.KeyNames("{lt}"), Last("LT"), ns.KeyNames("{rt}"), Last("RT"),
 			ns.DoubleTapHeld() and ns.LAYER_NAME[ns.DoubleTapHeld()] or "none")
+	end)
+
+	-- (Healer {dpad}, Core/Healer.lua: the switch, the party as the snippet sees it, the pick and who
+	-- the next heal goes to, the buttons carrying a heal's mark, and whether a party frame was found.)
+	Try("healer", function()
+		if not ns.HealerOn then
+			return
+		end
+		local header = ns.pressHeader
+		local marked = 0
+		for _, entry in ipairs(ns.SPOTS) do
+			local button = _G["PadlineButton" .. ns.SPOT[entry.spot].index]
+			for _, prefix in pairs(ns.LAYER_ATTRIBUTE) do
+				for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
+					if button and button:GetAttribute(prefix .. mode .. "help") then
+						marked = marked + 1
+					end
+				end
+			end
+		end
+		local group = IsInRaid and IsInRaid() and "raid" or IsInGroup and IsInGroup() and "party" or "alone"
+		Add(nil, "Healer %s: %s%s, Target Who You Pick %s; %s; pick %s, heals go to %s; %d helpful spell%s marked; party frame %s; special action: %s",
+			ns.KeyNames("{dpad}"), ns.HealerOn() and "On" or "Off", header:GetAttribute("heal") and "" or " (header off)",
+			ns.HealerTargetPick() and "On" or "Off", group, tostring(header:GetAttribute("healpick") or "you"),
+			tostring(ns.HealerWho() or "nobody (off or not in a party)"), marked, marked == 1 and "" or "s",
+			ns.UI.HealerEdge and (ns.UI.HealerEdge.Found() and "found" or "not found") or "?",
+			ns.KeyNames(ns.WhereBound({ kind = "special", name = "HEALER" })))
 	end)
 
 	-- (The Main Menu ring: View Buffs and Minimap Settings press the game's own Start button; without
