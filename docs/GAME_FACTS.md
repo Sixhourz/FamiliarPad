@@ -594,10 +594,18 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   AddOn: splash, shop, model preview (8124423, 8124427). AddOnPost: `CloseAllWindows` (7110224).
   World: `ClearTarget()` unless spectating or charmed (8124344), and the controller cursor turned off
   (8124350, `CanAutoSetGamePadCursorControl(false)`).
-- So Escape does clear the target in Forever: at FrameworkPre (pad, cursor auto) or at World. Padline's
-  handler is registered at PLAYER_LOGIN, after the game's, at World, so it runs last, after every target
-  clear: Start with a target clears it first, as Escape on the keyboard does. Unseen in the game: which of
-  the two target clears runs for the author's settings, and in what order the press reaches the cursor steps.
+- So Escape does clear the target in Forever: at FrameworkPre (pad, cursor auto) or at World.
+- `CanAutoSetGamePadCursorControl` and `SetGamePadCursorControl` are C functions; no documentation file of
+  71346 (gamepad, gamepadui, input, cursor) names them, so what the first checks is not known (a CVar such
+  as `GamePadCursorAutoEnable`, the cursor's state, or both). The game menu (7110243) and `ShowUIPanel` /
+  `CloseAllWindows` (7110224) call it the same way: on when something opens, off when it closes.
+- Because of that, the cursor steps could take turns for ever on Start (FrameworkPre on, World off).
+  Padline's handler therefore sits at AddOnPost2, after `CloseAllWindows`: with a target it lets the game
+  go on (the World clear); without one only the cursor step is left, so it counts as nothing left, puts
+  the cursor away when `CanAutoSetGamePadCursorControl(false)` says so, and opens the Main Menu. Worst case
+  with a target and the cursor coming by itself: four presses (cursor off, target, cursor on, Main Menu),
+  each the game's own Escape step. `/padline check` prints the cursor CVars and both answers. Unseen in
+  the game.
 - **File.** The game's own Start (`GamepadMode.OpenRadial`, holdbindings.lua 6904397) only stops a
   cinematic or toggles the wheel; it closes nothing first.
 - Padline's handler is add-on code (tainted). It presses Start's own secure button only out of a fight;

@@ -271,8 +271,8 @@ end
 -- toggle's on"). Off by default. On, Start runs the game's own Game Menu key, TOGGLEGAMEMENU, so
 -- the game's Escape order closes what it closes, in its order (blizzard_gamemenuesc.lua: every
 -- handler by priority, Dialog first, World last; the Game Menu only if none took it). Padline's
--- handler is the last of them, at World: with Start down it presses Start's own button, which
--- opens the Main Menu exactly as Start does today, and takes the press. Never in a fight: Padline's
+-- handler comes once every window has had its turn (AddOnPost2, below): with Start down it presses
+-- Start's own button, which opens the Main Menu exactly as Start does today, and takes the press. Never in a fight: Padline's
 -- Lua can't press a secure button then, so the game's Game Menu opens (the one gap). Not with the
 -- Main Menu Off: opening the game's own wheel from Padline's Lua is what the author's rule on the game's
 -- windows forbids.
@@ -292,14 +292,26 @@ local function StartDown()
 	return state ~= nil and state.buttons ~= nil and state.buttons[index + 1] == true
 end
 
--- The handler: true takes the press (nothing else runs), false lets the game open its Game Menu.
+-- The handler: true takes the press (nothing else runs), false lets the game go on.
+-- It sits at AddOnPost2, after CloseAllWindows (AddOnPost), so everything that closes has had its
+-- turn. Left after it, at World, are the game's target clear and its controller cursor step. With a
+-- target, the game goes on and clears it. Without one, only the cursor step is left: a press
+-- that would only move the game's cursor counts as nothing left (11 Dec: otherwise, with the cursor
+-- set to come and go by itself, Start could turn it on, off, on and never reach the Main Menu).
+-- The cursor is put away as the game's step would, and the Main Menu opens.
 function MainMenu.EscapeHandler()
 	if not MainMenu.BackFirst() or InCombatLockdown() or not StartDown() then
+		return false
+	end
+	if UnitExists("target") then
 		return false
 	end
 	local button = ns.SpotButton and ns.SpotButton("menu")
 	if not button then
 		return false
+	end
+	if CanAutoSetGamePadCursorControl and SetGamePadCursorControl and CanAutoSetGamePadCursorControl(false) then
+		SetGamePadCursorControl(false)
 	end
 	button:Click("LeftButton", true)
 	button:Click("LeftButton", false)
@@ -310,8 +322,8 @@ end
 -- Registered at login, after the game's own handlers of the same priority (registration order
 -- decides within one).
 ns.On("PLAYER_LOGIN", function()
-	if RegisterGameMenuEscHandler and GameMenuEscPriority and GameMenuEscPriority.World then
-		local ok, problem = pcall(RegisterGameMenuEscHandler, GameMenuEscPriority.World, MainMenu.EscapeHandler)
+	if RegisterGameMenuEscHandler and GameMenuEscPriority and GameMenuEscPriority.AddOnPost2 then
+		local ok, problem = pcall(RegisterGameMenuEscHandler, GameMenuEscPriority.AddOnPost2, MainMenu.EscapeHandler)
 		MainMenu.escRegistered = ok
 		if not ok then
 			ns.Log("bind", "Escape handler not registered: %s", tostring(problem))

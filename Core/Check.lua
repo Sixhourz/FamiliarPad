@@ -425,8 +425,21 @@ function ns.CheckGame()
 		-- and what Start is bound to now.)
 		local action = GetBindingAction and GetBindingAction("PADFORWARD", true) or "?"
 		Add(not MainMenu.BackFirst() or MainMenu.escRegistered == true, "{menu} Goes Back First: %s; Escape handler %s; Start runs %s",
-			MainMenu.BackFirst() and "On" or "Off", MainMenu.escRegistered and "registered (World, last)" or "not registered",
+			MainMenu.BackFirst() and "On" or "Off", MainMenu.escRegistered and "registered (AddOnPost2)" or "not registered",
 			action ~= "" and action or "nothing")
+		-- (The game's controller cursor, which its Escape order turns on and off by itself.)
+		local cursor = {}
+		for _, name in ipairs({ "GamePadCursorAutoEnable", "GamePadCursorAutoDisableSticks", "GamePadCursorAutoDisableJump" }) do
+			local ok, value = pcall(GetCVar, name)
+			table.insert(cursor, name:gsub("^GamePadCursor", "") .. "=" .. (ok and value ~= nil and tostring(value) or "none"))
+		end
+		local function Ask(fn, ...)
+			if type(fn) ~= "function" then return "none" end
+			local ok, answer = pcall(fn, ...)
+			return ok and tostring(answer) or "error"
+		end
+		Add(nil, "The game's cursor: %s; on now %s; may turn on %s, off %s", table.concat(cursor, " "),
+			Ask(IsGamePadCursorControlEnabled), Ask(CanAutoSetGamePadCursorControl, true), Ask(CanAutoSetGamePadCursorControl, false))
 	end)
 
 	Try("nameplate settings", function()

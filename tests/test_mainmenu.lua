@@ -435,7 +435,7 @@ function Run(ns)
 	check(not menuRing:IsShown() and not window.shown and MOCK.units.target ~= nil, "first press: the game closes its window (AddOnPost comes before World)")
 	MOCK.Press("PADFORWARD")
 	MOCK.Press("PADFORWARD", true)
-	check(not menuRing:IsShown() and MOCK.units.target == nil, "next press: the game clears the target (its World handler, before Padline's)")
+	check(not menuRing:IsShown() and MOCK.units.target == nil, "next press: the game clears the target (its World handler; Padline's waits while there is one)")
 	MOCK.Press("PADFORWARD")
 	MOCK.Press("PADFORWARD", true)
 	check(menuRing:IsShown(), "nothing left: Start opens the Main Menu")
@@ -450,6 +450,32 @@ function Run(ns)
 	MOCK.Press("PAD2")
 	MOCK.Press("PAD2", true)
 	check(not menuRing:IsShown(), "Circle closes it")
+	-- The game's cursor set to come and go by itself: a press that would only move it counts as
+	-- nothing left, so Start never loops on, off, on.
+	MOCK.cursorAuto, MOCK.cursorOn = true, false
+	MOCK.Press("PADFORWARD")
+	MOCK.Press("PADFORWARD", true)
+	check(MOCK.cursorOn and not menuRing:IsShown(), "cursor coming by itself: the first press turns the game's cursor on (the game's own step)")
+	MOCK.Press("PADFORWARD")
+	MOCK.Press("PADFORWARD", true)
+	check(menuRing:IsShown(), "the next press: nothing left, the Main Menu opens (no loop)")
+	check(not MOCK.cursorOn, "and the game's cursor is put away")
+	MOCK.Press("PAD2")
+	MOCK.Press("PAD2", true)
+	MOCK.units.target = "Creature-0-1-36-1-299-0000000001"
+	MOCK.cursorOn = true
+	MOCK.Press("PADFORWARD")
+	MOCK.Press("PADFORWARD", true)
+	check(not menuRing:IsShown(), "with a target the game's World steps go first")
+	for _ = 1, 3 do
+		if menuRing:IsShown() then break end
+		MOCK.Press("PADFORWARD")
+		MOCK.Press("PADFORWARD", true)
+	end
+	check(menuRing:IsShown() and MOCK.units.target == nil, "the target cleared, the Main Menu opens within a few presses")
+	MOCK.Press("PAD2")
+	MOCK.Press("PAD2", true)
+	MOCK.cursorAuto, MOCK.cursorOn = nil, nil
 	-- The keyboard's Escape (Start not down): Padline's handler lets it be.
 	ToggleGameMenu()
 	equal(MOCK.gameMenus, 1, "Escape on the keyboard with nothing to close: the game's Game Menu")

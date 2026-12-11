@@ -1043,6 +1043,10 @@ function RegisterGameMenuEscHandler(priority, handler)
 	end)
 end
 function securecallfunction(fn, ...) return fn(...) end
+-- The game's controller cursor: MOCK.cursorAuto (it comes and goes by itself), MOCK.cursorOn.
+function CanAutoSetGamePadCursorControl(on) return M.cursorAuto == true and (M.cursorOn == true) ~= on end
+function SetGamePadCursorControl(on) M.cursorOn = on and true or false end
+function IsGamePadCursorControlEnabled() return M.cursorOn == true end
 function ToggleGameMenu()
 	for _, entry in ipairs(escHandlers) do
 		if securecallfunction(entry.handler) then
@@ -1051,6 +1055,23 @@ function ToggleGameMenu()
 	end
 	M.gameMenus = M.gameMenus + 1
 end
+RegisterGameMenuEscHandler(GameMenuEscPriority.FrameworkPre, function()
+	if not CanAutoSetGamePadCursorControl(true) then return false end
+	if M.units and M.units.target then
+		M.units.target = nil
+		M.Fire("PLAYER_TARGET_CHANGED")
+	else
+		SetGamePadCursorControl(true)
+	end
+	return true
+end)
+RegisterGameMenuEscHandler(GameMenuEscPriority.World, function()
+	if CanAutoSetGamePadCursorControl(false) then
+		SetGamePadCursorControl(false)
+		return true
+	end
+	return false
+end)
 RegisterGameMenuEscHandler(GameMenuEscPriority.World, function()
 	if M.units and M.units.target then
 		M.units.target = nil
