@@ -829,6 +829,17 @@ local function Button(spot)
 					tostring(self:GetAttribute("padline-last")))
 			end
 		end)
+		-- (Watching only: the hold timer, UI/HoldTimer.lua, follows the press clock's own counts. A
+		-- press kept for its Hold sets "padline-pending", each count "padline-ticks", the release
+		-- clears the pending. CF's Hold Ring watches its press code the same way.)
+		button:HookScript("OnAttributeChanged", function(self, name, value)
+			if name ~= "padline-pending" and name ~= "padline-ticks" then
+				return
+			end
+			ns.Send("HOLD_CLOCK", spot, ns.LAYER_OF_ATTRIBUTE[self:GetAttribute("padline-now") or "n-"],
+				self:GetAttribute("padline-pending") and true or false, self:GetAttribute("padline-ticks") or 0,
+				clock:GetAttribute("ticks") or ns.db.holdTicks or 3)
+		end)
 		buttons[spot] = button
 	end
 	return button

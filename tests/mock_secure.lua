@@ -861,6 +861,7 @@ M.TEMPLATES.CooldownFrameTemplate = function(frame)
 	function frame:SetSwipeTexture(texture) self.swipeTexture = texture end
 	function frame:SetEdgeTexture(texture) self.edgeTexture = texture end
 	function frame:SetHideCountdownNumbers(hide) self.hideNumbers = hide end
+	function frame:SetReverse(reverse) self.reverse = reverse end
 end
 
 -- Animations: a frame's groups and their steps, with the calls the game has for each kind

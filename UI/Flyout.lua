@@ -45,6 +45,8 @@ local SLOT = {
 }
 local KEY_W = 34
 local CHIP_W = { combat = 86, idle = 110, hold = 56 }
+local CHIP_ICON = 22 -- (a tab's picture and the gap after it: UI.TabShow's 18 + 4)
+local QUESTION_ICON = 134400 -- (TabShow's picture until UI.ShowIcon puts the action's own on it)
 local SLOT_CHIP_W = 150 -- (a slot's one chip: "In Place of Attack")
 
 local CHOOSE_TITLE = "Choose Action"
@@ -341,8 +343,16 @@ function Fly:ShowWhich()
 		local shown = which ~= "idle" or ns.db.idleButtons
 		chip:SetShown(shown)
 		if shown then
-			UI.TabShow(chip, WHICH_SAID[which], which == self.which)
-			local width = math.ceil(chip.label:GetStringWidth()) + 2 * S.gap
+			-- (Each tab carries a small picture of what is on it now, so the three can be told
+			-- apart before one is picked: held list item 11, the author 11 Dec. Nothing on it: no picture.)
+			local current = self:Current(which)
+			UI.TabShow(chip, WHICH_SAID[which], which == self.which, current and QUESTION_ICON or nil)
+			if current and not UI.ShowIcon(chip.icon, current) then
+				chip.icon:Hide()
+				current = nil
+				UI.TabShow(chip, WHICH_SAID[which], which == self.which)
+			end
+			local width = math.ceil(chip.label:GetStringWidth()) + 2 * S.gap + (current and CHIP_ICON or 0)
 			chip:SetWidth(width)
 			chip:ClearAllPoints()
 			chip:SetPoint("RIGHT", self.chipRow, "RIGHT", x, 0)

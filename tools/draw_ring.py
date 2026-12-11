@@ -3,7 +3,8 @@ to sit beside WoW Forever's own wheel (its Start menu): a bronze rim and hub, an
 picked. UI/Wheel.lua puts them together for any number of slices; the dark fill behind them (its
 darkness is a setting) and the dividers between the slices are drawn in the game.
 
-    python tools/draw_ring.py            writes Wheel.tga, Glow.tga, Disc.tga and Slice1.tga to Slice12.tga
+    python tools/draw_ring.py            writes Wheel.tga, Glow.tga, Disc.tga, HoldRing.tga and Slice1.tga to
+                                         Slice12.tga
     python tools/draw_ring.py --preview  also /tmp/ring_preview.png: a wheel of eight, as in the game
 
 The places below (parts of the wheel's radius) are the ones UI/Wheel.lua uses: keep them the same.
@@ -174,9 +175,31 @@ def preview(count=8, picked=2):
     return out
 
 
+HOLD_IN, HOLD_OUT = 0.62, 0.77     # the hold timer's ring (UI/HoldTimer.lua), where the game's own
+# press-and-hold ring sits in its 78 px picture (gamepad-press&hold-loadbar: 24 to 30 of 39), so the
+# game's dark track behind it (gamepad-press&hold-loadbar-bg) lines up.
+
+
+def hold_ring(size=128):
+    """The hold timer's ring: a plain white ring, tinted gold in the game and swept round as the hold
+    fills (a cooldown's swipe takes a file, not one of the game's atlas pictures)."""
+    big = size * OVER
+    image = Image.new("L", (big, big), 0)
+    pixels = image.load()
+    c = (big - 1) / 2
+    for y in range(big):
+        for x in range(big):
+            r = math.hypot(x - c, y - c) / (big / 2)
+            if HOLD_IN <= r <= HOLD_OUT:
+                pixels[x, y] = 255
+    out = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    out.putalpha(image.resize((size, size), Image.LANCZOS))
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, image in (("Wheel", wheel()), ("Glow", glow()), ("Disc", disc())):
+    for name, image in (("Wheel", wheel()), ("Glow", glow()), ("Disc", disc()), ("HoldRing", hold_ring())):
         image.save(OUT / f"{name}.tga")
         print(f"{name}.tga {image.size[0]} x {image.size[1]}")
     for count in range(1, 13):

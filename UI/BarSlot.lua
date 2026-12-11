@@ -248,6 +248,104 @@ local function MakeAlert(slot)
 	return alert
 end
 
+-- The Hold's mark: a part of the slot's size (about 14 on a slot of 30, readable at 3440 x 1440 at
+-- 0.64), its middle a little inside the slot's top left corner, so it sits on the slot's edge.
+local HOLD_MARK, HOLD_IN = 0.46, 0.14
+local function PlaceHoldMark(slot, size)
+	local mark = math.floor(size * HOLD_MARK + 0.5)
+	local at = size * HOLD_IN
+	for _, part in ipairs({ slot.holdBack, slot.holdIcon, slot.holdMark }) do
+		part:ClearAllPoints()
+		part:SetPoint("CENTER", slot, "TOPLEFT", at, -at)
+		part:SetSize(mark, mark)
+	end
+	-- (The picture inside the edge, as the slot's own icon is: 3 in from 30.)
+	local inside = math.max(1, math.floor(mark * 0.1 + 0.5))
+	slot.holdMask:ClearAllPoints()
+	slot.holdMask:SetPoint("TOPLEFT", slot.holdMark, "TOPLEFT", inside, -inside)
+	slot.holdMask:SetPoint("BOTTOMRIGHT", slot.holdMark, "BOTTOMRIGHT", -inside, inside)
+end
+
+-- What the Hold's mark shows: the Hold's picture (hold: its action), only the edge round a dark
+-- middle for one with no picture (a command; true: a Hold, which one not said), or nothing (nil).
+function Slot.HoldMark(slot, hold)
+	slot.holdAction = type(hold) == "table" and hold or nil
+	local pictured = slot.holdAction ~= nil and UI.ShowIcon(slot.holdIcon, slot.holdAction) or false
+	local on = hold ~= nil and hold ~= false
+	slot.holdMark:SetShown(on)
+	slot.holdBack:SetShown(on)
+	slot.holdIcon:SetShown(on and pictured)
+end
+
+-- The hold timer (UI/HoldTimer.lua): while a button with a Hold is held, a ring fills round its
+-- slot over the Hold Time, full exactly when letting go would do the Hold (it follows the press
+-- clock's own counts, Core/Press.lua). Then it glows, and the Hold's picture takes the slot's
+-- middle until the button is let go. Only drawing: nothing here touches a binding, so it shows in
+-- a fight too. The ring is Padline's own (Media/Ring/HoldRing.tga, a cooldown's swipe takes a
+-- file), tinted the game's press-and-hold orange, over the game's own dark track and with its
+-- casting-complete glow (gamepadpressandhold.blp, file 8525024; the glow, file 6227336).
+local HOLD_REACH = 1.62 -- the ring's picture to the slot: its ring sits just outside the slot's edge
+local HOLD_RING = "Interface\\AddOns\\Padline\\Media\\Ring\\HoldRing"
+local HOLD_COLOR = { 1, 0.73, 0.42 }
+local SWEEP = 1000 -- (the cooldown's length: long, so it barely moves between two drawings)
+local function MakeHoldTimer(slot)
+	local timer = CreateFrame("Frame", nil, slot)
+	timer:SetFrameLevel((slot:GetFrameLevel() or 1) + 6)
+	timer:SetPoint("CENTER", slot, "CENTER")
+	local size = (slot.sized or 30) * HOLD_REACH
+	timer:SetSize(size, size)
+	timer.track = timer:CreateTexture(nil, "BACKGROUND")
+	timer.track:SetAtlas("gamepad-press&hold-loadbar-bg")
+	timer.track:SetAllPoints()
+	timer.fill = CreateFrame("Cooldown", nil, timer, "CooldownFrameTemplate")
+	timer.fill:SetAllPoints()
+	if timer.fill.SetSwipeTexture then
+		timer.fill:SetSwipeTexture(HOLD_RING)
+	end
+	timer.fill:SetSwipeColor(HOLD_COLOR[1], HOLD_COLOR[2], HOLD_COLOR[3], 1)
+	timer.fill:SetReverse(true)
+	timer.fill:SetDrawEdge(false)
+	timer.fill:SetDrawBling(false)
+	timer.fill:SetHideCountdownNumbers(true)
+	timer.full = timer:CreateTexture(nil, "ARTWORK")
+	timer.full:SetTexture(HOLD_RING)
+	timer.full:SetVertexColor(HOLD_COLOR[1], HOLD_COLOR[2], HOLD_COLOR[3], 1)
+	timer.full:SetAllPoints()
+	timer.glow = timer:CreateTexture(nil, "OVERLAY")
+	timer.glow:SetAtlas("gamepad-hud-actionbar-casting-complete-glow")
+	timer.glow:SetBlendMode("ADD")
+	timer.glow:SetAllPoints()
+	-- (The Hold's picture in the slot's middle once the hold is full, over the slot's own.)
+	timer.face = slot:CreateTexture(nil, "BACKGROUND", nil, 3)
+	timer.face:SetAllPoints(slot.icon)
+	timer.face:AddMaskTexture(slot.mask)
+	timer.face:Hide()
+	timer:Hide()
+	slot.holdTimer = timer
+	return timer
+end
+-- progress: 0 to 1, nil to take the timer away; ready: letting go does the Hold now.
+function Slot.HoldTimer(slot, progress, ready)
+	local timer = slot.holdTimer
+	if progress == nil then
+		if timer then
+			timer:Hide()
+			timer.face:Hide()
+		end
+		return
+	end
+	timer = timer or MakeHoldTimer(slot)
+	timer:Show()
+	timer.full:SetShown(ready == true)
+	timer.glow:SetShown(ready == true)
+	timer.fill:SetShown(not ready)
+	if not ready then
+		timer.fill:SetCooldown(GetTime() - progress * SWEEP, SWEEP)
+	end
+	local hold = ready and slot.holdAction
+	timer.face:SetShown(hold and UI.ShowIcon(timer.face, hold) or false)
+end
+
 -- A slot for a spot (round for the face buttons, square for the D-pad; square can be forced).
 function Slot.Make(parent, spot, square)
 	if square == nil then
@@ -335,12 +433,20 @@ function Slot.Make(parent, spot, square)
 	slot.range:SetText(RANGE_INDICATOR or "●")
 	slot.range:SetPoint("CENTER", 10, 10)
 	slot.range:Hide()
-	-- (A button with a Hold acts on release: a small ring in its corner says so.)
+	-- (A button with a Hold acts on release: the Hold's own picture sits on its corner, small and
+	-- round in the game's round slot edge, so the bar says what holding it does. the author, 11 Dec: an
+	-- empty ring there said nothing. Its size follows the slot's, Slot.Size.)
+	slot.holdMask = Mask(over, "CircleMask")
+	slot.holdBack = over:CreateTexture(nil, "OVERLAY", nil, 2)
+	slot.holdBack:SetColorTexture(0, 0, 0, 1)
+	slot.holdBack:AddMaskTexture(slot.holdMask)
+	slot.holdIcon = over:CreateTexture(nil, "OVERLAY", nil, 3)
+	slot.holdIcon:AddMaskTexture(slot.holdMask)
 	slot.holdMark = over:CreateTexture(nil, "OVERLAY", nil, 4)
-	slot.holdMark:SetAtlas("gamepad-actionbar-circleslot-border-hover")
-	slot.holdMark:SetSize(12, 12)
-	slot.holdMark:SetPoint("CENTER", slot, "TOPLEFT", 3, -3)
-	slot.holdMark:Hide()
+	slot.holdMark:SetAtlas("gamepad-actionbar-circleslot-border-normal")
+	for _, part in ipairs({ slot.holdBack, slot.holdIcon, slot.holdMark }) do
+		part:Hide()
+	end
 	-- (The button's own picture at the top right, shown on the bar that is held.)
 	slot.prompt = UI.Glyph(over, 15)
 	UI.Name(slot.prompt, "bar.prompt", "overhang")
@@ -367,6 +473,10 @@ function Slot.Size(slot, size, state)
 	end
 	slot.sized, slot.sizedState = size, slot.state
 	slot:SetSize(size, size)
+	PlaceHoldMark(slot, size)
+	if slot.holdTimer then
+		slot.holdTimer:SetSize(size * HOLD_REACH, size * HOLD_REACH)
+	end
 	local reach = slot.shape.cast[slot.state] or slot.shape.cast.rest
 	local cast, burst = slot.cast, slot.burst
 	cast.glow:SetSize(size + reach.glow, size + reach.glow)
@@ -819,7 +929,7 @@ function Slot.Fill(slot, action, text, hold)
 	slot.icon:SetShown(icon ~= nil)
 	-- (The short word only for an action with no picture.)
 	slot.label:SetText(icon == nil and text or "")
-	slot.holdMark:SetShown(hold == true)
+	Slot.HoldMark(slot, hold)
 	if changed then
 		Quiet(slot)
 		slot.spell = SpellOf(kind, id, action)
@@ -897,7 +1007,7 @@ function Slot.Mirror(slot, game)
 	slot.action, slot.kind, slot.id, slot.spell = nil, nil, nil, nil
 	slot.label:SetText("")
 	slot.count:SetText("")
-	slot.holdMark:Hide()
+	Slot.HoldMark(slot, nil)
 	slot.overlay:Hide()
 	slot.backdrop:Hide()
 	slot.icon:Hide()

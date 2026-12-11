@@ -158,6 +158,9 @@ KNOWN_ATLASES = {
     "gamepad-actionbar-focus-bg-circ-c60",  # file 8269223; the focus shadow under a round slot
     "gamepad-actionbar-focus-bg-square-c60",  # file 8269223
     "gamepad-actionbar-circleslot-blank-normal",  # file 8261942; the empty round socket
+    # The hold timer (UI/HoldTimer.lua, 11 Dec): the game's press-and-hold art, in its atlas tables at
+    # 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from Padline.
+    "gamepad-press&hold-loadbar-bg",  # file 8525024; the dark track under the ring (78x78, ring 24 to 30 of 39)
     # The slider (UI.Slider, 11 Dec): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 (file 4567914) in the
     # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from Padline.
     "Minimal_SliderBar_Left",
@@ -559,7 +562,8 @@ def own_media_problems():
         text = (ADDON / name.replace("\\", "/")).read_text(encoding="utf-8")
         folders = [m.replace("\\\\", "/") for m in OWN_MEDIA.findall(text)]
         for folder in folders:
-            if not (ADDON / folder).exists():
+            # (A picture is named without its ending, as the game takes it: HoldRing for HoldRing.tga.)
+            if not any((ADDON / (folder + ext)).exists() for ext in ("", ".tga", ".blp")):
                 problems.append(f"{name}: {folder} isn't in the addon")
         # Each file named from a folder path: MEDIA .. "Xbox" must be Xbox.blp or .tga there.
         for folder in [f for f in folders if f.endswith("/")]:

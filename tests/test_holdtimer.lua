@@ -1,0 +1,146 @@
+-- The hold mark and the hold timer (held list items 10 and 14, the author 11 Dec). A button with a Hold
+-- has the Hold's own picture on its corner. While it is held, a ring fills round its slot on the
+-- bar, following the press clock's own counts: it creeps between two counts but is never drawn
+-- full until the counts say letting go does the Hold; then it glows and the Hold's picture takes
+-- the slot's middle until the release. Hold Timer On the Bar and by the Crosshair shows a copy
+-- under the crosshair too; Off shows nothing.
+
+local SEAL, HEAL = 20154, 635
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.spells[SEAL] = { "Seal of Righteousness", 135960 }
+	MOCK.spells[HEAL] = { "Holy Light", 135920 }
+	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
+	function GamepadMainActionBarFrame:PressActionButton() end
+	GamepadActionBarEditFrame = CreateFrame("Frame", nil, UIParent)
+	GamepadActionBarEditFrame.PageUnit = CreateFrame("Frame", nil, GamepadActionBarEditFrame)
+	GamepadActionBarEditFrame:Hide()
+end
+
+function Run(ns)
+	local UI, Bar, Slot, Hold = ns.UI, ns.UI.Bar, ns.UI.Slot, ns.UI.HoldTimer
+	ns.SetOwnTargeting(false)
+	local function Draw()
+		MOCK.Flush()
+		local fn = Hold.driver.scripts.OnUpdate
+		if fn then
+			fn(Hold.driver, 0)
+		end
+	end
+
+	-- The hold mark: the Hold's own picture on the corner.
+	ns.SetBind("", "right", "combat", { kind = "spell", id = SEAL })
+	ns.SetBind("", "right", "hold", { kind = "spell", id = HEAL })
+	Bar.Refresh()
+	MOCK.Flush()
+	local slot = Bar.SlotOf("", "right")
+	check(slot ~= nil, "B has a slot on the bar")
+	check(slot.holdMark:IsShown(), "a Hold: the mark shows")
+	check(slot.holdIcon:IsShown(), "with a picture")
+	equal(slot.holdIcon:GetTexture(), 135920, "the Hold's own picture (Holy Light)")
+	check(not Bar.SlotOf("", "left").holdMark:IsShown(), "no Hold: no mark")
+	equal(Hold.Mode(), "bar", "Hold Timer: On the Bar at first")
+	check(not slot.holdTimer or not slot.holdTimer:IsShown(), "not held: no ring")
+
+	-- Held: the ring follows the counts.
+	MOCK.Triggers(false, false)
+	MOCK.Press("PAD2")
+	Draw()
+	local timer = slot.holdTimer
+	check(timer and timer:IsShown(), "held: the ring shows")
+	check(timer.fill:IsShown() and not timer.full:IsShown(), "filling, not full")
+	local need = ns.db.holdTicks
+	local function Progress()
+		local start, duration = timer.fill:GetCooldownTimes()
+		return (GetTime() * 1000 - start) / duration
+	end
+	check(Progress() < 0.05, ("just pressed: nearly empty (%.3f)"):format(Progress()))
+	MOCK.UpdateDrivers()
+	Draw()
+	check(math.abs(Progress() - 1 / need) < 0.01, ("one count: a %d part (%.3f)"):format(need, Progress()))
+	MOCK.Advance(0.1)
+	Draw()
+	check(math.abs(Progress() - 1.5 / need) < 0.01, ("half a count on: it creeps (%.3f)"):format(Progress()))
+	MOCK.Advance(1)
+	Draw()
+	check(math.abs(Progress() - 1.95 / need) < 0.01, ("a slow count: it stops short of the next (%.3f)"):format(Progress()))
+	check(not timer.full:IsShown(), "never full before the counts say so")
+	for _ = 2, need do
+		MOCK.UpdateDrivers()
+	end
+	Draw()
+	check(timer.full:IsShown() and timer.glow:IsShown(), "enough counts: full and glowing")
+	check(not timer.fill:IsShown(), "the sweep gives way to the full ring")
+	check(timer.face:IsShown(), "the Hold's picture takes the middle")
+	equal(timer.face:GetTexture(), 135920, "Holy Light")
+	MOCK.fired = {}
+	MOCK.Press("PAD2", true)
+	Draw()
+	equal(MOCK.fired[1], "spell:" .. HEAL, "let go: the Hold")
+	check(not timer:IsShown() and not timer.face:IsShown(), "let go: the ring and the picture go")
+	check(Hold.driver.scripts.OnUpdate == nil, "nothing runs every frame once let go")
+
+	-- A quick tap: the ring comes and goes.
+	MOCK.Press("PAD2")
+	Draw()
+	check(timer:IsShown(), "tap: the ring starts")
+	MOCK.Press("PAD2", true)
+	Draw()
+	check(not timer:IsShown(), "and goes on the release")
+
+	-- By the crosshair too.
+	Hold.SetMode("both")
+	MOCK.Press("PAD2")
+	Draw()
+	local cross
+	for _, frame in ipairs(MOCK.frames) do
+		if frame.padlineName == "holdtimer.cross" then
+			cross = frame
+		end
+	end
+	check(cross and cross:IsShown(), "both: the copy by the crosshair shows")
+	check(timer:IsShown(), "and the bar's ring too")
+	check(cross.slot.holdTimer and cross.slot.holdTimer:IsShown(), "the copy has its ring")
+	equal(cross.slot.icon:GetTexture(), 135920, "and the Hold's picture, dim, from the start")
+	MOCK.ResolveLayout()
+	check(cross:GetTop() < UIParent:GetHeight() / 2, "under the middle of the screen (no crosshair in the test)")
+	for _ = 1, need do
+		MOCK.UpdateDrivers()
+	end
+	Draw()
+	check(cross.slot.holdTimer.full:IsShown(), "the copy fills with the bar's")
+	MOCK.Press("PAD2", true)
+	Draw()
+	check(not cross:IsShown(), "let go: the copy goes")
+
+	-- Off: nothing.
+	Hold.SetMode("off")
+	MOCK.Press("PAD2")
+	for _ = 1, need do
+		MOCK.UpdateDrivers()
+	end
+	Draw()
+	check(not timer:IsShown(), "Off: no ring on the bar")
+	check(not cross:IsShown(), "and none by the crosshair")
+	MOCK.Press("PAD2", true)
+	Hold.SetMode("bar")
+
+	-- In a fight too: only drawing.
+	MOCK.EnterCombat()
+	MOCK.Press("PAD2")
+	Draw()
+	check(timer:IsShown(), "in a fight: the ring shows")
+	MOCK.Press("PAD2", true)
+	Draw()
+	check(not timer:IsShown(), "and goes")
+	MOCK.LeaveCombat()
+
+	-- No Hold: no ring (the press acts at once).
+	ns.SetBind("", "right", "hold", nil)
+	MOCK.Press("PAD2")
+	Draw()
+	check(not timer:IsShown(), "no Hold: no ring")
+	MOCK.Press("PAD2", true)
+	GamepadMainActionBarFrame, GamepadActionBarEditFrame = nil, nil
+end

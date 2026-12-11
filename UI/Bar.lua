@@ -326,7 +326,7 @@ local function FillSlot(slot, layer)
 	if action and action.kind == "command" then
 		text = SHORT[action.name] or (ns.ActionText(action):match("^%S+") or ""):sub(1, 5)
 	end
-	Slot.Fill(slot, action, text, ns.HoldAction(layer, slot.spot) ~= nil)
+	Slot.Fill(slot, action, text, ns.HoldAction(layer, slot.spot))
 	Slot.Alert(slot, LitUp(slot.spell))
 	slot:SetShown(action ~= nil or Set("empty") or binding)
 end
@@ -795,7 +795,7 @@ function Bar.Extras()
 		shoulder.icon:SetShown(shown and not own)
 		if own then
 			local text = own.kind == "command" and (SHORT[own.name] or (ns.ActionText(own):match("^%S+") or ""):sub(1, 5)) or nil
-			Slot.Fill(shoulder.own, own, text, ns.HoldAction("", shoulder.info.spot) ~= nil)
+			Slot.Fill(shoulder.own, own, text, ns.HoldAction("", shoulder.info.spot))
 			Slot.Alert(shoulder.own, LitUp(shoulder.own.spell))
 		elseif shoulder.own.kind or shoulder.own.action then
 			Slot.Fill(shoulder.own, nil)

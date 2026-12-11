@@ -50,6 +50,7 @@ UI\Confirm.lua
 UI\Keyboard.lua
 UI\BarSlot.lua
 UI\Bar.lua
+UI\HoldTimer.lua
 UI\Healer.lua
 UI\Wheel.lua
 UI\Ring.lua

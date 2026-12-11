@@ -140,13 +140,68 @@ local HAND_LEFT, HAND_TOP, HAND_BELOW = 20, 8, 16
 local HAND_ROOM = HAND_LEFT + HAND + 8 + 12
 -- The banner: what is selected or in hand (its picture too), and what to press. game: one of
 -- the game's own shoulder-layer buttons (ns.GameLayerAction), for its picture.
-local function Say(title, sub, action, game, head, how)
+-- A button's actions, one row each, when it has more than one (held list item 11, the author 11 Dec
+-- 2:59 PM): only the ones set, never an Empty row, each with its picture and which it is, and Now
+-- on the one a press does now. One action alone shows as before: its picture and name.
+local PART_H, PART_ICON, PART_LABEL = 30, 24, 120
+local function PartRow(index)
+	local rows = overlay.parts
+	if rows[index] then
+		return rows[index]
+	end
+	local row = CreateFrame("Frame", nil, overlay.banner)
+	UI.Name(row, "quick.part")
+	row:SetSize(BANNER_WIDTH - 32, PART_H)
+	row.icon = row:CreateTexture(nil, "ARTWORK")
+	row.icon:SetSize(PART_ICON, PART_ICON)
+	row.icon:SetPoint("LEFT", 0, 0)
+	UI.IconEdge(row.icon)
+	row.which = UI.Text(row, "GameFontHighlightSmall", C.muted)
+	row.which:SetPoint("LEFT", PART_ICON + 10, 0)
+	row.which:SetWidth(PART_LABEL)
+	row.which:SetJustifyH("LEFT")
+	row.which:SetWordWrap(false)
+	row.name = UI.Text(row, "GameFontNormal", C.text)
+	row.name:SetPoint("LEFT", PART_ICON + 10 + PART_LABEL, 0)
+	row.name:SetWidth(BANNER_WIDTH - 32 - PART_ICON - 10 - PART_LABEL - 60)
+	row.name:SetJustifyH("LEFT")
+	row.name:SetWordWrap(false)
+	row.now = UI.Text(row, "GameFontNormalSmall", C.title)
+	row.now:SetPoint("RIGHT", 0, 0)
+	row.now:SetText("Now")
+	rows[index] = row
+	return row
+end
+-- Which of a button's actions a press does now: In Combat in a fight; out of one its Out of
+-- Combat action if it has one (and Out of Combat Buttons is on), else In Combat. (Bar.Shows.)
+local function NowWhich(own)
+	if not InCombatLockdown() and not UnitAffectingCombat("player") and ns.db.idleButtons and own.idle then
+		return "idle"
+	end
+	return own.combat and "combat" or nil
+end
+local function Parts(own)
+	if not own or own.text then
+		return nil
+	end
+	local list = {}
+	for _, which in ipairs(ns.WHICH) do
+		if own[which] then
+			table.insert(list, { which = which, action = own[which], now = which == NowWhich(own) })
+		end
+	end
+	return #list > 1 and list or nil
+end
+Quick.Parts = Parts
+
+local function Say(title, sub, action, game, head, how, parts)
 	-- (Dressed as the look pass, board QuickBindLook: the game's title in its yellow over its
 	-- divider, then the action's picture in the spellbook's frame beside the words.)
 	overlay.tag:SetText(head or EDIT_TITLE)
 	local icon = overlay.hand
 	icon:SetTexCoord(0, 1, 0, 1)
-	local shown = (action ~= nil and UI.ShowIcon(icon, action) ~= false) or (game ~= nil and UI.ShowGameIcon(icon, game))
+	-- (With a list of the button's actions, each row has its own picture: no big one.)
+	local shown = not parts and ((action ~= nil and UI.ShowIcon(icon, action) ~= false) or (game ~= nil and UI.ShowGameIcon(icon, game)))
 	icon:SetShown(shown and true or false)
 	if icon.frame then
 		icon.frame:SetShown(shown and true or false)
@@ -167,12 +222,32 @@ local function Say(title, sub, action, game, head, how)
 	overlay.how:SetWidth(wide)
 	overlay.title:SetWidth(wide)
 	overlay.sub:SetWidth(wide)
-	overlay.title:SetText(title)
+	overlay.title:SetText(parts and "" or title)
+	overlay.title:SetShown(not parts)
 	overlay.sub:SetText(sub or "")
+	-- (The rows in place of the name, then the words under them.)
+	local above = parts and (how and overlay.how or overlay.rule) or overlay.title
+	for index, part in ipairs(parts or {}) do
+		local row = PartRow(index)
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, index == 1 and -4 or 0)
+		row.icon:SetShown(UI.ShowIcon(row.icon, part.action) ~= false)
+		row.which:SetText(ns.WHICH_SAID[part.which])
+		row.name:SetText(ns.ActionText(part.action))
+		row.now:SetShown(part.now and true or false)
+		row:Show()
+		above = row
+	end
+	for index = #(parts or {}) + 1, #overlay.parts do
+		overlay.parts[index]:Hide()
+	end
+	overlay.sub:ClearAllPoints()
+	overlay.sub:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, parts and -4 or -6)
 	-- (The box is as tall as what it says, pictures in the text included: the author, 10 Dec, its last
 	-- line hung below a box of a fixed 104. GAME_FACTS, sizes on a real screen.)
 	local head = UI.FRAME.top + 4 + 1 + BODY_GAP
-	local body = (how and (overlay.how:GetStringHeight() + 4) or 0) + overlay.title:GetStringHeight()
+	local body = (how and (overlay.how:GetStringHeight() + 4) or 0)
+		+ (parts and (4 + #parts * PART_H - 2) or overlay.title:GetStringHeight())
 	if (sub or "") ~= "" then
 		body = body + 6 + overlay.sub:GetStringHeight()
 	end
@@ -186,12 +261,13 @@ local function SayPick(after)
 	Say(PICK_HOW, after or "Hold {lt}, {rt}, {lb} or {rb} first for that set.")
 end
 -- (In hand: the game's Bind to Action Bar box, its own words and the action.)
-local function SayHand(name, from, action, note)
+-- own: the whole of what is in hand, to list a button's actions when it has more than one.
+local function SayHand(name, from, action, note, own)
 	local sub = from and ("From " .. from .. ".") or ""
 	if note then
 		sub = (sub ~= "" and sub .. " " or "") .. note .. "."
 	end
-	Say(name, sub, action, nil, BIND_TITLE, BIND_HOW)
+	Say(name, sub, action, nil, BIND_TITLE, BIND_HOW, Parts(own))
 end
 -- The box sits in the middle of the screen, as the game's (the author, 9 Dec: "more to the middle
 -- ... instead of the top"); at the top while Choose Action's list is open over the bar.
@@ -506,7 +582,7 @@ local function Select(layer, spot)
 	UI.Sound(sel.own and "choose" or "move")
 	if sel.own then
 		SayHand(Text(sel.own), keys, Icon(sel.own),
-			sel.game and "The game's own: put on another button, it moves there" or nil)
+			sel.game and "The game's own: put on another button, it moves there" or nil, sel.own)
 	else
 		-- (What the game itself has on a shoulder layer's button, while Padline's Targeting is off.)
 		local game = not shows and ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction
@@ -598,7 +674,7 @@ local function Land(layer, spot)
 	UI.Sound("tab")
 	if there then
 		-- (As the game: stay holding, now the action that was there.)
-		SayHand(Text(there), nil, Icon(there), ("%s is on %s now"):format(Text(sel.own), keys))
+		SayHand(Text(there), nil, Icon(there), ("%s is on %s now"):format(Text(sel.own), keys), there)
 		-- (A default leaves no empty button behind it: on Cancel what was pushed out goes back on
 		-- this button, and the default is back on its own.)
 		if sel.default then
@@ -970,6 +1046,7 @@ local function Make()
 	overlay.sub:SetJustifyH("LEFT")
 	overlay.sub:SetWordWrap(true) -- (two lines rather than cut: the box grows)
 	overlay.banner = banner
+	overlay.parts = {}
 
 	local hints = CreateFrame("Frame", nil, overlay)
 	UI.Name(hints, "quick.hints")

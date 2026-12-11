@@ -1,0 +1,165 @@
+-- The hold timer (held list item 14, the author 11 Dec: "you can't tell how long a Hold takes"). While a
+-- button with a Hold is held, a ring fills round its slot on the bar over the Hold Time; it is full
+-- exactly when letting go would do the Hold, then it glows and the Hold's picture takes the slot's
+-- middle until the button is let go (UI/BarSlot.lua, Slot.HoldTimer). the author chose, 3:00 PM: on the
+-- bar at first, and a setting to also show a small copy under the crosshair.
+--
+-- It follows the press clock's own counts (Core/Press.lua sends HOLD_CLOCK as the secure code sets
+-- "padline-pending" and "padline-ticks"), never a guess: the game's state driver looks every 0.2 s,
+-- one count each, so between two counts the ring creeps on toward the next and never reaches it;
+-- it is only drawn full once the counts say it is a Hold (Controller Forever's Hold Ring does the
+-- same, ControllerForever_LongPress.lua). Only drawing, nothing secure: it works in a fight, and
+-- runs every frame only while a Hold is being held.
+--
+-- The setting, Keybindings › Config › Hold Timer: On the Bar (the default), On the Bar and by the
+-- Crosshair, Off.
+
+local _, ns = ...
+local UI = ns.UI
+
+local Hold = {}
+UI.HoldTimer = Hold
+
+ns.defaults.holdTimer = "bar"
+Hold.MODES = { { "bar", "On the Bar" }, { "both", "On the Bar and by the Crosshair" }, { "off", "Off" } }
+local COUNT = 0.2 -- (the game's state driver: one look, one count, every 0.2 s)
+local CROSS_SIZE, CROSS_BELOW = 46, 40 -- the copy by the crosshair, and how far under it
+
+local holds = {} -- by spot, while held: { layer, ticks, need, look (when the last count came), slot }
+local newest -- the spot held last: the copy by the crosshair shows it
+local driver = CreateFrame("Frame")
+Hold.driver = driver -- (the tests run its drawing)
+local cross
+
+function Hold.Mode()
+	return ns.db and ns.db.holdTimer or "bar"
+end
+
+-- How far the hold is, 0 to 1, and whether letting go does the Hold now.
+local function Progress(entry, now)
+	if entry.ticks >= entry.need then
+		return 1, true
+	end
+	local part = math.min(math.max(0, (now - entry.look) / COUNT), 0.95)
+	return (entry.ticks + part) / entry.need, false
+end
+Hold.Progress = Progress
+
+-- The copy by the crosshair: the same ring, and the Hold's picture once it is full. It sits under
+-- the game's crosshair (GamepadReticle, where Controller Forever puts its ring), else under the
+-- middle of the screen.
+local function Cross()
+	if cross then
+		return cross
+	end
+	cross = CreateFrame("Frame", nil, UIParent)
+	UI.Name(cross, "holdtimer.cross")
+	cross:SetFrameStrata("HIGH")
+	cross:SetSize(CROSS_SIZE, CROSS_SIZE)
+	cross:EnableMouse(false)
+	-- (A slot of its own, round, holding nothing: the ring and the picture are drawn as on the bar.)
+	cross.slot = UI.Slot.Make(cross, nil, false)
+	cross.slot:SetPoint("CENTER")
+	UI.Slot.Size(cross.slot, math.floor(CROSS_SIZE / 1.62 + 0.5), "rest")
+	cross.slot.art:Hide()
+	cross:Hide()
+	return cross
+end
+local function PlaceCross()
+	local frame = Cross()
+	frame:ClearAllPoints()
+	local reticle = _G.GamepadReticle
+	local ok, x = false, nil
+	if reticle and reticle.GetCenter then
+		ok, x = pcall(reticle.GetCenter, reticle)
+	end
+	if ok and type(x) == "number" then
+		frame:SetPoint("CENTER", reticle, "CENTER", 0, -CROSS_BELOW)
+	else
+		frame:SetPoint("CENTER", UIParent, "CENTER", 0, -CROSS_BELOW)
+	end
+end
+
+local function Draw()
+	local now = GetTime()
+	local any = false
+	for spot, entry in pairs(holds) do
+		any = true
+		local progress, ready = Progress(entry, now)
+		if entry.slot then
+			UI.Slot.HoldTimer(entry.slot, progress, ready)
+		end
+		if cross and spot == newest and cross:IsShown() then
+			UI.Slot.HoldTimer(cross.slot, progress, ready)
+		end
+	end
+	if not any then
+		driver:SetScript("OnUpdate", nil)
+	end
+end
+
+local function Stop(spot)
+	local entry = holds[spot]
+	if not entry then
+		return
+	end
+	holds[spot] = nil
+	if entry.slot then
+		UI.Slot.HoldTimer(entry.slot, nil)
+	end
+	if spot == newest and cross then
+		UI.Slot.HoldTimer(cross.slot, nil)
+		cross:Hide()
+		newest = nil
+	end
+end
+
+local function Start(spot, layer, ticks, need)
+	local mode = Hold.Mode()
+	if mode == "off" then
+		return
+	end
+	local Bar = UI.Bar
+	local slot = Bar and Bar.SlotOf and Bar.SlotOf(layer, spot)
+	local hold = ns.HoldAction(layer, spot)
+	holds[spot] = { layer = layer, ticks = ticks or 0, need = math.max(1, need or 3), look = GetTime(), slot = slot }
+	if mode == "both" then
+		PlaceCross()
+		UI.Slot.HoldMark(cross.slot, nil)
+		cross.slot.holdAction = hold
+		-- (The Hold's picture, dim, from the start: by the crosshair it says what is coming.)
+		cross.slot.icon:SetShown(hold and UI.ShowIcon(cross.slot.icon, hold) or false)
+		cross.slot.icon:SetAlpha(0.45)
+		cross:Show()
+		newest = spot
+	end
+	Draw()
+	driver:SetScript("OnUpdate", Draw)
+end
+
+-- From Core/Press.lua: a button's press clock changed. pending: the press is kept for its Hold.
+function Hold.Clock(spot, layer, pending, ticks, need)
+	local entry = holds[spot]
+	if not pending then
+		Stop(spot)
+		return
+	end
+	if not entry then
+		Start(spot, layer, ticks, need)
+		return
+	end
+	if ticks ~= entry.ticks then
+		entry.ticks, entry.look = ticks, GetTime()
+	end
+	entry.need = math.max(1, need or entry.need)
+end
+ns.Listen("HOLD_CLOCK", function(_, spot, layer, pending, ticks, need)
+	Hold.Clock(spot, layer, pending, ticks, need)
+end)
+
+function Hold.SetMode(mode)
+	ns.db.holdTimer = mode
+	for spot in pairs(holds) do
+		Stop(spot)
+	end
+end

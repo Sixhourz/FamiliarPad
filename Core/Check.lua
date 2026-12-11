@@ -153,6 +153,7 @@ ns.GAME_ATLASES = {
 	"gamepad-actionbar-squareslot-channel", "gamepad-actionbar-interrupt-overlayglow",
 	"gamepad-actionbar-targeting-overlayglow", "gamepad-hud-actionbar-cast-fill",
 	"gamepad-hud-actionbar-channel-fill", "gamepad-hud-actionbar-casting-complete-glow",
+	"gamepad-press&hold-loadbar-bg",
 	"gamepad-hud-actionbar-channel-complete-glow",
 }
 
