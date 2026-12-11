@@ -148,4 +148,27 @@ function Run(ns)
 	check(strip.more[1]:IsShown(), "with a mark where more are before")
 	strip:Set(many, 1)
 	check(strip.peek ~= nil and strip.buttons[strip.peek]:IsShown(), "more after: the next tab shows cut off at the edge")
+
+	-- Worn items with a Use (a trinket) first in Items, the item itself bound (the author, 11 Dec: a
+	-- trinket couldn't go on a ring). One without a Use isn't offered.
+	local worn = { [13] = 11111, [11] = 22222 }
+	local wasID, wasSpell = GetInventoryItemID, C_Item.GetItemSpell
+	GetInventoryItemID = function(_, slot) return worn[slot] end
+	C_Item.GetItemSpell = function(id) if id == 11111 then return "Use: Earthstrike", 25891 end end
+	for _, how in ipairs({ {}, { ring = true } }) do
+		local items
+		for _, tab in ipairs(UI.ActionTabs(how)) do
+			if tab.name == "Items" then items = tab end
+		end
+		local first = items and items.entries[1]
+		check(first and first.action.kind == "item" and first.action.id == 11111,
+			(how.ring and "Add To Ring" or "Choose Action") .. ": the worn trinket comes first in Items")
+		equal(first and first.sub, "Items · Equipped", "under Equipped")
+		local ring = false
+		for _, entry in ipairs(items and items.entries or {}) do
+			ring = ring or entry.action.id == 22222
+		end
+		check(not ring, "a worn item with no Use isn't offered")
+	end
+	GetInventoryItemID, C_Item.GetItemSpell = wasID, wasSpell
 end

@@ -68,8 +68,22 @@ local function Spells()
 	return list
 end
 
+-- Items: first what is worn and has a Use (a trinket), as the character panel's Bind offers it
+-- (the author, 11 Dec), then the bags. The item itself is bound, as the game does when a trinket goes
+-- on a bar, so it follows the item, not the slot.
+local EQUIPPED_FIRST, EQUIPPED_LAST = 1, 19
 local function Items()
 	local list, seen = {}, {}
+	local worn = {}
+	for slot = EQUIPPED_FIRST, EQUIPPED_LAST do
+		local itemID = GetInventoryItemID and GetInventoryItemID("player", slot)
+		local spell = itemID and C_Item and C_Item.GetItemSpell and C_Item.GetItemSpell(itemID)
+		if spell and not seen[itemID] then
+			seen[itemID] = true
+			local action = { kind = "item", id = itemID }
+			table.insert(worn, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action), group = "Equipped" })
+		end
+	end
 	for bag = 0, 4 do
 		for slot = 1, C_Container.GetContainerNumSlots(bag) do
 			local link = C_Container.GetContainerItemLink(bag, slot)
@@ -82,6 +96,10 @@ local function Items()
 		end
 	end
 	table.sort(list, function(a, b) return a.text < b.text end)
+	table.sort(worn, function(a, b) return a.text < b.text end)
+	for index = #worn, 1, -1 do
+		table.insert(list, 1, worn[index])
+	end
 	return list
 end
 
