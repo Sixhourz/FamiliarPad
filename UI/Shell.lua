@@ -243,6 +243,7 @@ local function Make()
 		UI.StartRepeat(spot, key)
 	end)
 	window:SetScript("OnShow", function()
+		if UI.TargetTooltip then UI.TargetTooltip.Hide() end -- (never over the window)
 		UI.FitToScreen()
 		UI.Sound("open")
 		UI.FadeIn(window, UI.MOTION.open, UI.MOTION.rise)
@@ -251,6 +252,7 @@ local function Make()
 	window:SetScript("OnHide", function()
 		if UI.CloseConfirm then UI.CloseConfirm() end -- (closing is Cancel)
 		if UI.Live then UI.Live.Stop() end
+		if UI.TargetTooltip then UI.TargetTooltip.Refresh() end
 		-- (Closed at once. Not as a fight starts: the fight's own sounds are the player's.)
 		if not (UnitAffectingCombat and UnitAffectingCombat("player")) then
 			UI.Sound("close")

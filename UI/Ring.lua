@@ -82,6 +82,12 @@ local function CentreText(display, action)
 	return display.ring.name
 end
 
+-- How many rings are open now (the Target Tooltip stays hidden meanwhile).
+local open = 0
+function ns.RingOpen()
+	return open > 0
+end
+
 local function Point(display, elapsed)
 	local ring = display.ring
 	if display.fade then
@@ -443,6 +449,8 @@ function UI.RingLayout(ring)
 			-- (Gamepad mode off closes every root of Padline's, this one too, UI/Shell.lua: it
 			-- shows again with its ring. It was left hidden, so rings opened unseen after that.)
 			display:Show()
+			open = open + 1
+			if UI.TargetTooltip then UI.TargetTooltip.Hide() end -- (never over a ring)
 			if display.game then
 				UI.Sound("radialOpen")
 			end
@@ -482,6 +490,8 @@ function UI.RingLayout(ring)
 		end)
 		ring.frame:HookScript("OnHide", function()
 			display:SetScript("OnUpdate", nil)
+			open = math.max(0, open - 1)
+			if open == 0 and UI.TargetTooltip then UI.TargetTooltip.Refresh() end
 			if display.game then
 				UI.Sound("radialClose")
 			end

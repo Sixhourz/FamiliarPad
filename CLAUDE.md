@@ -27,6 +27,7 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    MiniPie and Hitlist are the author's: their code may be reused.
 2. Globals: only `PadlineDB`, `PadlineCharDB`, `SLASH_PADLINE1`, and named secure buttons
    the tests list. The tests fail on any other.
+   Named tooltips (their lines and health bar too) are allowed one by one in `TOOLTIP_GLOBALS`.
 3. Never re-bind pad buttons during a fight; the press decides in secure code.
 4. Every screen passes the layout check (`tests/test_layout*.lua`) at 1280x800, 1920x1080 and
    3440x1440, with the longest names.

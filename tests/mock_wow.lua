@@ -1968,13 +1968,40 @@ function M.RunPostCalls(tooltip, dataType, data)
 	end
 end
 function Tooltip:GetName() return self.name end
-function Tooltip:SetOwner(owner) self.owner = owner wipe(self.lines) self.shown = false end
+function Tooltip:SetOwner(owner) self.owner = owner wipe(self.lines) self.unit = nil self.shown = false end
 function Tooltip:GetOwner() return self.owner end
 function Tooltip:SetText(text) wipe(self.lines) table.insert(self.lines, text) self.itemID = nil end
 function Tooltip:AddLine(text) table.insert(self.lines, text) end
 function Tooltip:AddDoubleLine(left, right) table.insert(self.lines, left .. " | " .. right) end
-function Tooltip:Show() self.shown = true end
-function Tooltip:Hide() self.shown = false end
+-- (GameTooltip runs scripts hooked on its showing and hiding, like a frame: the Target Tooltip
+-- steps aside while it shows the target.)
+function Tooltip:HookScript(script, fn)
+	self.scripts = self.scripts or {}
+	local original = self.scripts[script]
+	self.scripts[script] = function(...)
+		if original then original(...) end
+		fn(...)
+	end
+end
+function Tooltip:Show()
+	local was = self.shown
+	self.shown = true
+	if not was and self.scripts and self.scripts.OnShow then self.scripts.OnShow(self) end
+end
+function Tooltip:Hide()
+	local was = self.shown
+	self.shown = false
+	if was and self.scripts and self.scripts.OnHide then self.scripts.OnHide(self) end
+end
+-- The unit it shows: MOCK.ShowUnitTooltip(unit) (the crosshair on it), GameTooltip:Hide() to let go.
+function Tooltip:SetUnit(unit) wipe(self.lines) self.unit = unit table.insert(self.lines, M.unitNames and M.unitNames[unit] or unit) end
+function Tooltip:GetUnit() if self.unit then return M.unitNames and M.unitNames[self.unit], self.unit end end
+function M.ShowUnitTooltip(unit)
+	GameTooltip:SetOwner(UIParent)
+	GameTooltip:SetUnit(unit)
+	GameTooltip:Show()
+	M.Flush()
+end
 function Tooltip:IsShown() return self.shown end
 function Tooltip:SetItemByID(itemID)
 	self.itemID = itemID
@@ -1992,6 +2019,31 @@ function Tooltip:Text() return table.concat(self.lines, "\n") end
 GameTooltip = M.NewTooltip("GameTooltip")
 GameTooltipTextRight1 = UIParent:CreateFontString(nil, "OVERLAY") -- (the name line's right side)
 function GameTooltip_Hide() GameTooltip:Hide() end
+-- The game's default tooltip spot (bottom right, above the bags), counted in MOCK.defaultAnchored.
+M.defaultAnchored = 0
+function GameTooltip_SetDefaultAnchor(tooltip, parent)
+	tooltip:SetOwner(parent, "ANCHOR_NONE")
+	tooltip:ClearAllPoints()
+	tooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -13, 70)
+	M.defaultAnchored = M.defaultAnchored + 1
+end
+-- A tooltip of the add-on's own (GameTooltipTemplate): a frame with GameTooltip's ways, its
+-- first lines and its health bar named after it.
+function M.TEMPLATES.GameTooltipTemplate(frame)
+	frame.lines = {}
+	for _, method in ipairs({ "SetOwner", "GetOwner", "SetText", "AddLine", "AddDoubleLine", "SetUnit", "GetUnit", "Text", "SetSpellByID", "SetItemByID" }) do
+		frame[method] = Tooltip[method]
+	end
+	local name = frame.name
+	frame.StatusBar = CreateFrame("StatusBar", name and name .. "StatusBar", frame)
+	if name then
+		_G[name .. "TextLeft1"] = frame:CreateFontString(nil, "ARTWORK")
+		_G[name .. "TextRight1"] = frame:CreateFontString(nil, "ARTWORK")
+	end
+end
+-- One unit the same as another (MOCK.units holds each one's GUID); in a vehicle: MOCK.vehicle.
+function UnitIsUnit(a, b) return M.units[a] ~= nil and M.units[a] == M.units[b] end
+function UnitInVehicle(unit) return unit == "player" and M.vehicle == true end
 
 ---------------------------------------------------------------------------
 -- Chat links: Shift-clicks go through ChatFrameUtil.InsertLink, whose old name is an alias.

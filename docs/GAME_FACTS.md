@@ -565,6 +565,20 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   above its text (black, grey 808080, white, then Padline's own), so one screenshot tells. Change
   no colour until then.
 
+## Target Tooltip (UI/TargetTooltip.lua)
+
+- Gamepad mode turns the game's own soft-target tooltip off for enemies and friends: blizzard_gamepad/core.lua
+  (1.60.1.71346) sets the temp CVars `SoftTargetTooltipEnemy` and `SoftTargetTooltipFriend` to 0. The tooltip
+  on the enemy under the crosshair is the mouse-over tooltip: GameTooltip at its default anchor.
+- No Lua file of 71346 names `SoftTargetTooltipDurationMs`. Show For's "As the Game's Soft Target" shows only
+  where `GetCVar` returns a time for it; otherwise the default is 5 s. `/padline check` prints all four
+  SoftTargetTooltip* values. Not yet seen in the game.
+- Controller Forever (ControllerForever_TargetTooltip.lua, read for facts) uses its own GameTooltipTemplate
+  frame, never GameTooltip, shown on PLAYER_TARGET_CHANGED at the default anchor or above GameTooltip. Its
+  health bar is hidden and its watch steps do nothing: in a fight the unit's health is a secret number.
+- GameTooltipTemplate finds its lines by the tooltip's name, so the frame is named (PadlineTargetTooltip).
+- SetOwner empties a tooltip, and GameTooltip_SetDefaultAnchor calls SetOwner: moving it means filling it again.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

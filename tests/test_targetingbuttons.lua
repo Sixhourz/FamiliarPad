@@ -17,7 +17,7 @@ function Run(ns)
 			table.insert(tabs, each.tab)
 		end
 	end
-	equal(table.concat(tabs, ","), "Game's Targeting,Interact,Targeting Buttons,Ground Spells,Healer {dpad}", "after Game's Targeting and Interact")
+	equal(table.concat(tabs, ","), "Game's Targeting,Target Tooltip,Interact,Targeting Buttons,Ground Spells,Healer {dpad}", "after Game's Targeting and Interact")
 
 	local function Shown()
 		local lines = {}

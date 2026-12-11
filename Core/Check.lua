@@ -449,6 +449,19 @@ function ns.CheckGame()
 		Add(nil, "Nameplate defaults: %s", table.concat(defaults, " "))
 	end)
 
+	Try("the target tooltip", function()
+		-- (The game's own soft-target tooltip, which Gamepad mode turns off for enemies and friends,
+		-- and whether this client has the time Show For's first choice copies.)
+		local parts = {}
+		for _, name in ipairs({ "SoftTargetTooltipEnemy", "SoftTargetTooltipFriend", "SoftTargetTooltipInteract", "SoftTargetTooltipDurationMs" }) do
+			local ok, value = pcall(GetCVar, name)
+			table.insert(parts, name:gsub("^SoftTargetTooltip", "") .. "=" .. (ok and value ~= nil and tostring(value) or "none"))
+		end
+		local tip = ns.UI and ns.UI.TargetTooltip
+		Add(nil, "Target Tooltip: %s, Show For %s; the game's SoftTargetTooltip %s", tip and tip.On() and "On" or "Off",
+			tip and tostring(tip.ShowFor()) or "?", table.concat(parts, " "))
+	end)
+
 	Try("the log", function()
 		local blocked = 0
 		for _, line in ipairs(ns.db.debug.lines or {}) do

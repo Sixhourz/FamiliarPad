@@ -8,7 +8,8 @@
 --
 -- A row: { label, kind, get = fn() value, set = fn(value), default, choices = { { value, text } },
 --   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn(),
---   icon = fn() texture (a picture before the value) }
+--   icon = fn() texture (a picture before the value), dim = fn() true while it does nothing (greyed,
+--   and the pad leaves its value alone: Show For while the Target Tooltip is Off) }
 
 local _, ns = ...
 
@@ -34,8 +35,16 @@ local function ValueText(row)
 	return value ~= nil and tostring(value) or ""
 end
 
+local DIM_ALPHA = 0.5
+
+local function Dimmed(row)
+	return row.dim ~= nil and row.dim() and true or false
+end
+UI.RowDimmed = Dimmed
+
 local function Refresh(row)
 	local frame = row.frame
+	frame:SetAlpha(Dimmed(row) and DIM_ALPHA or 1)
 	frame.value:SetText(ValueText(row))
 	if frame.icon then
 		-- (A row whose value is an action shows its picture before the name: Interact's On an Enemy.)
@@ -683,6 +692,10 @@ function UI.Select(page, index, step)
 end
 
 local function Change(row, delta)
+	if Dimmed(row) then
+		ns.Log("ui", "%s: greyed, left as it is", row.label)
+		return false
+	end
 	if row.kind == "toggle" then
 		row.set(not row.get())
 		UI.Sound(row.get() and "on" or "off")
@@ -735,7 +748,7 @@ function UI.RowPad(page, spot)
 		else
 			Change(row, 1)
 		end
-	elseif spot == "top" and row.default ~= nil and row.set then
+	elseif spot == "top" and row.default ~= nil and row.set and not Dimmed(row) then
 		row.set(row.default)
 		Refresh(row)
 		ns.Log("ui", "%s: back to default", row.label)

@@ -52,6 +52,7 @@ UI\Bar.lua
 UI\Healer.lua
 UI\Wheel.lua
 UI\Ring.lua
+UI\TargetTooltip.lua
 UI\CastBar.lua
 UI\StartMenu.lua
 UI\GameMenu.lua

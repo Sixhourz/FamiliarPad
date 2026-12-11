@@ -97,3 +97,55 @@ UI.AddPage({
 		})
 	end,
 })
+
+-- Target Tooltip (UI/TargetTooltip.lua): its own tab, so its Live Preview docks only this page,
+-- never the game's own settings.
+UI.AddPage({
+	section = "Targeting",
+	tab = "Target Tooltip",
+	title = "Target Tooltip",
+	sub = "Targeting something shows its tooltip for a while, as the game's soft target does.",
+	live = {
+		side = "left",
+		note = "Live: the tooltip of what you target shows where it will be.",
+		Start = function() UI.TargetTooltip.Preview(true) end,
+		Stop = function() UI.TargetTooltip.Preview(false) end,
+		Target = function() return UI.TargetTooltip.Frame() end,
+	},
+	Build = function(page, frame)
+		local onRow = {
+			label = "Target Tooltip",
+			kind = "toggle",
+			get = function() return UI.TargetTooltip.On() end,
+			set = function(value)
+				ns.db.targetTooltip = value and true or false
+				UI.TargetTooltip.TargetChanged()
+				for _, row in ipairs(page.rows or {}) do
+					if row.frame then
+						UI.RefreshRow(row) -- (Show For greys with it)
+					end
+				end
+			end,
+			default = true,
+			about = "On: whatever you target shows its tooltip (name, level, quest lines) at the game's tooltip spot, for the time below, in a fight too. Never two for one: while the game's own tooltip shows your target, this one waits.",
+		}
+		UI.StandardPage(page, frame, {
+			{
+				{ "Padline", {
+					onRow,
+					{
+						label = "Show For",
+						kind = "choice",
+						width = 200,
+						choices = UI.TargetTooltip.Choices(),
+						get = function() return UI.TargetTooltip.ShowFor() end,
+						set = function(value) UI.TargetTooltip.SetShowFor(value) end,
+						default = UI.TargetTooltip.GameSeconds() and "game" or 5,
+						dim = function() return not UI.TargetTooltip.On() end,
+						about = "How long the tooltip stays after you target something. A new target starts it again.",
+					},
+				} },
+			},
+		})
+	end,
+})
