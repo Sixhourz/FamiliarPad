@@ -170,7 +170,7 @@ local function Say(title, sub, action, game, head, how)
 	overlay.sub:SetText(sub or "")
 	-- (The box is as tall as what it says, pictures in the text included: the author, 10 Dec, its last
 	-- line hung below a box of a fixed 104. GAME_FACTS, sizes on a real screen.)
-	local head = 12 + overlay.tag:GetStringHeight() + 5 + 1 + BODY_GAP
+	local head = UI.FRAME.top + 4 + 1 + BODY_GAP
 	local body = (how and (overlay.how:GetStringHeight() + 4) or 0) + overlay.title:GetStringHeight()
 	if (sub or "") ~= "" then
 		body = body + 6 + overlay.sub:GetStringHeight()
@@ -888,17 +888,26 @@ local function Make()
 	banner:SetPoint("CENTER", 0, 110)
 	banner:SetSize(BANNER_WIDTH, 104)
 	UI.Background(banner, C.window)
-	UI.Outline(banner, 1, C.edge)
-	-- (No glow round it: the game's is cut for its rounded metal frame and showed round corners
-	-- outside this square box. the author, 11 Dec 1:58 PM.)
-	-- (The game's title in the game's yellow, as the window's title: board QuickBindLook a.)
+	-- (The window's own dress: the game's metal frame and its gold glow, the glow's round corners
+	-- on the frame's round corners. the author, 11 Dec 1:58 PM: the glow round a square box showed round
+	-- corners outside it; 2:02 PM: he wants the glow, so the box wears the frame the glow is for.)
+	UI.GameFrame(banner)
+	if UI.HasArt("gamepad-uiframemetal-focus") then
+		banner.glow = banner:CreateTexture(nil, "BACKGROUND", nil, -8)
+		banner.glow:SetAtlas("gamepad-uiframemetal-focus")
+		banner.glow:SetPoint("TOPLEFT", -26, 24)
+		banner.glow:SetPoint("BOTTOMRIGHT", 26, -24)
+	end
+	-- (The game's title in its yellow in the frame's title band, as the window's.)
 	local tag = UI.Text(banner, "GameFontNormalLarge", C.title)
-	tag:SetPoint("TOPLEFT", 16, -12)
+	tag:SetPoint("CENTER", banner, "TOP", 0, -UI.FRAME.top / 2)
 	tag:SetText(EDIT_TITLE)
 	overlay.tag = tag
-	overlay.rule = UI.Divider(banner)
-	overlay.rule:SetPoint("TOPLEFT", tag, "BOTTOMLEFT", 0, -5)
-	overlay.rule:SetWidth(BANNER_WIDTH - 32)
+	-- (Where the words start: under the band. Not drawn: the band is the line.)
+	overlay.rule = banner:CreateTexture(nil, "BACKGROUND")
+	overlay.rule:SetPoint("TOPLEFT", 16, -UI.FRAME.top - 4)
+	overlay.rule:SetSize(BANNER_WIDTH - 32, 1)
+	overlay.rule:SetAlpha(0)
 	-- (What is selected or in hand, as its picture, in the spellbook's frame as About's.)
 	overlay.hand = banner:CreateTexture(nil, "ARTWORK")
 	overlay.hand:SetSize(HAND, HAND)
