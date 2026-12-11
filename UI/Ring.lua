@@ -195,8 +195,6 @@ UI.GAME_RING = {
 	icon = 36,
 	gap = 2, -- between an icon and its name
 	lines = 2, -- a name wraps to two lines at most ("Padline Edit Mode", "Quest & Maps")
-	fill = 1, -- the wheel's fill solid: nothing behind shows through (the author saw a nameplate's text
-	-- through it at 0.96, 11 Dec, on a bright sea)
 }
 local G = UI.GAME_RING
 
@@ -327,9 +325,10 @@ local function ShowPage(display, page)
 	local extra = page == #(ring.pages or {})
 	display.page = page
 	display.used = slices
-	-- (Its fill nearly solid, whatever Background says: the names stay readable over the bar's
-	-- pictures behind it. the author's screenshot, 11 Dec: the bar showed through under Game Menu.)
-	display.wheel:Set(G.radius, count, math.max(Look("back") or 0, G.fill))
+	-- (Its fill as every ring's, Background's darkness, a little of the world showing through as
+	-- the game's own wheel: the author, 11 Dec 2:13 PM, "this goes for all rings". It was solid from his
+	-- earlier screenshots of the bar and a nameplate showing through; the hub stays dark.)
+	display.wheel:Set(G.radius, count, Look("back") or 0.85)
 	local width = NameWidth(count)
 	for index, action in ipairs(slices) do
 		local entry = display.entries[index] or Entry(display)
@@ -468,7 +467,7 @@ function UI.RingLayout(ring)
 			end
 			display.fade = (Look("open") or 0) > 0 and 0 or nil
 			display:SetAlpha(display.fade and 0 or 1)
-			display.wheel.fill:SetAlpha(display.game and math.max(Look("back") or 0, G.fill) or Look("back") or 0.85)
+			display.wheel.fill:SetAlpha(Look("back") or 0.85)
 			Point(display, 0)
 			display:SetScript("OnUpdate", Point)
 			if ns.RingCamera and ring.id then ns.RingCamera(true, ring) end

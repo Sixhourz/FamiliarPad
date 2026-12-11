@@ -16,21 +16,34 @@ from PIL import Image, ImageDraw, ImageFilter
 
 OUT = Path(__file__).resolve().parent.parent / "Media" / "Ring"
 DARK, BRONZE, LIGHT, FILL = (30, 24, 18), (112, 98, 66), (176, 158, 112), (22, 11, 10)
-RIM_OUT, RIM_IN = 0.985, 0.905      # the rim, from its outer edge to its inner
-HUB_OUT, HUB_IN = 0.400, 0.320      # the hub's ring; inside HUB_IN is the hub's dark middle
+RIM_OUT, RIM_IN = 0.985, 0.945      # the rim, from its outer edge to its inner
+HUB_OUT, HUB_IN = 0.400, 0.355      # the hub's ring; inside HUB_IN is the hub's dark middle
+# (Thin, as the game's own wheel's are: the widths the author has seen since 8 Dec.)
+NEAR, FAR = 0.65, 1.0                # the fill's darkness at the hub and at the rim, as parts of the
+# Background setting: lighter in the middle, darker toward the rim, as the game's own wheel
+# (gamepad-radial-menu-wheelbg: about 35% dark by the hub, 70% by the rim). the author, 11 Dec: "a
+# little bit of transparency", for every ring.
 SIZE, OVER = 512, 4                 # the picture, and how much bigger it is drawn first
 
 
-def band(draw, centre, radius, outer, inner, edge=0.016):
-    """A bronze ring between two dark lines, a lighter line along its middle."""
+def band(image, centre, radius, outer, inner, edge=0.008):
+    """A bronze ring between two dark lines, a lighter line along its middle. Each line is drawn
+    on a sheet of its own and laid on: (until 11 Dec each line's clearing wiped the inner half of
+    the lines under it, so the rim and hub were half as wide as these numbers said, and a thin
+    gap showed between the hub's ring and its dark middle.)"""
     def ring(a, b, colour):
         ra, rb = a * radius, b * radius
-        draw.ellipse((centre - ra, centre - ra, centre + ra, centre + ra), fill=colour + (255,))
-        draw.ellipse((centre - rb, centre - rb, centre + rb, centre + rb), fill=(0, 0, 0, 0))
+        mask = Image.new("L", image.size, 0)
+        draw = ImageDraw.Draw(mask)
+        draw.ellipse((centre - ra, centre - ra, centre + ra, centre + ra), fill=255)
+        draw.ellipse((centre - rb, centre - rb, centre + rb, centre + rb), fill=0)
+        sheet = Image.new("RGBA", image.size, colour + (0,))
+        sheet.putalpha(mask)
+        image.alpha_composite(sheet)
     middle = (outer + inner) / 2
     ring(outer, inner, DARK)
     ring(outer - edge, inner + edge, BRONZE)
-    ring(middle + 0.005, middle - 0.004, LIGHT)
+    ring(middle + 0.004, middle - 0.004, LIGHT)
     return inner
 
 
@@ -40,9 +53,7 @@ def wheel():
     image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     # (Each ring on its own sheet: drawing a ring clears its middle.)
     for outer, inner in ((RIM_OUT, RIM_IN), (HUB_OUT, HUB_IN)):
-        sheet = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-        band(ImageDraw.Draw(sheet), centre, radius, outer, inner)
-        image.alpha_composite(sheet)
+        band(image, centre, radius, outer, inner)
     hub = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     r = HUB_IN * radius + 2
     ImageDraw.Draw(hub).ellipse((centre - r, centre - r, centre + r, centre + r), fill=FILL + (236,))
@@ -59,13 +70,19 @@ def wheel():
 def disc(size=256):
     """The wheel's fill: a white disc out to the middle of the rim, so its edge is always under the
     rim, with no gap at any size (the game's round mask has a soft margin of its own and left a gap
-    between the fill and the rim: the author's screenshot, 11 Dec). The game tints it and sets its
-    darkness."""
+    between the fill and the rim: the author's screenshot, 11 Dec). Lighter by the hub, darker toward the
+    rim (NEAR to FAR); the game tints it and sets its darkness (the Background setting)."""
     big = size * OVER
     image = Image.new("L", (big, big), 0)
-    r = (RIM_IN + RIM_OUT) / 2 * big / 2
-    c = big / 2
-    ImageDraw.Draw(image).ellipse((c - r, c - r, c + r, c + r), fill=255)
+    pixels = image.load()
+    edge = (RIM_IN + RIM_OUT) / 2
+    c = (big - 1) / 2
+    for y in range(big):
+        for x in range(big):
+            r = math.hypot(x - c, y - c) / (big / 2)
+            if r <= edge:
+                depth = max(0.0, min(1.0, (r - HUB_OUT) / (RIM_IN - HUB_OUT)))
+                pixels[x, y] = int(255 * (NEAR + (FAR - NEAR) * depth) + 0.5)
     out = Image.new("RGBA", (size, size), (255, 255, 255, 0))
     out.putalpha(image.resize((size, size), Image.LANCZOS))
     return out
@@ -130,7 +147,7 @@ def preview(count=8, picked=2):
     draw = ImageDraw.Draw(out)
     for index in range(count):
         edge = (index + 0.5) * 2 * math.pi / count
-        a, b = (HUB_OUT - 0.01) * radius, (RIM_IN + 0.01) * radius
+        a, b = (HUB_IN + HUB_OUT) / 2 * radius, (RIM_IN + RIM_OUT) / 2 * radius
         ends = [(centre + d * math.sin(edge), centre - d * math.cos(edge)) for d in (a, b)]
         gold = index in (picked - 1, (picked - 2) % count)
         for width, colour in ((9, DARK), (5, (240, 180, 76) if gold else BRONZE), (1, (255, 235, 180) if gold else LIGHT)):

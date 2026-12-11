@@ -152,7 +152,7 @@ function Run(ns)
 	-- Each picture keeps its own shape inside its square: the Game Menu's is taller than wide.
 	local gm = display.entries[7].icon
 	equal(math.floor(gm:GetWidth() + 0.5) .. "x" .. math.floor(gm:GetHeight() + 0.5), "23x36", "the Game Menu's picture 23 by 36, not squeezed into 36 by 36")
-	check(display.wheel.fill:GetAlpha() >= 0.95, "the wheel's fill nearly solid, so the bar doesn't show through")
+	equal(display.wheel.fill:GetAlpha(), 0.85, "the wheel's fill as every ring's: Background's darkness, a little of the world through (the author, 11 Dec)")
 	equal(Drawn(display.up), Keyed("{up} Emotes"), "the D-pad strip: Up is Emotes")
 	equal(Drawn(display.down), Keyed("{down} Sit / Stand"), "Down is Sit / Stand")
 	Tick(ring)

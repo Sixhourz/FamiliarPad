@@ -69,6 +69,7 @@ Plain words: what a player notices, not what the code does.
 - The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
 
 ### Changed
+- Every ring, the Main Menu too: the dividers between slices run the whole way from the hub to the rim, and the wheel's backdrop lets a little of the world through, lighter by the hub and darker toward the rim, as the game's own wheel. Interface › Rings look › Background still sets how dark. The hub stays dark behind its name.
 - The gold glow round Padline's window and the Quick Bind box hugs the frame, as the game's own windows wear it, instead of standing far out from it.
 - Keybindings › Binds: each column holds whole sections and scrolls on its own. Left, Spellbook: Quick Bind, Not on a button yet, General and each spec. Right, Items, macros and more: Items, Macros, Special actions, Rings. {up} / {down} stay in the column; {dleft} / {dright} go to the row at the same height in the other column, whose view stays where it was. Under each column, "Rows a to b of n" when it has more than fit.
 - Special actions' groups on Binds open and close like sections, shut at first, each saying how many of its actions are on a button ("2 of 4 bound"). Choose Action and the Rings list keep them as headings.
