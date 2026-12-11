@@ -624,7 +624,7 @@ def spell_list_problems():
             continue
         for number, line in enumerate((ADDON / name).read_text(encoding="utf-8").splitlines(), 1):
             if "UI.SpellChoices" in line and not line.lstrip().startswith("--"):
-                problems.append(f"{name}:{number}: reads the spell list itself; show spells in the spellbook's tabs (UI.ActionTabs, UI.ActionStrip)")
+                problems.append(f"{name}:{number}: reads the spell list itself; show spells in the spellbook's tabs (UI.ActionTabs, UI.ActionColumn)")
     return problems
 
 

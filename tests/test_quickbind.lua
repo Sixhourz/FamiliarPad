@@ -292,7 +292,8 @@ function Run(ns)
 	wipe(MOCK.sounds)
 	MOCK.Pad("PADRTRIGGER")
 	equal(MOCK.sounds[1], 841, "RT: the tab sound")
-	check(fly.strip.buttons[1].dress == "tab", "its tabs in the game's tab art")
+	check(fly.strip.buttons[2].wash and fly.strip.buttons[2].wash:IsShown(), "its tabs a column, the one showing on the game's list highlight")
+	check(fly.glow ~= nil and fly.dressed, "the flyout in the window's frame and glow, its cells in the bar's slot art")
 	MOCK.Pad("PADLTRIGGER")
 	wipe(MOCK.sounds)
 	MOCK.Pad("PAD2")
@@ -849,8 +850,8 @@ function Run(ns)
 			end
 		end
 		for _, extra in ipairs(overlay.extraList) do
-			if extra ~= except and extra:IsShown() then
-				table.insert(list, extra)
+			if extra.socket ~= except and extra:IsShown() then
+				table.insert(list, extra.socket)
 			end
 		end
 		return list
@@ -876,6 +877,10 @@ function Run(ns)
 			check(mark:IsShown() and mark.target == slot, "the mark on " .. where)
 			equal(mark.shape, case[3], "in the slot's shape, " .. where)
 			check(mark.ring:IsShown() and mark.ring.atlas == Mark.ART[case[3]].ring, "the game's selected border, " .. where)
+			local rx, ry = mark.ring:GetCenter()
+			local sx, sy = slot:GetCenter()
+			check(rx and sx and math.abs(rx - sx) < 0.5 and math.abs(ry - sy) < 0.5,
+				("the border centred on the slot's picture, %s (%s,%s vs %s,%s)"):format(where, tostring(rx), tostring(ry), tostring(sx), tostring(sy)))
 			equal(mark.text:GetText(), "In Hand", "the tag, " .. where)
 			local r, g, b = mark.text:GetTextColor()
 			check(r == UI.COLOR.title[1] and g == UI.COLOR.title[2] and b == UI.COLOR.title[3], "in the game's yellow, " .. where)

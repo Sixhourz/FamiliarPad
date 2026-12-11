@@ -23,10 +23,12 @@ Answered from the game files: snippets get `PlayerInCombat` and `GetGamePadState
 ## Standing rules for every screen
 
 - **Spells in the spellbook's tabs** (the author, 10 Dec, asked more than once): a list of spells is
-  never one list with spec headings. Every picker of actions shows one row of tabs on L2 / R2:
+  never one list with spec headings. Every picker of actions shows one column of tabs on L2 / R2,
+  down the left of its actions (the author, 11 Dec: in a row "you kind of lose context as you move"):
   the spellbook's own (General, then each spec, each with the spellbook's picture and name),
   then Items, Macros, Special actions (a ring adds Mounts and Toys). The tabs come from the game's
-  spellbook, not a fixed list; too many for the row, it scrolls and the tab showing stays in it.
-  One list and one row for all of them: `UI.ActionTabs` and `UI.ActionStrip` (UI/Actions.lua).
+  spellbook, not a fixed list; too many for the column, it scrolls, the tab showing stays in it
+  and "a to b of n" shows under it. One list and one column for all of them: `UI.ActionTabs` and
+  `UI.ActionColumn` (UI/Actions.lua).
   Held by `tests/test_spelltabs.lua` and the spell-list check in `tests/verify.py`.
   Keybindings › Binds folds each spec as a row of its list (the author's OK, 9 Dec).

@@ -1,14 +1,18 @@
 -- Choose Action: Quick Bind's flyout (board M5; the author, 9 Dec: "a separate flyout so nothing is
 -- covered and it's a part of quick bind mode", "not the full editor"). It opens from the button
 -- selected, with a pointer to it, and puts an action from the lists on that one button:
---  1. On top the button, and which of its three actions is being chosen: In Combat (what the
---     bar shows), Out of Combat or Hold. LB and RB change which.
---  2. A row of tabs, each its picture with its name under it: General and each spec of the
---     spellbook, Items, Macros, Special actions, Rings (UI.ActionTabs: the same lists as
---     Keybindings › Binds). LT and RT change the tab.
---  3. The tab's actions, eight icons a row, three rows, the rest scrolls. The one the button
---     does now wears a thin gold edge; the one picked a thick one.
---  4. Under the grid, one line: the picked action's name and where it is now. Beside the
+--  1. Dressed as the window (the author, 11 Dec: "not much love from the visual enrichment"): the
+--     game's metal frame and its gold glow, "Choose Action · the button" in the title band.
+--  2. Down the left, the tabs in one column (UI.ActionColumn; the author, 11 Dec, a row of them lost
+--     context): General and each spec of the spellbook, Items, Macros, Special actions, Rings
+--     (UI.ActionTabs: the same lists as Keybindings › Binds). LT and RT change the tab.
+--  3. Over the actions, which of the button's three is being chosen: In Combat (what the bar
+--     shows), Out of Combat or Hold. LB and RB change which.
+--  4. The tab's actions, six a row, four rows, the rest scrolls, each in the bar's own square
+--     slot (its edge and shadow); the rest of the grid the bar's empty sockets. The one picked
+--     wears the game's gold selected border and focus shadow (Quick Bind's mark); the one the
+--     button does now, the game's lighter hover edge.
+--  5. Under it all, one line: the picked action's picture, name and where it is now. Beside the
 --     flyout, the game's own tooltip for it.
 -- A puts it on the button; if the player had it on another button, it moves (it comes off
 -- there). X takes this action off the button. B closes the flyout, the button still selected.
@@ -19,18 +23,31 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-local WIDTH, PAD = 640, 12
-local HEAD_Y, HEAD_H = -10, 28
-local TABS_Y, TABS_H = -46, 40
-local GRID_Y = -94
-local COLUMNS, ROWS = 8, 3
-local CELL_W, CELL_H, ICON = 77, 62, 52
-local INFO_H = 30
-local HEIGHT = -GRID_Y + ROWS * CELL_H + 6 + INFO_H + 6
+local PAD, GAP = 14, 12
+local COLUMNS, ROWS = 6, 4
+local CELL_W, CELL_H, ICON = 70, 56, 48
+local GRID_W = COLUMNS * CELL_W
+local WIDTH = PAD + UI.ACTION_SIDE + GAP + GRID_W + PAD
+local TOP = UI.FRAME.top + 6 -- (under the title band)
+local HEAD_H = 26 -- (which of the three, over the actions)
+-- (Tall enough for every tab of a class with three specs, all in view: General, the three,
+-- Items, Macros, Special actions, Rings. Kept short enough to sit between the bar and the box
+-- on a small screen: 1069x668 leaves it 340 at half size.)
+local BODY = math.max(HEAD_H + 6 + ROWS * CELL_H, UI.ActionColumnHeight(8))
+local INFO_H = 28
+local HEIGHT = TOP + BODY + 6 + INFO_H + UI.FRAME.bottom + 2
+-- The bar's own slot art for a cell (the game's, at 1.60.1): its edge, its shadow, its empty
+-- socket, and for the one picked the selected border and focus shadow (as Quick Bind's mark).
+local SLOT = {
+	edge = "gamepad-actionbar-squareslot-border-normal", now = "gamepad-actionbar-squareslot-border-hover",
+	picked = "gamepad-actionbar-squareslot-border-selected", focus = "gamepad-actionbar-focus-bg-square-c60",
+	shadow = "gamepad-actionbar-squareslot-dropshadow", empty = "gamepad-actionbar-slot-bg-empty",
+}
 local KEY_W = 34
 local CHIP_W = { combat = 86, idle = 110, hold = 56 }
 local SLOT_CHIP_W = 150 -- (a slot's one chip: "In Place of Attack")
 
+local CHOOSE_TITLE = "Choose Action"
 local UNBIND = type(_G.FRAME_ACTION_UNBIND) == "string" and _G.FRAME_ACTION_UNBIND or "Unbind"
 UI.UNBIND = UNBIND
 
@@ -52,6 +69,15 @@ local function Whichs()
 	return list
 end
 
+local function Art(cell, layer, sub, atlas, size)
+	local texture = cell:CreateTexture(nil, layer, nil, sub)
+	texture:SetAtlas(atlas)
+	texture:SetSize(size, size)
+	texture:SetPoint("CENTER", cell.icon, "CENTER")
+	texture:Hide()
+	return texture
+end
+
 local function MakeCell(fly, parent, index)
 	local cell = CreateFrame("Button", nil, parent)
 	UI.Name(cell, "flyout.cell")
@@ -61,21 +87,56 @@ local function MakeCell(fly, parent, index)
 	cell.icon = cell:CreateTexture(nil, "ARTWORK")
 	cell.icon:SetSize(ICON, ICON)
 	cell.icon:SetPoint("CENTER")
-	-- (Two frames the icon's size: the edge of the one picked, thick, and of the one the button
-	-- does now, thin.)
-	cell.pick = CreateFrame("Frame", nil, cell)
-	cell.pick:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -3, 3)
-	cell.pick:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", 3, -3)
-	cell.picked = UI.Outline(cell.pick, 3)
-	cell.now = CreateFrame("Frame", nil, cell)
-	cell.now:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -2, 2)
-	cell.now:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", 2, -2)
-	cell.mine = UI.Outline(cell.now, 1)
+	if fly.dressed then
+		-- (The game's slot art, sized from its own: edges 64 to the icon's 64, the selected border
+		-- 80, the shadow 88, the focus shadow 138 to the border's 80.)
+		local picked = math.floor(ICON * 80 / 64 + 0.5)
+		cell.focus = Art(cell, "BACKGROUND", 1, SLOT.focus, math.floor(picked * 138 / 80 + 0.5))
+		cell.shadow = Art(cell, "BACKGROUND", 2, SLOT.shadow, math.floor(ICON * 88 / 64 + 0.5))
+		cell.socket = Art(cell, "BORDER", 0, SLOT.empty, ICON)
+		cell.edge = Art(cell, "OVERLAY", 0, SLOT.edge, ICON)
+		cell.mine = Art(cell, "OVERLAY", 1, SLOT.now, ICON)
+		cell.picked = Art(cell, "OVERLAY", 2, SLOT.picked, picked)
+		UI.IconEdge(cell.icon)
+	else
+		-- (Two frames the icon's size: the edge of the one picked, thick, and of the one the
+		-- button does now, thin.)
+		cell.pick = CreateFrame("Frame", nil, cell)
+		cell.pick:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -3, 3)
+		cell.pick:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", 3, -3)
+		cell.picked = UI.Outline(cell.pick, 3)
+		cell.now = CreateFrame("Frame", nil, cell)
+		cell.now:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -2, 2)
+		cell.now:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", 2, -2)
+		cell.mine = UI.Outline(cell.now, 1)
+	end
 	cell:SetScript("OnClick", function()
-		fly.at = (fly.topRow - 1) * COLUMNS + index
-		fly:Choose()
+		local at = (fly.topRow - 1) * COLUMNS + index
+		if fly.list and fly.list[at] then
+			fly.at = at
+			fly:Choose()
+		end
 	end)
 	return cell
+end
+
+-- One cell: an action (entry), or an empty socket (nil); picked or what the button does now.
+local function ShowCell(fly, cell, entry, picked, mine)
+	if not fly.dressed then
+		cell:SetShown(entry ~= nil)
+		cell.picked:SetShown(picked)
+		cell.mine:SetShown(mine)
+		return
+	end
+	cell:Show()
+	cell.icon:SetShown(entry ~= nil)
+	cell.socket:SetShown(entry == nil)
+	cell.shadow:SetShown(entry ~= nil)
+	cell.edge:SetShown(not picked and not mine)
+	cell.edge:SetAlpha(entry and 0.9 or 0.45)
+	cell.mine:SetShown(mine)
+	cell.picked:SetShown(picked)
+	cell.focus:SetShown(picked)
 end
 
 -- Makes a flyout under parent (a frame of the flyout's size: UI.FlyoutSize).
@@ -86,15 +147,32 @@ function UI.Flyout(host, parent)
 	frame:SetAllPoints()
 	fly.frame = frame
 	UI.Background(frame, C.window)
-	UI.Outline(frame, 1)
+	-- (The window's own dress, as the Quick Bind box: the game's metal frame, its gold glow close
+	-- round it, the title in the band. The slot art when the game has it all, else the plain look.)
+	UI.GameFrame(frame)
+	if UI.HasArt("gamepad-uiframemetal-focus") then
+		fly.glow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+		fly.glow:SetAtlas("gamepad-uiframemetal-focus")
+		fly.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+		fly.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
+	end
+	fly.dressed = UI.HasArt(SLOT.edge, SLOT.now, SLOT.picked, SLOT.focus, SLOT.shadow, SLOT.empty)
+	local band = CreateFrame("Frame", nil, frame)
+	band:SetAllPoints()
+	band:SetFrameLevel(frame:GetFrameLevel() + 25)
+	fly.heading = UI.Text(band, "GameFontNormalLarge", C.title)
+	fly.heading.keySize = 20
+	fly.heading:SetPoint("CENTER", frame, "TOP", 0, -UI.FRAME.top / 2)
 
-	fly.heading = UI.Text(frame, "GameFontNormalLarge", C.text)
-	fly.heading.keySize = 22
-	fly.heading:SetPoint("LEFT", frame, "TOPLEFT", PAD, HEAD_Y - HEAD_H / 2)
-	-- Which action: LB, the three, RB, from the right edge.
+	-- Down the left, the tabs (rule 10: UI.ActionColumn, the one column of every action picker).
+	fly.strip = UI.ActionColumn(frame, BODY, "flyout.tabs")
+	fly.strip.frame:SetPoint("TOPLEFT", PAD, -TOP)
+	local gridX = PAD + UI.ACTION_SIDE + GAP
+
+	-- Which action: LB, the three, RB, over the actions.
 	local chips = CreateFrame("Frame", nil, frame)
 	UI.Name(chips, "flyout.which")
-	chips:SetPoint("TOPRIGHT", -PAD, HEAD_Y)
+	chips:SetPoint("TOP", frame, "TOPLEFT", gridX + GRID_W / 2, -TOP)
 	chips:SetSize(2 * KEY_W + CHIP_W.combat + CHIP_W.idle + CHIP_W.hold + 4, HEAD_H)
 	fly.chipRow = chips
 	fly.chipPrev = UI.Text(chips, "GameFontHighlightSmall", C.text)
@@ -117,20 +195,15 @@ function UI.Flyout(host, parent)
 		fly.chips[which] = chip
 	end
 
-	-- (The one tab row of every action picker, rule 10: UI.ActionStrip, each tab its picture and its
-	-- whole name; it scrolls with the next tab cut off only when they don't all fit. A tab row of
-	-- its own here cut the names to fit eight in a row: redrawn 10 Dec from the build.)
-	local tabs = CreateFrame("Frame", nil, frame)
-	tabs:SetPoint("TOPLEFT", PAD, TABS_Y)
-	tabs:SetSize(WIDTH - 2 * PAD, TABS_H)
-	UI.Line(tabs, "BOTTOM")
-	fly.strip = UI.ActionStrip(tabs, WIDTH - 2 * PAD, "flyout.tabs")
-	fly.strip.frame:SetPoint("LEFT", 0, 0)
-	fly.tabsRow = tabs
+	-- (The game's divider under them.)
+	local rule = CreateFrame("Frame", nil, frame)
+	rule:SetPoint("TOPLEFT", gridX, -TOP - HEAD_H - 1)
+	rule:SetSize(GRID_W, 1)
+	UI.Divider(rule, "TOP")
 
 	local grid = CreateFrame("Frame", nil, frame)
 	UI.Name(grid, "flyout.grid")
-	grid:SetPoint("TOPLEFT", PAD, GRID_Y)
+	grid:SetPoint("TOPLEFT", gridX, -TOP - HEAD_H - 6)
 	grid:SetSize(COLUMNS * CELL_W, ROWS * CELL_H)
 	fly.grid, fly.cells = grid, {}
 	for index = 1, COLUMNS * ROWS do
@@ -145,12 +218,16 @@ function UI.Flyout(host, parent)
 
 	local info = CreateFrame("Frame", nil, frame)
 	UI.Name(info, "flyout.info")
-	info:SetPoint("BOTTOMLEFT", PAD, 6)
+	info:SetPoint("BOTTOMLEFT", PAD, UI.FRAME.bottom + 2)
 	info:SetSize(WIDTH - 2 * PAD, INFO_H)
-	UI.Line(info, "TOP")
+	UI.Divider(info, "TOP")
+	fly.pic = info:CreateTexture(nil, "ARTWORK")
+	fly.pic:SetSize(22, 22)
+	fly.pic:SetPoint("LEFT", 2, -1)
+	UI.IconEdge(fly.pic)
 	fly.name = UI.Text(info, "GameFontNormal", C.text) -- (not gold: gold is focus only, redesign group 2)
-	fly.name:SetPoint("LEFT", 2, -1)
-	fly.name:SetWidth(210)
+	fly.name:SetPoint("LEFT", 32, -1)
+	fly.name:SetWidth(180)
 	fly.name:SetJustifyH("LEFT")
 	fly.name:SetWordWrap(false)
 	fly.where = UI.Text(info, "GameFontHighlightSmall", C.text)
@@ -369,7 +446,7 @@ function Fly:Tip(entry)
 end
 
 function Fly:Show()
-	self.heading:SetText(self.slot and self.slot.heading or ns.BindKeys(self.layer, self.spot))
+	self.heading:SetText(self.slot and self.slot.heading or (CHOOSE_TITLE .. "  ·  " .. ns.BindKeys(self.layer, self.spot)))
 	self:ShowWhich()
 	self.tabIndex = math.max(1, math.min(self.tabIndex, #self.tabList))
 	local tab = self.tabList[self.tabIndex]
@@ -387,16 +464,15 @@ function Fly:Show()
 	for index, cell in ipairs(self.cells) do
 		local at = (self.topRow - 1) * COLUMNS + index
 		local entry = self.list[at]
-		cell:SetShown(entry ~= nil)
 		if entry then
 			if entry.atlas then
 				cell.icon:SetAtlas(entry.atlas)
 			else
 				cell.icon:SetTexture(entry.icon or 134400)
 			end
-			cell.picked:SetShown(at == self.at)
-			cell.mine:SetShown(at ~= self.at and now ~= nil and ns.ActionKey(entry.action) == now)
 		end
+		ShowCell(self, cell, entry, entry ~= nil and at == self.at,
+			entry ~= nil and at ~= self.at and now ~= nil and ns.ActionKey(entry.action) == now)
 	end
 	self.scroll:Set(self.topRow, ROWS, math.ceil(#self.list / COLUMNS))
 	self.empty:SetShown(#self.list == 0)
@@ -405,6 +481,12 @@ function Fly:Show()
 	local entry = self.list[self.at]
 	local said = WHICH_SAID[self.which]
 	self.name:SetText(entry and entry.text or (tab and tab.name) or "")
+	self.pic:SetShown(entry ~= nil)
+	if entry and entry.atlas then
+		self.pic:SetAtlas(entry.atlas)
+	elseif entry then
+		self.pic:SetTexture(entry.icon or 134400)
+	end
 	local where = ""
 	if entry then
 		local here, other, fixed = false, nil, nil

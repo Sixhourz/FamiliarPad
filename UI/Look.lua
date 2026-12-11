@@ -37,6 +37,9 @@ UI.LOOK_ATLASES = {
 	"gamepad-actionbar-glow-circ-c60", "gamepad-actionbar-glow-square-c60",
 	"gamepad-actionbar-focus-bg-circ-c60", "gamepad-actionbar-focus-bg-square-c60",
 	"gamepad-actionbar-circleslot-blank-normal", "gamepad-actionbar-circleslot-border-normal",
+	-- (Choose Action's slots: UI/Flyout.lua)
+	"gamepad-actionbar-squareslot-border-normal", "gamepad-actionbar-squareslot-border-hover",
+	"gamepad-actionbar-squareslot-dropshadow", "gamepad-actionbar-slot-bg-empty",
 }
 
 local known = {}

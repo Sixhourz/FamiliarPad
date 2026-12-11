@@ -884,13 +884,15 @@ function itemsPage:Build(frame)
 	Heading(frame, self)
 	local aside = Aside(frame)
 	local listW = UI.WINDOW.width - ASIDE_W - 2 * S.pad - S.gap
-	-- One row of tabs on L2 / R2, the spellbook's own first (the shared tab row; the author, 10 Dec).
-	self.strip = UI.ActionStrip(frame, listW, "rings.kinds")
+	-- One column of tabs on L2 / R2 down the left, the spellbook's own first (the shared tab
+	-- column; the author, 10 and 11 Dec).
+	self.strip = UI.ActionColumn(frame, ITEMS_VISIBLE * S.row, "rings.kinds")
 	self.strip.frame:SetPoint("TOPLEFT", S.pad, -76)
-	UI.PickLines(self, frame, { visible = ITEMS_VISIBLE, height = S.row, name = "rings.row", width = listW,
+	local rowsW = listW - UI.ACTION_SIDE - 12
+	UI.PickLines(self, frame, { visible = ITEMS_VISIBLE, height = S.row, name = "rings.row", width = rowsW,
 		place = function(line, index)
-			line:SetPoint("TOPLEFT", self.strip.frame, "BOTTOMLEFT", 0, -6 - (index - 1) * S.row)
-			line:SetWidth(listW)
+			line:SetPoint("TOPLEFT", self.strip.frame, "TOPRIGHT", 12, -(index - 1) * S.row)
+			line:SetWidth(rowsW)
 		end,
 		choose = function() self:OnPad("bottom") end })
 

@@ -245,7 +245,8 @@ function Run(ns)
 	equal(MOCK.sounds[1], 851, "closing plays IG_MAINMENU_CLOSE")
 
 	-- 8. Every page (batch 2): a group's name on the game's divider, About's title too; the
-	-- tabs of every action picker (UI.ActionStrip) in the game's tab art, the picture on it.
+	-- tabs of every action picker (UI.ActionColumn) down the left, the one showing on the game's
+	-- list highlight with its name gold (the author, 11 Dec: a column, not a row).
 	UI.Open("Camera and feel", "Your Controller")
 	local function Divided(frame)
 		for _, region in ipairs({ frame:GetRegions() }) do
@@ -256,15 +257,15 @@ function Run(ns)
 	local settings = UI.CurrentPage()
 	check(Divided(settings.items[1].frame), "a group's name on the game's divider")
 	check(Divided(settings.about:GetParent()), "About this setting's title on it too")
-	local strip = UI.ActionStrip(settings.frame, 600, "test.tabs")
+	local strip = UI.ActionColumn(settings.frame, 300, "test.tabs")
 	strip.frame:SetPoint("TOPLEFT", 20, -20)
 	strip:Set({ { name = "General", icon = 135000 }, { name = "Items", icon = 134400 } }, 1, function() end)
 	local first, second = strip.buttons[1], strip.buttons[2]
-	equal(Atlases(first.art), "options_tab_active_left options_tab_active_middle options_tab_active_right", "a picker's tab showing: the game's active tab")
-	equal(Atlases(second.art), "options_tab_left options_tab_middle options_tab_right", "the others: the game's tab")
-	local _, _, _, _, iconY = first.icon:GetPoint(1)
-	local _, _, _, _, labelY = first.label:GetPoint(1)
-	check(iconY == labelY and iconY < 0, "its picture and name sit on the art together")
+	check(first.wash and first.wash:IsShown() and first.wash.atlas == "options_list_active", "a picker's tab showing: the game's list highlight")
+	check(not second.wash:IsShown(), "the others: none")
+	equal((first.label:GetTextColor()), UI.COLOR.gold[1], "its name gold")
+	MOCK.ResolveLayout()
+	check(second:GetTop() < first:GetTop() and math.abs(second:GetLeft() - first:GetLeft()) < 0.5, "the tabs one under another")
 	check(first.icon.edge == nil, "the picture's edge cut, no dark square behind it")
 	strip.frame:Hide()
 

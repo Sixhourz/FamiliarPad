@@ -65,8 +65,8 @@ function Run(ns)
 	local names = {}
 	for _, tab in ipairs(pick.tabList) do table.insert(names, tab.name) end
 	equal(table.concat(names, ","), "General,Holy,Retribution,Items,Macros,Special actions", "then Items, Macros, Special actions")
-	-- Seven tabs with the longest spec names all show at 1280x800, nothing cut off (the author approved
-	-- "all seven sit on L2 and R2"; a cut row reads as his tabs dropped again).
+	-- Seven tabs with the longest spec names all show at 1280x800, one under another down the
+	-- left of the list, nothing cut off (a cut tab reads as his tabs dropped again).
 	MOCK.uiParentSize = { 1280, 800 }
 	UI.FitToScreen()
 	local seven = {}
@@ -74,12 +74,18 @@ function Run(ns)
 		table.insert(seven, { name = name, icon = 1 })
 	end
 	pick.strip:Set(seven, 1)
-	for index = 1, 7 do
-		check(pick.strip.buttons[index]:IsShown(), "seven long tabs: tab " .. index .. " shows")
-	end
-	check(not pick.strip.peek and not pick.strip.more[2]:IsShown(), "and none is cut off")
 	MOCK.Flush()
 	MOCK.ResolveLayout()
+	for index = 1, 7 do
+		local button = pick.strip.buttons[index]
+		check(button:IsShown(), "seven long tabs: tab " .. index .. " shows")
+		check(not button.label:IsTruncated(), "seven long tabs: " .. seven[index].name .. " whole")
+		if index > 1 then
+			check(button:GetTop() < pick.strip.buttons[index - 1]:GetTop(), "seven long tabs: " .. seven[index].name .. " under the one before")
+		end
+	end
+	check(not pick.strip.count:IsShown(), "and no count: all in view")
+	check(pick.strip.frame:GetRight() <= pick.lines[1]:GetLeft(), "the column left of the list")
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 		check(false, "rule picker with seven long tabs: " .. problem.text)
 	end
@@ -124,28 +130,29 @@ function Run(ns)
 	local Quick = UI.QuickBind
 	check(Quick.Enter({ choose = { layer = "", spot = "bottom" } }), "Quick Bind opens on Choose Action for A")
 	local fly = Quick.Frame().flyout
-	check(Quick.State().choosing ~= nil and fly.strip ~= nil, "Choose Action: the flyout's tabs are UI.ActionStrip")
+	check(Quick.State().choosing ~= nil and fly.strip ~= nil, "Choose Action: the flyout's tabs are UI.ActionColumn")
 	Holds("Choose Action flyout", fly.tabList, fly.strip, {})
 	for index, tab in ipairs(fly.tabList) do
 		local button = fly.strip.buttons[index]
-		if button and button:IsShown() and index ~= fly.strip.peek then
+		if button and button:IsShown() then
 			equal(button.label:GetText(), tab.name, "Choose Action flyout: " .. tab.name .. " shows its whole name")
 		end
 	end
 	Quick.Leave()
 
-	-- A narrow row still shows the tab showing (it scrolls), with its picture.
-	local strip = UI.ActionStrip(UI.window, 300, "test.strip")
+	-- A short column still shows the tab showing (it scrolls), with its picture, and says where.
+	local strip = UI.ActionColumn(UI.window, 200, "test.strip")
 	local many = {}
 	for n = 1, 9 do
 		table.insert(many, { name = "Tab number " .. n, icon = 1000 + n })
 	end
 	strip:Set(many, 8)
-	check(strip.buttons[8]:IsShown(), "too many for the row: the one showing is still in it")
+	check(strip.buttons[8]:IsShown(), "too many for the column: the one showing is still in it")
 	check(not strip.buttons[1]:IsShown(), "and the first ones make room")
-	check(strip.more[1]:IsShown(), "with a mark where more are before")
+	check(strip.count:IsShown() and strip.count:GetText():find("of 9") ~= nil, "with a to b of n under them: " .. tostring(strip.count:GetText()))
 	strip:Set(many, 1)
-	check(strip.peek ~= nil and strip.buttons[strip.peek]:IsShown(), "more after: the next tab shows cut off at the edge")
+	check(strip.buttons[1]:IsShown() and not strip.buttons[9]:IsShown(), "back at the top: the first ones again")
+	strip.frame:Hide()
 
 	-- Worn items with a Use (a trinket) first in Items, the item itself bound (the author, 11 Dec: a
 	-- trinket couldn't go on a ring). One without a Use isn't offered.

@@ -225,6 +225,11 @@ local function MakeExtra(parent, index)
 	end
 	extra.back:SetSize(EXTRA, EXTRA)
 	extra.back:SetPoint("TOP")
+	-- (The round socket as a frame of its own: the mark sits on it, not on the whole cell with
+	-- its key under it. the author, 11 Dec 2:33 PM: the gold ring sat below the socket.)
+	extra.socket = CreateFrame("Frame", nil, extra)
+	extra.socket:SetSize(EXTRA, EXTRA)
+	extra.socket:SetPoint("TOP")
 	extra.icon = extra:CreateTexture(nil, "ARTWORK")
 	extra.icon:SetAllPoints(extra.back)
 	UI.Round(extra, extra.icon, extra.back)
@@ -248,7 +253,7 @@ local function ShowExtras()
 	for index, spot in ipairs(list) do
 		local extra = overlay.extraList[index] or MakeExtra(overlay.extras, index)
 		overlay.extraList[index] = extra
-		extra.spot = spot
+		extra.spot, extra.socket.spot = spot, spot
 		local can = ns.CanBind(state.layer, spot)
 		local action = can and ns.ButtonAction(state.layer, spot) or nil
 		if lifted and lifted.layer == state.layer and lifted.spot == spot then
@@ -293,7 +298,7 @@ local function SlotFrame(layer, spot)
 	end
 	for _, extra in ipairs(overlay.extraList) do
 		if extra.spot == spot and extra:IsShown() then
-			return extra
+			return extra.socket
 		end
 	end
 	return nil
@@ -334,10 +339,23 @@ end
 local function Mark(layer, spot, kind, text, own)
 	local slot = layer and SlotFrame(layer, spot) or nil
 	if not slot then
+		if overlay.extras.glow then
+			overlay.extras.glow:Hide()
+		end
+		if overlay.banner.glow then
+			overlay.banner.glow:Show()
+		end
 		UI.QuickMark.Hide()
 		return
 	end
 	local extra = not ns.IN_BAR[spot]
+	-- (The glow where the button selected is: the row off the bar, or the box.)
+	if overlay.extras.glow then
+		overlay.extras.glow:SetShown(extra)
+	end
+	if overlay.banner.glow then
+		overlay.banner.glow:SetShown(not extra)
+	end
 	UI.QuickMark.Show(slot, { kind = kind, text = text, action = own and Icon(own) or nil,
 		blocks = Blocks(slot, extra), inside = extra and overlay.extras or nil })
 end
@@ -948,7 +966,9 @@ local function Make()
 	hints:SetPoint("BOTTOM", 0, 8)
 	hints:SetSize(780, S.hints)
 	UI.Background(hints, C.window)
-	UI.Outline(hints, 1, C.edge) -- (the box's edge: board QuickBindLook c)
+	-- (A legend, not a box: the window's own prompt band, the game's divider over it, no edge or
+	-- glow. the author, 11 Dec 2:31 PM, agreed: the glow only on what has your attention.)
+	UI.Divider(hints, "TOP")
 	overlay.hintBar, overlay.hints = hints, {}
 
 	-- The buttons the bar has no slot for, in the corner over the hints.
@@ -956,14 +976,25 @@ local function Make()
 	UI.Name(extras, "quick.extras")
 	extras:SetPoint("BOTTOMRIGHT", -24, 56)
 	UI.Background(extras, C.window)
-	UI.Outline(extras, 1, C.edge)
-	local label = UI.Text(extras, "GameFontNormalSmall", C.muted)
-	label:SetPoint("TOPLEFT", EXTRA_EDGE, -8)
-	label:SetText("Not on the bar")
-	local rule = UI.Divider(extras)
-	rule:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
-	rule:SetPoint("RIGHT", extras, "RIGHT", -EXTRA_EDGE, 0)
-	extras:SetSize(300, 8 + label:GetStringHeight() + EXTRA_TAG_ROOM + EXTRA_HIGH + EXTRA_EDGE)
+	-- (The window's dress, as the box: the game's metal frame, its name in the title band. The
+	-- gold glow only while the button selected is in here: then it leaves the box, so the glow
+	-- always says where you are. the author, 11 Dec 2:31 PM.)
+	UI.GameFrame(extras)
+	if UI.HasArt("gamepad-uiframemetal-focus") then
+		extras.glow = extras:CreateTexture(nil, "BACKGROUND", nil, -8)
+		extras.glow:SetAtlas("gamepad-uiframemetal-focus")
+		extras.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+		extras.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
+		extras.glow:Hide()
+	end
+	local band = CreateFrame("Frame", nil, extras)
+	band:SetAllPoints()
+	band:SetFrameLevel(extras:GetFrameLevel() + 25)
+	local label = UI.Text(band, "GameFontNormal", C.title)
+	label:SetPoint("CENTER", extras, "TOP", 0, -UI.FRAME.top / 2)
+	label:SetText("Not on the Bar")
+	extras.label = label
+	extras:SetSize(300, UI.FRAME.top + EXTRA_TAG_ROOM + EXTRA_HIGH + EXTRA_EDGE)
 	overlay.extras, overlay.extraList = extras, {}
 
 	-- The flyout, over the lit bar: a frame of its own, so it can be made smaller as a whole.

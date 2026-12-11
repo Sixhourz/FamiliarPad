@@ -40,9 +40,9 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 9. Reuse before writing (the author, 9 Dec): one list, one helper, one widget for each thing, used everywhere it shows
    (`ns.SPECIAL_ACTIONS`, `UI.ActionTabs`, `UI.Tab`, `UI.Round`, `UI.PickLines`). Look for the one that exists and extend it.
 10. Spells are shown in the spellbook's own tabs, never as one list with spec headings (the author, 10 Dec,
-   asked more than once): every picker of actions has one row of tabs on L2 / R2, General and each spec
-   with the spellbook's picture and name, then Items, Macros, Special actions. Use `UI.ActionTabs` and
-   `UI.ActionStrip`. `tests/test_spelltabs.lua` and verify.py's spell-list check fail on any other way.
+   asked more than once): every picker of actions has one column of tabs on L2 / R2 down the left of its
+   actions (the author, 11 Dec: a row lost context), General and each spec with the spellbook's picture and name,
+   then Items, Macros, Special actions. Use `UI.ActionTabs` and `UI.ActionColumn`. `tests/test_spelltabs.lua` and verify.py's spell-list check fail on any other way.
 
 ## Commands
 

@@ -8,7 +8,7 @@
 --   L1 / R1 and Search work here as everywhere, and the prompt line says so.
 -- The picker asks when (the conditions you can use), then what: one row of tabs on LT / RT,
 -- the spellbook's own (General, each spec, with its picture) then Items, Macros, Special actions
--- (UI.ActionTabs and UI.ActionStrip, the same lists as Choose Action; the author, 10 Dec).
+-- (UI.ActionTabs and UI.ActionColumn, the same lists and tab column as Choose Action; the author, 10-11 Dec).
 
 local _, ns = ...
 local UI = ns.UI
@@ -312,10 +312,9 @@ function pick:Build(frame)
 	self.heading:SetPoint("TOPLEFT", S.pad, -18)
 	self.sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	self.sub:SetPoint("TOPLEFT", self.heading, "BOTTOMLEFT", 0, -4)
-	-- The tabs, L2 and R2 at the ends (the shared tab row).
-	-- (The page's whole width: the picker has no panel, and every tab should show.)
-	self.strip = UI.ActionStrip(frame, UI.WINDOW.width - 2 * UI.FRAME.side - 2 * (S.pad + 8), "rules.pick.tabs")
-	self.strip.frame:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 8)
+	-- The tabs down the left of the list, L2 above and R2 under them (the shared tab column).
+	self.strip = UI.ActionColumn(frame, VISIBLE * S.row, "rules.pick.tabs")
+	self.strip.frame:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP - S.tabs - 4)
 	UI.PickLines(self, frame, { visible = VISIBLE, height = S.row, name = "rules.pick.row", width = UI.COLUMN.width,
 		place = function(line, index)
 			line:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP - S.tabs - 4 - (index - 1) * S.row)
@@ -324,12 +323,22 @@ function pick:Build(frame)
 		choose = function() self:OnPad("bottom") end })
 end
 
+-- The list's rows: beside the tab column while it shows (what), at the left without it (when).
+local function PlaceRows(self, beside)
+	local x = S.pad + 8 + (beside and (UI.ACTION_SIDE + 12) or 0)
+	for index, line in ipairs(self.lines) do
+		line:ClearAllPoints()
+		line:SetPoint("TOPLEFT", x, -UI.PAGE_TOP - S.tabs - 4 - (index - 1) * S.row)
+	end
+end
+
 function pick:Show()
 	local name = ns.BindKeys(page.layer or "", page.spot or "bottom")
 	if self.stage == "when" then
 		self.heading:SetText(name .. " · Rule: when")
 		self.sub:SetText("What has to be true for this rule. Rules are checked top to bottom; the first that's true acts.")
 		self.strip.frame:Hide()
+		PlaceRows(self, false)
 		self.list = {}
 		for _, condition in ipairs(ns.RuleConditions()) do
 			local mark = condition.key == self.when and "  |cff9aa3ad(now)|r" or ""
@@ -340,6 +349,7 @@ function pick:Show()
 		self.heading:SetText(name .. " · " .. (when and when.text or "") .. ": do")
 		self.sub:SetText("A spell, an item, a macro or a key binding." .. (when and when.unit == "focus" and " Cast on your focus." or ""))
 		self.strip.frame:Show()
+		PlaceRows(self, true)
 		self.tabList = UI.ActionTabs({ allow = ns.RuleActionAllowed })
 		self.tabIndex = math.max(1, math.min(self.tabIndex, #self.tabList))
 		self.strip:Set(self.tabList, self.tabIndex, function(index)

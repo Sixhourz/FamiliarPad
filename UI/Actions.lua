@@ -6,12 +6,13 @@
 --     General and each spec of the spellbook, then Items, Macros, Special actions, Rings.
 --     how.ring: what a ring's spot can hold instead (Items, Mounts, Macros, Padline's own
 --     Special actions, Toys); how.allow(action): only those (a tab left with none goes).
---   UI.ActionStrip(parent, width, name): the one row of those tabs inside the window, each
---     with its picture and name, {lt} and {rt} at the ends; strip:Set(tabs, index, onPick).
---     Give it the page's width up to its panel, not the 600 column.
+--   UI.ActionColumn(parent, height, name): the one column of those tabs, down the left of a
+--     picker's actions, each with its picture and name, {lt} above and {rt} under;
+--     column:Set(tabs, index, onPick). UI.ACTION_SIDE wide.
 -- RULE (the author, 10 Dec, asked more than once): a list of spells is never one list with spec
 -- headings. Every picker of actions shows the spellbook's own tabs, General and each spec,
--- each with the spellbook's picture and name, in one row on L2 / R2 (tests/test_spelltabs.lua).
+-- each with the spellbook's picture and name, in one column on L2 / R2 down the left of the
+-- actions (the author, 11 Dec: a row of them lost context) (tests/test_spelltabs.lua).
 --     An entry: { action, text, icon or atlas, sub (what it belongs to), about, group }.
 --   UI.ActionAbout(entry): a line or two about it, for a panel.
 --   UI.PlaceKeys(places, game): where it is, short: the first button's keys and "+2" for more.
@@ -260,107 +261,129 @@ function UI.ActionTabs(how)
 	return tabs
 end
 
--- The tab row inside the window (the rule picker, a ring's Add To Ring): {lt}, the tabs, {rt}.
--- Each tab is its picture and its name; the one showing is gold (UI.TabShow). It takes the room
--- it is given (the page's width up to its panel): a paladin's seven tabs all show at 1280x800.
--- Only when they truly don't fit does it scroll: the run of tabs that holds the one showing, and
--- the next tab cut off at the edge (its name clipped) so it is plain there are more.
-local STRIP_GAP, STRIP_ICON, STRIP_KEY, PEEK_MIN = 4, 18, 34, 48 -- (STRIP_KEY: the key's picture, 28, and the 6 beside it)
+-- The tab column of every action picker (Choose Action, the rule picker, Add To Ring): {lt} on
+-- top, the tabs down the left of the actions, {rt} under them. Each tab is its picture and its
+-- name; the one showing has the game's list highlight (options_list_active) and its name gold.
+-- {lt} and {rt} sit on the column's head row, as at the ends of the window's own tab rows.
+-- the author, 11 Dec 2:20 PM: with the tabs in a row "you kind of lose context as you move"; in a
+-- column every tab is in view at once, and the same column is on every picker ("consistent
+-- pattern everywhere", 2:23 PM). Only when they truly don't fit does it scroll: the run that
+-- holds the one showing, and "a to b of n" under it, as the Binds lists say it.
+UI.ACTION_SIDE = 178 -- (the column's width: a paladin's longest, "Special actions", whole)
+local SIDE_ROW, SIDE_ICON, SIDE_KEY, SIDE_COUNT = 28, 20, 28, 18
 local Strip = {}
 Strip.__index = Strip
 
-function UI.ActionStrip(parent, width, name)
-	local S = UI.SIZES
+-- How many of count tabs a column of this height shows at once (a line under them says which
+-- when not all fit).
+function UI.ActionColumnRows(height, count)
+	local rows = math.floor((height - SIDE_KEY - 4) / SIDE_ROW)
+	if count and count > rows then
+		rows = math.floor((height - SIDE_KEY - SIDE_COUNT - 4) / SIDE_ROW)
+	end
+	return math.max(1, rows)
+end
+-- The height a column needs for count tabs, all in view.
+function UI.ActionColumnHeight(count)
+	return SIDE_KEY + count * SIDE_ROW + 4
+end
+
+function UI.ActionColumn(parent, height, name)
 	local frame = CreateFrame("Frame", nil, parent)
 	UI.Name(frame, name)
-	frame:SetSize(width, S.tabs - 6)
-	local strip = setmetatable({ frame = frame, width = width, name = name, buttons = {}, first = 1 }, Strip)
+	frame:SetSize(UI.ACTION_SIDE, height)
+	-- (A shade under the column, so it reads as one piece beside the actions.)
+	frame.shade = UI.Fill(frame:CreateTexture(nil, "BACKGROUND"), { 0, 0, 0, 0.28 })
+	frame.shade:SetAllPoints()
+	local strip = setmetatable({ frame = frame, height = height, name = name, buttons = {}, first = 1 }, Strip)
 	strip.prev = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
-	strip.prev.keySize = 20
-	strip.prev:SetPoint("LEFT")
+	strip.prev.keySize = 18
+	strip.prev:SetPoint("LEFT", frame, "TOPLEFT", 8, -SIDE_KEY / 2)
 	strip.prev:SetText("{lt}")
 	strip.next = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
-	strip.next.keySize = 20
+	strip.next.keySize = 18
+	strip.next:SetPoint("RIGHT", frame, "TOPRIGHT", -8, -SIDE_KEY / 2)
 	strip.next:SetText("{rt}")
-	-- ("…" where more tabs are before the first one shown, or after when none fits cut off.)
-	strip.more = { UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted), UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted) }
-	for _, mark in ipairs(strip.more) do
-		mark:SetText("…")
-	end
+	strip.count = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted)
+	strip.count:SetPoint("BOTTOM", 0, 3)
+	strip.count:Hide()
 	return strip
+end
+
+local function SideTab(strip, index)
+	local button = CreateFrame("Button", nil, strip.frame)
+	UI.Name(button, strip.name and (strip.name .. ".tab") or "tabs.tab")
+	button:SetSize(UI.ACTION_SIDE, SIDE_ROW)
+	button.bg = UI.Fill(button:CreateTexture(nil, "BACKGROUND", nil, 2), UI.COLOR.selected)
+	button.bg:SetAllPoints()
+	button.bg:Hide()
+	if UI.HasArt("options_list_active") then
+		button.wash = button:CreateTexture(nil, "BACKGROUND", nil, 3)
+		button.wash:SetAtlas("options_list_active")
+		button.wash:SetAllPoints()
+		button.wash:Hide()
+	end
+	button.icon = button:CreateTexture(nil, "ARTWORK")
+	button.icon:SetSize(SIDE_ICON, SIDE_ICON)
+	button.icon:SetPoint("LEFT", 10, 0)
+	UI.IconEdge(button.icon)
+	button.label = UI.Text(button, "GameFontHighlight", UI.COLOR.text)
+	button.label:SetPoint("LEFT", button.icon, "RIGHT", 8, 0)
+	button.label:SetWidth(UI.ACTION_SIDE - 10 - SIDE_ICON - 8 - 6)
+	button.label:SetJustifyH("LEFT")
+	button.label:SetWordWrap(false)
+	button.label.padlineMayCut = true -- (a name past the column's width ends "…": a hunter's "Beast Mastery" is whole)
+	button:SetScript("OnClick", function(pressed)
+		if strip.onPick then
+			strip.onPick(pressed.index)
+		end
+	end)
+	return button
 end
 
 -- onPick(index) runs when a tab is clicked.
 function Strip:Set(tabs, index, onPick)
-	local widths = {}
-	for i, tab in ipairs(tabs) do
-		local button = self.buttons[i]
-		if not button then
-			button = UI.Tab(self.frame, function(pressed)
-				if self.onPick then
-					self.onPick(pressed.index)
-				end
-			end, self.name and (self.name .. ".tab") or nil)
-			button:SetHeight(self.frame:GetHeight())
-			UI.DressTab(button, "tab") -- (the game's Settings tabs, as the window's strip: the look pass)
-			self.buttons[i] = button
-		end
-		button.index = i
-		button.label:SetWidth(0) -- (a tab cut off before is whole again)
-		UI.TabShow(button, tab.name, i == index, tab.icon or 134400)
-		widths[i] = math.ceil(button.label:GetStringWidth()) + STRIP_ICON + 24
-	end
 	self.onPick = onPick
-	local room = self.width - 2 * STRIP_KEY
-	-- The last tab of the run from first that fits whole.
-	local function Fits(first)
-		local used, last = 0, first - 1
-		for i = first, #tabs do
-			local need = widths[i] + (i > first and STRIP_GAP or 0)
-			if used + need > room and i > first then
-				break
-			end
-			used, last = used + need, i
-		end
-		return last, used
+	local rows = UI.ActionColumnRows(self.height, #tabs)
+	self.rows = rows
+	local first = math.max(1, math.min(self.first or 1, index or 1))
+	if (index or 1) > first + rows - 1 then
+		first = index - rows + 1
 	end
-	local first = math.max(1, math.min(self.first or 1, index, #tabs))
-	while select(1, Fits(first)) < index and first < index do
-		first = first + 1
-	end
-	-- (Scrolled back as far as it can while the one showing still fits: no room left empty.)
-	while first > 1 and select(1, Fits(first - 1)) >= index and select(1, Fits(first - 1)) >= select(1, Fits(first)) do
-		first = first - 1
-	end
+	first = math.max(1, math.min(first, math.max(1, #tabs - rows + 1)))
 	self.first = first
-	local last, used = Fits(first)
-	local peek = last < #tabs and room - used - STRIP_GAP >= PEEK_MIN and last + 1 or nil
-	local previous = self.prev
-	self.more[1]:ClearAllPoints()
-	if first > 1 then
-		self.more[1]:SetPoint("LEFT", previous, "RIGHT", 2, 0)
-		previous = self.more[1]
-	end
-	self.more[1]:SetShown(first > 1)
-	for i, button in ipairs(self.buttons) do
-		local shown = tabs[i] ~= nil and i >= first and (i <= last or i == peek)
+	local last = math.min(#tabs, first + rows - 1)
+	for i, tab in ipairs(tabs) do
+		local button = self.buttons[i] or SideTab(self, i)
+		self.buttons[i] = button
+		button.index = i
+		local shown = i >= first and i <= last
 		button:SetShown(shown)
 		if shown then
 			button:ClearAllPoints()
-			local width = i == peek and (room - used - STRIP_GAP) or widths[i]
-			button:SetWidth(width)
-			button:SetPoint("LEFT", previous, "RIGHT", previous == self.prev and 6 or STRIP_GAP, 0)
-			-- (The cut-off tab keeps its picture; its name is clipped to the room left.)
-			UI.TabShow(button, nil, i == index, tabs[i].icon or 134400, i == peek)
-			previous = button
+			button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -SIDE_KEY - (i - first) * SIDE_ROW)
+			local on = i == index
+			button.icon:SetTexture(tab.icon or 134400)
+			button.icon:Show()
+			button.label:SetText(tab.name)
+			local color = on and UI.COLOR.gold or UI.COLOR.text
+			button.label:SetTextColor(color[1], color[2], color[3], 1)
+			button.on = on
+			if button.wash then
+				button.wash:SetShown(on)
+			else
+				button.bg:SetShown(on)
+			end
 		end
 	end
-	self.more[2]:ClearAllPoints()
-	self.more[2]:SetPoint("LEFT", previous, "RIGHT", 2, 0)
-	self.more[2]:SetShown(last < #tabs and not peek)
-	self.peek = peek
-	self.next:ClearAllPoints()
-	self.next:SetPoint("LEFT", (last < #tabs and not peek) and self.more[2] or previous, "RIGHT", 6, 0)
+	for i = #tabs + 1, #self.buttons do
+		self.buttons[i]:Hide()
+	end
+	local scrolls = #tabs > rows
+	self.count:SetShown(scrolls)
+	if scrolls then
+		self.count:SetText(("%d to %d of %d"):format(first, last, #tabs))
+	end
 end
 
 -- A line or two about an entry: the game's own description of a spell, how many of an item.
