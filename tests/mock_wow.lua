@@ -66,6 +66,15 @@ MOCK = {
 		["options_list_active"] = { file = 1318750, width = 187, height = 21, leftTexCoord = 0.589844, rightTexCoord = 0.772461, topTexCoord = 0.000976562, bottomTexCoord = 0.0214844 },
 		["options_horizontaldivider"] = { file = 1318750, width = 630, height = 1, leftTexCoord = 0.000976562, rightTexCoord = 0.616211, topTexCoord = 0.143555, bottomTexCoord = 0.144531 },
 		["spellbook-item-iconframe"] = { file = 5506565, width = 138, height = 131, leftTexCoord = 0.854492, rightTexCoord = 0.989258, topTexCoord = 0.136719, bottomTexCoord = 0.264648 },
+		-- Quick Bind's mark (UI/QuickMark.lua): the game's action bar art at 1.60.1.71309.
+		["gamepad-actionbar-circleslot-border-selected"] = { file = 8261942, width = 80, height = 80, leftTexCoord = 0.44873, rightTexCoord = 0.487793, topTexCoord = 0.375977, bottomTexCoord = 0.454102 },
+		["gamepad-actionbar-squareslot-border-selected"] = { file = 8261942, width = 80, height = 80, leftTexCoord = 0.44873, rightTexCoord = 0.487793, topTexCoord = 0.456055, bottomTexCoord = 0.53418 },
+		["gamepad-actionbar-circleslot-blank-normal"] = { file = 8261942, width = 64, height = 64, leftTexCoord = 0.44873, rightTexCoord = 0.47998, topTexCoord = 0.665039, bottomTexCoord = 0.727539 },
+		["gamepad-actionbar-circleslot-border-normal"] = { file = 8261942, width = 64, height = 64, leftTexCoord = 0.498535, rightTexCoord = 0.529785, topTexCoord = 0.000977, bottomTexCoord = 0.063477 },
+		["gamepad-actionbar-glow-circ-c60"] = { file = 8269223, width = 104, height = 104, leftTexCoord = 0.806152, rightTexCoord = 0.856934, topTexCoord = 0.125488, bottomTexCoord = 0.17627 },
+		["gamepad-actionbar-glow-square-c60"] = { file = 8269223, width = 104, height = 104, leftTexCoord = 0.85791, rightTexCoord = 0.908691, topTexCoord = 0.125488, bottomTexCoord = 0.17627 },
+		["gamepad-actionbar-focus-bg-circ-c60"] = { file = 8269223, width = 138, height = 138, leftTexCoord = 0.839355, rightTexCoord = 0.906738, topTexCoord = 0.370605, bottomTexCoord = 0.437988 },
+		["gamepad-actionbar-focus-bg-square-c60"] = { file = 8269223, width = 138, height = 138, leftTexCoord = 0.907715, rightTexCoord = 0.975098, topTexCoord = 0.370605, bottomTexCoord = 0.437988 },
 		-- The slider (UI.Slider): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 at 1.60.1.71346.
 		["Minimal_SliderBar_Button"] = { file = 4567914, width = 20, height = 19, leftTexCoord = 0.03125, rightTexCoord = 0.65625, topTexCoord = 0.15625, bottomTexCoord = 0.304688 },
 		["Minimal_SliderBar_Button_Left"] = { file = 4567914, width = 11, height = 19, leftTexCoord = 0.03125, rightTexCoord = 0.375, topTexCoord = 0.320312, bottomTexCoord = 0.46875 },

@@ -135,7 +135,7 @@ function Run(ns)
 	equal(overlay.how:GetText(), "Press the button combination you want to use for:", "and the game's own words")
 	contains(overlay.sub:GetText(), "From ", "and where it came from")
 	check(not overlay.host:IsShown(), "no list opens by itself")
-	local mark = UI.Live.MarkFrame()
+	local mark = UI.QuickMark.Frame()
 	check(mark and mark:IsShown() and mark.target == Bar.SlotOf("LT", "left"), "that slot is marked on the bar")
 	equal(mark.text:GetText(), "In Hand", "and says so")
 
@@ -735,7 +735,7 @@ function Run(ns)
 	MOCK.Pad("PADLSTICK")
 	MOCK.Flush()
 	MOCK.ResolveLayout()
-	local markFrame = UI.Live.MarkFrame()
+	local markFrame = UI.QuickMark.Frame()
 	check(markFrame and markFrame:IsShown() and markFrame.target and markFrame.target.spot == "l3", "L3, off the bar, is marked in its row")
 	Inside(markFrame, overlay.extras, "its mark stays in the row's panel")
 	Inside(markFrame.tag, overlay.extras, "and so does its tag")
@@ -819,6 +819,124 @@ function Run(ns)
 	check(back and back.kind == "game" and back.name == "BACK", "B pressed: the game's own Back is on Circle again")
 	check(not ns.GameFaceOff("right") and not (ns.GetBind("", "right") and ns.GetBind("", "right").combat), "not off, and no copy of Padline's")
 	equal(ns.CombatAction("LT", "left"), nil, "L2 + Square is empty")
+	ns.ResetProfile()
+	Close()
+
+	-- 20. The mark (UI/QuickMark.lua, board QuickBindLook; the author, 11 Dec 1:38 PM: the hand drawn
+	-- over Triangle read as on Triangle). The game's art in the slot's shape, gold only where you
+	-- are; the action in hand rests beside its slot and covers no other button, nor the box; the
+	-- tag covers no button, the action in hand, the box or the row off the bar.
+	local function Screen(frame)
+		local left, bottom = frame:GetLeft(), frame:GetBottom()
+		if not (left and bottom) then
+			return nil
+		end
+		local k = frame:GetEffectiveScale() or 1
+		return { left = left * k, bottom = bottom * k, right = (left + frame:GetWidth()) * k, top = (bottom + frame:GetHeight()) * k }
+	end
+	local function Touch(a, b)
+		return a.left < b.right and a.right > b.left and a.bottom < b.top and a.top > b.bottom
+	end
+	local function Slots(except)
+		local list = {}
+		for layer in pairs(ns.LAYER_NAME) do
+			for _, entry in ipairs(ns.SPOTS) do
+				local frame = Bar.SlotOf(layer, entry.spot)
+				if frame and frame ~= except and frame:IsVisible() then
+					table.insert(list, frame)
+				end
+			end
+		end
+		for _, extra in ipairs(overlay.extraList) do
+			if extra ~= except and extra:IsShown() then
+				table.insert(list, extra)
+			end
+		end
+		return list
+	end
+	ns.ResetProfile()
+	ns.SetBind("", "top", "combat", SEAL)
+	ns.SetBind("", "up", "combat", LIGHT)
+	ns.SetBind("", "l3", "combat", LIGHT)
+	local Mark = UI.QuickMark
+	local liftedSeen = 0
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		Bar.Place()
+		Quick.Enter()
+		Hold()
+		for _, case in ipairs({ { "PAD4", "top", "circle" }, { "PADDUP", "up", "square" }, { "PADLSTICK", "l3", "circle" } }) do
+			MOCK.Pad(case[1])
+			MOCK.Flush()
+			MOCK.ResolveLayout()
+			local mark = Mark.Frame()
+			local where = ("%s at %dx%d"):format(case[2], size[1], size[2])
+			local slot = ns.IN_BAR[case[2]] and Bar.SlotOf("", case[2]) or mark.target
+			check(mark:IsShown() and mark.target == slot, "the mark on " .. where)
+			equal(mark.shape, case[3], "in the slot's shape, " .. where)
+			check(mark.ring:IsShown() and mark.ring.atlas == Mark.ART[case[3]].ring, "the game's selected border, " .. where)
+			equal(mark.text:GetText(), "In Hand", "the tag, " .. where)
+			local r, g, b = mark.text:GetTextColor()
+			check(r == UI.COLOR.title[1] and g == UI.COLOR.title[2] and b == UI.COLOR.title[3], "in the game's yellow, " .. where)
+			local blocks = Slots(slot)
+			table.insert(blocks, overlay.banner)
+			table.insert(blocks, overlay.hintBar)
+			local tagBlocks = { unpack(blocks) }
+			if ns.IN_BAR[case[2]] then
+				table.insert(tagBlocks, overlay.extras)
+			end
+			local own = Screen(slot)
+			if mark.lifted:IsShown() then
+				liftedSeen = liftedSeen + 1
+				local box = Screen(mark.lifted)
+				check(not Touch(box, own), "the action in hand rests beside its slot, " .. where)
+				for _, block in ipairs(blocks) do
+					local other = Screen(block)
+					check(not (other and Touch(box, other)), "and covers no other button nor the box, " .. where)
+				end
+				table.insert(tagBlocks, mark.lifted)
+			end
+			local tag = Screen(mark.tag)
+			for _, block in ipairs(tagBlocks) do
+				local other = Screen(block)
+				check(not (other and Touch(tag, other)), "the tag covers nothing, " .. where)
+			end
+			if not ns.IN_BAR[case[2]] then
+				Inside(mark.tag, overlay.extras, "the tag stays in its row's panel, " .. where)
+				if mark.lifted:IsShown() then
+					local box, panel = Screen(mark.lifted), Screen(overlay.extras)
+					check(box.bottom >= panel.top and box.left < own.right and box.right > own.left,
+						"the action in hand rests just above the panel, over its button, " .. where)
+				end
+			end
+			for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
+				check(false, ("Quick Bind, %s in hand: %s"):format(where, problem.text))
+			end
+			MOCK.Pad(case[1]) -- (put back)
+			equal(Quick.State().sel, nil, "pressed again: put back, " .. where)
+		end
+		Close()
+	end
+	check(liftedSeen >= #MOCK.SCREENS * 3, ("the action in hand shows beside its slot on most screens (%d)"):format(liftedSeen))
+	-- Changed: plain, no gold ring.
+	Quick.Enter()
+	Hold()
+	MOCK.Pad("PAD4")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Flush()
+	local mark = Mark.Frame()
+	equal(mark.kind, "changed", "landed: the button is marked Changed")
+	check(not mark.ring:IsShown(), "with no gold ring")
+	local r = mark.text:GetTextColor()
+	equal(r, UI.COLOR.text[1], "and a plain tag")
+	-- Motion and Sound Off: the same picture, standing still.
+	ns.db.motion = false
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Flush()
+	check(mark.lifted:IsShown() or mark.liftBox == nil, "Motion off: the action in hand still shows beside its slot")
+	check(not mark.lifted.glide:IsPlaying(), "and doesn't glide")
+	ns.db.motion = nil
+	MOCK.Pad("PADDRIGHT")
 	ns.ResetProfile()
 	Close()
 end

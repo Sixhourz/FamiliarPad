@@ -47,7 +47,7 @@ function Run(ns)
 		end
 	end
 	equal(next(set), nil, "no missing picture set, and no half tab")
-	contains(ns.CheckReport(), "Look pictures: 14 of 24 there, plain look for: gamepad-uiframemetal-focus, options_innerframe",
+	contains(ns.CheckReport(), "Look pictures: 22 of 32 there, plain look for: gamepad-uiframemetal-focus, options_innerframe",
 		"/padline check names the missing ones")
 	contains(ns.CheckReport(), "spellbook-item-iconframe", "every one")
 	-- A slider with no thumb in the game: the plain one, a round knob, a lighter fill, chevrons.

@@ -17,6 +17,9 @@ ns.GAME_ATLASES = {
 	"spellbook-item-iconframe",
 	"Minimal_SliderBar_Left", "_Minimal_SliderBar_Middle", "Minimal_SliderBar_Right", "Minimal_SliderBar_Button",
 	"Minimal_SliderBar_Button_Left", "Minimal_SliderBar_Button_Right",
+	-- (Quick Bind's mark and its row off the bar: UI/QuickMark.lua)
+	"gamepad-actionbar-glow-circ-c60", "gamepad-actionbar-glow-square-c60",
+	"gamepad-actionbar-focus-bg-circ-c60", "gamepad-actionbar-focus-bg-square-c60", "gamepad-actionbar-circleslot-blank-normal",
 	"common-search-clearbutton", "gamepad-ability-icon-jump", "crosshair_inspect_32", "128-redbutton-exit",
 	"gamepad-actionbar-bg", "gamepad-actionbar-focus-bg-section", "gamepad-actionbar-focus-keybind-bg",
 	"gamepad-actionbar-slot-bg-empty", "gamepad-actionbar-fx-trigger-behind", "gamepad-actionbar-fx-triggerL-top",

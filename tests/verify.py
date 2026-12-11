@@ -151,6 +151,13 @@ KNOWN_ATLASES = {
     "options_list_active",  # file 1318750; the row highlight (the game's radial menu, gamepadradial.xml fdid 8131544)
     "options_horizontaldivider",  # file 1318750; the game's Settings divider
     "spellbook-item-iconframe",  # file 5506565; the spellbook's icon frame
+    # Quick Bind's mark and its row off the bar (UI/QuickMark.lua, UI/QuickBind.lua, 11 Dec): the game's action bar
+    # art, in its atlas tables at 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from Padline.
+    "gamepad-actionbar-glow-circ-c60",  # file 8269223; the glow round a round slot
+    "gamepad-actionbar-glow-square-c60",  # file 8269223
+    "gamepad-actionbar-focus-bg-circ-c60",  # file 8269223; the focus shadow under a round slot
+    "gamepad-actionbar-focus-bg-square-c60",  # file 8269223
+    "gamepad-actionbar-circleslot-blank-normal",  # file 8261942; the empty round socket
     # The slider (UI.Slider, 11 Dec): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 (file 4567914) in the
     # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from Padline.
     "Minimal_SliderBar_Left",

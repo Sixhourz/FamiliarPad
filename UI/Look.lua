@@ -32,6 +32,11 @@ UI.LOOK_ATLASES = {
 	-- (the slider, UI.Slider in UI/Rows.lua)
 	"Minimal_SliderBar_Left", "_Minimal_SliderBar_Middle", "Minimal_SliderBar_Right", "Minimal_SliderBar_Button",
 	"Minimal_SliderBar_Button_Left", "Minimal_SliderBar_Button_Right",
+	-- (Quick Bind's mark and its row off the bar: UI/QuickMark.lua)
+	"gamepad-actionbar-circleslot-border-selected", "gamepad-actionbar-squareslot-border-selected",
+	"gamepad-actionbar-glow-circ-c60", "gamepad-actionbar-glow-square-c60",
+	"gamepad-actionbar-focus-bg-circ-c60", "gamepad-actionbar-focus-bg-square-c60",
+	"gamepad-actionbar-circleslot-blank-normal", "gamepad-actionbar-circleslot-border-normal",
 }
 
 local known = {}

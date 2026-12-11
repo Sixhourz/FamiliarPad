@@ -130,33 +130,53 @@ local HINTS_HAND = { { "press", "Press a Button: Put It Here" }, { "ltrt", "Hold
 local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Options" } }
 local HINTS_CARRY = HINTS_HAND
 
+-- The box's sizes: its width, the gap under the divider, the picture (40) and the room the
+-- spellbook's frame takes round it (UI.ICON_FRAME at 40: 20 left, 8 right, 8 above, 16 below).
+local BANNER_WIDTH, BODY_GAP, HAND = 680, 10, 40
+local HAND_LEFT, HAND_TOP, HAND_BELOW = 20, 8, 16
+local HAND_ROOM = HAND_LEFT + HAND + 8 + 12
 -- The banner: what is selected or in hand (its picture too), and what to press. game: one of
 -- the game's own shoulder-layer buttons (ns.GameLayerAction), for its picture.
 local function Say(title, sub, action, game, head, how)
+	-- (Dressed as the look pass, board QuickBindLook: the game's title in its yellow over its
+	-- divider, then the action's picture in the spellbook's frame beside the words.)
 	overlay.tag:SetText(head or EDIT_TITLE)
-	-- (how: the game's instruction over the action's name, as in its Bind to Action Bar box.)
-	overlay.how:SetText(how or "")
-	overlay.how:SetShown(how ~= nil)
-	overlay.title:ClearAllPoints()
-	overlay.title:SetPoint("TOPLEFT", how and overlay.how or overlay.tag, "BOTTOMLEFT", 0, how and -4 or -8)
 	local icon = overlay.hand
 	icon:SetTexCoord(0, 1, 0, 1)
 	local shown = (action ~= nil and UI.ShowIcon(icon, action) ~= false) or (game ~= nil and UI.ShowGameIcon(icon, game))
-	icon:SetShown(shown)
-	overlay.tag:SetPoint("TOPLEFT", shown and 74 or 16, -12)
-	overlay.how:SetWidth(shown and 590 or 648)
-	overlay.title:SetWidth(shown and 590 or 648)
-	overlay.sub:SetWidth(shown and 590 or 648)
+	icon:SetShown(shown and true or false)
+	if icon.frame then
+		icon.frame:SetShown(shown and true or false)
+	end
+	local indent = shown and HAND_ROOM or 0
+	-- (how: the game's instruction over the action's name, as in its Bind to Action Bar box.)
+	overlay.how:SetText(how or "")
+	overlay.how:SetShown(how ~= nil)
+	overlay.how:ClearAllPoints()
+	overlay.how:SetPoint("TOPLEFT", overlay.rule, "BOTTOMLEFT", indent, -BODY_GAP)
+	overlay.title:ClearAllPoints()
+	if how then
+		overlay.title:SetPoint("TOPLEFT", overlay.how, "BOTTOMLEFT", 0, -4)
+	else
+		overlay.title:SetPoint("TOPLEFT", overlay.rule, "BOTTOMLEFT", indent, -BODY_GAP)
+	end
+	local wide = BANNER_WIDTH - 32 - indent
+	overlay.how:SetWidth(wide)
+	overlay.title:SetWidth(wide)
+	overlay.sub:SetWidth(wide)
 	overlay.title:SetText(title)
 	overlay.sub:SetText(sub or "")
 	-- (The box is as tall as what it says, pictures in the text included: the author, 10 Dec, its last
 	-- line hung below a box of a fixed 104. GAME_FACTS, sizes on a real screen.)
-	local tall = 12 + overlay.tag:GetStringHeight() + (how and (6 + overlay.how:GetStringHeight() + 4) or 8)
-		+ overlay.title:GetStringHeight()
+	local head = 12 + overlay.tag:GetStringHeight() + 5 + 1 + BODY_GAP
+	local body = (how and (overlay.how:GetStringHeight() + 4) or 0) + overlay.title:GetStringHeight()
 	if (sub or "") ~= "" then
-		tall = tall + 6 + overlay.sub:GetStringHeight()
+		body = body + 6 + overlay.sub:GetStringHeight()
 	end
-	overlay.banner:SetHeight(math.max(math.ceil(tall + 14), 48 + 2 * 14))
+	if shown then
+		body = math.max(body, HAND + HAND_BELOW)
+	end
+	overlay.banner:SetHeight(math.ceil(head + body + 14))
 end
 local NEXT = "Press the next button to change, or {menu} to close."
 local function SayPick(after)
@@ -193,12 +213,25 @@ local function MakeExtra(parent, index)
 	UI.Name(extra, "quick.extra")
 	extra:SetSize(EXTRA_STEP - 8, EXTRA_HIGH)
 	extra:SetPoint("BOTTOMLEFT", (index - 1) * EXTRA_STEP + EXTRA_EDGE, EXTRA_EDGE)
-	extra.back = UI.Fill(extra:CreateTexture(nil, "BACKGROUND"), C.box)
+	-- (Dressed, board QuickBindLook b: the game's empty round socket and its slot's edge, so the
+	-- row reads as part of the bar. Plain without the art.)
+	extra.back = extra:CreateTexture(nil, "BACKGROUND")
+	if UI.HasArt("gamepad-actionbar-circleslot-blank-normal") then
+		extra.back:SetAtlas("gamepad-actionbar-circleslot-blank-normal")
+	else
+		UI.Fill(extra.back, C.box)
+	end
 	extra.back:SetSize(EXTRA, EXTRA)
 	extra.back:SetPoint("TOP")
 	extra.icon = extra:CreateTexture(nil, "ARTWORK")
 	extra.icon:SetAllPoints(extra.back)
 	UI.Round(extra, extra.icon, extra.back)
+	if UI.HasArt("gamepad-actionbar-circleslot-border-normal") then
+		extra.border = extra:CreateTexture(nil, "OVERLAY")
+		extra.border:SetAtlas("gamepad-actionbar-circleslot-border-normal")
+		extra.border:SetAllPoints(extra.back)
+		extra.border:SetAlpha(0.8)
+	end
 	extra.key = UI.Text(extra, "GameFontHighlightSmall", C.text)
 	extra.key.keySize = EXTRA_KEY
 	extra.key:SetPoint("BOTTOM", 0, 0)
@@ -264,22 +297,59 @@ local function SlotFrame(layer, spot)
 	return nil
 end
 
-local function Mark(layer, spot, text)
-	local slot = layer and SlotFrame(layer, spot) or nil
-	if UI.Live then
-		UI.Live.Mark(slot, slot and text or nil)
+local function Text(own)
+	if own and own.text then
+		return own.text -- (a flyout or a set, moved slot to slot)
 	end
+	return ns.ActionText(own and (own.combat or own.idle or own.hold) or nil)
+end
+local function Icon(own)
+	return own and (own.combat or own.idle or own.hold) or nil
+end
+
+-- What the mark keeps clear of: every button on screen, the box, the prompt line, and for a bar
+-- button the row off the bar (UI/QuickMark.lua, promises 3 and 4).
+local function Blocks(target, extra)
+	local list, seen = { overlay.banner, overlay.hintBar }, {}
+	if not extra then
+		table.insert(list, overlay.extras)
+	end
+	if overlay.host:IsShown() then
+		table.insert(list, overlay.host)
+	end
+	for layer in pairs(ns.LAYER_NAME) do
+		for _, entry in ipairs(ns.SPOTS) do
+			local frame = SlotFrame(layer, entry.spot)
+			if frame and frame ~= target and not seen[frame] then
+				seen[frame] = true
+				table.insert(list, frame)
+			end
+		end
+	end
+	return list
+end
+
+local function Mark(layer, spot, kind, text, own)
+	local slot = layer and SlotFrame(layer, spot) or nil
+	if not slot then
+		UI.QuickMark.Hide()
+		return
+	end
+	local extra = not ns.IN_BAR[spot]
+	UI.QuickMark.Show(slot, { kind = kind, text = text, action = own and Icon(own) or nil,
+		blocks = Blocks(slot, extra), inside = extra and overlay.extras or nil })
 end
 
 -- The mark for what is going on: the button chosen for, the one selected, or the one just changed.
 local function MarkNow()
 	local choosing, sel, changed = state.choosing, state.sel, state.changed
 	if choosing then
-		Mark(choosing.layer, choosing.spot, "Choosing")
+		Mark(choosing.layer, choosing.spot, "choosing", "Choosing")
 	elseif sel then
-		Mark(sel.layer, sel.spot, sel.loose and "From Here" or sel.own and "In Hand" or "Selected")
+		local kind = sel.loose and "from" or sel.own and "hand" or "selected"
+		Mark(sel.layer, sel.spot, kind, sel.loose and "From Here" or sel.own and "In Hand" or "Selected", sel.own)
 	elseif changed then
-		Mark(changed.layer, changed.spot, "Changed")
+		Mark(changed.layer, changed.spot, "changed", "Changed")
 	else
 		Mark(nil)
 	end
@@ -288,7 +358,11 @@ end
 -- Where the flyout goes: over the bar (under it, if there is more room there), its pointer on
 -- the button, made smaller as a whole if the room is less than its size. The bar and the
 -- banner are never covered.
-local POINTER, BANNER_ROOM = 14, 136
+local POINTER = 14
+-- (Room for the box at the top: 24 above it, its height, 12 under it.)
+local function BannerRoom()
+	return 24 + math.max(overlay.banner:GetHeight() or 100, 100) + 12
+end
 local function PlaceFlyout()
 	local choosing = state and state.choosing
 	if not choosing then
@@ -306,7 +380,7 @@ local function PlaceFlyout()
 	local aim = left and right and (left + right) / 2 or screenW / 2
 	-- (The row off the bar is lower than the bar: the flyout stays clear of both.)
 	local targetTop = target and target.GetTop and target:GetTop()
-	local over, under = screenH - math.max(top, targetTop or top) - BANNER_ROOM - POINTER, bottom - 56 - POINTER
+	local over, under = screenH - math.max(top, targetTop or top) - BannerRoom() - POINTER, bottom - 56 - POINTER
 	local above = over >= under or not ns.IN_BAR[choosing.spot]
 	local room = math.max(above and over or under, 120)
 	local scale = math.max(0.5, math.min(1, room / height, (screenW - 16) / width))
@@ -360,16 +434,6 @@ local function Draw()
 	MarkNow()
 end
 
-local function Text(own)
-	if own and own.text then
-		return own.text -- (a flyout or a set, moved slot to slot)
-	end
-	return ns.ActionText(own and (own.combat or own.idle or own.hold) or nil)
-end
-local function Icon(own)
-	return own and (own.combat or own.idle or own.hold) or nil
-end
-
 -- The game's own face action on a bare face button, as an action to hold (Jump, Interact, Inspect,
 -- Back), or nil. (Interact belongs out of a fight too: it goes on as the list puts it on.)
 local function GameOwn(layer, spot)
@@ -415,6 +479,8 @@ local function Select(layer, spot)
 	end
 	state.sel, state.changed = sel, nil
 	local keys = ns.BindKeys(layer, spot)
+	-- (The game's own sounds, board QuickBindLook d: pick up, put down, Unbind, Put Back.)
+	UI.Sound(sel.own and "choose" or "move")
 	if sel.own then
 		SayHand(Text(sel.own), keys, Icon(sel.own),
 			sel.game and "The game's own: put on another button, it moves there" or nil)
@@ -455,6 +521,7 @@ local function Land(layer, spot)
 	end
 	if layer == sel.layer and spot == sel.spot then
 		-- (Its own button: back where it was, as in the game.)
+		UI.Sound("close")
 		Settle()
 		state.sel = nil
 		SayPick()
@@ -485,6 +552,7 @@ local function Land(layer, spot)
 		end
 		ClearCursor()
 		ns.Log("ui", "quick bind: %s to %s, slot to slot", Text(sel.own), ns.BindName(layer, spot))
+		UI.Sound("tab")
 		SayPick(("%s is on %s now."):format(Text(sel.own), keys))
 		state.sel, state.changed = nil, { layer = layer, spot = spot }
 		Draw()
@@ -504,6 +572,7 @@ local function Land(layer, spot)
 		ns.SetButton(layer, spot, sel.own)
 	end)
 	ns.Log("ui", "quick bind: %s to %s", Text(sel.own), ns.BindName(layer, spot))
+	UI.Sound("tab")
 	if there then
 		-- (As the game: stay holding, now the action that was there.)
 		SayHand(Text(there), nil, Icon(there), ("%s is on %s now"):format(Text(sel.own), keys))
@@ -540,12 +609,14 @@ local function Unbind()
 		ns.SetButton(sel.layer, sel.spot, nil)
 	end
 	ns.Log("ui", "quick bind: unbind %s", Text(sel.own))
+	UI.Sound("off")
 	SayPick(("%s: %s. It is off the bar."):format(Text(sel.own), UNBIND))
 	state.sel, state.changed = nil, not sel.loose and { layer = sel.layer, spot = sel.spot } or nil
 	Draw()
 end
 
 local function Cancel()
+	UI.Sound("close")
 	Settle()
 	SayPick()
 	Draw()
@@ -590,6 +661,7 @@ local function LandCarry(layer, spot)
 		ns.UnbindAction(entry.action, { layer = layer, spot = spot, which = which })
 	end)
 	ns.Log("ui", "quick bind: %s on %s (%s), from the list", entry.text, ns.BindName(layer, spot), which)
+	UI.Sound("tab")
 	Quick.LeaveOnRelease()
 end
 
@@ -808,34 +880,50 @@ local function Make()
 	local banner = CreateFrame("Frame", nil, overlay)
 	UI.Name(banner, "quick.banner")
 	banner:SetPoint("CENTER", 0, 110)
-	banner:SetSize(680, 104)
+	banner:SetSize(BANNER_WIDTH, 104)
 	UI.Background(banner, C.window)
 	UI.Outline(banner, 1, C.edge)
-	local tag = UI.Text(banner, "GameFontNormalSmall", C.muted) -- (gold is focus only)
+	-- (The look pass: the game's gold glow faintly round it, as round the window: it has the pad.)
+	if UI.HasArt("gamepad-uiframemetal-focus") then
+		banner.glow = banner:CreateTexture(nil, "BACKGROUND", nil, -8)
+		banner.glow:SetAtlas("gamepad-uiframemetal-focus")
+		banner.glow:SetPoint("TOPLEFT", -20, 18)
+		banner.glow:SetPoint("BOTTOMRIGHT", 20, -18)
+		banner.glow:SetAlpha(0.6)
+	end
+	-- (The game's title in the game's yellow, as the window's title: board QuickBindLook a.)
+	local tag = UI.Text(banner, "GameFontNormalLarge", C.title)
 	tag:SetPoint("TOPLEFT", 16, -12)
 	tag:SetText(EDIT_TITLE)
 	overlay.tag = tag
-	-- (What is selected or in hand, as its picture.)
+	overlay.rule = UI.Divider(banner)
+	overlay.rule:SetPoint("TOPLEFT", tag, "BOTTOMLEFT", 0, -5)
+	overlay.rule:SetWidth(BANNER_WIDTH - 32)
+	-- (What is selected or in hand, as its picture, in the spellbook's frame as About's.)
 	overlay.hand = banner:CreateTexture(nil, "ARTWORK")
-	overlay.hand:SetSize(48, 48)
-	overlay.hand:SetPoint("LEFT", 14, 0)
+	overlay.hand:SetSize(HAND, HAND)
+	overlay.hand:SetPoint("TOPLEFT", overlay.rule, "BOTTOMLEFT", HAND_LEFT, -BODY_GAP - HAND_TOP)
+	UI.IconFrame(overlay.hand)
 	overlay.hand:Hide()
-	overlay.how = UI.Text(banner, "GameFontHighlightSmall", C.text)
-	overlay.how:SetPoint("TOPLEFT", tag, "BOTTOMLEFT", 0, -6)
-	overlay.how:SetWidth(648)
+	if overlay.hand.frame then
+		overlay.hand.frame:Hide()
+	end
+	overlay.how = UI.Text(banner, "GameFontHighlightSmall", C.muted)
+	overlay.how:SetPoint("TOPLEFT", overlay.rule, "BOTTOMLEFT", 0, -BODY_GAP)
+	overlay.how:SetWidth(BANNER_WIDTH - 32)
 	overlay.how:SetJustifyH("LEFT")
 	overlay.how:SetWordWrap(false)
 	overlay.how:Hide()
 	overlay.title = UI.Text(banner, "GameFontNormalLarge", C.text)
 	overlay.title.keySize = 22
-	overlay.title:SetPoint("TOPLEFT", tag, "BOTTOMLEFT", 0, -8)
-	overlay.title:SetWidth(648)
+	overlay.title:SetPoint("TOPLEFT", overlay.rule, "BOTTOMLEFT", 0, -BODY_GAP)
+	overlay.title:SetWidth(BANNER_WIDTH - 32)
 	overlay.title:SetJustifyH("LEFT")
 	overlay.title:SetWordWrap(false)
 	overlay.sub = UI.Text(banner, "GameFontHighlightSmall", C.muted)
 	overlay.sub.keySize = 16
 	overlay.sub:SetPoint("TOPLEFT", overlay.title, "BOTTOMLEFT", 0, -6)
-	overlay.sub:SetWidth(648)
+	overlay.sub:SetWidth(BANNER_WIDTH - 32)
 	overlay.sub:SetJustifyH("LEFT")
 	overlay.sub:SetWordWrap(true) -- (two lines rather than cut: the box grows)
 	overlay.banner = banner
@@ -845,6 +933,7 @@ local function Make()
 	hints:SetPoint("BOTTOM", 0, 8)
 	hints:SetSize(780, S.hints)
 	UI.Background(hints, C.window)
+	UI.Outline(hints, 1, C.edge) -- (the box's edge: board QuickBindLook c)
 	overlay.hintBar, overlay.hints = hints, {}
 
 	-- The buttons the bar has no slot for, in the corner over the hints.
@@ -856,6 +945,9 @@ local function Make()
 	local label = UI.Text(extras, "GameFontNormalSmall", C.muted)
 	label:SetPoint("TOPLEFT", EXTRA_EDGE, -8)
 	label:SetText("Not on the bar")
+	local rule = UI.Divider(extras)
+	rule:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
+	rule:SetPoint("RIGHT", extras, "RIGHT", -EXTRA_EDGE, 0)
 	extras:SetSize(300, 8 + label:GetStringHeight() + EXTRA_TAG_ROOM + EXTRA_HIGH + EXTRA_EDGE)
 	overlay.extras, overlay.extraList = extras, {}
 
@@ -953,9 +1045,7 @@ function Quick.Leave(quiet)
 	state = nil
 	UI.Bar.lifted = nil
 	UI.BindCancel()
-	if UI.Live then
-		UI.Live.Mark(nil)
-	end
+	UI.QuickMark.Hide()
 	UI.Bar.Quick(nil)
 	overlay.flyout:Hide()
 	overlay.host:Hide()
