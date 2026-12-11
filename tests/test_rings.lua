@@ -37,6 +37,16 @@ function Run(ns)
 
 	-- Point right: slice 2 of 3 sits at 120 degrees, right and down; right is nearest to it.
 	MOCK.Stick(0.9, -0.4)
+	-- (With Debug on the ring writes down how fast you went; the speed is a secret number in a
+	-- fight and can't be compared: the author's error of 11 Dec, 417 times. Left out then.)
+	local secret, wasSpeed, wasSecret = {}, GetUnitSpeed, rawget(_G, "issecretvalue")
+	GetUnitSpeed = function() return secret end
+	issecretvalue = function(value) return value == secret end
+	auras.display.walked, auras.display.pushed = auras.display.walked or 0, auras.display.pushed or 0
+	local ok, err = pcall(auras.display:GetScript("OnUpdate"), auras.display, 0.02)
+	check(ok, "a secret speed is left out of the ring's log (" .. tostring(err) .. ")")
+	GetUnitSpeed, issecretvalue = wasSpeed, wasSecret
+	auras.display.walked, auras.display.pushed = nil, nil
 	auras.display:GetScript("OnUpdate")(auras.display, 0.02)
 	equal(auras.display.name:GetText(), "Retribution Aura", "the middle names the slice pointed at")
 	MOCK.Press("PAD4", true)

@@ -95,11 +95,16 @@ local function Point(display, elapsed)
 	if display.walked then -- (Debug on: how far the walking stick was out, and how fast the character went)
 		local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 		local walk = state and state.sticks and state.sticks[ns.RingStick(ns.RingOption(ring.id, "stick") == "Left" and "Right" or "Left")]
+		-- (The speed can be a secret number, in a fight: the author's error of 11 Dec 8:37 AM, 417 times.
+		-- Then it is left out.)
 		local speed = GetUnitSpeed and GetUnitSpeed("player") or 0
+		if ns.Secret(speed) then
+			speed = nil
+		end
 		display.pushed = math.max(display.pushed, walk and walk.len or 0)
-		display.walked = math.max(display.walked, speed)
+		display.walked = speed and math.max(display.walked, speed) or display.walked
 		-- (The slowest while the walking stick was well out, and when: a stop shows here.)
-		if walk and (walk.len or 0) > 0.5 and (not display.slowest or speed < display.slowest) then
+		if speed and walk and (walk.len or 0) > 0.5 and (not display.slowest or speed < display.slowest) then
 			display.slowest, display.slowestAt = speed, GetTime() - (display.openedAt or GetTime())
 		end
 	end
@@ -464,7 +469,10 @@ function UI.RingLayout(ring)
 					tostring(ns.db.rings.castOn), tostring(ns.RingOption(ring.id, "stick")),
 					tostring(frame.IsGamePadStickEnabled and frame:IsGamePadStickEnabled()),
 					tostring(GetCVar("GamePadCameraYawSpeed")), tostring(GetCVar("GamePadCameraPitchSpeed")),
-					GetUnitSpeed and GetUnitSpeed("player") or -1, table.concat(keys, " "))
+					(function()
+						local speed = GetUnitSpeed and GetUnitSpeed("player") or -1
+						return ns.Secret(speed) and -1 or speed
+					end)(), table.concat(keys, " "))
 				display.walked, display.pushed, display.openedAt = 0, 0, GetTime()
 				-- (What the stick hold kept while open, and the direction keys that still came.)
 				display.heldBefore = {}
