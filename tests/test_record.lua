@@ -11,7 +11,13 @@ function Run(ns)
 		if key == "PAD3" then return 2 end
 		return real(key)
 	end
+	-- (The game's own Bind frame, written down only: actionbareditframe.lua.)
+	GamepadActionBarEditFrame = CreateFrame("Frame")
+	function GamepadActionBarEditFrame:BindSpell() self:Show() end
 	SlashCmdList.PADLINE("debug")
+	GamepadActionBarEditFrame:BindSpell(635)
+	contains(ns.LogText(), "game's Bind: BindSpell 635 · its frame shown true · page", "the game's Bind is written down, with its page and set")
+	rawset(_G, "GamepadActionBarEditFrame", nil)
 	local text = ns.LogText()
 	contains(text, "Debug turned on", "turning Debug on writes the full picture")
 	contains(text, "key PAD3", "with a line for each pad button")

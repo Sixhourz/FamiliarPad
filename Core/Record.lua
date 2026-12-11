@@ -336,6 +336,45 @@ local function HookGame()
 	end
 end
 
+-- The game's own Bind (the spellbook's Bind and Edit Action Bars, the character panel's Bind on an
+-- item): every one is GamepadActionBarEditFrame's (actionbareditframe.lua). Written down only, so
+-- a log shows what it does beside Padline (the author, 11 Dec: "the native binding doesn't work").
+local editHooked = false
+local EDIT_CALLS = { "BindItem", "BindSpell", "BindSpellBookItem", "BindMacro", "EnterEditMode", "ExitBindingMode",
+	"ExitEditMode", "CaptureActionInput" }
+local function HookEdit()
+	local edit = _G.GamepadActionBarEditFrame
+	if editHooked or not (edit and hooksecurefunc) then
+		return
+	end
+	editHooked = true
+	for _, name in ipairs(EDIT_CALLS) do
+		if type(edit[name]) == "function" then
+			hooksecurefunc(edit, name, function(_, first, second)
+				if not running then
+					return
+				end
+				local what = first
+				if name == "CaptureActionInput" and type(first) == "table" then
+					what = ("button %s, slot %s, action now %s"):format(tostring(first.GetName and first:GetName()),
+						tostring(first.GetID and first:GetID()),
+						tostring(first.GetID and GetActionInfo and GetActionInfo(first:GetID())))
+				end
+				-- (The page and set the game's frame is on: which bar its press went to.)
+				local unit = edit.PageUnit
+				local okPage, page = pcall(function() return unit and unit.GetCurrentPage and unit:GetCurrentPage() end)
+				local okBar, bar = pcall(function()
+					local active = unit and unit.GetActiveBar and unit:GetActiveBar()
+					return active and (active.GetName and active:GetName() or active.barName) or nil
+				end)
+				ns.Log("bind", "game's Bind: %s %s%s · its frame shown %s · page %s · set %s", name, tostring(what or ""),
+					second ~= nil and (" " .. tostring(second)) or "", tostring(edit:IsShown()),
+					tostring(okPage and page or "?"), tostring(okBar and bar or "?"))
+			end)
+		end
+	end
+end
+
 -- Starts or stops with Debug (ns.SetDebug and login call it).
 function ns.Record(on)
 	on = on and true or false
@@ -344,6 +383,7 @@ function ns.Record(on)
 	end
 	running = on
 	if on then
+		HookEdit()
 		for event in pairs(HANDLERS) do
 			-- (An event this game doesn't know is refused: skip it.)
 			pcall(frame.RegisterEvent, frame, event)
