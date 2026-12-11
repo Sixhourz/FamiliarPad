@@ -335,12 +335,20 @@ function UI.FitToScreen()
 end
 
 -- How tall a docked page's rows may be: the window less its bars and About this setting.
-function UI.DockRoom()
-	return window:GetHeight() - UI.FRAME.top - UI.FRAME.bottom - S.rail - (window.dockShort and 0 or S.tabs) - S.prompt * (window.hintRows or 1) - UI.DockAbout() - 14
+function UI.DockRoom(page)
+	return window:GetHeight() - UI.FRAME.top - UI.FRAME.bottom - S.rail - (window.dockShort and 0 or S.tabs) - S.prompt * (window.hintRows or 1) - UI.DockAbout(page) - 14
 end
--- About this setting's height docked: shorter when the window is (only the row's own words).
-function UI.DockAbout()
-	return window and window.docked and window.dockShort and UI.DOCK.aboutShort or UI.DOCK.about
+-- About this setting's height docked: shorter when the window is (only the row's own words); at
+-- full height only as tall as the page's longest About needs (UI.DockAboutNeeds).
+function UI.DockAbout(page)
+	if window and window.docked and window.dockShort then
+		return UI.DOCK.aboutShort
+	end
+	if page and UI.DockAboutNeeds then
+		page.dockAboutNeeds = page.dockAboutNeeds or UI.DockAboutNeeds(page)
+		return page.dockAboutNeeds
+	end
+	return UI.DOCK.about
 end
 -- How tall a full page's column of rows may be: the content less the page's title and margins.
 UI.PAGE_TOP = 84

@@ -292,7 +292,15 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   of turning it, R3 flips the camera and L3 centres it (`GamepadHUDModifierBindings`). Letting
   go calls `C_GamepadTargeting.Disable()`, which says whether a target was picked; if not, and
   nothing else was pressed, the game targets the nearest one. Padline's own L1 / R1 take the
-  shoulders, so none of this runs. **CF.** Its Target Swinger calls `BeginTargeting` /
+  shoulders, so none of this runs. Both shoulders held is the HUD binding group: the right
+  stick's axis calls `CameraZoomIn` / `CameraZoomOut(cameraZoomSpeed × how far × elapsed)`, L3 is
+  `CenterCamera`, R3 `FlipCameraYaw(180)`, turned back when the modifier is let go (`targetlogic.lua`,
+  build 1.60.1.71309). **CF.** Its shoulders zoom with LB + RB held through `CameraZoomIn` from
+  addon code, in a fight too; `CenterCamera` and `FlipCameraYaw` are callable by addons.
+  Padline does the same from `Core/Zoom.lua`, reading L3 / R3 from the pad's state rather than
+  taking them: a Padline button on L3 has no crossbar slot to fall back on, so the game's own L3
+  would be lost. (Unseen in the game: which way the stick zooms; whether `Disable()` on a tap
+  can itself pick a target.) **CF.** Its Target Swinger calls `BeginTargeting` /
   `EndTargeting` on the game's `GamepadTargetLogic` itself, only once the right stick is pushed
   with the button held, sets `wasModifierUsed` first so the game doesn't try its own
   nearest-target (blocked when an addon asked), and marks the hold as used so the release is

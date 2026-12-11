@@ -10,9 +10,10 @@
 --     or an NPC in front; otherwise the game's Interact tapped and then the pick, in one macro;
 --  5. Start Attack Too; a name too long for one macro falls back to the game's press;
 --  6. X's own action wins; each talent group keeps its own; Reset To Default gives X back;
---  7. the page: the game's lines in order, A on the Attack line opens Choose Action from X on
---     the real bar with spells and items only, choosing moves nothing and comes back; Y resets;
---     a hunter sees the pet line; the layout holds at every screen size.
+--  7. the page: On an Enemy and Start Attack Too as rows, the game's order as a read-only table
+--     under them (14, muted); A on On an Enemy opens Choose Action from X on the real bar with
+--     spells and items only, choosing moves nothing and comes back; Y resets; a hunter sees the
+--     pet line; the layout holds at every screen size.
 
 local JUDGEMENT, EXORCISM, REDEMPTION = 20271, 879, 7328
 
@@ -200,28 +201,43 @@ function Run(ns)
 	UI.Open("Targeting", "Interact")
 	local page = UI.CurrentPage()
 	equal(page.tab, "Interact", "the page opens")
-	local function RowOf(kind, key)
-		for index, entry in ipairs(page.entries) do
-			if entry.kind == kind and (key == nil or entry.key == key) then
-				return index, entry
+	local function Table()
+		local said = {}
+		for _, line in ipairs(page.tableLines) do
+			if line:IsShown() then
+				table.insert(said, line.when:GetText() .. " = " .. line.does:GetText())
 			end
 		end
+		return said
 	end
-	equal(page.entries[1].label, "1. In reach in front of you, with loot", "the game's first line first")
-	equal(page.entries[1].tag, "The game's", "marked as the game's")
-	equal(page.entries[#page.entries].label, "8. No target", "its last line last")
-	local at, attack = RowOf("attack", "attack")
-	equal(attack.value, "Attack", "the Attack line says Attack to start")
-	equal(attack.tag, "Yours to change", "and is the one to change")
-	equal(RowOf("swing"), nil, "no Start Attack Too until it is changed")
-	-- (A on a line of the game's does nothing.)
-	page.at = 1
+	local function Hints()
+		local said = {}
+		for _, hint in ipairs(UI.OrderHints(UI.RowHints(page, page.rows[page.selected]))) do
+			table.insert(said, hint[2])
+		end
+		return table.concat(said, ", ")
+	end
+	-- Two rows, yours; the game's order a table under them (Variant A, 11 Dec).
+	local enemy, swing = page.rows[1], page.rows[2]
+	equal(enemy.label, "On an Enemy", "the first row: On an Enemy")
+	equal(enemy.frame.value:GetText(), "Attack", "Attack to start")
+	check(not swing.frame:IsShown(), "no Start Attack Too until something is picked")
+	local lines = Table()
+	equal(#lines, 7, "the game's order: seven lines")
+	equal(lines[1], "1. In reach in front of you, with loot = Loot", "the game's first line first")
+	equal(lines[5], "5. Target is an enemy = On an Enemy: Attack", "line 5 names On an Enemy")
+	equal(lines[6], "6. No enemy targeted, one in front of you = Targets it, then On an Enemy", "line 6 follows it")
+	equal(lines[7], "7. Anything else = The game's message", "the rest is the game's message")
+	equal(page.tableLines[1].when.font, "GameFontHighlightSmall", "the table's text is 14 (GameFontHighlightSmall)")
+	local muted = { page.tableLines[1].when:GetTextColor() }
+	equal(muted[1], UI.COLOR.muted[1], "and muted")
+	equal(Hints(), "Close, Search, Section, Tab, Reset To Default, Choose, Back", "the prompt line on On an Enemy")
+	-- (Focus never leaves the rows: Down wraps to On an Enemy while it is the only one.)
+	MOCK.Pad("PADDDOWN")
+	equal(page.selected, 1, "the table can't be picked")
+	-- (A on On an Enemy: Choose Action from X on the real bar.)
 	MOCK.Pad("PAD1")
-	check(not UI.QuickBind.IsOpen(), "a line of the game's can't be changed")
-	-- (A on the Attack line: Choose Action from X on the real bar.)
-	page.at = at
-	MOCK.Pad("PAD1")
-	check(UI.QuickBind.IsOpen(), "A on the Attack line opens Choose Action on the bar")
+	check(UI.QuickBind.IsOpen(), "A on On an Enemy opens Choose Action on the bar")
 	check(not UI.window:IsShown(), "the window steps aside")
 	local state = UI.QuickBind.State()
 	equal(state.choosing and state.choosing.spot, "left", "for X")
@@ -267,57 +283,55 @@ function Run(ns)
 	equal(ns.GetBind("", "left"), nil, "X itself is bound to nothing")
 	equal(UI.CurrentPage(), page, "the page is back")
 	check(UI.window:IsShown(), "in the window")
-	at, attack = RowOf("attack", "attack")
-	equal(attack.value, "Judgement of Righteousness", "the Attack line shows the pick")
-	local frontAt, front = RowOf("attack", "front")
-	equal(front.value, "Judgement of Righteousness", "and so does the line that follows it")
-	equal(front.tag, "Follows line 5", "which says which line it follows")
-	equal(front.label, "6. No enemy targeted, one in front of you", "the numbers skip the setting row")
-	local swingAt, swing = RowOf("swing")
-	equal(swingAt, at + 1, "Start Attack Too sits under the Attack line")
-	equal(swing.value, "On", "on to start")
-	page.at = swingAt
+	equal(enemy.frame.value:GetText(), "Judgement of Righteousness", "On an Enemy shows the pick")
+	check(enemy.frame.icon:IsShown(), "with its picture")
+	equal(Table()[5], "5. Target is an enemy = On an Enemy: Judgement of Righteousness", "and line 5 names it")
+	check(swing.frame:IsShown(), "Start Attack Too shows under it")
+	equal(swing.frame.value:GetText(), "On", "on to start")
+	MOCK.Pad("PADDDOWN")
+	equal(page.selected, 2, "Down: Start Attack Too")
 	MOCK.Pad("PADDRIGHT")
 	equal(ns.Interact().swing, false, "the D-pad switches Start Attack Too")
 	MOCK.Pad("PAD4")
 	equal(ns.Interact().swing, true, "Y puts it back to On")
 	-- (B from the flyout changes nothing.)
-	page.at = at
+	MOCK.Pad("PADDUP")
 	MOCK.Pad("PAD1")
-	check(UI.QuickBind.IsOpen(), "Change again")
+	check(UI.QuickBind.IsOpen(), "Choose again")
 	MOCK.Pad("PAD2")
 	check(not UI.QuickBind.IsOpen(), "B leaves the flyout")
 	equal(ns.Interact().attack.id, JUDGEMENT, "with the pick as it was")
 	equal(UI.CurrentPage(), page, "back on the page")
-	-- (The layout, with the longest name in the line.)
+	-- (The layout, with the longest name in the row, each row picked.)
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.FitToScreen()
 		UI.ShowPage(page)
-		for index = 1, #page.entries do
-			page.at = index
+		for index = 1, 2 do
+			page.selected = index
 			page:Show()
 			MOCK.Flush()
 			MOCK.ResolveLayout()
 			for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
-				check(false, ("Interact at %dx%d, line %d: %s"):format(size[1], size[2], index, problem.text))
+				check(false, ("Interact at %dx%d, row %d: %s"):format(size[1], size[2], index, problem.text))
 			end
 		end
 	end
 	MOCK.uiParentSize = { 1920, 1080 }
 	UI.FitToScreen()
 	UI.ShowPage(page)
-	-- (Y on the Attack line: Reset To Default.)
-	page.at = RowOf("attack", "attack")
+	-- (Y on On an Enemy: Reset To Default.)
+	page.selected = 1
+	page:Show()
 	MOCK.Pad("PAD4")
 	equal(ns.Interact().attack, nil, "Y: Attack is back")
-	equal(RowOf("swing"), nil, "and Start Attack Too is gone with it")
-	equal(select(2, RowOf("attack", "front")).value, "Attack", "on the line that follows too")
+	check(not swing.frame:IsShown(), "and Start Attack Too is gone with it")
+	equal(Table()[5], "5. Target is an enemy = On an Enemy: Attack", "line 5 says Attack again")
 	-- (A hunter or a warlock sees the pet's line on top.)
 	MOCK.class = "HUNTER"
 	page:Show()
-	contains(page.entries[1].label, "pet's Move To", "a hunter: the pet's line first")
-	equal(select(2, RowOf("attack", "front")).tag, "Follows line 6", "and the numbers move with it")
+	contains(Table()[1], "pet's Move To", "a hunter: the pet's line first")
+	contains(Table()[6], "6. Target is an enemy", "and the numbers move with it")
 	MOCK.class = "PALADIN"
 
 	GameInteract, GameJump, GamepadMainActionBarFrame = nil, nil, nil

@@ -209,7 +209,7 @@ function UI.CheckLayout(root)
 				Report("OUT", object, owner, box, ("%s past its parent"):format(Round(past)))
 			end
 		end
-		if IsText(object) and not empty and object:IsTruncated() then
+		if IsText(object) and not empty and object:IsTruncated() and not object.padlineMayCut then
 			Report("CUT", object, owner, box)
 		end
 		local name = object.padlineName

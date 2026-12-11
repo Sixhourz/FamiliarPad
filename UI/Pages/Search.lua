@@ -71,7 +71,7 @@ function Search.Find(query)
 					local name = ns.KeyNames(Path(other) .. " " .. row.label):lower()
 					if Has(name) then
 						table.insert(found, { page = other, row = row })
-					elseif row.about and Has(name .. " " .. ns.KeyNames(row.about):lower()) then
+					elseif UI.RowAbout(row) and Has(name .. " " .. ns.KeyNames(UI.RowAbout(row)):lower()) then
 						table.insert(later, { page = other, row = row })
 					end
 				end

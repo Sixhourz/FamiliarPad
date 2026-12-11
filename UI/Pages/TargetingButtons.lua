@@ -1,0 +1,226 @@
+-- Targeting › Targeting Buttons (the author, 10 Dec: "It was never explained what these buttons do ...
+-- This is L1 sets"). Redesign group 7b, board G7Targeting, overseer's review 11 Dec.
+--
+-- Scope. A read-only page: what each shoulder does tapped, and every button of the L1, the R1 and
+-- the L1 + R1 sets, with the game's own name for its action, read from the binds as they are now
+-- (ns.CombatAction: Padline's defaults, Core/Targeting.lua, and what you put there). Yours marks a
+-- button changed from Padline's start; Game's marks the game's own hold of both shoulders (the
+-- camera, Core/Zoom.lua). Nothing to step through: Triangle opens Quick Bind to change one. The
+-- same list (UI.TargetingButtons, one widget) shows on the setup guide's Targeting page, and Help
+-- has a row that opens this tab.
+--
+-- Promises.
+--  1. Every button listed is what a press does now, from the binds; a button with nothing on it
+--     isn't listed.
+--  2. A button the player changed says Yours; nothing else is marked but the game's own camera.
+--  3. A button is named as its picture, the D-pad by its direction's picture (rule 8).
+--  4. Padline's Targeting off: the page says so and lists nothing (the game's own bars then).
+--  5. The page passes the layout check at every size, every button of every set bound.
+--
+-- Done when seen in the game: Targeting › Targeting Buttons lists L1 tapped Target Nearest Friend,
+-- R1 tapped Target Nearest Enemy, L1 held with Cross Target Self and the D-pad's four party
+-- members; R1 + Cross shows Yours once changed in Quick Bind. Triangle opens Quick Bind.
+
+local _, ns = ...
+local UI = ns.UI
+local S, C = UI.SIZES, UI.COLOR
+
+local SPOTS = { "bottom", "left", "right", "top", "up", "dright", "down", "dleft" }
+local LINE_H = S.smallRow
+local KEY_W = 96
+local TAG_GAP = 8
+
+-- The groups, from the binds: { title, lines = { { keys, name, tag } } }, and which column each goes in.
+function UI.TargetingGroups()
+	if not ns.OwnTargeting() then
+		return {}
+	end
+	local function Line(keys, action, tag)
+		return { keys = keys, name = ns.ActionText(action), tag = tag or (not action.default and "Yours" or nil) }
+	end
+	local groups = {}
+	local tapped = { title = "Tapped", lines = {}, column = 1 }
+	for _, spot in ipairs({ "lb", "rb" }) do
+		local action = ns.CombatAction("", spot)
+		if action then
+			table.insert(tapped.lines, Line("{" .. spot .. "}", action))
+		end
+	end
+	table.insert(groups, tapped)
+	for _, set in ipairs({ { "LB", "{lb} held", 1 }, { "RB", "{rb} held", 2 }, { "LBRB", "{lb} + {rb} held", 2 } }) do
+		local group = { title = set[2], lines = {}, column = set[3] }
+		for _, spot in ipairs(SPOTS) do
+			local action = ns.CombatAction(set[1], spot)
+			if action then
+				table.insert(group.lines, Line("{" .. spot .. "}", action))
+			end
+		end
+		table.insert(groups, group)
+	end
+	-- (The game's own hold of both shoulders, done by Core/Zoom.lua: a stick bound on L1 + R1 is yours instead.)
+	local camera = { title = "{lb} + {rb} held: the camera", lines = {}, column = 1 }
+	local function Special(name)
+		return { kind = "special", name = name, default = true }
+	end
+	table.insert(camera.lines, Line("{rstick} up", Special("ZOOMIN"), "Game's"))
+	table.insert(camera.lines, Line("{rstick} down", Special("ZOOMOUT"), "Game's"))
+	for _, each in ipairs({ { "l3", "CENTERCAMERA" }, { "r3", "FLIPCAMERA" } }) do
+		local mine = ns.CombatAction("LBRB", each[1])
+		table.insert(camera.lines, mine and Line("{" .. each[1] .. "}", mine) or Line("{" .. each[1] .. "}", Special(each[2]), "Game's"))
+	end
+	table.insert(groups, camera)
+	return groups
+end
+
+-- The list, in one column or two: UI.TargetingButtons(parent, { width, columns }). :Refresh()
+-- reads the binds again; .height is how tall it drew.
+function UI.TargetingButtons(parent, options)
+	local list = { lines = {}, headings = {}, columns = options.columns or 2 }
+	local frame = CreateFrame("Frame", nil, parent)
+	UI.Name(frame, "targetingbuttons")
+	list.frame = frame
+	local gap = S.pad
+	local width = list.columns == 2 and math.floor((options.width - gap) / 2) or options.width
+	frame:SetSize(options.width, 10)
+	list.empty = UI.Text(frame, "GameFontHighlight", C.muted)
+	list.empty:SetPoint("TOPLEFT")
+	list.empty:SetWidth(options.width)
+	list.empty:SetJustifyH("LEFT")
+	list.empty:SetText("Needs Padline's Targeting (Game's Targeting tab). Off, {lb} and {rb} are the game's own targeting bars.")
+	local function Heading(index)
+		local heading = list.headings[index]
+		if not heading then
+			heading = UI.Text(frame, "GameFontNormalSmall", C.muted)
+			heading.keySize = 20
+			heading:SetJustifyH("LEFT")
+			heading:SetWidth(width)
+			list.headings[index] = heading
+		end
+		return heading
+	end
+	local function Line(index)
+		local line = list.lines[index]
+		if not line then
+			line = CreateFrame("Frame", nil, frame)
+			UI.Name(line, "targetingbuttons.line")
+			line:SetSize(width, LINE_H)
+			local edge = line:CreateTexture(nil, "BACKGROUND")
+			edge:SetColorTexture(C.line[1], C.line[2], C.line[3], 1)
+			edge:SetPoint("TOPLEFT")
+			edge:SetPoint("TOPRIGHT")
+			edge:SetHeight(1)
+			line.keys = UI.Text(line, "GameFontHighlight", C.text)
+			line.keys.keySize = 20
+			line.keys:SetPoint("LEFT", 4, 0)
+			line.keys:SetWidth(KEY_W - 8)
+			line.keys:SetJustifyH("LEFT")
+			line.keys:SetWordWrap(false)
+			line.name = UI.Text(line, "GameFontHighlight", C.text)
+			line.name:SetPoint("LEFT", KEY_W, 0)
+			line.name:SetJustifyH("LEFT")
+			line.name:SetWordWrap(false)
+			line.tag = UI.Text(line, "GameFontHighlightSmall", C.muted)
+			line.tag:SetPoint("LEFT", line.name, "RIGHT", TAG_GAP, 0)
+			line.tag:SetJustifyH("LEFT")
+			list.lines[index] = line
+		end
+		return line
+	end
+	function list:Refresh()
+		local groups = UI.TargetingGroups()
+		local y = { 0, 0 }
+		local lineAt, headingAt = 0, 0
+		for _, group in ipairs(groups) do
+			if #group.lines > 0 then
+				local column = self.columns == 2 and group.column or 1
+				local x = (column - 1) * (width + gap)
+				headingAt = headingAt + 1
+				local heading = Heading(headingAt)
+				heading:ClearAllPoints()
+				heading:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y[column] - 6)
+				heading:SetText(group.title)
+				heading:Show()
+				y[column] = y[column] + LINE_H
+				for _, each in ipairs(group.lines) do
+					lineAt = lineAt + 1
+					local line = Line(lineAt)
+					line:ClearAllPoints()
+					line:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y[column])
+					line.keys:SetText(each.keys)
+					line.tag:SetText(each.tag or "")
+					line.tag:SetShown(each.tag ~= nil)
+					local tag = each.tag and (line.tag:GetStringWidth() + TAG_GAP) or 0
+					line.name:SetWidth(math.min(width - KEY_W - 4 - tag, 400))
+					line.name:SetText(each.name or "?")
+					line.name:SetWidth(math.min(line.name:GetStringWidth() + 2, width - KEY_W - 4 - tag))
+					line:Show()
+					y[column] = y[column] + LINE_H
+				end
+				y[column] = y[column] + S.gap
+			end
+		end
+		for index = lineAt + 1, #self.lines do
+			self.lines[index]:Hide()
+		end
+		for index = headingAt + 1, #self.headings do
+			self.headings[index]:Hide()
+		end
+		self.empty:SetShown(#groups == 0)
+		self.height = math.max(y[1], y[2], #groups == 0 and 40 or 0)
+		frame:SetHeight(self.height)
+	end
+	return list
+end
+
+local page = { section = "Targeting", tab = "Targeting Buttons", title = "Targeting Buttons",
+	sub = "What each button does while you hold a shoulder, as your binds are now. Change one in Quick Bind.",
+	hints = { { "lbrb", "Section" }, { "ltrt", "Tab" }, { "top", "Quick Bind" }, { "right", "Back" } } }
+UI.TargetingButtonsPage = page
+
+function page:Build(frame)
+	local heading = UI.Text(frame, "GameFontNormalHuge", C.text)
+	heading:SetPoint("TOPLEFT", S.pad, -18)
+	heading:SetText(self.title)
+	local sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	sub:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -4)
+	sub:SetText(self.sub)
+
+	local asideW = UI.COLUMN.aside
+	local aside = CreateFrame("Frame", nil, frame)
+	UI.Name(aside, "aside")
+	aside:SetPoint("TOPRIGHT")
+	aside:SetPoint("BOTTOMRIGHT")
+	aside:SetWidth(asideW)
+	UI.Background(aside, C.panel)
+	UI.Line(aside, "LEFT")
+	local title = UI.Text(aside, "GameFontNormalSmall", C.muted)
+	title:SetPoint("TOPLEFT", S.pad, -18)
+	title:SetText("About this page")
+	local about = UI.Text(aside, "GameFontHighlight", C.text)
+	about:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
+	about:SetWidth(asideW - 2 * S.pad)
+	about:SetJustifyH("LEFT")
+	about:SetText("Read from your binds each time it opens. Yours marks a button you changed; Game's, the game's own hold of both shoulders.\n\n{top} Quick Bind opens your bar, to change any of them.")
+	self.about = about
+
+	local width = UI.WINDOW.width - 2 * UI.FRAME.side - asideW - 2 * S.pad
+	self.list = UI.TargetingButtons(frame, { width = width, columns = 2 })
+	self.list.frame:SetPoint("TOPLEFT", S.pad, -UI.PAGE_TOP + 4)
+end
+
+function page:Show()
+	self.list:Refresh()
+	if UI.CurrentPage and UI.CurrentPage() == self and UI.SetHints then
+		UI.SetHints(self.hints)
+	end
+end
+
+function page:OnPad(spot)
+	if spot == "top" then
+		UI.QuickBind.Enter()
+		return true
+	end
+	return false
+end
+
+UI.AddPage(page)

@@ -15,8 +15,8 @@
 -- lists Quick Bind's Choose Action shows as its tabs (UI.ActionTabs: one list, rule 9). Each
 -- row: its picture, its name, and its button or Not Bound. The panel beside says what the row
 -- picked does and every place it is.
---   A on a section shows or hides it (D-pad right and left too; left on a row goes to its
---   section). A on a row is Bind: the window closes, the bar lights up with the action in hand,
+--   A on a section shows or hides it. D-pad Left and Right hop to the row at the same height in
+--   the other column, the view moving on one column past its edge. A on a row is Bind: the window closes, the bar lights up with the action in hand,
 --   and the next button pressed takes it (the spellbook's own Bind step); then the list is
 --   back. X is Unbind: the action comes off every button the player put it on. A on Quick Bind
 --   opens it. Y does nothing here (Triangle is the closed list of second actions: an action in
@@ -32,6 +32,9 @@
 --  7. The prompt line names only what works on the row with focus: Unbind only on a row that
 --     is on a button; A says Bind, Show, Hide or Open.
 --  8. The panel names every button the row is on, and in words what the last press did.
+--  9. Two columns (11 Dec): Down from the foot of the left column goes to the top of the right;
+--     the view moves a whole column, never half; Left and Right hop columns; a name cut short in
+--     its column ends in "..." and is whole in the panel; under the columns, "Rows 1 to 26 of 68".
 --
 -- Done when seen in the game: Keybindings opens on Binds, focus on Quick Bind. Not on a button
 -- yet is open and lists spells on no button. A on one: the window closes, the bar is lit, the banner names the
@@ -43,9 +46,15 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-local ASIDE_W = UI.COLUMN.aside
-local LIST_W = UI.COLUMN.width
-local VISIBLE = 13 -- (rows 36 tall since the redesign of 10 Dec)
+-- Two columns (the author's pick on a card, 10 Dec 6:29 PM CT: "so much white space right of
+-- bindings"): the list runs down the left column, then the right, 26 rows in view. The About
+-- panel is 300 here (360 elsewhere) so each column is 436. The only page in two columns: its rows
+-- have no Left / Right values (Style board).
+local ASIDE_W = 300
+local LIST_W = 436
+local COLUMN_GAP = 24
+local PER_COLUMN = 13 -- (rows 36 tall since the redesign of 10 Dec)
+local VISIBLE = 2 * PER_COLUMN
 local MUTED = "|cff9aa3ad%s|r"
 
 local page = { section = "Keybindings", tab = "Binds", title = "Binds",
@@ -107,13 +116,16 @@ local function Lay(self)
 	self.list = list
 end
 
+local function Builtin(entry)
+	return entry.builtin and entry.builtin() or nil
+end
 local function Keys(self, entry)
-	return UI.PlaceKeys(ns.Places(entry.action, self.map), entry.game)
+	return UI.PlaceKeys(ns.Places(entry.action, self.map), entry.game, Builtin(entry))
 end
 
 -- The prompt line for the row with focus: only what works on it (promise 7), in the fixed order.
 local function Hints(self, entry)
-	local list = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" } }
+	local list = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" }, { "dpad", "Move" } }
 	if entry and not entry.fold and not entry.quick and ns.Places(entry.action, self.map) then
 		table.insert(list, { "left", UI.UNBIND })
 	end
@@ -165,8 +177,11 @@ local function Draw(self)
 		self.name:SetText(entry.text or "?")
 		self.kind:SetText(entry.sub or "")
 		self.about:SetText(UI.ActionAbout(entry))
-		self.where:SetText("On: " .. ns.WhereBound(entry.action, entry.game, self.map))
+		self.where:SetText("On: " .. ns.WhereBound(entry.action, entry.game, self.map, Builtin(entry)))
 	end
+	-- (A long name, cut short in its column, is whole here: it may take two lines.)
+	local below = self.name:GetStringHeight() + 4 + self.kind:GetStringHeight() + 2
+	self.about:SetPoint("TOPLEFT", self.icon, "BOTTOMLEFT", 0, -14 - math.max(0, below - 44))
 	-- What the last press did, in words (promise 8): shown once, until the next press.
 	self.result:SetShown(self.message ~= nil)
 	self.result.text:SetText(self.message or "")
@@ -246,16 +261,8 @@ function page:OnPad(spot)
 		end
 	elseif spot == "left" and not entry.fold and not entry.quick then
 		Unbind(self, entry)
-	elseif spot == "dright" and entry.fold then
-		Toggle(self, entry, true)
-	elseif spot == "dleft" and entry.fold then
-		Toggle(self, entry, false)
-	elseif spot == "dleft" then
-		for index, each in ipairs(self.list) do
-			if each.fold == entry.parent then
-				self.at = index
-			end
-		end
+	elseif UI.PickHop(self, spot) then
+		-- (hopped a column)
 	else
 		return false
 	end
@@ -282,16 +289,19 @@ function page:Build(frame)
 	local label = UI.Text(frame, "GameFontNormalSmall", C.muted)
 	label:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 4)
 	label:SetText("Everything you can bind")
-	local column = UI.Text(frame, "GameFontNormalSmall", C.muted)
-	column:SetPoint("TOPLEFT", S.pad + 8 + LIST_W - UI.SCROLL_LANE - 12 - 60, -UI.PAGE_TOP + 4)
-	column:SetWidth(60)
-	column:SetJustifyH("RIGHT")
-	column:SetText("Button")
+	for side = 0, 1 do
+		local column = UI.Text(frame, "GameFontNormalSmall", C.muted)
+		column:SetPoint("TOPLEFT", S.pad + 8 + side * (LIST_W + COLUMN_GAP) + LIST_W - 12 - 60, -UI.PAGE_TOP + 4)
+		column:SetWidth(60)
+		column:SetJustifyH("RIGHT")
+		column:SetText("Button")
+	end
 
-	UI.PickLines(self, frame, { visible = VISIBLE, height = S.row, name = "binds.row", width = LIST_W, noteWidth = 170,
-		keySize = 20,
+	UI.PickLines(self, frame, { visible = VISIBLE, perColumn = PER_COLUMN, height = S.row, name = "binds.row",
+		width = LIST_W, noteWidth = 130, keySize = 20,
 		place = function(line, index)
-			line:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP - 24 - (index - 1) * S.row)
+			local side, row = math.floor((index - 1) / PER_COLUMN), (index - 1) % PER_COLUMN
+			line:SetPoint("TOPLEFT", S.pad + 8 + side * (LIST_W + COLUMN_GAP), -UI.PAGE_TOP - 24 - row * S.row)
 			line:SetWidth(LIST_W)
 		end,
 		choose = function() self:OnPad("bottom") end })
@@ -305,7 +315,6 @@ function page:Build(frame)
 	self.icon:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -12)
 	self.name = UI.Text(aside, "GameFontNormalLarge", C.text)
 	self.name:SetJustifyH("LEFT")
-	self.name:SetWordWrap(false)
 	self.kind = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	self.kind:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -4)
 	self.kind:SetJustifyH("LEFT")

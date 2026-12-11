@@ -517,7 +517,9 @@ function Setup.Refresh()
 			if page == "controller" then
 				trying = "Every button picture now shows the " .. (entry and entry[1] or "") .. "'s."
 			elseif page == "targeting" then
-				trying = (entry and entry[3]) and "{lb} and {rb} work Padline's way in the game beside: try them."
+				-- (Every button of the sets is listed on Targeting › Targeting Buttons. The list itself
+				-- doesn't fit the docked guide under its cards at 1280x800, so it is named here.)
+				trying = (entry and entry[3]) and "{lb} and {rb} work Padline's way in the game beside: try them. Every button of their sets: Help › Targeting Buttons."
 					or "{lb} and {rb} work the game's way in the game beside: try them."
 			else
 				trying = entry and entry[3] == "none" and "The game's own bags and nameplates show now."

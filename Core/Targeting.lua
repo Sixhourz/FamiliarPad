@@ -13,6 +13,7 @@
 --   LB + D-pad             party member 1 to 4 (up, right, down, left)
 --   RB + A / X / B / Y     the last enemy, Shoot (Auto Shot), the target's target, the marker before
 --   LB + RB + A / X / B    focus, sheathe, bags;  D-pad down: chat (Padline's keyboard)
+--   LB + RB + L3 / R3      Center Camera, Flip Camera; the right stick zooms (Core/Zoom.lua)
 --   LT + LB                the class ring (a paladin's auras, a pet's actions), where the game
 --                          had its class button
 --
@@ -64,6 +65,9 @@ local DEFAULTS = {
 	LBRB = {
 		bottom = Command("TARGETFOCUS"), left = Special("SHEATHE"), right = Command("OPENALLBAGS"),
 		down = Special("CHAT"),
+		-- (L3 and R3 with both held centre and turn the camera, as the game's: Core/Zoom.lua reads
+		-- them while the hold runs, so they aren't taken from the game here. A bind on L3 alone
+		-- has no crossbar slot to fall back on: taking it would lose the game's own L3.)
 	},
 }
 

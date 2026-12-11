@@ -106,6 +106,32 @@ ns.SPECIALS = {
 		icon = "Interface\\Icons\\INV_Misc_Key_14",
 		Macro = function() return "/padline bind" end,
 	},
+	OPENPADLINE = {
+		text = "Open Padline",
+		icon = "Interface\\Icons\\INV_Gizmo_01",
+		Macro = function() return "/padline" end,
+	},
+	-- (Blizzard's own names for the game's bindings.)
+	ZOOMIN = {
+		text = "Zoom In",
+		icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
+		Macro = function() return "/padline zoomin" end,
+	},
+	ZOOMOUT = {
+		text = "Zoom Out",
+		icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
+		Macro = function() return "/padline zoomout" end,
+	},
+	CENTERCAMERA = {
+		text = "Center Camera",
+		icon = "Interface\\Icons\\Ability_Hunter_EagleEye",
+		Macro = function() return "/padline centercamera" end,
+	},
+	FLIPCAMERA = {
+		text = "Flip Camera",
+		icon = "Interface\\Icons\\Ability_Rogue_Sprint",
+		Macro = function() return "/padline flipcamera" end,
+	},
 }
 
 function ns.SpecialMacro(name)
@@ -219,8 +245,11 @@ end
 -- "Out of Combat: {lt} + {bottom}, In Combat: {left}" (tokens: the buttons' pictures), or "Not Bound".
 local WHICH_SAID = { combat = "In Combat", idle = "Out of Combat", hold = "Hold" }
 ns.WHICH_SAID = WHICH_SAID
-function ns.WhereBound(action, gameSpot, map)
+function ns.WhereBound(action, gameSpot, map, builtin)
 	local found = {}
+	if builtin then
+		table.insert(found, builtin)
+	end
 	for _, place in ipairs(ns.Places(action, map) or {}) do
 		table.insert(found, WHICH_SAID[place.which] .. ": " .. ns.BindKeys(place.layer, place.spot))
 	end
@@ -263,7 +292,7 @@ end
 -- Each action, and which of the button's actions it becomes: the ones for between fights go
 -- on Out of Combat, so the button keeps its fight action.
 -- The groups, in order: each is a section inside Special actions in the Binds list, and a heading elsewhere.
-ns.SPECIAL_GROUPS = { "Everyday", "Targeting", "Party and Combat", "Game Windows" }
+ns.SPECIAL_GROUPS = { "Everyday", "Camera", "Targeting", "Party and Combat", "Game Windows" }
 ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "command", name = "INTERACTTARGET" }, group = "Everyday", which = "idle", game = "left",
 		about = "The game's own Interact key: it talks, loots, opens and gathers, whatever is nearest. There is no separate loot action, because this one already loots." },
@@ -291,6 +320,25 @@ ns.SPECIAL_ACTIONS = {
 		about = "Opens Padline's chat keyboard in the middle of the screen. It works in a fight too." },
 	{ action = { kind = "special", name = "QUICKBIND" }, group = "Everyday", which = "idle",
 		about = "Opens Quick Bind: Padline's window closes and your bar lights up where it sits. Press a button to select it, then another to move what is on it there. Out of a fight only." },
+	-- (the author, 10 Dec: "Where is the bind to open Padline?" Its built-in way, holding L3 + R3, shows
+	-- on its row; Help keeps the switch for that.)
+	{ action = { kind = "special", name = "OPENPADLINE" }, group = "Everyday", which = "idle",
+		builtin = function() return ns.db and ns.db.holdToOpen and "{l3} + {r3} held" or nil end,
+		about = "Opens Padline's window, or closes it. Out of a fight only, as the window is." },
+	-- (the author, 10 Dec: "Is zoom in and zoom out not a special action?" The game's own holds of L1 +
+	-- R1 come back with Padline's targeting: Core/Zoom.lua.)
+	{ action = { kind = "special", name = "ZOOMIN" }, group = "Camera", which = "combat",
+		builtin = function() return ns.OwnTargeting() and "{lb} + {rb} + {rstick} up" or nil end,
+		about = "Moves the camera closer, a step a press. The game's own: hold {lb} and {rb} and push {rstick} up." },
+	{ action = { kind = "special", name = "ZOOMOUT" }, group = "Camera", which = "combat",
+		builtin = function() return ns.OwnTargeting() and "{lb} + {rb} + {rstick} down" or nil end,
+		about = "Moves the camera farther away, a step a press. The game's own: hold {lb} and {rb} and push {rstick} down." },
+	{ action = { kind = "special", name = "CENTERCAMERA" }, group = "Camera", which = "combat",
+		builtin = function() return ns.OwnTargeting() and "{lb} + {rb} + {l3}" or nil end,
+		about = "Puts the camera behind you, as the game's {lb} + {rb} + {l3}." },
+	{ action = { kind = "special", name = "FLIPCAMERA" }, group = "Camera", which = "combat",
+		builtin = function() return ns.OwnTargeting() and "{lb} + {rb} + {r3}" or nil end,
+		about = "Turns the camera round to look behind you; again to look ahead. On {lb} + {rb} it turns back when you let go, as the game's." },
 	-- The game's other face buttons and its targeting.
 	{ action = { kind = "command", name = "INSPECT" }, group = "Targeting", which = "combat", game = "top",
 		about = "The game's own Inspect, which starts on {top}: the target's menu." },

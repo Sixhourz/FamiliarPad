@@ -5,14 +5,8 @@ until it's done (then move it to Done with its commit).
 
 ## Asked 10 Dec evening, from the author's first test of the redesign (not built yet)
 
-- Keybindings › Binds in two columns (the author picked it on a card): board first.
 - Bags answer the mouse as the game's do (pick up and drop, right-click use, shift-click link, drag to bank, trade, mail, bar): read Controller Forever's bag cells first. Picking an item up with the pad: asked the author what for.
 - Bags Sort: the press arrives and C_Container.SortBags runs (Controller Forever calls the same), but Padline's grid is its own grouped order, so nothing moves on screen. Keep, drop or explain: his call.
-- Camera zoom: L1 + R1 + right stick, as the game's own, lost to Padline's targeting; plus Zoom In / Zoom Out and Open Padline as special actions.
-- Target In Direction: start the ring on the hold, as the game's own; follow whichever buttons hold the targeting binds; About text from the current binds.
-- What the L1, R1 and L1 + R1 sets do, in words (setup Targeting page, Help).
-- Targeting › Interact: his settings on top as rows, the game's order below as a read-only table.
-- Switches drawn as square blocks in the game; value rows show no < > marks; About panel gap.
 - Colours read lighter than set in his screenshots: tell HDR or gamma from Padline's own textures before changing any.
 - The blocked-action recorder missed ADDON_ACTION_BLOCKED for Link in Chat: find why.
 - The bag key (ToggleAllBags, ToggleBackpack, ToggleBag) still closes the game's bags from Padline's code (CloseAllBags) away from a vendor: the same kind of call Controller Forever never makes (GAME_FACTS, taint). Change it as at the vendor: leave them open and faded, and close them with a secure click of the game's backpack button.
@@ -22,6 +16,14 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- Group 7, built 11 Dec (tests only, unseen in the game). Try:
+  - Hold L1 + R1, push the right stick up and down: the camera zooms; L3 centres it, R3 turns it round until you let go.
+  - Keybindings › Binds › Special actions: Open Padline shows {l3} + {r3} held; Camera has Zoom In, Zoom Out, Center Camera, Flip Camera.
+  - Hold R1: the ring shows at once; push the stick to pick; tap R1: the nearest. Move Target Nearest Enemy off R1: R1 does only its new bind, and Target In Direction's About says so.
+  - Binds in two columns: Down from the foot of the left goes to the top of the right; Left / Right hop; the view moves a whole column; Rows 1 to 26 of N under them.
+  - Targeting › Targeting Buttons: every shoulder button in words, Yours on your changes; {top} Quick Bind. Help › Targeting Buttons opens it.
+  - Targeting › Interact: On an Enemy and Start Attack Too on top, the game's order as a table under them.
+  - Switches round, with the dot; arrows each side of a choice box.
 - The setup guide, reworked (main 008d234, 10 Dec, tests only, unseen in the game). Try (Help › Run Setup Again):
   - Welcome: the controller's picture, three lines, Default (Recommended) and Custom; {menu} closes and nothing changes.
   - Default: one press; your bar lights, a strip above it says what was set (the box grows round the words). L1 / R1 target Padline's way; bags, nameplates and quest marks are Padline's; every other button does what it did; {view} still focuses pop-ups.

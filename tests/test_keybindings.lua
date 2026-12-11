@@ -3,7 +3,7 @@
 --  1. Keybindings opens on Binds; its tabs are Binds and Config;
 --  2. the list: Quick Bind first, Not on a button yet (open, the spells on no button), then a
 --     section for General, each spec, Items, Macros, Special actions and Rings, with counts;
---  3. sections open and close with A and the D-pad; left on a row goes to its section;
+--  3. sections open and close with A; the list runs in two columns, D-pad Left / Right hop them;
 --  4. a row shows its button, or Not Bound; Special actions is one section with its four
 --     groups inside as headings that focus skips; the game's own buttons and Padline's
 --     defaults show too; the prompt line names only what works (redesign group 2);
@@ -79,7 +79,7 @@ function Run(ns)
 		end
 		return table.concat(said, ", ")
 	end
-	equal(HintText(), "Close, Search, Section, Tab, Quick Bind, Open, Back", "the prompt line on Quick Bind")
+	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, Open, Back", "the prompt line on Quick Bind")
 	contains(page.lines[1].count.raw or "", "{bottom}", "the Quick Bind row shows Cross's picture beside Start from a button")
 	MOCK.Pad("PAD4")
 	check(UI.QuickBind.IsOpen(), "Triangle opens Quick Bind (the author's pick, 10 Dec)")
@@ -90,7 +90,7 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
 	contains(page.name:GetText(), "Not on a button yet", "Down: the section, named in the panel")
-	equal(HintText(), "Close, Search, Section, Tab, Quick Bind, Hide, Back", "on an open section A says Hide, not Close")
+	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, Hide, Back", "on an open section A says Hide, not Close")
 	-- Up and Down held repeat and speed up (group 2's long list); the pad is asked.
 	local padHeld, from = UI.PadHeld, page.at
 	UI.PadHeld = function() return true end
@@ -113,15 +113,14 @@ function Run(ns)
 	check(not Find("Judgement"), "A on an open section closes it")
 	MOCK.Pad("PAD1")
 	check(Find("Judgement"), "and A again opens it")
-	MOCK.Pad("PADDLEFT")
-	check(not Find("Judgement"), "D-pad left closes it")
-	MOCK.Pad("PADDRIGHT")
-	check(Find("Judgement"), "D-pad right opens it")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
 	equal(page.list[page.at].text, LONG, "D-pad down moves along the rows")
+	local short = page.at
+	MOCK.Pad("PADDRIGHT")
+	equal(page.at, short, "D-pad right with no second column: nothing moves")
 	MOCK.Pad("PADDLEFT")
-	equal(page.list[page.at].fold, "unbound", "D-pad left on a row goes to its section")
+	equal(page.at, short, "nor left from the left column")
 
 	-- 4. A row's button.
 	At("Retribution")
@@ -130,7 +129,7 @@ function Run(ns)
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDDOWN")
 	equal(page.list[page.at].text, "Seal of Righteousness", "the spell's row under its spec")
-	equal(HintText(), "Close, Search, Section, Tab, Quick Bind, " .. UI.UNBIND .. ", Bind, Back", "a row on a button: Unbind and Bind")
+	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, " .. UI.UNBIND .. ", Bind, Back", "a row on a button: Unbind and Bind")
 	contains(Line().count:GetText(), "trigger-lt", "shows the button it is on: LT held")
 	contains(Line().count:GetText(), "buttonx", "and X")
 	contains(page.where:GetText(), "In Combat", "the panel says which of the button's actions it is")
@@ -138,7 +137,7 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	equal(page.list[page.at].text, LONG, "the next row")
 	contains(Line().count:GetText(), "Not Bound", "a spell on no button says Not Bound")
-	equal(HintText(), "Close, Search, Section, Tab, Quick Bind, Bind, Back", "on no button: no Unbind")
+	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, Bind, Back", "on no button: no Unbind")
 	At("Retribution")
 	MOCK.Pad("PAD1")
 	-- Special actions: one section, its groups inside.
@@ -165,6 +164,34 @@ function Run(ns)
 	end
 	equal(table.concat(inside, ","), table.concat(groups, ","), "Special actions opens to its groups (those with an action here), as headings")
 	equal(folds, 1, "no section inside it (only Rings after it): one level deep")
+	-- Two columns (the author's pick, 10 Dec): 13 rows down the left, 13 down the right.
+	equal(#page.lines, 26, "26 rows in view")
+	local _, _, _, x1, y1 = page.lines[1]:GetPoint()
+	local _, _, _, x14, y14 = page.lines[14]:GetPoint()
+	check(x14 > x1 + 400 and y14 == y1, "row 14 is at the top of the right column")
+	page.at, page.top = 13, 1
+	page:OnPad("none")
+	MOCK.Pad("PADDDOWN")
+	equal(page.at, page.list[14].header and 15 or 14, "Down from the foot of the left column: the top of the right")
+	equal(page.top, 1, "the view stays")
+	page.at = 5
+	page:OnPad("none")
+	MOCK.Pad("PADDRIGHT")
+	equal(page.at, page.list[18].header and 19 or 18, "Right: the row at the same height in the right column")
+	MOCK.Pad("PADDLEFT")
+	equal(page.at, page.list[5].header and 6 or 5, "Left: back")
+	page.at = 18
+	page:OnPad("none")
+	MOCK.Pad("PADDRIGHT")
+	equal(page.top, 14, "Right in the right column: the view moves on one column, never half")
+	check(page.at >= 27 and page.at <= 32, "focus in the new right column")
+	contains(page.rowCount:GetText(), "Rows 14 to 39 of " .. #page.list, "under the columns, a plain count")
+	check(page.rowCount:IsShown() and not page.scroll, "and no scroll bar")
+	page.at = 14
+	page:OnPad("none")
+	MOCK.Pad("PADDUP")
+	equal(page.top, 1, "Up from the top of the view: back one column")
+	equal(page.at, 13, "to the foot of the left column")
 	local jump = At("Jump")
 	equal(jump.level, 1, "a group's actions are set in once")
 	local special = Find("Special actions")

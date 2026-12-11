@@ -22,6 +22,28 @@ local function Toggle(global, fallback, cvar, tip, tipFallback)
 	}
 end
 
+-- Target In Direction's About, in short labelled lines from the binds as they are now (the author,
+-- 10 Dec: it named the first buttons after he had moved them; overseer: lines, not a paragraph).
+local AIM_ACTION = { enemies = "TARGETNEARESTENEMY", friends = "TARGETNEARESTFRIEND" }
+local function AimLine(picks, label)
+	local spot = ns.AimShoulder(picks)
+	if spot then
+		return ("%s: hold {%s}%s"):format(label, spot, picks == "enemies" and ", push {rstick} to pick" or "")
+	end
+	local action = { kind = "command", name = AIM_ACTION[picks] }
+	local keys = UI.PlaceKeys(ns.Places(action))
+	return ("%s: not available. %s is %s, not on {lb} or {rb}."):format(label, ns.ActionText(action),
+		keys and ("on " .. keys) or "on no button")
+end
+function UI.AimAbout()
+	if not ns.OwnTargeting() then
+		return "Needs Padline's Targeting."
+	end
+	local lines = { AimLine("enemies", "Enemies"), AimLine("friends", "Friends"), "Tap: the nearest, as before.",
+		"Camera: {lb} + {rb} + {rstick}.", "In a fight: let go of the shoulder before the stick." }
+	return table.concat(lines, "\n")
+end
+
 UI.AddPage({
 	section = "Targeting",
 	tab = "Game's Targeting",
@@ -37,7 +59,7 @@ UI.AddPage({
 						get = function() return ns.OwnTargeting() end,
 						set = function(value) ns.SetOwnTargeting(value) end,
 						default = true,
-						about = "On: {lb} and {rb} are Padline's. Tapped, they target the nearest friend and the nearest enemy; held, each is a set of targeting buttons (yourself, your pet, party members, the last enemy) that can all be changed under Keybindings. Off: the game's own targeting bars, as without Padline. It waits for a fight to end.",
+						about = "On: {lb} and {rb} are Padline's. Tapped, each does the bind on it (Target Nearest Friend and Target Nearest Enemy until you change them); held, each is a set of buttons, all listed under Targeting Buttons. Off: the game's own targeting bars, as without Padline. It waits for a fight to end.",
 					},
 					{
 						label = "Target In Direction",
@@ -45,7 +67,7 @@ UI.AddPage({
 						get = function() return ns.db.aimTargeting ~= false end,
 						set = function(value) ns.SetAimTargeting(value) end,
 						default = true,
-						about = "On: hold {lb} or {rb} and push {rstick}. The game's own targeting by direction shows its ring at your feet and picks who the stick points at: friends on {lb}, enemies on {rb}. Let go to keep the target. The camera rests while you pick. Needs Padline's Targeting. In a fight, let go of {lb} or {rb} before the stick.",
+						about = function() return UI.AimAbout() end,
 					},
 				} },
 				{ Label("TARGETING_HEADER", "Targeting"), {

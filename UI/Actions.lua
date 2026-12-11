@@ -109,7 +109,7 @@ local function Commands()
 	for _, entry in ipairs(ns.SpecialActions()) do
 		local action = entry.action
 		table.insert(list, { action = action, icon = UI.ActionIcon(action), atlas = UI.ActionAtlas(action),
-			text = ns.ActionText(action), about = entry.about, group = entry.group, which = entry.which, game = entry.game })
+			text = ns.ActionText(action), about = entry.about, group = entry.group, which = entry.which, game = entry.game, builtin = entry.builtin })
 	end
 	return list
 end
@@ -367,12 +367,16 @@ end
 
 -- Where an action is, short, for a list's column: the first button's keys, "+2" for two more.
 -- places: ns.Places(action, map); game: the game's own button for it, while unchanged.
-function UI.PlaceKeys(places, game)
+function UI.PlaceKeys(places, game, builtin)
 	local keys, count = nil, places and #places or 0
 	if game and not ns.CombatAction("", game) then
 		keys, count = "{" .. game .. "}", count + 1
 	elseif count > 0 then
 		keys = ns.BindKeys(places[1].layer, places[1].spot)
+	end
+	-- (A way in that is built in, not a bind: holding L3 + R3 for Open Padline, the zoom's hold.)
+	if builtin then
+		keys, count = keys or builtin, count + 1
 	end
 	if not keys then
 		return nil

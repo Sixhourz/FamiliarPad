@@ -40,27 +40,29 @@ function Run(ns)
 	MOCK.Stick(0, 0)
 	check(ns.AimTargeting(), "on to start, with Padline's Targeting")
 
-	-- 1. A shoulder just held starts nothing, and its tap is a tap.
+	-- 1. A shoulder held shows the ring at once (the game's way, the author 10 Dec); a release with
+	-- the stick never pushed is its tap.
 	Hold("PADRSHOULDER")
-	equal(#calls, 0, "RB held with the stick still: nothing starts")
+	equal(table.concat(calls, ","), "filter:0,enable", "RB held: the game's targeting starts at once, on enemies")
+	equal(ns.AimState(), "rb", "and it runs")
+	local yaw, pitch = Speeds()
+	equal(yaw, "1.5", "the camera is free until the stick picks")
 	LetGo("PADRSHOULDER")
-	equal(MOCK.fired[1], "macro:/targetenemy", "and letting go is the tap: the nearest enemy")
-	equal(#calls, 0, "nothing of the game's targeting was called")
+	equal(MOCK.fired[1], "macro:/targetenemy", "letting go with the stick still is the tap: the nearest enemy")
+	equal(calls[3], "disable", "and the game's targeting ends")
+	equal(ns.AimState(), nil, "nothing runs")
 
-	-- The stick pushed with RB held: enemies, the camera rests, the release is no tap.
+	-- 4, 5. The stick pushed with RB held: it picks, the camera rests, the release is no tap.
+	calls = {}
 	Hold("PADRSHOULDER")
 	MOCK.Stick(0.8, 0.1)
 	Step()
-	equal(table.concat(calls, ","), "filter:0,enable", "the stick pushed: the game's targeting starts, on enemies")
-	equal(ns.AimState(), "rb", "and it runs")
-	local yaw, pitch = Speeds()
-	check(tonumber(yaw) <= 0.1 and tonumber(pitch) <= 0.1, "the camera rests while it runs")
-	Step()
 	equal(#calls, 2, "started once, not on every look")
+	yaw, pitch = Speeds()
+	check(tonumber(yaw) <= 0.1 and tonumber(pitch) <= 0.1, "the camera rests while the stick picks")
 	MOCK.Stick(0, 0)
 	LetGo("PADRSHOULDER")
 	equal(calls[3], "disable", "RB let go: the game's targeting ends")
-	equal(ns.AimState(), nil, "nothing runs")
 	equal(#MOCK.fired, 0, "and the release is no tap: the pick stays")
 	yaw, pitch = Speeds()
 	equal(yaw, "1.5", "the camera's speed is back")
@@ -69,33 +71,52 @@ function Run(ns)
 	-- LB: friends.
 	calls = {}
 	Hold("PADLSHOULDER")
+	equal(calls[1], "filter:1", "LB held: friends")
 	MOCK.Stick(-0.7, 0)
 	Step()
-	equal(calls[1], "filter:1", "LB and the stick: friends")
 	MOCK.Stick(0, 0)
 	LetGo("PADLSHOULDER")
-	equal(#MOCK.fired, 0, "no tap after it")
+	equal(#MOCK.fired, 0, "no tap after a pick")
 
 	-- 1. The stick held for the camera before the press: a tap is still a tap.
 	calls = {}
 	MOCK.Stick(0.9, 0)
 	Hold("PADRSHOULDER")
 	Step()
-	equal(#calls, 0, "the stick already out at the press (the camera turning): nothing starts")
 	LetGo("PADRSHOULDER")
-	equal(MOCK.fired[1], "macro:/targetenemy", "and the tap targets the nearest enemy")
+	equal(MOCK.fired[1], "macro:/targetenemy", "the stick already out at the press: the tap targets the nearest enemy")
 	MOCK.Stick(0, 0)
 
-	-- 2. Another button pressed with the shoulder held: the stick is that button's.
+	-- 3. Another button pressed with the shoulder held: the picking ends, the stick is that button's.
 	calls = {}
 	Hold("PADLSHOULDER")
 	MOCK.Press("PAD1")
 	MOCK.Press("PAD1", true)
+	equal(calls[3], "disable", "LB + A: the picking ends")
 	MOCK.Stick(0.8, 0)
 	Step()
-	equal(#calls, 0, "LB + A, then the stick: nothing starts")
+	equal(#calls, 3, "and the stick starts nothing again")
 	MOCK.Stick(0, 0)
 	LetGo("PADLSHOULDER")
+
+	-- 2. It follows the binds (the author, 10 Dec): Target Nearest Enemy moved to LB, World Map on RB.
+	calls = {}
+	ns.SetBind("", "lb", "combat", { kind = "command", name = "TARGETNEARESTENEMY" })
+	ns.SetBind("", "rb", "combat", { kind = "command", name = "TOGGLEWORLDMAP" })
+	equal(ns.AimPicks("lb"), "enemies", "LB picks enemies now")
+	equal(ns.AimPicks("rb"), nil, "RB picks nothing")
+	Hold("PADRSHOULDER")
+	equal(#calls, 0, "RB held: no ring, it isn't a targeting button now")
+	LetGo("PADRSHOULDER")
+	Hold("PADLSHOULDER")
+	equal(calls[1], "filter:0", "LB held: enemies")
+	LetGo("PADLSHOULDER")
+	local about = ns.UI.AimAbout()
+	check(about:find("Enemies: hold {lb}", 1, true), "the About names LB for enemies: " .. about)
+	check(about:find("Friends: not available", 1, true), "and says friends can't be picked")
+	ns.SetBind("", "lb", "combat", nil)
+	ns.SetBind("", "rb", "combat", nil)
+	check(ns.UI.AimAbout():find("Enemies: hold {rb}", 1, true), "back: RB for enemies")
 
 	-- 5. A trigger held: over.
 	calls = {}
@@ -116,9 +137,9 @@ function Run(ns)
 	calls = {}
 	MOCK.combat = true
 	Hold("PADRSHOULDER")
+	equal(calls[2], "enable", "in a fight it starts the same")
 	MOCK.Stick(0.8, 0)
 	Step()
-	equal(calls[2], "enable", "in a fight it starts the same")
 	MOCK.Shoulders(false, false)
 	MOCK.Press("PADRSHOULDER", true)
 	Step()
@@ -137,7 +158,7 @@ function Run(ns)
 	Hold("PADRSHOULDER")
 	MOCK.Stick(0.8, 0)
 	Step()
-	equal(#calls, 0, "off: the stick starts nothing")
+	equal(#calls, 0, "off: nothing starts")
 	LetGo("PADRSHOULDER")
 	equal(MOCK.fired[1], "macro:/targetenemy", "and the tap is a tap whatever the stick does")
 	MOCK.Stick(0, 0)

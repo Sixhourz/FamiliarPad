@@ -7,7 +7,8 @@
 -- the row back to its default. A column longer than the page scrolls.
 --
 -- A row: { label, kind, get = fn() value, set = fn(value), default, choices = { { value, text } },
---   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn() }
+--   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn(),
+--   icon = fn() texture (a picture before the value) }
 
 local _, ns = ...
 
@@ -36,14 +37,23 @@ end
 local function Refresh(row)
 	local frame = row.frame
 	frame.value:SetText(ValueText(row))
+	if frame.icon then
+		-- (A row whose value is an action shows its picture before the name: Interact's On an Enemy.)
+		local icon = row.icon()
+		frame.icon:SetShown(icon ~= nil)
+		frame.icon:SetTexture(icon)
+	end
 	if row.kind == "toggle" then
 		local on = row.get()
-		UI.Fill(frame.knob, on and C.green or C.edge)
-		-- (A switch: the dot sits right when On, left when Off. A plain filled box read as a
-		-- yellow square in the game, 8 Dec.)
-		UI.Fill(frame.dot, on and C.window or C.muted)
+		-- (A switch: a round-ended track, green On and grey Off, with a dark dot right when On and
+		-- left when Off. The square track and the light dot on light grey read as blocks in the
+		-- game, Off brighter than On: the author's screenshot, 10 Dec.)
+		for _, part in ipairs(frame.track) do
+			UI.Fill(part, on and C.green or C.edge)
+		end
+		UI.Fill(frame.dot, C.window)
 		frame.dot:ClearAllPoints()
-		frame.dot:SetPoint(on and "RIGHT" or "LEFT", frame.knob, on and "RIGHT" or "LEFT", on and -3 or 3, 0)
+		frame.dot:SetPoint("CENTER", on and frame.track[3] or frame.track[2], "CENTER")
 	elseif row.kind == "slider" then
 		local value = row.get() or row.min
 		local share = (value - row.min) / math.max(row.max - row.min, 0.0001)
@@ -73,6 +83,34 @@ function UI.ListRowOn(row, on)
 	row.edge:SetShown(on and true or false)
 end
 
+local SWITCH_H = 18
+
+-- A row's About text: words, or made when shown (from the binds as they are now: the author, 10 Dec,
+-- "the About this setting also says the original bind").
+function UI.RowAbout(row)
+	if type(row.about) == "function" then
+		return row.about()
+	end
+	return row.about
+end
+
+-- A small chevron beside a value's box, pointing out of it (the way Left / Right moves it).
+local function Arrow(frame, box, side)
+	local mark = CreateFrame("Frame", nil, frame)
+	UI.Name(mark, "setting.chevron", "overlay")
+	mark:SetSize(8, 12)
+	mark:SetPoint(side == "LEFT" and "RIGHT" or "LEFT", box, side, side == "LEFT" and -4 or 4, 0)
+	local out = side == "LEFT" and -1 or 1
+	for index = 1, 2 do
+		local line = mark:CreateLine(nil, "OVERLAY")
+		line:SetThickness(2)
+		line:SetColorTexture(C.edge[1], C.edge[2], C.edge[3], 1)
+		line:SetStartPoint("CENTER", mark, -2 * out, index == 1 and 5 or -5)
+		line:SetEndPoint("CENTER", mark, 2 * out, 0)
+	end
+	return mark
+end
+
 local function MakeRow(parent, row, index)
 	local frame = UI.ListRow(parent, "setting.row")
 	row.frame = frame
@@ -85,12 +123,22 @@ local function MakeRow(parent, row, index)
 	frame.value = UI.Text(frame, "GameFontHighlight", C.text)
 	frame.value:SetJustifyH("RIGHT")
 	if row.kind == "toggle" then
+		-- (The track: its middle, then a round end each side, cut by THE round cut; 34 by 18.)
 		frame.knob = frame:CreateTexture(nil, "ARTWORK")
-		frame.knob:SetSize(34, 18)
-		frame.knob:SetPoint("RIGHT", -12, 0)
+		frame.knob:SetSize(34 - SWITCH_H, SWITCH_H)
+		frame.knob:SetPoint("RIGHT", -12 - SWITCH_H / 2, 0)
+		local left, right = frame:CreateTexture(nil, "ARTWORK"), frame:CreateTexture(nil, "ARTWORK")
+		left:SetSize(SWITCH_H, SWITCH_H)
+		left:SetPoint("CENTER", frame.knob, "LEFT")
+		right:SetSize(SWITCH_H, SWITCH_H)
+		right:SetPoint("CENTER", frame.knob, "RIGHT")
+		UI.Round(frame, left)
+		UI.Round(frame, right)
+		frame.track = { frame.knob, left, right }
 		frame.dot = frame:CreateTexture(nil, "OVERLAY")
 		frame.dot:SetSize(12, 12)
-		frame.value:SetPoint("RIGHT", frame.knob, "LEFT", -8, 0)
+		UI.Round(frame, frame.dot)
+		frame.value:SetPoint("RIGHT", left, "LEFT", -8, 0)
 	elseif row.kind == "slider" then
 		frame.track = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.edge)
 		frame.track:SetSize(120, 4)
@@ -103,6 +151,9 @@ local function MakeRow(parent, row, index)
 		frame.box = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.box)
 		frame.box:SetSize(row.width or 140, row.width and 30 or 24)
 		frame.box:SetPoint("RIGHT", -24, 0)
+		-- (Left and Right change it: a mark each side of the box says so, the author's screenshot, 10 Dec.)
+		frame.less = Arrow(frame, frame.box, "LEFT")
+		frame.more = Arrow(frame, frame.box, "RIGHT")
 		frame.value:ClearAllPoints()
 		frame.value:SetPoint("CENTER", frame.box, "CENTER")
 		frame.value:SetJustifyH("CENTER")
@@ -115,6 +166,11 @@ local function MakeRow(parent, row, index)
 	else
 		frame.value:SetPoint("RIGHT", -12, 0)
 	end
+	if row.icon then
+		frame.icon = frame:CreateTexture(nil, "ARTWORK")
+		frame.icon:SetSize(24, 24)
+		frame.icon:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
+	end
 	frame:SetScript("OnClick", function()
 		UI.Select(row.page, row.index)
 		UI.RowPad(row.page, "bottom")
@@ -122,6 +178,8 @@ local function MakeRow(parent, row, index)
 	Refresh(row)
 	return frame
 end
+-- (THE setting row, for a page that lays out its own: Interact. row.page and row.index set first.)
+UI.SettingRow = MakeRow
 
 -- (A row with shown() shows only while it says so: Config's Undo row.)
 local function Shown(row)
@@ -145,7 +203,7 @@ local function Arrange(page)
 		end
 	end
 	at = at or 1
-	local room = page.docking and UI.DockRoom and UI.DockRoom() or UI.PageRoom and UI.PageRoom() or 400
+	local room = page.docking and UI.DockRoom and UI.DockRoom(page) or UI.PageRoom and UI.PageRoom() or 400
 	local first = math.max(1, math.min(page.first or 1, #items))
 	if at <= first then
 		first = (items[at - 1] and items[at - 1].heading) and at - 1 or at -- (a group's first row brings its heading)
@@ -261,11 +319,40 @@ local function DockedPage(page, frame, columns)
 	page.default = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.default:SetPoint("TOPLEFT", page.about, "BOTTOMLEFT", 0, -6)
 	page.liveNote = UI.Text(aside, "GameFontHighlightSmall", C.muted)
-	page.liveNote:SetPoint("BOTTOMLEFT", S.pad, 10)
+	page.liveNote:SetPoint("TOPLEFT", page.default, "BOTTOMLEFT", 0, -10)
 	page.liveNote:SetWidth(width)
 	page.liveNote:SetJustifyH("LEFT")
 	page.aboutTitle = aboutTitle
 	UI.DockAnchor(page)
+end
+
+-- How tall About this setting needs to be on a docked page at full height: its title, the longest
+-- About text of the page's rows, the default and the Live note, never more than UI.DOCK.about.
+-- The rows get the rest (the author's screenshot, 10 Dec: a large empty gap above the Live note).
+function UI.DockAboutNeeds(page)
+	if not page.about or not page.rows then
+		return UI.DOCK.about
+	end
+	local tallest = 0
+	local function Measure(text)
+		page.about:SetText(text or "")
+		tallest = math.max(tallest, page.about:GetStringHeight() or 0)
+	end
+	Measure(page.sub)
+	for _, row in ipairs(page.rows) do
+		Measure(UI.RowAbout(row))
+	end
+	page.about:SetText("")
+	page.default:SetText("Default: On")
+	local note = page.live and page.live.note
+	if type(note) == "function" then
+		note = note()
+	end
+	page.liveNote:SetText(note or "Live: the change shows on your screen at once.")
+	local need = 12 + page.aboutTitle:GetStringHeight() + 6 + tallest + 6 + page.default:GetStringHeight()
+		+ 10 + page.liveNote:GetStringHeight() + 14
+	page.default:SetText("")
+	return math.min(UI.DOCK.about, math.ceil(need))
 end
 
 -- Where a docked page's rows end and About this setting starts. A short window (it ends above
@@ -275,8 +362,8 @@ function UI.DockAnchor(page)
 	if not page.dockBody then
 		return
 	end
-	local about = UI.DockAbout()
-	local short = about ~= UI.DOCK.about
+	local about = UI.DockAbout(page)
+	local short = UI.DockAbout() ~= UI.DOCK.about
 	page.dockBody:SetPoint("BOTTOMRIGHT", page.dockBody:GetParent(), "BOTTOMRIGHT", -S.pad, about)
 	page.dockAside:SetHeight(about - 10)
 	page.liveNote:SetShown(not short)
@@ -364,7 +451,7 @@ local function Describe(page, row)
 		return
 	end
 	-- (Never empty, promise 6: a row with nothing to say shows what the page is for.)
-	page.about:SetText(row and row.about or page.sub or "")
+	page.about:SetText(row and UI.RowAbout(row) or page.sub or "")
 	if page.liveNote then
 		-- (A note may follow the settings: what a test shows depends on them.)
 		local note = page.live.note
@@ -530,12 +617,17 @@ end
 -- row that can be picked, drawn with a chevron (right: closed, down: open) then its picture, and any entry's
 -- level (1, 2) sets it in under its fold. What is under a closed fold is the page's to leave out.
 -- options.noteWidth: room kept for the right-hand note; options.keySize: its buttons' size.
+-- options.perColumn: the list runs down columns of that many rows (Binds, two columns: the author's pick,
+-- 10 Dec). The view then moves a whole column at a time, D-pad Left and Right hop columns
+-- (UI.PickHop), a long name may end in "..." (its whole name is in the page's About panel), and a
+-- plain count ("Rows 1 to 26 of 68") stands in for the scroll bar, which would tell the wrong story
+-- beside a view that moves sideways (overseer, 11 Dec).
 function UI.PickLines(page, frame, options)
 	local height = options.height or S.smallRow
 	local icon = height >= S.row and 24 or 20
 	-- (The rows end a lane short of the list's width: its scroll bar's, 8 clear of them.)
-	local width = options.width - UI.SCROLL_LANE
-	page.lines, page.pickVisible = {}, options.visible
+	local width = options.perColumn and options.width or options.width - UI.SCROLL_LANE
+	page.lines, page.pickVisible, page.pickPer = {}, options.visible, options.perColumn
 	for index = 1, options.visible do
 		local line = UI.ListRow(frame, options.name, height)
 		options.place(line, index)
@@ -553,6 +645,10 @@ function UI.PickLines(page, frame, options)
 		line.text:SetWordWrap(false)
 		line.textWidth = width - 110 - (options.noteWidth or 0)
 		line.count.keySize = options.keySize
+		if options.perColumn then
+			line.text.padlineMayCut = true -- (the layout check allows the cut here: About has it whole)
+			line.fitNote = true
+		end
 		line:SetScript("OnClick", function()
 			page.at = page.top + index - 1
 			options.choose()
@@ -564,6 +660,11 @@ function UI.PickLines(page, frame, options)
 	page.empty:SetWidth(width - 20)
 	page.empty:SetJustifyH("LEFT")
 	page.empty:SetText("Nothing here yet.")
+	if options.perColumn then
+		page.rowCount = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+		page.rowCount:SetPoint("TOPRIGHT", page.lines[options.visible], "BOTTOMRIGHT", -12, -8)
+		page.rowCount:SetJustifyH("RIGHT")
+	end
 end
 
 -- A fold's chevron, in front of its picture: pointing right while closed, down while open.
@@ -606,9 +707,23 @@ function UI.PickDraw(page, note)
 		page.at = page.at + 1
 	end
 	page.at = math.max(1, math.min(page.at, math.max(#list, 1)))
-	page.top = math.max(1, math.min(page.top, page.at))
-	if page.at > page.top + visible - 1 then
-		page.top = page.at - visible + 1
+	local per = page.pickPer
+	if per then
+		-- (The view starts on a column's first row and moves a whole column: nothing by half.)
+		local columns = visible / per
+		local column, first = math.floor((page.at - 1) / per), math.floor((page.top - 1) / per)
+		if column < first then
+			first = column
+		elseif column > first + columns - 1 then
+			first = column - columns + 1
+		end
+		first = math.max(0, math.min(first, math.ceil(#list / per) - columns))
+		page.top = first * per + 1
+	else
+		page.top = math.max(1, math.min(page.top, page.at))
+		if page.at > page.top + visible - 1 then
+			page.top = page.at - visible + 1
+		end
 	end
 	for index, line in ipairs(page.lines) do
 		local at = page.top + index - 1
@@ -643,12 +758,49 @@ function UI.PickDraw(page, note)
 			line.text:SetFontObject(entry.header and "GameFontNormalSmall" or "GameFontHighlight")
 			line.text:SetText(entry.header and ("|cff9aa3ad" .. entry.header .. "|r") or entry.text or "?")
 			line.count:SetText(not entry.header and note and note(entry) or "")
+			if line.fitNote and not entry.header then
+				-- (The name gets what the note leaves: about 35 letters beside Not Bound.)
+				local room = line.count:GetText() ~= "" and line.count:GetStringWidth() + 16 or 0
+				line.text:SetWidth(line:GetWidth() - 10 - indent - mark - (pictured and line.icon:GetWidth() + 10 or 0) - 12 - room)
+			end
 			UI.ListRowOn(line, on)
 		end
 	end
-	page.scroll = page.scroll or UI.ScrollBar(page.lines[1], page.lines[visible])
-	page.scroll:Set(page.top, visible, #list)
+	if page.rowCount then
+		local last = math.min(#list, page.top + visible - 1)
+		page.rowCount:SetShown(#list > visible)
+		page.rowCount:SetText(("Rows %d to %d of %d"):format(page.top, last, #list))
+	else
+		page.scroll = page.scroll or UI.ScrollBar(page.lines[1], page.lines[visible])
+		page.scroll:Set(page.top, visible, #list)
+	end
 	page.empty:SetShown(#list == 0)
+end
+
+-- D-pad Left and Right in a list of columns: to the row at the same height in the column beside,
+-- the view moving on one column past its edge. True when it was one of them.
+function UI.PickHop(page, spot)
+	local per = page.pickPer
+	if not per or (spot ~= "dleft" and spot ~= "dright") then
+		return false
+	end
+	local list = page.list
+	local column = math.floor((page.at - 1) / per)
+	local at = page.at + (spot == "dright" and per or -per)
+	if at < 1 then
+		return true
+	elseif at > #list then
+		-- (No row at that height in the next column: its last row, if there is a next column.)
+		if (column + 1) * per + 1 > #list then
+			return true
+		end
+		at = #list
+	end
+	if list[at].header then
+		at = at + 1
+	end
+	page.at = at
+	return true
 end
 
 -- Up and Down skip the headings and wrap from the last row to the first (as on every page).

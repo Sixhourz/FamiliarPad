@@ -20,6 +20,13 @@ function SetCVar(name, value)
 	return true
 end
 
+-- The camera calls (targetlogic.lua uses them on L1 + R1): counted, so a test can see them.
+M.camera = { zoom = 0, flips = 0, centred = 0 }
+function CameraZoomIn(amount) M.camera.zoom = M.camera.zoom + (amount or 0) end
+function CameraZoomOut(amount) M.camera.zoom = M.camera.zoom - (amount or 0) end
+function FlipCameraYaw() M.camera.flips = M.camera.flips + 1 end
+function CenterCamera() M.camera.centred = M.camera.centred + 1 end
+
 -- Override bindings: M.bindings[key] = list of { owner, priority, kind, target }.
 M.bindings = {}
 local function Bind(owner, priority, key, kind, target, mouse)
@@ -533,6 +540,11 @@ function M.Shoulders(lb, rb)
 	M.lb, M.rb = lb or false, rb or false
 	M.Triggers(M.lt, M.rt)
 end
+-- L3 and R3 held down, as the pad's state shows them (buttons 9 and 10).
+function M.SticksDown(l3, r3)
+	M.l3, M.rr3 = l3 or false, r3 or false
+	M.Triggers(M.lt, M.rt)
+end
 
 -- The spellbook, as C_SpellBook gives it: MOCK.spellbook = { { name, icon, { spellID, ... } }, ... }.
 M.spellbook = {}
@@ -953,7 +965,7 @@ GamepadMode = {
 function M.Triggers(lt, rt)
 	M.lt, M.rt = lt or false, rt or false
 	M.padState = M.padState or { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } } }
-	M.padState.buttons = { [5] = M.lb or false, [6] = M.rb or false, [7] = M.lt, [8] = M.rt }
+	M.padState.buttons = { [5] = M.lb or false, [6] = M.rb or false, [7] = M.lt, [8] = M.rt, [9] = M.l3 or false, [10] = M.rr3 or false }
 	for _, callback in pairs(triggerCallbacks) do
 		callback()
 	end

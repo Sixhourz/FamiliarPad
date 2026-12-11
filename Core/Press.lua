@@ -151,7 +151,7 @@ local PRESS = [[
 			self:SetAttribute("padline-tap", true)
 			-- (Targeting by direction, Core/Aim.lua: where the aiming stick is now, so the
 			-- release can tell a stick pushed since from one held for the camera.)
-			local aim = control:GetAttribute("aimstick")
+			local aim = self:GetAttribute("padline-aimstick")
 			local at = aim and state and state.sticks and state.sticks[aim]
 			self:SetAttribute("padline-aimx", at and at.x or 0)
 			self:SetAttribute("padline-aimy", at and at.y or 0)
@@ -245,7 +245,7 @@ local PRESS = [[
 		-- (Targeting by direction: the stick pushed while the shoulder was held picked the
 		-- target, so the release is no tap. In a fight nothing can tell the header, so the
 		-- stick itself is read here, as Controller Forever does.)
-		local aim = control:GetAttribute("aimstick")
+		local aim = self:GetAttribute("padline-aimstick")
 		if aim and not used then
 			local state = GetGamePadState()
 			local at = state and state.sticks and state.sticks[aim]
@@ -1094,6 +1094,10 @@ function ns.ApplyBinds(why)
 			button:SetAttribute("padline-pending", nil)
 			button:SetAttribute("padline-tap", nil)
 			button:SetAttribute("padline-shoulder", targeting and (spot == "lb" or spot == "rb") and spot or nil)
+			-- (Only a shoulder that picks by direction, its tap a targeting action, reads the stick
+			-- on its release: Core/Aim.lua. Any other shoulder's tap is its tap, the camera turned or not.)
+			button:SetAttribute("padline-aimstick", aiming and (spot == "lb" or spot == "rb") and ns.AimPicks
+				and ns.AimPicks(spot) and ns.RingStick("Right") or nil)
 			local anyHold = false
 			for _, layer in ipairs(ns.BIND_LAYERS) do
 				local prefix = PREFIX[layer]

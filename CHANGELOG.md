@@ -6,6 +6,10 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Fixed
+- Switches are round-ended tracks: green with the dot on the right when On, grey with the dot on the left when Off. The square ones read as blocks in the game, Off brighter than On.
+- A setting you change with Left / Right shows a small arrow each side of its box.
+- About this setting, docked, is only as tall as the page's longest text needs, so more rows show; the Live note sits right under the default.
+- Target In Direction follows your binds: the hold that picks enemies is the shoulder with Target Nearest Enemy on it, friends the one with Target Nearest Friend. A shoulder you gave something else does only that. Its About text names the buttons as they are now, in short lines.
 - Quick Bind: the box is as tall as what it says, so its last line no longer hangs below it. The row of buttons not on the bar has bigger button pictures, a solid panel with an edge, and room for the Selected mark and its tag inside it.
 - Leaving a vendor from Padline's bags clicks the vendor window's own close button, as the game would, instead of closing the vendor from Padline's code. the author's log showed the game's Back dead after a vendor until a reload. A fight that closes the bags at a vendor now brings the vendor's own window back.
 - If the game blocks its own Back anyway (another add-on's doing), {right} does Padline's own Back until a reload, and Padline says so in chat once.
@@ -21,6 +25,12 @@ Plain words: what a player notices, not what the code does.
 - The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
 
 ### Changed
+- Target In Direction shows the game's ring as soon as the shoulder is held, as the game's own does; push {rstick} to pick, let go to keep it. A tap with nothing picked still targets the nearest; another button pressed meanwhile ends the picking and does its own bind.
+- {lb} + {rb} held is the camera again, as in the game's own controller mode: {rstick} up zooms in, down zooms out, {l3} centres the camera and {r3} turns it round until you let go of the shoulders.
+- New special actions: Open Padline (its row shows {l3} + {r3} held), and a Camera group with Zoom In, Zoom Out, Center Camera and Flip Camera. Each row shows its built-in way in.
+- Keybindings › Binds runs in two columns, 26 rows in view: {dleft} and {dright} hop between them, the view moves a whole column at a time, and "Rows 1 to 26 of 68" stands in for the scroll bar. A long name ends in "…" and is whole in About.
+- Targeting has a third tab, Targeting Buttons: what each shoulder does tapped, and every button of the {lb}, {rb} and {lb} + {rb} sets, from your binds, with Yours on the ones you changed. {top} opens Quick Bind. Help has a row for it.
+- Targeting › Interact: your two settings (On an Enemy, Start Attack Too) are rows on top; the game's order is a short table under them.
 - The game's own Jump, Interact, Inspect and Back can be taken off their face buttons: {left} Unbind in Quick Bind, or on their row in Keybindings › Binds. The button then does nothing until something is put on it; Reset To Default puts them back.
 - Keybindings › Binds: {top} opens Quick Bind from any row again, and the Quick Bind row shows {bottom} beside Start from a button.
 - The setup guide is new. Welcome says what Padline adds and offers Default (one press: Padline's targeting on {lb} {rb}, its bags, nameplates and quest marks; every other button stays the game's) or Custom: three short pages (your controller, targeting, Padline's screens) docked to the side, where the game itself shows the choice with focus. {bottom} keeps it; {right} or closing puts back what was there. It ends on your real bar: hold {lt} or {rt} to see a set, then Put a Spell on a Button, Try a Ring or Change Setup. Help › Run Setup Again opens Welcome. The five-step tour is gone.

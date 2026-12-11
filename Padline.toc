@@ -21,6 +21,7 @@ Core\Specials.lua
 Core\Targeting.lua
 Core\Rings.lua
 Core\Aim.lua
+Core\Zoom.lua
 Core\RingSources.lua
 Core\Pieces.lua
 Core\Nameplates.lua
@@ -55,6 +56,7 @@ UI\Pages\KeyConfig.lua
 UI\Pages\Rules.lua
 UI\Pages\Targeting.lua
 UI\Pages\Interact.lua
+UI\Pages\TargetingButtons.lua
 UI\Pages\Camera.lua
 UI\Pages\Controller.lua
 UI\Pages\OnScreen.lua
