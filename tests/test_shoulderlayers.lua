@@ -276,7 +276,7 @@ function Run(ns)
 	-- 10. Keybindings and Quick Bind.
 	equal(UI.PlaceKeys(ns.Places({ kind = "spell", id = MS })), "{rb} + {bottom}", "Keybindings › Binds: the spell's row says RB + A")
 	equal(UI.PlaceKeys(ns.Places({ kind = "special", name = "MOUNT" })), "{lb} + {bottom}", "and Mount's LB + A")
-	equal(#ns.BIND_LAYERS, 7, "seven layers can hold a button")
+	equal(#ns.BIND_LAYERS, 9, "nine layers can hold a button (with Double Tap's two, Core/DoubleTap.lua)")
 	equal(ns.GameLayerAction("LB", "bottom").unit, "player", "LB + A: the game's Target Self, the player's portrait")
 	equal(ns.GameLayerAction("LBRB", "right").atlas, "gamepad-radial-icon-bags", "LB + RB + B: the game's bags")
 	equal(ns.LayerTitle("RB", "right"), "{rb} + {right}", "a layer's title with the button picked: its picture, not the word")

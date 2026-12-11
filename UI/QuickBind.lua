@@ -218,13 +218,22 @@ local function ShowExtras()
 end
 
 local TRIGGER_LAYER = { LT = true, RT = true, LTRT = true }
+local DOUBLE_TAP_SIDE = { LTLT = "LT", RTRT = "RT" }
 -- Whether a layer's buttons are on screen now: the trigger bars always, the Button bar's
--- place holds the shoulder layer held (and the row off the bar follows the layer shown).
+-- place holds the shoulder layer held (and the row off the bar follows the layer shown); a
+-- Double Tap set held is on its trigger's bar, in that set's place.
 local function OnScreen(layer, spot)
 	if not ns.IN_BAR[spot] then
 		return layer == state.layer
 	end
-	return TRIGGER_LAYER[layer] or layer == (TRIGGER_LAYER[state.layer] and "" or state.layer)
+	local side = DOUBLE_TAP_SIDE[state.layer]
+	if side and (layer == state.layer or layer == side) then
+		return layer == state.layer
+	end
+	if DOUBLE_TAP_SIDE[layer] then
+		return false
+	end
+	return TRIGGER_LAYER[layer] or layer == ((TRIGGER_LAYER[state.layer] or side) and "" or state.layer)
 end
 
 -- The frame a button is drawn in now: its slot on the bar, or its place in the row off the bar.
@@ -302,6 +311,22 @@ local function PlaceFlyout()
 end
 Quick.PlaceFlyout = PlaceFlyout
 
+-- (Double Tap, Core/DoubleTap.lua: while a switch is On the line names its sets too, reached as
+-- in play: tap the trigger, then hold it. Board DoubleTap, 4.)
+local function WithDoubleTap(list)
+	local lt, rt = ns.DoubleTapOn("LT"), ns.DoubleTapOn("RT")
+	if not (lt or rt) then
+		return list
+	end
+	local with = {}
+	for index, hint in ipairs(list) do
+		with[index] = hint
+	end
+	table.insert(with, { lt and rt and "doubletap" or lt and "ltlt" or "rtrt", "Double Tap: More Sets" })
+	return with
+end
+Quick.WithDoubleTap = WithDoubleTap
+
 local function Draw()
 	local choosing, sel = state.choosing, state.sel
 	-- (What is in hand has left its slot, as in the game: UI/Bar.lua draws it empty.)
@@ -316,8 +341,8 @@ local function Draw()
 		UI.PieceHints(overlay.hintBar, overlay.hints, overlay.flyout.hints)
 	else
 		overlay.flyout:Hide()
-		UI.PieceHints(overlay.hintBar, overlay.hints, state.carry and HINTS_CARRY
-			or sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or HINTS_PICK)
+		UI.PieceHints(overlay.hintBar, overlay.hints, WithDoubleTap(state.carry and HINTS_CARRY
+			or sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or HINTS_PICK))
 	end
 	MarkNow()
 end
@@ -652,6 +677,16 @@ function Quick.Update()
 	if layer ~= state.layer then
 		state.layer = layer
 		state.changed = nil
+		-- (A Double Tap set held with nothing picked: the box names it, board DoubleTap 4.)
+		if ns.DoubleTapLayer(layer) and not state.sel and not state.carry then
+			SayPick("Set: " .. ns.LayerTitle(layer) .. ".")
+			state.saidSet = true
+		elseif state.saidSet then
+			state.saidSet = nil
+			if not state.sel and not state.carry then
+				SayPick()
+			end
+		end
 		UI.Bar.Quick(layer)
 		ShowExtras()
 		MarkNow() -- (the mark shows only while its button is on screen)

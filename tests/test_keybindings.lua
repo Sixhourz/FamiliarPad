@@ -292,12 +292,21 @@ function Run(ns)
 	MOCK.Pad("PADRTRIGGER")
 	local config = UI.CurrentPage()
 	equal(config.tab, "Config", "RT: the Config tab")
-	local rows = {}
+	local rows, at = {}, {}
 	for index, row in ipairs(config.rows) do
 		rows[row.label] = row
 		rows[index] = row.label
+		at[row.label] = index
 	end
-	equal(table.concat(rows, ", "), "Hold Time, Out of Combat Buttons, {menu} Opens Padline's Main Menu, Copy From Another Spec, Reset Keybindings, Undo", "its five settings, and the Undo row")
+	equal(table.concat(rows, ", "), "Hold Time, Out of Combat Buttons, {menu} Opens Padline's Main Menu, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Copy From Another Spec, Reset Keybindings, Undo", "its eight settings, and the Undo row")
+	-- Double Tap (Core/DoubleTap.lua, tests/test_doubletap.lua): both Off, Fast.
+	equal(UI.RowValue(rows["Double Tap Speed"]), "Fast", "Double Tap Speed starts Fast")
+	check(not rows["Double Tap {lt}"].get() and not rows["Double Tap {rt}"].get(), "both Double Tap switches start Off")
+	rows["Double Tap {lt}"].set(true)
+	check(ns.DoubleTapOn("LT") and not ns.DoubleTapOn("RT"), "Double Tap {lt} On: only LT's")
+	rows["Double Tap {lt}"].set(false)
+	check(not ns.DoubleTapOn(), "Off again")
+	local RESET = at["Reset Keybindings"]
 	check(not UI.RowShown(rows["Undo"]), "Undo shows only while there is something to undo")
 	rows["Hold Time"].set(4)
 	equal(ns.db.holdTicks, 4, "Hold Time sets how long a Hold is")
@@ -332,7 +341,7 @@ function Run(ns)
 	equal(ns.GetBind("", "l3"), nil, "all of it")
 	-- Reset Keybindings, then Undo, with the pad (promise 6 of group 2).
 	UI.ShowPage(config)
-	UI.Select(config, 5)
+	UI.Select(config, RESET)
 	local function ConfigHints()
 		local said = {}
 		for _, hint in ipairs(UI.OrderHints(UI.RowHints(config, config.rows[config.selected]))) do
@@ -343,17 +352,17 @@ function Run(ns)
 	equal(ConfigHints(), "Close, Search, Section, Tab, Reset, Back", "the prompt line names Reset")
 	MOCK.Pad("PAD1")
 	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")], nil, "A: Reset Keybindings takes every bind off this spec, with no question")
-	equal(config.selected, 5, "focus stays on Reset Keybindings, so a second A doesn't undo")
+	equal(config.selected, RESET, "focus stays on Reset Keybindings, so a second A doesn't undo")
 	check(config.result:IsShown(), "the result line says what happened")
 	check(UI.RowShown(rows["Undo"]) and rows["Undo"].frame:IsShown(), "the Undo row shows under it")
 	contains(UI.RowValue(rows["Undo"]), "left", "with the time left")
 	MOCK.Pad("PADDDOWN")
-	equal(config.selected, 6, "Undo is one Down away")
+	equal(config.selected, RESET + 1, "Undo is one Down away")
 	equal(ConfigHints(), "Close, Search, Section, Tab, Undo, Back", "A says Undo")
 	MOCK.Pad("PAD1")
 	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")][2], 20154, "A on Undo puts them back")
 	check(not UI.RowShown(rows["Undo"]) and not rows["Undo"].frame:IsShown(), "and the row goes")
-	equal(config.selected, 5, "focus back on Reset Keybindings")
+	equal(config.selected, RESET, "focus back on Reset Keybindings")
 	-- Undo ends: after 10 minutes, in another spec, or once the game restarts.
 	ns.ResetProfile()
 	MOCK.now = MOCK.now + 601

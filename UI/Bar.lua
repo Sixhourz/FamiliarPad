@@ -318,6 +318,17 @@ end
 local bars = {}
 Bar.bars = bars
 
+-- Double Tap (Core/DoubleTap.lua): while a Double Tap set is held, its trigger's own bar (left for
+-- LT, right for RT) shows that set, lit as a held bar is, with the trigger's picture twice. Not
+-- drawn while resting, so the screen is as busy as today (board DoubleTap, 3).
+local DOUBLE_TAP_SIDE = { LTLT = "LT", RTRT = "RT" }
+local doubleTap -- "LTLT" / "RTRT" while one is held
+-- The set a bar shows now: its own, or the Double Tap set in its place.
+local function Shown(layer)
+	return doubleTap and DOUBLE_TAP_SIDE[doubleTap] == layer and doubleTap or layer
+end
+Bar.ShownLayer = Shown
+
 local function MakeBar(layer)
 	local bar = CreateFrame("Frame", nil, root)
 	UI.Name(bar, "bar.layer")
@@ -352,6 +363,7 @@ end
 -- middle; the pair with the game's plus between), with the flash on top (62) and the glow
 -- behind (88) (actionbarfocusfx.lua).
 local triggers = {}
+Bar.triggers = triggers
 local function MakeTrigger(key, side, layer, x)
 	local trigger = CreateFrame("Frame", nil, bars[layer])
 	UI.Name(trigger, "bar.trigger", "overlay")
@@ -368,6 +380,10 @@ local function MakeTrigger(key, side, layer, x)
 	trigger.top:SetSize(62, 62)
 	trigger.top:SetPoint("CENTER")
 	trigger.top:SetAlpha(0)
+	-- (Double Tap: the picture a second time beside the first while its set is held.)
+	trigger.twin = UI.Glyph(trigger, 24)
+	trigger.twin:SetPoint("LEFT", trigger, "RIGHT", 2, 0)
+	trigger.twin:Hide()
 	triggers[key] = trigger
 	return trigger
 end
@@ -421,6 +437,46 @@ local function TriggerHeld(trigger, isHeld, animate)
 	trigger.held = isHeld
 end
 
+-- A Double Tap set held or let go (the press header's mark, Core/DoubleTap.lua): its trigger's
+-- bar shows it, or its own set again.
+function Bar.DoubleTap(layer)
+	if layer ~= nil and not DOUBLE_TAP_SIDE[layer] then
+		layer = nil
+	end
+	if layer == doubleTap then
+		return
+	end
+	local was = doubleTap
+	doubleTap = layer
+	ns.Log("bar", "Double Tap set %s", layer and ns.LAYER_NAME[layer] or "let go")
+	if not root then
+		return
+	end
+	for _, each in pairs({ was or false, layer or false }) do
+		local side = each and DOUBLE_TAP_SIDE[each]
+		if side then
+			for _, slot in pairs(bars[side].slots) do
+				FillSlot(slot, Shown(side))
+			end
+			local trigger = triggers[side:lower()]
+			local twin = Shown(side) ~= side
+			-- (The pair sits where the one picture was: each half its width aside.)
+			trigger.glyph:ClearAllPoints()
+			trigger.glyph:SetPoint("CENTER", trigger, "CENTER", twin and -13 or 0, 0)
+			trigger.twin:ClearAllPoints()
+			trigger.twin:SetPoint("CENTER", trigger, "CENTER", 13, 0)
+			if twin then
+				trigger.twin:Set(trigger.spot, "focus", ns.DeviceType())
+			end
+			trigger.twin:SetShown(twin)
+		end
+	end
+	Bar.Update(true)
+end
+function Bar.DoubleTapShown()
+	return doubleTap
+end
+
 -- Called on every change of the triggers: the held bar grows and glows, the others rest.
 function Bar.Update(animate)
 	if not root or not root:IsShown() then
@@ -448,7 +504,7 @@ function Bar.Refresh()
 	end
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		for _, slot in pairs(bars[layer].slots) do
-			FillSlot(slot, layer)
+			FillSlot(slot, Shown(layer))
 		end
 	end
 	RangeChecks()
@@ -746,6 +802,7 @@ function Bar.Press(layer, spot, isDown)
 	if ns.SHOULDER_SPOT[layer or ""] then
 		layer = ""
 	end
+	layer = DOUBLE_TAP_SIDE[layer or ""] or layer
 	if (spot == "lb" or spot == "rb") and (shoulderDown[spot] or false) ~= isDown then
 		shoulderDown[spot] = isDown or nil
 		if isDown and not shoulderWatch and C_Timer and C_Timer.NewTicker then
@@ -811,11 +868,13 @@ Bar.Binding = Binding
 -- Quick Bind (UI/QuickBind.lua): the bar lights as it does for the spellbook's Bind, on top of
 -- everything, every slot shown, and shows the layer it is told (the pad's keys are Quick
 -- Bind's then, so the game's own modifiers hear nothing). nil ends it.
-local QUICK_TRIGGERS = { LT = "LT", RT = "RT", LTRT = "LTRT" }
+local QUICK_TRIGGERS = { LT = "LT", RT = "RT", LTRT = "LTRT", LTLT = "LT", RTRT = "RT" }
 function Bar.Quick(layer)
 	if not root then
 		return
 	end
+	-- (A Double Tap set: its trigger's bar shows it, as in play.)
+	Bar.DoubleTap(DOUBLE_TAP_SIDE[layer or ""] and layer or ns.DoubleTapHeld and ns.DoubleTapHeld() or nil)
 	local was = Bar.quick
 	Bar.quick = layer
 	Bar.demo = layer and (QUICK_TRIGGERS[layer] or "") or nil
@@ -861,7 +920,7 @@ local function Mirrors()
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		for _, slot in pairs(bars[layer].slots) do
 			if slot.mirrored then
-				FillSlot(slot, layer)
+				FillSlot(slot, Shown(layer))
 			end
 		end
 	end
@@ -876,7 +935,7 @@ function Bar.Face()
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		for _, slot in pairs(bars[layer].slots) do
 			if slot.mirrored and not (ns.LayerCover and ns.LayerCover(layer)) then
-				FillSlot(slot, layer)
+				FillSlot(slot, Shown(layer))
 			end
 		end
 	end
@@ -1088,6 +1147,7 @@ ns.Listen("ACTIVE_CHANGED", function() Bar.Apply() end)
 ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
 ns.Listen("INTERACT_MARK", function() Bar.Refresh() end)
 ns.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
+ns.Listen("DOUBLE_TAP", function(_, layer) Bar.DoubleTap(layer) end)
 ns.Listen("DEVICE_CHANGED", function() Glyphs() end)
 
 -- Cooldowns: the swipes, and the charges' count.

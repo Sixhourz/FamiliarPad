@@ -77,7 +77,8 @@ function ns.SetHoldTicks(ticks)
 	end
 end
 
-local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-", LB = "lb-", RB = "rb-", LBRB = "lbrb-" }
+local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-", LB = "lb-", RB = "rb-", LBRB = "lbrb-",
+	LTLT = "ll-", RTRT = "rr-" }
 ns.LAYER_ATTRIBUTE = PREFIX
 local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "marker", "unit",
 	"typerelease", "pressAndHoldAction", "tapmacro", "upmacro" }
@@ -93,6 +94,7 @@ local clock = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 ns.pressHeader = header
 ns.pressClock = clock
 header:SetFrameRef("clock", clock)
+clock:SetFrameRef("header", header)
 
 local buttons = {} -- by spot
 local bound = {} -- the spots bound now
@@ -113,6 +115,19 @@ local TICK = [[
 			if ticks < limit then
 				again = true
 			end
+		end
+	end
+	-- (Double Tap, Core/DoubleTap.lua: the wait for the trigger's second press, one count less per
+	-- check. Fast is two counts: 0.2 to 0.4 s after the release.)
+	local head = self:GetFrameRef("header")
+	local wait = head and head:GetAttribute("dtwait")
+	if wait then
+		local waited = (head:GetAttribute("dtwaitticks") or 0) + 1
+		if waited >= (head:GetAttribute("dtticks") or 2) then
+			head:SetAttribute("dtwait", nil)
+		else
+			head:SetAttribute("dtwaitticks", waited)
+			again = true
 		end
 	end
 	if again then
@@ -136,6 +151,19 @@ local PRESS = [[
 		local lt = pressed and pressed[control:GetAttribute("lt") or 0]
 		local rt = pressed and pressed[control:GetAttribute("rt") or 0]
 		local p = (lt and rt and "lr-") or (lt and "l-") or (rt and "r-") or "n-"
+		-- (Double Tap, Core/DoubleTap.lua: a trigger tapped, then held, marks its set; the press is
+		-- that set's, or nothing. The mark holds only with that trigger alone held. Any press here
+		-- ends a wait for the second press, and makes a trigger held now no tap.)
+		if control:GetAttribute("dton") then
+			local mark = control:GetAttribute("dtmark")
+			if mark and ((mark == "ll-" and lt and not rt) or (mark == "rr-" and rt and not lt)) then
+				p = mark
+			elseif mark then
+				control:SetAttribute("dtmark", nil)
+			end
+			control:SetAttribute("dtwait", nil)
+			control:SetAttribute("dtused", true)
+		end
 		local lb = pressed and pressed[control:GetAttribute("lb") or 0]
 		local rb = pressed and pressed[control:GetAttribute("rb") or 0]
 		-- (Padline's own targeting: the shoulders are Padline's. A shoulder pressed with no
@@ -1049,18 +1077,23 @@ local function Changed(binds, spot)
 	if ns.GameFaceOff and ns.GameFaceOff(spot) then
 		return true
 	end
+	-- (Double Tap, Core/DoubleTap.lua: the eight bar buttons and both stick clicks, so every press
+	-- between a tap and the second press is seen, and a Double Tap set can be pressed.)
+	if ns.DoubleTapOn and ns.DoubleTapOn() and ((ns.IN_BAR and ns.IN_BAR[spot]) or spot == "l3" or spot == "r3") then
+		return true
+	end
 	-- (Padline's own targeting: both shoulders, and every button with a place on their layers.)
 	if ns.OwnTargeting and ns.OwnTargeting() and (spot == "lb" or spot == "rb" or (ns.IN_BAR and ns.IN_BAR[spot])) then
 		return true
 	end
 	for _, layer in ipairs(ns.BIND_LAYERS) do
-		local bind = binds[layer][spot]
+		local bind = ns.LayerLive(layer) and binds[layer][spot]
 		if bind and (bind.idle or bind.hold or bind.rules) then
 			return true
 		end
 		-- (An In Combat spell the crossbar slot holds is the game's own: nothing to take, unless
 		-- Ground Spells makes it one press, Core/Ground.lua.)
-		local combat = ns.CombatAction(layer, spot)
+		local combat = ns.LayerLive(layer) and ns.CombatAction(layer, spot)
 		if combat and (combat.kind ~= "action" or (ns.GroundMacro and ns.GroundMacro(combat))) then
 			return true
 		end
@@ -1246,48 +1279,57 @@ function ns.ApplyBinds(why)
 			local anyHold = false
 			for _, layer in ipairs(ns.BIND_LAYERS) do
 				local prefix = PREFIX[layer]
-				local bind = binds[layer][spot]
-				local combat = ns.CombatAction(layer, spot)
-				local shoulderBar = ns.ShoulderBar(layer)
-				if InteractHere(layer, spot) then
-					combat = { kind = "interact" }
-				elseif not combat then
-					-- (Nothing of Padline's In Combat: what the game has there.)
-					local game
-					if ns.SHOULDER_SPOT[layer] then
-						-- (Padline's own targeting: nothing of the game's on a shoulder layer.)
-						game = not targeting and shoulderBar and ns.OverrideButton(shoulderBar, spot, true)
-					elseif not (layer == "" and ns.GameFaceOff(spot)) then
-						game = ns.GameButton(layer, spot)
+				-- (A Double Tap set whose switch is Off: nothing on the button for it, Core/DoubleTap.lua.)
+				if not ns.LayerLive(layer) then
+					for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
+						SetMode(button, prefix .. mode, nil)
 					end
-					combat = game and { kind = "game", button = game } or nil
-				end
-				-- (A flyout in the crossbar slot: the game's own button opens it. From any other
-				-- button the game's pop-up stops with an error, SpellFlyout.lua:389 calling
-				-- the button's TogglePopup: the author, 9 Dec.)
-				if combat and combat.flyout then
-					local game = ns.GameButton(layer, spot)
-					combat = game and { kind = "game", button = game } or combat
-				end
-				local ring = combat and combat.kind == "ring" and ns.RingButtonName and ns.rings[combat.name]
-				SetMode(button, prefix .. "combat-", not ring and combat or nil)
-				if bind and bind.rules and not ring then
-					Rules(button, prefix .. "combat-", combat, bind.rules)
-				end
-				-- (Out of Combat Buttons off, Keybindings › Config: every button does its In Combat action.)
-				local idle = ns.db.idleButtons and bind and bind.idle
-				SetMode(button, prefix .. "idle-", idle and idle.kind ~= "ring" and idle or nil)
-				local hold = ns.HoldAction(layer, spot)
-				SetMode(button, prefix .. "hold-", hold)
-				anyHold = anyHold or hold ~= nil
-				RingRef(button, prefix, ring)
-				OverrideRefs(button, prefix, layer, spot)
-				if ns.SHOULDER_SPOT[layer] then
-					button:SetAttribute(prefix .. "own", ns.ShoulderOwn(layer, spot, binds) or nil)
-					-- (Both shoulders: no marker. Unseen in the game whether a tap follows there.)
-					local marker = not targeting and layer ~= "LBRB" and shoulderBar and ns.OverrideButton(shoulderBar, "top")
-					for _, mode in ipairs({ "combat-", "idle-" }) do
-						Consume(button, prefix .. mode, marker)
+					RingRef(button, prefix, nil)
+					button:SetAttribute(prefix .. "ovcount", nil)
+				else
+					local bind = binds[layer][spot]
+					local combat = ns.CombatAction(layer, spot)
+					local shoulderBar = ns.ShoulderBar(layer)
+					if InteractHere(layer, spot) then
+						combat = { kind = "interact" }
+					elseif not combat then
+						-- (Nothing of Padline's In Combat: what the game has there.)
+						local game
+						if ns.SHOULDER_SPOT[layer] then
+							-- (Padline's own targeting: nothing of the game's on a shoulder layer.)
+							game = not targeting and shoulderBar and ns.OverrideButton(shoulderBar, spot, true)
+						elseif not (layer == "" and ns.GameFaceOff(spot)) then
+							game = ns.GameButton(layer, spot)
+						end
+						combat = game and { kind = "game", button = game } or nil
+					end
+					-- (A flyout in the crossbar slot: the game's own button opens it. From any other
+					-- button the game's pop-up stops with an error, SpellFlyout.lua:389 calling
+					-- the button's TogglePopup: the author, 9 Dec.)
+					if combat and combat.flyout then
+						local game = ns.GameButton(layer, spot)
+						combat = game and { kind = "game", button = game } or combat
+					end
+					local ring = combat and combat.kind == "ring" and ns.RingButtonName and ns.rings[combat.name]
+					SetMode(button, prefix .. "combat-", not ring and combat or nil)
+					if bind and bind.rules and not ring then
+						Rules(button, prefix .. "combat-", combat, bind.rules)
+					end
+					-- (Out of Combat Buttons off, Keybindings › Config: every button does its In Combat action.)
+					local idle = ns.db.idleButtons and bind and bind.idle
+					SetMode(button, prefix .. "idle-", idle and idle.kind ~= "ring" and idle or nil)
+					local hold = ns.HoldAction(layer, spot)
+					SetMode(button, prefix .. "hold-", hold)
+					anyHold = anyHold or hold ~= nil
+					RingRef(button, prefix, ring)
+					OverrideRefs(button, prefix, layer, spot)
+					if ns.SHOULDER_SPOT[layer] then
+						button:SetAttribute(prefix .. "own", ns.ShoulderOwn(layer, spot, binds) or nil)
+						-- (Both shoulders: no marker. Unseen in the game whether a tap follows there.)
+						local marker = not targeting and layer ~= "LBRB" and shoulderBar and ns.OverrideButton(shoulderBar, "top")
+						for _, mode in ipairs({ "combat-", "idle-" }) do
+							Consume(button, prefix .. mode, marker)
+						end
 					end
 				end
 			end
@@ -1306,6 +1348,11 @@ function ns.ApplyBinds(why)
 				button:SetAttribute(PREFIX[layer] .. "own", nil)
 			end
 		end
+	end
+	-- (Double Tap, Core/DoubleTap.lua: the triggers' own buttons, bound only while a switch is On;
+	-- their tap is timed on the Hold's clock too.)
+	if ns.DoubleTapApply then
+		holds = ns.DoubleTapApply(holds, on)
 	end
 	clock:SetAttribute("count", holds)
 	clock:SetAttribute("ticks", ns.db.holdTicks)

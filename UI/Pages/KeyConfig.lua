@@ -3,6 +3,7 @@
 --   Hold Time: how long a press is before it is a Hold (it was under Your Controller).
 --   Out of Combat Buttons: off, no button uses its Out of Combat action; they stay saved.
 --   Copy From Another Spec: this spec gets the other spec's buttons, as Padline saved them.
+--   Double Tap {lt} / {rt}, Double Tap Speed: Core/DoubleTap.lua (both Off at first).
 --   Reset Keybindings: every bind off this spec (it was under Profiles; renamed in redesign
 --   group 2 so it no longer shares Triangle's word, Reset To Default).
 -- The last two change every button at once. There is no question first (the author's pick, 10 Dec):
@@ -91,6 +92,24 @@ UI.AddPage({
 						get = function() return ns.db.mainMenu.start end,
 						set = function(value) ns.MainMenu.SetStart(value) end,
 						about = "On: {menu} opens Padline's Main Menu, with everything on the game's own menu wheel, with Padline's own on its first page. Off: {menu} opens the game's own wheel again. Turning Padline off gives it back too." },
+				} },
+			},
+			{
+				-- (Double Tap, Core/DoubleTap.lua. Board DoubleTap, 1: a group of its own, each
+				-- trigger its own switch, both Off at first.)
+				{ "Double Tap", {
+					{ label = "Double Tap {lt}", kind = "toggle", default = false,
+						get = function() return ns.DoubleTapOn("LT") end,
+						set = function(value) ns.SetDoubleTap("LT", value) end,
+						about = "Tap {lt}, then hold it: a set of its own.\nBind it in Quick Bind or Binds. Off: {lt} is the game's, as before; the set's binds stay saved." },
+					{ label = "Double Tap {rt}", kind = "toggle", default = false,
+						get = function() return ns.DoubleTapOn("RT") end,
+						set = function(value) ns.SetDoubleTap("RT", value) end,
+						about = "Tap {rt}, then hold it: a set of its own.\nBind it in Quick Bind or Binds. Off: {rt} is the game's, as before; the set's binds stay saved." },
+					{ label = "Double Tap Speed", kind = "choice", default = "fast", choices = ns.DOUBLE_TAP_SPEEDS,
+						get = function() return ns.DoubleTapSpeed() end,
+						set = function(value) ns.SetDoubleTapSpeed(value) end,
+						about = "How soon the second press must follow the tap. Fast: about 0.3 s. Normal: about 0.5 s. Slow: about 0.9 s. Fast is the default: a trigger used for its own set, let go and pressed again soon after, then never opens the Double Tap set by mistake." },
 				} },
 			},
 			{

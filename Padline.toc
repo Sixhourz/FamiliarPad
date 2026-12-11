@@ -18,6 +18,7 @@ Core\Ground.lua
 Core\Rules.lua
 Core\Interact.lua
 Core\Press.lua
+Core\DoubleTap.lua
 Core\Specials.lua
 Core\Targeting.lua
 Core\Rings.lua

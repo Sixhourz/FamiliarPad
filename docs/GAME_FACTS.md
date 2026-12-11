@@ -189,11 +189,43 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   second `/use` never throws it, and was overtaken). An item's circle with nobody targeted, and Pet
   Move To's, can't be dropped by any macro (Blizzard stopped `/petmoveto [@cursor]` in 7.3.5): CF
   then arms a left click on the next press. Padline leaves both to the game.
-- **CF.** A lower rank is cast by name with its rank, `Rain of Fire(Rank 2)`. Padline writes the
-  rank from `C_Spell.GetSpellSubtext` for a bind that holds only an id (a crossbar slot), and casts a
-  bind that names its spell (a ring's slice) by name, as its own spell attribute does.
+- **CF.** A lower rank is cast by name with its rank, `Rain of Fire(Rank 2)`, and only when it is
+  lower than the rank the game casts by that name (`C_Spell.GetSpellInfo(name).spellID`): a talent's
+  version (Vanguard's Charge) can carry the same "Rank 1" as the old spell, and the name with that
+  rank cast the old one (CF `castValue`, Forms.lua, 10-19). The rank is the one number in the
+  subtext, in any language ("Rang 3"; CF 11-10). A name with brackets of its own gets `()` after it.
+  Padline does this for a bind that holds only an id (a crossbar slot), and casts a bind that names
+  its spell (a ring's slice) by name, as its own spell attribute does.
+- **File.** `C_Spell.GetSpellSubtext` reads `""` until the game has loaded the spell's text;
+  `C_Spell.IsSpellDataCached(id)` says whether it has, `C_Spell.RequestLoadSpellData(id)` asks, and
+  `SPELL_TEXT_UPDATE` (spellID) / `SPELL_DATA_LOAD_RESULT` (spellID, success) say it came (all in
+  Forever's lists, Ketho `forever`). CF doesn't wait (it rebuilds 2 s after login and after each
+  fight). Padline leaves a spell whose text isn't loaded to the game's own two presses (which cast
+  the bind's rank) and writes the buttons again out of a fight when the text arrives: never the
+  highest rank by mistake.
 - **Unseen.** Where the crosshair is for `[@cursor]` from the pad (the middle of the screen, or
   the game's pointer): the author's done test says.
+
+## Double Tap (Core/DoubleTap.lua)
+
+- **CF.** The game reads LT and RT themselves for its own trigger sets (Forever's crossbar
+  modifiers), so the triggers' keys can be bound to an addon's button and the game's sets still work.
+  CF binds each trigger with every modifier mix (`SHIFT-`, `CTRL-`, `ALT-` and their mixes) to its
+  button, since LT may stand in for Shift (Controller Forever 3.9.68, `ControllerForever_TriggerHold.lua`
+  "Double Tap", `ControllerForever_TriggerTap.lua`).
+- **CF.** Secure code has no clock: the wait for the second press is counted by a state driver, one
+  count each 0.2 s. Fast 2 counts (0.2 to 0.4 s), Normal 3, Slow 5. A tap: pressed and let go, nothing
+  else pressed, not held past the hold time. The second press must be the same trigger, the other
+  not held. Players complained when a trigger held for its own set, let go and pressed again soon
+  after opened the Double Tap set: Fast is CF's default.
+- **Padline.** The mark lives on the press header (`dtmark`); every taken button's press reads it
+  first. While a switch is On the eight bar buttons and both stick clicks are Padline's, so every
+  press is seen. The second press's own release is never a tap (a missed release once turned the
+  next tap into a Double Tap in the tests).
+- **File.** While a Padline screen has the pad (Quick Bind), the trigger buttons hear nothing: the
+  window reads the pad itself on each look for the tap and the hold (`UI.DoubleTapWatch`).
+- **Unseen.** With LT / RT bound to Padline's buttons: the game's own trigger sets, and LT as Shift
+  (`GamePadEmulateShift`), still work. `/padline check` has a Double Tap line and two steps.
 
 ## Values the game keeps secret in a fight
 

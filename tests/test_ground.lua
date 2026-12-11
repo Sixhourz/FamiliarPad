@@ -28,8 +28,11 @@ function BeforeLoad()
 	MOCK.spells[LONG] = { ("Very Long Ground Spell Name "):rep(3), 136186 }
 	MOCK.known[ROF1], MOCK.known[ROF3] = true, true
 	MOCK.cached[GRENADE] = "Iron Grenade"
-	local RANKS = { [ROF1] = "Rank 1", [ROF3] = "Rank 3", [BLIZZARD] = "Rank 1", [FLARE] = "", [HEALING_RAIN] = "Rank 1" }
-	C_Spell.GetSpellSubtext = function(id) return RANKS[id] end
+	local RANKS = { [ROF1] = "Rank 1", [ROF3] = "Rank 3", [BLIZZARD] = "Rank 1", [FLARE] = "", [HEALING_RAIN] = "Rank 1", [LONG] = "" }
+	C_Spell.GetSpellSubtext = function(id) return RANKS[id] or "" end
+	C_Spell.IsSpellDataCached = function(id) return RANKS[id] ~= nil end
+	C_Spell.RequestLoadSpellData = function(id) MOCK.requested = id end
+	MOCK.RANKS = RANKS
 	C_Spell.IsSpellHelpful = function(id) return id == HEALING_RAIN end
 	C_Spell.IsSpellHarmful = function(id) return id ~= HEALING_RAIN end
 end
@@ -50,13 +53,20 @@ local PRESS_STATE = { type = true, typerelease = true, macrotext = true, macro =
 local function Snapshot(ns)
 	local lines = {}
 	local rings = {}
+	-- (A button made once stays, unbound and hidden, when it is no longer taken: only bound ones.)
+	local bound = {}
+	for _, list in pairs(MOCK.bindings) do
+		for _, binding in ipairs(list) do
+			bound[tostring(binding.target)] = true
+		end
+	end
 	for _, ring in pairs(ns.rings) do
 		if ring.button then
 			rings[ring.button:GetName()] = true
 		end
 	end
 	for name, frame in pairs(_G) do
-		if type(name) == "string" and (name:match("^PadlineButton%d+$") or rings[name]) and type(frame) == "table" then
+		if type(name) == "string" and ((name:match("^PadlineButton%d+$") and bound[name]) or rings[name]) and type(frame) == "table" then
 			for key, value in pairs(frame.attributes or {}) do
 				if not PRESS_STATE[key] then
 				local shown = type(value) == "table" and (value.GetName and value:GetName() or "frame") or tostring(value)
@@ -93,7 +103,8 @@ function Run(ns)
 	equal(ns.GroundMacro({ kind = "spell", id = ROF3 }), nil, "Press Twice: no press made")
 
 	-- 2 and 5. The macro text for each choice.
-	local R3 = "Rain of Fire(Rank 3)"
+	-- (The highest rank known is cast by name, as Controller Forever: no rank written.)
+	local R3 = "Rain of Fire"
 	equal(ns.GroundMacro({ kind = "spell", id = ROF3 }, "target", "cursor"),
 		"/cast [@target,harm,nodead] " .. R3 .. "; [@cursor] " .. R3 .. "\n/cast [@target,harm,nodead] " .. R3,
 		"At Your Target, no target at the crosshair")
@@ -160,7 +171,7 @@ function Run(ns)
 	ns.SetBind("", "dleft", "combat", { kind = "spell", id = SHADOW_BOLT })
 	ns.SetBind("", "dleft", "hold", { kind = "spell", id = BLIZZARD })
 	local dleft = _G["PadlineButton" .. ns.SPOT.dleft.index]
-	equal(dleft:GetAttribute("n-hold-macrotext"), "/cast [@cursor] Blizzard(Rank 1)", "a Hold of Blizzard: one press")
+	equal(dleft:GetAttribute("n-hold-macrotext"), "/cast [@cursor] Blizzard", "a Hold of Blizzard: one press")
 	equal(dleft:GetAttribute("n-combat-macrotext"), nil, "its press, Shadow Bolt, untouched")
 
 	-- Rings: a slice drops it in one press too.
@@ -171,6 +182,26 @@ function Run(ns)
 	equal(button:GetAttribute("*typerelease-s1"), "macro", "a ring's Blizzard is a macro")
 	equal(button:GetAttribute("*macrotext-s1"), "/cast [@cursor] Blizzard", "cast by name, as the ring casts it")
 	equal(button:GetAttribute("*typerelease-s2"), "spell", "Shadow Bolt as before")
+
+	-- The rank's text not loaded yet: the game's own two presses (which cast the bind's rank), never
+	-- the highest by name; written again out of a fight once the text arrives.
+	MOCK.RANKS[ROF1] = nil
+	equal(ns.GroundMacro({ kind = "spell", id = ROF1 }, "cursor"), nil, "no subtext yet: no one-press macro")
+	equal(MOCK.requested, ROF1, "the game asked to load the spell's text")
+	ns.SetBind("", "r3", "combat", { kind = "spell", id = ROF1 })
+	local r3 = _G["PadlineButton" .. ns.SPOT.r3.index]
+	equal(r3:GetAttribute("n-combat-macrotext"), nil, "R3 with Rain of Fire Rank 1: not a macro yet")
+	equal(r3:GetAttribute("n-combat-spell"), ROF1, "its own spell, by its rank's id")
+	MOCK.RANKS[ROF1] = "Rank 1"
+	MOCK.EnterCombat()
+	MOCK.Fire("SPELL_TEXT_UPDATE", ROF1)
+	MOCK.Advance(1)
+	equal(r3:GetAttribute("n-combat-macrotext"), nil, "the text arrives in a fight: nothing written in it")
+	MOCK.LeaveCombat()
+	MOCK.Advance(1)
+	equal(r3:GetAttribute("n-combat-macrotext"), "/cast [@cursor] Rain of Fire(Rank 1)", "after the fight: one press, Rank 1")
+	MOCK.Fire("SPELL_TEXT_UPDATE", BLIZZARD)
+	ns.SetBind("", "r3", "combat", nil)
 
 	-- 1 again: back to Press Twice, every attribute and binding as it was.
 	ns.SetBind("", "dleft", "combat", nil)

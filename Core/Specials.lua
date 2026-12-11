@@ -214,11 +214,14 @@ end
 -- default targeting, which comes back by itself.
 function ns.BoundMap()
 	local map = {}
+	-- (A Double Tap set switched Off: its binds stay saved and Unbind still takes them off, but
+	-- they do nothing, so no screen names them: off. Core/DoubleTap.lua.)
 	local function Add(action, layer, spot, which, own)
 		local key = ActionKey(action)
 		if key then
 			map[key] = map[key] or {}
-			table.insert(map[key], { layer = layer, spot = spot, which = which, own = own })
+			table.insert(map[key], { layer = layer, spot = spot, which = which, own = own,
+				off = not ns.LayerLive(layer) or nil })
 		end
 	end
 	for _, layer in ipairs(ns.BIND_LAYERS) do
@@ -236,10 +239,20 @@ function ns.BoundMap()
 	end
 	return map
 end
--- The places of one action (nil: none). map: a ns.BoundMap() already asked for.
-function ns.Places(action, map)
+-- The places of one action that act now (nil: none). map: a ns.BoundMap() already asked for.
+function ns.AllPlaces(action, map)
 	local key = ActionKey(action)
 	return key and (map or ns.BoundMap())[key] or nil
+end
+function ns.Places(action, map)
+	local all = ns.AllPlaces(action, map)
+	local live = {}
+	for _, place in ipairs(all or {}) do
+		if not place.off then
+			table.insert(live, place)
+		end
+	end
+	return #live > 0 and live or nil
 end
 
 -- "Out of Combat: {lt} + {bottom}, In Combat: {left}" (tokens: the buttons' pictures), or "Not Bound".
@@ -268,7 +281,7 @@ end
 function ns.UnbindAction(action, but, gameSpot)
 	local count = 0
 	ns.BindsTogether(function()
-		for _, place in ipairs(ns.Places(action) or {}) do
+		for _, place in ipairs(ns.AllPlaces(action) or {}) do
 			local kept = but and place.layer == but.layer and place.spot == but.spot and place.which == but.which
 			if place.own and not kept then
 				ns.SetBind(place.layer, place.spot, place.which, nil)

@@ -393,7 +393,8 @@ end
 
 -- One hint: the button's own picture, as the game's prompts show it, then what it does.
 -- (Tokens: UI.Text draws them, Core/Devices.lua. A paddle has no picture and shows its name.)
-local HINT_KEYS = { lbrb = "{lb}{rb}", ltrt = "{lt}{rt}", ls = "{lstick}", rs = "{rstick}" }
+local HINT_KEYS = { lbrb = "{lb}{rb}", ltrt = "{lt}{rt}", ls = "{lstick}", rs = "{rstick}",
+	ltlt = "{lt}{lt}", rtrt = "{rt}{rt}", doubletap = "{lt}{lt} {rt}{rt}" }
 UI.HINT_KEY_SIZE = 18
 function UI.HintText(spot, label)
 	return (HINT_KEYS[spot] or ("{" .. spot .. "}")) .. " " .. label
@@ -446,7 +447,7 @@ end
 -- The window's prompt line: always in the one order (the Style board), left to right Close,
 -- Search, Section, Tab, (Live Preview), Change, Reset To Default, Clear, Choose, Back, so a
 -- button is always in the same place. Close is on every page (Options closes from anywhere).
-UI.HINT_ORDER = { menu = 1, view = 2, lbrb = 3, lb = 3, rb = 3, ltrt = 4, r3 = 5, l3 = 5, dpad = 6, dpadud = 6, dpadlr = 6, top = 7, left = 8, bottom = 9, right = 10 }
+UI.HINT_ORDER = { menu = 1, view = 2, lbrb = 3, lb = 3, rb = 3, ltrt = 4, ltlt = 4, rtrt = 4, doubletap = 4, r3 = 5, l3 = 5, dpad = 6, dpadud = 6, dpadlr = 6, top = 7, left = 8, bottom = 9, right = 10 }
 -- piece: a piece in the game (Quick Bind, the bags, chat, Edit Mode): Options is its own there,
 -- so Close isn't added for it.
 function UI.OrderHints(list, piece)
@@ -984,7 +985,66 @@ local function PadHeld(key, fallback)
 end
 UI.PadHeld = PadHeld
 local SHOULDER_KEY = { lb = { "PADLSHOULDER", 5 }, rb = { "PADRSHOULDER", 6 } }
+
+-- Double Tap while a Padline screen has the pad's keys (Quick Bind): the pad itself read on each
+-- look, as the triggers' secure buttons do in play (Core/DoubleTap.lua). A tap: the trigger
+-- pressed and let go inside the Hold Time, nothing else pressed; then the same trigger pressed
+-- again inside Double Tap Speed's wait, the other not held: its set for as long as it is held.
+local TRIGGER_INDEX = { PADLTRIGGER = 7, PADRTRIGGER = 8 }
+local watch = {}
+function UI.DoubleTapWatch()
+	if not (ns.DoubleTapOn and ns.DoubleTapOn()) then
+		wipe(watch)
+		return nil
+	end
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	local buttons = state and state.buttons
+	if not buttons then
+		return nil
+	end
+	local now = GetTime()
+	local holdTime = (ns.db.holdTicks or 3) * 0.2
+	local wait = ns.DOUBLE_TAP_TICKS[ns.DoubleTapSpeed()] * 0.2
+	local found
+	for _, entry in ipairs(ns.DOUBLE_TAP) do
+		local mine = StickButton(entry.key, TRIGGER_INDEX[entry.key])
+		local otherKey = entry.other == "lt" and "PADLTRIGGER" or "PADRTRIGGER"
+		local other = buttons[StickButton(otherKey, TRIGGER_INDEX[otherKey])] == true
+		local busy = other
+		for index, down in pairs(buttons) do
+			busy = busy or (down == true and index ~= mine)
+		end
+		local w = watch[entry.which] or {}
+		watch[entry.which] = w
+		if buttons[mine] == true then
+			if not w.down then
+				w.down, w.at, w.used = true, now, busy
+				w.marked = ns.DoubleTapOn(entry.which) and w.waitUntil ~= nil and now <= w.waitUntil and not other or nil
+				w.waitUntil = nil
+			else
+				w.used = w.used or busy
+				if other then
+					w.marked = nil
+				end
+			end
+		elseif w.down then
+			if not w.marked and not w.used and now - w.at < holdTime then
+				w.waitUntil = now + wait
+			end
+			w.down, w.marked = nil, nil
+		end
+		if w.marked then
+			found = entry.layer
+		end
+	end
+	return found
+end
+
 function UI.HeldLayer()
+	local doubleTap = UI.DoubleTapWatch()
+	if doubleTap then
+		return doubleTap
+	end
 	local lt, rt = PadHeld("PADLTRIGGER", 7), PadHeld("PADRTRIGGER", 8)
 	if lt or rt then
 		return lt and rt and "LTRT" or lt and "LT" or "RT"

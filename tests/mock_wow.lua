@@ -1460,7 +1460,17 @@ end
 
 C_Spell = C_Spell or {}
 function C_Spell.GetSpellInfo(spellID)
-	local spell = M.spells[spellID]
+	if type(spellID) == "string" then
+		-- (By name, as the game: the rank it casts by that name, here the highest known id.)
+		local best
+		for id, spell in pairs(M.spells) do
+			if spell[1] == spellID and M.known[id] and (not best or id > best) then
+				best = id
+			end
+		end
+		spellID = best
+	end
+	local spell = spellID and M.spells[spellID]
 	return spell and { name = spell[1], iconID = spell[2], spellID = spellID } or nil
 end
 

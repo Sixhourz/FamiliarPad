@@ -184,7 +184,9 @@ ns.CHECK_STEPS = {
 	"Quick Bind: Keybindings, {top}. The window closes and the bar lights up; {lstick} doesn't move your character. Hold {lt}, press {left}: that slot is empty and marked, its spell in hand. Hold {lt}, press {bottom}: the spell is there, and what was there is in hand; {right} puts it where the first came from. Hold {lt}, press {down}, then {top}: a list opens over the bar, pointing at that button; choose a spell: it is on the button and Quick Bind is still open. {menu} leaves; start a fight with it open and it closes.",
 	"Keybindings › Binds: {bottom} on a spell under Not on a button yet: the window closes, the bar is lit, the banner names the spell. Hold {lt}, press {right}: the list is back and the spell's row shows {lt} + {right}. {left} on that row: Not Bound.",
 	"Bar: hold {lt}, then {rt}: Padline's bar changes set like the game's. The game's own bar stays hidden.",
-	"Ground Spells (a warlock, mage, druid or hunter): Targeting › Game's Targeting, Ground Spells At Your Target. Target an enemy and press Rain of Fire (or Blizzard) once: it starts on the enemy. Clear the target and press: it drops at the crosshair; say where that was (the middle of the screen, or the game's pointer). With No Target on Do Not Cast: nothing. At the Crosshair: one press drops it there. Press Twice: two presses, as the game does.",
+	"Ground Spells (a warlock, mage, druid or hunter): Targeting › Ground Spells, Ground Spells At Your Target. Target an enemy and press Rain of Fire (or Blizzard) once: it starts on the enemy. Clear the target and press: it drops at the crosshair; say where that was (the middle of the screen, or the game's pointer). With No Target on Do Not Cast: nothing. At the Crosshair: one press drops it there. Press Twice: two presses, as the game does.",
+	"Double Tap, first with both switches Off: hold {lt} and press {bottom}, then {rt} and {bottom}, then both: the game's own sets, as before. Keybindings › Config, Double Tap {lt} On, then /padline check again. Hold {lt}: the bar changes to the {lt} set as before, and {bottom} casts its action; hold {rt}, then both: the same. If your controller has {lt} as Shift (Your Controller), Shift-click something with {lt} held: does it still act as Shift?",
+	"Double Tap {lt} {lt}: in Quick Bind, tap {lt}, then hold it: the box says Set: {lt} {lt} + Button; press {bottom}, choose a spell. Leave. Tap {lt}, then hold it: the left bar shows the {lt} {lt} set with {lt} twice under it; {bottom} casts that spell, and an empty slot does nothing. Let go: the bar is back. Hold {lt}, press {bottom} (its own set), let go and press {lt} again at once: its own set, never {lt} {lt}. Say whether Fast is too quick or too slow for you; try Normal and Slow.",
 }
 
 local function Find(path)
@@ -342,6 +344,31 @@ function ns.CheckGame()
 			.. (mode == "target" and (", With No Target " .. ns.GroundLabel(ns.GROUND_NO_TARGET, ns.GroundNoTarget())) or "")
 		Add(nil, "Ground Spells: %s; %d button%s with one%s", label, #found, #found == 1 and "" or "s",
 			#found > 0 and ((mode == "twice" and " (the press it would make): " or ": ") .. table.concat(found, "; ")) or "")
+	end)
+
+	-- (Double Tap, Core/DoubleTap.lua: the switches, what the triggers' keys are bound to, the pad's
+	-- index for each trigger as the press snippet reads it, LT as Shift, and the last tap seen.)
+	Try("double tap", function()
+		if not ns.DoubleTapOn then
+			return
+		end
+		local header = ns.pressHeader
+		local function Key(key)
+			-- (checkOverride: Padline's override bindings count.)
+			local action = GetBindingAction and GetBindingAction(key, true)
+			return action and action ~= "" and action or "game's"
+		end
+		local function Last(which)
+			local button = ns.DoubleTapButton(which)
+			return button and button:GetAttribute("padline-last") or "none"
+		end
+		Add(nil, "Double Tap: %s %s, %s %s, Speed %s; %s: %s, %s: %s; pad index %s %s, %s %s; %s as Shift: %s; last %s: %s, last %s: %s; set held: %s",
+			ns.KeyNames("{lt}"), ns.DoubleTapOn("LT") and "On" or "Off", ns.KeyNames("{rt}"), ns.DoubleTapOn("RT") and "On" or "Off",
+			ns.DoubleTapSpeed(), ns.KeyNames("{lt}"), Key("PADLTRIGGER"), ns.KeyNames("{rt}"), Key("PADRTRIGGER"),
+			ns.KeyNames("{lt}"), tostring(header and header:GetAttribute("lt")), ns.KeyNames("{rt}"), tostring(header and header:GetAttribute("rt")),
+			ns.KeyNames("{lt}"), tostring(GetCVar and GetCVar("GamePadEmulateShift")),
+			ns.KeyNames("{lt}"), Last("LT"), ns.KeyNames("{rt}"), Last("RT"),
+			ns.DoubleTapHeld() and ns.LAYER_NAME[ns.DoubleTapHeld()] or "none")
 	end)
 
 	-- (The Main Menu ring: View Buffs and Minimap Settings press the game's own Start button; without

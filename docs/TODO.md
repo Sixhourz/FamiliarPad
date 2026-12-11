@@ -16,6 +16,16 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- Double Tap, built 11 Dec (tests only, unseen in the game; spec step 2). Try (Keybindings › Config):
+  - Both switches Off first: hold LT, RT and both and press a button: the game's own sets, as before.
+  - Double Tap {lt} On. The same again: LT's set, RT's and both still work. With LT as Shift (Your
+    Controller), Shift-click something with LT held: is it still Shift?
+  - Quick Bind: tap LT, then hold it. The box says Set: {lt} {lt} + Button; press A, choose a spell.
+  - Tap LT, then hold it: the left bar shows the LT LT set with LT's picture twice; A casts that spell,
+    an empty slot does nothing. Let go: the bar is back.
+  - Hold LT, use its own set, let go and press LT again at once: its own set, never LT LT.
+  - Is Fast right for you? Try Normal and Slow.
+  - `/padline check` has a Double Tap line: the switches, what LT / RT are bound to, the last tap.
 - Ground Spells, built 11 Dec (tests only, unseen in the game; spec: Padline spec: Ground Spells,
   Double Tap, Healer D-pad, step 1). Try on a warlock (Targeting › Ground Spells):
   - At Your Target, enemy targeted: one press of Rain of Fire. The channel starts on the enemy.

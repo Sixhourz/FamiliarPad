@@ -1,4 +1,4 @@
--- Ground Spells (Targeting › Game's Targeting › Ground Spells): a spell placed on the ground (Rain
+-- Ground Spells (Targeting › Ground Spells, a tab of its own): a spell placed on the ground (Rain
 -- of Fire, Blizzard, Flamestrike, Hurricane, Volley, Flare, Distract) takes two presses in the
 -- game, one to show the circle and one to drop it. This turns it into one press.
 --
@@ -138,15 +138,58 @@ function ns.IsGroundItem(id)
 	return type(id) == "number" and Items()[id] == true
 end
 
--- What a cast names: the spell with the rank the bind holds ("Rain of Fire(Rank 2)"), so a lower
--- rank put on a button or in a crossbar slot is the rank cast. A spell with no rank (no number in
--- its subtext) by name.
-local function CastName(id, name)
+-- What a cast names, as Controller Forever's castValue (Forms.lua): the spell's name, with the rank
+-- the bind holds ("Rain of Fire(Rank 1)") only when it is lower than the rank the game casts by
+-- that name; a talent's version can carry the same "Rank 1" as the old spell, and the name with
+-- that rank would cast the old one. The rank is the one number in the subtext, in any language
+-- ("Rank 3", "Rang 3"). A name with brackets of its own gets "()" after it.
+-- nil while the game hasn't loaded the spell's text yet (its subtext reads ""): the press stays
+-- the game's own two presses, which cast the bind's rank, and the buttons are written again out of
+-- a fight once the text arrives (SPELL_TEXT_UPDATE), never the highest rank by mistake.
+local waiting = {}
+local function Subtext(id)
 	local sub = C_Spell and C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(id)
-	if type(sub) == "string" and sub:find("%d") then
-		return name .. "(" .. sub .. ")"
+	if type(sub) == "string" and sub ~= "" then
+		return sub
 	end
-	return name
+	if C_Spell and C_Spell.IsSpellDataCached and not C_Spell.IsSpellDataCached(id) then
+		waiting[id] = true
+		if C_Spell.RequestLoadSpellData then
+			C_Spell.RequestLoadSpellData(id)
+		end
+		return nil
+	end
+	return ""
+end
+local function RankNumber(text)
+	local number = type(text) == "string" and text:match("^%D*(%d+)%D*$")
+	return number and tonumber(number) or nil
+end
+local function Known(id)
+	if C_SpellBook and C_SpellBook.IsSpellKnown then
+		return C_SpellBook.IsSpellKnown(id) == true
+	end
+	return IsSpellKnown and IsSpellKnown(id) == true or false
+end
+local function CastName(id, name)
+	local sub = Subtext(id)
+	if not sub then
+		return nil
+	end
+	local mine = RankNumber(sub)
+	local info = mine and C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(name)
+	local best = type(info) == "table" and info.spellID or nil
+	if mine and type(best) == "number" and best ~= id and Known(id) then
+		local bestSub = Subtext(best)
+		if not bestSub then
+			return nil
+		end
+		local theirs = RankNumber(bestSub)
+		if theirs and mine < theirs and sub:gsub("%d+", "") == bestSub:gsub("%d+", "") then
+			return name .. "(" .. sub .. ")"
+		end
+	end
+	return name .. (name:find("%(") and "()" or "")
 end
 
 local function Helpful(id)
@@ -189,6 +232,9 @@ function ns.GroundMacro(action, mode, noTarget)
 		-- (A bind that names its spell is cast by name, as Padline's own spell attribute does: a
 		-- ring's slice, its highest rank. One that holds only an id, with that id's rank.)
 		slash, value = "/cast ", thing.name or CastName(thing.id, name)
+		if not value then
+			return nil
+		end
 		on = Helpful(thing.id) and "[@target,exists,nodead] " or "[@target,harm,nodead] "
 	elseif thing.kind == "item" then
 		if not ns.IsGroundItem(thing.id) then
@@ -222,6 +268,26 @@ local function Rewrite(why)
 		ns.RebuildRings(why)
 	end
 end
+
+-- A waited-for spell's text has arrived: every button and ring written again (after the fight,
+-- if in one), once for a burst of them.
+local soon = false
+local function TextArrived(_, id)
+	if not waiting[id] then
+		return
+	end
+	waiting[id] = nil
+	if soon or ns.GroundMode() == "twice" then
+		return
+	end
+	soon = true
+	C_Timer.After(0.2, function()
+		soon = false
+		Rewrite("spell text")
+	end)
+end
+ns.On("SPELL_TEXT_UPDATE", TextArrived)
+ns.On("SPELL_DATA_LOAD_RESULT", TextArrived)
 
 local function Set(key, value, list, label)
 	if Choice(list, value, nil) == nil then

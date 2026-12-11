@@ -33,14 +33,27 @@ ns.LAYERS_ORDER = { "", "LT", "RT", "LTRT" }
 -- other button of that bar stays the game's (tests/test_shoulderlayers.lua has the promises).
 -- LB + RB together is a layer of its own (the author, 8 Dec: "combo of L1 + R1 is not recognized"):
 -- the game shows its Shortcuts bar then, and the same rule holds there.
-ns.BIND_LAYERS = { "", "LT", "RT", "LTRT", "LB", "RB", "LBRB" }
+-- Double Tap (Core/DoubleTap.lua): a trigger tapped, then held, is a set of its own: LTLT, RTRT.
+ns.BIND_LAYERS = { "", "LT", "RT", "LTRT", "LB", "RB", "LBRB", "LTLT", "RTRT" }
 ns.SHOULDER_SPOT = { LB = "lb", RB = "rb", LBRB = "lb" }
 -- (Their names in the log; a screen shows ns.LayerTitle, with the buttons' pictures.)
 ns.LAYER_NAME = { [""] = "Button", LT = "LT + Button", RT = "RT + Button", LTRT = "LT + RT + Button",
-	LB = "LB + Button", RB = "RB + Button", LBRB = "LB + RB + Button" }
+	LB = "LB + Button", RB = "RB + Button", LBRB = "LB + RB + Button", LTLT = "LT LT + Button", RTRT = "RT RT + Button" }
 -- The buttons held for each layer, in order.
 ns.LAYER_SPOTS = { [""] = {}, LT = { "lt" }, RT = { "rt" }, LTRT = { "lt", "rt" }, LB = { "lb" }, RB = { "rb" },
-	LBRB = { "lb", "rb" } }
+	LBRB = { "lb", "rb" }, LTLT = { "lt", "lt" }, RTRT = { "rt", "rt" } }
+
+-- A layer's held buttons as text: each as fmt makes it, joined by " + ", but a trigger tapped then
+-- held (Double Tap) is the trigger twice with a space between: "{lt} {lt}".
+local function Held(layer, fmt)
+	local text, last = "", nil
+	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
+		text = text .. (last == nil and "" or (modifier == last and " " or " + ")) .. fmt(modifier)
+		last = modifier
+	end
+	return text
+end
+ns.LayerHeldText = Held
 
 -- Whether a button can be bound on a layer: every button but the ones held for it, and neither
 -- shoulder on a shoulder layer (the two are never held together for a third button).
@@ -317,13 +330,12 @@ function ns.KeyNames(text, deviceType)
 end
 
 -- A bind as tokens, for any text shown: "{lt} + {bottom}", "{bottom}", "{lt} + {rt} + {top}".
+local function Token(spot)
+	return "{" .. spot .. "}"
+end
 function ns.BindKeys(layer, spot)
-	local parts = {}
-	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
-		table.insert(parts, "{" .. modifier .. "}")
-	end
-	table.insert(parts, "{" .. spot .. "}")
-	return table.concat(parts, " + ")
+	local held = Held(layer, Token)
+	return (held ~= "" and (held .. " + ") or "") .. Token(spot)
 end
 
 -- A bind in words, for the log only (a log is copied as plain text): "LT + A", "L2 + R2 + Cross".
@@ -332,11 +344,7 @@ function ns.BindName(layer, spot, deviceType)
 	if layer == "" then
 		return name
 	end
-	local held = {}
-	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
-		table.insert(held, ns.SpotName(modifier, deviceType))
-	end
-	local prefix = table.concat(held, " + ")
+	local prefix = Held(layer, function(modifier) return ns.SpotName(modifier, deviceType) end)
 	return prefix .. " + " .. name
 end
 
@@ -344,9 +352,7 @@ end
 -- With a button: its picture in place of the word ("{lt} + {right}"; the author, 9 Dec: the word
 -- alone "is confusing"), unless the button is one held for the layer.
 function ns.LayerTitle(layer, spot)
-	local parts = {}
 	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
-		table.insert(parts, "{" .. modifier .. "}")
 		if modifier == spot then
 			spot = nil
 		end
@@ -354,17 +360,14 @@ function ns.LayerTitle(layer, spot)
 	if spot == "lt" or spot == "rt" then
 		spot = nil
 	end
-	table.insert(parts, spot and ("{" .. spot .. "}") or "Button")
-	return table.concat(parts, " + ")
+	local held = Held(layer, Token)
+	return (held ~= "" and (held .. " + ") or "") .. (spot and Token(spot) or "Button")
 end
 -- The buttons held for a layer and nothing after them ("{lt} + {rt}"; "Alone" for none): where
 -- no one button is meant, such as the setup guide's four sets.
 function ns.LayerHeld(layer)
-	local parts = {}
-	for _, modifier in ipairs(ns.LAYER_SPOTS[layer] or {}) do
-		table.insert(parts, "{" .. modifier .. "}")
-	end
-	return #parts > 0 and table.concat(parts, " + ") or "Alone"
+	local held = Held(layer, Token)
+	return held ~= "" and held or "Alone"
 end
 
 -- The controller in use can change by itself (another pad picked up, the game's mapping
