@@ -136,6 +136,7 @@ function Run(ns)
 	-- Cancel: with no layer held, B.
 	Hold()
 	MOCK.Pad("PAD2")
+	Tick() -- (B with an action in hand: a tap, known when it is let go)
 	equal(Slot("LT", "bottom"), 20271, "Cancel puts it on the empty button: the two have swapped")
 	equal(Slot("LT", "left"), 20154, "and the first stays where it landed")
 	equal(Quick.State().sel, nil, "nothing selected")
@@ -145,9 +146,57 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	Hold()
 	MOCK.Pad("PAD3")
+	Tick() -- (X with an action in hand: a tap, known when it is let go)
 	equal(Slot("LT", "bottom"), nil, "X with no layer held: Unbind, the action is off the bar")
 	equal(ns.GetBind("LT", "bottom"), nil, "its Hold too")
 	equal(Quick.State().sel, nil, "and the hand is empty")
+	-- With an action in hand there is no Choose Action, as the game's Bind box has none: Y places it
+	-- like any button, and X or B held half a second places it there (the author, 11 Dec 9:24 AM).
+	local padHeld = UI.PadHeld
+	Hold(true)
+	MOCK.Pad("PAD3")
+	Hold()
+	check(Quick.State().sel and Quick.State().sel.own and Quick.State().sel.own.combat.id == 20154, "LT + X: Seal in hand")
+	local said = {}
+	for _, text in ipairs(overlay.hints or {}) do
+		if text:IsShown() then table.insert(said, text.raw or text:GetText() or "") end
+	end
+	said = table.concat(said, " | ")
+	check(not said:find("Choose Action", 1, true), "in hand: no Choose Action on the prompt (" .. said .. ")")
+	check(said:find("Hold: Put It Here", 1, true) ~= nil, "and holding X or B puts it there (" .. said .. ")")
+	MOCK.Pad("PAD4")
+	check(not Quick.State().choosing, "Y with Seal in hand: no list")
+	check(ns.GetBind("", "top") and ns.GetBind("", "top").combat and ns.GetBind("", "top").combat.id == 20154, "Y places it, as any button")
+	if Quick.State().sel then
+		MOCK.Pad("PAD2")
+		Tick()
+	end
+	-- Held: X keeps it down half a second, the action goes on X itself.
+	Hold(true)
+	MOCK.Pad("PAD4") -- (LT + Y: empty here; nothing in hand, so it is selected)
+	Hold()
+	MOCK.Pad("PAD2")
+	Tick()
+	Hold()
+	MOCK.Pad("PAD4") -- (bare Y: Seal is on it, it comes into hand)
+	check(Quick.State().sel and Quick.State().sel.own and Quick.State().sel.own.combat.id == 20154, "Y: Seal in hand again")
+	UI.PadHeld = function(key) return key == "PAD3" end
+	MOCK.Pad("PAD3")
+	Tick()
+	check(Quick.State().sel ~= nil, "X held under half a second: nothing yet")
+	for _ = 1, 5 do Tick() end
+	UI.PadHeld = padHeld
+	check(ns.GetBind("", "left") and ns.GetBind("", "left").combat and ns.GetBind("", "left").combat.id == 20154, "X held half a second: Seal goes on X")
+	if Quick.State().sel then
+		MOCK.Pad("PAD2")
+		Tick()
+	end
+	-- Put it back where it was for what follows.
+	ns.SetBind("", "left", "combat", nil)
+	ns.SetBind("", "top", "combat", nil)
+	ns.SetBind("LT", "left", "combat", SEAL)
+	ns.SetBind("LT", "left", "hold", LIGHT)
+	Tick()
 	Hold(true)
 	MOCK.Pad("PADDDOWN")
 	sel = Quick.State().sel
@@ -169,13 +218,18 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	check(Quick.State().sel.spot == "bottom" and ns.GetBind("", "bottom") == nil, "A again with it selected: a command with no meaning, as in the game")
 
-	-- 7. Choose Action: the flyout.
+	-- 7. Choose Action: the flyout, for an empty button (with Jump in hand Y would place it).
+	MOCK.Pad("PAD2")
+	Tick()
+	Hold(true)
+	MOCK.Pad("PADDDOWN")
+	Hold()
 	MOCK.Pad("PAD4")
 	local choosing = Quick.State().choosing
-	check(choosing and choosing.layer == "" and choosing.spot == "bottom", "Y: Choose Action for the button selected")
+	check(choosing and choosing.layer == "LT" and choosing.spot == "down", "Y: Choose Action for the button selected")
 	local fly = overlay.flyout
 	check(overlay.host:IsShown() and fly.frame:IsVisible(), "the flyout shows")
-	equal(fly.layer .. "/" .. fly.spot, "/bottom", "aimed at that button")
+	equal(fly.layer .. "/" .. fly.spot, "LT/down", "aimed at that button")
 	equal(mark.text:GetText(), "Choosing", "the button is marked")
 	contains(overlay.title:GetText(), "Choose Action for", "the banner says what is being chosen")
 	-- (The look pass: the game's sounds in the flyout as in the window, and its tabs in the game's art.)
@@ -187,7 +241,7 @@ function Run(ns)
 	wipe(MOCK.sounds)
 	MOCK.Pad("PAD2")
 	equal(MOCK.sounds[1], 851, "B: the back sound")
-	check(not Quick.State().choosing and Quick.State().sel and Quick.State().sel.spot == "bottom", "B in the flyout: closed, the button still selected")
+	check(not Quick.State().choosing and Quick.State().sel and Quick.State().sel.spot == "down", "B in the flyout: closed, the button still selected")
 	check(not overlay.host:IsShown(), "the flyout is gone")
 	MOCK.Pad("PAD2")
 	-- For a button with a layer: LT + D-pad down.
@@ -264,19 +318,22 @@ function Run(ns)
 	contains(overlay.title:GetText(), "Seal of Righteousness", "the banner says what went where")
 	contains(overlay.sub:GetText(), "Moved from", "and that it moved")
 	equal(mark.text:GetText(), "Changed", "the button is marked Changed")
-	-- X in the flyout takes the action off this button and stays.
-	Hold(true)
-	MOCK.Pad("PADDDOWN")
-	Hold()
-	MOCK.Pad("PAD4")
+	-- X in the flyout takes the action off this button and stays. (A button with an action is put
+	-- in hand when selected, and Y then places it: its Choose Action comes from Keybindings' list.)
+	Quick.Leave()
+	check(Quick.Enter({ choose = { layer = "LT", spot = "down" } }), "Choose Action for LT + D-pad down, from the list")
 	MOCK.Pad("PAD3")
 	equal(Slot("LT", "down"), nil, "X in the flyout: Unbind")
-	check(Quick.State().choosing ~= nil, "and the flyout stays")
+	check(Quick.State() and Quick.State().choosing ~= nil, "and the flyout stays")
 	MOCK.Pad("PAD2")
-	MOCK.Pad("PAD2")
+	if not Quick.IsOpen() then
+		check(Quick.Enter(), "Quick Bind again")
+	end
 	-- Out of Combat Buttons off: that action isn't offered.
 	ns.SetIdleButtons(false)
-	MOCK.Pad("PAD1")
+	Hold(true)
+	MOCK.Pad("PADDUP")
+	Hold()
 	MOCK.Pad("PAD4")
 	MOCK.Pad("PADRSHOULDER")
 	equal(fly.which, "hold", "Out of Combat Buttons off: RB goes from In Combat to Hold")
@@ -451,7 +508,8 @@ function Run(ns)
 		"held half a second: B itself is selected, what is on it in hand")
 	MOCK.padState.buttons[2] = false
 	MOCK.Pad("PAD2")
-	equal(Quick.State().sel, nil, "B with something selected: Cancel at once, as before")
+	Tick()
+	equal(Quick.State().sel, nil, "B with something in hand, tapped: Cancel when it is let go")
 	check(Quick.IsOpen(), "and Quick Bind stays")
 	MOCK.Pad("PADFORWARD")
 	-- An action from the list in hand: B is Back, and what was on B stays (the author's log, 9 Dec:
@@ -516,6 +574,7 @@ function Run(ns)
 	Hold()
 	applied = 0
 	MOCK.Pad("PAD2")
+	Tick()
 	equal(applied, 1, "Cancel putting the other back: once")
 	equal(Slot("LT", "left"), 20271, "the two have swapped")
 
@@ -538,6 +597,7 @@ function Run(ns)
 	sel = Quick.State().sel
 	check(sel and sel.spot == "rb" and sel.default, "RB itself: Target Nearest Enemy in hand")
 	MOCK.Pad("PAD3")
+	Tick()
 	equal(ns.DefaultAction("", "rb"), nil, "X: Unbind takes the default off RB")
 	equal(Quick.State().sel, nil, "the hand is empty")
 	-- Put back by hand, as Reset To Default does.
@@ -607,6 +667,7 @@ function Run(ns)
 	MOCK.ResolveLayout()
 	Inside(overlay.sub, overlay.banner, "its two lines stay in the box")
 	MOCK.Pad("PAD3")
+	Tick()
 	check(ns.GameFaceOff("bottom"), "X: Unbind takes the game's Jump off A")
 	equal(ns.ButtonAction("", "bottom"), nil, "A does nothing now")
 	equal(Bar.Shows("", "bottom"), nil, "and its slot shows nothing")

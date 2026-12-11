@@ -116,11 +116,12 @@ function Run(ns)
 	ns.db.advanced = true
 	UI.Open("Keybindings")
 	local binds = UI.CurrentPage()
-	-- (Quick Bind: its row on Binds, then A selects the button, Y is Choose Action, R3 there is its rules.)
+	-- (Quick Bind: its row on Binds; Choose Action for A, as Keybindings' list opens it (A selected
+	-- puts the game's Jump in hand, and Y would place it); R3 there is its rules.)
 	binds.at = 1
 	MOCK.Pad("PAD1")
-	MOCK.Pad("PAD1")
-	MOCK.Pad("PAD4")
+	UI.QuickBind.Leave()
+	UI.QuickBind.Enter({ choose = { layer = "", spot = "bottom" } })
 	check(UI.QuickBind.State() and UI.QuickBind.State().choosing, "Choose Action is open for A")
 	local hinted = false
 	for _, hint in ipairs(UI.QuickBind.Frame().flyout.hints) do
@@ -217,8 +218,8 @@ function Run(ns)
 	ns.db.advanced = false
 	binds.at = 1
 	MOCK.Pad("PAD1")
-	MOCK.Pad("PAD1")
-	MOCK.Pad("PAD4")
+	UI.QuickBind.Leave()
+	UI.QuickBind.Enter({ choose = { layer = "", spot = "bottom" } })
 	MOCK.Pad("PADRSTICK")
 	check(UI.QuickBind.State() and UI.QuickBind.State().choosing, "Simple view: R3 doesn't open rules")
 	MOCK.Pad("PADFORWARD")

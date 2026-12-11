@@ -66,6 +66,13 @@ MOCK = {
 		["options_list_active"] = { file = 1318750, width = 187, height = 21, leftTexCoord = 0.589844, rightTexCoord = 0.772461, topTexCoord = 0.000976562, bottomTexCoord = 0.0214844 },
 		["options_horizontaldivider"] = { file = 1318750, width = 630, height = 1, leftTexCoord = 0.000976562, rightTexCoord = 0.616211, topTexCoord = 0.143555, bottomTexCoord = 0.144531 },
 		["spellbook-item-iconframe"] = { file = 5506565, width = 138, height = 131, leftTexCoord = 0.854492, rightTexCoord = 0.989258, topTexCoord = 0.136719, bottomTexCoord = 0.264648 },
+		-- The slider (UI.Slider): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 at 1.60.1.71346.
+		["Minimal_SliderBar_Button"] = { file = 4567914, width = 20, height = 19, leftTexCoord = 0.03125, rightTexCoord = 0.65625, topTexCoord = 0.15625, bottomTexCoord = 0.304688 },
+		["Minimal_SliderBar_Button_Left"] = { file = 4567914, width = 11, height = 19, leftTexCoord = 0.03125, rightTexCoord = 0.375, topTexCoord = 0.320312, bottomTexCoord = 0.46875 },
+		["Minimal_SliderBar_Button_Right"] = { file = 4567914, width = 9, height = 18, leftTexCoord = 0.03125, rightTexCoord = 0.3125, topTexCoord = 0.632812, bottomTexCoord = 0.773438 },
+		["Minimal_SliderBar_Left"] = { file = 4567914, width = 11, height = 17, leftTexCoord = 0.4375, rightTexCoord = 0.78125, topTexCoord = 0.320312, bottomTexCoord = 0.453125 },
+		["Minimal_SliderBar_Right"] = { file = 4567914, width = 11, height = 17, leftTexCoord = 0.03125, rightTexCoord = 0.375, topTexCoord = 0.484375, bottomTexCoord = 0.617188 },
+		["_Minimal_SliderBar_Middle"] = { file = 4567914, width = 1, height = 17, leftTexCoord = 0, rightTexCoord = 0.03125, topTexCoord = 0.0078125, bottomTexCoord = 0.140625 },
 	},
 	SECRET = setmetatable({}, { __tostring = function() return "secret" end }),
 }

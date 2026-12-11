@@ -13,6 +13,8 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Quick Bind with an action in hand: {top} puts it on {top} like any other button, instead of opening Choose Action. {left} and {right} tapped are still Unbind and Cancel; held half a second they put it there.
+- Sliders use the game's own slider, with its thumb, its Left and Right steppers and a fill up to the value (a plain one where the game lacks the pictures).
 - Choose Action's In Combat, Out of Combat and Hold are the game's tabs, each as wide as its name, with a gap between them.
 - {right} closes any open ring with nothing cast: letting go of the ring's button or the stick afterwards does nothing, and {right}'s own action doesn't fire. In a fight too.
 - Settings pages use the room they have: the rows reach the About panel, with no empty band beside the scroll bar. A wide choice's box never covers its name (the name wraps first), and a long default under About wraps inside it.

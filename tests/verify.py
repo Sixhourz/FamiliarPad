@@ -146,6 +146,14 @@ KNOWN_ATLASES = {
     "options_list_active",  # file 1318750; the row highlight (the game's radial menu, gamepadradial.xml fdid 8131544)
     "options_horizontaldivider",  # file 1318750; the game's Settings divider
     "spellbook-item-iconframe",  # file 5506565; the spellbook's icon frame
+    # The slider (UI.Slider, 11 Dec): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 (file 4567914) in the
+    # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from Padline.
+    "Minimal_SliderBar_Left",
+    "_Minimal_SliderBar_Middle",
+    "Minimal_SliderBar_Right",
+    "Minimal_SliderBar_Button",  # its thumb
+    "Minimal_SliderBar_Button_Left",  # its Left stepper
+    "Minimal_SliderBar_Button_Right",  # its Right stepper
     # Named in Forever 1.60.1's own bar code (blizzard_gamepadactionbars), not yet seen drawing from Padline:
     # mainactionbarframe.lua (fdid 7050703): the game's own Jump, Inspect and Back face buttons
     "gamepad-ability-icon-jump",

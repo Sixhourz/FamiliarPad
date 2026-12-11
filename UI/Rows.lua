@@ -56,8 +56,7 @@ local function Refresh(row)
 		frame.dot:SetPoint("CENTER", on and frame.track[3] or frame.track[2], "CENTER")
 	elseif row.kind == "slider" then
 		local value = row.get() or row.min
-		local share = (value - row.min) / math.max(row.max - row.min, 0.0001)
-		frame.fill:SetWidth(math.max(1, 120 * share))
+		UI.SliderSet(frame.slider, (value - row.min) / math.max(row.max - row.min, 0.0001))
 	end
 end
 UI.RefreshRow = Refresh
@@ -163,6 +162,60 @@ local function FitChoice(frame)
 	end
 end
 
+-- THE slider (overseer, the page layout batch, 11 Dec): the game's Minimal slider where it has
+-- the art (MinimalSliderWithSteppersTemplate's pieces: the bar's three parts, its thumb, and its
+-- Left / Right steppers as the marks that say Left and Right move it), with a fill to the value.
+-- Without the art: a track, a lighter fill, a round knob and the chevrons. One part, every slider.
+local SLIDER_W, SLIDER_H = 120, 20
+UI.SLIDER_ART = { bar = { "Minimal_SliderBar_Left", "_Minimal_SliderBar_Middle", "Minimal_SliderBar_Right" },
+	thumb = "Minimal_SliderBar_Button", less = "Minimal_SliderBar_Button_Left", more = "Minimal_SliderBar_Button_Right" }
+function UI.Slider(parent)
+	local A = UI.SLIDER_ART
+	local slider = CreateFrame("Frame", nil, parent)
+	UI.Name(slider, "setting.slider")
+	slider:SetSize(SLIDER_W, SLIDER_H)
+	slider.padlineControl = true
+	slider.bar = UI.Strip(slider, "ARTWORK", 0)
+	local art = UI.HasArt(A.thumb, A.less, A.more) and slider.bar:Set(A.bar, 17, { bottom = (SLIDER_H - 17) / 2 })
+	slider.art = art and true or false
+	slider.inset = art and 5 or 0 -- (the bar's round ends)
+	if not art then
+		slider.track = UI.Fill(slider:CreateTexture(nil, "ARTWORK"), C.edge)
+		slider.track:SetHeight(4)
+		slider.track:SetPoint("LEFT")
+		slider.track:SetPoint("RIGHT")
+	end
+	slider.fill = UI.Fill(slider:CreateTexture(nil, "ARTWORK", nil, 2), art and C.gold or C.text)
+	slider.fill:SetHeight(art and 5 or 4)
+	slider.fill:SetPoint("LEFT", slider.inset, 0)
+	slider.knob = slider:CreateTexture(nil, "OVERLAY")
+	if art then
+		slider.knob:SetAtlas(A.thumb)
+		slider.knob:SetSize(20, 19)
+		slider.less, slider.more = slider:CreateTexture(nil, "ARTWORK"), slider:CreateTexture(nil, "ARTWORK")
+		slider.less:SetAtlas(A.less)
+		slider.less:SetSize(11, 19)
+		slider.less:SetPoint("RIGHT", slider, "LEFT", -4, 0)
+		slider.more:SetAtlas(A.more)
+		slider.more:SetSize(9, 18)
+		slider.more:SetPoint("LEFT", slider, "RIGHT", 4, 0)
+	else
+		slider.knob:SetSize(12, 12)
+		UI.Fill(slider.knob, C.text)
+		UI.Round(slider, slider.knob)
+		slider.less, slider.more = Arrow(parent, slider, "LEFT"), Arrow(parent, slider, "RIGHT")
+	end
+	return slider
+end
+-- share: 0 to 1 along the slider.
+function UI.SliderSet(slider, share)
+	share = math.max(0, math.min(1, share or 0))
+	local room = SLIDER_W - 2 * slider.inset
+	slider.fill:SetWidth(math.max(1, room * share))
+	slider.knob:ClearAllPoints()
+	slider.knob:SetPoint("CENTER", slider, "LEFT", slider.inset + room * share, 0)
+end
+
 local function MakeRow(parent, row, index)
 	local frame = UI.ListRow(parent, "setting.row")
 	row.frame = frame
@@ -194,12 +247,9 @@ local function MakeRow(parent, row, index)
 		UI.Round(frame, frame.dot)
 		frame.value:SetPoint("RIGHT", left, "LEFT", -8, 0)
 	elseif row.kind == "slider" then
-		frame.track = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.edge)
-		frame.track:SetSize(120, 4)
-		frame.track:SetPoint("RIGHT", -64, 0)
-		frame.fill = UI.Fill(frame:CreateTexture(nil, "OVERLAY"), C.text)
-		frame.fill:SetHeight(4)
-		frame.fill:SetPoint("LEFT", frame.track, "LEFT")
+		frame.slider = UI.Slider(frame)
+		frame.slider:SetPoint("RIGHT", -64, 0)
+		frame.fill = frame.slider.fill
 		frame.value:SetPoint("RIGHT", -12, 0)
 	elseif row.kind == "choice" then
 		frame.box = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.box)

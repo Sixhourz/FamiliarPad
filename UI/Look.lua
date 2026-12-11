@@ -29,6 +29,9 @@ UI.LOOK_ATLASES = {
 	"options_listexpand_left", "_options_listexpand_middle", "options_listexpand_right",
 	"options_listexpand_right_expanded", "options_list_active", "options_horizontaldivider",
 	"spellbook-item-iconframe",
+	-- (the slider, UI.Slider in UI/Rows.lua)
+	"Minimal_SliderBar_Left", "_Minimal_SliderBar_Middle", "Minimal_SliderBar_Right", "Minimal_SliderBar_Button",
+	"Minimal_SliderBar_Button_Left", "Minimal_SliderBar_Button_Right",
 }
 
 local known = {}

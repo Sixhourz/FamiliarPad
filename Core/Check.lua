@@ -15,6 +15,8 @@ ns.GAME_ATLASES = {
 	"options_tab_active_middle", "options_tab_active_right", "options_listexpand_left", "_options_listexpand_middle",
 	"options_listexpand_right", "options_listexpand_right_expanded", "options_list_active", "options_horizontaldivider",
 	"spellbook-item-iconframe",
+	"Minimal_SliderBar_Left", "_Minimal_SliderBar_Middle", "Minimal_SliderBar_Right", "Minimal_SliderBar_Button",
+	"Minimal_SliderBar_Button_Left", "Minimal_SliderBar_Button_Right",
 	"common-search-clearbutton", "gamepad-ability-icon-jump", "crosshair_inspect_32", "128-redbutton-exit",
 	"gamepad-actionbar-bg", "gamepad-actionbar-focus-bg-section", "gamepad-actionbar-focus-keybind-bg",
 	"gamepad-actionbar-slot-bg-empty", "gamepad-actionbar-fx-trigger-behind", "gamepad-actionbar-fx-triggerL-top",

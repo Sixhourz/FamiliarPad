@@ -122,9 +122,7 @@ function Run(ns)
 	-- row cut the names to fit eight in a row).
 	Holds("Choose Action", UI.ActionTabs(), nil, {})
 	local Quick = UI.QuickBind
-	check(Quick.Enter(), "Quick Bind opens")
-	MOCK.Pad("PAD1")
-	MOCK.Pad("PAD4")
+	check(Quick.Enter({ choose = { layer = "", spot = "bottom" } }), "Quick Bind opens on Choose Action for A")
 	local fly = Quick.Frame().flyout
 	check(Quick.State().choosing ~= nil and fly.strip ~= nil, "Choose Action: the flyout's tabs are UI.ActionStrip")
 	Holds("Choose Action flyout", fly.tabList, fly.strip, {})

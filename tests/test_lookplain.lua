@@ -8,7 +8,7 @@ function BeforeLoad()
 	MOCK.spellbook = { { "General", 135000, { 20271 } } }
 	for _, name in ipairs({ "gamepad-uiframemetal-focus", "options_innerframe", "uiframe-activetab-left",
 		"_uiframe-activetab-center", "uiframe-activetab-right", "options_tab_middle", "options_list_active",
-		"options_horizontaldivider", "spellbook-item-iconframe" }) do
+		"options_horizontaldivider", "spellbook-item-iconframe", "Minimal_SliderBar_Button" }) do
 		MOCK.atlasInfo[name] = nil
 	end
 end
@@ -47,7 +47,15 @@ function Run(ns)
 		end
 	end
 	equal(next(set), nil, "no missing picture set, and no half tab")
-	contains(ns.CheckReport(), "Look pictures: 9 of 18 there, plain look for: gamepad-uiframemetal-focus, options_innerframe",
+	contains(ns.CheckReport(), "Look pictures: 14 of 24 there, plain look for: gamepad-uiframemetal-focus, options_innerframe",
 		"/padline check names the missing ones")
 	contains(ns.CheckReport(), "spellbook-item-iconframe", "every one")
+	-- A slider with no thumb in the game: the plain one, a round knob, a lighter fill, chevrons.
+	UI.Open("Interface", "Bags")
+	local slider
+	for _, row in ipairs(UI.CurrentPage().rows) do
+		if row.kind == "slider" then slider = row.frame.slider end
+	end
+	check(slider and not slider.art and not slider.bar:IsShown(), "a slider: plain when a piece is missing")
+	check(slider and slider.track and slider.knob:IsShown() and slider.less and slider.more, "with its track, a knob and the marks")
 end

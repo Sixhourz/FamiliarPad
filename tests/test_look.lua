@@ -177,6 +177,23 @@ function Run(ns)
 	UI.ShowResult(page, "Seal of Righteousness is off its button.")
 	check(page.result.glowWash and page.result.glowWash.group:IsPlaying(), "the result line glows once")
 	equal(page.result.glowWash.group.steps[1].duration, 0.4, "over 0.4 s")
+	-- A slider: the game's Minimal slider, its thumb at the value, a fill to it, its steppers.
+	UI.Open("Interface", "Bags")
+	local sliderRow
+	for _, row in ipairs(UI.CurrentPage().rows) do
+		if row.kind == "slider" then sliderRow = row end
+	end
+	local slider = sliderRow and sliderRow.frame.slider
+	check(slider and slider.art, "a slider in the game's art")
+	equal(slider and slider.knob.atlas, "Minimal_SliderBar_Button", "its thumb")
+	equal(slider and slider.less.atlas, "Minimal_SliderBar_Button_Left", "its Left stepper")
+	equal(slider and slider.more.atlas, "Minimal_SliderBar_Button_Right", "its Right stepper")
+	if slider then
+		UI.SliderSet(slider, 0.5)
+		equal(math.floor(slider.fill:GetWidth() + 0.5), 55, "half way: the fill half the bar inside its ends")
+		UI.SliderSet(slider, 1)
+		equal(math.floor(slider.fill:GetWidth() + 0.5), 110, "full: to the bar's right end")
+	end
 	-- A switch: on and off.
 	UI.Open("Camera and feel", "Your Controller")
 	local controller = UI.CurrentPage()

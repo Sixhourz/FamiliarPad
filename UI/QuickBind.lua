@@ -15,7 +15,7 @@
 --                  from a list). Another button pressed takes what is in hand; what was there
 --                  comes into hand. B with something selected puts it back; B with nothing
 --                  selected leaves, as the game's Cancel and Back do.
---   Padline adds:  with something selected and no set held, Y is Choose Action: a flyout from
+--   Padline adds:  with an empty button selected and no set held, Y is Choose Action: a flyout from
 --                  the button (UI/Flyout.lua) with every action that can go on it. Every
 --                  button takes part: the shoulder sets, the buttons the bar has no slot for,
 --                  and the bare face buttons, which the game can't change. An empty button can
@@ -48,7 +48,10 @@
 --     put on from a list replaces what was there, as the spellbook's Bind does.
 --  6. What moves is everything the player put on the button: In Combat, Out of Combat, Hold.
 --  7. With something selected and no set held, the face buttons are the commands, as in the
---     game; they take an action from the flyout, not from the hand.
+--     game; they take an action from the flyout, not from the hand. With an action in hand
+--     there is no Choose Action (the game's Bind box has only Unbind and Cancel): Y places it
+--     as any button does (on the button it came from: put back), and X or B held half a
+--     second places it there; tapped they stay Unbind and Cancel (the author, 11 Dec 9:24 AM).
 --  8. The flyout never covers the bar or the box, and keeps a size that can be read.
 --  9. An action lives on one of the player's buttons: chosen for another, or put on another
 --     from the list, it moves there.
@@ -112,7 +115,9 @@ local BIND_TITLE = Game("GAMEPAD_EDIT_FRAME_BIND_INFO_FRAME_TITLE", "Bind to Act
 local BIND_HOW = Game("GAMEPAD_EDIT_FRAME_BIND_INFO_FRAME_BIND_INSTRUCTION", "Press the button combination you want to use for:")
 local UNBIND, CANCEL, BACK = UI.UNBIND, Game("FRAME_ACTION_CANCEL", "Cancel"), Game("FRAME_ACTION_BACK", "Back")
 local HINTS_PICK = { { "right", CANCEL }, { "right", "Hold: Change It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
-local HINTS_HAND = { { "left", UNBIND }, { "right", CANCEL }, { "top", "Choose Action" }, { "ltrt", "Hold: Show Its Buttons" }, { "menu", "Close" } }
+-- (With an action in hand, the game's Bind box has only Unbind and Cancel: Triangle places it,
+-- as any button does, and Square or Circle held places it there. the author, 11 Dec 9:24 AM.)
+local HINTS_HAND = { { "left", UNBIND }, { "right", CANCEL }, { "leftright", "Hold: Put It Here" }, { "ltrt", "Hold: Show Its Buttons" }, { "menu", "Close" } }
 local HINTS_EMPTY = { { "top", "Choose Action" }, { "right", CANCEL }, { "ltrt", "Hold: Show Its Buttons" }, { "menu", "Close" } }
 -- (Options closes and Circle is Back or Cancel in every piece. Holding a trigger or shoulder
 -- shows that set's buttons on the bar; group 4 review: "Hold: That Set" didn't read.)
@@ -582,14 +587,21 @@ local function Press(layer, spot)
 	-- hand on B, and B then X emptied B. Held for half a second it is the button itself, so B
 	-- can still be changed: Quick.Update decides when it is let go or the time is up.)
 	if layer == "" and spot == "right" and (state.carry or not sel) then
-		state.circle = GetTime()
+		state.circle, state.circleSpot = GetTime(), "right"
+		return
+	end
+	-- (An action in hand: X and B tapped are Unbind and Cancel, held they place it there. The
+	-- same wait as B's above: Quick.Update decides.)
+	local hand = sel and sel.own and not state.carry
+	if hand and layer == "" and (spot == "left" or spot == "right") then
+		state.circle, state.circleSpot = GetTime(), spot
 		return
 	end
 	if state.carry then
 		LandCarry(layer, spot)
 	elseif not sel then
 		Select(layer, spot)
-	elseif layer == "" and COMMANDS[spot] then
+	elseif layer == "" and COMMANDS[spot] and not (hand and spot == "top") then
 		COMMANDS[spot]()
 	elseif sel.own then
 		Land(layer, spot)
@@ -684,6 +696,7 @@ end
 
 -- The layer shown follows the buttons held, as the bar does in play.
 local CIRCLE_HOLD = 0.5 -- (the game's own hold, as its Interact's)
+local HOLD_KEY = { right = { "PAD2", 2 }, left = { "PAD3", 3 } }
 function Quick.Update()
 	if state and state.leaving then
 		if not AnyHeld() or GetTime() - state.leaving > LEAVE_WAIT then
@@ -695,15 +708,24 @@ function Quick.Update()
 		return
 	end
 	if state.circle then
-		if not UI.PadHeld("PAD2", 2) then
-			Quick.Leave() -- (a tap: Cancel, or Back)
+		local spot = state.circleSpot or "right"
+		local hand = state.sel and state.sel.own and not state.carry
+		if not UI.PadHeld(HOLD_KEY[spot][1], HOLD_KEY[spot][2]) then
+			state.circle = nil
+			if hand then
+				COMMANDS[spot]() -- (a tap with an action in hand: Unbind, or Cancel)
+			else
+				Quick.Leave() -- (a tap: Cancel, or Back)
+			end
 			return
 		elseif GetTime() - state.circle >= CIRCLE_HOLD then
 			state.circle = nil
 			if state.carry then
-				LandCarry("", "right")
+				LandCarry("", spot)
+			elseif hand then
+				Land("", spot)
 			else
-				Select("", "right")
+				Select("", spot)
 			end
 			return
 		end
