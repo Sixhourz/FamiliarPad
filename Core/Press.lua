@@ -391,7 +391,10 @@ local PRESS = [[
 		local slice
 		local state = GetGamePadState()
 		local stick = state and state.sticks and state.sticks[ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2]
-		if count > 0 and stick and (stick.len or 0) >= (control:GetAttribute("stickmin") or 0.45) then
+		local lit = not PlayerInCombat() and ring:GetAttribute("padline-lit")
+		if lit and lit <= count then
+			slice = lit
+		elseif count > 0 and stick and (stick.len or 0) >= (control:GetAttribute("stickmin") or 0.45) then
 			local angle = math.atan2(stick.x, stick.y)
 			if angle < 0 then
 				angle = angle + 2 * math.pi
@@ -479,12 +482,31 @@ local STICK = [[
 	local stick = state and state.sticks and state.sticks[ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2]
 	local len = stick and stick.len or 0
 	press:SetAttribute("padline-sk" .. stickKey, down or nil)
-	if count > 0 and len >= 0.15 then
+	-- (Out of a fight the slice lit on the screen is the pick: UI/Ring.lua writes it. In a fight,
+	-- the stick read at each direction key: on the way back only while it is still half out, as
+	-- the game's own wheel reads it, so the spring-back can't move the pick; and a slice holds
+	-- until the stick is 5 degrees past its edge, as on the screen: ns.SliceAt.)
+	local lit = not PlayerInCombat() and ring:GetAttribute("padline-lit")
+	if lit and lit <= count then
+		press:SetAttribute("padline-aim", lit)
+	elseif count > 0 and len >= (down and 0.15 or 0.5) then
 		local angle = math.atan2(stick.x, stick.y)
 		if angle < 0 then
 			angle = angle + 2 * math.pi
 		end
-		press:SetAttribute("padline-aim", math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1)
+		local at = angle * count / (2 * math.pi)
+		local aim = math.floor(at + 0.5) % count + 1
+		local now = press:GetAttribute("padline-aim")
+		if now and now <= count then
+			local off = (at - (now - 1)) % count
+			if off > count / 2 then
+				off = off - count
+			end
+			if math.abs(off) <= 0.5 + 5 * count / 360 then
+				aim = now
+			end
+		end
+		press:SetAttribute("padline-aim", aim)
 	end
 	if down then
 		return false

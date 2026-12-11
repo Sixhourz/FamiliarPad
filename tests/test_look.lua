@@ -106,7 +106,7 @@ function Run(ns)
 	end
 	check(plain and not plain.bar:IsShown(), "an action's row has no bar")
 	equal(plain.icon.texCoord and table.concat(plain.icon.texCoord, " "), "0.08 0.92 0.08 0.92", "a picture's edge cut off")
-	check(plain.icon.edge and plain.icon.edge:IsShown(), "and a thin dark edge round it")
+	check(plain.icon.edge == nil, "and no dark square behind it (the author saw a black box, 11 Dec)")
 	local focus = Line()
 	check(focus.wash and focus.wash:IsShown() and focus.wash.atlas == "options_list_active", "the focus row: the game's wash")
 	equal(focus.bg.colorTexture and ("%.2f"):format(focus.bg.colorTexture[4]), "0.25", "over a dark fill")
@@ -248,14 +248,29 @@ function Run(ns)
 	local _, _, _, _, iconY = first.icon:GetPoint(1)
 	local _, _, _, _, labelY = first.label:GetPoint(1)
 	check(iconY == labelY and iconY < 0, "its picture and name sit on the art together")
-	check(first.icon.edge and first.icon.edge:IsShown(), "the picture's edge cut, with a dark edge")
+	check(first.icon.edge == nil, "the picture's edge cut, no dark square behind it")
 	strip.frame:Hide()
 
-	-- 7. The cost: each Binds row gains its bar (3), its wash (1) and its picture's edge (1),
-	-- made with the row; nothing runs each frame (no OnUpdate of the look's own).
+	-- 7. A section's picture sits inside its bar's body with room above and below (the author saw it
+	-- poke out, 11 Dec); a plain row keeps its own size.
+	local barred, plainRow
+	for _, line in ipairs(page.lines) do
+		if line:IsShown() and line.bar[1]:IsShown() then barred = barred or line
+		elseif line:IsShown() and line.icon:IsShown() then plainRow = plainRow or line end
+	end
+	check(barred ~= nil, "a section bar is drawn")
+	if barred then
+		check(barred.icon:GetHeight() <= UI.FOLD_BAR - 8, ("its picture %d tall inside the %d bar, 4 clear of each edge"):format(barred.icon:GetHeight(), UI.FOLD_BAR))
+	end
+	if plainRow then
+		equal(plainRow.icon:GetHeight(), plainRow.iconSize, "a plain row's picture keeps its size")
+	end
+
+	-- 8. The cost: each Binds row gains its bar (3) and its wash (1), made with the row; nothing
+	-- runs each frame (no OnUpdate of the look's own).
 	local textures = 0
 	for _, line in ipairs(page.lines) do
-		textures = textures + 3 + (line.wash and 1 or 0) + (line.icon.edge and 1 or 0)
+		textures = textures + 3 + (line.wash and 1 or 0)
 	end
-	equal(textures, 5 * #page.lines, ("Binds: %d textures more, %d rows"):format(5 * #page.lines, #page.lines))
+	equal(textures, 4 * #page.lines, ("Binds: %d textures more, %d rows"):format(4 * #page.lines, #page.lines))
 end

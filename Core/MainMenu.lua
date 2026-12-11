@@ -13,10 +13,13 @@
 -- command. Nothing is opened from Padline's Lua (an add-on opening the game's windows breaks the
 -- game's controller handling of them: Controller Forever's notes, the author's rule of 10 Dec). The
 -- game's wheel itself can't be added to: an add-on's entry is tainted data it reads each time it
--- fills (docs/GAME_FACTS.md). Three of its entries have no clean way: View Buffs and Minimap
--- Settings open the game's own Start menu (a press of its own Start button, as Controller
--- Forever opens it; greyed, with a word on the switch, on a client without that button), and
--- Chat opens Padline's Chat Keyboard.
+-- fills (docs/GAME_FACTS.md). Three of its entries need another way in. View Buffs presses the
+-- game's own button for it on its LB + RB Shortcuts bar (as Controller Forever's View Buffs does;
+-- the author saw it work, typed in chat, 11 Dec). The game's Game Menu button answers only a real mouse
+-- pointer over it, so Game Menu gives {bottom} the game's own Game Menu key for a few seconds
+-- (Controller Forever's wheel does the same). Chat opens Padline's Chat Keyboard. Minimap Settings
+-- is not here: it opens only from the game's own wheel or with the mouse (the author, 11 Dec: opening
+-- the game's wheel for it "isn't needed").
 --
 -- Padline's own on the page it opens on: Padline, Quick Bind, Padline Edit Mode and Reload UI
 -- (the author, 11 Dec 11:38 PM CT; Reload UI the overseer's call). A fixed layout: nothing here is
@@ -38,7 +41,6 @@ MainMenu.PAGE_NAMES = { "Left", "Middle", "Right", "Emotes" }
 -- Start Menu action does (a CLICK of this button; the game's OPENRADIAL binding opened it with
 -- every trigger held too). Down, then up, as the game's binding would send it.
 MainMenu.START_BUTTON = "InputFunctionBindingButton_PADFORWARD"
-MainMenu.SWITCH_OFF = "Turn off {menu} Opens Padline's Main Menu to reach the game's own."
 MainMenu.GAME_START = "/click InputFunctionBindingButton_PADFORWARD LeftButton 1\n/click InputFunctionBindingButton_PADFORWARD LeftButton 0"
 
 local function Label(global, fallback)
@@ -48,8 +50,9 @@ end
 
 -- An entry: key, the game's name (its global and the English text), the game's icon atlas, and
 -- how it opens: command (a game command Padline already fires, ns.CommandMacro), click (the game's
--- buttons, the first this client has), slash (a slash command), special (Padline's own special
--- action) or start (the game's own Start menu). about: a line for the Rings page.
+-- buttons, the first this client has), press (a game button that acts on the down press: a down,
+-- then an up), slash (a slash command) or special (Padline's own special action). usable: greyed
+-- while it says no (unusable: the word why). about: a line for the Rings page.
 local E = {}
 E.groupfinder = { label = { "RADIAL_LABEL_GROUP_FINDER", "Group Finder" }, icon = "gamepad-radial-icon-groupfinder", click = { "LFDMicroButton" } }
 E.legacy = { label = { "RADIAL_LABEL_LEGACY", "Legacy" }, icon = "gamepad-radial-icon-legacy", click = { "LegacyMicroButton" } }
@@ -57,10 +60,17 @@ E.shop = { label = { "RADIAL_LABEL_SHOP", "Shop" }, icon = "gamepad-radial-icon-
 E.communities = { label = { "RADIAL_LABEL_GUILD", "Communities" }, icon = "gamepad-radial-icon-communities", click = { "GuildMicroButton" } }
 E.social = { label = { "RADIAL_LABEL_SOCIAL", "Social" }, icon = "gamepad-radial-icon-social",
 	click = { "SocialsMicroButton", "FriendsMicroButton" }, slash = "/friends" }
-E.buffs = { label = { "RADIAL_LABEL_BUFFS", "View Buffs" }, icon = "gamepad-radial-icon-viewbuffs", start = true,
-	about = "Opens the game's own menu wheel: View Buffs is on its left page." }
-E.tracking = { label = { "RADIAL_LABEL_TRACKING", "Minimap Settings" }, icon = "gamepad-radial-icon-minimapsettings", start = true,
-	about = "Opens the game's own menu wheel: Minimap Settings is on its left page." }
+-- View Buffs: the game's own Shortcuts bar button for it (shortcutsactionbar.lua SetUpFaceTop: the
+-- same code as the game's wheel runs). It acts on the down press, so the click sends a down, then an
+-- up. Greyed with no buff or debuff to view, as the game's wheel greys it.
+MainMenu.BUFFS_BUTTON = "GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton6"
+E.buffs = { label = { "RADIAL_LABEL_BUFFS", "View Buffs" }, icon = "gamepad-radial-icon-viewbuffs", press = MainMenu.BUFFS_BUTTON,
+	usable = function()
+		local buffs, debuffs = _G.BuffFrame, _G.DebuffFrame
+		return (buffs and buffs.HasActiveAura and buffs:HasActiveAura()) or (debuffs and debuffs.HasActiveAura and debuffs:HasActiveAura()) or false
+	end,
+	unusable = "No buffs to view",
+	about = "The game's own View Buffs: {left} {right} move between them." }
 E.collections = { label = { "RADIAL_LABEL_COLLECTIONS", "Collections" }, icon = "gamepad-radial-icon-collections", click = { "CollectionsMicroButton" } }
 E.bags = { label = { "RADIAL_LABEL_BAGS", "Bags" }, icon = "gamepad-radial-icon-bags", command = "TOGGLEBACKPACK" }
 E.professions = { label = { "RADIAL_LABEL_PROFESSIONS", "Professions" }, icon = "gamepad-radial-icon-professions", click = { "ProfessionMicroButton" } }
@@ -69,7 +79,11 @@ E.talents = { label = { "RADIAL_LABEL_TALENTS", "Talents" }, icon = "gamepad-rad
 E.quests = { label = { "RADIAL_LABEL_QUEST_MAPS", "Quest & Maps" }, icon = "gamepad-radial-icon-quests", command = "TOGGLEQUESTLOG" }
 E.chat = { label = { "RADIAL_LABEL_CHAT", "Chat" }, icon = "gamepad-radial-icon-chat", special = "CHAT",
 	about = "Opens Padline's Chat Keyboard. The game's own Chat opens only from the game's own wheel." }
-E.gamemenu = { label = { "RADIAL_LABEL_GAME_MENU", "Game Menu" }, icon = "gamepad-radial-icon-gamemenu", command = "TOGGLEGAMEMENU" }
+-- Game Menu: the game's button for it (MainMenuMicroButton) does nothing unless the mouse pointer
+-- is over it (MainMenuMicroButtonMixin:OnClick, IsMouseOver), so a click of it does nothing (the author,
+-- 11 Dec). Picking it gives {bottom} the game's own Game Menu key for a few seconds (MainMenu.Arm).
+E.gamemenu = { label = { "RADIAL_LABEL_GAME_MENU", "Game Menu" }, icon = "gamepad-radial-icon-gamemenu", slash = "/padline gamemenu",
+	arm = "TOGGLEGAMEMENU", about = "Then {bottom} opens the game's Game Menu. Out of a fight only." }
 E.spellbook = { label = { "RADIAL_LABEL_SPELLBOOK", "Spellbook" }, icon = "gamepad-radial-icon-spellbook", command = "TOGGLESPELLBOOK" }
 E.clock = { label = { "RADIAL_LABEL_CLOCK", "Clock" }, icon = "gamepad-radial-icon-stopwatch", click = { "TimeManagerClockButton" }, slash = "/stopwatch" }
 E.calendar = { label = { "RADIAL_LABEL_CALENDAR", "Calendar" }, icon = "gamepad-radial-icon-calendar", click = { "GameTimeFrame" }, slash = "/calendar" }
@@ -96,12 +110,12 @@ MainMenu.ENTRIES = E
 
 -- The pages in Padline's order: slice 1 at the top, then clockwise (ns.SliceAt), each page its own
 -- size. the author, 11 Dec 11:38 PM CT: "More slices on the main page so Padline's own slices are a part
--- of the main page." Left: the game's eight at its places. Middle, the page it opens on: twelve,
+-- of the main page." Left: the game's eight at its places, less Minimap Settings (closed up). Middle, the page it opens on: twelve,
 -- the game's eight at its places as near as twelve allow (its north, east, south and west on the
 -- same; its diagonals one step toward north and south) and Padline's four between them. Right:
 -- the game's three, closed up (its five empty places gone). Emotes: the game's eight at its places.
 MainMenu.PAGE_KEYS = {
-	{ "shop", "legacy", "groupfinder", "collections", "tracking", "buffs", "social", "communities" },
+	{ "shop", "legacy", "groupfinder", "collections", "buffs", "social", "communities" },
 	{ "character", "professions", "padline", "bags", "quickbind", "spellbook", "gamemenu", "chat", "editmode", "quests", "reload", "talents" },
 	{ "calendar", "clock", "pvp" },
 	{ "emote_wave", "emote_point", "emote_dance", "emote_cheer", "emote_angry", "emote_chicken", "emote_train", "emote_kneel" },
@@ -109,8 +123,8 @@ MainMenu.PAGE_KEYS = {
 
 -- The press for an entry: macro text, or nil when this client has nothing for it.
 function MainMenu.Macro(entry)
-	if entry.start then
-		return _G[MainMenu.START_BUTTON] and MainMenu.GAME_START or nil
+	if entry.press then
+		return _G[entry.press] and ("/click %s LeftButton 1\n/click %s LeftButton 0"):format(entry.press, entry.press) or nil
 	end
 	if entry.command then
 		return ns.CommandMacro(entry.command)
@@ -121,24 +135,97 @@ function MainMenu.Macro(entry)
 	return ns.ClickMacro(entry.click) or entry.slash
 end
 
+-- The game's button an entry's press clicks (nil: a slash command or Padline's own), for the log
+-- and /padline check.
+function MainMenu.Target(entry)
+	if entry.press then
+		return entry.press
+	end
+	local names = entry.click or (entry.command and ns.COMMAND_CLICK[entry.command])
+	if not names then
+		return nil
+	end
+	for _, name in ipairs(names) do
+		if _G[name] then
+			return name
+		end
+	end
+	return names[1]
+end
+
 function MainMenu.Label(entry)
 	return Label(entry.label[1] or "", entry.label[2])
 end
 
 -- One page's slices in Padline's order, each a "menu" action:
--- { kind = "menu", name = key, text = label, macro, atlas, about, own, words, start }.
+-- { kind = "menu", name = key, text = label, macro, atlas, about, own, words, target, usable }.
 function MainMenu.PageSlices(page)
 	local slices = {}
 	for slice, key in ipairs(MainMenu.PAGE_KEYS[page]) do
 		local entry = E[key]
 		local macro = MainMenu.Macro(entry)
 		slices[slice] = { kind = "menu", name = key, text = MainMenu.Label(entry), macro = macro,
-			atlas = entry.icon, about = entry.about, own = entry.own, words = entry.words, start = entry.start,
-			-- (Greyed: what to do instead. View Buffs and Minimap Settings are on the game's own wheel.)
-			missing = not macro and (entry.start and MainMenu.SWITCH_OFF or "Not on this client") or nil }
+			atlas = entry.icon, about = entry.about, own = entry.own, words = entry.words,
+			target = MainMenu.Target(entry), usable = entry.usable, unusable = entry.unusable,
+			missing = not macro and "Not on this client" or nil }
 	end
 	return slices
 end
+
+-- Game Menu: {bottom} on its own runs the game's Game Menu key (TOGGLEGAMEMENU) for a few seconds,
+-- with a word on the screen, as Controller Forever's wheel arms its Game Menu (a key bound to the
+-- game's own command is the game's own press). Out of a fight only (rule 3); taken back at once
+-- when the Game Menu opens, when the time is up, or as a fight starts.
+MainMenu.ARM_SECONDS = 4
+local armOwner, armedAt
+local function Disarm(why)
+	if not armOwner or not armedAt then
+		return
+	end
+	if InCombatLockdown() then
+		C_Timer.After(1, function() Disarm(why) end)
+		return
+	end
+	ClearOverrideBindings(armOwner)
+	armedAt = nil
+	if ns.UI and ns.UI.Notice then
+		ns.UI.Notice(nil)
+	end
+	ns.Log("ring", "game menu: {bottom} given back (%s)", why)
+end
+MainMenu.Disarm = Disarm
+function MainMenu.Arm(command)
+	if InCombatLockdown() then
+		ns.Log("ring", "game menu: not in a fight")
+		return false
+	end
+	if not armOwner then
+		armOwner = CreateFrame("Frame")
+		armOwner:RegisterEvent("PLAYER_REGEN_DISABLED")
+		armOwner:SetScript("OnEvent", function() Disarm("a fight") end)
+		local menu = _G.GameMenuFrame
+		if menu and menu.HookScript then
+			menu:HookScript("OnShow", function() Disarm("Game Menu open") end)
+		end
+	end
+	SetOverrideBinding(armOwner, true, "PAD1", command)
+	local at = GetTime()
+	armedAt = at
+	if ns.UI and ns.UI.Notice then
+		ns.UI.Notice("{bottom} " .. Label("MAINMENU_BUTTON", "Game Menu"))
+	end
+	ns.Log("ring", "game menu: {bottom} runs %s for %d s", command, MainMenu.ARM_SECONDS)
+	C_Timer.After(MainMenu.ARM_SECONDS, function()
+		if armedAt == at then
+			Disarm("time up")
+		end
+	end)
+	return true
+end
+function MainMenu.Armed() return armedAt ~= nil end
+ns.Command("gamemenu", function()
+	MainMenu.Arm(E.gamemenu.arm)
+end, "{bottom} opens the game's Game Menu for a few seconds")
 
 -- The ring's pages, made again with the rings (out of a fight).
 ns.AddRingSource(MainMenu.ID, Label("FRAME_LABEL_MAIN_MENU", "Main Menu"), function()

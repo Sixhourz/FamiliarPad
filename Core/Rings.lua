@@ -88,12 +88,26 @@ local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
 local made = 0
 header:Execute("OPEN = newtable()")
 
-function ns.SliceAt(dx, dy, count)
+-- The slice the stick points at. With current (the slice lit now), it stays until the stick is
+-- ns.SLICE_HOLD degrees past its edge, so a stick resting on a border doesn't flicker between
+-- two (the secure pick does the same: Core/Press.lua STICK).
+ns.SLICE_HOLD = 5
+function ns.SliceAt(dx, dy, count, current)
 	local angle = math.atan2(dx, dy)
 	if angle < 0 then
 		angle = angle + 2 * math.pi
 	end
-	return math.floor(angle * count / (2 * math.pi) + 0.5) % count + 1
+	local at = angle * count / (2 * math.pi)
+	if current and current >= 1 and current <= count then
+		local off = (at - (current - 1)) % count
+		if off > count / 2 then
+			off = off - count
+		end
+		if math.abs(off) <= 0.5 + ns.SLICE_HOLD * count / 360 then
+			return current
+		end
+	end
+	return math.floor(at + 0.5) % count + 1
 end
 
 function ns.SliceAngle(index, count)

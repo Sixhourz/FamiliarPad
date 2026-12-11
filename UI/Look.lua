@@ -6,7 +6,7 @@
 --                            stretched: a tab, the rail's lit tab, a section bar
 --   UI.ArtPart(texture, ...) part of an atlas (the Settings inner frame's page side)
 --   UI.Divider(frame, edge)  the game's divider, or the plain line
---   UI.IconEdge(icon)        a picture's own edge cut off, and a thin dark edge round it
+--   UI.IconEdge(icon)        a picture's own edge cut off (no dark square behind it)
 --   UI.IconFrame(icon)       the spellbook's gold frame round a picture (About)
 --   UI.Sound(kind)           the game's own sound for a press on Padline's own screens
 --   UI.Glide(row, from)      the focus glides from the row it was on
@@ -35,6 +35,21 @@ local known = {}
 local function Info(name)
 	return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name)
 end
+-- An atlas drawn at its own shape inside a square of box (sizes rounded to whole points). Without
+-- the atlas's size it fills the square.
+function UI.FitAtlas(texture, atlas, box)
+	local info = atlas and Info(atlas)
+	local wide, tall = info and info.width, info and info.height
+	if not (wide and tall and wide > 0 and tall > 0) then
+		texture:SetSize(box, box)
+		return box, box
+	end
+	local scale = math.min(box / wide, box / tall)
+	wide, tall = math.floor(wide * scale + 0.5), math.floor(tall * scale + 0.5)
+	texture:SetSize(wide, tall)
+	return wide, tall
+end
+
 function UI.HasArt(...)
 	for index = 1, select("#", ...) do
 		local name = select(index, ...)
@@ -152,26 +167,12 @@ function UI.AboutRule(parent, title, width)
 	return rule
 end
 
--- A picture's own edge cut off, as the game's buttons do, and a thin dark edge round it (drawn
--- with it: shown and hidden by the picture's own SetShown).
+-- A picture's own edge cut off, as the game's buttons do. No dark square behind it: a picture
+-- with clear edges showed it as a black box past the section bar (the author, 11 Dec).
 local ICON_CUT = { 0.08, 0.92, 0.08, 0.92 }
 UI.ICON_CUT = ICON_CUT
 function UI.IconEdge(icon)
 	icon:SetTexCoord(unpack(ICON_CUT))
-	if icon.edge then
-		return icon
-	end
-	local parent = icon:GetParent()
-	local edge = parent:CreateTexture(nil, "ARTWORK", nil, -1)
-	edge:SetColorTexture(0, 0, 0, 1)
-	edge:SetPoint("TOPLEFT", icon, "TOPLEFT", -1, 1)
-	edge:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 1, -1)
-	icon.edge = edge
-	local SetShown, Show, Hide = icon.SetShown, icon.Show, icon.Hide
-	icon.SetShown = function(self, on) SetShown(self, on) edge:SetShown(on and true or false) end
-	icon.Show = function(self) Show(self) edge:Show() end
-	icon.Hide = function(self) Hide(self) edge:Hide() end
-	edge:SetShown(icon:IsShown())
 	return icon
 end
 -- A picture set by file or by atlas, its edge cut off only for a file (an atlas is cut already).
@@ -184,19 +185,23 @@ function UI.SetIcon(icon, file, atlas)
 	end
 end
 
--- The spellbook's gold frame round a picture (its hole, 78 of 138 by 131, over the picture's
--- edge). Below and left of the picture it takes 20 and 24 more: the caller makes the room.
-UI.ICON_FRAME = { left = 24, right = 11, top = 11, bottom = 20 }
+-- The spellbook's gold frame round a picture. Its art is 138 by 131 with an 80 by 80 hole at 41, 18
+-- (measured from the game's file, 11 Dec); the picture covers the hole and one more pixel under
+-- the bevel all round (82 from 40, 17), so no corner of the dark shows. the author's 11 Dec screenshot
+-- had a dark corner top left, the picture pushed right and down: the old numbers guessed a 76
+-- hole at 43, 20. Round a 44 picture it takes 22 left, 9 right, 9 above, 17 below: the caller
+-- makes the room.
+UI.ICON_FRAME = { left = 22, right = 9, top = 9, bottom = 17 }
 function UI.IconFrame(icon)
 	if not UI.HasArt("spellbook-item-iconframe") then
 		return nil
 	end
 	local size = icon:GetWidth()
-	local scale = size / 76
+	local scale = size / 82
 	local frame = icon:GetParent():CreateTexture(nil, "OVERLAY", nil, 1)
 	frame:SetAtlas("spellbook-item-iconframe")
 	frame:SetSize(math.floor(138 * scale + 0.5), math.floor(131 * scale + 0.5))
-	frame:SetPoint("TOPLEFT", icon, "TOPLEFT", -math.floor(43 * scale + 0.5), math.floor(20 * scale + 0.5))
+	frame:SetPoint("TOPLEFT", icon, "TOPLEFT", -math.floor(40 * scale + 0.5), math.floor(17 * scale + 0.5))
 	icon.frame = frame
 	return frame
 end

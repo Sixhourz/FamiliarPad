@@ -668,6 +668,7 @@ function UI.PickLines(page, frame, options)
 		line:SetWidth(width)
 		line.icon = line:CreateTexture(nil, "ARTWORK")
 		line.icon:SetSize(icon, icon)
+		line.iconSize = icon
 		line.icon:SetPoint("LEFT", 10, 0)
 		UI.IconEdge(line.icon)
 		-- (A fold row on the game's Settings section bar, its own + and −: the look pass.)
@@ -709,6 +710,8 @@ end
 local FOLD_INDENT = 22
 local FOLD_MARK = 20
 local FOLD_BAR, FOLD_BAR_END = 26, 42 -- (the bar's height; the count, clear of its + and −)
+local FOLD_ICON = 18 -- (a section's picture on the bar: 4 clear of its top and bottom)
+UI.FOLD_BAR, UI.FOLD_ICON = FOLD_BAR, FOLD_ICON
 local function FoldMark(line, open, x)
 	local mark = line.fold
 	if not mark then
@@ -791,6 +794,10 @@ function UI.PickDraw(page, note)
 				line.bar:SetShown(false)
 			end
 			line.count:SetPoint("RIGHT", barred and -FOLD_BAR_END or -12, 0)
+			-- (On the section bar the picture fits inside its body with room round it: the author saw it
+			-- poke out above and below, 11 Dec.)
+			local size = barred and FOLD_ICON or line.iconSize or 24
+			line.icon:SetSize(size, size)
 			if entry.fold and not barred then
 				FoldMark(line, entry.open, chevron)
 			elseif line.fold then
