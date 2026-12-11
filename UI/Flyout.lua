@@ -327,6 +327,15 @@ function Fly:Tip(entry)
 	local action = entry.action
 	if action.kind == "spell" and tip.SetSpellByID then
 		tip:SetSpellByID(action.id)
+		-- (Its rank, grey on the name line's right, as the game's spellbook tooltip has it: the
+		-- tooltip by spell leaves it out. the author, 11 Dec.)
+		local rank = entry.rankText or (C_Spell and C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(action.id))
+		local right = tip.GetName and _G[tip:GetName() .. "TextRight1"]
+		if right and type(rank) == "string" and rank ~= "" and not ns.Secret(rank) then
+			right:SetText(rank)
+			right:SetTextColor(0.5, 0.5, 0.5)
+			right:Show()
+		end
 	elseif action.kind == "item" and tip.SetItemByID then
 		if GameTooltip_SuppressAutomaticCompareItem then
 			GameTooltip_SuppressAutomaticCompareItem(tip) -- (the game's own switch for Always Compare Items)

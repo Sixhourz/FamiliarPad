@@ -54,7 +54,7 @@ local function Spells()
 						table.insert(list, entry)
 					end
 					if rank >= entry.rank then
-						entry.rank, entry.icon = rank, item.iconID
+						entry.rank, entry.icon, entry.rankText = rank, item.iconID, item.subName
 						entry.action = { kind = "spell", id = item.spellID }
 					end
 				end

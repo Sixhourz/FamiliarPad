@@ -23,7 +23,7 @@
 function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.uiParentSize = { 1920, 1080 }
-	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
+	MOCK.spells[20154] = { "Seal of Righteousness", 135960, "Rank 2" }
 	MOCK.spells[20271] = { "Judgement", 135959 }
 	MOCK.spells[635] = { "Holy Light", 135920 }
 	MOCK.spellbook = { { "General", 135000, { 20271 } }, { "Retribution", 135001, { 20154 } }, { "Holy", 135002, { 635 } } }
@@ -237,6 +237,10 @@ function Run(ns)
 	MOCK.Pad("PADRTRIGGER")
 	equal(fly.tabList[fly.tabIndex].name, "Retribution", "RT: the next tab")
 	equal(fly.list[fly.at].text, "Seal of Righteousness", "its first action picked")
+	-- (The spell's rank on the tooltip's name line, right, as the game's spellbook shows it. the author,
+	-- 11 Dec: "the rank on a spell tooltip ... I can't see this".)
+	equal(GameTooltip.spellID, 20154, "the game's own tooltip for the spell")
+	equal(GameTooltipTextRight1:IsShown() and GameTooltipTextRight1:GetText(), "Rank 2", "with its rank on the name line")
 	-- The tooltip beside it never compares gear (the author, 9 Dec: with LT, the pad's Shift, used
 	-- for the tabs, the worn weapon stayed beside every spell).
 	local shopping = GameTooltip.shoppingTooltips[1]

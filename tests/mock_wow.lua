@@ -1973,8 +1973,17 @@ function Tooltip:SetItemByID(itemID)
 	self.itemID = itemID
 	M.RunPostCalls(self, Enum.TooltipDataType.Item, { id = itemID })
 end
+function Tooltip:SetSpellByID(spellID)
+	wipe(self.lines)
+	self.spellID = spellID
+	local spell = M.spells and M.spells[spellID]
+	table.insert(self.lines, spell and spell[1] or tostring(spellID))
+	local right = _G[self.name .. "TextRight1"]
+	if right then right:SetText("") right:Hide() end -- (the game clears its lines for each new one)
+end
 function Tooltip:Text() return table.concat(self.lines, "\n") end
 GameTooltip = M.NewTooltip("GameTooltip")
+GameTooltipTextRight1 = UIParent:CreateFontString(nil, "OVERLAY") -- (the name line's right side)
 function GameTooltip_Hide() GameTooltip:Hide() end
 
 ---------------------------------------------------------------------------
