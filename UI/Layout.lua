@@ -23,6 +23,8 @@ UI.SIZES = UI.SIZES or { row = 34, smallRow = 28, header = 22 }
 -- rounding, not a mistake.
 local SLACK = 1
 local TIGHT_GAP = 4
+-- (A page's column, which reaches its aside: the BAND check.)
+local COLUMNS = { ["page.body"] = true, ["rules.box"] = true }
 local SCROLL_GAP = 8 -- (between a list's rows, focus outline included, and its scroll bar)
 -- Neighbours that share an edge (a switch's choices, each 1 over the last) overlap by a unit,
 -- a little more once the game rounds them to whole pixels: that's not on top of each other.
@@ -155,9 +157,15 @@ function UI.CheckLayout(root)
 			local a = pieces[i]
 			for j = i + 1, #pieces do
 				local b = pieces[j]
+				-- (A row's control is checked against its label only: the value inside its box is
+				-- meant to be there.)
+				local control = a.object.padlineControl or b.object.padlineControl
+				local skip = control and not (a.object.padlineLabel or b.object.padlineLabel)
 				local across = math.min(a.ink.right, b.ink.right) - math.max(a.ink.left, b.ink.left)
 				local down = math.min(a.ink.top, b.ink.top) - math.max(a.ink.bottom, b.ink.bottom)
-				if across > SHARED_EDGE and down > SLACK then
+				if skip then
+					-- (two parts of one control, or a control and its value)
+				elseif across > SHARED_EDGE and down > SLACK then
 					Report("OVER", a.object, a.owner, a.box, "under " .. Label(b.object, b.owner))
 				elseif down > SLACK and across <= 0 and -across < ((a.object.padlineScroll or b.object.padlineScroll) and SCROLL_GAP or TIGHT_GAP)
 					and not (a.object.padlineTab and b.object.padlineTab) then
@@ -235,8 +243,9 @@ function UI.CheckLayout(root)
 		for _, region in ipairs({ frame:GetRegions() }) do
 			if region:IsShown() then
 				local regionBox = Check(region, owner, box, clip)
-				if regionBox and IsText(region) and (region:GetText() or "") ~= "" then
-					table.insert(pieces, { object = region, owner = owner, box = regionBox, ink = Ink(region, regionBox) })
+				if regionBox and (IsText(region) and (region:GetText() or "") ~= "" or region.padlineControl) then
+					table.insert(pieces, { object = region, owner = owner, box = regionBox,
+						ink = IsText(region) and Ink(region, regionBox) or regionBox })
 				end
 			end
 		end
@@ -247,7 +256,8 @@ function UI.CheckLayout(root)
 				Walk(child, owner, box, box, true)
 			else
 				-- (A list's scroll bar has a lane of its own: rows may not reach it. the author, 10 Dec.)
-				if child:IsShown() and (IsButton(child) or child.padlineScroll) and not child.padlineOverlay then
+				if child:IsShown() and (IsButton(child) or child.padlineScroll or child.padlineControl)
+					and (child.padlineControl or not child.padlineOverlay) then
 					local childBox = Box(child)
 					if childBox and childBox.width >= ROUNDING and (not clip or Inside(childBox, clip)) then
 						table.insert(pieces, { object = child, owner = child.padlineName or owner, box = childBox, ink = childBox })
@@ -257,6 +267,23 @@ function UI.CheckLayout(root)
 			end
 		end
 		Siblings(pieces)
+		-- A page's column reaches its aside: between them only the scroll bar's lane and one gap,
+		-- never an empty band. (the author's screenshot of Edit Mode, 11 Dec.)
+		local column, aside
+		for _, child in ipairs({ frame:GetChildren() }) do
+			if child:IsShown() and COLUMNS[child.padlineName or ""] then
+				column = child
+			elseif child:IsShown() and child.padlineName == "aside" then
+				aside = child
+			end
+		end
+		local columnBox, asideBox = column and Box(column), aside and Box(aside)
+		if columnBox and asideBox and asideBox.left > columnBox.right then
+			local band = asideBox.left - columnBox.right - ns.UI.SCROLL_LANE
+			if band > ns.UI.SIZES.gap + SLACK then
+				Report("BAND", column, owner, columnBox, ("%s empty before the aside"):format(Round(band)))
+			end
+		end
 	end
 
 	Walk(root, nil, nil, nil)

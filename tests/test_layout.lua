@@ -67,4 +67,27 @@ function Run(ns)
 	bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 20)
 	Settle()
 	equal(#UI.CheckOnScreen({ bar }), 0, "moved back up: on the screen")
+
+	-- A page's column reaches its aside: only the scroll bar's lane and one gap between them
+	-- (the author's screenshot of Edit Mode, 11 Dec: a wide empty band).
+	local page = CreateFrame("Frame", nil, UIParent)
+	page:SetSize(UI.WINDOW.width - 2 * UI.FRAME.side, 300)
+	page:SetPoint("CENTER")
+	UI.Name(page, "test.page")
+	local aside = UI.Name(CreateFrame("Frame", nil, page), "aside")
+	aside:SetPoint("TOPRIGHT")
+	aside:SetPoint("BOTTOMRIGHT")
+	aside:SetWidth(360)
+	local column = UI.Name(CreateFrame("Frame", nil, page), "page.body")
+	column:SetPoint("TOPLEFT", 28, -10)
+	column:SetSize(600, 200)
+	Settle()
+	equal(Flags(UI.CheckLayout(page)).BAND, 1, "a column 600 wide, far short of the aside: BAND")
+	column:SetWidth(UI.ColumnWidth(360))
+	Settle()
+	equal(Flags(UI.CheckLayout(page)).BAND, nil, "reaching the aside, less the lane and a gap: no BAND")
+	equal(UI.ColumnWidth(360), UI.WINDOW.width - 2 * UI.FRAME.side - UI.COLUMN.left - 360 - UI.SCROLL_LANE - UI.SIZES.gap,
+		"UI.ColumnWidth: the page less its margin, the aside, the lane and a gap")
+	equal(UI.ColumnWidth(UI.WINDOW.width), UI.COLUMN.width, "never under UI.COLUMN.width")
+	page:Hide()
 end

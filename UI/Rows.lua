@@ -135,6 +135,34 @@ local function Arrow(frame, box, side)
 	return mark
 end
 
+-- A choice's box takes what the row has left after its label and a gap, down to CHOICE_LEAST;
+-- past that the label wraps instead. Never the two on top of each other (the author, 11 Dec: Camera's
+-- wide box over its label, docked). Done again whenever the row's width changes.
+local CHOICE_LEAST = 140
+local CHOICE_RIGHT = 24 + 4 + 8 -- (the box's margin, and its right mark)
+local CHOICE_LEFT = 4 + 8 -- (its left mark)
+local function FitChoice(frame)
+	local row = frame.row
+	local width = frame:GetWidth()
+	if not (row and frame.box and width and width > 0) then
+		return
+	end
+	frame.label:SetWidth(0)
+	frame.label:SetWordWrap(false)
+	local wanted = row.width or CHOICE_LEAST
+	local room = width - CHOICE_RIGHT - CHOICE_LEFT - S.gap - 12 - frame.label:GetStringWidth()
+	local box = math.max(math.min(CHOICE_LEAST, wanted), math.min(wanted, math.floor(room)))
+	frame.box:SetWidth(box)
+	if row.width then
+		frame.value:SetWidth(box - 12)
+	end
+	if box > room then
+		frame.label:SetWidth(math.max(40, width - CHOICE_RIGHT - CHOICE_LEFT - S.gap - 12 - box))
+		frame.label:SetWordWrap(true)
+		frame.label:SetJustifyH("LEFT")
+	end
+end
+
 local function MakeRow(parent, row, index)
 	local frame = UI.ListRow(parent, "setting.row")
 	row.frame = frame
@@ -144,6 +172,8 @@ local function MakeRow(parent, row, index)
 	frame.label = UI.Text(frame, "GameFontHighlight", C.text)
 	frame.label:SetPoint("LEFT", 12, 0)
 	frame.label:SetText(row.label)
+	frame.label.padlineLabel = true -- (the layout check: no control over it)
+	frame.row = row
 	frame.value = UI.Text(frame, "GameFontHighlight", C.text)
 	frame.value:SetJustifyH("RIGHT")
 	if row.kind == "toggle" then
@@ -178,6 +208,8 @@ local function MakeRow(parent, row, index)
 		-- (Left and Right change it: a mark each side of the box says so, the author's screenshot, 10 Dec.)
 		frame.less = Arrow(frame, frame.box, "LEFT")
 		frame.more = Arrow(frame, frame.box, "RIGHT")
+		frame.box.padlineControl, frame.less.padlineControl = true, true
+		frame:HookScript("OnSizeChanged", FitChoice)
 		frame.value:ClearAllPoints()
 		frame.value:SetPoint("CENTER", frame.box, "CENTER")
 		frame.value:SetJustifyH("CENTER")
@@ -255,6 +287,9 @@ local function Arrange(page)
 		item.frame:SetPoint("TOPLEFT", page.body, "TOPLEFT", 0, -y)
 		item.frame:SetPoint("TOPRIGHT", page.body, "TOPRIGHT", 0, -y)
 		item.frame:Show()
+		if item.frame.box then
+			FitChoice(item.frame)
+		end
 		y = y + item.height
 	end
 	page.scrollTop:ClearAllPoints()
@@ -396,6 +431,15 @@ function UI.DockAnchor(page)
 	page.default:SetShown(not short)
 end
 
+-- How wide a page's column is: from its left margin to the aside, less the scroll bar's lane
+-- and one gap, so no empty band is left between them; never under UI.COLUMN.width. (the author's
+-- screenshot of Edit Mode, 11 Dec: a wide empty band right of the scroll bar.) One helper for
+-- every page with a column and an aside, whatever the aside's width.
+function UI.ColumnWidth(asideWidth)
+	local page = UI.WINDOW.width - 2 * UI.FRAME.side
+	return math.max(UI.COLUMN.width, page - UI.COLUMN.left - (asideWidth or UI.COLUMN.aside) - UI.SCROLL_LANE - S.gap)
+end
+
 -- A page laid out the usual way: its title and line, then columns of groups, then the aside.
 -- columns = { { { title, rows }, ... }, ... }.
 function UI.StandardPage(page, frame, columns)
@@ -466,18 +510,22 @@ function UI.StandardPage(page, frame, columns)
 	page.about:SetJustifyH("LEFT")
 	page.default = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.default:SetPoint("TOPLEFT", page.about, "BOTTOMLEFT", 0, -8)
+	-- (As wide as About, so a long default wraps inside the aside, never past it.)
+	page.default:SetWidth(ASIDE_WIDTH - 2 * S.pad)
+	page.default:SetJustifyH("LEFT")
 	local result = UI.ResultLine(aside, ASIDE_WIDTH - 2 * S.pad)
 	result:SetPoint("TOPLEFT", page.default, "BOTTOMLEFT", 0, -14)
 	page.result = result
 
-	-- (One column, UI.COLUMN.width wide, a margin left of it for its scroll bar on the right.)
+	-- (One column, as wide as UI.ColumnWidth leaves it, its scroll bar in the lane on its right.)
 	local body = CreateFrame("Frame", nil, frame)
 	UI.Name(body, "page.body")
 	-- (The rows start at the page's top, as on every page, so the rows that fit are the same
 	-- count everywhere; tests/test_window.lua holds the title and its line, at their real
 	-- heights, UI.PAGE_GAP clear of it.)
-	body:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP)
-	body:SetWidth(UI.COLUMN.width)
+	body:SetPoint("TOPLEFT", UI.COLUMN.left, -UI.PAGE_TOP)
+	page.columnWidth = UI.ColumnWidth(ASIDE_WIDTH)
+	body:SetWidth(page.columnWidth)
 	body:SetPoint("BOTTOM", frame, "BOTTOM", 0, S.pad)
 	ColumnRows(page, frame, body, columns)
 end

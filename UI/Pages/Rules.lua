@@ -20,6 +20,8 @@ local pick = { section = "Keybindings", tab = "Rule Pick", hidden = true, advanc
 	hints = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" }, { "bottom", "Choose" }, { "right", "Back" } } }
 local LINES = ns.RULES_MAX + 1 + 3 -- (the rules, Otherwise, and a rule's three rows while open)
 local VISIBLE = 13
+local ASIDE_W = 280
+local BOX_W = UI.ColumnWidth(ASIDE_W)
 
 -- Opens the rules of a button; B goes back to from (Keybindings › Binds).
 function UI.EditRules(layer, spot, from)
@@ -50,7 +52,7 @@ local function Line(parent, index)
 	line.icon:SetPoint("LEFT", 360, 0)
 	line.action = UI.Text(line, "GameFontHighlight", C.text)
 	line.action:SetPoint("LEFT", line.icon, "RIGHT", 8, 0)
-	line.action:SetWidth(UI.COLUMN.width - 360 - 22 - 8 - 12)
+	line.action:SetWidth(BOX_W - 360 - 22 - 8 - 12)
 	line.action:SetJustifyH("LEFT")
 	line.action:SetWordWrap(false)
 	return line
@@ -67,7 +69,7 @@ function page:Build(frame)
 	UI.Name(aside, "aside")
 	aside:SetPoint("TOPRIGHT")
 	aside:SetPoint("BOTTOMRIGHT")
-	aside:SetWidth(280)
+	aside:SetWidth(ASIDE_W)
 	UI.Background(aside, C.panel)
 	UI.Line(aside, "LEFT")
 	local title = UI.Text(aside, "GameFontNormalSmall", C.muted)
@@ -102,8 +104,8 @@ function page:Build(frame)
 
 	local box = CreateFrame("Frame", nil, frame)
 	UI.Name(box, "rules.box")
-	box:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP)
-	box:SetWidth(UI.COLUMN.width)
+	box:SetPoint("TOPLEFT", UI.COLUMN.left, -UI.PAGE_TOP)
+	box:SetWidth(BOX_W)
 	box:SetHeight(S.row * (LINES + 1))
 	local head = CreateFrame("Frame", nil, box)
 	UI.Name(head, "rules.head")

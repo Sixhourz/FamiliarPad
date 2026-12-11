@@ -144,8 +144,8 @@ function page:Build(frame)
 
 	local body = CreateFrame("Frame", nil, frame)
 	UI.Name(body, "page.body")
-	body:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP)
-	body:SetWidth(UI.COLUMN.width)
+	body:SetPoint("TOPLEFT", UI.COLUMN.left, -UI.PAGE_TOP)
+	body:SetWidth(UI.ColumnWidth(ASIDE_W))
 	body:SetPoint("BOTTOM", frame, "BOTTOM", 0, S.pad)
 	self.body = body
 	local group = UI.Text(body, "GameFontNormalSmall", C.muted)

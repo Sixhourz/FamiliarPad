@@ -71,6 +71,62 @@ function Run(ns)
 	equal(MOCK.fired[1], "spell:Devotion Aura", "in a fight too: up is Devotion")
 	MOCK.LeaveCombat()
 
+	-- Circle closes any ring with nothing cast (the author, 11 Dec: "B should close out of a ring if a
+	-- player doesn't want to select anything"). Circle's own action never hears that press.
+	MOCK.spells[20271] = MOCK.spells[20271] or { "Judgement", 135959 }
+	ns.SetBind("", "right", "combat", { kind = "spell", id = 20271 })
+	for _, fight in ipairs({ false, true }) do
+		local where = fight and " (in a fight)" or ""
+		if fight then
+			MOCK.EnterCombat()
+		end
+		MOCK.fired = {}
+		MOCK.Stick(0, 0)
+		MOCK.Triggers(true, false)
+		MOCK.Press("PAD4")
+		check(auras.frame:IsShown(), "the ring opens" .. where)
+		MOCK.Stick(0.9, -0.4)
+		auras.display:GetScript("OnUpdate")(auras.display, 0.02)
+		MOCK.Press("PAD2")
+		check(not auras.frame:IsShown(), "Circle: the ring closes" .. where)
+		equal(auras.frame:GetAttribute("picked"), nil, "with nothing picked" .. where)
+		MOCK.Press("PAD2", true)
+		MOCK.Press("PAD4", true)
+		equal(#MOCK.fired, 0, "the ring's button let go with the stick out: nothing cast, and not Circle's action either" .. where)
+		check(not tostring(GetBindingAction("PAD2")):find("PadlineMenuKeys", 1, true), "Circle is Circle again" .. where)
+		-- Cast on Stick Release, a slice lit and its direction down: Circle, then the stick back.
+		MOCK.fired = {}
+		MOCK.Stick(0, 0)
+		MOCK.Press("PAD4")
+		MOCK.Stick(0.9, -0.4)
+		MOCK.Press("PADRSTICKRIGHT")
+		auras.display:GetScript("OnUpdate")(auras.display, 0.02)
+		MOCK.Press("PAD2")
+		MOCK.Stick(0, 0)
+		MOCK.Press("PADRSTICKRIGHT", true)
+		MOCK.Press("PAD2", true)
+		MOCK.Press("PAD4", true)
+		equal(#MOCK.fired, 0, "Stick Release, Circle first: the stick coming back casts nothing" .. where)
+		check(not auras.frame:IsShown(), "and the ring is closed" .. where)
+		-- The next ring opens and casts as before.
+		MOCK.fired = {}
+		MOCK.Press("PAD4")
+		MOCK.Stick(0, 1)
+		MOCK.Press("PAD4", true)
+		equal(MOCK.fired[1], "spell:Devotion Aura", "the next open casts as before" .. where)
+		if fight then
+			MOCK.LeaveCombat()
+		end
+	end
+	-- With the ring shut, Circle is its own button again.
+	MOCK.fired = {}
+	MOCK.Triggers(false, false)
+	MOCK.Press("PAD2")
+	MOCK.Press("PAD2", true)
+	equal(MOCK.fired[1], "spell:20271", "no ring open: Circle does its own action")
+	ns.SetBind("", "right", "combat", nil)
+	MOCK.Triggers(true, false)
+
 	-- Remember Last Pick (Off to start): letting go in the middle casts the last pick.
 	ns.db.rings.remember = true
 	ns.RebuildRings("test")

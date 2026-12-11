@@ -491,7 +491,15 @@ function UI.RingLayout(ring)
 				PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
 			end
 			local action = picked and display.used[picked]
-			ns.Log("ring", "close %s: %s%s", ring.name, action and ns.ActionText(action) or "nothing", action and UI.SendsText(action) or "")
+			if ring.frame:GetAttribute("cancelled") then
+				-- (Circle closed it, nothing picked: the game's own close sound.)
+				if not display.game then
+					UI.Sound("radialClose")
+				end
+				ns.Log("ring", "close %s: cancelled (Circle)", ring.name)
+			else
+				ns.Log("ring", "close %s: %s%s", ring.name, action and ns.ActionText(action) or "nothing", action and UI.SendsText(action) or "")
+			end
 			if display.walked then
 				local held, was = ns.stickHeld or {}, display.heldBefore or {}
 				local function Kept(name) return (held[name] or 0) - (was[name] or 0) end

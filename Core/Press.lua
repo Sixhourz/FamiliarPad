@@ -280,6 +280,8 @@ local PRESS = [[
 				self:SetAttribute("padline-aimopen", true)
 				local ring = ringButton:GetFrameRef("ring")
 				ring:SetAttribute("picked", nil)
+				ring:SetAttribute("cancelled", nil)
+				self:SetAttribute("padline-closing", nil)
 				-- (A ring with pages, the Main Menu ring: it opens on its first page, that page's
 				-- size and place among its spots. Core/Rings.lua.)
 				local first = ringButton:GetAttribute("padline-first")
@@ -316,17 +318,16 @@ local PRESS = [[
 					end
 				end
 				-- (A ring with pages: while it is open L1 / R1 change page, D-pad Up and Down do
-				-- its two extras and Circle closes it, each a click of PadlineMenuKeys. Bound here,
-				-- in secure code, and cleared with the stick's keys: no binding from Lua, so rule 3
-				-- holds.)
+				-- its two extras; on every ring Circle closes it. Each a click of PadlineMenuKeys,
+				-- bound here, in secure code, and cleared with the stick's keys: no binding from
+				-- Lua, so rule 3 holds.)
 				self:SetAttribute("padline-held", true)
-				if first then
-					local keys = control:GetFrameRef("menukeys")
-					for index = 1, 5 do
-						local key = control:GetAttribute("menukey" .. index)
-						if key and keys then
-							self:SetBindingClick(true, key, keys, control:GetAttribute("menuclick" .. index))
-						end
+				local keys = control:GetFrameRef("menukeys")
+				for index = 1, 5 do
+					local key = control:GetAttribute("menukey" .. index)
+					local click = control:GetAttribute("menuclick" .. index)
+					if key and keys and (first or click == "back") then
+						self:SetBindingClick(true, key, keys, click)
 					end
 				end
 			else
@@ -661,13 +662,30 @@ local MENU = [[
 	local ring = ringButton and ringButton:GetFrameRef("ring")
 	self:SetAttribute("type", nil)
 	self:SetAttribute("macrotext", nil)
-	if not ring or not ring:IsShown() or not ringButton:GetAttribute("padline-first") then
+	if not ring or not ring:IsShown() then
 		if press then
 			press:ClearBindings()
 		end
 		return false
 	end
 	if not down then
+		return false
+	end
+	-- (Any ring: Circle closes it with nothing picked. the author, 11 Dec: "B should close out of a
+	-- ring if a player doesn't want to select anything". The ring's own release then casts
+	-- nothing; Circle's own action never hears this press, and its release comes here too.)
+	if not ringButton:GetAttribute("padline-first") then
+		if button ~= "back" then
+			return false
+		end
+		ring:SetAttribute("picked", nil)
+		ring:SetAttribute("cancelled", true)
+		ring:Hide()
+		press:SetAttribute("padline-aimopen", nil)
+		if press:GetAttribute("padline-held") then
+			press:SetAttribute("padline-closing", true)
+		end
+		self:SetAttribute("padline-last", "cancelled")
 		return false
 	end
 	local page = ringButton:GetAttribute("padline-page") or 1
@@ -678,9 +696,15 @@ local MENU = [[
 		if extra and page == extra then
 			page = first
 		else
+			ring:SetAttribute("picked", nil)
+			ring:SetAttribute("cancelled", true)
 			ring:Hide()
 			press:SetAttribute("padline-aimopen", nil)
-			press:ClearBindings()
+			-- (Still held: its release casts nothing. Circle's release, still bound here, clears
+			-- the ring's keys.)
+			if press:GetAttribute("padline-held") then
+				press:SetAttribute("padline-closing", true)
+			end
 			self:SetAttribute("padline-last", "closed")
 			return false
 		end

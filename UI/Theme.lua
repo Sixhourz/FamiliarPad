@@ -18,7 +18,7 @@ UI.WINDOW = { width = 1280, height = 800 } -- (ConsolePort's size; the author pi
 -- a side of the screen, the real thing beside it (the author, 8 Dec: live on screen; UI/Live.lua).
 UI.DOCK = { width = 470, about = 230, aboutShort = 124 }
 -- The rows' column on a full page, and the About panel beside it.
-UI.COLUMN = { width = 600, aside = 360 }
+UI.COLUMN = { width = 600, aside = 360, left = UI.SIZES.pad + 8 } -- (width: the least a column is, UI.ColumnWidth)
 
 UI.COLOR = {
 	window = { 0.106, 0.090, 0.075, 0.97 }, -- (warm, inside the game's frame)
