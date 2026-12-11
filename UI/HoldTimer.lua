@@ -145,7 +145,11 @@ function Hold.Clock(spot, layer, pending, ticks, need)
 		return
 	end
 	if not entry then
-		Start(spot, layer, ticks, need)
+		-- (Not before the clock's first count, up to 0.2 s in: a tap acts on the release anyway,
+		-- and a ring flashing on every tap was noise. the author, 11 Dec 4:05 PM.)
+		if (ticks or 0) >= 1 then
+			Start(spot, layer, ticks, need)
+		end
 		return
 	end
 	if ticks ~= entry.ticks then

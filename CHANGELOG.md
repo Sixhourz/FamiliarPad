@@ -6,7 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
-- Hold Timer: while you hold a button that has a Hold, a ring fills round it on the bar. It is full exactly when letting go would do the Hold (it follows Padline's own count, not a guess); then it glows and the Hold's picture shows in the button until you let go. A quick tap shows it start and go. It works in a fight. Keybindings › Config › Hold Timer: On the Bar (at first), On the Bar and by the Crosshair (a small copy under the crosshair, with the Hold's picture), or Off.
+- Hold Timer: while you hold a button that has a Hold, a ring fills round it on the bar. It is full exactly when letting go would do the Hold (it follows Padline's own count, not a guess); then it glows and the Hold's picture shows in the button until you let go. It shows only once the press has lasted past Padline's first count (up to 0.2 s), so a quick tap never shows it. The Hold still happens when you let go: the game lets an add-on act only on a press or a release, never when a timer runs out. It works in a fight. Keybindings › Config › Hold Timer: On the Bar (at first), On the Bar and by the Crosshair (a small copy under the crosshair, with the Hold's picture), or Off.
 - The small mark on the corner of a button with a Hold now shows the Hold's own picture, in the game's round edge, instead of an empty ring.
 - Quick Bind: a button with more than one action lists them in the box, one row each (In Combat, Out of Combat, Hold) with its picture and name, only the ones set, and Now on the one a press does now. A button with one action shows as before.
 - Choose Action: the In Combat, Out of Combat and Hold tabs each show a small picture of what is on them now.

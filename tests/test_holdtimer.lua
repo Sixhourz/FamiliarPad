@@ -47,17 +47,17 @@ function Run(ns)
 	MOCK.Triggers(false, false)
 	MOCK.Press("PAD2")
 	Draw()
+	check(not slot.holdTimer or not slot.holdTimer:IsShown(), "just pressed: no ring yet (a tap never shows it)")
+	MOCK.UpdateDrivers()
+	Draw()
 	local timer = slot.holdTimer
-	check(timer and timer:IsShown(), "held: the ring shows")
+	check(timer and timer:IsShown(), "held past the first count: the ring shows")
 	check(timer.fill:IsShown() and not timer.full:IsShown(), "filling, not full")
 	local need = ns.db.holdTicks
 	local function Progress()
 		local start, duration = timer.fill:GetCooldownTimes()
 		return (GetTime() * 1000 - start) / duration
 	end
-	check(Progress() < 0.05, ("just pressed: nearly empty (%.3f)"):format(Progress()))
-	MOCK.UpdateDrivers()
-	Draw()
 	check(math.abs(Progress() - 1 / need) < 0.01, ("one count: a %d part (%.3f)"):format(need, Progress()))
 	MOCK.Advance(0.1)
 	Draw()
@@ -81,17 +81,18 @@ function Run(ns)
 	check(not timer:IsShown() and not timer.face:IsShown(), "let go: the ring and the picture go")
 	check(Hold.driver.scripts.OnUpdate == nil, "nothing runs every frame once let go")
 
-	-- A quick tap: the ring comes and goes.
+	-- A quick tap: no ring at all.
 	MOCK.Press("PAD2")
 	Draw()
-	check(timer:IsShown(), "tap: the ring starts")
+	check(not timer:IsShown(), "tap: no ring")
 	MOCK.Press("PAD2", true)
 	Draw()
-	check(not timer:IsShown(), "and goes on the release")
+	check(not timer:IsShown(), "nor after")
 
 	-- By the crosshair too.
 	Hold.SetMode("both")
 	MOCK.Press("PAD2")
+	MOCK.UpdateDrivers()
 	Draw()
 	local cross
 	for _, frame in ipairs(MOCK.frames) do
@@ -105,7 +106,7 @@ function Run(ns)
 	equal(cross.slot.icon:GetTexture(), 135920, "and the Hold's picture, dim, from the start")
 	MOCK.ResolveLayout()
 	check(cross:GetTop() < UIParent:GetHeight() / 2, "under the middle of the screen (no crosshair in the test)")
-	for _ = 1, need do
+	for _ = 2, need do
 		MOCK.UpdateDrivers()
 	end
 	Draw()
@@ -129,6 +130,7 @@ function Run(ns)
 	-- In a fight too: only drawing.
 	MOCK.EnterCombat()
 	MOCK.Press("PAD2")
+	MOCK.UpdateDrivers()
 	Draw()
 	check(timer:IsShown(), "in a fight: the ring shows")
 	MOCK.Press("PAD2", true)
