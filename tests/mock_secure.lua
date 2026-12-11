@@ -529,6 +529,59 @@ function M.PadStick(stick, x, y)
 		end
 	end
 end
+-- One frame of the game's stick input, as the game sends it (Controller Forever's notes): each
+-- real stick that moved (Left, Right), then what the game does with each (Movement, Camera).
+-- Each event goes to the shown frames that take sticks, top strata first, newest first among
+-- equals; one that doesn't let input through keeps it. What nobody kept reaches the game:
+-- MOCK.stickGame.Movement / .Camera count those. Then each such frame's OnUpdate runs (the
+-- frame's end). left / right: { x, y } or nil (still).
+local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+M.stickGame = { Movement = 0, Camera = 0 }
+function M.StickFrame(left, right)
+	local takers = {}
+	local function Shown(frame)
+		while frame do
+			if not frame.shown then return false end
+			frame = frame.parent
+		end
+		return true
+	end
+	local function Takers()
+		local list = {}
+		for index = #M.frames, 1, -1 do
+			local frame = M.frames[index]
+			if frame.gamePadStick and frame.scripts.OnGamePadStick and Shown(frame) then
+				table.insert(list, { frame = frame, rank = STRATA[frame.strata or "MEDIUM"] or 3, at = index })
+			end
+		end
+		table.sort(list, function(a, b) if a.rank ~= b.rank then return a.rank > b.rank end return a.at > b.at end)
+		return list
+	end
+	local function Send(stick, x, y)
+		local len = math.sqrt(x * x + y * y)
+		-- (Who takes it is decided as it comes: a frame shown by the event before gets it.)
+		for _, entry in ipairs(Takers()) do
+			takers[entry.frame] = true
+			entry.frame.scripts.OnGamePadStick(entry.frame, stick, x, y, len)
+			if not entry.frame.propagate then
+				return false
+			end
+		end
+		return true
+	end
+	if left then Send("Left", left[1], left[2]) end
+	if right then Send("Right", right[1], right[2]) end
+	if left and Send("Movement", left[1], left[2]) then M.stickGame.Movement = M.stickGame.Movement + 1 end
+	if right and Send("Camera", right[1], right[2]) then M.stickGame.Camera = M.stickGame.Camera + 1 end
+	for _, entry in ipairs(Takers()) do
+		takers[entry.frame] = true
+	end
+	for frame in pairs(takers) do
+		if Shown(frame) and frame.scripts.OnUpdate then
+			frame.scripts.OnUpdate(frame, 0.016)
+		end
+	end
+end
 local function Visible(frame)
 	while frame do
 		if not frame.shown then

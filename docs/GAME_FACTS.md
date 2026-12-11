@@ -435,6 +435,17 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   or upAndDown`), so a bare `/click` of it (an up) does nothing. The game disables the button when
   BuffFrame has no aura, but refreshes that only while the Shortcuts bar shows. Same bar: button 2
   is View Objectives, 4 is Chat (the chat box's `SetGamepadFocus`). Unseen: from Padline's ring.
+- **CF.** Sticks reach frames each frame as the real sticks that moved (Left, Right, Gyro), then
+  what the game does with each (Movement, Camera, Look), in that order; a frame that takes sticks
+  (`EnableGamePadStick`) gets both sticks, and keeps what it gets unless it lets input through
+  (`SetPropagateKeyboardInput`, settable only out of a fight). The camera speed settings don't go
+  to 0 here. So, as Controller Forever's wheels do (`ControllerForever_Wheel.lua` camHold, proved
+  in its game 11 Nov), a watcher frame that lets everything through and a catcher that keeps
+  everything, shown just before the events to hold: `Core/StickHold.lua`. Unseen in Padline yet.
+- **Seen (11 Dec, the author's log).** A ring's secure frame logged `IsGamePadStickEnabled` true with
+  Cast On: Stick Release, though `EnableGamePadStick(false)` ran, then `SetScript("OnGamePadStick")`
+  after it; and walking stopped while rings were open. Padline's ring frames now set no stick
+  script and take no stick.
 - **File.** How the game's own wheel picks (`GamepadRadialMixin:ProcessInput`): the slice changes
   only while the stick is more than half out (length squared over 0.25); it is chosen when the
   stick comes back under 0.2 (squared 0.04), so the spring-back between can't change it. No face

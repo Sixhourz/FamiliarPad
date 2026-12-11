@@ -77,6 +77,13 @@ page = UI.AddPage({
 					Row("choice", "Rumble on Pick", "rumble", "A short rumble each time the stick reaches a new slice.", {
 						choices = { { "off", "Off" }, { "light", "Light" }, { "strong", "Strong" } } }),
 					Row("toggle", "Sound on Cast", "sound", "A click when letting go casts a slice."),
+					{ label = "Walk While a Ring Is Open", kind = "toggle", default = ns.defaults.rings.walk,
+						get = function() return ns.db.rings.walk ~= false end,
+						set = function(value)
+							ns.db.rings.walk = value and true or false
+							ns.Log("ui", "walk while a ring is open = %s", tostring(value))
+						end,
+						about = "On: the other stick keeps walking you while a ring is open. Off: you hold still until it closes. The stick that picks never turns the camera." },
 				} },
 				{ "Advanced", {
 					{ label = "Where Rings Open", kind = "choice", default = "centre", width = 160,

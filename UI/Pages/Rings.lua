@@ -327,22 +327,17 @@ function ringsPage:Build(frame)
 end
 
 -- The page keeps the aim stick to itself, so pointing at a spot doesn't turn the camera (the author,
--- 8 Dec); the other stick still walks. As ConsolePort's ring manager does: the frame takes stick
--- input, and for each stick says whether the game also gets it. The game names a stick both by
--- its place (Left, Right) and by its job (Movement, Camera, Look).
-local KEEP = { Right = { Right = true, Camera = true, Look = true }, Left = { Left = true, Movement = true } }
+-- 8 Dec); the other stick still walks. The one stick hold every ring uses (ns.StickHold).
 function ringsPage:CatchStick(frame)
-	if not frame.EnableGamePadStick then
-		return
+	local function Hold()
+		local left = ns.RingOption(edit.id, "stick") == "Left"
+		ns.StickHold("ringspage", left and { Movement = true } or { Camera = true })
 	end
-	frame:EnableGamePadStick(true)
-	frame:SetScript("OnGamePadStick", function(f, stick)
-		if InCombatLockdown() then -- (blocked in a fight; the window closes then anyway)
-			return
-		end
-		local keep = KEEP[ns.RingOption(edit.id, "stick")] or KEEP.Right
-		f:SetPropagateKeyboardInput(not keep[stick])
-	end)
+	frame:HookScript("OnShow", Hold)
+	frame:HookScript("OnHide", function() ns.StickHold("ringspage", nil) end)
+	if frame:IsShown() then
+		Hold()
+	end
 end
 
 function ringsPage:Show()

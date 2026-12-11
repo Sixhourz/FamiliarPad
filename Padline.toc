@@ -22,6 +22,7 @@ Core\DoubleTap.lua
 Core\Specials.lua
 Core\Healer.lua
 Core\Targeting.lua
+Core\StickHold.lua
 Core\Rings.lua
 Core\Aim.lua
 Core\Zoom.lua

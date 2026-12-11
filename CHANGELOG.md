@@ -6,12 +6,14 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- View Buffs as a special action (Game Windows), for any button.
 - Padline's own Main Menu, on {menu}: everything on the game's own menu wheel, with the game's names and pictures, plus Padline, Quick Bind, Padline Edit Mode and Reload UI on the page it opens on (twelve there; the game's eight keep their places). It is bigger than other rings and plainly Padline's: the game's banner above it with the page dots, every name always shown, the picked one's name large in the middle, and the game's D-pad strip under it. {lb} / {rb} change page, {up} is Emotes, {down} is Sit / Stand, {right} goes back or closes, {menu} again closes. View Buffs opens the game's own View Buffs; Game Menu makes {bottom} open the game's Game Menu for a few seconds; Minimap Settings is left out (only the game's own wheel or the mouse opens it). The order is fixed. On by default; Keybindings › Config › {menu} Opens Padline's Main Menu gives {menu} back to the game, and so does turning Padline off.
 - The window is dressed in the game's own art: a gold glow round its frame, the Settings window's inner frame, the game's tabs, a picture before each section with the current one on the game's lit tab, the Settings section bars with + and − on Binds, the game's row highlight under the focus, its dividers, cut picture edges and the spellbook's frame round About's picture. A part whose picture the game lacks keeps the plain look, and /padline check names it.
 - Motion and sound: the focus glides on a single press, pages fade in, the result line glows once, the window rises in, and the game's own interface sounds play as you move, change tab, choose, switch, open and close. Never in a fight, no glide while a button is held. One setting turns it off: Camera and feel › Your Controller › Motion and Sound.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Rings: the other stick walks you while a ring is open (it could stop you), and the stick that picks no longer turns the camera a little. L1 + R1 zoom no longer moves the camera up or down either. New in Rings look: Walk While a Ring Is Open (on).
 - Rings: the slice picked is always the one lit. Moving the stick within a quarter could pick a neighbour (most on the Main Menu's twelve). A slice also stays lit until the stick is a little past its edge, so it no longer flickers on a border.
 - Main Menu: Game Menu did nothing (the game's button for it answers only the mouse): picking it now makes {bottom} open the game's Game Menu for a few seconds.
 - Main Menu: the pictures kept their own shape (the Game Menu's "?" looked squeezed), {lb} / {rb} no longer run under the title, and the wheel is solid enough that the bar doesn't show through.

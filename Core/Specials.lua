@@ -106,6 +106,14 @@ ns.SPECIALS = {
 		icon = "Interface\\Icons\\INV_Misc_Key_14",
 		Macro = function() return "/padline bind" end,
 	},
+	-- (the author, 11 Dec: "where is the bind to bind View Buffs?" The same press as the Main Menu's
+	-- View Buffs: the game's own Shortcuts bar button for it, down then up. Core/MainMenu.lua.)
+	VIEWBUFFS = {
+		text = _G.RADIAL_LABEL_BUFFS or "View Buffs",
+		atlas = "gamepad-radial-icon-viewbuffs",
+		icon = "Interface\\Icons\\Spell_Holy_WordFortitude",
+		Macro = function() return ns.MainMenu and ns.MainMenu.Macro(ns.MainMenu.ENTRIES.buffs) end,
+	},
 	OPENPADLINE = {
 		text = "Open Padline",
 		icon = "Interface\\Icons\\INV_Gizmo_01",
@@ -410,6 +418,9 @@ ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "command", name = "TOGGLESPELLBOOK" }, group = "Game Windows", which = "idle", about = "Opens the game's Spellbook, and closes it again." },
 	{ action = { kind = "command", name = "TOGGLETALENTS" }, group = "Game Windows", which = "idle", about = "Opens the game's Talents, and closes them again." },
 	{ action = { kind = "command", name = "TOGGLEGAMEMENU" }, group = "Game Windows", which = "idle", about = "Opens the Game Menu." },
+	{ action = { kind = "special", name = "VIEWBUFFS" }, group = "Game Windows", which = "combat",
+		builtin = function() return not ns.OwnTargeting() and not (ns.Binds().LBRB and ns.Binds().LBRB.top) and "{lb} + {rb} + {top}" or nil end,
+		about = "The game's own View Buffs: your buffs and debuffs get the pointer, {dleft} {dright} move between them, {right} backs out. Nothing happens with none to view. In a fight too." },
 }
 
 -- Those a button can run in this game (a command needs a slash command, a game button to click

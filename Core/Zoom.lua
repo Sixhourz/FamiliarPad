@@ -15,8 +15,9 @@
 -- Promises:
 --  1. With Padline's Targeting on, L1 + R1 held and the right stick pushed up zooms in, down zooms
 --     out, as fast as the game's own; in a fight too.
---  2. While both are held the camera doesn't turn with that stick (ns.CameraHold), and turns again
---     once either is let go.
+--  2. While both are held the camera doesn't turn with that stick (ns.StickHold: its Camera share
+--     is held, the stick still read here), and turns again once either is let go. (It used to set
+--     the game's camera speeds to their least, 0.1, so the camera still crept: the author, 11 Dec.)
 --  3. A camera turned round by Flip Camera turns back when the shoulders are let go, as the game's.
 --  4. Nothing runs with Padline's Targeting off: the game's own holds are back then.
 --
@@ -73,7 +74,7 @@ local function Stop(why)
 	if ticker then
 		ticker:Cancel()
 		ticker = nil
-		ns.CameraHold("zoom", false)
+		ns.StickHold("zoom", nil)
 		Unflip()
 		ns.Log("input", "camera hold: ended (%s)", why)
 	end
@@ -122,7 +123,7 @@ ns.Listen("PRESS", function(_, _, spot, isDown)
 	-- (A stick already down when the hold starts isn't a press.)
 	sticks = { l3 = pad.l3, r3 = pad.r3 }
 	ticker = C_Timer.NewTicker(0.02, Watch)
-	ns.CameraHold("zoom", true)
+	ns.StickHold("zoom", { Camera = true })
 	ns.Log("input", "camera hold: L1 + R1 (zoom on the right stick)")
 end)
 
