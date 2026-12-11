@@ -57,7 +57,9 @@
 --  6. What moves is everything the player put on the button: In Combat, Out of Combat, Hold.
 --  7. Options lists only what the state allows: in hand Unbind, Put Back, Choose Action, Close;
 --     an empty button selected Choose Action, Close; from a list Back to the List, Close. The
---     prompt line says "Press a button: Put It Here" (or Select It) and "{menu} Options".
+--     prompt line says "Press a button: Put It Here" (or Select It) and "{menu} Options". With an
+--     empty button selected, bare {top} is Choose Action too (the author, 11 Dec 1:59 PM); any other
+--     press still selects.
 --  8. The flyout never covers the bar or the box, and keeps a size that can be read.
 --  9. An action lives on one of the player's buttons: chosen for another, or put on another
 --     from the list, it moves there.
@@ -127,7 +129,7 @@ local UNBIND, CANCEL, BACK = UI.UNBIND, Game("FRAME_ACTION_CANCEL", "Cancel"), G
 -- shoulder shows that set's buttons on the bar; group 4 review: "Hold: That Set" didn't read.)
 local HINTS_PICK = { { "press", "Press a Button: Change It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
 local HINTS_HAND = { { "press", "Press a Button: Put It Here" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Options" } }
-local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Options" } }
+local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "top", "Choose Action" }, { "menu", "Options" } }
 local HINTS_CARRY = HINTS_HAND
 
 -- The box's sizes: its width, the gap under the divider, the picture (40) and the room the
@@ -489,8 +491,8 @@ local function Select(layer, spot)
 		local game = not shows and ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction
 			and not ns.OwnTargeting() and ns.GameLayerAction(layer, spot) or nil
 		Say(("%s: %s"):format(keys, game and game.text or ns.ActionText(shows)),
-			(shows or game) and "The game's own action. {menu} Options › Choose Action puts something else here."
-			or "{menu} Options › Choose Action to put something on it.", shows, game)
+			(shows or game) and "The game's own action. {top} Choose Action puts something else here."
+			or "{top} Choose Action to put something on it.", shows, game)
 	end
 	ns.Log("ui", "quick bind: select %s (%s)", ns.BindName(layer, spot), sel.own and Text(sel.own) or "nothing to move")
 	Draw()
@@ -678,6 +680,10 @@ local function Press(layer, spot)
 		LandCarry(layer, spot)
 	elseif sel and sel.own then
 		Land(layer, spot)
+	elseif sel and layer == "" and spot == "top" then
+		-- (An empty button selected, the box saying Edit Action Bars: bare Triangle is Choose
+		-- Action for it. the author, 11 Dec 1:59 PM: "I think that is a good flow".)
+		Choose(sel.layer, sel.spot)
 	else
 		Select(layer, spot)
 	end

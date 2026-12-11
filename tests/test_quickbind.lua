@@ -303,9 +303,10 @@ function Run(ns)
 	Hold(true)
 	MOCK.Pad("PADDDOWN")
 	Hold()
-	Option("Choose Action")
+	contains(overlay.sub:GetText(), "Choose Action to put something on it", "an empty button: the box names Y for Choose Action")
+	MOCK.Pad("PAD4") -- (the author, 11 Dec 1:59 PM: bare Y on an empty button selected)
 	choosing = Quick.State().choosing
-	check(choosing and choosing.layer == "LT" and choosing.spot == "down", "Choose Action for LT + D-pad down")
+	check(choosing and choosing.layer == "LT" and choosing.spot == "down", "Y: Choose Action for LT + D-pad down")
 	equal(Bar.HeldLayer(), "LT", "the bar keeps showing that layer with nothing held")
 	local names = {}
 	for _, tab in ipairs(fly.tabList) do
