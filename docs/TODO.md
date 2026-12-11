@@ -25,6 +25,8 @@ until it's done (then move it to Done with its commit).
     targeted. Target a friend: the heal goes to the friend; pick again: back to the pick.
   - In a fight: pick, heal. Bind Healer {dpad} (Special actions) and switch it in a fight.
   - Target Who You Pick On: a pick also targets them. In a raid: the D-pad's own binds.
+  - A dead friend targeted: Resurrection / Redemption goes to the pick, not the dead target (known
+    behaviour). Pick the dead member with the D-pad and cast: it goes to them.
   - `/padline check` has a Healer line: on or off, group, pick, where heals go, party frame found.
 - Double Tap, built 11 Dec (tests only, unseen in the game; spec step 2). Try (Keybindings › Config):
   - Both switches Off first: hold LT, RT and both and press a button: the game's own sets, as before.

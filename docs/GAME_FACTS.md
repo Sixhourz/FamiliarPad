@@ -257,6 +257,9 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **Padline.** Targeting a second friend straight after a first doesn't change the driver's state, so
   it doesn't end a pick; the pick lets the friendly target go (`/cleartarget [help]`), so a friend
   targeted after a pick is always a change.
+- **Known behaviour.** A dead friend targeted is "none" to the driver (`nodead`), so a resurrection
+  goes to the pick (or you), not to the dead target. Picking the dead member with the D-pad works: a
+  dead pick stays picked (overseer, 11 Dec).
 - **Unseen.** All of it: the unit on Padline's buttons, `/cleartarget [help]` keeping an enemy, the
   driver, picking in a fight, the green edge on the game's party frames (and which of the three
   names Forever uses), the name over the D-pad. `/padline check` has a Healer line and two steps.
