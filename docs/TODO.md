@@ -16,6 +16,17 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- Ground Spells, built 11 Dec (tests only, unseen in the game; spec: Padline spec: Ground Spells,
+  Double Tap, Healer D-pad, step 1). Try on a warlock (Targeting › Ground Spells):
+  - At Your Target, enemy targeted: one press of Rain of Fire. The channel starts on the enemy.
+  - Clear the target and press. The circle drops at the crosshair; say where that was (the middle of
+    the screen or the game's pointer): the About text is corrected to match.
+  - With No Target on Do Not Cast: press with no target. Nothing happens.
+  - At the Crosshair: press. It drops where the crosshair points.
+  - Press Twice: two presses, as the game does.
+  - The box under About names your ground spell and what one press does now.
+  - `/padline check` has a Ground Spells line naming each button with one.
+
 - Group 7, built 11 Dec (tests only, unseen in the game). Try:
   - Hold L1 + R1, push the right stick up and down: the camera zooms; L3 centres it, R3 turns it round until you let go.
   - Keybindings › Binds › Special actions: Open Padline shows {l3} + {r3} held; Camera has Zoom In, Zoom Out, Center Camera, Flip Camera.

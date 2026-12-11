@@ -947,6 +947,13 @@ local function SetMode(button, mode, action)
 	if not action then
 		return
 	end
+	-- (Ground Spells, Core/Ground.lua: a ground spell or thrown item in one press, as macro text.)
+	local ground = ns.GroundMacro and ns.GroundMacro(action)
+	if ground then
+		button:SetAttribute(mode .. "type", "macro")
+		button:SetAttribute(mode .. "macrotext", ground)
+		return
+	end
 	local kind = action.kind
 	if kind == "command" then
 		if ns.COMMAND_GAME_BUTTON[action.name] then
@@ -1051,9 +1058,10 @@ local function Changed(binds, spot)
 		if bind and (bind.idle or bind.hold or bind.rules) then
 			return true
 		end
-		-- (An In Combat spell the crossbar slot holds is the game's own: nothing to take.)
+		-- (An In Combat spell the crossbar slot holds is the game's own: nothing to take, unless
+		-- Ground Spells makes it one press, Core/Ground.lua.)
 		local combat = ns.CombatAction(layer, spot)
-		if combat and combat.kind ~= "action" then
+		if combat and (combat.kind ~= "action" or (ns.GroundMacro and ns.GroundMacro(combat))) then
 			return true
 		end
 	end

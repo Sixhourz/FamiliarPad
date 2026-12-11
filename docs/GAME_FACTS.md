@@ -173,6 +173,28 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **Seen.** `C_GamepadTargeting` called by Padline works out of a fight (Target In Direction,
   the author 10 Dec). In a fight: not yet seen.
 
+## Ground spells (Core/Ground.lua)
+
+- **CF.** No game setting gives a ground spell in one press from the pad's buttons:
+  `SpellTargeting` 2 puts the circle on the target and still waits for a second press, 1 and 3 only
+  put the circle up, `GamePadCursorForTargeting` and `GamepadConstrainedGroundTargetEnabled` only
+  move it (Controller Forever 3.9.68, `ControllerForever_Forms.lua` "Ground Spells", tried on a
+  warlock 29 Oct).
+- **CF.** The cast written twice in one press drops it on the target: `/cast
+  [@target,harm,nodead] X; [@cursor] X` then `/cast [@target,harm,nodead] X` (the first line puts
+  the circle on the target, the second drops it). A helpful one (Healing Rain) uses `exists` in place
+  of `harm`. `/cast [@cursor] X` drops it at the crosshair in one press.
+- **CF.** A thrown item (bomb, grenade) is the same with `/use`: `[@cursor]` throws it at the
+  crosshair; the line twice at an enemy target throws it there (CF, 6 Nov; their 29 Oct note said a
+  second `/use` never throws it, and was overtaken). An item's circle with nobody targeted, and Pet
+  Move To's, can't be dropped by any macro (Blizzard stopped `/petmoveto [@cursor]` in 7.3.5): CF
+  then arms a left click on the next press. Padline leaves both to the game.
+- **CF.** A lower rank is cast by name with its rank, `Rain of Fire(Rank 2)`. Padline writes the
+  rank from `C_Spell.GetSpellSubtext` for a bind that holds only an id (a crossbar slot), and casts a
+  bind that names its spell (a ring's slice) by name, as its own spell attribute does.
+- **Unseen.** Where the crosshair is for `[@cursor]` from the pad (the middle of the screen, or
+  the game's pointer): the author's done test says.
+
 ## Values the game keeps secret in a fight
 
 - **Seen.** In a fight `UnitCastingInfo("target")` and `UnitChannelInfo("target")` return

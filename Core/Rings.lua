@@ -169,6 +169,11 @@ ns.Listen("ACTIVE_CHANGED", function() ns.ApplyStickButtons("Gamepad mode") end)
 -- A slice's attributes for the game's secure button: "type" becomes "typerelease", which
 -- the game's press-and-hold path runs on the release whatever "cast on key down" says.
 local function Attributes(action)
+	-- (Ground Spells, Core/Ground.lua: a ground spell or thrown item in one press.)
+	local ground = ns.GroundMacro and ns.GroundMacro(action)
+	if ground then
+		return { type = "macro", macrotext = ground }
+	end
 	if action.kind == "spell" then
 		return { type = "spell", spell = action.name or action.id }
 	elseif action.kind == "item" then

@@ -184,6 +184,7 @@ ns.CHECK_STEPS = {
 	"Quick Bind: Keybindings, {top}. The window closes and the bar lights up; {lstick} doesn't move your character. Hold {lt}, press {left}: that slot is empty and marked, its spell in hand. Hold {lt}, press {bottom}: the spell is there, and what was there is in hand; {right} puts it where the first came from. Hold {lt}, press {down}, then {top}: a list opens over the bar, pointing at that button; choose a spell: it is on the button and Quick Bind is still open. {menu} leaves; start a fight with it open and it closes.",
 	"Keybindings › Binds: {bottom} on a spell under Not on a button yet: the window closes, the bar is lit, the banner names the spell. Hold {lt}, press {right}: the list is back and the spell's row shows {lt} + {right}. {left} on that row: Not Bound.",
 	"Bar: hold {lt}, then {rt}: Padline's bar changes set like the game's. The game's own bar stays hidden.",
+	"Ground Spells (a warlock, mage, druid or hunter): Targeting › Game's Targeting, Ground Spells At Your Target. Target an enemy and press Rain of Fire (or Blizzard) once: it starts on the enemy. Clear the target and press: it drops at the crosshair; say where that was (the middle of the screen, or the game's pointer). With No Target on Do Not Cast: nothing. At the Crosshair: one press drops it there. Press Twice: two presses, as the game does.",
 }
 
 local function Find(path)
@@ -318,6 +319,29 @@ function ns.CheckGame()
 			Add(#missing == 0, "Look pictures: %d of %d there%s", #ns.UI.LOOK_ATLASES - #missing, #ns.UI.LOOK_ATLASES,
 				#missing > 0 and (", plain look for: " .. table.concat(missing, ", ")) or "")
 		end
+	end)
+
+	-- (Ground Spells, Core/Ground.lua: the setting, and each button that drops one in one press,
+	-- with the press it makes, to compare with what the game does.)
+	Try("ground spells", function()
+		local mode = ns.GroundMode and ns.GroundMode()
+		if not mode then
+			return
+		end
+		local found = {}
+		for _, entry in ipairs(ns.SPOTS) do
+			for _, layer in ipairs(ns.BIND_LAYERS) do
+				local action = ns.CombatAction(layer, entry.spot)
+				local text = ns.GroundMacro(action, mode == "twice" and "target" or mode)
+				if text then
+					table.insert(found, ("%s: %s"):format(ns.BindName(layer, entry.spot), (text:gsub("\n", " | "))))
+				end
+			end
+		end
+		local label = ns.GroundLabel(ns.GROUND_MODES, mode)
+			.. (mode == "target" and (", With No Target " .. ns.GroundLabel(ns.GROUND_NO_TARGET, ns.GroundNoTarget())) or "")
+		Add(nil, "Ground Spells: %s; %d button%s with one%s", label, #found, #found == 1 and "" or "s",
+			#found > 0 and ((mode == "twice" and " (the press it would make): " or ": ") .. table.concat(found, "; ")) or "")
 	end)
 
 	-- (The Main Menu ring: View Buffs and Minimap Settings press the game's own Start button; without
