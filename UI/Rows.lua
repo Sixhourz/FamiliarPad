@@ -1103,7 +1103,7 @@ function UI.PickDraw(page, note)
 		local entry = list[at]
 		line:SetShown(entry ~= nil)
 		if entry then
-			local on = not entry.header and at == page.at and not page.inactive
+			local on = not entry.header and at == page.at and not page.inactive and not (page.strip and page.strip.focused and page.strip.frame:IsShown())
 			local indent = (entry.level or 0) * FOLD_INDENT
 			local mark = entry.fold and FOLD_MARK or 0
 			local pictured = entry.icon ~= nil or entry.atlas ~= nil
@@ -1169,7 +1169,23 @@ function UI.PickDraw(page, note)
 end
 
 -- Up and Down skip the headings and wrap from the last row to the first (as on every page).
+-- A list beside a tab column (UI.ActionColumn): the D-pad onto the column and back, as every
+-- picker (the author, 11 Dec). True: the column took it; the page draws again.
+function UI.PickColumn(page, spot)
+	local strip = page.strip
+	if not (strip and strip.frame:IsShown() and page.tabList) then
+		return false
+	end
+	return strip:Pad(spot, { at = page.at or 1, columns = 1, count = #(page.list or {}), tab = page.tabIndex,
+		tabs = #page.tabList, top = page.top,
+		SetTab = function(index) page.tabIndex, page.at, page.top = index, 1, 1 end,
+		SetAt = function(at) page.at = at end })
+end
+
 function UI.PickMove(page, spot)
+	if UI.PickColumn(page, spot) then
+		return true
+	end
 	if spot ~= "up" and spot ~= "down" then
 		return false
 	end

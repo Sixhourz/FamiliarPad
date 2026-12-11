@@ -277,6 +277,7 @@ end
 -- Hold to pick, and choosing moves nothing.
 function Fly:Aim(layer, spot, slot)
 	self.layer, self.spot, self.which, self.slot = layer, spot, "combat", slot
+	self.strip:Leave()
 	self.tabList = UI.ActionTabs()
 	if slot then
 		local tabs = {}
@@ -439,6 +440,14 @@ function Fly:Tip(entry)
 	local beside = room >= 300
 	tip:SetPoint(beside and "TOPLEFT" or "TOPRIGHT", frame, beside and "TOPRIGHT" or "TOPLEFT", beside and 8 or -8, 0)
 	UI.FillActionTip(tip, entry)
+	-- (A tooltip with the name alone, as the game gives Attack, said nothing the line under the
+	-- grid doesn't, and stood as a lone box past the window's right edge: 11 Dec screenshot.)
+	if tip.NumLines and tip:NumLines() <= 1 then
+		tip:Hide()
+		NoCompare(tip)
+		self.tipped = nil
+		return
+	end
 	tip:Show()
 	NoCompare(tip)
 	self.tipped = true
@@ -470,7 +479,7 @@ function Fly:Show()
 				cell.icon:SetTexture(entry.icon or 134400)
 			end
 		end
-		ShowCell(self, cell, entry, entry ~= nil and at == self.at,
+		ShowCell(self, cell, entry, entry ~= nil and at == self.at and not self.strip.focused,
 			entry ~= nil and at ~= self.at and now ~= nil and ns.ActionKey(entry.action) == now)
 	end
 	self.scroll:Set(self.topRow, ROWS, math.ceil(#self.list / COLUMNS))
@@ -591,6 +600,14 @@ end
 -- The pad, while the flyout is open. False: not one of its buttons (Menu).
 -- (The look pass: the game's sounds for a move, a tab, Choose and Back, as in the window.)
 function Fly:OnPad(spot)
+	-- (The D-pad onto the tab column and back: the one way on every picker, UI.ActionColumn.)
+	if self.strip:Pad(spot, { at = self.at or 1, columns = COLUMNS, count = #(self.list or {}), tab = self.tabIndex,
+		tabs = #self.tabList, top = self.topRow,
+		SetTab = function(index) self.tabIndex, self.at, self.topRow = index, 1, 1 end,
+		SetAt = function(at) self.at = at end }) then
+		self:Show()
+		return true
+	end
 	if spot == "up" or spot == "down" or spot == "dleft" or spot == "dright" then
 		local before = self.at
 		self:Move(spot)

@@ -921,6 +921,7 @@ function UI.AddToRing(spot)
 	edit.putAt = spot
 	itemsPage.back = ringsPage
 	itemsPage.at, itemsPage.top = 1, 1
+	if itemsPage.strip then itemsPage.strip:Leave() end
 	UI.ShowPage(itemsPage)
 end
 

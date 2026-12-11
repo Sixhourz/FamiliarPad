@@ -1,7 +1,8 @@
 -- the author's rule (10 Dec, asked more than once and dropped before): a list of spells is never one
 -- list with spec headings. Every picker of actions shows the spellbook's own tabs, General and
--- each spec, each with the spellbook's picture and name, in one row on L2 / R2, then the other
--- lists. This test holds every picker in the window to it: the rule picker and Add To Ring
+-- each spec, each with the spellbook's picture and name, in one column on L2 / R2 down the left
+-- of the actions, then the other lists; the D-pad goes onto that column from the actions' left
+-- edge and back (the author, 11 Dec). This test holds every picker in the window to it: the rule picker and Add To Ring
 -- (and Quick Bind's Choose Action, which uses the same lists). tests/verify.py also fails any
 -- new file that reads the spell list itself (UI.SpellChoices) instead of UI.ActionTabs.
 -- Keybindings › Binds folds each spec as a row of its list (the author's OK of 9 Dec); each of those rows
@@ -122,6 +123,36 @@ function Run(ns)
 	local add = UI.CurrentPage()
 	equal(add, UI.RingItemsPage, "Add To Ring opens")
 	Holds("Add To Ring", add.tabList, add.strip, add.list)
+	-- The D-pad onto the column and back (the author, 11 Dec, held item 9: the standard on every picker).
+	local function Focused(strip)
+		for _, button in ipairs(strip.buttons) do
+			if button:IsShown() and button.on then
+				return strip.focused and button.edge.lines[1]:IsShown()
+			end
+		end
+	end
+	add.at = 2
+	add:Show()
+	local left = add.at
+	MOCK.Pad("PADDLEFT")
+	check(Focused(add.strip), "Add To Ring: {dleft} goes onto the tab column, its tab outlined")
+	local litRow = false
+	for _, line in ipairs(add.lines) do
+		litRow = litRow or (line.selected and line.selected:IsShown())
+	end
+	check(not litRow, "and no row of the list keeps the focus")
+	MOCK.Pad("PADDRIGHT")
+	check(not add.strip.focused and add.at == left, "{dright}: back to the row it left")
+	MOCK.Pad("PADDLEFT")
+	local before = add.tabIndex
+	MOCK.Pad("PADDDOWN")
+	equal(add.tabIndex, before % #add.tabList + 1, "{down} on the column: the next tab, its actions shown")
+	check(add.strip.focused, "the column keeps the D-pad")
+	MOCK.Pad("PADDUP")
+	equal(add.tabIndex, before, "{up}: back a tab")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PAD1")
+	check(not add.strip.focused and add.at >= 1, "{bottom} on the column also goes back to the list")
 	UI.window:Hide()
 
 	-- Quick Bind's Choose Action: the same lists, in the same strip (redrawn 10 Dec: its own tab
@@ -132,6 +163,33 @@ function Run(ns)
 	local fly = Quick.Frame().flyout
 	check(Quick.State().choosing ~= nil and fly.strip ~= nil, "Choose Action: the flyout's tabs are UI.ActionColumn")
 	Holds("Choose Action flyout", fly.tabList, fly.strip, {})
+	-- The same D-pad on Choose Action's grid: {dleft} only from the left edge.
+	for index, each in ipairs(fly.tabList) do
+		if #each.entries >= 2 and fly.tabIndex == 1 then fly.tabIndex = index end
+	end
+	fly.at = 2
+	fly:Show()
+	MOCK.Pad("PADDLEFT")
+	check(not fly.strip.focused and fly.at == 1, "Choose Action: {dleft} inside the grid moves in the grid")
+	MOCK.Pad("PADDLEFT")
+	check(Focused(fly.strip), "from the left edge, onto the tab column")
+	local tab = fly.tabIndex
+	MOCK.Pad("PADDDOWN")
+	equal(fly.tabIndex, tab % #fly.tabList + 1, "{down}: the next tab")
+	MOCK.Pad("PADDRIGHT")
+	check(not fly.strip.focused and fly.at >= 1, "{dright}: back into the grid")
+	MOCK.Pad("PADDLEFT")
+	MOCK.Pad("PADDRIGHT")
+	equal(fly.at, 1, "the tab unchanged: back on the cell it left")
+	-- A tooltip with only the action's name (the game's Attack) isn't shown beside the window:
+	-- the line under the grid already names it (11 Dec screenshot, a lone "Attack" box).
+	fly.tabIndex, fly.at = 1, 1
+	fly:Show()
+	check(GameTooltip:IsShown(), "a spell with its lines: its tooltip beside Choose Action")
+	MOCK.spellNameOnly = { [JUDGE] = true }
+	fly:Show()
+	check(not GameTooltip:IsShown(), "a name-only tooltip: not shown")
+	MOCK.spellNameOnly = nil
 	for index, tab in ipairs(fly.tabList) do
 		local button = fly.strip.buttons[index]
 		if button and button:IsShown() then

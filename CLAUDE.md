@@ -42,7 +42,9 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 10. Spells are shown in the spellbook's own tabs, never as one list with spec headings (the author, 10 Dec,
    asked more than once): every picker of actions has one column of tabs on L2 / R2 down the left of its
    actions (the author, 11 Dec: a row lost context), General and each spec with the spellbook's picture and name,
-   then Items, Macros, Special actions. Use `UI.ActionTabs` and `UI.ActionColumn`. `tests/test_spelltabs.lua` and verify.py's spell-list check fail on any other way.
+   then Items, Macros, Special actions. The D-pad reaches the column on every picker (the author, 11 Dec): Left from the
+   actions' left edge goes onto it, Up / Down step through the tabs, Right goes back to the actions (`strip:Pad`,
+   `UI.PickMove`). Use `UI.ActionTabs` and `UI.ActionColumn`. `tests/test_spelltabs.lua` and verify.py's spell-list check fail on any other way.
 
 ## Commands
 

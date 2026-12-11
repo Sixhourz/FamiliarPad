@@ -625,6 +625,11 @@ def spell_list_problems():
         for number, line in enumerate((ADDON / name).read_text(encoding="utf-8").splitlines(), 1):
             if "UI.SpellChoices" in line and not line.lstrip().startswith("--"):
                 problems.append(f"{name}:{number}: reads the spell list itself; show spells in the spellbook's tabs (UI.ActionTabs, UI.ActionColumn)")
+        # (the author, 11 Dec: the D-pad goes onto the tab column on every picker. A file that makes a
+        # column hands the pad to it: strip:Pad, or the shared list's UI.PickMove / UI.PickColumn.)
+        text = (ADDON / name).read_text(encoding="utf-8")
+        if name != "UI/Actions.lua" and re.search(r"UI\.ActionColumn\(", text) and not re.search(r"strip:Pad\(|UI\.PickMove\(|UI\.PickColumn\(", text):
+            problems.append(f"{name}: makes a tab column (UI.ActionColumn) but never hands it the D-pad (strip:Pad or UI.PickMove)")
     return problems
 
 

@@ -303,6 +303,7 @@ function UI.PickRule(index)
 	local rule = index and ns.Rules(page.layer, page.spot)[index]
 	pick.index, pick.when = index, rule and rule.when
 	pick.stage, pick.at, pick.top, pick.tabIndex = "when", 1, 1, 1
+	if pick.strip then pick.strip:Leave() end
 	UI.ShowPage(pick)
 end
 
@@ -398,6 +399,7 @@ function pick:OnPad(spot)
 	elseif spot == "right" then
 		if self.stage == "what" then
 			self.stage, self.at, self.top = "when", 1, 1
+			self.strip:Leave()
 		else
 			UI.ShowPage(page)
 			return true

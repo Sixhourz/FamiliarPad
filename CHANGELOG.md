@@ -24,6 +24,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Choose Action no longer shows a tooltip with only a name (the box that said only Attack and sat past the window's right edge).
 - After Edit Mode, the map or another game window closed, the face buttons and the D-pad could stop doing anything until a reload: the game took those keys back for its own empty bar. Padline now puts its buttons back on top the moment the game's window lets go of the controller (in a fight, as the fight ends).
 - Quick Bind: the box hides while Choose Action is open, so it no longer sits under the list. With an empty button selected, {right} goes back to nothing selected (pressed again, it selects {right}'s own button), and the prompt line says so.
 - Button pictures in title bands (Choose Action, Not on the Bar) are drawn at the height of the letters, not taller than the band.
@@ -78,6 +79,7 @@ Plain words: what a player notices, not what the code does.
 ### Changed
 - Quick Bind: the Not on the Bar row wears the window's metal frame with its name in the title band, and the gold glow moves to it while the button selected is there (otherwise the glow stays on the box), so the glow always shows where you are. The prompt line at the bottom is a plain band under the game's divider, no white edge. The gold ring on a button of that row now sits on its socket, not below it.
 - Every picker of actions (Choose Action, the rule picker, Add To Ring) shows its tabs in one column down the left of the actions: General, each spec, Items, Macros, Special actions and the rest, each its picture and name, all in view at once. {lt} / {rt} step through them as before. Only a column too short for them all scrolls, and says which it shows.
+- The D-pad reaches that column on every picker: {dleft} from the actions' left edge goes onto it (the tab wears the focus edge), {up} / {down} step through the tabs, {dright} or {bottom} goes back to the actions.
 - Choose Action wears the window's dress: the game's metal frame with its gold glow, "Choose Action" and the button in the title band, In Combat / Out of Combat / Hold over the actions, each action in the bar's own square slot with the rest of the grid the bar's empty sockets, the one picked in the game's gold selected border, the one the button does now in its lighter edge, and the picked one's picture on the line under it.
 - Every ring, the Main Menu too: the dividers between slices run the whole way from the hub to the rim, and the wheel's backdrop lets a little of the world through, lighter by the hub and darker toward the rim, as the game's own wheel. Interface › Rings look › Background still sets how dark. The hub stays dark behind its name.
 - The gold glow round Padline's window and the Quick Bind box hugs the frame, as the game's own windows wear it, instead of standing far out from it.

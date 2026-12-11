@@ -1986,6 +1986,7 @@ function Tooltip:SetOwner(owner) self.owner = owner wipe(self.lines) self.unit =
 function Tooltip:GetOwner() return self.owner end
 function Tooltip:SetText(text) wipe(self.lines) table.insert(self.lines, text) self.itemID = nil end
 function Tooltip:AddLine(text) table.insert(self.lines, text) end
+function Tooltip:NumLines() return #self.lines end
 function Tooltip:AddDoubleLine(left, right) table.insert(self.lines, left .. " | " .. right) end
 -- (GameTooltip runs scripts hooked on its showing and hiding, like a frame: the Target Tooltip
 -- steps aside while it shows the target.)
@@ -2026,6 +2027,10 @@ function Tooltip:SetSpellByID(spellID)
 	self.spellID = spellID
 	local spell = M.spells and M.spells[spellID]
 	table.insert(self.lines, spell and spell[1] or tostring(spellID))
+	-- (A spell's own lines under its name; MOCK.spellNameOnly[id]: the name alone, as Attack's.)
+	if not (M.spellNameOnly and M.spellNameOnly[spellID]) then
+		table.insert(self.lines, "(the spell's lines)")
+	end
 	local right = _G[self.name .. "TextRight1"]
 	if right then right:SetText("") right:Hide() end -- (the game clears its lines for each new one)
 end

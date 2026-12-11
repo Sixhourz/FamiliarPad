@@ -9,6 +9,10 @@
 --   UI.ActionColumn(parent, height, name): the one column of those tabs, down the left of a
 --     picker's actions, each with its picture and name, {lt} above and {rt} under;
 --     column:Set(tabs, index, onPick). UI.ACTION_SIDE wide.
+--     column:Pad(spot, pick): the D-pad onto the column, the same on every picker (the author, 11 Dec,
+--     held item 9): {dleft} from the actions' left edge goes onto it; {up} / {down} step through
+--     the tabs, each showing its actions; {dright} (or {bottom}) goes back to the actions: the
+--     cell it left while the tab is the same, else the row level with the tab.
 -- RULE (the author, 10 Dec, asked more than once): a list of spells is never one list with spec
 -- headings. Every picker of actions shows the spellbook's own tabs, General and each spec,
 -- each with the spellbook's picture and name, in one column on L2 / R2 down the left of the
@@ -323,6 +327,8 @@ local function SideTab(strip, index)
 		button.wash:SetAllPoints()
 		button.wash:Hide()
 	end
+	button.edge = UI.Outline(button, 2)
+	button.edge:SetShown(false)
 	button.icon = button:CreateTexture(nil, "ARTWORK")
 	button.icon:SetSize(SIDE_ICON, SIDE_ICON)
 	button.icon:SetPoint("LEFT", 10, 0)
@@ -369,6 +375,8 @@ function Strip:Set(tabs, index, onPick)
 			local color = on and UI.COLOR.gold or UI.COLOR.text
 			button.label:SetTextColor(color[1], color[2], color[3], 1)
 			button.on = on
+			-- (The column has the D-pad: the focus outline on its tab, none in the actions.)
+			button.edge:SetShown(on and self.focused or false)
 			if button.wash then
 				button.wash:SetShown(on)
 			else
@@ -384,6 +392,51 @@ function Strip:Set(tabs, index, onPick)
 	if scrolls then
 		self.count:SetText(("%d to %d of %d"):format(first, last, #tabs))
 	end
+end
+
+-- The D-pad onto the column (see the top). pick: { at, columns, count, tab, tabs, top (first row
+-- shown, from 1), SetTab(index), SetAt(at) }. True: the press was the column's; the picker then
+-- draws again. LT / RT, Circle and the rest stay the picker's, the column keeping the D-pad.
+function Strip:Pad(spot, pick)
+	if not self.focused then
+		local edge = pick.count == 0 or (pick.at - 1) % pick.columns == 0
+		if spot == "dleft" and edge and pick.tabs > 0 and self.frame:IsShown() then
+			self.focused, self.back, self.backTab = true, pick.at, pick.tab
+			UI.Sound("move")
+			return true
+		end
+		return false
+	end
+	if spot == "up" or spot == "down" then
+		local index = (pick.tab - 1 + (spot == "up" and -1 or 1)) % math.max(1, pick.tabs) + 1
+		if index ~= pick.tab then
+			pick.SetTab(index)
+			UI.Sound("tab")
+		end
+		return true
+	elseif spot == "dright" or spot == "bottom" then
+		self.focused = false
+		local at = 1
+		if pick.tab == self.backTab and self.back then
+			at = self.back
+		else
+			-- (The row level with the tab: its place in the column, from the first row shown.)
+			local level = pick.tab - (self.first or 1)
+			local rows = math.max(1, math.ceil(pick.count / pick.columns))
+			local row = math.max(1, math.min(rows, (pick.top or 1) + level))
+			at = (row - 1) * pick.columns + 1
+		end
+		pick.SetAt(math.max(1, math.min(at, math.max(1, pick.count))))
+		UI.Sound("move")
+		return true
+	elseif spot == "dleft" then
+		return true -- (the column is the leftmost)
+	end
+	return false
+end
+-- The column lets go of the D-pad (the picker opening again, or closing).
+function Strip:Leave()
+	self.focused = false
 end
 
 -- A line or two about an entry: the game's own description of a spell, how many of an item.
