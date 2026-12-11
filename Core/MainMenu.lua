@@ -266,16 +266,13 @@ function MainMenu.SetStart(on)
 	ns.ApplyBinds("Main Menu on Start " .. (on and "on" or "off"))
 end
 
--- {menu} Goes Back First (the author, 11 Dec 9:31-9:35 AM CT: "I just want to hook into it natively,
--- because what if we forget a UI component"; "I don't want to deviate from behavior if this
--- toggle's on"). Off by default. On, Start runs the game's own Game Menu key, TOGGLEGAMEMENU, so
--- the game's Escape order closes what it closes, in its order (blizzard_gamemenuesc.lua: every
--- handler by priority, Dialog first, World last; the Game Menu only if none took it). Padline's
--- handler comes once every window has had its turn (AddOnPost2, below): with Start down it presses
--- Start's own button, which opens the Main Menu exactly as Start does today, and takes the press. Never in a fight: Padline's
--- Lua can't press a secure button then, so the game's Game Menu opens (the one gap). Not with the
--- Main Menu Off: opening the game's own wheel from Padline's Lua is what the author's rule on the game's
--- windows forbids.
+-- {menu} Goes Back First (the author, 11 Dec 9:31-9:35 AM CT: "I just want to hook into it natively").
+-- Off by default. On, Start is the game's own Game Menu key, TOGGLEGAMEMENU, and nothing else: the
+-- game's Escape order closes what it closes, in its order, and ends at the game's own Game Menu.
+-- Padline adds no step of its own to that order: a handler of an add-on's in it (the game's
+-- RegisterGameMenuEscHandler) taints the whole order, keyboard Escape too, so the game's own steps
+-- are blocked (the author's game, 11 Dec 12:15 PM CT: GAME_FACTS, "The Escape order"). The Main Menu is
+-- then not on Start. Not with the Main Menu Off: Start is the game's own wheel then.
 function MainMenu.BackFirst()
 	local db = ns.db and ns.db.mainMenu
 	return db ~= nil and db.start == true and db.backFirst == true
@@ -285,48 +282,3 @@ function MainMenu.SetBackFirst(on)
 	ns.db.mainMenu.backFirst = on and true or false
 	ns.ApplyBinds("Start Goes Back First " .. (on and "on" or "off"))
 end
-
-local function StartDown()
-	local index = C_GamePad and C_GamePad.ButtonBindingToIndex and C_GamePad.ButtonBindingToIndex("PADFORWARD")
-	local state = index and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
-	return state ~= nil and state.buttons ~= nil and state.buttons[index + 1] == true
-end
-
--- The handler: true takes the press (nothing else runs), false lets the game go on.
--- It sits at AddOnPost2, after CloseAllWindows (AddOnPost), so everything that closes has had its
--- turn. Left after it, at World, are the game's target clear and its controller cursor step. With a
--- target, the game goes on and clears it. Without one, only the cursor step is left: a press
--- that would only move the game's cursor counts as nothing left (11 Dec: otherwise, with the cursor
--- set to come and go by itself, Start could turn it on, off, on and never reach the Main Menu).
--- The cursor is put away as the game's step would, and the Main Menu opens.
-function MainMenu.EscapeHandler()
-	if not MainMenu.BackFirst() or InCombatLockdown() or not StartDown() then
-		return false
-	end
-	if UnitExists("target") then
-		return false
-	end
-	local button = ns.SpotButton and ns.SpotButton("menu")
-	if not button then
-		return false
-	end
-	if CanAutoSetGamePadCursorControl and SetGamePadCursorControl and CanAutoSetGamePadCursorControl(false) then
-		SetGamePadCursorControl(false)
-	end
-	button:Click("LeftButton", true)
-	button:Click("LeftButton", false)
-	ns.Log("bind", "Start: nothing left to close, Main Menu %s", ns.RingOpen and ns.RingOpen() and "opened" or "closed")
-	return true
-end
-
--- Registered at login, after the game's own handlers of the same priority (registration order
--- decides within one).
-ns.On("PLAYER_LOGIN", function()
-	if RegisterGameMenuEscHandler and GameMenuEscPriority and GameMenuEscPriority.AddOnPost2 then
-		local ok, problem = pcall(RegisterGameMenuEscHandler, GameMenuEscPriority.AddOnPost2, MainMenu.EscapeHandler)
-		MainMenu.escRegistered = ok
-		if not ok then
-			ns.Log("bind", "Escape handler not registered: %s", tostring(problem))
-		end
-	end
-end)

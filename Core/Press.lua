@@ -1523,8 +1523,8 @@ function ns.ApplyBinds(why)
 			end
 		end
 	end
-	-- ({menu} Goes Back First, Core/MainMenu.lua: Start runs the game's own Escape order; its
-	-- button keeps the Main Menu ring, pressed from there once nothing is left to close.)
+	-- ({menu} Goes Back First, Core/MainMenu.lua: Start is the game's own Game Menu key and nothing
+	-- else; Padline adds no step to the game's Escape order.)
 	if on and bound.menu and ns.MainMenu and ns.MainMenu.BackFirst() then
 		SetOverrideBinding(header, true, "PADFORWARD", "TOGGLEGAMEMENU")
 	end

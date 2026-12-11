@@ -415,9 +415,8 @@ function Run(ns)
 	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "on again: Padline's")
 
 	-- {menu} Goes Back First (the author, 11 Dec 9:31-9:35 AM CT): Off by default; On, Start is the game's
-	-- Game Menu key, so the game's Escape order closes things first, and Padline's handler, the last,
-	-- opens the Main Menu once nothing is left. In a fight the game's Game Menu opens instead.
-	check(MainMenu.escRegistered, "Padline's Escape handler is registered at login")
+	-- Game Menu key and nothing else, so the game's Escape order closes things and ends at its own
+	-- Game Menu. Padline adds no step to that order: one taints it all (the author's game, 11 Dec 12:15 PM).
 	check(not MainMenu.BackFirst(), "Off by default")
 	local menuRing = ns.rings[MainMenu.ID].frame
 	local window = { shown = true }
@@ -432,60 +431,18 @@ function Run(ns)
 	MOCK.gameMenus = 0
 	MOCK.Press("PADFORWARD")
 	MOCK.Press("PADFORWARD", true)
-	check(not menuRing:IsShown() and not window.shown and MOCK.units.target ~= nil, "first press: the game closes its window (AddOnPost comes before World)")
+	check(not menuRing:IsShown() and not window.shown and MOCK.units.target ~= nil, "first press: the game closes its window")
 	MOCK.Press("PADFORWARD")
 	MOCK.Press("PADFORWARD", true)
-	check(not menuRing:IsShown() and MOCK.units.target == nil, "next press: the game clears the target (its World handler; Padline's waits while there is one)")
+	check(MOCK.units.target == nil, "next press: the game clears the target")
 	MOCK.Press("PADFORWARD")
 	MOCK.Press("PADFORWARD", true)
-	check(menuRing:IsShown(), "nothing left: Start opens the Main Menu")
-	equal(MOCK.gameMenus, 0, "and the game's Game Menu stays shut")
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	check(not menuRing:IsShown(), "Start again: the Main Menu closes, as today")
-	equal(MOCK.gameMenus, 0, "still no Game Menu")
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	check(menuRing:IsShown(), "and opens again")
-	MOCK.Press("PAD2")
-	MOCK.Press("PAD2", true)
-	check(not menuRing:IsShown(), "Circle closes it")
-	-- The game's cursor set to come and go by itself: a press that would only move it counts as
-	-- nothing left, so Start never loops on, off, on.
-	MOCK.cursorAuto, MOCK.cursorOn = true, false
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	check(MOCK.cursorOn and not menuRing:IsShown(), "cursor coming by itself: the first press turns the game's cursor on (the game's own step)")
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	check(menuRing:IsShown(), "the next press: nothing left, the Main Menu opens (no loop)")
-	check(not MOCK.cursorOn, "and the game's cursor is put away")
-	MOCK.Press("PAD2")
-	MOCK.Press("PAD2", true)
-	MOCK.units.target = "Creature-0-1-36-1-299-0000000001"
-	MOCK.cursorOn = true
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	check(not menuRing:IsShown(), "with a target the game's World steps go first")
-	for _ = 1, 3 do
-		if menuRing:IsShown() then break end
-		MOCK.Press("PADFORWARD")
-		MOCK.Press("PADFORWARD", true)
-	end
-	check(menuRing:IsShown() and MOCK.units.target == nil, "the target cleared, the Main Menu opens within a few presses")
-	MOCK.Press("PAD2")
-	MOCK.Press("PAD2", true)
-	MOCK.cursorAuto, MOCK.cursorOn = nil, nil
-	-- The keyboard's Escape (Start not down): Padline's handler lets it be.
+	equal(MOCK.gameMenus, 1, "nothing left: the game's own Game Menu")
+	check(not menuRing:IsShown(), "never Padline's Main Menu")
 	ToggleGameMenu()
-	equal(MOCK.gameMenus, 1, "Escape on the keyboard with nothing to close: the game's Game Menu")
-	check(not menuRing:IsShown(), "not Padline's Main Menu")
-	MOCK.EnterCombat()
-	MOCK.Press("PADFORWARD")
-	MOCK.Press("PADFORWARD", true)
-	equal(MOCK.gameMenus, 2, "in a fight, nothing left: the game's Game Menu (the one gap)")
-	check(not menuRing:IsShown(), "no Main Menu in a fight")
-	MOCK.LeaveCombat()
+	MOCK.gameMenus = 0
+	ToggleGameMenu()
+	equal(MOCK.gameMenus, 1, "Escape on the keyboard: the game's own, Padline nowhere in it")
 	MainMenu.SetStart(false)
 	check(not MainMenu.BackFirst(), "Main Menu Off: Back First does nothing")
 	equal(MOCK.BindingOf("PADFORWARD"), nil, "and Start is the game's own wheel")

@@ -683,6 +683,11 @@ def source_problems():
                 written = re.match(r'\s*"([^"]+)"\s*(,|$)', call)
                 if written and written.group(1) not in KNOWN_ATLASES:
                     problems.append(f"{name}:{number}: atlas {written.group(1)!r} isn't known to exist in WoW Forever")
+            # (the author's game, 11 Dec 12:15 PM CT: a handler of Padline's in the game's Escape order
+            # tainted the whole order, so the game's own steps were blocked. GAME_FACTS, "The Escape order".)
+            code = line.split("--", 1)[0]
+            if "RegisterGameMenuEscHandler" in code:
+                problems.append(f"{name}:{number}: RegisterGameMenuEscHandler taints the game's whole Escape order: never call it")
     return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems()
 
 

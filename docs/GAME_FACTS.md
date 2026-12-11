@@ -637,17 +637,24 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   71346 (gamepad, gamepadui, input, cursor) names them, so what the first checks is not known (a CVar such
   as `GamePadCursorAutoEnable`, the cursor's state, or both). The game menu (7110243) and `ShowUIPanel` /
   `CloseAllWindows` (7110224) call it the same way: on when something opens, off when it closes.
-- Because of that, the cursor steps could take turns for ever on Start (FrameworkPre on, World off).
-  Padline's handler therefore sits at AddOnPost2, after `CloseAllWindows`: with a target it lets the game
-  go on (the World clear); without one only the cursor step is left, so it counts as nothing left, puts
-  the cursor away when `CanAutoSetGamePadCursorControl(false)` says so, and opens the Main Menu. Worst case
-  with a target and the cursor coming by itself: four presses (cursor off, target, cursor on, Main Menu),
-  each the game's own Escape step. `/padline check` prints the cursor CVars and both answers. Unseen in
-  the game.
+- **Seen.** Never register a handler in the game's Escape order. Padline registered one (AddOnPost2,
+  at PLAYER_LOGIN, whatever the setting). In the author's game (11 Dec 12:15 PM CT, project files
+  `Padline/ingame-11dec/Padline-saved-1216pm.lua`) the log has `taint FORBIDDEN SpellStopCasting()
+  (Padline)`, `FORBIDDEN SpellStopTargeting() (Padline)` and `FORBIDDEN UNKNOWN() (Padline)` again and
+  again (104.432 s on, and 3.416, 3.713, 5.830, 25.691 s after a reload): the handler list is an add-on's
+  write, so `ToggleGameMenu` ran the game's own steps (Casting, the target clear) tainted, and they
+  were blocked. With a friendly NPC targeted, Start opened the Game Menu instead of clearing the
+  target. Keyboard Escape went through the same list, so it was hit too, the setting Off included.
+  Removed; `tests/verify.py` fails on any `RegisterGameMenuEscHandler` in Padline's code.
+- **Seen.** Padline's handler pressed Start's secure button with `button:Click()` from that tainted
+  call: `RestrictedInfrastructure.lua:593: Invalid access of managed environments table` (stack:
+  `SecureHandlers.lua:72`, `Click`, `Core/MainMenu.lua:317`, `securecallfunction`,
+  `Blizzard_GameMenuEsc.lua:101`, `ToggleGameMenu`). A tainted caller can't run a button's secure
+  snippet.
+- So {menu} Goes Back First, On, is Start bound to TOGGLEGAMEMENU and nothing else: the game's own
+  Escape order, ending at the game's own Game Menu.
 - **File.** The game's own Start (`GamepadMode.OpenRadial`, holdbindings.lua 6904397) only stops a
   cinematic or toggles the wheel; it closes nothing first.
-- Padline's handler is add-on code (tainted). It presses Start's own secure button only out of a fight;
-  attribute values and override bindings it leaves are the same kind ApplyBinds writes from Lua.
 
 ## Not yet known
 
