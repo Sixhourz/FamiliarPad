@@ -13,6 +13,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Something put on a tap of {lb} or {rb} now shows its cooldown, its press, its cast and grey when it can't be used, on its slot above the bar, as any other slot does.
 - Rings: the other stick walks you while a ring is open (it could stop you), and the stick that picks no longer turns the camera, standing still too. L1 + R1 zoom no longer moves the camera up or down either, standing still too. New in Rings look: Walk While a Ring Is Open (on).
 - Rings: the slice picked is always the one lit. Moving the stick within a quarter could pick a neighbour (most on the Main Menu's twelve). A slice also stays lit until the stick is a little past its edge, so it no longer flickers on a border.
 - Main Menu: Game Menu did nothing (the game's button for it answers only the mouse): picking it now makes {bottom} open the game's Game Menu for a few seconds.

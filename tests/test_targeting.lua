@@ -340,6 +340,22 @@ function Run(ns)
 	ns.SetBind("", "rb", "combat", { kind = "spell", id = 20271 })
 	UI.Bar.Refresh()
 	check(right.bg:IsShown() and right.own:IsShown() and not right.icon:IsShown(), "a spell put on RB: the slot shows the spell's picture")
+	-- (A real slot: its cooldown, its press and its use show, as on any other. the author, 11 Dec 8:43 AM:
+	-- "Buttons on R1/L1 do not show cooldown or visuals of use".)
+	check(right.own.icon:IsShown() and right.own.kind == "spell" and right.own.id == 20271, "RB's slot holds the spell")
+	MOCK.spellCooldowns[20271] = { 100, 8 }
+	MOCK.Fire("SPELL_UPDATE_COOLDOWN")
+	equal(right.own.cooldown.cooldownDuration, 8, "its cooldown shows on RB's slot")
+	MOCK.spellCooldowns[20271] = nil
+	MOCK.Fire("SPELL_UPDATE_COOLDOWN")
+	equal(right.own.cooldown.cooldownDuration, nil, "and goes when it's over")
+	ns.Send("PRESS", "", "rb", true)
+	check(right.own.pressed, "RB down: its slot shows the press")
+	ns.Send("PRESS", "", "rb", false)
+	check(not right.own.pressed, "and up again")
+	MOCK.Fire("UNIT_SPELLCAST_START", "player", "cast-rb", 20271)
+	check(right.own.casting, "casting the spell: RB's slot shows the cast")
+	MOCK.Fire("UNIT_SPELLCAST_STOP", "player", "cast-rb", 20271)
 	-- That spell taken off again: RB stays empty. Unbound means unbound.
 	ns.SetBind("", "rb", "combat", nil)
 	equal(ns.DefaultAction("", "rb"), nil, "the spell taken off again: the default stays off")

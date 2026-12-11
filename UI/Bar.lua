@@ -712,6 +712,7 @@ local SHOULDERS = {
 	{ key = "Right", spot = "rb", point = "BOTTOMLEFT", x = 108, bg = "gamepad-targeting-right-shoulder-bg",
 		lit = "gamepad-targeting-right-shoulder-pressed", icon = "gamepad-targeting-hostile" },
 }
+local SHOULDER_SLOT = 28 -- (inside the game's shoulder picture, 50 by 45)
 local CLASS_ACTIONS = {
 	{ key = "LeftClassAction", x = -138, keys = { "lb", "lt" } },
 	{ key = "RightClassAction", x = 138, keys = { "rb", "rt" } },
@@ -728,9 +729,14 @@ local function MakeExtras()
 		shoulder.icon = root:CreateTexture(nil, "BACKGROUND")
 		shoulder.icon:SetAtlas(info.icon, true)
 		shoulder.icon:SetPoint("CENTER", shoulder.bg)
-		shoulder.own = root:CreateTexture(nil, "BACKGROUND", nil, 1)
-		shoulder.own:SetSize(22, 22)
+		-- (What a tap of the shoulder does, when it is something else than the default: a real
+		-- slot, so its cooldown, its press, grey when it can't be used, its cast and its glow show
+		-- as on any other. A bare picture showed none of it: the author, 11 Dec 8:43 AM.)
+		shoulder.own = Slot.Make(root, nil, false)
+		UI.Name(shoulder.own, "bar.shoulder", "overhang")
+		Slot.Size(shoulder.own, SHOULDER_SLOT, "rest")
 		shoulder.own:SetPoint("CENTER", shoulder.bg)
+		shoulder.own.shoulder = info.spot
 		shoulder.own:Hide()
 		shoulder.lit = root:CreateTexture(nil, "OVERLAY")
 		shoulder.lit:SetAtlas(info.lit, true)
@@ -787,7 +793,14 @@ function Bar.Extras()
 		end
 		shoulder.bg:SetShown(shown)
 		shoulder.icon:SetShown(shown and not own)
-		shoulder.own:SetShown(own ~= nil and UI.ShowIcon(shoulder.own, own) ~= false)
+		if own then
+			local text = own.kind == "command" and (SHORT[own.name] or (ns.ActionText(own):match("^%S+") or ""):sub(1, 5)) or nil
+			Slot.Fill(shoulder.own, own, text, ns.HoldAction("", shoulder.info.spot) ~= nil)
+			Slot.Alert(shoulder.own, LitUp(shoulder.own.spell))
+		elseif shoulder.own.kind or shoulder.own.action then
+			Slot.Fill(shoulder.own, nil)
+		end
+		shoulder.own:SetShown(own ~= nil)
 	end
 	for _, slot in ipairs(extras.actions) do
 		local button = unit and unit[slot.info.key]
@@ -846,6 +859,12 @@ function Bar.Press(layer, spot, isDown)
 			for _, slot in pairs(bars[""].slots) do
 				FillSlot(slot, "")
 			end
+		end
+	end
+	-- (A shoulder's own tap shows its press on its slot above the bar.)
+	for _, shoulder in ipairs(extras and extras.shoulders or {}) do
+		if shoulder.info.spot == spot and layer == "" then
+			Slot.Press(shoulder.own, isDown and shoulder.own.action ~= nil)
 		end
 	end
 	local entry = down[spot]
@@ -942,6 +961,13 @@ local function Each(fn, key, value)
 			if not slot.mirrored and (key == nil or slot[key] == value) then
 				fn(slot)
 			end
+		end
+	end
+	-- (A shoulder's own tap, above the Button bar.)
+	for _, shoulder in ipairs(extras and extras.shoulders or {}) do
+		local slot = shoulder.own
+		if slot.action and (key == nil or slot[key] == value) then
+			fn(slot)
 		end
 	end
 end
