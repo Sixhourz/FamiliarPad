@@ -149,6 +149,9 @@ end
 local CHOICE_LEAST = 140
 local CHOICE_RIGHT = 24 + 4 + 8 -- (the box's margin, and its right mark)
 local CHOICE_LEFT = 4 + 8 -- (its left mark)
+-- (row.indent: a setting that belongs to the row above it, drawn in from the left as the game's
+-- Options draw theirs: Minions under Enemy Unit Nameplate.)
+local LABEL_INDENT = 30
 local function FitChoice(frame)
 	local row = frame.row
 	local width = frame:GetWidth()
@@ -158,14 +161,15 @@ local function FitChoice(frame)
 	frame.label:SetWidth(0)
 	frame.label:SetWordWrap(false)
 	local wanted = row.width or CHOICE_LEAST
-	local room = width - CHOICE_RIGHT - CHOICE_LEFT - S.gap - 12 - frame.label:GetStringWidth()
+	local left = row.indent and LABEL_INDENT or 12
+	local room = width - CHOICE_RIGHT - CHOICE_LEFT - S.gap - left - frame.label:GetStringWidth()
 	local box = math.max(math.min(CHOICE_LEAST, wanted), math.min(wanted, math.floor(room)))
 	frame.box:SetWidth(box)
 	if row.width then
 		frame.value:SetWidth(box - 12)
 	end
 	if box > room then
-		frame.label:SetWidth(math.max(40, width - CHOICE_RIGHT - CHOICE_LEFT - S.gap - 12 - box))
+		frame.label:SetWidth(math.max(40, width - CHOICE_RIGHT - CHOICE_LEFT - S.gap - left - box))
 		frame.label:SetWordWrap(true)
 		frame.label:SetJustifyH("LEFT")
 	end
@@ -232,7 +236,7 @@ local function MakeRow(parent, row, index)
 		UI.Line(frame, "TOP")
 	end
 	frame.label = UI.Text(frame, "GameFontHighlight", C.text)
-	frame.label:SetPoint("LEFT", 12, 0)
+	frame.label:SetPoint("LEFT", row.indent and LABEL_INDENT or 12, 0)
 	frame.label:SetText(row.label)
 	frame.label.padlineLabel = true -- (the layout check: no control over it)
 	frame.row = row

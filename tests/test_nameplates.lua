@@ -53,6 +53,31 @@ function Run(ns)
 	check(ns.GetBox("nameplateStackingTypes", 2), "A turns the box on")
 	check(ns.GetBox("nameplateStackingTypes", 1), "and leaves the other box alone")
 
+	-- Every setting the game's Nameplates options have (held list item 4, the author 11 Dec 12:32 PM).
+	for _, label in ipairs({ "Only Show Names", "Use Class Color for Names", "Show Offscreen Nameplates",
+		"Debuff Padding", "Rarity Icon", "My Name", "NPC Names", "Critters and Companions", "Friendly Players", "Enemy Players" }) do
+		check(RowOf(page, label), "the game's " .. label .. " is on Nameplates")
+	end
+	local minions = 0
+	for _, row in ipairs(page.rows) do
+		if row.label == "Minions" then
+			minions = minions + 1
+			check(row.indent, "Minions is drawn in under the row it belongs to, as the game's")
+		end
+	end
+	equal(minions, 4, "Minions under enemy and friendly nameplates, and under both names")
+	local npcIndex, npc = RowOf(page, "NPC Names")
+	equal(npc.get(), 3, "NPC Names reads the game's settings: Hostile, Quest, and Interactive NPCs")
+	npc.set(4)
+	equal(GetCVar("UnitNameNPC"), "1", "All NPCs turns the game's NPC names on")
+	equal(GetCVar("UnitNameHostleNPC"), "0", "and the rest off, as the game's own list does")
+	equal(npc.get(), 4, "and reads back")
+	npc.set(1)
+	equal(GetCVar("ShowQuestUnitCircles"), "0", "Quest NPCs: the game's quest circles go, as its own does")
+	equal(npc.get(), 1, "and reads back")
+	local _, padding = RowOf(page, "Debuff Padding")
+	equal(padding.min .. " to " .. padding.max, "0 to 50", "Debuff Padding: the game's 0 to 50")
+
 	-- Put back.
 	local putIndex = RowOf(page, "Put Back the Game's Values")
 	UI.Select(page, putIndex)
@@ -63,7 +88,34 @@ function Run(ns)
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 		check(false, "nameplates: " .. problem.text)
 	end
+	-- Nameplate details: the five the game has after Enemy NPC Buffs/Debuffs.
+	ns.db.advanced = true
+	UI.Open("Interface", "Nameplate details")
+	local details = UI.CurrentPage()
+	equal(details.tab, "Nameplate details", "Nameplate details opens")
+	for _, label in ipairs({ "Enemy Buffs", "Personal Debuffs", "Big Debuff", "Personal Buffs", "Enemy Debuffs",
+		"Minor", "Friendly NPCs" }) do
+		check(RowOf(details, label), "the game's " .. label .. " is on Nameplate details")
+	end
+	local bigIndex = RowOf(details, "Big Debuff")
+	UI.Select(details, bigIndex)
+	MOCK.Pad("PAD1")
+	check(ns.GetBox("nameplateEnemyPlayerAuraDisplay", 3), "A turns on Enemy Player Buffs/Debuffs: Big Debuff")
+	check(ns.GetBox("nameplateEnemyPlayerAuraDisplay", 1), "and leaves Enemy Buffs as it was")
+	local colours = 0
+	for _, row in ipairs(details.rows) do
+		if row.label == "Enemy Players" then
+			colours = colours + 1
+			row.set(false)
+		end
+	end
+	equal(colours, 1, "Nameplate Class Color: Enemy Players")
+	equal(GetCVar("nameplateShowClassColor"), "0", "its setting, the game's nameplateShowClassColor")
+	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+		check(false, "nameplate details: " .. problem.text)
+	end
 	UI.window:Hide()
+	ns.db.advanced = false
 
 	-- Quest marks.
 	MOCK.questObjectives[101] = {

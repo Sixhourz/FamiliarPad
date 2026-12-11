@@ -308,6 +308,20 @@ local function MakeHoldTimer(slot)
 	timer.fill:SetDrawEdge(false)
 	timer.fill:SetDrawBling(false)
 	timer.fill:SetHideCountdownNumbers(true)
+	-- (The game's swing timer's two moving parts, gamepadreticle.xml 6429359 l.16-31 and its
+	-- FullCircleAnim: a soft glow that grows in as the ring fills, and the bright spinner tip riding
+	-- the ring's front edge, turning clockwise once over the whole fill. Both on the same 78x78
+	-- canvas as the ring. the author, 11 Dec 4:48 PM: "missing an extra sparkle".)
+	timer.grow = timer:CreateTexture(nil, "BACKGROUND", nil, 1)
+	timer.grow:SetAtlas("gamepad-press&hold-loadbar-glw-bg")
+	timer.grow:SetAllPoints()
+	timer.grow:SetAlpha(0)
+	timer.top = CreateFrame("Frame", nil, timer)
+	timer.top:SetAllPoints()
+	timer.top:SetFrameLevel(timer:GetFrameLevel() + 3) -- (over the fill, a frame of its own)
+	timer.tip = timer.top:CreateTexture(nil, "OVERLAY")
+	timer.tip:SetAtlas("gamepad-press&hold-spinnertip")
+	timer.tip:SetAllPoints()
 	timer.full = timer:CreateTexture(nil, "ARTWORK")
 	timer.full:SetTexture(HOLD_RING)
 	timer.full:SetVertexColor(HOLD_COLOR[1], HOLD_COLOR[2], HOLD_COLOR[3], 1)
@@ -340,9 +354,13 @@ function Slot.HoldTimer(slot, progress, ready)
 	timer.full:SetShown(ready == true)
 	timer.glow:SetShown(ready == true)
 	timer.fill:SetShown(not ready)
+	timer.tip:SetShown(not ready)
 	if not ready then
 		timer.fill:SetCooldown(GetTime() - progress * SWEEP, SWEEP)
+		-- (The tip starts at the top, as the fill does, and turns clockwise with its front edge.)
+		timer.tip:SetRotation(-progress * 2 * math.pi)
 	end
+	timer.grow:SetAlpha(ready and 1 or progress)
 	local hold = ready and slot.holdAction
 	timer.face:SetShown(hold and UI.ShowIcon(timer.face, hold) or false)
 end

@@ -28,6 +28,9 @@ local COUNT = 0.2 -- (the game's state driver: one look, one count, every 0.2 s)
 -- (The copy on the crosshair: the game's swing timer's size round the dot, gamepadreticle.xml
 -- 6429359 l.9-10, which draws the same press-and-hold ring art.)
 local CROSS_SIZE = 26
+-- (The Hold's picture inside it, round, filling the ring's hole: the ring art's hole is 0.58 of it.)
+local CROSS_ICON = 15
+local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local holds = {} -- by spot, while held: { layer, ticks, need, look (when the last count came), slot }
 local newest -- the spot held last: the copy by the crosshair shows it
@@ -55,7 +58,10 @@ Hold.Progress = Progress
 -- The copy on the crosshair (the author, 11 Dec 4:25 PM): the ring alone, centred on the game's
 -- crosshair dot (GamepadReticle) at the size of the game's own swing timer there, drawn just over
 -- it, else on the middle of the screen. Nothing of the game's crosshair is touched: Padline's own
--- frame only sits on it. No picture: it would hide the dot.
+-- frame only sits on it. The Hold's picture sits in the ring's middle, over the dot, dim while the
+-- ring fills and bright once letting go does the Hold (the author, 11 Dec 4:48 PM: "missing a spell icon
+-- in the middle"); the game's own swing timer fades the dot out while it shows, so the dot hidden
+-- under a ring is the game's own look too.
 local function Cross()
 	if cross then
 		return cross
@@ -74,6 +80,17 @@ local function Cross()
 		region:SetAlpha(0)
 	end
 	cross.slot.over:SetAlpha(0)
+	local holder = CreateFrame("Frame", nil, cross)
+	holder:SetAllPoints()
+	holder:SetFrameLevel(cross.slot:GetFrameLevel() + 10) -- (over the ring's frames)
+	cross.icon = holder:CreateTexture(nil, "ARTWORK")
+	cross.icon:SetSize(CROSS_ICON, CROSS_ICON)
+	cross.icon:SetPoint("CENTER")
+	cross.mask = holder:CreateMaskTexture()
+	cross.mask:SetTexture(ROUND, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	cross.mask:SetAllPoints(cross.icon)
+	cross.icon:AddMaskTexture(cross.mask)
+	cross.icon:Hide()
 	cross:Hide()
 	return cross
 end
@@ -103,6 +120,7 @@ local function Draw()
 		end
 		if cross and spot == newest and cross:IsShown() then
 			UI.Slot.HoldTimer(cross.slot, progress, ready)
+			cross.icon:SetAlpha(ready and 1 or 0.55)
 		end
 	end
 	if not any then
@@ -138,7 +156,8 @@ local function Start(spot, layer, ticks, need)
 	if mode == "both" then
 		PlaceCross()
 		UI.Slot.HoldMark(cross.slot, nil)
-		cross.slot.holdAction = nil -- (no picture over the dot)
+		cross.slot.holdAction = nil -- (the slot's own middle stays empty: the picture is cross.icon)
+		cross.icon:SetShown(type(hold) == "table" and UI.ShowIcon(cross.icon, hold) or false)
 		cross:Show()
 		newest = spot
 	end

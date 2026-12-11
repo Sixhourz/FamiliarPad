@@ -161,6 +161,10 @@ KNOWN_ATLASES = {
     # The hold timer (UI/HoldTimer.lua, 11 Dec): the game's press-and-hold art, in its atlas tables at
     # 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from Padline.
     "gamepad-press&hold-loadbar-bg",  # file 8525024; the dark track under the ring (78x78, ring 24 to 30 of 39)
+    # The swing timer's moving parts (gamepadreticle.xml 6429359), same file and canvas: the glow that grows in,
+    # and the spinner tip on the ring's front edge (head at the top at no turn, tail behind it anticlockwise).
+    "gamepad-press&hold-loadbar-glw-bg",
+    "gamepad-press&hold-spinnertip",
     # The slider (UI.Slider, 11 Dec): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 (file 4567914) in the
     # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from Padline.
     "Minimal_SliderBar_Left",

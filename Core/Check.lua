@@ -153,7 +153,7 @@ ns.GAME_ATLASES = {
 	"gamepad-actionbar-squareslot-channel", "gamepad-actionbar-interrupt-overlayglow",
 	"gamepad-actionbar-targeting-overlayglow", "gamepad-hud-actionbar-cast-fill",
 	"gamepad-hud-actionbar-channel-fill", "gamepad-hud-actionbar-casting-complete-glow",
-	"gamepad-press&hold-loadbar-bg",
+	"gamepad-press&hold-loadbar-bg", "gamepad-press&hold-loadbar-glw-bg", "gamepad-press&hold-spinnertip",
 	"gamepad-hud-actionbar-channel-complete-glow",
 }
 
@@ -478,6 +478,17 @@ function ns.CheckGame()
 		local default = ns.TargetDistanceDefault and ns.TargetDistanceDefault()
 		Add(default ~= nil, "Targeting Distance: the game's targetNearestDistance %s (default %s)",
 			ok and value ~= nil and tostring(value) or "missing", tostring(default))
+		-- (Forever has no targetNearestDistance (the author's check, 11 Dec 4:49 PM). Other settings that
+		-- could hold a targeting reach, none in the game's Options files: which exist, and their values.)
+		local found = {}
+		for _, name in ipairs({ "SoftTargetEnemyRange", "SoftTargetFriendRange", "SoftTargetInteractRange",
+			"SoftTargetMatchLocked", "TargetNearestDistanceRadius", "targetNearestUseNew", "TargetPriorityAllowAnyOnScreen" }) do
+			local has, now = pcall(GetCVar, name)
+			if has and now ~= nil then
+				table.insert(found, name .. " " .. tostring(now))
+			end
+		end
+		Add(true, "Targeting reach settings the game has: %s", #found > 0 and table.concat(found, ", ") or "none")
 	end)
 
 	Try("the target tooltip", function()

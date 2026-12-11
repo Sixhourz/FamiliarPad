@@ -1233,11 +1233,19 @@ end
 -- files don't say): a fresh install.
 for name, value in pairs({ nameplateShowAll = "0", nameplateShowEnemies = "1", nameplateShowEnemyMinions = "0",
 	nameplateShowEnemyMinus = "1", nameplateShowFriendlyPlayers = "1", nameplateShowFriendlyNpcs = "1",
-	nameplateShowOffscreen = "0", nameplateSize = "2", nameplateAuraScale = "1", nameplateStyle = "1" }) do
+	nameplateShowOffscreen = "0", nameplateSize = "2", nameplateAuraScale = "1", nameplateStyle = "1",
+	nameplateShowFriendlyPlayerMinions = "0", nameplateShowOnlyNameForFriendlyPlayerUnits = "0",
+	nameplateUseClassColorForFriendlyPlayerUnitNames = "0", nameplateDebuffPadding = "0",
+	nameplateShowFriendlyClassColor = "1", nameplateShowClassColor = "1",
+	UnitNameOwn = "0", UnitNameNPC = "0", UnitNameFriendlySpecialNPCName = "1", UnitNameHostleNPC = "1",
+	UnitNameInteractiveNPC = "1", ShowQuestUnitCircles = "1", UnitNameNonCombatCreatureName = "0",
+	UnitNameFriendlyPlayerName = "1", UnitNameFriendlyMinionName = "0", UnitNameEnemyPlayerName = "1",
+	UnitNameEnemyMinionName = "0" }) do
 	M.cvarValues[name], M.cvarDefaults[name] = value, value
 end
 for name, boxes in pairs({ nameplateStackingTypes = {}, nameplateInfoDisplay = {}, nameplateThreatDisplay = { 1 },
-	nameplateCastBarDisplay = { 1 }, nameplateEnemyNpcAuraDisplay = { 1, 2 } }) do
+	nameplateCastBarDisplay = { 1 }, nameplateEnemyNpcAuraDisplay = { 1, 2 },
+	nameplateEnemyPlayerAuraDisplay = { 1, 2 }, nameplateFriendlyPlayerAuraDisplay = { 1, 2 }, nameplateSimplifiedTypes = {} }) do
 	M.cvarValues[name] = M.Bitfield(unpack(boxes))
 	M.cvarDefaults[name] = M.cvarValues[name]
 end

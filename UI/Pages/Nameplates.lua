@@ -60,6 +60,68 @@ local function Number(cvar, global, fallback, tip, tipFallback, min, max, step, 
 	}
 end
 
+-- A setting the game draws in under the one above it (Minions under Enemy Unit Nameplate).
+local function Under(row)
+	if row then
+		row.indent = true
+	end
+	return row
+end
+
+-- NPC Names: the game's own five, each a set of four name settings and the quest circles
+-- (blizzard_settingsdefinitions_frame/nameplates.lua 7406654, its GetValue and SetValue: the
+-- game's own table of which settings each choice turns on, read here, not copied as code).
+local NPC_NAMES = {
+	-- choice: { FriendlySpecialNPCName, HostleNPC, InteractiveNPC, NPC, ShowQuestUnitCircles }
+	{ "1", "0", "0", "0", "0" },
+	{ "1", "1", "0", "0", "1" },
+	{ "1", "1", "1", "0", "1" },
+	{ "0", "0", "0", "1", "1" },
+	{ "0", "0", "0", "0", "1" },
+}
+local NPC_NAME_SETTINGS = { "UnitNameFriendlySpecialNPCName", "UnitNameHostleNPC", "UnitNameInteractiveNPC", "UnitNameNPC", "ShowQuestUnitCircles" }
+local function NpcNamesNow()
+	local on = function(cvar) return GetCVar(cvar) == "1" end
+	if on("UnitNameNPC") then
+		return 4
+	end
+	local special, hostile = on("UnitNameFriendlySpecialNPCName"), on("UnitNameHostleNPC")
+	if special and hostile and on("UnitNameInteractiveNPC") then
+		return 3
+	elseif special and hostile then
+		return 2
+	elseif special then
+		return 1
+	end
+	return 5
+end
+local function NpcNames()
+	if not ns.NameplateSettingExists("UnitNameNPC") then
+		return nil
+	end
+	-- (The game's default: None with the Classic look, else Hostile, Quest, and Interactive NPCs.)
+	local ok, default = pcall(function() return NameplatesOverrides.GetNPCNamesOptionDefault() end)
+	return {
+		label = Label("SHOW_NPC_NAMES", "NPC Names"), kind = "choice", width = 170, -- (two small lines for the long ones)
+		choices = {
+			{ 1, Label("NPC_NAMES_DROPDOWN_TRACKED", "Quest NPCs") },
+			{ 2, Label("NPC_NAMES_DROPDOWN_HOSTILE", "Hostile and Quest NPCs") },
+			{ 3, Label("NPC_NAMES_DROPDOWN_INTERACTIVE", "Hostile, Quest, and Interactive NPCs") },
+			{ 4, Label("NPC_NAMES_DROPDOWN_ALL", "All NPCs") },
+			{ 5, Label("NPC_NAMES_DROPDOWN_NONE", "None") },
+		},
+		get = NpcNamesNow,
+		set = function(value)
+			local values = NPC_NAMES[value] or NPC_NAMES[5]
+			for index, cvar in ipairs(NPC_NAME_SETTINGS) do
+				SetCVar(cvar, values[index])
+			end
+		end,
+		default = ok and tonumber(default) or 3,
+		about = Label("OPTION_TOOLTIP_NPC_NAMES_DROPDOWN", "Which NPCs show their names in the game world."),
+	}
+end
+
 -- Leaves out settings the game doesn't have.
 local function Rows(list)
 	local rows = {}
@@ -162,14 +224,22 @@ UI.AddPage({
 				"OPTION_TOOLTIP_UNIT_NAMEPLATES_AUTOMODE", "Nameplates by default are only shown in combat. Check this to show all nameplates all the time."),
 			Toggle("nameplateShowEnemies", "UNIT_NAMEPLATES_SHOW_ENEMIES", "Enemy Unit Nameplate",
 				"OPTION_TOOLTIP_UNIT_NAMEPLATES_SHOW_ENEMIES", "Show nameplates for enemy units"),
-			Toggle("nameplateShowEnemyMinions", "UNIT_NAMEPLATES_SHOW_ENEMY_MINIONS", "Minions",
-				"OPTION_TOOLTIP_UNIT_NAMEPLATES_SHOW_ENEMY_MINIONS", "Turn this on to display Unit Nameplates for enemy pets, guardians, and totems."),
-			Toggle("nameplateShowEnemyMinus", "UNIT_NAMEPLATES_SHOW_ENEMY_MINUS", "Minor",
-				"OPTION_TOOLTIP_UNIT_NAMEPLATES_SHOW_ENEMY_MINUS", "Turn this on to display Unit Nameplates for minor enemies."),
+			Under(Toggle("nameplateShowEnemyMinions", "UNIT_NAMEPLATES_SHOW_ENEMY_MINIONS", "Minions",
+				"OPTION_TOOLTIP_UNIT_NAMEPLATES_SHOW_ENEMY_MINIONS", "Turn this on to display Unit Nameplates for enemy pets, guardians, and totems.")),
+			Under(Toggle("nameplateShowEnemyMinus", "UNIT_NAMEPLATES_SHOW_ENEMY_MINUS", "Minor",
+				"OPTION_TOOLTIP_UNIT_NAMEPLATES_SHOW_ENEMY_MINUS", "Turn this on to display Unit Nameplates for minor enemies.")),
 			Toggle("nameplateShowFriendlyPlayers", "UNIT_NAMEPLATES_SHOW_FRIENDS", "Friendly Player Nameplates",
 				"OPTION_TOOLTIP_UNIT_NAMEPLATES_SHOW_FRIENDS", "Show nameplates for friendly players"),
+			Under(Toggle("nameplateShowFriendlyPlayerMinions", "UNIT_NAMEPLATES_SHOW_FRIENDLY_MINIONS", "Minions",
+				"OPTION_TOOLTIP_UNIT_NAMEPLATES_SHOW_FRIENDLY_MINIONS", "Turn this on to display Unit Nameplates for friendly pets, guardians, and totems.")),
+			Under(Toggle("nameplateShowOnlyNameForFriendlyPlayerUnits", "UNIT_NAMEPLATES_FRIENDLY_PLAYER_SHOW_ONLY_NAME", "Only Show Names",
+				"OPTION_TOOLTIP_UNIT_NAMEPLATES_FRIENDLY_PLAYER_SHOW_ONLY_NAME", "Hides all the parts of friendly player nameplates except for their name.")),
+			Under(Toggle("nameplateUseClassColorForFriendlyPlayerUnitNames", "UNIT_NAMEPLATES_FRIENDLY_PLAYER_NAME_USE_CLASS_COLOR", "Use Class Color for Names",
+				"OPTION_TOOLTIP_UNIT_NAMEPLATES_FRIENDLY_PLAYER_NAME_USE_CLASS_COLOR", "Changes the color of the names of friendly player nameplates to use their class color.")),
 			Toggle("nameplateShowFriendlyNpcs", "UNIT_NAMEPLATES_SHOW_FRIENDLY_NPCS", "Friendly NPC Nameplates",
 				"UNIT_NAMEPLATES_SHOW_FRIENDLY_NPCS_TOOLTIP", "Show Nameplates for friendly NPCs"),
+			Toggle("nameplateShowOffscreen", "UNIT_NAMEPLATES_SHOW_OFFSCREEN", "Show Offscreen Nameplates",
+				"UNIT_NAMEPLATES_SHOW_OFFSCREEN_TOOLTIP", "Controls whether nameplates for offscreen units are displayed."),
 		})
 		local look = Rows({
 			Style(),
@@ -177,6 +247,8 @@ UI.AddPage({
 				"UNIT_NAMEPLATES_GLOBAL_SCALE_TOOLTIP", "Controls the size nameplates are displayed on the screen.", 1, 5, 1, Whole),
 			Number("nameplateAuraScale", "UNIT_NAMEPLATES_DEBUFF_SCALE", "Buff/Debuff Scale",
 				"UNIT_NAMEPLATES_DEBUFF_SCALE_TOOLTIP", "Controls the size nameplate buffs and debuffs are displayed on the screen.", 0.7, 1.4, 0.1, Percent),
+			Number("nameplateDebuffPadding", "UNIT_NAMEPLATES_DEBUFF_PADDING", "Debuff Padding",
+				"UNIT_NAMEPLATES_DEBUFF_PADDING_TOOLTIP", "Controls the vertical space between debuffs and the health bar.", 0, 50, 1, Whole),
 			Box("nameplateStackingTypes", 1, "UNIT_NAMEPLATES_STACK_ENEMY_UNITS", "Stack Nameplates: Enemy Units",
 				"UNIT_NAMEPLATES_ENABLE_STACKING_TOOLTIP", "Avoids overlapping Nameplates by stacking them vertically."),
 			Box("nameplateStackingTypes", 2, "UNIT_NAMEPLATES_STACK_FRIENDLY_UNITS", "Stack Nameplates: Friendly Units",
@@ -193,10 +265,28 @@ UI.AddPage({
 				"UNIT_NAMEPLATES_INFO_DISPLAY_TOOLTIP", "Controls what information is displayed on nameplates."),
 			Box("nameplateInfoDisplay", 2, "UNIT_NAMEPLATES_INFO_DISPLAY_CURRENT_HEALTH_VALUE", "Health Value",
 				"UNIT_NAMEPLATES_INFO_DISPLAY_TOOLTIP", "Controls what information is displayed on nameplates."),
+			Box("nameplateInfoDisplay", 3, "UNIT_NAMEPLATES_INFO_DISPLAY_RARITY_ICON", "Rarity Icon",
+				"UNIT_NAMEPLATES_INFO_DISPLAY_RARITY_ICON_TOOLTIP", "Displays an icon for elite units."),
+		})
+		-- Names: the game's own, above its nameplates in its Options.
+		local names = Rows({
+			Toggle("UnitNameOwn", "UNIT_NAME_OWN", "My Name", "OPTION_TOOLTIP_UNIT_NAME_OWN", "Display your character's name in the game world."),
+			NpcNames(),
+			Toggle("UnitNameNonCombatCreatureName", "UNIT_NAME_NONCOMBAT_CREATURE", "Critters and Companions",
+				"OPTION_TOOLTIP_UNIT_NAME_NONCOMBAT_CREATURE", "Show critter and vanity pet names in the game world."),
+			Toggle("UnitNameFriendlyPlayerName", "UNIT_NAME_FRIENDLY", "Friendly Players",
+				"OPTION_TOOLTIP_UNIT_NAME_FRIENDLY", "Show friendly players' names in the game world."),
+			Under(Toggle("UnitNameFriendlyMinionName", "UNIT_NAME_FRIENDLY_MINIONS", "Minions",
+				"OPTION_TOOLTIP_UNIT_NAME_FRIENDLY_MINIONS", "Show friendly pet, guardian, and totem names in the game world.")),
+			Toggle("UnitNameEnemyPlayerName", "UNIT_NAME_ENEMY", "Enemy Players",
+				"OPTION_TOOLTIP_UNIT_NAME_ENEMY", "Show enemy players' names in the game world."),
+			Under(Toggle("UnitNameEnemyMinionName", "UNIT_NAME_ENEMY_MINIONS", "Minions",
+				"OPTION_TOOLTIP_UNIT_NAME_ENEMY_MINIONS", "Show enemy pet, guardian, and totem names in the game world.")),
 		})
 		UI.StandardPage(page, frame, {
 			Groups({ { "Quest marks", marks }, { Label("NAMEPLATES_LABEL", "Nameplates"), which, game = true } }),
-			Groups({ { "Look", look, game = true }, { Label("UNIT_NAMEPLATES_INFO_DISPLAY", "Nameplate Information"), info, game = true } }),
+			Groups({ { "Look", look, game = true }, { Label("UNIT_NAMEPLATES_INFO_DISPLAY", "Nameplate Information"), info, game = true },
+				{ Label("NAMES_LABEL", "Names"), names, game = true } }),
 		})
 	end,
 })
@@ -210,7 +300,7 @@ UI.AddPage({
 	},
 	advanced = true,
 	title = "Nameplate details",
-	sub = "More of WoW Forever's own nameplate settings: aggro, cast bars and buffs.",
+	sub = "More of WoW Forever's own nameplate settings: aggro, cast bars, buffs and debuffs, simpler plates, class colours.",
 	Build = function(page, frame)
 		local aggro = Rows({
 			Box("nameplateThreatDisplay", 1, "UNIT_NAMEPLATES_THREAT_DISPLAY_PROGRESSIVE", "Progressive", nil,
@@ -239,13 +329,48 @@ UI.AddPage({
 				"UNIT_NAMEPLATES_ENEMY_NPC_AURA_DISPLAY_TOOLTIP", "Controls how your buffs, debuffs, and forms of crowd control are displayed on the nameplates of enemy NPCs."),
 			Box("nameplateEnemyNpcAuraDisplay", 3, "UNIT_NAMEPLATES_ENEMY_NPC_AURA_DISPLAY_CROWD_CONTROL", "Shared CC",
 				"UNIT_NAMEPLATES_ENEMY_NPC_AURA_DISPLAY_TOOLTIP", "Controls how your buffs, debuffs, and forms of crowd control are displayed on the nameplates of enemy NPCs."),
-			Toggle("nameplateShowOffscreen", "UNIT_NAMEPLATES_SHOW_OFFSCREEN", "Show Offscreen Nameplates",
-				"UNIT_NAMEPLATES_SHOW_OFFSCREEN_TOOLTIP", "Controls whether nameplates for offscreen units are displayed."),
+		})
+		local enemyPlayers = Rows({
+			Box("nameplateEnemyPlayerAuraDisplay", 1, "UNIT_NAMEPLATES_ENEMY_PLAYER_AURA_DISPLAY_BUFFS", "Enemy Buffs",
+				"UNIT_NAMEPLATES_ENEMY_PLAYER_AURA_DISPLAY_BUFFS_TOOLTIP", "Show the temporary beneficial effects applied to the player."),
+			Box("nameplateEnemyPlayerAuraDisplay", 2, "UNIT_NAMEPLATES_ENEMY_PLAYER_AURA_DISPLAY_DEBUFFS", "Personal Debuffs",
+				"UNIT_NAMEPLATES_ENEMY_PLAYER_AURA_DISPLAY_DEBUFFS_TOOLTIP", "Show the temporary negative effects you have applied to the player."),
+			Box("nameplateEnemyPlayerAuraDisplay", 3, "UNIT_NAMEPLATES_ENEMY_PLAYER_AURA_DISPLAY_BIG_DEBUFF", "Big Debuff",
+				"UNIT_NAMEPLATES_ENEMY_PLAYER_AURA_DISPLAY_BIG_DEBUFF_TOOLTIP", "Show the temporary crowd control effects you or your allies have applied to the player."),
+		})
+		local friendlyPlayers = Rows({
+			Box("nameplateFriendlyPlayerAuraDisplay", 1, "UNIT_NAMEPLATES_FRIENDLY_PLAYER_AURA_DISPLAY_BUFFS", "Personal Buffs",
+				"UNIT_NAMEPLATES_FRIENDLY_PLAYER_AURA_DISPLAY_BUFFS_TOOLTIP", "Show the temporary beneficial effects you have applied to the player."),
+			Box("nameplateFriendlyPlayerAuraDisplay", 2, "UNIT_NAMEPLATES_FRIENDLY_PLAYER_AURA_DISPLAY_DEBUFFS", "Enemy Debuffs",
+				"UNIT_NAMEPLATES_FRIENDLY_PLAYER_AURA_DISPLAY_DEBUFFS_TOOLTIP", "Show the temporary negative effects that enemies have applied to the player."),
+			Box("nameplateFriendlyPlayerAuraDisplay", 3, "UNIT_NAMEPLATES_FRIENDLY_PLAYER_AURA_DISPLAY_BIG_DEBUFF", "Big Debuff",
+				"UNIT_NAMEPLATES_FRIENDLY_PLAYER_AURA_DISPLAY_BIG_DEBUFF_TOOLTIP", "Show the temporary crowd control effects that enemies have applied to the player."),
+		})
+		local simplified = Rows({
+			Box("nameplateSimplifiedTypes", 1, "UNIT_NAMEPLATES_SIMPLIFIED_MINIONS", "Minions",
+				"UNIT_NAMEPLATES_SIMPLIFIED_MINIONS_TOOLTIP", "Units that belong to another player, such as pets, totems, or guardians."),
+			Box("nameplateSimplifiedTypes", 2, "UNIT_NAMEPLATES_SIMPLIFIED_MINUS_MOBS", "Minor",
+				"UNIT_NAMEPLATES_SIMPLIFIED_MINUS_MOBS_TOOLTIP", "Units that are weaker than normal."),
+			Box("nameplateSimplifiedTypes", 3, "UNIT_NAMEPLATES_SIMPLIFIED_FRIENDLY_PLAYERS", "Friendly Players",
+				"UNIT_NAMEPLATES_SIMPLIFIED_FRIENDLY_PLAYERS_TOOLTIP", "Players that belong to the same faction as you."),
+			Box("nameplateSimplifiedTypes", 4, "UNIT_NAMEPLATES_SIMPLIFIED_FRIENDLY_NPCS", "Friendly NPCs",
+				"UNIT_NAMEPLATES_SIMPLIFIED_FRIENDLY_NPCS_TOOLTIP", "NPCs that belong to the same faction as you."),
+		})
+		-- Nameplate Class Color: one list in the game's Options over its two settings (friendly, enemy).
+		local classColor = Rows({
+			Toggle("nameplateShowFriendlyClassColor", "UNIT_NAMEPLATES_CLASS_COLOR_FRIENDLY", "Friendly Players",
+				"UNIT_NAMEPLATES_CLASS_COLOR_FRIENDLY_TOOLTIP", "Color friendly player nameplates using class colors."),
+			Toggle("nameplateShowClassColor", "UNIT_NAMEPLATES_CLASS_COLOR_ENEMY", "Enemy Players",
+				"UNIT_NAMEPLATES_CLASS_COLOR_ENEMY_TOOLTIP", "Color enemy player nameplates using class colors."),
 		})
 		UI.StandardPage(page, frame, {
 			Groups({ { Label("UNIT_NAMEPLATES_THREAT_DISPLAY", "Aggro Display"), aggro, game = true },
-				{ Label("UNIT_NAMEPLATES_CAST_BAR_DISPLAY", "Cast Bar Information"), cast, game = true } }),
-			Groups({ { Label("UNIT_NAMEPLATES_ENEMY_NPC_AURA_DISPLAY", "Enemy NPC Buffs/Debuffs"), auras, game = true } }),
+				{ Label("UNIT_NAMEPLATES_CAST_BAR_DISPLAY", "Cast Bar Information"), cast, game = true },
+				{ Label("UNIT_NAMEPLATES_SIMPLIFIED", "Simplify Nameplates"), simplified, game = true } }),
+			Groups({ { Label("UNIT_NAMEPLATES_ENEMY_NPC_AURA_DISPLAY", "Enemy NPC Buffs/Debuffs"), auras, game = true },
+				{ Label("UNIT_NAMEPLATES_ENEMY_PLAYER_AURA_DISPLAY", "Enemy Player Buffs/Debuffs"), enemyPlayers, game = true },
+				{ Label("UNIT_NAMEPLATES_FRIENDLY_PLAYER_AURA_DISPLAY", "Friendly Player Buffs/Debuffs"), friendlyPlayers, game = true },
+				{ Label("UNIT_NAMEPLATES_CLASS_COLOR", "Nameplate Class Color"), classColor, game = true } }),
 		})
 	end,
 })

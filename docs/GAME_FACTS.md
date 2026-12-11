@@ -732,6 +732,18 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - **Unseen.** That a key bound straight to `TOGGLEPINGLISTENER` opens the wheel on a hold and the
   stick picks with the pad; that `TOGGLEAUTORUN` bound to a paddle runs.
 
+## Targeting reach and the crosshair's swing timer
+
+- WoW Forever 1.60.1 has no `targetNearestDistance` (the author's /padline check, 11 Dec 4:49 PM: "missing (default nil)"). None of
+  its 45 Options definition files (`blizzard_settingsdefinitions_*`, 71346) has a targeting range; Controller Forever sets none
+  either. `TargetNearestEnemy` takes no range. So the reach of a tap on {lb} / {rb} is the game's own and can't be set.
+  /padline check lists which hidden reach settings exist (SoftTarget*Range and others), unproven in game.
+- The crosshair's swing timer (`gamepadreticle.xml` 6429359, l.8-90): 26x26 on the dot. Parts, all on one 78x78 canvas in
+  `gamepadpressandhold.blp` (8525024): `loadBar-BG` (dark track), `loadBar-glw-BG` (soft glow, Alpha 0 to 1 over the swing),
+  `loadBar` (radial fill), `spinnerTip` (bright head at the top with its tail anticlockwise, Rotation -360 over the swing: one
+  clockwise turn riding the fill's front edge). While it shows, the game fades the dot out (`gamepadreticle.lua` 6429360 l.39-45).
+  Padline's hold ring copies the look with its own frames (texture SetRotation per frame, alpha by progress), never the game's.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain
