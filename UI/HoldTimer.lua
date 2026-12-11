@@ -21,6 +21,8 @@ local Hold = {}
 UI.HoldTimer = Hold
 
 ns.defaults.holdTimer = "bar"
+ns.defaults.holdTimerDelay = 2 -- clock counts (0.2 s each) before the ring shows (the author, 11 Dec 4:08 PM)
+Hold.DELAYS = { { 1, "0.2 s" }, { 2, "0.4 s" }, { 3, "0.6 s" } }
 Hold.MODES = { { "bar", "On the Bar" }, { "both", "On the Bar and by the Crosshair" }, { "off", "Off" } }
 local COUNT = 0.2 -- (the game's state driver: one look, one count, every 0.2 s)
 local CROSS_SIZE, CROSS_BELOW = 46, 40 -- the copy by the crosshair, and how far under it
@@ -33,6 +35,9 @@ local cross
 
 function Hold.Mode()
 	return ns.db and ns.db.holdTimer or "bar"
+end
+function Hold.Delay()
+	return ns.db and ns.db.holdTimerDelay or 2
 end
 
 -- How far the hold is, 0 to 1, and whether letting go does the Hold now.
@@ -145,9 +150,10 @@ function Hold.Clock(spot, layer, pending, ticks, need)
 		return
 	end
 	if not entry then
-		-- (Not before the clock's first count, up to 0.2 s in: a tap acts on the release anyway,
-		-- and a ring flashing on every tap was noise. the author, 11 Dec 4:05 PM.)
-		if (ticks or 0) >= 1 then
+		-- (Not before Hold Timer Delay's counts, or the Hold's own if fewer: a tap acts on the
+		-- release anyway, and a ring flashing on every tap was noise. the author, 11 Dec 4:05 PM; how
+		-- long, his setting, 4:08 PM.)
+		if (ticks or 0) >= math.min(Hold.Delay(), math.max(1, need or 3)) then
 			Start(spot, layer, ticks, need)
 		end
 		return

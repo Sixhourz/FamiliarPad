@@ -335,7 +335,7 @@ function Run(ns)
 		rows[index] = row.label
 		at[row.label] = index
 	end
-	equal(table.concat(rows, ", "), "Hold Time, Hold Timer, Out of Combat Buttons, {menu} Opens Padline's Main Menu, {menu} Goes Back First, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Copy From Another Spec, Reset Keybindings, Undo", "its nine settings, and the Undo row")
+	equal(table.concat(rows, ", "), "Hold Time, Hold Timer, Hold Timer Delay, Out of Combat Buttons, {menu} Opens Padline's Main Menu, {menu} Goes Back First, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Copy From Another Spec, Reset Keybindings, Undo", "its ten settings, and the Undo row")
 	-- Double Tap (Core/DoubleTap.lua, tests/test_doubletap.lua): both Off, Fast.
 	equal(UI.RowValue(rows["Double Tap Speed"]), "Fast", "Double Tap Speed starts Fast")
 	check(not rows["Double Tap {lt}"].get() and not rows["Double Tap {rt}"].get(), "both Double Tap switches start Off")

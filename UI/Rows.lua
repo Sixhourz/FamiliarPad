@@ -334,7 +334,13 @@ local function Arrange(page)
 		end
 		return last
 	end
-	while Last(first) < at and first < at do
+	-- (A row that follows the one above it, Undo under Reset Keybindings: shown with it.)
+	local want = at
+	local after = items[at + 1]
+	if after and after.row and after.row.follows then
+		want = at + 1
+	end
+	while Last(first) < want and first < at do
 		first = first + 1
 	end
 	page.first = first

@@ -45,6 +45,8 @@ function Run(ns)
 
 	-- Held: the ring follows the counts.
 	MOCK.Triggers(false, false)
+	equal(Hold.Delay(), 2, "Hold Timer Delay: 0.4 s at first")
+	ns.db.holdTimerDelay = 1 -- (one count, for the steps below)
 	MOCK.Press("PAD2")
 	Draw()
 	check(not slot.holdTimer or not slot.holdTimer:IsShown(), "just pressed: no ring yet (a tap never shows it)")
@@ -137,6 +139,31 @@ function Run(ns)
 	Draw()
 	check(not timer:IsShown(), "and goes")
 	MOCK.LeaveCombat()
+
+	-- Hold Timer Delay: the ring waits that many counts.
+	ns.db.holdTimerDelay = 2
+	MOCK.Press("PAD2")
+	MOCK.UpdateDrivers()
+	Draw()
+	check(not timer:IsShown(), "0.4 s: not after one count")
+	MOCK.UpdateDrivers()
+	Draw()
+	check(timer:IsShown() and not timer.full:IsShown(), "after two: it shows, not full yet")
+	MOCK.Press("PAD2", true)
+	Draw()
+	ns.db.holdTimerDelay = 3
+	MOCK.Press("PAD2")
+	for _ = 1, need - 1 do
+		MOCK.UpdateDrivers()
+	end
+	Draw()
+	check(not timer:IsShown(), "a delay as long as the Hold Time: nothing before it is full")
+	MOCK.UpdateDrivers()
+	Draw()
+	check(timer:IsShown() and timer.full:IsShown(), "then full at once")
+	MOCK.Press("PAD2", true)
+	Draw()
+	ns.db.holdTimerDelay = nil
 
 	-- No Hold: no ring (the press acts at once).
 	ns.SetBind("", "right", "hold", nil)

@@ -80,7 +80,7 @@ UI.AddPage({
 			{
 				{ "How buttons behave", {
 					{ label = "Hold Time", kind = "choice", default = 3,
-						choices = { { 2, "0.4 s" }, { 3, "0.6 s" }, { 4, "0.8 s" } },
+						choices = { { 2, "0.4 s" }, { 3, "0.6 s" }, { 4, "0.8 s" }, { 5, "1.0 s" } },
 						get = function() return ns.db.holdTicks end,
 						set = function(value) ns.SetHoldTicks(value) end,
 						about = "How long a button is held before its Hold action fires in place of its press. Shorter: Hold actions come sooner. Longer: fewer by mistake. Changed in a fight, it takes effect once the fight ends." },
@@ -89,6 +89,11 @@ UI.AddPage({
 						get = function() return UI.HoldTimer.Mode() end,
 						set = function(value) UI.HoldTimer.SetMode(value) end,
 						about = "While a button with a Hold is held, a ring fills round it on the bar; once it is full, letting go does the Hold, and the Hold's picture shows. On the Bar and by the Crosshair: a small copy under the crosshair too, so your eyes can stay on the fight. Off: no ring." },
+					{ label = "Hold Timer Delay", kind = "choice", default = 2,
+						choices = UI.HoldTimer.DELAYS,
+						get = function() return UI.HoldTimer.Delay() end,
+						set = function(value) ns.db.holdTimerDelay = value end,
+						about = "How long a button is held before the hold timer shows, so a quick tap never shows it. As long as the Hold Time or longer: the ring shows only once it is full." },
 					{ label = "Out of Combat Buttons", kind = "toggle", default = true,
 						get = function() return ns.db.idleButtons end,
 						set = function(value) ns.SetIdleButtons(value) end,
@@ -158,6 +163,7 @@ UI.AddPage({
 						end,
 						about = "Takes every bind off this spec. " .. RESET_SAID .. " It happens at once, with no question: an Undo row shows under this one for 10 minutes." },
 					{ label = "Undo", kind = "text",
+						follows = true, -- (in view with Reset Keybindings: Undo is one Down away)
 						shown = function() return ns.CanUndo() end,
 						get = function()
 							local left = ns.UndoLeft()
