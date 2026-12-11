@@ -121,8 +121,8 @@ local function Make()
 	if UI.HasArt("gamepad-uiframemetal-focus") then
 		window.glow = window:CreateTexture(nil, "BACKGROUND", nil, -8)
 		window.glow:SetAtlas("gamepad-uiframemetal-focus")
-		window.glow:SetPoint("TOPLEFT", -26, 24)
-		window.glow:SetPoint("BOTTOMRIGHT", 26, -24)
+		window.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+		window.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
 	end
 
 	-- (Everything sits inside the frame's edges; the title band is the top of the frame.)

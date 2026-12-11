@@ -135,7 +135,6 @@ local HINTS_CARRY = HINTS_HAND
 -- The box's sizes: its width, the gap under the divider, the picture (40) and the room the
 -- spellbook's frame takes round it (UI.ICON_FRAME at 40: 20 left, 8 right, 8 above, 16 below).
 local BANNER_WIDTH, BODY_GAP, HAND = 680, 10, 40
-local GLOW_OUT_X, GLOW_OUT_Y = 12, 10 -- (how far the gold glow sits out from the frame)
 local HAND_LEFT, HAND_TOP, HAND_BELOW = 20, 8, 16
 local HAND_ROOM = HAND_LEFT + HAND + 8 + 12
 -- The banner: what is selected or in hand (its picture too), and what to press. game: one of
@@ -898,8 +897,8 @@ local function Make()
 		banner.glow:SetAtlas("gamepad-uiframemetal-focus")
 		-- (Close round the frame: the author, 11 Dec 2:08 PM, at the window's 26 / 24 out the gap
 		-- between the glow and the box was "so exaggerated".)
-		banner.glow:SetPoint("TOPLEFT", -GLOW_OUT_X, GLOW_OUT_Y)
-		banner.glow:SetPoint("BOTTOMRIGHT", GLOW_OUT_X, -GLOW_OUT_Y)
+		banner.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+		banner.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
 	end
 	-- (The game's title in its yellow in the frame's title band, as the window's: on a frame over
 	-- the frame's art, which hid it under the band. the author's screenshot, 2:08 PM.)

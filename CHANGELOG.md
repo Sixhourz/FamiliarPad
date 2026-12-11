@@ -69,6 +69,7 @@ Plain words: what a player notices, not what the code does.
 - The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
 
 ### Changed
+- The gold glow round Padline's window and the Quick Bind box hugs the frame, as the game's own windows wear it, instead of standing far out from it.
 - Keybindings › Binds: each column holds whole sections and scrolls on its own. Left, Spellbook: Quick Bind, Not on a button yet, General and each spec. Right, Items, macros and more: Items, Macros, Special actions, Rings. {up} / {down} stay in the column; {dleft} / {dright} go to the row at the same height in the other column, whose view stays where it was. Under each column, "Rows a to b of n" when it has more than fit.
 - Special actions' groups on Binds open and close like sections, shut at first, each saying how many of its actions are on a button ("2 of 4 bound"). Choose Action and the Rings list keep them as headings.
 - Target In Direction shows the game's ring as soon as the shoulder is held, as the game's own does; push {rstick} to pick, let go to keep it. A tap with nothing picked still targets the nearest; another button pressed meanwhile ends the picking and does its own bind.

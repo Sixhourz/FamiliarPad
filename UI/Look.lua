@@ -214,6 +214,12 @@ function UI.IconFrame(icon)
 	return frame
 end
 
+-- How far the game's gold glow (gamepad-uiframemetal-focus) sits out from a metal frame: its
+-- bright inner line on the frame's edge, as the game's own windows wear it (the author's screenshot of
+-- the game's Character window, 11 Dec 2:08 PM). Measured from his screenshot of Padline's at 26 /
+-- 24 out: the line sat 15 out from the frame.
+UI.GLOW_OUT = { x = 11, y = 9 }
+
 -- Motion and sound: one setting, On (Off keeps the art). None of it in a fight.
 ns.defaults.motion = true
 function UI.Lively()

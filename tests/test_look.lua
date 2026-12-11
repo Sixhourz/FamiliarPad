@@ -41,7 +41,7 @@ function Run(ns)
 	equal(window.glow and window.glow.atlas, "gamepad-uiframemetal-focus", "the game's glow round the frame")
 	check(window.glow:IsShown(), "the glow shows")
 	local _, _, _, x, y = window.glow:GetPoint(1)
-	equal(("%d,%d"):format(x, y), "-26,24", "the glow reaches 26 out at the sides, 24 at the top")
+	equal(("%d,%d"):format(x, y), "-11,9", "the glow hugs the frame as the game's own windows wear it: 11 out at the sides, 9 at the top")
 	check(window.innerArt ~= nil, "the Settings inner frame over the back")
 	equal(window.innerArt.texture, 1318750, "from the game's Settings file")
 	local l = window.innerArt.texCoord[1]
