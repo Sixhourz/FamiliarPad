@@ -3,7 +3,7 @@ to sit beside WoW Forever's own wheel (its Start menu): a bronze rim and hub, an
 picked. UI/Wheel.lua puts them together for any number of slices; the dark fill behind them (its
 darkness is a setting) and the dividers between the slices are drawn in the game.
 
-    python tools/draw_ring.py            writes Wheel.tga, Glow.tga and Slice1.tga to Slice12.tga
+    python tools/draw_ring.py            writes Wheel.tga, Glow.tga, Disc.tga and Slice1.tga to Slice12.tga
     python tools/draw_ring.py --preview  also /tmp/ring_preview.png: a wheel of eight, as in the game
 
 The places below (parts of the wheel's radius) are the ones UI/Wheel.lua uses: keep them the same.
@@ -56,6 +56,21 @@ def wheel():
     return shadow
 
 
+def disc(size=256):
+    """The wheel's fill: a white disc out to the middle of the rim, so its edge is always under the
+    rim, with no gap at any size (the game's round mask has a soft margin of its own and left a gap
+    between the fill and the rim: the author's screenshot, 11 Dec). The game tints it and sets its
+    darkness."""
+    big = size * OVER
+    image = Image.new("L", (big, big), 0)
+    r = (RIM_IN + RIM_OUT) / 2 * big / 2
+    c = big / 2
+    ImageDraw.Draw(image).ellipse((c - r, c - r, c + r, c + r), fill=255)
+    out = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    out.putalpha(image.resize((size, size), Image.LANCZOS))
+    return out
+
+
 def glow():
     size = 128
     image = Image.new("RGBA", (size, size), (255, 255, 255, 0))
@@ -103,9 +118,8 @@ def preview(count=8, picked=2):
     size = SIZE
     out = Image.new("RGBA", (size, size), (70, 40, 30, 255))
     centre, radius = size / 2, size / 2
-    fill = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    r = (RIM_IN + 0.01) * radius
-    ImageDraw.Draw(fill).ellipse((centre - r, centre - r, centre + r, centre + r), fill=FILL + (int(255 * 0.85),))
+    fill = Image.new("RGBA", (size, size), FILL + (0,))
+    fill.putalpha(disc(size).split()[3].point(lambda a: int(a * 0.85)))
     out.alpha_composite(fill)
     angle = (picked - 1) * 2 * math.pi / count
     at = 0.65 * radius
@@ -145,7 +159,7 @@ def preview(count=8, picked=2):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, image in (("Wheel", wheel()), ("Glow", glow())):
+    for name, image in (("Wheel", wheel()), ("Glow", glow()), ("Disc", disc())):
         image.save(OUT / f"{name}.tga")
         print(f"{name}.tga {image.size[0]} x {image.size[1]}")
     for count in range(1, 13):

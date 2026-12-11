@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Edit Mode has a Main Menu piece: the Main Menu gets its own place and size, apart from other rings. While Edit Mode is open, the Main Menu and a ring are held open under their boxes, so you see where and how big they will be as you move and size them.
 - The Rings tab shows your rings as cards, grouped as ConsolePort does: this character (by name), My Account, then From the game, each group on a section bar that folds. A card has the ring's name, how many items it holds, its buttons on this character (or Not Bound) and its picture. {dpad} moves card to card, {bottom} opens the ring to change it ({right} comes back), {top} binds it, {left} opens More.
 - My Account rings: the + card under My Account makes a ring every character on this account has; the + card under your character's name makes one only that character has. Change it on one character and it changes for all; its options go with it, and each character keeps its own buttons for it. A spell or toy a character can't use shows greyed with Not known, an item with none in the bags shows greyed with None in your bags; nothing is taken out.
 - More on a ring of your own: Rename, Move to (My Account or your character; your buttons for it go with it), Copy to, Delete Ring. On a ring from the game: Copy to your character or My Account, to make one of your own from it.
@@ -22,6 +23,8 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Rings, the Main Menu most of all: no more ring of the world showing between the slices and the rim.
+- The Main Menu is solid: nameplates and other things behind it no longer show through.
 - Quick Bind with an action in hand: {top} puts it on {top} like any other button, instead of opening Choose Action. {left} and {right} tapped are still Unbind and Cancel; held half a second they put it there.
 - Sliders use the game's own slider, with its thumb, its Left and Right steppers and a fill up to the value (a plain one where the game lacks the pictures).
 - Choose Action's In Combat, Out of Combat and Hold are the game's tabs, each as wide as its name, with a gap between them.

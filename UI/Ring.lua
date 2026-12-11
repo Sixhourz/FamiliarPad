@@ -195,7 +195,8 @@ UI.GAME_RING = {
 	icon = 36,
 	gap = 2, -- between an icon and its name
 	lines = 2, -- a name wraps to two lines at most ("Padline Edit Mode", "Quest & Maps")
-	fill = 0.96, -- the wheel's fill at least this solid
+	fill = 1, -- the wheel's fill solid: nothing behind shows through (the author saw a nameplate's text
+	-- through it at 0.96, 11 Dec, on a bright sea)
 }
 local G = UI.GAME_RING
 
@@ -573,24 +574,40 @@ function UI.RingLayout(ring)
 	display.name:SetText(count > 0 and CentreText(display) or (ring.name .. "\nEmpty"))
 end
 
--- Live preview (UI/Live.lua): a ring held open where rings open, at their size, while Interface
--- › Rings look shows. It is the first ring with slices, drawn by the same code on a plain frame
--- (a real ring opens only from its button, in secure code): the stick picks, nothing is cast.
-local demo
-function UI.RingDemo(on, replay)
+-- Live preview (UI/Live.lua, Edit Mode): a ring held open where it opens, at its size, while
+-- Interface › Rings look or Edit Mode shows. which: "ring" (the default), the first ring with
+-- slices; "mainmenu", the Main Menu, which has its own place and size. Drawn by the same code on
+-- a plain frame (a real ring opens only from its button, in secure code): the stick picks,
+-- nothing is cast. One preview for each.
+local demos = {}
+local function Place(demo)
+	local at, scale = ns.RingPlace(demo)
+	demo.frame:SetScale(scale)
+	demo.frame:ClearAllPoints()
+	demo.frame:SetPoint("CENTER", UIParent, "CENTER", (at and at.x or 0) / scale, (at and at.y or 0) / scale)
+end
+function UI.RingDemo(on, replay, which)
+	which = which or "ring"
+	local demo = demos[which]
 	if not on then
 		if demo then
 			demo.frame:Hide()
 		end
 		return nil
 	end
-	-- (The ring with the most slices, the first by name among equals: the same one each time.)
 	local from
-	for _, ring in pairs(ns.rings) do
-		local count = ring.slices and #ring.slices or 0
-		local most = from and #from.slices or 0
-		if count > most or (count > 0 and count == most and tostring(ring.id) < tostring(from.id)) then
-			from = ring
+	if which == "mainmenu" then
+		from = ns.MainMenu and ns.rings[ns.MainMenu.ID]
+	else
+		-- (The ring with the most slices, the first by name among equals: the same one each time.
+		-- Never the Main Menu: it has a look and a place of its own.)
+		for _, ring in pairs(ns.rings) do
+			local count = ring.slices and #ring.slices or 0
+			local most = from and #from.slices or 0
+			local own = not (ring.look and ring.look.game)
+			if own and (count > most or (count > 0 and count == most and tostring(ring.id) < tostring(from.id))) then
+				from = ring
+			end
 		end
 	end
 	if not from then
@@ -600,14 +617,13 @@ function UI.RingDemo(on, replay)
 		demo = { frame = CreateFrame("Frame", nil, UIParent) }
 		demo.frame:SetFrameStrata("MEDIUM")
 		demo.frame:Hide()
+		demos[which] = demo
 	end
 	demo.id, demo.name, demo.slices = from.id, from.name, from.slices
+	demo.look, demo.pages = from.look, from.pages
 	UI.RingLayout(demo)
 	demo.display.demo = 2
-	local at, scale = ns.db.layout.ring, ns.db.layout.ringScale or 1
-	demo.frame:SetScale(scale)
-	demo.frame:ClearAllPoints()
-	demo.frame:SetPoint("CENTER", UIParent, "CENTER", (at and at.x or 0) / scale, (at and at.y or 0) / scale)
+	Place(demo)
 	if replay or not demo.frame:IsShown() then
 		demo.frame:Hide()
 		demo.frame:Show()
@@ -616,6 +632,15 @@ function UI.RingDemo(on, replay)
 	end
 	return demo.frame
 end
-function UI.RingDemoFrame()
+function UI.RingDemoFrame(which)
+	local demo = demos[which or "ring"]
 	return demo and demo.frame:IsShown() and demo.frame or nil
+end
+-- Edit Mode moved or sized it: the previews shown go where it opens now.
+function UI.RingDemoPlace()
+	for _, demo in pairs(demos) do
+		if demo.frame:IsShown() then
+			Place(demo)
+		end
+	end
 end

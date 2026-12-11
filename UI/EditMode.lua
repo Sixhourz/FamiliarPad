@@ -800,6 +800,13 @@ function EditMode.Enter()
 		state.before[piece] = Remember(piece)
 	end
 	state.at = state.pieces[1]
+	-- (Pieces that show only while held, the rings and the Main Menu, are held open under their
+	-- boxes as a live preview: the author, 11 Dec.)
+	for _, piece in ipairs(state.pieces) do
+		if piece.Preview then
+			piece.Preview(true)
+		end
+	end
 	overlay:Show()
 	Grid()
 	Say("")
@@ -815,6 +822,9 @@ end
 
 local function Close()
 	for _, piece in ipairs(state and state.pieces or {}) do
+		if piece.Preview then
+			piece.Preview(false)
+		end
 		if piece.scale and piece.scale.Forget then
 			piece.scale.Forget() -- (the next visit reads the size from the game's layout again)
 		end

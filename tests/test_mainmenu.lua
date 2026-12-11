@@ -532,6 +532,69 @@ function Run(ns)
 	check(atlases["gamepad-radial-icon-character"] and atlases["gamepad-radial-icon-gamemenu"], "drawn with the game's own pictures (its entries, and the ring's own on its card)")
 	UI.window:Hide()
 
+	-- Its own Edit Mode piece (the author, 11 Dec): its own place and size, apart from other rings',
+	-- with the Main Menu itself held open under its box while Edit Mode shows.
+	MOCK.uiParentSize = { 1920, 1080 }
+	local EM = UI.EditMode
+	local piece = ns.Piece("mainmenu")
+	check(piece and piece.own, "Edit Mode has a Main Menu piece of Padline's")
+	equal(piece.name, "Main Menu", "named Main Menu")
+	check(EM.Enter(), "Edit Mode opens")
+	local state = EM.State()
+	check(state.boxes[piece], "the Main Menu has its own box")
+	check(state.boxes[ns.Piece("ring")], "beside the rings' one")
+	local preview = UI.RingDemoFrame("mainmenu")
+	check(preview and preview:IsShown(), "the Main Menu is held open as a live preview")
+	check(UI.RingDemoFrame("ring"), "and a ring where rings open")
+	local w, h = piece.Size()
+	near(w, ring.frame:GetWidth(), 0.5, "the box is the Main Menu's size")
+	near(h, ring.frame:GetHeight(), 0.5, "both ways")
+	EM.Focus("mainmenu")
+	equal(state.at, piece, "the Main Menu picked")
+	MOCK.Pad("PAD1")
+	equal(state.held, piece, "Cross picks it up")
+	EM.MoveBy(-300, 120, true)
+	MOCK.Pad("PADRTRIGGER")
+	near(ns.db.layout.mainMenuScale, 1.05, 0.001, "RT makes it bigger")
+	MOCK.Pad("PAD1")
+	equal(ns.db.layout.mainMenu.x .. "," .. ns.db.layout.mainMenu.y, "-300,120", "it has its own place")
+	equal(ns.db.layout.ring, nil, "other rings stay where they were")
+	local _, _, _, x, y = ring.frame:GetPoint(1)
+	near(x * 1.05, -300, 0.5, "the Main Menu opens there")
+	near(y * 1.05, 120, 0.5, "both ways")
+	near(ring.frame:GetScale(), 1.05, 0.001, "at its size")
+	local _, _, _, px, py = preview:GetPoint(1)
+	near(px * 1.05, -300, 0.5, "the preview went with it")
+	near(preview:GetScale(), 1.05, 0.001, "and grew with it")
+	for _, other in pairs(ns.rings) do
+		if other ~= ring and other.frame then
+			near(other.frame:GetScale(), 1, 0.001, "another ring keeps the rings' size")
+			local _, _, _, ox = other.frame:GetPoint(1)
+			near(ox, 0, 0.01, "and their place")
+			break
+		end
+	end
+	EM.Save()
+	check(not EM.IsOpen(), "Save closes Edit Mode")
+	check(not UI.RingDemoFrame("mainmenu") and not UI.RingDemoFrame("ring"), "and the previews with it")
+	equal(ns.db.layout.mainMenu.x, -300, "the place is kept")
+	-- Leaving without saving puts it back.
+	EM.Enter()
+	state = EM.State()
+	EM.Focus("mainmenu")
+	MOCK.Pad("PAD1")
+	EM.MoveBy(200, 0, true)
+	MOCK.Pad("PAD1")
+	equal(ns.db.layout.mainMenu.x, -100, "moved again")
+	EM.Leave(true)
+	equal(ns.db.layout.mainMenu.x, -300, "left without saving: back where it was")
+	local _, _, _, back = ring.frame:GetPoint(1)
+	near(back * 1.05, -300, 0.5, "and the Main Menu opens there again")
+	piece.Reset()
+	equal(ns.db.layout.mainMenu, nil, "Reset: the middle of the screen")
+	equal(ns.db.layout.mainMenuScale, 1, "at its own size")
+	MOCK.uiParentSize = nil
+
 	-- Every page passes the layout check at every screen size, the longest names wrapped inside
 	-- their slices ("Padline Edit Mode", "Quest & Maps"), and stays on the screen.
 	PlaySound = played

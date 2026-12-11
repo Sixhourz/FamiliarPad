@@ -565,6 +565,15 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   0.5, 0.5, 1. Full list in the comments of `UI/BarSlot.lua`.
 - **Seen.** The bar's back frame is always hidden in Forever; shown, it draws a dark box.
 
+- `Interface\CharacterFrame\TempPortraitAlphaMask` (UI.Round) is a circle with a soft margin of
+  its own: a texture masked by it shows a few per cent smaller than its size. Sized to meet the ring's
+  rim exactly, it left a ring of the world showing between the fill and the rim (the author's Main Menu
+  screenshot, 11 Dec, `ingame-11dec/mainmenu-gap-slices-rim.png`). So the wheel's fill is Padline's
+  own disc (`Media/Ring/Disc.tga`), drawn out to the middle of the rim. Fine for icons, where a soft
+  edge is wanted; never for a fill that must meet other art.
+- A wheel fill at 0.96 still let a bright nameplate's text show through on a bright sea (same
+  screenshot): the Main Menu's fill is solid (1).
+
 ## Sizes on a real screen
 
 Seen 10 Dec on the author's 3440x1440 screen at UI scale 0.64 (UIParent about 2867 x 1200, about 1.2

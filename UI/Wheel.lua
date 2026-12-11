@@ -2,8 +2,8 @@
 -- wheel (its Start menu) does. the author, 8 Dec, with a picture of the game's: "It has visual
 -- elements so it doesn't blend in with the background. Ours needs similar stuff". The game's
 -- is one picture of eight slices (gamepad-radial-menu-wheelbg, blizzard_gamepad/ui/radials);
--- a Padline ring has from 1 to 12, so this one is put together: a dark fill, a bronze rim and
--- hub (Padline's own art, Media/Ring, drawn by tools/draw_ring.py), a bronze divider between
+-- a Padline ring has from 1 to 12, so this one is put together: a dark fill (a disc out to the
+-- middle of the rim), a bronze rim and hub (Padline's own art, Media/Ring, drawn by tools/draw_ring.py), a bronze divider between
 -- each two slices, and the slice picked lit as a whole.
 --
 --   local wheel = UI.Wheel(parent)       drawn in the middle of parent
@@ -35,8 +35,10 @@ local function Set(wheel, radius, count, darkness)
 	local W = UI.WHEEL
 	wheel.radius, wheel.count = radius, count
 	wheel.rim:SetSize(2 * radius, 2 * radius)
-	local fill = 2 * (W.rimIn + 0.01) * radius
-	wheel.fill:SetSize(fill, fill)
+	-- (The fill is Padline's own disc, drawn out to the middle of the rim: its edge is always under
+	-- the rim. A round mask's soft margin left a ring of the world showing between the two: the author's
+	-- screenshot of the Main Menu, 11 Dec.)
+	wheel.fill:SetSize(2 * radius, 2 * radius)
 	wheel.fill:SetAlpha(darkness or 0.85)
 	-- A divider on each edge between two slices (slice N's middle is (N - 1) of a turn from the
 	-- top, ns.SliceAngle); one slice alone has none.
@@ -108,9 +110,9 @@ end
 function UI.Wheel(parent)
 	local wheel = { parent = parent, spokes = {} }
 	wheel.fill = parent:CreateTexture(nil, "BACKGROUND")
-	wheel.fill:SetColorTexture(FILL[1], FILL[2], FILL[3], 1)
+	wheel.fill:SetTexture(MEDIA .. "Disc")
+	wheel.fill:SetVertexColor(FILL[1], FILL[2], FILL[3], 1)
 	wheel.fill:SetPoint("CENTER")
-	wheel.fillMask = UI.Round(parent, wheel.fill)
 	wheel.slice = parent:CreateTexture(nil, "BACKGROUND", nil, 2)
 	wheel.slice:SetPoint("CENTER")
 	wheel.slice:SetBlendMode("ADD")

@@ -49,6 +49,10 @@ function Run(ns)
 	local wheel = display.wheel
 	equal(wheel.fill:GetAlpha(), 0.85, "Background: the wheel's fill, 85% dark to start")
 	contains(wheel.rim.texture, "Media\\Ring\\Wheel", "a rim and a hub round it")
+	-- (The fill is Padline's own disc as big as the rim: its edge, drawn out to the middle of the
+	-- rim, is always under it, so no ring of the world shows between them: the author, 11 Dec.)
+	contains(wheel.fill.texture, "Media\\Ring\\Disc", "the fill is the disc drawn to the middle of the rim")
+	equal(math.floor(wheel.fill:GetWidth() + 0.5), math.floor(wheel.rim:GetWidth() + 0.5), "as big as the rim")
 	local outer = UI.WheelRadius(3)
 	equal(wheel.rim:GetWidth(), 2 * outer, "as wide as the ring")
 	near(outer * UI.WHEEL.icons, UI.RingRadius(3), 0.001, "the slices sit in the band between hub and rim")

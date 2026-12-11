@@ -18,6 +18,8 @@ local _, ns = ...
 ns.defaults.layout = {
 	ring = nil, -- { x, y }: where rings open; nil = the middle of the screen
 	ringScale = 1,
+	mainMenu = nil, -- { x, y }: where the Main Menu opens, its own place (the author, 11 Dec); nil = the middle
+	mainMenuScale = 1,
 	locked = {}, -- piece id -> true: Edit Mode won't pick it up
 	snap = true, -- Edit Mode lines pieces up with each other and the middle of the screen
 	grid = false, -- Show Grid: lines across the screen while Edit Mode is open (the author, 8 Dec)
@@ -93,9 +95,21 @@ Own({
 	},
 })
 
--- Rings: where every ring opens. Rings only show while held, so Edit Mode draws a ring-sized box.
+-- Where a ring opens and its size: the Main Menu has its own (the game's look, Core/MainMenu.lua;
+-- the author, 11 Dec: "its own Edit Mode piece"), every other ring the rings' one.
+function ns.RingPlace(ring)
+	local layout = ns.db.layout
+	if ring and ring.look and ring.look.game then
+		return layout.mainMenu, layout.mainMenuScale or 1
+	end
+	return layout.ring, layout.ringScale or 1
+end
+
+-- Rings: where every ring opens. Rings only show while held, so Edit Mode holds one open where
+-- they open, at their size, as a live preview (UI.RingDemo), under the piece's box.
 Own({
 	id = "ring", name = "Ring", size = { 300, 300 },
+	Preview = function(on) return ns.UI.RingDemo(on, false, "ring") end,
 	Frame = function() return nil end,
 	Get = function()
 		local at = ns.db.layout.ring
@@ -113,6 +127,51 @@ Own({
 	scale = {
 		get = function() return ns.db.layout.ringScale end,
 		set = function(value) ns.db.layout.ringScale = value ns.PlaceRings() end,
+	},
+})
+
+-- The Main Menu: a piece of its own (the author, 11 Dec), with the Main Menu itself held open under its
+-- box while Edit Mode shows, as a live preview, so its place and size are seen as they will be.
+local function MainMenuRing()
+	return ns.rings and ns.MainMenu and ns.rings[ns.MainMenu.ID]
+end
+Own({
+	id = "mainmenu", name = "Main Menu",
+	InUse = function() return MainMenuRing() ~= nil end,
+	Frame = function() return nil end,
+	Size = function()
+		local ring, scale = MainMenuRing(), ns.db.layout.mainMenuScale or 1
+		local width = ring and ring.frame and ring.frame:GetWidth() or 0
+		local height = ring and ring.frame and ring.frame:GetHeight() or 0
+		if width <= 0 or height <= 0 then
+			width, height = 488, 636 -- (UI.GAME_RING: 2 x (radius + 4), with the bands above and below)
+		end
+		return width * scale, height * scale
+	end,
+	Preview = function(on) return ns.UI.RingDemo(on, false, "mainmenu") end,
+	Get = function()
+		local at = ns.db.layout.mainMenu
+		return at and at.x or 0, at and at.y or 0
+	end,
+	Set = function(_, x, y)
+		ns.db.layout.mainMenu = { x = Round(x), y = Round(y) }
+		ns.PlaceRings()
+	end,
+	Reset = function()
+		ns.db.layout.mainMenu, ns.db.layout.mainMenuScale = nil, 1
+		ns.PlaceRings()
+	end,
+	Remember = function()
+		return { at = ns.db.layout.mainMenu, scale = ns.db.layout.mainMenuScale }
+	end,
+	Restore = function(before)
+		ns.db.layout.mainMenu, ns.db.layout.mainMenuScale = before.at, before.scale
+		ns.PlaceRings()
+	end,
+	scale = {
+		min = 0.6, max = 1.4,
+		get = function() return ns.db.layout.mainMenuScale or 1 end,
+		set = function(value) ns.db.layout.mainMenuScale = value ns.PlaceRings() end,
 	},
 })
 
@@ -431,7 +490,7 @@ function ns.PiecesInUse()
 	for _, piece in ipairs(ns.PIECES) do
 		local frame = piece:Frame()
 		if piece.own then
-			if piece.id ~= "ring" or next(ns.rings or {}) then
+			if (piece.id ~= "ring" or next(ns.rings or {})) and (not piece.InUse or piece.InUse()) then
 				table.insert(list, piece)
 			end
 		end
@@ -450,13 +509,17 @@ function ns.PlaceRings()
 	if InCombatLockdown() then
 		return
 	end
-	local at, scale = ns.db.layout.ring, ns.db.layout.ringScale or 1
 	for _, ring in pairs(ns.rings or {}) do
+		local at, scale = ns.RingPlace(ring)
 		if ring.frame then
 			ring.frame:SetScale(scale)
 			ring.frame:ClearAllPoints()
 			ring.frame:SetPoint("CENTER", UIParent, "CENTER", (at and at.x or 0) / scale, (at and at.y or 0) / scale)
 		end
+	end
+	-- (A live preview held open, Edit Mode's or Rings look's, follows.)
+	if ns.UI and ns.UI.RingDemoPlace then
+		ns.UI.RingDemoPlace()
 	end
 end
 

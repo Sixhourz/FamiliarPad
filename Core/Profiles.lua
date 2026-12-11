@@ -69,6 +69,7 @@ function ns.Snapshot()
 		ringOptions = Copy(ns.char.ringOptions),
 		bar = Copy(ns.db.bar),
 		layout = { ring = Copy(ns.db.layout.ring), ringScale = ns.db.layout.ringScale, locked = Copy(ns.db.layout.locked),
+			mainMenu = Copy(ns.db.layout.mainMenu), mainMenuScale = ns.db.layout.mainMenuScale,
 			snap = ns.db.layout.snap },
 	}
 end
@@ -131,6 +132,10 @@ function ns.ApplyProfile(snapshot, why)
 	if type(snapshot.layout) == "table" then
 		ns.db.layout.ring = Copy(snapshot.layout.ring)
 		ns.db.layout.ringScale = tonumber(snapshot.layout.ringScale) or 1
+		local menu = snapshot.layout.mainMenu
+		ns.db.layout.mainMenu = type(menu) == "table" and tonumber(menu.x) and tonumber(menu.y)
+			and { x = tonumber(menu.x), y = tonumber(menu.y) } or nil
+		ns.db.layout.mainMenuScale = tonumber(snapshot.layout.mainMenuScale) or 1
 		ns.db.layout.locked = type(snapshot.layout.locked) == "table" and Copy(snapshot.layout.locked) or {}
 		if ns.PlaceRings then ns.PlaceRings() end
 	end
