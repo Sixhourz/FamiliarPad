@@ -1,0 +1,88 @@
+-- The game's own controls stack (Core/Press.lua, ns.WatchGameStack; the author, 11 Dec 3:20 PM CT: "I can't
+-- press any buttons" after Edit Mode closed). A game window puts its set of keys on top; when it goes,
+-- the game binds its own core keys again, newest of all, so they won over Padline's until a reload.
+-- Now, the frame after the stack is back to the core set alone, Padline's binds go back on top
+-- (Controller Forever's way). While a game set is still up its keys stay the game's; in a fight it
+-- waits for the fight's end.
+
+function BeforeLoad()
+	-- A stand-in for GamepadSharedUtility.InputBindingManager: RemoveSet binds the game's core keys
+	-- again on UIParent (its ReloadBindings), here to its nameless bar button.
+	local manager = { stack = {} }
+	function manager:AddBindingSet(set)
+		table.insert(self.stack, set)
+		for _, key in ipairs(set.keys) do
+			SetOverrideBindingClick(UIParent, true, key, set.name, "LeftButton")
+		end
+	end
+	function manager:RemoveSet(set)
+		for index, entry in ipairs(self.stack) do
+			if entry == set then table.remove(self.stack, index) break end
+		end
+		-- (The game's own code: it may bind in a fight.)
+		local was = MOCK.restricted
+		MOCK.restricted = true
+		for _, key in ipairs(set.keys) do
+			SetOverrideBindingClick(UIParent, true, key, "", "LeftButton")
+		end
+		MOCK.restricted = was
+	end
+	function manager:ClearBindings()
+		self.stack = {}
+	end
+	function manager:IsOnlyCoreBindingSetActive()
+		return #self.stack == 0
+	end
+	GamepadSharedUtility = { InputBindingManager = manager }
+end
+
+function Run(ns)
+	local manager = GamepadSharedUtility.InputBindingManager
+	local A = "PadlineButton" .. ns.SPOT.bottom.index
+	local function On(key)
+		return (MOCK.BindingOf(key) or {}).target
+	end
+	check(ns.watchingStack, "Padline watches the game's controls stack from login")
+	equal(On("PAD1"), A, "Cross is Padline's")
+
+	-- Edit Mode (a game set on the face buttons and the D-pad) opens: its keys are the game's.
+	local editMode = { name = "InputFunctionBindingButton_PAD1", keys = { "PAD1", "PADDUP" } }
+	manager:AddBindingSet(editMode)
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), "InputFunctionBindingButton_PAD1", "a game window up: Cross is the game's")
+
+	-- The map opens over it, then Edit Mode closes: the map still has the pad.
+	local map = { name = "InputFunctionBindingButton_PAD1", keys = { "PAD1" } }
+	manager:AddBindingSet(map)
+	manager:RemoveSet(editMode)
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), "", "one set gone, another still up: Padline takes nothing back")
+
+	-- The map closes too: the game binds its own core keys again (newest), and the frame after,
+	-- Padline's go back on top.
+	manager:RemoveSet(map)
+	equal(On("PAD1"), "", "the game's core key at once (its nameless bar button)")
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), A, "the frame after: Cross is Padline's again")
+	equal(On("PADDUP"), "PadlineButton" .. ns.SPOT.up.index, "and the D-pad")
+	MOCK.Press("PAD1")
+	MOCK.Press("PAD1", true)
+
+	-- In a fight nothing can be bound: it waits for the fight's end.
+	manager:AddBindingSet(editMode)
+	MOCK.EnterCombat()
+	manager:RemoveSet(editMode)
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), "", "in a fight: the game's key until the fight ends")
+	MOCK.LeaveCombat()
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), A, "the fight over: Padline's again")
+
+	-- ClearBindings (the game emptying its stack) does the same.
+	SetOverrideBindingClick(UIParent, true, "PAD1", "", "LeftButton")
+	manager:ClearBindings()
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), A, "after the game clears its stack: Padline's")
+
+	GamepadSharedUtility = nil
+end

@@ -229,7 +229,9 @@ function Run(ns)
 	equal(table.concat(optionNames, ", "), "Choose Action, Close", "an empty button selected: Options has Choose Action and Close")
 	MOCK.Pad("PAD2")
 	check(not UI.ChoiceListShown() and Quick.IsOpen(), "B in Options: shut, Quick Bind stays")
-	MOCK.Pad("PAD2") -- (bare B: Seal in hand)
+	MOCK.Pad("PAD2") -- (bare B on an empty button selected: back to nothing selected, the author 3:01 PM)
+	equal(Quick.State().sel, nil, "B with an empty button selected: nothing selected")
+	MOCK.Pad("PAD2") -- (bare B again: Seal in hand)
 	MOCK.Pad("PADFORWARD")
 	optionNames = {}
 	for _ = 1, 6 do
@@ -300,6 +302,17 @@ function Run(ns)
 	equal(MOCK.sounds[1], 851, "B: the back sound")
 	check(not Quick.State().choosing and Quick.State().sel and Quick.State().sel.spot == "down", "B in the flyout: closed, the button still selected")
 	check(not overlay.host:IsShown(), "the flyout is gone")
+	local hinted = {}
+	for _, text in ipairs(overlay.hints) do
+		if text:IsShown() then table.insert(hinted, text.raw or text:GetText() or "") end
+	end
+	contains(table.concat(hinted, " | "), "{right} Back", "an empty button selected: the prompt line says {right} Back")
+	MOCK.Pad("PAD2") -- (the author, 11 Dec 3:01 PM: B backs out of an empty button selected)
+	check(Quick.IsOpen() and not Quick.State().sel and not Quick.State().carry, "B: nothing selected, Quick Bind stays")
+	MOCK.Pad("PAD2")
+	check(Quick.State().sel and Quick.State().sel.spot == "right", "B again: B's own button selected")
+	MOCK.Pad("PAD2")
+	check(not Quick.State().sel, "and B once more puts it back")
 	-- For a button with a layer: LT + D-pad down.
 	Hold(true)
 	MOCK.Pad("PADDDOWN")
@@ -332,7 +345,7 @@ function Run(ns)
 		check(scale <= 1 and scale >= 0.5, ("the flyout keeps a size that can be read at %dx%d (%.2f)"):format(size[1], size[2], scale))
 		local top, bottom = host:GetTop() * scale, host:GetBottom() * scale
 		check(bottom >= box:GetTop() or top <= box:GetBottom(), ("the flyout doesn't cover the bar at %dx%d"):format(size[1], size[2]))
-		check(top <= banner:GetBottom() or bottom >= banner:GetTop(), ("nor the banner at %dx%d"):format(size[1], size[2]))
+		check(not banner:IsShown(), ("the box is hidden while Choose Action is open at %dx%d (the author, 11 Dec)"):format(size[1], size[2]))
 		check(host:GetLeft() * scale >= 0 and host:GetRight() * scale <= size[1], ("and is on the screen at %dx%d"):format(size[1], size[2]))
 		local slot = Bar.SlotOf("LT", "down")
 		local aim = (slot:GetLeft() + slot:GetRight()) / 2
@@ -373,6 +386,7 @@ function Run(ns)
 	equal(Slot("LT", "left"), nil, "and it has moved off its old button")
 	check(Quick.IsOpen() and not Quick.State().choosing and not overlay.host:IsShown(), "the flyout closes and Quick Bind stays")
 	contains(overlay.title:GetText(), "Seal of Righteousness", "the banner says what went where")
+	check(overlay.banner:IsShown(), "the box shows again as the flyout closes")
 	contains(overlay.sub:GetText(), "Moved from", "and that it moved")
 	equal(mark.text:GetText(), "Changed", "the button is marked Changed")
 	-- X in the flyout takes the action off this button and stays. (A button with an action is put

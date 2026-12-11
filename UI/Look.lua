@@ -222,6 +222,17 @@ end
 -- the game's Character window, 11 Dec 2:08 PM). Measured from his screenshot of Padline's at 26 /
 -- 24 out: the line sat 15 out from the frame.
 UI.GLOW_OUT = { x = 11, y = 9 }
+-- A title in the frame's band (the game's metal frame, UI.FRAME.top): its button pictures are drawn
+-- at the letters' height, 15 (a picture asked for at the title's 20 stood past the band's dark
+-- strip: the author's Choose Action screenshot, 11 Dec 3:03 PM). UI.BandTitle marks the text, and the
+-- layout check fails on anything in it taller than the band's room (UI.BAND_ROOM).
+UI.BAND_KEY = 15
+UI.BAND_ROOM = UI.FRAME.top - 6
+function UI.BandTitle(text)
+	text.keySize = UI.BAND_KEY
+	text.padlineBand = UI.BAND_ROOM
+	return text
+end
 
 -- Motion and sound: one setting, On (Off keeps the art). None of it in a fight.
 ns.defaults.motion = true

@@ -122,6 +122,21 @@ function Run(ns)
 	local names = {}
 	for _, row in ipairs(state.options.rows) do table.insert(names, row.label) end
 	equal(table.concat(names, ", "), "Size, Position X, Position Y, Show, Lock in Place", "the bar's options")
+	-- (the author, 11 Dec: the box was buried under the pieces' boxes and see-through.)
+	local panel = UI.EditMode.Overlay().options
+	local over = true
+	for _, box in pairs(state.boxes) do
+		if box:GetFrameLevel() >= panel:GetFrameLevel() then over = false end
+	end
+	check(over, "Options sits over every piece's box")
+	local solid = false
+	for _, region in ipairs(panel.regions or {}) do
+		if region.colorTexture and region.colorTexture[4] == 1 then solid = true end
+	end
+	check(solid, "on a solid fill, nothing seen through it")
+	local _, _, _, _, noteTop = panel.note:GetPoint(1)
+	check(-noteTop >= 40 + 5 * UI.SIZES.row, "the help under the rows, a full row each")
+	check(panel:GetHeight() >= -noteTop + panel.note:GetStringHeight(), "and inside the box")
 	MOCK.Pad("PADRSHOULDER")
 	near(ns.db.bar.scale, 1.15, 0.001, "RB changes a row by 10")
 	MOCK.Pad("PADDDOWN")

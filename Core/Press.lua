@@ -1657,9 +1657,56 @@ function ns.HoldAction(layer, spot)
 	return hold
 end
 
+-- The game's own controls stack (GamepadSharedUtility.InputBindingManager, inputbindingmanager.lua
+-- 6236301 at 1.60.1). A game window, Edit Mode, the map or a pop-up puts its own set of keys on
+-- top (SetOverrideBindingClick on UIParent, priority); when it goes, RemoveSet binds the keys back
+-- to the game's own core set, newest of all, so the newest wins over Padline's: from then on the
+-- face buttons and the D-pad pressed the game's empty bar button ("CLICK :LeftButton" in the log)
+-- until a reload (the author, 11 Dec 3:20 PM, after Edit Mode closed; the map at 3:08 the same).
+-- Controller Forever's way (ControllerForever_Binds.lua: post-hooks on AddBindingSet / RemoveSet /
+-- ClearBindings, its binds put back on top once the stack changed): once only the core set is up,
+-- Padline's are set again, the frame after. A game set still up keeps its keys; in a fight it
+-- waits for the fight's end (ApplyBinds queues it).
+local stackQueued
+local function GameStack()
+	local util = rawget(_G, "GamepadSharedUtility")
+	local manager = type(util) == "table" and util.InputBindingManager or nil
+	return type(manager) == "table" and type(manager.RemoveSet) == "function" and manager or nil
+end
+local function StackLetGo(how)
+	stackQueued = nil
+	local manager = GameStack()
+	if not (manager and ns.Active()) then
+		return
+	end
+	if manager.IsOnlyCoreBindingSetActive and not manager:IsOnlyCoreBindingSetActive() then
+		return -- (a game window still has the pad: its set goes later, and this runs then)
+	end
+	ns.ApplyBinds("the game's own controls let go: " .. how)
+end
+function ns.WatchGameStack()
+	local manager = GameStack()
+	if not manager or ns.watchingStack then
+		return ns.watchingStack or false
+	end
+	local function Changed(how)
+		return function()
+			if not stackQueued then
+				stackQueued = how
+				C_Timer.After(0, function() StackLetGo(how) end)
+			end
+		end
+	end
+	hooksecurefunc(manager, "RemoveSet", Changed("a set closed"))
+	hooksecurefunc(manager, "ClearBindings", Changed("every set cleared"))
+	ns.watchingStack = true
+	return true
+end
+
 ns.On("PLAYER_LOGIN", function()
 	RegisterStateDriver(clock, "padlinehold", "idle")
 	ns.ApplyBinds("login")
+	ns.Log("bind", "watching the game's own controls stack: %s", ns.WatchGameStack() and "yes" or "no (not there)")
 end)
 ns.Listen("ACTIVE_CHANGED", function(_, on)
 	ns.ApplyBinds(on and "Gamepad mode on" or "Gamepad mode off")

@@ -8,6 +8,10 @@
 -- button that every pad key is bound to while the keyboard is open out of a fight (UI.PadKeys);
 -- Menu's press sets its macro in PreClick and then runs it. A fight closes it; Quick Chat's
 -- ring works in one.
+--
+-- Chat.Ask(title, note, text, most, done): the same keyboard asks for a name (Rename a ring):
+-- no channels, Options is Done, Circle leaves it unchanged. It sits above Padline's window
+-- (the author, 11 Dec: the paste box for Rename was drawn behind the ring cards).
 
 local _, ns = ...
 local UI = ns.UI
@@ -47,7 +51,7 @@ local function Partial()
 end
 
 local function Suggestions()
-	if not ns.db.chat.suggest then
+	if state.ask or not ns.db.chat.suggest then
 		return {}
 	end
 	return ns.ChatSuggestions(Partial())
@@ -55,7 +59,10 @@ end
 
 local function Hints()
 	local list
-	if state.quick then
+	if state.ask then
+		list = { { "bottom", "Type" }, { "right", "Back" }, { "left", "Delete" }, { "top", "Space" },
+			{ "lbrb", "Cursor" }, { "menu", "Done" } }
+	elseif state.quick then
 		-- (Invite only on a person: on a phrase Triangle does nothing, so it isn't shown. Redraw, 10 Dec.)
 		local people = state.quick.side == "people"
 		list = { { "bottom", people and "Whisper" or "Send" }, { "right", "Back" }, { "dpad", "Move" }, { "view", "Keyboard" } }
@@ -98,7 +105,13 @@ function Chat.Refresh()
 	if not frame or not frame:IsShown() then
 		return
 	end
-	local channels = ns.ChatChannels()
+	local ask = state.ask
+	local channels = ask and {} or ns.ChatChannels()
+	frame.askTitle:SetShown(ask ~= nil)
+	frame.channelKeys:SetShown(not ask)
+	if ask then
+		frame.askTitle:SetText(ask.title)
+	end
 	for index, tab in ipairs(frame.channels) do
 		local chatType = channels[index]
 		tab:SetShown(chatType ~= nil)
@@ -113,8 +126,13 @@ function Chat.Refresh()
 		local line = lines[#lines - 2 + index]
 		frame.recent[index]:SetText(line and (ChannelColor(state.channel) .. "[" .. tostring(line.who) .. "]: " .. line.text .. "|r") or "")
 	end
+	if ask then
+		frame.recent[1]:SetText(ask.note or "")
+		frame.recent[2]:SetText("")
+	end
 	local shown = state.text:sub(1, state.cursor) .. "|cfff0b44c|||r" .. state.text:sub(state.cursor + 1)
-	frame.box.text:SetText(ChannelColor(state.channel) .. "[" .. ns.ChatLabel(state.channel, state.target) .. "]|r " .. shown)
+	frame.box.text:SetText(ask and ("|cffe6e8eb" .. shown .. "|r")
+		or (ChannelColor(state.channel) .. "[" .. ns.ChatLabel(state.channel, state.target) .. "]|r " .. shown))
 	local words = Suggestions()
 	for index, button in ipairs(frame.suggest) do
 		button.label:SetText(words[index] or "")
@@ -149,7 +167,7 @@ function Chat.Refresh()
 end
 
 local function Insert(text)
-	if #state.text + #text > 255 then
+	if #state.text + #text > (state.ask and state.ask.most or 255) then
 		return
 	end
 	state.text = state.text:sub(1, state.cursor) .. text .. state.text:sub(state.cursor + 1)
@@ -241,7 +259,22 @@ local function QuickPad(spot)
 	Chat.Refresh()
 end
 
+local function AskDone()
+	local ask, text = state.ask, state.text:gsub("^%s+", ""):gsub("%s+$", "")
+	if text == "" then
+		return
+	end
+	Chat.Close()
+	ask.done(text)
+end
+
 function Chat.Pad(spot)
+	if state.ask and (spot == "lt" or spot == "rt" or spot == "view") then
+		return false
+	elseif state.ask and spot == "menu" then
+		AskDone()
+		return false
+	end
 	if state.quick then
 		QuickPad(spot)
 		return false
@@ -360,6 +393,13 @@ local function Make()
 	local glyph = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	glyph:SetPoint("TOPRIGHT", -S.pad, -18)
 	glyph:SetText("{lt} {rt}")
+	frame.channelKeys = glyph
+	frame.askTitle = UI.Text(frame, "GameFontNormalLarge", C.gold)
+	frame.askTitle:SetPoint("TOPLEFT", S.pad, -14)
+	frame.askTitle:SetWidth(W - 2 * S.pad)
+	frame.askTitle:SetJustifyH("LEFT")
+	frame.askTitle:SetWordWrap(false)
+	frame.askTitle:Hide()
 
 	frame.recent = {}
 	for index = 1, 2 do
@@ -502,6 +542,9 @@ function Chat.Open(how)
 	if not frame then
 		Make()
 	end
+	if state.ask then
+		Chat.Close()
+	end
 	if how == "reply" and ns.chat.whisper then
 		state.channel, state.target = "WHISPER", ns.chat.whisper
 	else
@@ -536,10 +579,51 @@ function Chat.Insert(text)
 	return true
 end
 
+local function EndAsk()
+	local ask = state.ask
+	if ask then
+		state.ask = nil
+		state.text, state.cursor = ask.saved.text, ask.saved.cursor
+		frame:SetFrameStrata("DIALOG")
+	end
+end
+
 function Chat.Close()
 	if frame then
 		frame:Hide()
+		EndAsk()
 	end
+end
+
+-- Asks for a short text (a ring's name) on the same keyboard, above Padline's window. done(text)
+-- runs on Options (Done) with the text trimmed; Circle leaves without it. Not in a fight.
+function Chat.Ask(title, note, text, most, done)
+	if InCombatLockdown() then
+		ns.Print("Names change after the fight.")
+		return false
+	end
+	if not frame then
+		Make()
+	end
+	if frame:IsShown() then
+		Chat.Close()
+	end
+	text = tostring(text or ""):sub(1, most or 255)
+	state.ask = { title = title, note = note, most = most or 255, done = done,
+		saved = { text = state.text, cursor = state.cursor } }
+	state.text, state.cursor, state.shift = text, #text, text == ""
+	state.quick = nil
+	state.row, state.col = 2, 1
+	-- (Above Padline's window, which is DIALOG too: the author, 11 Dec.)
+	frame:SetFrameStrata("FULLSCREEN_DIALOG")
+	frame:Show()
+	frame:Raise()
+	Chat.Refresh()
+	return true
+end
+
+function Chat.Asking()
+	return state.ask ~= nil and frame ~= nil and frame:IsShown()
 end
 
 function Chat.Frame()

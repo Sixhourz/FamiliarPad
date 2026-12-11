@@ -681,6 +681,26 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - **File.** The game's own Start (`GamepadMode.OpenRadial`, holdbindings.lua 6904397) only stops a
   cinematic or toggles the wheel; it closes nothing first.
 
+## The game's controls stack takes the pad keys back
+
+- **File (inputbindingmanager.lua 6236301, inputbuttonbinding.lua 6236300, 1.60.1).** A game
+  window, Edit Mode, the map or a pop-up puts its own set of keys on top of the game's core set
+  (`GamepadSharedUtility.InputBindingManager:AddBindingSet`, each key a priority
+  `SetOverrideBindingClick` on UIParent). When the set goes, `RemoveSet` (and `ClearBindings`)
+  binds its keys again from the core set: newest of all, so it wins over Padline's priority
+  binds, and the game's empty bar button takes the press (`CLICK :LeftButton` in the log).
+- **Seen (the author's 3:20 PM log, 11 Dec).** After Edit Mode closed, and earlier after the map,
+  every face button and the D-pad went to `CLICK :LeftButton` until a reload; Start and the
+  shoulders, which no game set had taken, stayed Padline's. The same nameless clicks are in the
+  9, 10 and 11 Dec logs.
+- **Controller Forever (ControllerForever_Binds.lua).** Post-hooks on `AddBindingSet`,
+  `RemoveSet` and `ClearBindings`; once the stack changed, its binds go back on top, but never
+  over a key a game set still holds.
+- **Padline (Core/Press.lua `ns.WatchGameStack`).** Post-hooks on `RemoveSet` and
+  `ClearBindings`; the frame after, if only the core set is up, `ns.ApplyBinds` sets every
+  Padline bind again (log: "the game's own controls let go"). In a fight it waits for the end.
+  Unseen in the game.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain
@@ -688,7 +708,6 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - Whether Quick Bind's full-screen frame holds the character still (left stick) and stops every
   pad button reaching the game.
 - Whether L2 held makes L1 arrive as its own key (`/padline wheeltest`).
-- Why, for a few seconds, presses went to a nameless game button instead of Padline's (9 Dec log).
 - Whether `C_EditMode.SaveLayouts` from Padline saves cleanly.
 
 - Why a ring stops the character (the author, 9 Dec, item 18). With Cast On: Stick Release nothing of

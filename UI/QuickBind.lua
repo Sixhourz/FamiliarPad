@@ -58,9 +58,10 @@
 --  7. Options lists only what the state allows: in hand Unbind, Put Back, Choose Action, Close;
 --     an empty button selected Choose Action, Close; from a list Back to the List, Close. The
 --     prompt line says "Press a button: Put It Here" (or Select It) and "{menu} Options". With an
---     empty button selected, bare {top} is Choose Action too (the author, 11 Dec 1:59 PM); any other
---     press still selects.
---  8. The flyout never covers the bar or the box, and keeps a size that can be read.
+--     empty button selected, bare {top} is Choose Action too (the author, 11 Dec 1:59 PM) and bare
+--     {right} goes back to nothing selected (the author, 11 Dec 3:01 PM); any other press still selects.
+--  8. The flyout never covers the bar, and keeps a size that can be read. While it is open the box
+--     is hidden (its title names the button); it shows again as the flyout closes.
 --  9. An action lives on one of the player's buttons: chosen for another, or put on another
 --     from the list, it moves there.
 -- 10. A move or a swap re-makes the buttons once (the author, 9 Dec: lag between picking up and
@@ -129,7 +130,7 @@ local UNBIND, CANCEL, BACK = UI.UNBIND, Game("FRAME_ACTION_CANCEL", "Cancel"), G
 -- shoulder shows that set's buttons on the bar; group 4 review: "Hold: That Set" didn't read.)
 local HINTS_PICK = { { "press", "Press a Button: Change It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
 local HINTS_HAND = { { "press", "Press a Button: Put It Here" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Options" } }
-local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "top", "Choose Action" }, { "menu", "Options" } }
+local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "top", "Choose Action" }, { "right", "Back" }, { "menu", "Options" } }
 local HINTS_CARRY = HINTS_HAND
 
 -- The box's sizes: its width, the gap under the divider, the picture (40) and the room the
@@ -379,9 +380,10 @@ end
 -- the button, made smaller as a whole if the room is less than its size. The bar and the
 -- banner are never covered.
 local POINTER = 14
--- (Room for the box at the top: 24 above it, its height, 12 under it.)
+-- (Room at the top of the screen: 24. The box is hidden while Choose Action is open: its title
+-- already names the button, the author 11 Dec 2:40 PM: "doesn't know why it's there".)
 local function BannerRoom()
-	return 24 + math.max(overlay.banner:GetHeight() or 100, 100) + 12
+	return 24
 end
 local function PlaceFlyout()
 	local choosing = state and state.choosing
@@ -442,6 +444,7 @@ local function Draw()
 	ShowExtras()
 	overlay.host:SetShown(choosing ~= nil)
 	PlaceBanner(choosing ~= nil)
+	overlay.banner:SetShown(choosing == nil)
 	if choosing then
 		PlaceFlyout()
 		overlay.flyout:Show()
@@ -698,6 +701,13 @@ local function Press(layer, spot)
 		LandCarry(layer, spot)
 	elseif sel and sel.own then
 		Land(layer, spot)
+	elseif sel and layer == "" and spot == "right" then
+		-- (An empty button selected, nothing in hand: bare Circle goes back, to nothing selected.
+		-- the author, 11 Dec 3:01 PM. Pressed again, it selects Circle's own button.)
+		UI.Sound("close")
+		state.sel = nil
+		SayPick()
+		Draw()
 	elseif sel and layer == "" and spot == "top" then
 		-- (An empty button selected, the box saying Edit Action Bars: bare Triangle is Choose
 		-- Action for it. the author, 11 Dec 1:59 PM: "I think that is a good flow".)
@@ -923,7 +933,7 @@ local function Make()
 	local band = CreateFrame("Frame", nil, banner)
 	band:SetAllPoints()
 	band:SetFrameLevel(banner:GetFrameLevel() + 25)
-	local tag = UI.Text(band, "GameFontNormalLarge", C.title)
+	local tag = UI.BandTitle(UI.Text(band, "GameFontNormalLarge", C.title))
 	tag:SetPoint("CENTER", banner, "TOP", 0, -UI.FRAME.top / 2)
 	tag:SetText(EDIT_TITLE)
 	overlay.tag = tag
@@ -990,7 +1000,7 @@ local function Make()
 	local band = CreateFrame("Frame", nil, extras)
 	band:SetAllPoints()
 	band:SetFrameLevel(extras:GetFrameLevel() + 25)
-	local label = UI.Text(band, "GameFontNormal", C.title)
+	local label = UI.BandTitle(UI.Text(band, "GameFontNormal", C.title))
 	label:SetPoint("CENTER", extras, "TOP", 0, -UI.FRAME.top / 2)
 	label:SetText("Not on the Bar")
 	extras.label = label

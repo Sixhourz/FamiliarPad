@@ -86,8 +86,8 @@ function Run(ns)
 	check(ring ~= nil, "the Main Menu ring is made at login")
 	equal(ring.name, "Main Menu", "named as the game's own: Main Menu")
 	equal(#ring.pages, 4, "four pages: Left, Middle, Right and Emotes")
-	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "7 12 3 8",
-		"Left 7 (the game's 8 less Minimap Settings), Middle 12 (the game's 8 and Padline's 4), Right 3 (closed up), Emotes 8")
+	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "7 10 5 8",
+		"Left 7 (the game's 8 less Minimap Settings), Middle 10 (the game's 8, Padline, Reload UI), Right 5 (the game's 3, Quick Bind, Padline Edit Mode), Emotes 8")
 	equal(ring.slices, ring.pages[2], "it opens on the Middle page, as the game's own")
 	-- Everything the game's wheel has, and Padline's own on the page it opens on.
 	local all = {}
@@ -102,13 +102,16 @@ function Run(ns)
 		check(all[name] ~= nil and all[name] <= 3, name .. " is on it, on a main page")
 	end
 	equal(all["Minimap Settings"], nil, "Minimap Settings is not on it (only the game's wheel or the mouse opens it)")
-	for _, name in ipairs({ "Padline", "Quick Bind", "Padline Edit Mode", "Reload UI" }) do
+	for _, name in ipairs({ "Padline", "Reload UI" }) do
 		equal(all[name], 2, name .. " is on the page it opens on")
+	end
+	for _, name in ipairs({ "Quick Bind", "Padline Edit Mode" }) do
+		equal(all[name], 3, name .. " is on the Right page (R1), so the main page isn't crowded (the author, 11 Dec 3:16 PM)")
 	end
 	-- The order is fixed (the thumb learns it): the game's four main entries at the compass points.
 	local middle = ring.pages[2]
-	equal(middle[1].text .. ", " .. middle[4].text .. ", " .. middle[7].text .. ", " .. middle[10].text,
-		"Character, Bags, Game Menu, Quest & Maps", "the Middle page's north, east, south and west, as the game's")
+	equal(#middle, 10, "ten on the Middle page")
+	equal(middle[1].text .. ", " .. middle[6].text, "Character, Game Menu", "the Middle page's north and south, as the game's")
 
 	-- Start opens it, on by default (the author's one exception to "a first enable takes over nothing").
 	equal(ns.db.mainMenu.start, true, "on by default")
@@ -142,7 +145,7 @@ function Run(ns)
 	equal(#MOCK.fired, 0, "(nothing fired)")
 	sounds = {}
 	Start()
-	equal(Names(display), "Character, Professions, Padline, Bags, Quick Bind, Spellbook, Game Menu, Chat, Padline Edit Mode, Quest & Maps, Reload UI, Talents",
+	equal(Names(display), "Character, Professions, Padline, Bags, Spellbook, Game Menu, Chat, Quest & Maps, Reload UI, Talents",
 		"every name shows round the wheel, always")
 	check(display.dots[2]:IsShown() and display.dots[2].atlas == "gamepad-radialgamemenu-cursorbg-neutral", "the page dots: the middle one lit")
 	equal(display.dots[1].atlas, "gamepad-radialgamemenu-cursorbg-inactive", "the others not")
@@ -150,7 +153,7 @@ function Run(ns)
 	equal(display.prev.points.RIGHT[1], display.title, "L1 tied to the title's left end, R1 to its right: never under it")
 	equal(display.next.points.LEFT[1], display.title, "(R1)")
 	-- Each picture keeps its own shape inside its square: the Game Menu's is taller than wide.
-	local gm = display.entries[7].icon
+	local gm = display.entries[6].icon
 	equal(math.floor(gm:GetWidth() + 0.5) .. "x" .. math.floor(gm:GetHeight() + 0.5), "23x36", "the Game Menu's picture 23 by 36, not squeezed into 36 by 36")
 	equal(display.wheel.fill:GetAlpha(), 0.85, "the wheel's fill as every ring's: Background's darkness, a little of the world through (the author, 11 Dec)")
 	equal(Drawn(display.up), Keyed("{up} Emotes"), "the D-pad strip: Up is Emotes")
@@ -174,7 +177,7 @@ function Run(ns)
 	MOCK.Press("PADRSHOULDER")
 	MOCK.Press("PADRSHOULDER", true)
 	equal(display.page, 3, "R1: the Right page")
-	equal(Names(display), "Calendar, Clock, PvP", "its three, closed up")
+	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, Padline Edit Mode", "its three, closed up, then Quick Bind and Padline Edit Mode")
 	equal(sounds[#sounds], 370999, "with the wheel's own page sound")
 	check(display.dots[3].atlas == "gamepad-radialgamemenu-cursorbg-neutral", "the third dot lit")
 	MOCK.Press("PADRSHOULDER")
@@ -216,11 +219,11 @@ function Run(ns)
 	Start()
 	Point(3, 12)
 	Tick(ring)
-	local edge = math.rad(75 + 3) -- (Padline's edge with Bags is at 75 degrees; 3 past it)
+	local edge = math.rad(90 + 3) -- (Padline's edge with Bags is at 90 degrees, ten slices; 3 past it)
 	MOCK.Stick(0.9 * math.sin(edge), 0.9 * math.cos(edge))
 	Tick(ring)
 	equal(display.name:GetText(), "Padline", "3 degrees past its edge: still Padline")
-	edge = math.rad(75 + 8)
+	edge = math.rad(90 + 8)
 	MOCK.Stick(0.9 * math.sin(edge), 0.9 * math.cos(edge))
 	Tick(ring)
 	equal(display.name:GetText(), "Bags", "8 past: Bags")
@@ -431,8 +434,8 @@ function Run(ns)
 	check(ring.frame:IsShown(), "in a fight: it opens")
 	MOCK.Press("PADRSHOULDER")
 	MOCK.Press("PADRSHOULDER", true)
-	equal(Names(display), "Calendar, Clock, PvP", "and R1 changes page")
-	Choose(3, 3)
+	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, Padline Edit Mode", "and R1 changes page")
+	Choose(3, 5)
 	equal(MOCK.fired[1], "macro:/pvp", "PvP chosen: /pvp")
 	MOCK.LeaveCombat()
 

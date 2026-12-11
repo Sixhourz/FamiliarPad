@@ -239,6 +239,12 @@ local function Make()
 			self:SetPropagateKeyboardInput(false) -- a pad press never goes on to the game
 		end
 		local spot = KEY_SPOT[key] or key
+		-- (Padline's keyboard asking for a name over the window: the window takes the pad
+		-- first, so it hands the press on. Rename, the author 11 Dec.)
+		if UI.Chat and UI.Chat.Asking() then
+			UI.Chat.Pad(spot)
+			return
+		end
 		UI.Pad(spot)
 		UI.StartRepeat(spot, key)
 	end)

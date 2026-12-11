@@ -160,8 +160,7 @@ function UI.Flyout(host, parent)
 	local band = CreateFrame("Frame", nil, frame)
 	band:SetAllPoints()
 	band:SetFrameLevel(frame:GetFrameLevel() + 25)
-	fly.heading = UI.Text(band, "GameFontNormalLarge", C.title)
-	fly.heading.keySize = 20
+	fly.heading = UI.BandTitle(UI.Text(band, "GameFontNormalLarge", C.title))
 	fly.heading:SetPoint("CENTER", frame, "TOP", 0, -UI.FRAME.top / 2)
 
 	-- Down the left, the tabs (rule 10: UI.ActionColumn, the one column of every action picker).

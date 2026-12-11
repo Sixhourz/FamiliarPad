@@ -610,7 +610,8 @@ local function MoreList(page, item, card)
 			end
 			local name = ns.rings[id] and ns.rings[id].name or "?"
 			if what == "rename" then
-				UI.AskText("Rename " .. name, "Up to 32 letters.", function(text)
+				-- (Padline's keyboard, above the window: the paste box was behind the cards, the author 11 Dec.)
+				UI.Chat.Ask("Rename " .. name, "Up to 32 letters.", name, 32, function(text)
 					ns.RenameRing(id, text)
 					Done(("Renamed to %s."):format(ns.rings[id] and ns.rings[id].name or text))
 				end)
@@ -1134,7 +1135,7 @@ function optionsPage:Build(frame)
 		open = function()
 			if Own() then
 				local id = edit.id
-				UI.AskText("Rename " .. Ring().name, "Up to 32 letters.", function(text)
+				UI.Chat.Ask("Rename " .. Ring().name, "Up to 32 letters.", Ring().name, 32, function(text)
 					ns.RenameRing(id, text)
 					page:Show()
 				end)

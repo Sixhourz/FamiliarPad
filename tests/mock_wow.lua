@@ -515,6 +515,7 @@ function Frame:SetResizeBounds() end
 function Frame:SetClampedToScreen() end
 function Frame:SetClampRectInsets(left, right, top, bottom) self.clampInsets = { left, right, top, bottom } end
 function Frame:SetToplevel() end
+function Frame:Raise() self.raised = true end
 function Frame:RegisterForDrag() end
 function Frame:RegisterForClicks() end
 function Frame:StartMoving() self.moving = true end

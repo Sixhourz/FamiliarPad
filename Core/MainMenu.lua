@@ -119,14 +119,15 @@ MainMenu.ENTRIES = E
 
 -- The pages in Padline's order: slice 1 at the top, then clockwise (ns.SliceAt), each page its own
 -- size. the author, 11 Dec 11:38 PM CT: "More slices on the main page so Padline's own slices are a part
--- of the main page." Left: the game's eight at its places, less Minimap Settings (closed up). Middle, the page it opens on: twelve,
--- the game's eight at its places as near as twelve allow (its north, east, south and west on the
--- same; its diagonals one step toward north and south) and Padline's four between them. Right:
--- the game's three, closed up (its five empty places gone). Emotes: the game's eight at its places.
+-- of the main page." Left: the game's eight at its places, less Minimap Settings (closed up). Middle, the page it opens on: ten,
+-- the game's eight in its order (Character north, Game Menu south) with Padline and Reload UI
+-- between them. Right (R1): the game's three, closed up (its five empty places gone), then Quick
+-- Bind and Padline Edit Mode (the author, 11 Dec 3:16 PM CT: the main page was too crowded with twelve).
+-- Emotes: the game's eight at its places.
 MainMenu.PAGE_KEYS = {
 	{ "shop", "legacy", "groupfinder", "collections", "buffs", "social", "communities" },
-	{ "character", "professions", "padline", "bags", "quickbind", "spellbook", "gamemenu", "chat", "editmode", "quests", "reload", "talents" },
-	{ "calendar", "clock", "pvp" },
+	{ "character", "professions", "padline", "bags", "spellbook", "gamemenu", "chat", "quests", "reload", "talents" },
+	{ "calendar", "clock", "pvp", "quickbind", "editmode" },
 	{ "emote_wave", "emote_point", "emote_dance", "emote_cheer", "emote_angry", "emote_chicken", "emote_train", "emote_kneel" },
 }
 

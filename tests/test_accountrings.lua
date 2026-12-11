@@ -155,15 +155,25 @@ function Run(ns)
 	PadlineDB.accountRings[copy].slices[1] = nil
 	equal(#ns.char.rings[mine].slices, 2, "a copy, not the same table")
 
-	-- More › Rename, in the one text box.
+	-- More › Rename, on Padline's keyboard, above the window (the author, 11 Dec: the paste box was
+	-- drawn behind the cards).
 	check(Go(copy), "Right to the copy")
 	MOCK.Pad("PAD3")
 	MOCK.Pad("PAD1")
-	local box = UI.TextBox()
-	check(box:IsShown(), "Rename asks for the name")
-	box.edit:SetText("Shared")
-	box.done(box.edit:GetText())
-	box:Hide()
+	local keys = UI.Chat.Frame()
+	check(keys and keys:IsShown() and UI.Chat.State().ask, "Rename opens Padline's keyboard, asking for the name")
+	check(keys.strata == "FULLSCREEN_DIALOG" and keys.raised, "above Padline's window")
+	equal(UI.Chat.State().text, "Ring 1", "it starts with the name it has")
+	equal(keys.askTitle:GetText(), "Rename Ring 1", "titled Rename and the ring's name")
+	check(not keys.channels[1]:IsShown(), "no chat channels")
+	for _ = 1, 6 do
+		MOCK.Pad("PAD3") -- (Square deletes)
+	end
+	equal(UI.Chat.State().text, "", "Square deletes")
+	UI.Chat.State().text, UI.Chat.State().cursor = "Shared", 6
+	MOCK.Pad("PADFORWARD") -- (Options: Done)
+	check(not keys:IsShown(), "Options: Done, the keyboard shuts")
+	check(not UI.Chat.State().ask and keys.strata == "DIALOG", "and is the chat keyboard again")
 	equal(PadlineDB.accountRings[copy].name, "Shared", "renamed")
 	equal(Lit().name:GetText(), "Shared", "its card says so")
 

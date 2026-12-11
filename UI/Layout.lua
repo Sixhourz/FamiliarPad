@@ -210,6 +210,14 @@ function UI.CheckLayout(root)
 		if type(text) == "string" and ns.HasKeys(text) and ns.Keys(text) ~= text then
 			Report("RAWKEY", object, owner, box, "a button's token shows as text, not as its picture")
 		end
+		-- A title in a frame's band (UI.BandTitle): nothing in it, its button pictures included,
+		-- taller than the band's room.
+		if object.padlineBand and not empty and IsText(object) then
+			local tall = box.height -- (one line: a title in a band has no width to wrap at)
+			if tall > object.padlineBand + ROUNDING then
+				Report("TITLE", object, owner, box, ("%s tall in a band with room for %s"):format(Round(tall), Round(object.padlineBand)))
+			end
+		end
 		if parentBox and not isScrollChild and not object.padlineOverhang and not empty and OurPart(object) then
 			local past = math.max(parentBox.left - box.left, box.right - parentBox.right,
 				box.top - parentBox.top, parentBox.bottom - box.bottom)

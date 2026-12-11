@@ -296,6 +296,8 @@ local function OptionRows(piece)
 	return rows
 end
 
+local OPTIONS_W, OPTIONS_PAD, OPTIONS_TOP = 340, 16, UI.FRAME.top + 10
+
 local function PaintOptions()
 	local panel = overlay.options
 	local piece = state.held
@@ -308,9 +310,9 @@ local function PaintOptions()
 		if not line then
 			line = CreateFrame("Frame", nil, panel)
 			UI.Name(line, "edit.option")
-			line:SetHeight(UI.SIZES.smallRow)
-			line:SetPoint("TOPLEFT", 12, -40 - (index - 1) * UI.SIZES.smallRow)
-			line:SetPoint("TOPRIGHT", -12, -40 - (index - 1) * UI.SIZES.smallRow)
+			line:SetHeight(UI.SIZES.row)
+			line:SetPoint("TOPLEFT", OPTIONS_PAD - 4, -OPTIONS_TOP - (index - 1) * UI.SIZES.row)
+			line:SetPoint("TOPRIGHT", -(OPTIONS_PAD - 4), -OPTIONS_TOP - (index - 1) * UI.SIZES.row)
 			line.label = UI.Text(line, "GameFontHighlight", C.text)
 			line.label:SetPoint("LEFT", 8, 0)
 			line.value = UI.Text(line, "GameFontHighlight", C.text)
@@ -324,9 +326,12 @@ local function PaintOptions()
 		line.back:SetShown(index == state.options.at)
 		line:Show()
 	end
-	panel:SetHeight(40 + #state.options.rows * UI.SIZES.smallRow + 52)
+	local rows = #state.options.rows
 	panel.note:SetText(("Numbers are from the middle of the screen, like the game's Edit Mode. %s / %s change by 10.")
 		:format(Glyph("lb"), Glyph("rb")))
+	panel.note:ClearAllPoints()
+	panel.note:SetPoint("TOPLEFT", OPTIONS_PAD, -OPTIONS_TOP - rows * UI.SIZES.row - 12)
+	panel:SetHeight(OPTIONS_TOP + rows * UI.SIZES.row + 12 + math.ceil(panel.note:GetStringHeight()) + 16)
 	panel:Show()
 end
 
@@ -725,16 +730,31 @@ local function Make()
 	unsaved:Hide()
 	overlay.unsaved = unsaved
 
+	-- (Over every piece's box, solid, in the window's frame with the glow, since it has the pad;
+	-- rows a full row apart and the help under them: the author, 11 Dec, it was buried under the boxes
+	-- and see-through.)
 	local options = CreateFrame("Frame", nil, overlay)
 	UI.Name(options, "edit.options")
 	options:SetPoint("RIGHT", -40, 0)
-	options:SetWidth(300)
-	UI.Background(options, C.window)
-	options.title = UI.Text(options, "GameFontNormalLarge", C.text)
-	options.title:SetPoint("TOPLEFT", 16, -12)
+	options:SetWidth(OPTIONS_W)
+	options:SetFrameLevel(HEAD + 10)
+	UI.Background(options, { C.window[1], C.window[2], C.window[3], 1 })
+	UI.GameFrame(options)
+	if UI.HasArt("gamepad-uiframemetal-focus") then
+		options.glow = options:CreateTexture(nil, "BACKGROUND", nil, -8)
+		options.glow:SetAtlas("gamepad-uiframemetal-focus")
+		options.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+		options.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
+	end
+	local band = CreateFrame("Frame", nil, options)
+	band:SetAllPoints()
+	band:SetFrameLevel(options:GetFrameLevel() + 25)
+	options.title = UI.BandTitle(UI.Text(band, "GameFontNormalLarge", C.title))
+	options.title:SetPoint("CENTER", options, "TOP", 0, -UI.FRAME.top / 2)
+	options.title:SetWidth(OPTIONS_W - 40)
+	options.title:SetWordWrap(false)
 	options.note = UI.Text(options, "GameFontHighlightSmall", C.muted)
-	options.note:SetPoint("BOTTOMLEFT", 16, 10)
-	options.note:SetWidth(268)
+	options.note:SetWidth(OPTIONS_W - 2 * OPTIONS_PAD)
 	options.note:SetJustifyH("LEFT")
 	options.lines = {}
 	options:Hide()
