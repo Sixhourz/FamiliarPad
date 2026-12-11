@@ -661,7 +661,8 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   Padline's own secure button: its snippet reads `SecureCmdOptionParse("[@target,exists] back")` (the same
   call Interact's pick and the button rules make) and with a target runs the game's own Back as Circle
   does, the `/click` of the game's top-bar button at index 7 (`ns.GameButton("", "right")`), down on the
-  press and up on the release; without one it opens the Main Menu. Unseen in the game.
+  press and up on the release; without one it opens the Main Menu. **Seen** working in the author's game
+  (11 Dec 12:50 PM CT: "Start build is good", ccb6e0e).
 - **File.** The game's own Start (`GamepadMode.OpenRadial`, holdbindings.lua 6904397) only stops a
   cinematic or toggles the wheel; it closes nothing first.
 
