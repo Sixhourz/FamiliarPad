@@ -212,9 +212,9 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	sel = Quick.State().sel
 	check(sel and sel.layer == "" and sel.spot == "bottom" and sel.game and sel.own.combat.name == "JUMP",
-		"A itself: the game's Jump is in hand, as a copy (the author, 9 Dec: a bare face button wasn't picked up)")
+		"A itself: the game's Jump is in hand (the author, 9 Dec: a bare face button wasn't picked up)")
 	contains(overlay.sub:GetText(), "game's own", "the box says it is the game's own and stays")
-	check(Bar.Shows("", "bottom") ~= nil, "its slot keeps showing it: the game's button keeps its action")
+	equal(Bar.Shows("", "bottom"), nil, "its slot is drawn empty while it is in hand, as a spell's (the author, 11 Dec)")
 	MOCK.Pad("PAD1")
 	check(Quick.State().sel.spot == "bottom" and ns.GetBind("", "bottom") == nil, "A again with it selected: a command with no meaning, as in the game")
 
@@ -410,7 +410,9 @@ function Run(ns)
 	equal(Slot("LT", "left"), nil, "it has moved off its old button")
 	check(not Quick.IsOpen(), "Quick Bind closes")
 	check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "and the list is back")
+	check(ns.GameFaceOff("bottom"), "it replaced the game's Jump, as the spellbook's Bind replaces")
 	ns.SetBind("", "bottom", "combat", nil)
+	ns.SetGameFaceOff("bottom", false)
 	-- Placed with buttons still down (the author's log, 11 Dec 7:58 AM: R2 + Square from the list; the
 	-- Square reached Padline's button too, and the bar stayed on R2 after he let go).
 	for _, order in ipairs({ "R2 first", "Square first" }) do
@@ -702,4 +704,87 @@ function Run(ns)
 		check(false, "Quick Bind, L3 selected: " .. problem.text)
 	end
 	MOCK.Pad("PADFORWARD")
+
+	-- 19. The game's own face actions are actions like any other, one per button (the author, 11 Dec:
+	-- "the full gamepad should be rebindable"; log 12:54 PM: Holy Strike on Y moved to LT + Y,
+	-- and Inspect came back on Y).
+	ns.ResetProfile()
+	ns.SetBind("", "top", "combat", SEAL)
+	ns.Binds()[""].top.off = nil -- (a save from before: the spell only covered Inspect)
+	Quick.Enter()
+	Hold()
+	MOCK.Pad("PAD4")
+	check(Quick.State().sel and Quick.State().sel.own and Quick.State().sel.own.combat.id == 20154, "Y: the spell over Inspect in hand")
+	Hold(true)
+	MOCK.Pad("PAD4")
+	Hold()
+	equal(ns.GetBind("LT", "top") and ns.GetBind("LT", "top").combat.id, 20154, "it lands on LT + Y")
+	equal(ns.ButtonAction("", "top"), nil, "Y stays empty: Inspect does not come back by itself")
+	check(ns.GameFaceOff("top"), "the game's Inspect is off Y")
+	ns.ResetProfile()
+	local inspect = ns.ButtonAction("", "top")
+	check(inspect and inspect.kind == "game" and inspect.name == "INSPECT", "Reset To Default: Inspect is back on Y")
+	-- Picked up, it leaves its button, drawn empty as a spell is.
+	Hold()
+	MOCK.Pad("PAD3")
+	check(Quick.State().sel and Quick.State().sel.game, "X: the game's Interact in hand")
+	equal(Bar.Shows("", "left"), nil, "X is drawn empty while it is in hand")
+	-- Landing on a face button with the game's action: that comes into hand, its button set off.
+	MOCK.Pad("PAD4")
+	local onY = ns.GetBind("", "top")
+	local put = onY and (onY.combat or onY.idle)
+	check(put and put.kind == "command" and put.name == "INTERACTTARGET", "Interact lands on Y")
+	check(ns.GameFaceOff("top"), "the game's Inspect is off Y")
+	local hand = Quick.State().sel
+	check(hand and hand.loose and hand.own and hand.own.combat and hand.own.combat.name == "INSPECT", "and Inspect is in hand, as any action pushed out")
+	MOCK.Pad("PAD2")
+	Tick()
+	local onX = ns.ButtonAction("", "left")
+	check(onX and onX.kind == "command" and onX.name == "INSPECT", "Cancel: Inspect goes on X, the empty button first selected")
+	equal(Quick.State().sel, nil, "the hand is empty")
+	MOCK.Pad("PADFORWARD")
+	-- From its Binds row, on its own button: the game's Inspect again, and off every other button.
+	Quick.Enter({ carry = { action = { kind = "command", name = "INSPECT" }, text = "Inspect" } })
+	Hold()
+	MOCK.Pad("PAD4")
+	for _ = 1, 3 do Tick() end
+	inspect = ns.ButtonAction("", "top")
+	check(inspect and inspect.kind == "game" and inspect.name == "INSPECT", "Inspect put on Y from the list: the game's own Inspect")
+	check(not ns.GameFaceOff("top") and not (ns.GetBind("", "top") and ns.GetBind("", "top").combat), "Y holds no bind of Padline's")
+	equal(ns.ButtonAction("", "left"), nil, "Inspect left X: one button")
+	-- A spell put on a face button from the list replaces the game's action (as the spellbook's Bind).
+	if Quick.IsOpen() then MOCK.Pad("PADFORWARD") end
+	ns.ResetProfile()
+	Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } })
+	Hold()
+	MOCK.Pad("PAD4")
+	for _ = 1, 3 do Tick() end
+	check(ns.GameFaceOff("top"), "a spell from the list on Y: the game's Inspect is off")
+	ns.SetBind("", "top", "combat", nil)
+	equal(ns.ButtonAction("", "top"), nil, "and it stays off once the spell leaves")
+	ns.ResetProfile()
+	if Quick.IsOpen() then MOCK.Pad("PADFORWARD") end
+	-- Back on L2 + Square, picked up, Circle held half a second: Circle has the game's own Back
+	-- again (not a copy, not off), and L2 + Square is empty (the author, 11 Dec 12:58 PM: seen working).
+	ns.SetBind("LT", "left", "combat", { kind = "command", name = "BACK" })
+	ns.SetGameFaceOff("right", true)
+	Quick.Enter()
+	Hold(true)
+	MOCK.Pad("PAD3")
+	Hold()
+	local held = Quick.State().sel
+	check(held and held.own and held.own.combat and held.own.combat.name == "BACK", "L2 + Square: Back in hand")
+	MOCK.padState.buttons[2] = true
+	UI.PadHeld = function(key) return key == "PAD2" end
+	MOCK.Pad("PAD2")
+	for _ = 1, 6 do Tick() end
+	MOCK.padState.buttons[2] = false
+	UI.PadHeld = padHeld
+	Tick()
+	local back = ns.ButtonAction("", "right")
+	check(back and back.kind == "game" and back.name == "BACK", "Circle held: the game's own Back is on Circle again")
+	check(not ns.GameFaceOff("right") and not (ns.GetBind("", "right") and ns.GetBind("", "right").combat), "not off, and no copy of Padline's")
+	equal(ns.CombatAction("LT", "left"), nil, "L2 + Square is empty")
+	ns.ResetProfile()
+	if Quick.IsOpen() then MOCK.Pad("PADFORWARD") end
 end

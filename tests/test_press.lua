@@ -187,9 +187,12 @@ function Run(ns)
 		ns.SetBind("LTRT", "down", "combat", nil)
 	end
 
-	-- Clearing a button's Padline actions gives it back to the game.
+	-- Clearing a bare face button leaves it empty: the game's own action comes back only from its
+	-- Binds row or Reset To Default (the author, 11 Dec: "the full gamepad should be rebindable").
 	ns.SetBind("", "right", "hold", nil)
 	ns.SetBind("", "right", "combat", nil)
+	check(MOCK.BindingOf("PAD2") ~= nil, "B cleared: Padline keeps it, empty, the game's Back stays off")
+	ns.SetGameFaceOff("right", false)
 	equal(MOCK.BindingOf("PAD2"), nil, "B given back to the game")
 
 	-- The other talent group has its own binds.

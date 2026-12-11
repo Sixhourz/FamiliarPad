@@ -23,6 +23,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- The game's own face actions (Jump on {bottom}, Interact on {left}, Inspect on {top}, Back on {right}) now act like any other action in Quick Bind. Picked up, the button is drawn empty while it is in your hand. Something landed on a face button that still has the game's action puts that action in your hand, as a swap does. Once anything is put on a face button, the game's action stays off it after that thing leaves: Inspect no longer comes back on {top} when the spell you put there moves. It comes back only from its row in Binds, Reset To Default or Undo.
 - Back, Jump, Interact and Inspect move when you put them on another button, in Quick Bind or from Keybindings › Binds: the game's own button they came from is left with nothing, as for any other action. Before, a copy moved and the game's button kept it.
 - Start with {menu} Goes Back First, and the keyboard's Escape: Padline no longer adds a step to the game's Escape order. That step blocked the game's own steps (closing a spell waiting for its target, clearing your target), so Start could open the Game Menu with an NPC targeted, and it caused a Lua error.
 - Rings, the Main Menu most of all: no more ring of the world showing between the slices and the rim.

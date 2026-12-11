@@ -188,6 +188,8 @@ function Run(ns)
 	ns.SetBind("", "left", "combat", { kind = "spell", id = EXORCISM })
 	equal(ns.InteractHere("", "left"), false, "an action of X's own wins")
 	ns.SetBind("", "left", "combat", nil)
+	check(ns.GameFaceOff("left"), "the spell gone, X stays empty: the game's Interact doesn't come back by itself (the author, 11 Dec)")
+	ns.SetGameFaceOff("left", false) -- (its Binds row, or Reset To Default, gives it back)
 	MOCK.talentGroup = 2
 	equal(ns.InteractActive(), false, "the other spec has no pick")
 	MOCK.talentGroup = 1

@@ -63,6 +63,23 @@ function ns.SetBind(layer, spot, which, action, group)
 	assert(action == nil or ns.ValidAction(action), "not an action")
 	local binds = ns.Binds(group)
 	local entry = binds[layer][spot] or {}
+	-- The game's own face actions are actions like any other, one per button (the author, 11 Dec: "the
+	-- full gamepad should be rebindable"; Inspect came back on Y once the spell over it moved).
+	-- Something put on a bare face button takes the game's action off it, and it stays off when
+	-- that leaves; the game's own action put back on its own button is the game's button again.
+	-- Only its Binds row (that), Reset To Default and Undo bring it back (ns.SetGameFaceOff).
+	local face = layer == "" and ns.GAME_FACE and ns.GAME_FACE[spot]
+	if face then
+		if action and action.kind == "command" and action.name == face.name then
+			action = nil
+			entry[which] = nil
+			if not entry.combat then
+				entry.off = nil
+			end
+		elseif which == "combat" and (action or entry.combat) then
+			entry.off = true
+		end
+	end
 	entry[which] = action and { kind = action.kind, id = action.id, name = action.name, text = action.text } or nil
 	binds[layer][spot] = next(entry) and entry or nil
 	-- The In Combat action of a button with a crossbar slot lives in that slot, so the game's

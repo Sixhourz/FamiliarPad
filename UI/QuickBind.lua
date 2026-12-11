@@ -25,9 +25,12 @@
 --   this, but not always"):
 --     the player's own action: it moves, its slot empty meanwhile;
 --     Padline's default (Target Nearest Friend on LB): it moves too, the default taken off;
---     the game's own action on a bare face button (Jump, Interact, Inspect, Back): it moves too,
---       the game's button left with nothing (the author, 11 Dec: Back stayed on Circle after it was
---       put on another button; ns.SetGameFaceOff), as X Unbind leaves it;
+--     the game's own action on a bare face button (Jump, Interact, Inspect, Back): an action like
+--       any other (the author, 11 Dec: "the full gamepad should be rebindable"). Its button is drawn
+--       empty while it is in hand; it moves, the game's button left with nothing (ns.SetGameFaceOff),
+--       as X Unbind leaves it. Landing on a face button that has the game's action brings that
+--       into hand, the normal swap, and sets it off; anything put on a face button does
+--       (ns.SetBind), so it never comes back by itself once that leaves;
 --     a flyout or a set in the game's slot (a paladin's Auras): it moves slot to slot, as
 --       the game moves it, so only between buttons of the bar.
 -- From a row of Keybindings › Binds it opens with that action in hand, as the spellbook's Bind
@@ -334,8 +337,9 @@ Quick.WithDoubleTap = WithDoubleTap
 
 local function Draw()
 	local choosing, sel = state.choosing, state.sel
-	-- (What is in hand has left its slot, as in the game: UI/Bar.lua draws it empty.)
-	UI.Bar.lifted = not choosing and sel and sel.own and not sel.loose and not sel.game and sel or nil
+	-- (What is in hand has left its slot, as in the game: UI/Bar.lua draws it empty. The game's own
+	-- face action too: it is an action like any other, the author 11 Dec.)
+	UI.Bar.lifted = not choosing and sel and sel.own and not sel.loose and sel or nil
 	UI.Bar.Quick(choosing and choosing.layer or state.layer)
 	ShowExtras()
 	overlay.host:SetShown(choosing ~= nil)
@@ -362,11 +366,31 @@ local function Icon(own)
 	return own and (own.combat or own.idle or own.hold) or nil
 end
 
+-- The game's own face action on a bare face button, as an action to hold (Jump, Interact, Inspect,
+-- Back), or nil. (Interact belongs out of a fight too: it goes on as the list puts it on.)
+local function GameOwn(layer, spot)
+	local shows = ns.ButtonAction(layer, spot)
+	if not (shows and shows.kind == "game") or ns.GetBind(layer, spot) and ns.GetBind(layer, spot).combat then
+		return nil
+	end
+	local action = { kind = "command", name = shows.name }
+	if not (ns.ValidAction(action) and ns.CanFireCommand and ns.CanFireCommand(shows.name)) then
+		return nil
+	end
+	local which = "combat"
+	for _, entry in ipairs(ns.SPECIAL_ACTIONS or {}) do
+		if ns.SameAction(entry.action, action) then
+			which = entry.which == "idle" and ns.db.idleButtons and "idle" or "combat"
+		end
+	end
+	return { [which] = action }
+end
+
 -- A button pressed with nothing in hand: it is selected, and what is on it is in hand.
 --   the player's own action: it moves (its slot is empty meanwhile, as in the game);
 --   Padline's default (Target Nearest Friend on LB): it moves too, the default taken off;
---   the game's own face action (Jump, Interact, Inspect, Back): it moves too, the game's
---     button left with nothing once it lands (the author, 11 Dec);
+--   the game's own face action (Jump, Interact, Inspect, Back): it moves too, its button drawn
+--     empty meanwhile, the game's button left with nothing once it lands (the author, 11 Dec);
 --   a flyout or a set in the crossbar slot: it moves slot to slot, as the game moves it.
 local function Select(layer, spot)
 	if spot == "menu" or not ns.CanBind(layer, spot) then
@@ -382,18 +406,8 @@ local function Select(layer, spot)
 		sel.own, sel.raw = { slot = slot, text = name or "The game's action" }, true
 	elseif not own and shows and shows.default then
 		sel.own, sel.default = { combat = { kind = shows.kind, name = shows.name, id = shows.id } }, true
-	elseif not own and shows and shows.kind == "game" and not ns.GetBind(layer, spot) then
-		local action = { kind = "command", name = shows.name }
-		if ns.ValidAction(action) and ns.CanFireCommand and ns.CanFireCommand(shows.name) then
-			-- (Interact belongs out of a fight too: it goes on as the list puts it on.)
-			local which = "combat"
-			for _, entry in ipairs(ns.SPECIAL_ACTIONS or {}) do
-				if ns.SameAction(entry.action, action) then
-					which = entry.which == "idle" and ns.db.idleButtons and "idle" or "combat"
-				end
-			end
-			sel.own, sel.game = { [which] = action }, true
-		end
+	elseif not own and GameOwn(layer, spot) then
+		sel.own, sel.game = GameOwn(layer, spot), true
 	end
 	state.sel, state.changed = sel, nil
 	local keys = ns.BindKeys(layer, spot)
@@ -444,6 +458,10 @@ local function Land(layer, spot)
 		return
 	end
 	local there, fixed = ns.ButtonOwn(layer, spot)
+	-- (A bare face button with the game's own action: that comes into hand, as any action does,
+	-- and the game's button is set off, so it never comes back by itself. the author, 11 Dec.)
+	local game = not there and not fixed and GameOwn(layer, spot)
+	there = there or game or nil
 	local keys = ns.BindKeys(layer, spot)
 	if sel.raw or fixed then
 		-- (A flyout or a set: the game's own slots swap, as its Edit Action Bars does it. Both
@@ -475,6 +493,9 @@ local function Land(layer, spot)
 			ns.SetGameFaceOff(sel.spot, true) -- (it moves: the game's button is left with nothing)
 		elseif not sel.loose then
 			ns.SetButton(sel.layer, sel.spot, nil)
+		end
+		if game then
+			ns.SetGameFaceOff(spot, true)
 		end
 		ns.SetButton(layer, spot, sel.own)
 	end)
