@@ -159,7 +159,9 @@ local function Make()
 		if previous then
 			tab:SetPoint("LEFT", previous, "RIGHT", 1, 0)
 		else
-			tab:SetPoint("LEFT", 52, 0)
+			-- (8 clear of the L1 picture, however wide the game draws it: 34.8 at UI scale 0.64,
+			-- 3440x1440, where 52 left 3.2. the author's layout report, 10 Dec.)
+			tab:SetPoint("LEFT", window.prevGlyph, "RIGHT", 8, 0)
 		end
 		window.tabs[index] = tab
 		previous = tab
@@ -299,12 +301,15 @@ function UI.FitToScreen()
 		window:SetScale(scale)
 		-- It never covers the piece its page previews (group 1 promise 11; overseer, 10 Dec):
 		-- the other side if that one is clear, else it ends above the piece and its list scrolls.
-		local side, tall = window.docked, height / scale
+		-- (16 from the screen's edges; a little less on a screen as short as the Deck's at its
+		-- largest UI scale, where 16 would cost the rows.)
+		local margin = height >= 900 and UI.SCREEN_MARGIN or 0
+		local side, tall = window.docked, (height - 2 * margin) / scale
 		local box = UI.Live and UI.PreviewBox(UI.Live.Showing())
 		if box then
 			local wide = UI.DOCK.width * scale
 			local function Covers(at)
-				local left = at == "right" and width - wide or 0
+				local left = at == "right" and width - wide - margin or margin
 				return box.left < left + wide and box.right > left and box.top > 0
 			end
 			if Covers(side) then
@@ -312,15 +317,15 @@ function UI.FitToScreen()
 				if not Covers(other) then
 					side = other
 				else
-					tall = math.max(0, height - box.top - DOCK_GAP) / scale
+					tall = math.max(0, height - margin - box.top - DOCK_GAP) / scale
 				end
 			end
 		end
 		window.dockedAt = side
-		window.dockShort = tall < height / scale
+		window.dockShort = tall < (height - 2 * margin) / scale - 0.5
 		window:SetSize(UI.DOCK.width, math.floor(tall))
 		local corner = side == "right" and "TOPRIGHT" or "TOPLEFT"
-		window:SetPoint(corner, UIParent, corner)
+		window:SetPoint(corner, UIParent, corner, (side == "right" and -margin or margin) / scale, -margin / scale)
 		return
 	end
 	local scale = math.min(wanted, (width * 0.96) / UI.WINDOW.width, (height * 0.94) / UI.WINDOW.height)
@@ -331,7 +336,7 @@ end
 
 -- How tall a docked page's rows may be: the window less its bars and About this setting.
 function UI.DockRoom()
-	return window:GetHeight() - UI.FRAME.top - UI.FRAME.bottom - S.rail - (window.dockShort and 0 or S.tabs) - S.prompt - UI.DockAbout() - 14
+	return window:GetHeight() - UI.FRAME.top - UI.FRAME.bottom - S.rail - (window.dockShort and 0 or S.tabs) - S.prompt * (window.hintRows or 1) - UI.DockAbout() - 14
 end
 -- About this setting's height docked: shorter when the window is (only the row's own words).
 function UI.DockAbout()
@@ -361,7 +366,7 @@ function UI.DrawHints(bar, texts, list, wrap)
 	for _, text in ipairs(texts) do
 		text:Hide()
 	end
-	local room = wrap and (bar:GetWidth() - 2 * S.pad) or math.huge
+	local room = wrap and (bar:GetWidth() - S.pad - (bar.leftPad or S.pad)) or math.huge
 	-- Which row each hint goes on: filled from the last hint (Back, in the corner) leftwards.
 	local rowOf, rows, used = {}, 1, 0
 	for index = #list, 1, -1 do
@@ -441,7 +446,21 @@ function UI.PieceHints(bar, texts, list)
 end
 
 function UI.SetHints(list)
-	UI.DrawHints(window.hintBar, window.hintTexts, UI.OrderHints(list))
+	-- (Too long for the window, docked above all, the line goes on in a second row: the author saw
+	-- Close cut off at the left of the docked window, 10 Dec. The content shrinks by the row.)
+	local bar = window.hintBar
+	bar.rowHeight, bar.leftPad = S.prompt, 8
+	local rows = UI.DrawHints(bar, window.hintTexts, UI.OrderHints(list), true)
+	if rows ~= (window.hintRows or 1) then
+		window.hintRows = rows
+		bar:SetHeight(rows * S.prompt)
+		local page = UI.CurrentPage and UI.CurrentPage()
+		if window.docked and page and page.items and UI.ArrangeDocked and not window.arranging then
+			window.arranging = true
+			UI.ArrangeDocked(page)
+			window.arranging = nil
+		end
+	end
 end
 
 -- A page of setting rows shows only what works on the row with focus (promise 5): Change on a
@@ -520,7 +539,7 @@ local function DrawPageTabs(page)
 		if previous then
 			tab:SetPoint("LEFT", previous, "RIGHT", 2, 0)
 		else
-			tab:SetPoint("LEFT", 52, 0)
+			tab:SetPoint("LEFT", window.tabPrev, "RIGHT", 8, 0)
 		end
 		UI.TabShow(tab, name, each == page)
 		tab:SetWidth(math.floor(tab.label:GetStringWidth() + 32))
@@ -538,7 +557,7 @@ local function DrawPageTabs(page)
 		window.tabPrev:SetText("{lt}")
 		window.tabNext:SetText("{rt}")
 		window.tabNext:ClearAllPoints()
-		window.tabNext:SetPoint("LEFT", previous, "RIGHT", 12, 0)
+		window.tabNext:SetPoint("LEFT", previous, "RIGHT", 8, 0)
 	end
 	window.crumb:SetShown(page.hidden and true or false)
 	if page.hidden then

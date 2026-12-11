@@ -157,7 +157,7 @@ function UI.RingLayout(ring)
 		display.name = UI.Text(display, "GameFontNormal", UI.COLOR.gold)
 		display.name:SetPoint("CENTER")
 		display.name:SetWordWrap(true)
-		display.name:SetMaxLines(3)
+		display.name:SetMaxLines(4)
 		ring.display = display
 		ring.frame:HookScript("OnShow", function()
 			display.at = false
@@ -212,7 +212,9 @@ function UI.RingLayout(ring)
 	ring.frame:SetSize(2 * outer + 8, 2 * outer + 8)
 	display.wheel:Set(outer, count, Look("back"))
 	-- (The name sits in the hub: as wide as fits across it.)
-	display.name:SetWidth(math.floor(2 * outer * UI.WHEEL.hubIn * 0.9))
+	-- (An empty ring has no slices round it: its name and Empty may use the wheel's width.
+	-- the author saw "Healthstones and Soulstones: empty" cut in a hub-wide middle, 10 Dec.)
+	display.name:SetWidth(math.floor(2 * outer * (count > 0 and UI.WHEEL.hubIn or UI.WHEEL.icons) * 0.9))
 	for index, action in ipairs(display.used) do
 		local slot = display.slots[index] or MakeSlot(display)
 		display.slots[index] = slot
@@ -228,7 +230,7 @@ function UI.RingLayout(ring)
 	for index = count + 1, #display.slots do
 		display.slots[index]:Hide()
 	end
-	display.name:SetText(count > 0 and CentreText(display) or (ring.name .. ": empty"))
+	display.name:SetText(count > 0 and CentreText(display) or (ring.name .. "\nEmpty"))
 end
 
 -- Live preview (UI/Live.lua): a ring held open where rings open, at their size, while Interface

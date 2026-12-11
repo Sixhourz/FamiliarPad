@@ -1123,7 +1123,20 @@ local function Make()
 	use:RegisterForClicks("AnyDown")
 	use:SetAttribute("useOnKeyDown", true)
 	use:Hide()
-	UI.PadKeys(frame, use, "bottom", function(spot) Bags.Pad(spot) end)
+	-- (Cross only uses the item when Bags.Pad says so. Its PreClick runs before the click reads
+	-- type1, so a Cross that chose in the item menu, its Destroy box or Bind finds no action:
+	-- the author saw Inspect equip the item, 10 Dec.)
+	UI.PadKeys(frame, use, "bottom", function(spot)
+		local go = Bags.Pad(spot)
+		if spot == "bottom" and not InCombatLockdown() then
+			if go then
+				PointUse()
+			else
+				use:SetAttribute("type1", nil)
+				use:SetAttribute("item1", nil)
+			end
+		end
+	end)
 end
 
 -- Not in a fight: the pad must stay the player's (the game's own bags open instead, and items

@@ -216,12 +216,19 @@ local function Tint(lines, color, alpha)
 		line:SetColorTexture(color[1], color[2], color[3], alpha)
 	end
 end
+UI.SCROLL_BAR, UI.SCROLL_GAP = 12, 8
+-- (What a docked or full-height piece keeps clear of every screen edge, its frame included:
+-- the author saw the docked window touch the top and bottom of a 3440x1440 screen, 10 Dec.)
+UI.SCREEN_MARGIN = 16
+UI.SCROLL_LANE = UI.SCROLL_BAR + UI.SCROLL_GAP -- (what a scrolling list leaves free on its right)
 function UI.ScrollBar(first, last)
 	local bar = CreateFrame("Frame", nil, first:GetParent())
-	UI.Name(bar, "scrollbar", "overlay")
-	bar:SetWidth(12)
-	bar:SetPoint("TOPRIGHT", first, "TOPRIGHT", -3, 0)
-	bar:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT", -3, 0)
+	UI.Name(bar, "scrollbar")
+	bar:SetWidth(UI.SCROLL_BAR)
+	-- (In a lane of its own right of the rows, 8 clear of them and of the focus outline: the author saw
+	-- it drawn over the rows' right edge in the game, 10 Dec.)
+	bar:SetPoint("TOPLEFT", first, "TOPRIGHT", UI.SCROLL_GAP, 0)
+	bar:SetPoint("BOTTOMLEFT", last, "BOTTOMRIGHT", UI.SCROLL_GAP, 0)
 	bar:SetFrameLevel(first:GetFrameLevel() + 2)
 	bar.track = UI.Fill(bar:CreateTexture(nil, "BACKGROUND"), UI.COLOR.line)
 	bar.track:SetPoint("TOP", 0, -14)

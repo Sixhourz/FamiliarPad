@@ -131,7 +131,7 @@ function page:Build(frame)
 	for index = 1, SHOWN do
 		local line = UI.ListRow(list, "search.result")
 		line:SetPoint("TOPLEFT", 0, -(index - 1) * S.row)
-		line:SetPoint("TOPRIGHT", 0, -(index - 1) * S.row)
+		line:SetPoint("TOPRIGHT", -UI.SCROLL_LANE, -(index - 1) * S.row)
 		if index > 1 then
 			UI.Line(line, "TOP")
 		end

@@ -5,6 +5,15 @@ Plain words: what a player notices, not what the code does.
 
 ## Unreleased
 
+### Fixed
+- Bags: choosing in the item menu (Inspect, Link in Chat, Put in Ring, Bind, Destroy Item) no longer uses the item too. Inspect equipped it.
+- Scroll bars have a lane of their own, 8 clear of the rows and the focus outline, in every list.
+- A ring with nothing in it shows its whole name, then Empty, on two lines (a long name was cut).
+- The L1 / R1 pictures in the window's top bar and L2 / R2 on the tab row keep 8 clear of the tabs at any size.
+- Keybindings › Binds: a group without a picture has its arrow in the pictures' column, its name in line with the names under it.
+- The Live Preview card is as tall as what it says; its second line hung off the bottom.
+- The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
+
 ### Changed
 - The setup guide is new. Welcome says what Padline adds and offers Default (one press: Padline's targeting on {lb} {rb}, its bags, nameplates and quest marks; every other button stays the game's) or Custom: three short pages (your controller, targeting, Padline's screens) docked to the side, where the game itself shows the choice with focus. {bottom} keeps it; {right} or closing puts back what was there. It ends on your real bar: hold {lt} or {rt} to see a set, then Put a Spell on a Button, Try a Ring or Change Setup. Help › Run Setup Again opens Welcome. The five-step tour is gone.
 - Live Preview: the docked window never covers the piece it previews. It docks on the other side when that side is clear, else it ends above the piece; then the tab row joins the rail and About keeps only the row's own words, so rows still show.

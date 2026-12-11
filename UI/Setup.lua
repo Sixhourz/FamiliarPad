@@ -369,8 +369,9 @@ local function Place(page)
 	else
 		local scale = math.min(1, math.max(0.75, (width * 0.33) / UI.DOCK.width))
 		frame:SetScale(scale)
-		frame:SetSize(UI.DOCK.width, math.floor(height / scale))
-		frame:SetPoint("TOPLEFT")
+		local margin = UI.SCREEN_MARGIN
+		frame:SetSize(UI.DOCK.width, math.floor((height - 2 * margin) / scale))
+		frame:SetPoint("TOPLEFT", margin / scale, -margin / scale)
 	end
 end
 

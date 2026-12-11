@@ -946,16 +946,46 @@ local function IsFontString(object)
 end
 
 -- How wide and tall a font string's text is, wrapped at width if it wraps.
+-- Lines wrapped text takes at width, as the game wraps it: whole words, a word too long for
+-- a line on a line of its own (the author's report, 10 Dec: "Healthstones and Soulstones: empty"
+-- needed four lines in a ring's middle that allows three, and was cut; the old count, the
+-- text's width over the line's, said two).
+local function WrappedLines(text, height, width)
+	local lines = 0
+	for paragraph in (tostring(text or "") .. "\n"):gmatch("(.-)\n") do
+		local used = nil
+		for word in paragraph:gmatch("%S+") do
+			local wide = TextWidth(word, height)
+			if used and used + height / 2 + wide <= width + 0.5 then
+				used = used + height / 2 + wide
+			else
+				lines = lines + (used and 1 or 0)
+				used = wide
+			end
+		end
+		lines = lines + 1
+	end
+	return math.max(1, lines)
+end
 local function TextSize(object, width)
 	local textWidth = TextWidth(object.text, FontHeight(object))
-	local lines = 1
-	if width and width > 0 and object.wrap ~= false and textWidth > width then
-		lines = math.ceil(textWidth / width)
+	local lines, needed = 1, 1
+	if width and width > 0 and object.wrap ~= false and (textWidth > width or tostring(object.text or ""):find("\n")) then
+		lines = WrappedLines(object.text, FontHeight(object), width)
+		needed = lines
 		if object.maxLines and object.maxLines > 0 then
 			lines = math.min(lines, object.maxLines)
 		end
 	end
-	return textWidth, tostring(object.text or "") == "" and 0 or lines * LineHeight(object.text, FontHeight(object))
+	local line = LineHeight(object.text, FontHeight(object))
+	local empty = tostring(object.text or "") == ""
+	return textWidth, empty and 0 or lines * line, empty and 0 or needed * line
+end
+
+-- (Wrapped as above, lines past SetMaxLines cut off.)
+function Region:GetStringHeight()
+	local _, height = TextSize(self, self.width or 200)
+	return math.max(height, LineHeight(self.text, FontHeight(self)))
 end
 
 -- Where an object is: { left, bottom, width, height }, or nil if nothing places it.
@@ -1095,7 +1125,7 @@ function Region:IsTruncated()
 	if self.wrap == false or not M.geometry then
 		return width > 0 and textWidth > width + 0.5 and (self.width ~= nil or M.geometry)
 	end
-	local _, needed = TextSize({ text = self.text, wrap = true, font = self.font, fontSize = self.fontSize }, width)
+	local _, _, needed = TextSize({ text = self.text, wrap = true, font = self.font, fontSize = self.fontSize }, width)
 	return self:GetHeight() + 0.5 < needed
 end
 function Frame:GetChildren() return unpack(self.children) end

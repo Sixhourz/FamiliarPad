@@ -284,6 +284,26 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   0.5, 0.5, 1. Full list in the comments of `UI/BarSlot.lua`.
 - **Seen.** The bar's back frame is always hidden in Forever; shown, it draws a dark box.
 
+## Sizes on a real screen
+
+Seen 10 Dec on the author's 3440x1440 screen at UI scale 0.64 (UIParent about 2867 x 1200, about 1.2
+pixels a unit), from his layout report and screenshots. The tests' mock is set from these.
+- **Seen.** A button picture asked for at 22 (`|A|` markup 34 with its pad) measures 34.8 x 34.
+  Anchor what follows a picture to the picture itself, 8 clear, never to a fixed x (the rail's
+  first tab at x 52 was 3.2 from L1).
+- **Seen.** The {r3} picture at 24 with the game's arrow above it is about 40 tall: a box holding
+  pictures sizes from GetStringHeight, never a fixed height (the Live Preview card's second line
+  hung off its 86).
+- **Seen.** Text measures about half its height a letter at 14 and 16 ("Reset To Default" at 14:
+  about 113 units; "Friendly Player Nameplates" at 16: about 206), as the mock assumes.
+- **Seen.** Wrapped text breaks at whole words only, and lines past `SetMaxLines` are cut:
+  "Healthstones and Soulstones: empty" needed four lines in a ring middle 97 wide that allowed
+  three, and was cut. (The mock now wraps by words and counts max lines.)
+- **Seen, cause not known.** Colours in the author's screenshots are lighter than set: the focus outline
+  set #f0b44c reads #ffff62, its fill #232a33 reads #38414d, the On switch #7fd17f reads #bbffd0.
+  Whether the whole screen is lifted (HDR or the game's gamma) or Padline's textures are, is to
+  be told apart with the game's own yellow beside Padline's swatches. Change no colour until then.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

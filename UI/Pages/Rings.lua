@@ -262,9 +262,9 @@ function ringsPage:Build(frame)
 	list:SetSize(LIST_W, VISIBLE * S.row)
 	self.lines = {}
 	for index = 1, VISIBLE do
-		local line = Line(list, LIST_W)
+		local line = Line(list, LIST_W - UI.SCROLL_LANE)
 		line:SetPoint("TOPLEFT", 0, -(index - 1) * S.row)
-		line:SetPoint("TOPRIGHT", 0, -(index - 1) * S.row)
+		line:SetPoint("TOPRIGHT", -UI.SCROLL_LANE, -(index - 1) * S.row)
 		line:SetScript("OnClick", function()
 			local entry = self.list and self.list[(self.top or 1) + index - 1]
 			if entry and not entry.header then

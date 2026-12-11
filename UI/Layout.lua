@@ -23,6 +23,7 @@ UI.SIZES = UI.SIZES or { row = 34, smallRow = 28, header = 22 }
 -- rounding, not a mistake.
 local SLACK = 1
 local TIGHT_GAP = 4
+local SCROLL_GAP = 8 -- (between a list's rows, focus outline included, and its scroll bar)
 -- Neighbours that share an edge (a switch's choices, each 1 over the last) overlap by a unit,
 -- a little more once the game rounds them to whole pixels: that's not on top of each other.
 local SHARED_EDGE = 1.5
@@ -34,6 +35,7 @@ function UI.Name(object, name, how)
 	object.padlineName = name
 	object.padlineOverhang = how == "overhang" or nil
 	object.padlineOverlay = how == "overlay" or nil
+	object.padlineScroll = name == "scrollbar" or nil
 	-- (The window's tabs sit 1 apart on purpose, as Blizzard's own do: not too close.)
 	object.padlineTab = name == "rail.tab" or name == "tabs.tab" or nil
 	return object
@@ -157,7 +159,8 @@ function UI.CheckLayout(root)
 				local down = math.min(a.ink.top, b.ink.top) - math.max(a.ink.bottom, b.ink.bottom)
 				if across > SHARED_EDGE and down > SLACK then
 					Report("OVER", a.object, a.owner, a.box, "under " .. Label(b.object, b.owner))
-				elseif down > SLACK and across <= 0 and -across < TIGHT_GAP and not (a.object.padlineTab and b.object.padlineTab) then
+				elseif down > SLACK and across <= 0 and -across < ((a.object.padlineScroll or b.object.padlineScroll) and SCROLL_GAP or TIGHT_GAP)
+					and not (a.object.padlineTab and b.object.padlineTab) then
 					Report("TIGHT", a.object, a.owner, a.box, ("%s from %s"):format(Round(-across), Label(b.object, b.owner)))
 				end
 			end
@@ -243,7 +246,8 @@ function UI.CheckLayout(root)
 				-- A scroll frame's child is as tall as what it holds: only what's in view counts.
 				Walk(child, owner, box, box, true)
 			else
-				if child:IsShown() and IsButton(child) and not child.padlineOverlay then
+				-- (A list's scroll bar has a lane of its own: rows may not reach it. the author, 10 Dec.)
+				if child:IsShown() and (IsButton(child) or child.padlineScroll) and not child.padlineOverlay then
 					local childBox = Box(child)
 					if childBox and childBox.width >= ROUNDING and (not clip or Inside(childBox, clip)) then
 						table.insert(pieces, { object = child, owner = child.padlineName or owner, box = childBox, ink = childBox })

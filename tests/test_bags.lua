@@ -197,8 +197,10 @@ function Run(ns)
 	check(not ns.db.bags.junk[selected.itemID], "X again takes the mark off")
 	MOCK.Pad("PAD4")
 	check(frame.menu:IsShown(), "Y opens the item menu")
+	MOCK.fired = {}
 	MOCK.Pad("PAD1")
 	equal(#MOCK.dressed, 1, "Inspect shows it in the dressing room")
+	equal(#MOCK.fired, 0, "and the Cross that chose it uses nothing (the author saw Inspect equip the item, 10 Dec)")
 	MOCK.Pad("PAD4")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
@@ -236,8 +238,10 @@ function Run(ns)
 	for _ = 1, 4 do MOCK.Pad("PADDDOWN") end
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PADDUP")
+	MOCK.fired = {}
 	MOCK.Pad("PAD1")
 	equal(#MOCK.deleted, 1, "Destroy picked: it is destroyed")
+	equal(#MOCK.fired, 0, "and nothing is used by that Cross")
 	MOCK.Pad("PADRSTICK")
 	check(MOCK.sorted, "R3 sorts with the game's own bag sort")
 	-- Options and Circle mean the same in every piece (group 4 review): Options closes, Circle

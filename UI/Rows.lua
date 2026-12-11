@@ -176,9 +176,9 @@ local function Arrange(page)
 		y = y + item.height
 	end
 	page.scrollTop:ClearAllPoints()
-	page.scrollTop:SetPoint("TOPRIGHT", page.body, "TOPRIGHT", 17, 0)
+	page.scrollTop:SetPoint("TOPRIGHT", page.body, "TOPRIGHT", 0, 0)
 	page.scrollBottom:ClearAllPoints()
-	page.scrollBottom:SetPoint("TOPRIGHT", page.body, "TOPRIGHT", 17, -math.max(y - 1, 40))
+	page.scrollBottom:SetPoint("TOPRIGHT", page.body, "TOPRIGHT", 0, -math.max(y - 1, 40))
 	page.scroll:Set(first, last - first + 1, #items)
 end
 UI.ArrangeDocked = Arrange
@@ -231,8 +231,8 @@ local function ColumnRows(page, frame, body, columns)
 	page.scrollTop, page.scrollBottom = CreateFrame("Frame", nil, frame), CreateFrame("Frame", nil, frame)
 	page.scrollTop:SetSize(1, 1)
 	page.scrollBottom:SetSize(1, 1)
-	page.scrollTop:SetPoint("TOPRIGHT", body, "TOPRIGHT", 17, 0)
-	page.scrollBottom:SetPoint("TOPRIGHT", body, "TOPRIGHT", 17, -40)
+	page.scrollTop:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, 0)
+	page.scrollBottom:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -40)
 	page.scroll = UI.ScrollBar(page.scrollTop, page.scrollBottom)
 end
 
@@ -330,6 +330,13 @@ function UI.StandardPage(page, frame, columns)
 		card.sub:SetJustifyH("LEFT")
 		card.sub:SetText("On your real screen, as you change it.")
 		card:SetScript("OnClick", function() UI.Pad("r3") end)
+		-- (As tall as what it holds, never a fixed number: in the game the {r3} picture and the
+		-- title took more than 86, and the second line hung off the bottom. the author, 10 Dec.)
+		local function Fit()
+			card:SetHeight(math.ceil(12 + page.liveHint:GetStringHeight() + 8 + card.sub:GetStringHeight() + 12))
+		end
+		Fit()
+		card:SetScript("OnShow", Fit)
 		page.liveCard = card
 		aboutTitle:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -18)
 	end
@@ -526,10 +533,13 @@ end
 function UI.PickLines(page, frame, options)
 	local height = options.height or S.smallRow
 	local icon = height >= S.row and 24 or 20
+	-- (The rows end a lane short of the list's width: its scroll bar's, 8 clear of them.)
+	local width = options.width - UI.SCROLL_LANE
 	page.lines, page.pickVisible = {}, options.visible
 	for index = 1, options.visible do
 		local line = UI.ListRow(frame, options.name, height)
 		options.place(line, index)
+		line:SetWidth(width)
 		line.icon = line:CreateTexture(nil, "ARTWORK")
 		line.icon:SetSize(icon, icon)
 		line.icon:SetPoint("LEFT", 10, 0)
@@ -538,10 +548,10 @@ function UI.PickLines(page, frame, options)
 		line.count:SetJustifyH("RIGHT")
 		line.text = UI.Text(line, "GameFontHighlight", C.text)
 		line.text:SetPoint("LEFT", line.icon, "RIGHT", 10, 0)
-		line.text:SetWidth(options.width - 110)
+		line.text:SetWidth(width - 110)
 		line.text:SetJustifyH("LEFT")
 		line.text:SetWordWrap(false)
-		line.textWidth = options.width - 110 - (options.noteWidth or 0)
+		line.textWidth = width - 110 - (options.noteWidth or 0)
 		line.count.keySize = options.keySize
 		line:SetScript("OnClick", function()
 			page.at = page.top + index - 1
@@ -551,7 +561,7 @@ function UI.PickLines(page, frame, options)
 	end
 	page.empty = UI.Text(frame, "GameFontHighlight", C.muted)
 	page.empty:SetPoint("TOPLEFT", page.lines[1], "TOPLEFT", 10, -10)
-	page.empty:SetWidth(options.width - 20)
+	page.empty:SetWidth(width - 20)
 	page.empty:SetJustifyH("LEFT")
 	page.empty:SetText("Nothing here yet.")
 end
@@ -608,11 +618,19 @@ function UI.PickDraw(page, note)
 			local on = not entry.header and at == page.at
 			local indent = (entry.level or 0) * FOLD_INDENT
 			local mark = entry.fold and FOLD_MARK or 0
+			local pictured = entry.icon ~= nil or entry.atlas ~= nil
+			-- (A fold with no picture of its own: its chevron in the pictures' column of the rows under
+			-- it and its name in line with theirs. the author's screenshot, 10 Dec: the arrow sat far left.)
+			local chevron = 10 + indent
+			if entry.fold and not pictured then
+				mark = FOLD_INDENT
+				chevron = 10 + indent + FOLD_INDENT + (line.icon:GetWidth() or 24) / 2 - 6
+			end
 			line.icon:SetPoint("LEFT", 10 + indent + mark, 0)
 			line.text:SetWidth(line.textWidth - indent - mark)
-			line.icon:SetShown(entry.icon ~= nil or entry.atlas ~= nil)
+			line.icon:SetShown(pictured)
 			if entry.fold then
-				FoldMark(line, entry.open, 10 + indent)
+				FoldMark(line, entry.open, chevron)
 			elseif line.fold then
 				line.fold:Hide()
 			end
