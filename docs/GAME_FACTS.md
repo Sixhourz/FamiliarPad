@@ -352,7 +352,9 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - **Seen, cause not known.** Colours in the author's screenshots are lighter than set: the focus outline
   set #f0b44c reads #ffff62, its fill #232a33 reads #38414d, the On switch #7fd17f reads #bbffd0.
   Whether the whole screen is lifted (HDR or the game's gamma) or Padline's textures are, is to
-  be told apart with the game's own yellow beside Padline's swatches. Change no colour until then.
+  be told apart with the game's own yellow beside Padline's swatches: `/padline check` shows them
+  above its text (black, grey 808080, white, then Padline's own), so one screenshot tells. Change
+  no colour until then.
 
 ## Not yet known
 

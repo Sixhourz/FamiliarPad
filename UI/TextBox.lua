@@ -79,15 +79,73 @@ local function Make()
 	UI.AddRoot(box)
 end
 
+-- (the author's screenshots read Padline's colours lighter than set, 10 Dec: GAME_FACTS "Colours".)
+-- A strip of swatches above the text, each one solid, its set value written under it, and
+-- the game's own yellow text at the end. In a screenshot, the grey reading 808080 means the
+-- screen is true and only Padline's look is off; reading lighter means the whole screen is
+-- lifted (HDR or the game's gamma). list: { { name, { r, g, b } }, ... }.
+local SWATCH_W, SWATCH_H, SWATCH_GAP = 64, 28, 10
+local function Hex(rgb)
+	return ("%02x%02x%02x"):format(math.floor(rgb[1] * 255 + 0.5), math.floor(rgb[2] * 255 + 0.5), math.floor(rgb[3] * 255 + 0.5))
+end
+UI.SwatchHex = Hex
+local function Swatches(list)
+	local strip = box.swatches
+	if not strip then
+		strip = CreateFrame("Frame", nil, box)
+		UI.Name(strip, "textbox.swatches")
+		strip:SetPoint("TOPLEFT", 20, -64)
+		strip:SetSize(680, SWATCH_H + 34)
+		strip.cells = {}
+		strip.game = UI.Text(strip, "GameFontNormal")
+		box.swatches = strip
+	end
+	for index, entry in ipairs(list) do
+		local cell = strip.cells[index]
+		if not cell then
+			cell = { fill = strip:CreateTexture(nil, "ARTWORK") }
+			cell.fill:SetSize(SWATCH_W, SWATCH_H)
+			cell.fill:SetPoint("TOPLEFT", (index - 1) * (SWATCH_W + SWATCH_GAP), 0)
+			cell.label = UI.Text(strip, "GameFontHighlightSmall", C.text)
+			cell.label:SetPoint("TOP", cell.fill, "BOTTOM", 0, -3)
+			cell.label:SetWidth(SWATCH_W)
+			strip.cells[index] = cell
+		end
+		cell.fill:SetColorTexture(entry[2][1], entry[2][2], entry[2][3], 1)
+		cell.label:SetText(entry[1] .. "\n" .. Hex(entry[2]))
+		cell.fill:Show()
+		cell.label:Show()
+	end
+	for index = #list + 1, #strip.cells do
+		strip.cells[index].fill:Hide()
+		strip.cells[index].label:Hide()
+	end
+	-- (the game's own yellow, drawn by the game's font object with no colour of Padline's)
+	strip.game:ClearAllPoints()
+	strip.game:SetPoint("TOPLEFT", #list * (SWATCH_W + SWATCH_GAP), -6)
+	strip.game:SetText("Game yellow")
+	strip:Show()
+end
+
 local function Hints(asking)
 	return asking and "{bottom} Import    {right} Back" or "{right} Back"
 end
 
-function UI.ShowText(title, text, note)
+function UI.ShowText(title, text, note, swatches)
 	if not box then
 		Make()
 	end
 	box.done = nil
+	-- (the text sits under the swatch strip while it shows)
+	local scroll = box.edit:GetParent()
+	scroll:ClearAllPoints()
+	scroll:SetPoint("TOPLEFT", 20, swatches and -132 or -64)
+	scroll:SetPoint("BOTTOMRIGHT", -40, 50)
+	if swatches then
+		Swatches(swatches)
+	elseif box.swatches then
+		box.swatches:Hide()
+	end
 	box.title:SetText(title)
 	box.note:SetText(note or "The text is selected: copy it with Ctrl+C (on a Steam Deck, the Steam keyboard's copy).")
 	box.hints:SetText(Hints(false))
@@ -105,6 +163,11 @@ function UI.AskText(title, note, done)
 		Make()
 	end
 	box.done = done
+	if box.swatches then box.swatches:Hide() end
+	local scroll = box.edit:GetParent()
+	scroll:ClearAllPoints()
+	scroll:SetPoint("TOPLEFT", 20, -64)
+	scroll:SetPoint("BOTTOMRIGHT", -40, 50)
 	box.title:SetText(title)
 	box.note:SetText(note or "")
 	box.hints:SetText(Hints(true))

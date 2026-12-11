@@ -5,6 +5,9 @@ Plain words: what a player notices, not what the code does.
 
 ## Unreleased
 
+### Added
+- /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
+
 ### Fixed
 - Switches are round-ended tracks: green with the dot on the right when On, grey with the dot on the left when Off. The square ones read as blocks in the game, Off brighter than On.
 - A setting you change with Left / Right shows a small arrow each side of its box.

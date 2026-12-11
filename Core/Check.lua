@@ -342,6 +342,18 @@ function ns.CheckGame()
 	return lines
 end
 
+-- The colour swatches the check's box shows above its text (UI.ShowText): pure black, grey
+-- and white to tell whether the screen itself is lifted, then Padline's own colours as set.
+function ns.CheckSwatches()
+	local C = ns.UI and ns.UI.COLOR or {}
+	local list = { { "Black", { 0, 0, 0 } }, { "Grey", { 0.502, 0.502, 0.502 } }, { "White", { 1, 1, 1 } } }
+	for _, entry in ipairs({ { "Focus", "gold" }, { "Window", "window" }, { "Row", "selected" }, { "On", "green" }, { "Muted", "muted" } }) do
+		local color = C[entry[2]]
+		if color then table.insert(list, { entry[1], { color[1], color[2], color[3] } }) end
+	end
+	return list
+end
+
 function ns.CheckReport()
 	local out = { "Padline check", "" }
 	for _, line in ipairs(ns.CheckGame()) do
@@ -349,6 +361,8 @@ function ns.CheckReport()
 		table.insert(out, mark .. line.text)
 		ns.Log("check", "%s%s", mark, ns.KeyNames(line.text))
 	end
+	table.insert(out, "")
+	table.insert(out, "Colours: take a screenshot of this box. Each swatch above has its set value under it; the grey should read 808080.")
 	table.insert(out, "")
 	table.insert(out, "Try with the pad (say which did not happen):")
 	for index, step in ipairs(ns.CHECK_STEPS) do
@@ -370,7 +384,7 @@ ns.Command("check", function()
 	end
 	ns.Print("check: %d OK, %d not. The whole list is in the box, and in the debug log.", good, bad)
 	local shown = ns.UI and ns.UI.ShowText
-		and pcall(ns.UI.ShowText, "Padline check", report, "Copy it, or send the saved file: the results are in the debug log too.")
+		and pcall(ns.UI.ShowText, "Padline check", report, "Copy it, or send the saved file: the results are in the debug log too.", ns.CheckSwatches())
 	if not shown then
 		for line in report:gmatch("[^\n]+") do
 			ns.Print("%s", line)

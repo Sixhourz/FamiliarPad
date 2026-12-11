@@ -44,10 +44,24 @@ function Run(ns)
 	local box = UI.TextBox()
 	check(box:IsShown(), "/padline check shows the report in the box")
 	contains(box.edit:GetText(), "Padline check", "with the report")
+	contains(box.edit:GetText(), "the grey should read 808080", "and a line saying what to do with the swatches")
+	-- The colour swatches above the text (GAME_FACTS "Colours"): black, grey, white, then
+	-- Padline's own as set, each with its value under it, and the game's own yellow text.
+	local strip = box.swatches
+	check(strip and strip:IsShown(), "the check's box shows the colour swatches")
+	local swatches = ns.CheckSwatches()
+	check(#swatches == 8, "eight swatches: black, grey, white and five of Padline's")
+	equal(UI.SwatchHex(swatches[2][2]), "808080", "the grey is exactly half")
+	equal(UI.SwatchHex(swatches[4][2]), "f0b44c", "Focus is the gold as set")
+	contains(strip.cells[4].label:GetText(), "Focus", "each swatch is named")
+	contains(strip.cells[4].label:GetText(), "f0b44c", "with its set value")
+	equal(strip.game:GetText(), "Game yellow", "and the game's own yellow text at the end")
 	MOCK.ResolveLayout()
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(box))) do
 		check(false, "check box: " .. problem.text)
 	end
+	UI.ShowText("Debug log", "x")
+	check(not strip:IsShown(), "the swatches show only with the check")
 	MOCK.EnterCombat()
 	contains(ns.CheckReport(), "not checked (in a fight)", "in a fight the snippet part waits")
 	MOCK.LeaveCombat()
