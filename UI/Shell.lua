@@ -401,6 +401,10 @@ local HINT_KEYS = { lbrb = "{lb}{rb}", ltrt = "{lt}{rt}", ls = "{lstick}", rs = 
 	ltlt = "{lt}{lt}", rtrt = "{rt}{rt}", doubletap = "{lt}{lt} {rt}{rt}", leftright = "{left}{right}" }
 UI.HINT_KEY_SIZE = 18
 function UI.HintText(spot, label)
+	-- ("press": no one button. Quick Bind's "Press a Button: Put It Here", any button does.)
+	if spot == "press" then
+		return label
+	end
 	return (HINT_KEYS[spot] or ("{" .. spot .. "}")) .. " " .. label
 end
 

@@ -745,10 +745,10 @@ local LIST_ROWS = 8
 local LIST_INSET = 4
 local TICK = "Interface\\Buttons\\UI-CheckBox-Check"
 local list
-local function ListMake()
-	list = CreateFrame("Frame", nil, UI.window)
+local function ListMake(parent)
+	list = CreateFrame("Frame", nil, parent)
 	UI.Name(list, "choicelist", "overlay")
-	list:SetFrameLevel(UI.window:GetFrameLevel() + 40)
+	list:SetFrameLevel(parent:GetFrameLevel() + 40)
 	list:EnableMouse(true)
 	UI.Background(list, C.window)
 	UI.Outline(list, 2, C.edge)
@@ -806,11 +806,15 @@ local function ListDraw()
 	list.count:SetShown(count > LIST_ROWS)
 	list.count:SetText(("Rows %d to %d of %d"):format(list.top, math.min(count, list.top + LIST_ROWS - 1), count))
 	ListDescribe()
-	UI.SetHints({ { "dpad", "Move" }, { "bottom", "Choose" }, { "right", "Cancel" } })
+	-- (row.hints: a piece outside the window, Quick Bind, draws them on its own prompt line.)
+	;(row.hints or UI.SetHints)({ { "dpad", "Move" }, { "bottom", "Choose" }, { "right", "Cancel" } })
 end
 
 function UI.ChoiceListShown()
 	return list ~= nil and list:IsShown()
+end
+function UI.ChoiceListParent()
+	return UI.ChoiceListShown() and list:GetParent() or nil
 end
 function UI.ChoiceListPage()
 	return UI.ChoiceListShown() and list.row and list.row.page or nil
@@ -848,10 +852,18 @@ function UI.OpenChoiceList(row)
 		ns.Log("ui", "%s: greyed, left as it is", row.label)
 		return false
 	end
+	-- (row.parent: a piece outside the window, Quick Bind's Options, which may open before the
+	-- window was ever made. The list goes over it.)
+	local parent = row.parent or UI.window
 	if not list then
-		ListMake()
+		ListMake(parent)
 	end
 	local frame, count = row.frame, #row.choices
+	if list:GetParent() ~= parent then
+		list:SetParent(parent)
+		list:SetFrameStrata(parent:GetFrameStrata())
+	end
+	list:SetFrameLevel(parent:GetFrameLevel() + 40)
 	list.row, list.old = row, row.get()
 	list.at = ChoiceAt(row)
 	list.ticked = row.choices[list.at] and row.choices[list.at][1] == list.old and list.at or nil
@@ -875,7 +887,7 @@ function UI.OpenChoiceList(row)
 	list:ClearAllPoints()
 	-- (Under the box when the page has room below it, else above it.)
 	local below = box:GetBottom()
-	local floor = row.page and row.page.frame and row.page.frame:GetBottom() or UI.window:GetBottom()
+	local floor = row.page and row.page.frame and row.page.frame:GetBottom() or parent:GetBottom()
 	local side = row.menu and "LEFT" or "RIGHT"
 	local shift = row.menu and 0 or (4 + 8)
 	if below and floor and below - 2 - height < floor then

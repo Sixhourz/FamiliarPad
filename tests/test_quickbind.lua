@@ -44,6 +44,33 @@ function Run(ns)
 		MOCK.Shoulders(lb or false, rb or false)
 		Tick()
 	end
+	-- Options ({menu}): the list, then the choice by its name (the author, 11 Dec 1:17 PM).
+	local function Option(name)
+		MOCK.Pad("PADFORWARD")
+		check(UI.ChoiceListShown(), "{menu}: Options opens (for " .. name .. ")")
+		for _ = 1, 6 do
+			local at = UI.ChoiceListAt()
+			if at and at[2] == name then
+				break
+			end
+			MOCK.Pad("PADDDOWN")
+		end
+		equal(UI.ChoiceListAt() and UI.ChoiceListAt()[2], name, "Options has " .. name)
+		MOCK.Pad("PAD1")
+	end
+	-- Leaving from any state: {menu} at once with nothing selected, else Options › Close.
+	local function Close()
+		if not Quick.IsOpen() then
+			return
+		end
+		local state = Quick.State()
+		if state.sel or state.carry then
+			Option("Close")
+		else
+			MOCK.Pad("PADFORWARD")
+		end
+		check(not Quick.IsOpen(), "Quick Bind closes")
+	end
 	local function Slot(layer, spot)
 		local action = MOCK.actions[ns.CrossbarSlot(layer, spot)]
 		return action and action[2] or nil
@@ -133,11 +160,10 @@ function Run(ns)
 	equal(Slot("LT", "bottom"), nil, "that button is empty meanwhile")
 	contains(overlay.title:GetText(), "Judgement", "the box says what is in hand now")
 	contains(overlay.sub:GetText(), "Seal of Righteousness is on", "and what happened")
-	-- Cancel: with no layer held, B.
+	-- Put Back, from Options.
 	Hold()
-	MOCK.Pad("PAD2")
-	Tick() -- (B with an action in hand: a tap, known when it is let go)
-	equal(Slot("LT", "bottom"), 20271, "Cancel puts it on the empty button: the two have swapped")
+	Option("Put Back")
+	equal(Slot("LT", "bottom"), 20271, "Put Back puts it on the empty button: the two have swapped")
 	equal(Slot("LT", "left"), 20154, "and the first stays where it landed")
 	equal(Quick.State().sel, nil, "nothing selected")
 
@@ -145,14 +171,12 @@ function Run(ns)
 	Hold(true)
 	MOCK.Pad("PAD1")
 	Hold()
-	MOCK.Pad("PAD3")
-	Tick() -- (X with an action in hand: a tap, known when it is let go)
-	equal(Slot("LT", "bottom"), nil, "X with no layer held: Unbind, the action is off the bar")
+	Option(UI.UNBIND)
+	equal(Slot("LT", "bottom"), nil, "Options › Unbind: the action is off the bar")
 	equal(ns.GetBind("LT", "bottom"), nil, "its Hold too")
 	equal(Quick.State().sel, nil, "and the hand is empty")
-	-- With an action in hand there is no Choose Action, as the game's Bind box has none: Y places it
-	-- like any button, and X or B held half a second places it there (the author, 11 Dec 9:24 AM).
-	local padHeld = UI.PadHeld
+	-- Every button places, bare Square, Circle and Triangle too, with a tap; no holds (the author, 11 Dec
+	-- 1:17 PM: "I can't bind anything to the X default set").
 	Hold(true)
 	MOCK.Pad("PAD3")
 	Hold()
@@ -162,34 +186,68 @@ function Run(ns)
 		if text:IsShown() then table.insert(said, text.raw or text:GetText() or "") end
 	end
 	said = table.concat(said, " | ")
-	check(not said:find("Choose Action", 1, true), "in hand: no Choose Action on the prompt (" .. said .. ")")
-	check(said:find("Hold: Put It Here", 1, true) ~= nil, "and holding X or B puts it there (" .. said .. ")")
+	contains(said, "Press a Button: Put It Here", "the prompt: any button puts it there")
+	contains(said, "{menu} Options", "and {menu} is Options")
+	check(not said:find("Hold: Put", 1, true) and not said:find("Cancel", 1, true) and not said:find(UI.UNBIND, 1, true),
+		"no hold to place, no button for Cancel or Unbind (" .. said .. ")")
 	MOCK.Pad("PAD4")
 	check(not Quick.State().choosing, "Y with Seal in hand: no list")
 	check(ns.GetBind("", "top") and ns.GetBind("", "top").combat and ns.GetBind("", "top").combat.id == 20154, "Y places it, as any button")
-	if Quick.State().sel then
-		MOCK.Pad("PAD2")
-		Tick()
-	end
-	-- Held: X keeps it down half a second, the action goes on X itself.
-	Hold(true)
-	MOCK.Pad("PAD4") -- (LT + Y: empty here; nothing in hand, so it is selected)
-	Hold()
-	MOCK.Pad("PAD2")
-	Tick()
-	Hold()
-	MOCK.Pad("PAD4") -- (bare Y: Seal is on it, it comes into hand)
-	check(Quick.State().sel and Quick.State().sel.own and Quick.State().sel.own.combat.id == 20154, "Y: Seal in hand again")
-	UI.PadHeld = function(key) return key == "PAD3" end
+	local pushed = Quick.State().sel
+	check(pushed and pushed.loose and pushed.own.combat.name == "INSPECT", "the game's Inspect, which was on Y, comes into hand")
+	Option(UI.UNBIND)
+	equal(Quick.State().sel, nil, "Options › Unbind: Inspect is off the bar")
+	MOCK.Pad("PAD4")
+	check(Quick.State().sel and Quick.State().sel.own.combat.id == 20154, "bare Y: Seal in hand again")
 	MOCK.Pad("PAD3")
-	Tick()
-	check(Quick.State().sel ~= nil, "X held under half a second: nothing yet")
-	for _ = 1, 5 do Tick() end
-	UI.PadHeld = padHeld
-	check(ns.GetBind("", "left") and ns.GetBind("", "left").combat and ns.GetBind("", "left").combat.id == 20154, "X held half a second: Seal goes on X")
-	if Quick.State().sel then
-		MOCK.Pad("PAD2")
-		Tick()
+	local onX = ns.GetBind("", "left")
+	check(onX and onX.combat and onX.combat.id == 20154, "X tapped: Seal goes on X")
+	Option(UI.UNBIND) -- (the game's Interact, pushed out)
+	MOCK.Pad("PAD3")
+	MOCK.Pad("PAD2")
+	local onB = ns.GetBind("", "right")
+	check(onB and onB.combat and onB.combat.id == 20154, "B tapped: Seal goes on B")
+	check(ns.GameFaceOff("right"), "the game's Back is off B")
+	Option(UI.UNBIND) -- (the game's Back, pushed out)
+	MOCK.Pad("PAD2")
+	check(Quick.State().sel and Quick.State().sel.spot == "right", "B: Seal in hand from B")
+	MOCK.Pad("PAD2")
+	equal(Quick.State().sel, nil, "B again, the button it came from: put back")
+	check(ns.GetBind("", "right") and ns.GetBind("", "right").combat.id == 20154, "it is still on B")
+	-- Options when an empty button is selected, and when nothing is.
+	Hold(true)
+	MOCK.Pad("PADDDOWN")
+	Hold()
+	MOCK.Pad("PADFORWARD")
+	local optionNames = {}
+	for _ = 1, 4 do
+		local at = UI.ChoiceListAt()
+		if not at or optionNames[1] == at[2] then break end
+		table.insert(optionNames, at[2])
+		MOCK.Pad("PADDDOWN")
+	end
+	equal(table.concat(optionNames, ", "), "Choose Action, Close", "an empty button selected: Options has Choose Action and Close")
+	MOCK.Pad("PAD2")
+	check(not UI.ChoiceListShown() and Quick.IsOpen(), "B in Options: shut, Quick Bind stays")
+	MOCK.Pad("PAD2") -- (bare B: Seal in hand)
+	MOCK.Pad("PADFORWARD")
+	optionNames = {}
+	for _ = 1, 6 do
+		local at = UI.ChoiceListAt()
+		if not at or optionNames[1] == at[2] then break end
+		table.insert(optionNames, at[2])
+		MOCK.Pad("PADDDOWN")
+	end
+	equal(table.concat(optionNames, ", "), UI.UNBIND .. ", Put Back, Choose Action, Close", "in hand: Unbind, Put Back, Choose Action, Close")
+	MOCK.Pad("PADFORWARD")
+	check(not UI.ChoiceListShown() and Quick.IsOpen(), "{menu} again: Options shuts")
+	MOCK.Pad("PAD2")
+	equal(Quick.State().sel, nil, "B, the button it came from: put back")
+	ns.SetBind("", "left", "combat", nil)
+	ns.SetBind("", "top", "combat", nil)
+	ns.SetBind("", "right", "combat", nil)
+	for _, spot in ipairs({ "left", "top", "right" }) do
+		ns.SetGameFaceOff(spot, false)
 	end
 	-- Put it back where it was for what follows.
 	ns.SetBind("", "left", "combat", nil)
@@ -207,8 +265,6 @@ function Run(ns)
 	check(Quick.State().sel.spot == "up", "nothing in hand: the next button is selected instead")
 	equal(ns.GetBind("LT", "up"), nil, "and nothing was written")
 	Hold()
-	MOCK.Pad("PAD2")
-	equal(Quick.State().sel, nil, "B lets go")
 	MOCK.Pad("PAD1")
 	sel = Quick.State().sel
 	check(sel and sel.layer == "" and sel.spot == "bottom" and sel.game and sel.own.combat.name == "JUMP",
@@ -216,15 +272,15 @@ function Run(ns)
 	contains(overlay.sub:GetText(), "game's own", "the box says it is the game's own and stays")
 	equal(Bar.Shows("", "bottom"), nil, "its slot is drawn empty while it is in hand, as a spell's (the author, 11 Dec)")
 	MOCK.Pad("PAD1")
-	check(Quick.State().sel.spot == "bottom" and ns.GetBind("", "bottom") == nil, "A again with it selected: a command with no meaning, as in the game")
+	equal(Quick.State().sel, nil, "A again, the button it came from: put back")
+	local jumpBack = ns.ButtonAction("", "bottom")
+	check(jumpBack and jumpBack.kind == "game" and not ns.GameFaceOff("bottom"), "the game's Jump is on A as before")
 
-	-- 7. Choose Action: the flyout, for an empty button (with Jump in hand Y would place it).
-	MOCK.Pad("PAD2")
-	Tick()
+	-- 7. Choose Action: the flyout, for an empty button, from Options.
 	Hold(true)
 	MOCK.Pad("PADDDOWN")
 	Hold()
-	MOCK.Pad("PAD4")
+	Option("Choose Action")
 	local choosing = Quick.State().choosing
 	check(choosing and choosing.layer == "LT" and choosing.spot == "down", "Y: Choose Action for the button selected")
 	local fly = overlay.flyout
@@ -243,12 +299,11 @@ function Run(ns)
 	equal(MOCK.sounds[1], 851, "B: the back sound")
 	check(not Quick.State().choosing and Quick.State().sel and Quick.State().sel.spot == "down", "B in the flyout: closed, the button still selected")
 	check(not overlay.host:IsShown(), "the flyout is gone")
-	MOCK.Pad("PAD2")
 	-- For a button with a layer: LT + D-pad down.
 	Hold(true)
 	MOCK.Pad("PADDDOWN")
 	Hold()
-	MOCK.Pad("PAD4")
+	Option("Choose Action")
 	choosing = Quick.State().choosing
 	check(choosing and choosing.layer == "LT" and choosing.spot == "down", "Choose Action for LT + D-pad down")
 	equal(Bar.HeldLayer(), "LT", "the bar keeps showing that layer with nothing held")
@@ -334,7 +389,7 @@ function Run(ns)
 	Hold(true)
 	MOCK.Pad("PADDUP")
 	Hold()
-	MOCK.Pad("PAD4")
+	Option("Choose Action")
 	MOCK.Pad("PADRSHOULDER")
 	equal(fly.which, "hold", "Out of Combat Buttons off: RB goes from In Combat to Hold")
 	check(not fly.chips.idle:IsShown(), "and its chip is hidden")
@@ -349,17 +404,17 @@ function Run(ns)
 		check(chip:GetWidth() >= chip.label:GetStringWidth() + 2 * UI.SIZES.gap - 0.5, which .. "'s chip: its name and a gap each side")
 	end
 	ns.SetIdleButtons(true)
-	MOCK.Pad("PAD2")
-	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD2") -- (Back, in the flyout: closed, LT + D-pad up still selected)
 
 	-- 8. A lone shoulder, and a button with no slot on the bar.
 	Hold(false, false, true)
+	local before = Quick.State().sel
 	MOCK.Pad("PADLSHOULDER")
-	equal(Quick.State().sel, nil, "LB down: it may be held for its layer, so nothing yet")
+	equal(Quick.State().sel, before, "LB down: it may be held for its layer, so nothing yet")
 	Hold()
 	sel = Quick.State().sel
 	check(sel and sel.spot == "lb" and sel.layer == "", "let go with nothing else pressed: LB itself is selected")
-	MOCK.Pad("PAD2")
+	Option("Put Back")
 	local extras = {}
 	for _, spot in ipairs(Quick.Extras()) do
 		extras[spot] = true
@@ -449,8 +504,10 @@ function Run(ns)
 		ns.SetBind("RT", "left", "combat", nil)
 	end
 	check(Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } }), "in hand again")
-	MOCK.Pad("PADFORWARD")
-	check(not Quick.IsOpen() and ns.GetBind("", "bottom") == nil, "Menu leaves with nothing changed")
+	Option("Close")
+	check(not Quick.IsOpen() and ns.GetBind("", "bottom") == nil, "Options › Close leaves with nothing changed")
+	check(not UI.window:IsShown(), "and the window stays shut, as Close does")
+	UI.Open("Keybindings", "Binds")
 	-- An action that belongs out of a fight goes on as Out of Combat; In Combat if those are off.
 	local MOUNT = { kind = "special", name = "MOUNT" }
 	Quick.Enter({ carry = { action = MOUNT, text = "Mount", which = "idle" } })
@@ -488,51 +545,37 @@ function Run(ns)
 	end
 	check(listed, "and is in the shared list of special actions")
 
-	-- 12. B with nothing selected is the game's Cancel: it leaves. Held, it is the button itself.
+	-- 12. B is a button like any other (the author, 11 Dec 1:17 PM): tapped with nothing selected it is
+	-- selected; tapped again, put back; with an action from the list, it takes it. No holds.
 	UI.Open("Keybindings", "Binds")
 	ns.SetBind("", "right", "combat", LIGHT)
 	Quick.Enter()
 	Hold()
 	MOCK.Pad("PAD2")
-	check(Quick.IsOpen() and Quick.State().sel == nil, "B down with nothing selected: not decided yet")
-	Tick()
-	check(not Quick.IsOpen(), "let go: Cancel leaves, as the game's Edit Action Bars")
-	equal(ns.GetBind("", "right").combat.id, 635, "and B keeps what was on it")
-	Quick.Enter()
-	Hold()
-	MOCK.padState.buttons[2] = true
-	MOCK.Pad("PAD2")
-	Tick() Tick() Tick()
-	check(Quick.IsOpen() and Quick.State().sel == nil, "held 0.3 s: still waiting")
-	Tick() Tick() Tick()
 	sel = Quick.State().sel
 	check(sel and sel.layer == "" and sel.spot == "right" and sel.own and sel.own.combat.id == 635,
-		"held half a second: B itself is selected, what is on it in hand")
-	MOCK.padState.buttons[2] = false
+		"B tapped: B itself is selected, what is on it in hand")
 	MOCK.Pad("PAD2")
-	Tick()
-	equal(Quick.State().sel, nil, "B with something in hand, tapped: Cancel when it is let go")
+	equal(Quick.State().sel, nil, "B again, the button it came from: put back")
 	check(Quick.IsOpen(), "and Quick Bind stays")
+	equal(ns.GetBind("", "right").combat.id, 635, "B keeps what was on it")
 	MOCK.Pad("PADFORWARD")
-	-- An action from the list in hand: B is Back, and what was on B stays (the author's log, 9 Dec:
-	-- B pressed to back out put Target Nearest Enemy on B, over what he had there).
+	check(not Quick.IsOpen(), "{menu} with nothing selected: Quick Bind closes at once")
+	-- An action from the list: Options › Back to the List leaves it as it was.
 	Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } })
-	MOCK.Pad("PAD2")
-	Tick()
-	check(not Quick.IsOpen(), "B with an action from the list in hand: Back")
+	Option("Back to the List")
+	check(not Quick.IsOpen(), "Options › Back to the List")
 	equal(ns.GetBind("", "right").combat.id, 635, "nothing landed on B")
 	check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "and the list is back")
-	-- Held, B takes it.
+	-- B tapped takes it.
 	Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } })
 	Hold()
-	MOCK.padState.buttons[2] = true
 	MOCK.Pad("PAD2")
-	for _ = 1, 6 do Tick() end
-	MOCK.padState.buttons[2] = false
-	Tick()
-	equal(ns.GetBind("", "right").combat.id, 20154, "B held: the action from the list goes on B")
+	for _ = 1, 3 do Tick() end
+	equal(ns.GetBind("", "right").combat.id, 20154, "B tapped: the action from the list goes on B")
 	check(not Quick.IsOpen(), "and Quick Bind closes, as for any other button")
 	ns.SetBind("", "right", "combat", nil)
+	ns.SetGameFaceOff("right", false)
 	UI.window:Hide()
 
 	-- 13. The box: in the middle of the screen, as the game's; at the top while Choose Action
@@ -578,9 +621,8 @@ function Run(ns)
 	equal(Slot("LT", "bottom"), 20154, "and it landed")
 	Hold()
 	applied = 0
-	MOCK.Pad("PAD2")
-	Tick()
-	equal(applied, 1, "Cancel putting the other back: once")
+	Option("Put Back")
+	equal(applied, 1, "Put Back putting the other back: once")
 	equal(Slot("LT", "left"), 20271, "the two have swapped")
 
 	-- 15. Padline's default on a shoulder (Target Nearest Friend on LB) moves like any action,
@@ -601,9 +643,8 @@ function Run(ns)
 	Hold()
 	sel = Quick.State().sel
 	check(sel and sel.spot == "rb" and sel.default, "RB itself: Target Nearest Enemy in hand")
-	MOCK.Pad("PAD3")
-	Tick()
-	equal(ns.DefaultAction("", "rb"), nil, "X: Unbind takes the default off RB")
+	Option(UI.UNBIND)
+	equal(ns.DefaultAction("", "rb"), nil, "Options › Unbind takes the default off RB")
 	equal(Quick.State().sel, nil, "the hand is empty")
 	-- Put back by hand, as Reset To Default does.
 	ns.SetBind("RT", "dleft", "combat", nil)
@@ -632,8 +673,7 @@ function Run(ns)
 	MOCK.actions[to] = nil
 	MOCK.Fire("ACTIONBAR_SLOT_CHANGED", to)
 	Hold()
-	MOCK.Pad("PADFORWARD")
-	check(not Quick.IsOpen(), "Menu leaves")
+	Close()
 
 	-- 17. A layout that shows one set at a time opens to all four while binding, and goes back
 	-- (the author, 9 Dec: the game's own Bind "opens up to the full gamepad, then reverts").
@@ -654,7 +694,7 @@ function Run(ns)
 		check(not seen[at], "and each in its own place: " .. ns.LAYER_NAME[layer])
 		seen[at] = true
 	end
-	MOCK.Pad("PADFORWARD")
+	Close()
 	equal(Bar.Layout(), Bar.LAYOUTS.compact, "closed: the layout is back")
 	ns.db.bar.layout = "cross"
 	Bar.Place()
@@ -667,13 +707,12 @@ function Run(ns)
 	Quick.Enter()
 	MOCK.Pad("PAD1")
 	check(Quick.State().sel and Quick.State().sel.game, "A: the game's Jump in hand")
-	contains(overlay.sub:GetText(), "takes it off", "the box says Unbind takes the game's own off")
+	contains(overlay.sub:GetText(), "moves there", "the box says the game's own moves like any action")
 	MOCK.Flush()
 	MOCK.ResolveLayout()
 	Inside(overlay.sub, overlay.banner, "its two lines stay in the box")
-	MOCK.Pad("PAD3")
-	Tick()
-	check(ns.GameFaceOff("bottom"), "X: Unbind takes the game's Jump off A")
+	Option(UI.UNBIND)
+	check(ns.GameFaceOff("bottom"), "Options › Unbind takes the game's Jump off A")
 	equal(ns.ButtonAction("", "bottom"), nil, "A does nothing now")
 	equal(Bar.Shows("", "bottom"), nil, "and its slot shows nothing")
 	equal(Quick.State().sel, nil, "the hand is empty")
@@ -703,7 +742,7 @@ function Run(ns)
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
 		check(false, "Quick Bind, L3 selected: " .. problem.text)
 	end
-	MOCK.Pad("PADFORWARD")
+	Close()
 
 	-- 19. The game's own face actions are actions like any other, one per button (the author, 11 Dec:
 	-- "the full gamepad should be rebindable"; log 12:54 PM: Holy Strike on Y moved to LT + Y,
@@ -737,12 +776,12 @@ function Run(ns)
 	check(ns.GameFaceOff("top"), "the game's Inspect is off Y")
 	local hand = Quick.State().sel
 	check(hand and hand.loose and hand.own and hand.own.combat and hand.own.combat.name == "INSPECT", "and Inspect is in hand, as any action pushed out")
-	MOCK.Pad("PAD2")
+	Option("Put Back")
 	Tick()
 	local onX = ns.ButtonAction("", "left")
-	check(onX and onX.kind == "command" and onX.name == "INSPECT", "Cancel: Inspect goes on X, the empty button first selected")
+	check(onX and onX.kind == "command" and onX.name == "INSPECT", "Put Back: Inspect goes on X, the empty button first selected")
 	equal(Quick.State().sel, nil, "the hand is empty")
-	MOCK.Pad("PADFORWARD")
+	Close()
 	-- From its Binds row, on its own button: the game's Inspect again, and off every other button.
 	Quick.Enter({ carry = { action = { kind = "command", name = "INSPECT" }, text = "Inspect" } })
 	Hold()
@@ -753,7 +792,7 @@ function Run(ns)
 	check(not ns.GameFaceOff("top") and not (ns.GetBind("", "top") and ns.GetBind("", "top").combat), "Y holds no bind of Padline's")
 	equal(ns.ButtonAction("", "left"), nil, "Inspect left X: one button")
 	-- A spell put on a face button from the list replaces the game's action (as the spellbook's Bind).
-	if Quick.IsOpen() then MOCK.Pad("PADFORWARD") end
+	Close()
 	ns.ResetProfile()
 	Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } })
 	Hold()
@@ -763,9 +802,9 @@ function Run(ns)
 	ns.SetBind("", "top", "combat", nil)
 	equal(ns.ButtonAction("", "top"), nil, "and it stays off once the spell leaves")
 	ns.ResetProfile()
-	if Quick.IsOpen() then MOCK.Pad("PADFORWARD") end
-	-- Back on L2 + Square, picked up, Circle held half a second: Circle has the game's own Back
-	-- again (not a copy, not off), and L2 + Square is empty (the author, 11 Dec 12:58 PM: seen working).
+	Close()
+	-- Back on L2 + Square, picked up, put on Circle with one press: Circle has the game's own Back
+	-- again (not a copy, not off), and L2 + Square is empty (the author, 11 Dec 1:16 PM: no holds).
 	ns.SetBind("LT", "left", "combat", { kind = "command", name = "BACK" })
 	ns.SetGameFaceOff("right", true)
 	Quick.Enter()
@@ -774,17 +813,12 @@ function Run(ns)
 	Hold()
 	local held = Quick.State().sel
 	check(held and held.own and held.own.combat and held.own.combat.name == "BACK", "L2 + Square: Back in hand")
-	MOCK.padState.buttons[2] = true
-	UI.PadHeld = function(key) return key == "PAD2" end
 	MOCK.Pad("PAD2")
-	for _ = 1, 6 do Tick() end
-	MOCK.padState.buttons[2] = false
-	UI.PadHeld = padHeld
 	Tick()
 	local back = ns.ButtonAction("", "right")
-	check(back and back.kind == "game" and back.name == "BACK", "Circle held: the game's own Back is on Circle again")
+	check(back and back.kind == "game" and back.name == "BACK", "B pressed: the game's own Back is on Circle again")
 	check(not ns.GameFaceOff("right") and not (ns.GetBind("", "right") and ns.GetBind("", "right").combat), "not off, and no copy of Padline's")
 	equal(ns.CombatAction("LT", "left"), nil, "L2 + Square is empty")
 	ns.ResetProfile()
-	if Quick.IsOpen() then MOCK.Pad("PADFORWARD") end
+	Close()
 end

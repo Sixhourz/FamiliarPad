@@ -143,8 +143,8 @@ until it's done (then move it to Done with its commit).
 - The 9 Dec night list (his 20 items and follow-ups; built 9 and 10 Dec, tests only, unseen in
   the game). Try:
   - Quick Bind: the box is in the middle with the game's words; the bar opens to all four
-    sets; picking up and putting down is one step each with no lag; Circle tapped with
-    nothing selected leaves, held half a second it is Circle itself.
+    sets; picking up and putting down is one step each with no lag; every button places with
+    one press, and {menu} opens Options (or leaves with nothing selected; 11 Dec).
   - Loot: Square on a corpse loots with Auto Loot on; held, it loots all.
   - A paladin's Auras in a slot: the game's own pop-up opens and picks.
   - Bags: the bag button and a vendor open Padline's bags only.

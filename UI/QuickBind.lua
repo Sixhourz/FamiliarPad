@@ -9,18 +9,23 @@
 -- whatever the bar's layout. One rule for every button: press it, with the triggers or
 -- shoulders held for its set as in play, and it is selected; what is on it is in hand.
 --   As the game:   its two boxes, in its own words, in the middle of the screen: Edit Action
---                  Bars ("Press the button combination you want to change.", B Cancel) and,
---                  with an action in hand, Bind to Action Bar ("Press the button combination
---                  you want to use for:", the action, X Unbind, B Cancel; B Back with an action
---                  from a list). Another button pressed takes what is in hand; what was there
---                  comes into hand. B with something selected puts it back; B with nothing
---                  selected leaves, as the game's Cancel and Back do.
---   Padline adds:  with an empty button selected and no set held, Y is Choose Action: a flyout from
---                  the button (UI/Flyout.lua) with every action that can go on it. Every
---                  button takes part: the shoulder sets, the buttons the bar has no slot for,
---                  and the bare face buttons, which the game can't change. An empty button can
---                  be selected (the game only says it has nothing to move). B held for half a
---                  second is B itself, so it can be changed too.
+--                  Bars ("Press the button combination you want to change.") and, with an
+--                  action in hand, Bind to Action Bar ("Press the button combination you want
+--                  to use for:", the action). Another button pressed takes what is in hand;
+--                  what was there comes into hand.
+--   Padline's way (the author, 11 Dec 1:16 PM: "I can't bind anything to the X default set ... holding
+--   for circle and square is going to annoy a lot of people"; 1:17 PM picked Options): every
+--                  pad button places or selects, bare A, B, X and Y too, with one press; no
+--                  holds anywhere. The game's X Unbind and B Cancel move into Options ({menu}),
+--                  a short list (UI.OpenChoiceList, the one list): with an action in hand
+--                  Unbind, Put Back, Choose Action, Close; an empty button selected Choose
+--                  Action, Close; an action from a list Back to the List, Close. With nothing
+--                  selected {menu} leaves at once. Put back is also the press of the button it
+--                  came from. Choose Action is a flyout from the button (UI/Flyout.lua) with
+--                  every action that can go on it; inside it B is Back, as in any list.
+--                  Every button takes part: the shoulder sets, the buttons the bar has no
+--                  slot for, and the bare face buttons, which the game can't change. An empty
+--                  button can be selected (the game only says it has nothing to move).
 --   What comes into hand (the author, 9 Dec: "it picks it up and grabs it from the Bar. Ours does
 --   this, but not always"):
 --     the player's own action: it moves, its slot empty meanwhile;
@@ -28,14 +33,14 @@
 --     the game's own action on a bare face button (Jump, Interact, Inspect, Back): an action like
 --       any other (the author, 11 Dec: "the full gamepad should be rebindable"). Its button is drawn
 --       empty while it is in hand; it moves, the game's button left with nothing (ns.SetGameFaceOff),
---       as X Unbind leaves it. Landing on a face button that has the game's action brings that
+--       as Unbind leaves it. Landing on a face button that has the game's action brings that
 --       into hand, the normal swap, and sets it off; anything put on a face button does
 --       (ns.SetBind), so it never comes back by itself once that leaves;
 --     a flyout or a set in the game's slot (a paladin's Auras): it moves slot to slot, as
 --       the game moves it, so only between buttons of the bar.
 -- From a row of Keybindings › Binds it opens with that action in hand, as the spellbook's Bind
 -- does with a spell: the next button takes it, and the list comes back.
--- Menu leaves. Opened from Keybindings, the Quick Bind special action and /padline bind.
+-- {menu} with nothing selected leaves; Escape leaves too. Opened from Keybindings, the Quick Bind special action and /padline bind.
 --
 -- Promises.
 --  1. While it is open every pad button is Quick Bind's: nothing is cast and no game window
@@ -43,40 +48,40 @@
 --     in the game by the author, 9 Dec, who asked to keep it).
 --  2. The bar is the real bar in its real place; a set held shows as it does in play.
 --  3. It doesn't open in a fight and closes when one starts.
---  4. A press the game's Edit Action Bars gave a meaning means the same here. Padline only
---     adds where the game does nothing.
+--  4. Every pad button press places or selects; the commands are in Options ({menu}), the one
+--     button that never takes an action here. No press is held for a meaning.
 --  5. Nothing is lost by moving: an action in hand is written when it lands, and one with no
 --     button under it (what a landing pushed out) goes to the empty button first selected on
---     Cancel, on leaving and when a fight starts. Only Unbind takes an action off; an action
+--     Put Back, on leaving and when a fight starts. Only Unbind takes an action off; an action
 --     put on from a list replaces what was there, as the spellbook's Bind does.
 --  6. What moves is everything the player put on the button: In Combat, Out of Combat, Hold.
---  7. With something selected and no set held, the face buttons are the commands, as in the
---     game; they take an action from the flyout, not from the hand. With an action in hand
---     there is no Choose Action (the game's Bind box has only Unbind and Cancel): Y places it
---     as any button does (on the button it came from: put back), and X or B held half a
---     second places it there; tapped they stay Unbind and Cancel (the author, 11 Dec 9:24 AM).
+--  7. Options lists only what the state allows: in hand Unbind, Put Back, Choose Action, Close;
+--     an empty button selected Choose Action, Close; from a list Back to the List, Close. The
+--     prompt line says "Press a button: Put It Here" (or Select It) and "{menu} Options".
 --  8. The flyout never covers the bar or the box, and keeps a size that can be read.
 --  9. An action lives on one of the player's buttons: chosen for another, or put on another
 --     from the list, it moves there.
 -- 10. A move or a swap re-makes the buttons once (the author, 9 Dec: lag between picking up and
 --     putting down): ns.BindsTogether.
--- 11. B tapped never changes B: with nothing selected or an action from a list in hand it is
---     Cancel or Back (the author's log, 9 Dec: B pressed to back out put the action on B).
+-- 11. Putting back is the press of the button it came from (or Options › Put Back); backing out
+--     of a list's action is Options › Back to the List, never a face button (the author's log, 9 Dec:
+--     B pressed to back out put the action on B).
 --
 -- Done when seen in the game: open it: the window is gone, the bar shows all four sets, the
--- box in the middle says Edit Action Bars. Hold LT, press X: that slot is empty and marked,
--- the box says Bind to Action Bar and names the spell. Hold LT, press A: the spell is on
--- LT + A and what was there is in hand, with no pause. B: it goes to LT + X (the two
--- swapped). Hold LT and RT, press the button with Auras: it is in hand; hold RT, press an
--- empty button: it is there. Press A with nothing held: Jump is in hand and still on A; hold
--- RT, press a button: Jump is there too. Let go of everything, press L1 and let go: Target
--- Nearest Friend is in hand; X: it is off L1, and the bar's L1 slot is gone. Hold LT, press
--- D-pad down (empty): it is selected; Y: the flyout opens over the bar, pointing at it, the
--- box at the top, the game's tooltip beside with no Currently Equipped next to it; choose a
--- spell: it is on the slot and Quick Bind is still open. B: play is back and the buttons cast
--- what they show. Start a fight with it open: it closes. From Keybindings › Binds, A on a
--- spell: the bar is lit with the spell in hand; B: back on the list, nothing changed; A
--- again, LT + B: it is there, and the list is back.
+-- box in the middle says Edit Action Bars, the prompt line "Press a button: Select It" and
+-- "{menu} Options". Hold LT, press X: that slot is empty and marked, the box says Bind to
+-- Action Bar and names the spell. Hold LT, press A: the spell is on LT + A and what was there
+-- is in hand, with no pause. Hold LT, press X: it goes on LT + X (the two swapped). Press X
+-- with nothing held: Interact is in hand, X drawn empty; press B: Interact is on B, Back in
+-- hand; press X: Back is on X (the two swapped, no holds). {menu}: Options lists Unbind, Put Back,
+-- Choose Action, Close; Put Back: everything as it was. Press L1 and let go: Target Nearest
+-- Friend is in hand; {menu} › Unbind: it is off L1, the bar's L1 slot gone. Hold LT, press
+-- D-pad down (empty): it is selected; {menu} › Choose Action: the flyout opens over the bar,
+-- pointing at it; B inside it is Back; choose a spell: it is on the slot and Quick Bind is
+-- still open. {menu} with nothing selected: play is back and the buttons cast what they show.
+-- Start a fight with it open: it closes. From Keybindings › Binds, A on a spell: the bar is
+-- lit with the spell in hand; {menu} › Back to the List: nothing changed; A again, LT + B: it
+-- is there, and the list is back.
 
 local _, ns = ...
 local UI = ns.UI
@@ -117,14 +122,13 @@ local PICK_HOW = Game("GAMEPAD_EDIT_FRAME_EDIT_ACTION_BARS_INFO_FRAME_PICKUP_INS
 local BIND_TITLE = Game("GAMEPAD_EDIT_FRAME_BIND_INFO_FRAME_TITLE", "Bind to Action Bar")
 local BIND_HOW = Game("GAMEPAD_EDIT_FRAME_BIND_INFO_FRAME_BIND_INSTRUCTION", "Press the button combination you want to use for:")
 local UNBIND, CANCEL, BACK = UI.UNBIND, Game("FRAME_ACTION_CANCEL", "Cancel"), Game("FRAME_ACTION_BACK", "Back")
-local HINTS_PICK = { { "right", CANCEL }, { "right", "Hold: Change It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
--- (With an action in hand, the game's Bind box has only Unbind and Cancel: Triangle places it,
--- as any button does, and Square or Circle held places it there. the author, 11 Dec 9:24 AM.)
-local HINTS_HAND = { { "left", UNBIND }, { "right", CANCEL }, { "leftright", "Hold: Put It Here" }, { "ltrt", "Hold: Show Its Buttons" }, { "menu", "Close" } }
-local HINTS_EMPTY = { { "top", "Choose Action" }, { "right", CANCEL }, { "ltrt", "Hold: Show Its Buttons" }, { "menu", "Close" } }
--- (Options closes and Circle is Back or Cancel in every piece. Holding a trigger or shoulder
--- shows that set's buttons on the bar; group 4 review: "Hold: That Set" didn't read.)
-local HINTS_CARRY = { { "right", BACK }, { "right", "Hold: Put It There" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
+-- (the author, 11 Dec 1:17 PM, replacing the hold of 9:24 AM: every pad button places or selects, so
+-- no button is Unbind, Cancel or Back here; {menu} opens Options for those. Holding a trigger or
+-- shoulder shows that set's buttons on the bar; group 4 review: "Hold: That Set" didn't read.)
+local HINTS_PICK = { { "press", "Press a Button: Change It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
+local HINTS_HAND = { { "press", "Press a Button: Put It Here" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Options" } }
+local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Options" } }
+local HINTS_CARRY = HINTS_HAND
 
 -- The banner: what is selected or in hand (its picture too), and what to press. game: one of
 -- the game's own shoulder-layer buttons (ns.GameLayerAction), for its picture.
@@ -154,7 +158,7 @@ local function Say(title, sub, action, game, head, how)
 	end
 	overlay.banner:SetHeight(math.max(math.ceil(tall + 14), 48 + 2 * 14))
 end
-local NEXT = "Press the next button to change, or {right} " .. CANCEL .. "."
+local NEXT = "Press the next button to change, or {menu} to close."
 local function SayPick(after)
 	Say(PICK_HOW, after or "Hold {lt}, {rt}, {lb} or {rb} first for that set.")
 end
@@ -413,14 +417,14 @@ local function Select(layer, spot)
 	local keys = ns.BindKeys(layer, spot)
 	if sel.own then
 		SayHand(Text(sel.own), keys, Icon(sel.own),
-			sel.game and "The game's own: put on another button, it moves there. {left} " .. UNBIND .. " takes it off" or nil)
+			sel.game and "The game's own: put on another button, it moves there" or nil)
 	else
 		-- (What the game itself has on a shoulder layer's button, while Padline's Targeting is off.)
 		local game = not shows and ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction
 			and not ns.OwnTargeting() and ns.GameLayerAction(layer, spot) or nil
 		Say(("%s: %s"):format(keys, game and game.text or ns.ActionText(shows)),
-			(shows or game) and "The game's own action. {top} Choose Action puts something else here."
-			or "{top} Choose Action to put something on it.", shows, game)
+			(shows or game) and "The game's own action. {menu} Options › Choose Action puts something else here."
+			or "{menu} Options › Choose Action to put something on it.", shows, game)
 	end
 	ns.Log("ui", "quick bind: select %s (%s)", ns.BindName(layer, spot), sel.own and Text(sel.own) or "nothing to move")
 	Draw()
@@ -589,49 +593,78 @@ local function LandCarry(layer, spot)
 	Quick.LeaveOnRelease()
 end
 
--- With a button selected and no layer held, the face buttons are the commands, as in the game.
-local COMMANDS = {
-	left = Unbind,
-	right = Cancel,
-	top = function()
-		Choose(state.sel.layer, state.sel.spot)
-	end,
-	bottom = function() end, -- (the game gives it nothing here either)
-}
-
--- A button is known (now, or when a lone shoulder is let go: UI.BindPress).
+-- A button is known (now, or when a lone shoulder is let go: UI.BindPress). Every button places
+-- or selects, bare Cross, Square, Triangle and Circle too (the author, 11 Dec 1:17 PM: "I can't bind
+-- anything to the X default set"; holds to place "annoy"): with something in hand it lands there
+-- (on the button it came from: put back), else that button is selected.
 local function Press(layer, spot)
 	if not state or state.leaving then
 		return -- (a lone shoulder let go while leaving: nothing more lands)
 	end
 	local sel = state.sel
-	-- (As the game's two boxes: with nothing selected, B is Cancel, or Back with an action from
-	-- the list in hand: it leaves. the author's log, 9 Dec: B pressed to back out put the action in
-	-- hand on B, and B then X emptied B. Held for half a second it is the button itself, so B
-	-- can still be changed: Quick.Update decides when it is let go or the time is up.)
-	if layer == "" and spot == "right" and (state.carry or not sel) then
-		state.circle, state.circleSpot = GetTime(), "right"
-		return
-	end
-	-- (An action in hand: X and B tapped are Unbind and Cancel, held they place it there. The
-	-- same wait as B's above: Quick.Update decides.)
-	local hand = sel and sel.own and not state.carry
-	if hand and layer == "" and (spot == "left" or spot == "right") then
-		state.circle, state.circleSpot = GetTime(), spot
-		return
-	end
 	if state.carry then
 		LandCarry(layer, spot)
-	elseif not sel then
-		Select(layer, spot)
-	elseif layer == "" and COMMANDS[spot] and not (hand and spot == "top") then
-		COMMANDS[spot]()
-	elseif sel.own then
+	elseif sel and sel.own then
 		Land(layer, spot)
 	else
-		Select(layer, spot) -- (nothing in hand: the selection moves)
+		Select(layer, spot)
 	end
 end
+
+-- Options ({menu}): the commands no button has any more, in the window's one choice list (menu
+-- mode, rule 9). Nothing selected: {menu} closes at once, as before.
+local function OptionsList()
+	local sel, choices = state.sel, {}
+	if state.carry then
+		table.insert(choices, { "back", "Back to the List" })
+	elseif sel and sel.own then
+		table.insert(choices, { "unbind", UNBIND })
+		table.insert(choices, { "putback", "Put Back" })
+		table.insert(choices, { "choose", "Choose Action" })
+	elseif sel then
+		table.insert(choices, { "choose", "Choose Action" })
+	end
+	table.insert(choices, { "close", "Close" })
+	return {
+		label = "Options", kind = "choice", menu = true, choices = choices,
+		parent = overlay, frame = overlay.banner, anchor = overlay.banner,
+		hints = function(list)
+			UI.PieceHints(overlay.hintBar, overlay.hints, list)
+		end,
+		get = function() return nil end,
+		set = function(what)
+			if not state then
+				return
+			end
+			if what == "unbind" then
+				Unbind()
+			elseif what == "putback" then
+				Cancel()
+			elseif what == "choose" then
+				Choose(state.sel.layer, state.sel.spot)
+			elseif what == "back" then
+				Quick.Leave()
+			elseif what == "close" then
+				-- (From the list: Padline's window stays shut, as Close does everywhere.)
+				Quick.Leave(state.carry ~= nil)
+			end
+		end,
+		closed = function()
+			if state then
+				Draw()
+			end
+		end,
+	}
+end
+local function Options()
+	if not state.sel and not state.carry then
+		Quick.Leave()
+		return
+	end
+	UI.OpenChoiceList(OptionsList())
+	ns.Log("ui", "quick bind: options")
+end
+Quick.Options = Options
 
 -- The flyout's host.
 local host = {}
@@ -682,11 +715,20 @@ function Quick.Pad(spot)
 		end
 		return
 	end
-	if spot == "menu" then
-		Quick.Leave()
+	-- (Options open: it takes every press; {menu} again shuts it.)
+	if UI.ChoiceListParent() == overlay then
+		if spot == "menu" then
+			UI.CloseChoiceList()
+			Draw()
+		else
+			UI.ChoiceListPad(spot)
+		end
 		return
 	end
-	state.circle = nil -- (another button: B alone was neither let go nor held long enough)
+	if spot == "menu" then
+		Options()
+		return
+	end
 	-- (The buttons held pick the layer; a shoulder by itself waits to be let go: UI.BindPress.)
 	UI.BindPress(spot, Press)
 end
@@ -718,8 +760,6 @@ function Quick.LeaveOnRelease()
 end
 
 -- The layer shown follows the buttons held, as the bar does in play.
-local CIRCLE_HOLD = 0.5 -- (the game's own hold, as its Interact's)
-local HOLD_KEY = { right = { "PAD2", 2 }, left = { "PAD3", 3 } }
 function Quick.Update()
 	if state and state.leaving then
 		if not AnyHeld() or GetTime() - state.leaving > LEAVE_WAIT then
@@ -729,29 +769,6 @@ function Quick.Update()
 	end
 	if not state or state.choosing then
 		return
-	end
-	if state.circle then
-		local spot = state.circleSpot or "right"
-		local hand = state.sel and state.sel.own and not state.carry
-		if not UI.PadHeld(HOLD_KEY[spot][1], HOLD_KEY[spot][2]) then
-			state.circle = nil
-			if hand then
-				COMMANDS[spot]() -- (a tap with an action in hand: Unbind, or Cancel)
-			else
-				Quick.Leave() -- (a tap: Cancel, or Back)
-			end
-			return
-		elseif GetTime() - state.circle >= CIRCLE_HOLD then
-			state.circle = nil
-			if state.carry then
-				LandCarry("", spot)
-			elseif hand then
-				Land("", spot)
-			else
-				Select("", spot)
-			end
-			return
-		end
 	end
 	local layer = UI.HeldLayer()
 	if layer ~= state.layer then
@@ -928,6 +945,9 @@ function Quick.Leave(quiet)
 		return
 	end
 	local reopen, back = state.reopen and not quiet, state.back
+	if UI.ChoiceListParent() == overlay then
+		UI.CloseChoiceList()
+	end
 	state.ticker:Cancel()
 	Settle() -- (what is in hand with no button under it goes back: nothing is lost)
 	state = nil
