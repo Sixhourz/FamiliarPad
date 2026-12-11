@@ -579,6 +579,30 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - GameTooltipTemplate finds its lines by the tooltip's name, so the frame is named (PadlineTargetTooltip).
 - SetOwner empties a tooltip, and GameTooltip_SetDefaultAnchor calls SetOwner: moving it means filling it again.
 
+## The Escape order ({menu} Goes Back First, Core/MainMenu.lua)
+
+- **File.** The TOGGLEGAMEMENU binding is `ToggleGameMenu()` (blizzard_framexml bindings_standard.xml
+  and bindings_camelot.xml); defaultforeverbindings.wtf binds ESCAPE to it. `ToggleGameMenu` runs every
+  registered handler through `securecallfunction`, by priority (Dialog 1 to World 11), within one
+  priority in the order registered, and opens the Game Menu only if none returned true
+  (blizzard_gamemenuesc.lua, fdid 8124362). An unknown priority fails an assert.
+- **File.** The game's handlers in 1.60.1.71346 (by fdid; found in 8124300-8124520):
+  Menu: the menu manager and the old drop-downs (8124350). Casting: `SpellStopCasting() or
+  SpellStopTargeting()` (8124350). FrameworkPre: with the pad, if `CanAutoSetGamePadCursorControl(true)` and
+  no modifier key, `ClearTarget()`; if there was no target, the controller cursor is turned on; either way
+  the press is taken (8124350). Framework: the Game Menu's own, and UIParent shown again if hidden.
+  AddOn: splash, shop, model preview (8124423, 8124427). AddOnPost: `CloseAllWindows` (7110224).
+  World: `ClearTarget()` unless spectating or charmed (8124344), and the controller cursor turned off
+  (8124350, `CanAutoSetGamePadCursorControl(false)`).
+- So Escape does clear the target in Forever: at FrameworkPre (pad, cursor auto) or at World. Padline's
+  handler is registered at PLAYER_LOGIN, after the game's, at World, so it runs last, after every target
+  clear: Start with a target clears it first, as Escape on the keyboard does. Unseen in the game: which of
+  the two target clears runs for the author's settings, and in what order the press reaches the cursor steps.
+- **File.** The game's own Start (`GamepadMode.OpenRadial`, holdbindings.lua 6904397) only stops a
+  cinematic or toggles the wheel; it closes nothing first.
+- Padline's handler is add-on code (tainted). It presses Start's own secure button only out of a fight;
+  attribute values and override bindings it leaves are the same kind ApplyBinds writes from Lua.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

@@ -90,8 +90,16 @@ UI.AddPage({
 						about = "On: a button can do something else out of a fight (a mount, food), its Out of Combat action. Off: every button does its In Combat action all the time; the Out of Combat actions stay saved." },
 					{ label = "{menu} Opens Padline's Main Menu", kind = "toggle", default = true,
 						get = function() return ns.db.mainMenu.start end,
-						set = function(value) ns.MainMenu.SetStart(value) end,
+						set = function(value)
+							ns.MainMenu.SetStart(value)
+							RefreshAll(page) -- ({menu} Goes Back First greys with it)
+						end,
 						about = "On: {menu} opens Padline's Main Menu, with everything on the game's own menu wheel, with Padline's own on its first page. Off: {menu} opens the game's own wheel again. Turning Padline off gives it back too." },
+					{ label = "{menu} Goes Back First", kind = "toggle", default = false,
+						get = function() return ns.MainMenu.BackFirst() end,
+						set = function(value) ns.MainMenu.SetBackFirst(value) end,
+						dim = function() return not ns.db.mainMenu.start end,
+						about = "On: {menu} works like the Escape key first: each press closes what is open (a pop-up, a window, a spell waiting for its target) in the game's own order, and once nothing is left it opens Padline's Main Menu. In a fight it opens the game's Game Menu instead once nothing is left. Off: {menu} opens the Main Menu at once. Needs {menu} Opens Padline's Main Menu." },
 				} },
 			},
 			{

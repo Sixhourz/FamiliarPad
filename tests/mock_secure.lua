@@ -97,6 +97,14 @@ function M.Press(key, up)
 	if binding.kind == "command" then
 		if not up then
 			table.insert(M.fired, "command:" .. binding.target)
+			-- (The game's Game Menu key runs its Escape order, with the pad's button down.)
+			if binding.target == "TOGGLEGAMEMENU" then
+				local index = M.ButtonIndex and M.ButtonIndex(key)
+				local state = M.padState
+				if index and state and state.buttons then state.buttons[index + 1] = true end
+				ToggleGameMenu()
+				if index and state and state.buttons then state.buttons[index + 1] = false end
+			end
 		end
 		return true
 	end
@@ -1011,8 +1019,46 @@ C_GamePad.IsEnabled = function() return M.padEnabled ~= false end
 C_GamePad.GetDeviceMappedState = C_GamePad.GetDeviceMappedState or function() return M.padState end
 -- (The pad's buttons as numbered in that state, from 0: buttons[index + 1].)
 local BUTTON_INDEX = { PAD1 = 0, PAD2 = 1, PAD3 = 2, PAD4 = 3, PADLSHOULDER = 4, PADRSHOULDER = 5,
-	PADLTRIGGER = 6, PADRTRIGGER = 7, PADLSTICK = 8, PADRSTICK = 9 }
+	PADLTRIGGER = 6, PADRTRIGGER = 7, PADLSTICK = 8, PADRSTICK = 9, PADBACK = 10, PADFORWARD = 11 }
 C_GamePad.ButtonBindingToIndex = C_GamePad.ButtonBindingToIndex or function(key) return BUTTON_INDEX[key] end
+function M.ButtonIndex(key) return BUTTON_INDEX[key] end
+
+-- The game's Escape order (blizzard_gamemenuesc.lua, 1.60.1.71346): handlers by priority, then by
+-- the order they were registered; ToggleGameMenu runs them until one says true, else the Game Menu
+-- opens (MOCK.gameMenus counts it). MOCK.escTarget: the game's own World handler clears a target.
+M.gameMenus = 0
+GameMenuEscPriority = { Dialog = 1, Menu = 2, Casting = 4, FrameworkPre = 5, Framework = 6, FrameworkPost = 7,
+	AddOn = 8, AddOnPost = 9, AddOnPost2 = 10, World = 11 }
+local escHandlers, escOrder = {}, 0
+function RegisterGameMenuEscHandler(priority, handler)
+	local valid = false
+	for _, value in pairs(GameMenuEscPriority) do valid = valid or value == priority end
+	assert(valid, "RegisterGameMenuEscHandler received an invalid priority.")
+	assert(type(handler) == "function", "RegisterGameMenuEscHandler handler must be a function.")
+	escOrder = escOrder + 1
+	table.insert(escHandlers, { handler = handler, priority = priority, order = escOrder })
+	table.sort(escHandlers, function(a, b)
+		if a.priority == b.priority then return a.order < b.order end
+		return a.priority < b.priority
+	end)
+end
+function securecallfunction(fn, ...) return fn(...) end
+function ToggleGameMenu()
+	for _, entry in ipairs(escHandlers) do
+		if securecallfunction(entry.handler) then
+			return
+		end
+	end
+	M.gameMenus = M.gameMenus + 1
+end
+RegisterGameMenuEscHandler(GameMenuEscPriority.World, function()
+	if M.units and M.units.target then
+		M.units.target = nil
+		M.Fire("PLAYER_TARGET_CHANGED")
+		return true
+	end
+	return false
+end)
 -- Rumbles: MOCK.rumbles gets { type, strength } for each, and "stop" for each StopVibration.
 M.rumbles = {}
 C_GamePad.SetVibration = C_GamePad.SetVibration or function(kind, strength) table.insert(M.rumbles, { kind, strength }) end

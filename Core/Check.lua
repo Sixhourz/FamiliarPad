@@ -421,6 +421,12 @@ function ns.CheckGame()
 		local buffs = _G[MainMenu.BUFFS_BUTTON]
 		Add(nil, "The Main Menu ring: View Buffs's button %s; Game Menu opens with {bottom} after it is picked",
 			buffs and ("there, " .. (buffs.IsEnabled and buffs:IsEnabled() and "on" or "off for now")) or "missing")
+		-- ({menu} Goes Back First: the switch, whether the game's Escape order took Padline's handler,
+		-- and what Start is bound to now.)
+		local action = GetBindingAction and GetBindingAction("PADFORWARD", true) or "?"
+		Add(not MainMenu.BackFirst() or MainMenu.escRegistered == true, "{menu} Goes Back First: %s; Escape handler %s; Start runs %s",
+			MainMenu.BackFirst() and "On" or "Off", MainMenu.escRegistered and "registered (World, last)" or "not registered",
+			action ~= "" and action or "nothing")
 	end)
 
 	Try("nameplate settings", function()

@@ -1231,6 +1231,10 @@ local function Changed(binds, spot)
 	return false
 end
 ns.SpotChanged = function(spot) return Changed(ns.Binds(), spot) end
+-- A spot's secure button while it is bound (nil when the spot is the game's).
+function ns.SpotButton(spot)
+	return bound[spot] and buttons[spot] or nil
+end
 
 -- The pad's LT and RT, as the game numbers the buttons in GetGamePadState.
 local function TriggerIndex(key, fallback)
@@ -1486,6 +1490,11 @@ function ns.ApplyBinds(why)
 				button:SetAttribute(PREFIX[layer] .. "own", nil)
 			end
 		end
+	end
+	-- ({menu} Goes Back First, Core/MainMenu.lua: Start runs the game's own Escape order; its
+	-- button keeps the Main Menu ring, pressed from there once nothing is left to close.)
+	if on and bound.menu and ns.MainMenu and ns.MainMenu.BackFirst() then
+		SetOverrideBinding(header, true, "PADFORWARD", "TOGGLEGAMEMENU")
 	end
 	-- (Double Tap, Core/DoubleTap.lua: the triggers' own buttons, bound only while a switch is On;
 	-- their tap is timed on the Hold's clock too.)
