@@ -77,9 +77,9 @@ function Run(ns)
 	-- 4. Choose Action (Quick Bind's flyout) marks which action is being set.
 	check(UI.QuickBind.Enter({ choose = { layer = "LT", spot = "bottom" } }), "Choose Action for LT + A")
 	local editor = UI.QuickBind.Frame().flyout
-	check(editor.chips.combat.underline:IsShown() and not editor.chips.idle.underline:IsShown(), "In Combat is marked as the one being set")
+	check(editor.chips.combat.on and not editor.chips.idle.on, "In Combat is marked as the one being set")
 	MOCK.Pad("PADRSHOULDER")
-	check(editor.chips.idle.underline:IsShown() and not editor.chips.combat.underline:IsShown(), "RB: Out of Combat is")
+	check(editor.chips.idle.on and not editor.chips.combat.on, "RB: Out of Combat is")
 	MOCK.Pad("PADLSHOULDER")
 
 	-- 7. Spells: a tab a spellbook tab, one cell a spell, the highest rank.

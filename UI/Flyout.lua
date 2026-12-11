@@ -106,11 +106,14 @@ function UI.Flyout(host, parent)
 	fly.chipNext:SetPoint("RIGHT", 0, 0)
 	fly.chips = {}
 	for _, which in ipairs(ns.WHICH) do
+		-- (The game's tab, as the window's strip, named so the layout check keeps a gap between
+		-- them: the author, 11 Dec, the three touched.)
 		local chip = UI.Tab(chips, function()
 			fly.which = which
 			fly:Show()
-		end)
+		end, "flyout.chip")
 		chip:SetSize(CHIP_W[which], HEAD_H - 4)
+		UI.DressTab(chip, "tab")
 		fly.chips[which] = chip
 	end
 
@@ -253,6 +256,7 @@ function Fly:ShowWhich()
 	if not on then
 		self.which = "combat"
 	end
+	-- (Each as wide as its name and S.gap each side, S.gap apart.)
 	local x = -KEY_W
 	for index = #ns.WHICH, 1, -1 do
 		local which = ns.WHICH[index]
@@ -260,14 +264,18 @@ function Fly:ShowWhich()
 		local shown = which ~= "idle" or ns.db.idleButtons
 		chip:SetShown(shown)
 		if shown then
+			UI.TabShow(chip, WHICH_SAID[which], which == self.which)
+			local width = math.ceil(chip.label:GetStringWidth()) + 2 * S.gap
+			chip:SetWidth(width)
 			chip:ClearAllPoints()
 			chip:SetPoint("RIGHT", self.chipRow, "RIGHT", x, 0)
-			x = x - CHIP_W[which] - 2
-			UI.TabShow(chip, WHICH_SAID[which], which == self.which)
+			x = x - width - S.gap
 		end
 	end
+	x = x + S.gap
 	self.chipPrev:ClearAllPoints()
 	self.chipPrev:SetPoint("RIGHT", self.chipRow, "RIGHT", x - 4, 0)
+	self.chipRow:SetWidth(KEY_W - x)
 end
 
 function Fly:ShowTabs()

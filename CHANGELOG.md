@@ -13,6 +13,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Choose Action's In Combat, Out of Combat and Hold are the game's tabs, each as wide as its name, with a gap between them.
 - {right} closes any open ring with nothing cast: letting go of the ring's button or the stick afterwards does nothing, and {right}'s own action doesn't fire. In a fight too.
 - Settings pages use the room they have: the rows reach the About panel, with no empty band beside the scroll bar. A wide choice's box never covers its name (the name wraps first), and a long default under About wraps inside it.
 - Something put on a tap of {lb} or {rb} now shows its cooldown, its press, its cast and grey when it can't be used, on its slot above the bar, as any other slot does.

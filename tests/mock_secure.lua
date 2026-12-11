@@ -973,7 +973,7 @@ BINDING_NAME_TOGGLEWORLDMAP = "Toggle World Map"
 
 -- The layout problems a test fails on. CUT (a long name ending in "...") is how a box too
 -- narrow for a name is meant to look, so it's reported but doesn't fail.
-local FAILING = { OUT = true, OVER = true, ZERO = true, OFFGRID = true, TIGHT = true, OFFSCREEN = true, RAWKEY = true, BAND = true }
+local FAILING = { OUT = true, OVER = true, ZERO = true, OFFGRID = true, TIGHT = true, OFFSCREEN = true, RAWKEY = true, BAND = true, ALIGN = true, TALL = true }
 function LayoutFailures(problems)
 	local failing = {}
 	for _, problem in ipairs(problems) do

@@ -267,6 +267,37 @@ function UI.CheckLayout(root)
 			end
 		end
 		Siblings(pieces)
+		-- A picture beside its words shares their centre line, within 2; a row's picture is no
+		-- taller than its row (overseer, the page layout batch, 11 Dec).
+		local pictures, words = {}, {}
+		for _, region in ipairs({ frame:GetRegions() }) do
+			if region:IsShown() then
+				local regionBox = Box(region)
+				if regionBox and IsText(region) and (region:GetText() or "") ~= "" then
+					table.insert(words, { object = region, box = regionBox, ink = Ink(region, regionBox) })
+				elseif regionBox and region:GetObjectType() == "Texture" and not region.padlineOverhang
+					and regionBox.width >= 10 and regionBox.width <= 48 and math.abs(regionBox.width - regionBox.height) <= 2 then
+					table.insert(pictures, { object = region, box = regionBox })
+				end
+			end
+		end
+		for _, picture in ipairs(pictures) do
+			local p = picture.box
+			if owner and owner:match("row$") and p.height > box.height + SLACK then
+				Report("TALL", picture.object, owner, p, ("%s taller than its row"):format(Round(p.height - box.height)))
+			end
+			for _, word in ipairs(words) do
+				local w = word.ink
+				local beside = math.max(w.left - p.right, p.left - w.right)
+				local down = math.min(p.top, w.top) - math.max(p.bottom, w.bottom)
+				if beside >= -SLACK and beside <= 16 and down > 0 then
+					local off = (p.top + p.bottom) / 2 - (w.top + w.bottom) / 2
+					if math.abs(off) > 2 then
+						Report("ALIGN", picture.object, owner, p, ("%s off the centre of %s"):format(Round(off), Label(word.object, owner)))
+					end
+				end
+			end
+		end
 		-- A page's column reaches its aside: between them only the scroll bar's lane and one gap,
 		-- never an empty band. (the author's screenshot of Edit Mode, 11 Dec.)
 		local column, aside

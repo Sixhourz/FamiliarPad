@@ -281,6 +281,16 @@ function Run(ns)
 	MOCK.Pad("PADRSHOULDER")
 	equal(fly.which, "hold", "Out of Combat Buttons off: RB goes from In Combat to Hold")
 	check(not fly.chips.idle:IsShown(), "and its chip is hidden")
+	-- (The chips keep a gap, each as wide as its name and a gap each side: the author, 11 Dec, they touched.)
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	local inCombat, hold = MOCK.Rect(fly.chips.combat), MOCK.Rect(fly.chips.hold)
+	check(inCombat and hold and hold.left - (inCombat.left + inCombat.width) >= UI.SIZES.gap - 0.5,
+		"In Combat and Hold keep a gap between them")
+	for _, which in ipairs({ "combat", "hold" }) do
+		local chip = fly.chips[which]
+		check(chip:GetWidth() >= chip.label:GetStringWidth() + 2 * UI.SIZES.gap - 0.5, which .. "'s chip: its name and a gap each side")
+	end
 	ns.SetIdleButtons(true)
 	MOCK.Pad("PAD2")
 	MOCK.Pad("PAD2")
