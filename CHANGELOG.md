@@ -12,6 +12,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Rings: the slice picked is always the one lit. Moving the stick within a quarter could pick a neighbour (most on the Main Menu's twelve). A slice also stays lit until the stick is a little past its edge, so it no longer flickers on a border.
 - Main Menu: Game Menu did nothing (the game's button for it answers only the mouse): picking it now makes {bottom} open the game's Game Menu for a few seconds.
 - Main Menu: the pictures kept their own shape (the Game Menu's "?" looked squeezed), {lb} / {rb} no longer run under the title, and the wheel is solid enough that the bar doesn't show through.
 - Keybindings › Binds: a section's picture fits inside its bar, with no black square behind pictures.

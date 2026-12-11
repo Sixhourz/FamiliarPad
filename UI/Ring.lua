@@ -100,7 +100,7 @@ local function Point(display, elapsed)
 	end
 	local count = #display.used
 	local dx, dy = Aim(ring)
-	local at = dx and count > 0 and ns.SliceAt(dx, dy, count) or nil
+	local at = dx and count > 0 and ns.SliceAt(dx, dy, count, display.at or nil) or nil
 	-- (The live preview's ring: a slice stays picked while the stick is at rest.)
 	if not at and display.demo and count > 0 then
 		at = math.min(display.demo, count)
@@ -119,6 +119,12 @@ local function Point(display, elapsed)
 		end
 	end
 	display.at = at
+	-- (What is lit is what the release picks: out of a fight the secure pick reads this, so a
+	-- stick moved inside one quarter, which sends no key, can't leave the pick on a neighbour.
+	-- the author hit the wrong slice on the Main Menu, 11 Dec.)
+	if ring.frame and not InCombatLockdown() then
+		ring.frame:SetAttribute("padline-lit", at or nil)
+	end
 	if display.game then
 		return UI.GameRingPick(display, at)
 	end
@@ -431,6 +437,9 @@ function UI.RingLayout(ring)
 				UI.Sound("radialOpen")
 			end
 			display.at = false
+			if not InCombatLockdown() then
+				ring.frame:SetAttribute("padline-lit", nil)
+			end
 			display.fade = (Look("open") or 0) > 0 and 0 or nil
 			display:SetAlpha(display.fade and 0 or 1)
 			display.wheel.fill:SetAlpha(display.game and math.max(Look("back") or 0, G.fill) or Look("back") or 0.85)

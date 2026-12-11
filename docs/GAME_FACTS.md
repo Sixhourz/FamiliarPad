@@ -422,6 +422,14 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   or upAndDown`), so a bare `/click` of it (an up) does nothing. The game disables the button when
   BuffFrame has no aura, but refreshes that only while the Shortcuts bar shows. Same bar: button 2
   is View Objectives, 4 is Chat (the chat box's `SetGamepadFocus`). Unseen: from Padline's ring.
+- **File.** How the game's own wheel picks (`GamepadRadialMixin:ProcessInput`): the slice changes
+  only while the stick is more than half out (length squared over 0.25); it is chosen when the
+  stick comes back under 0.2 (squared 0.04), so the spring-back between can't change it. No face
+  button chooses; R3 cancels (the stick must come back to the middle before it picks again).
+  Padline's rings: out of a fight the slice lit is the pick (the screen writes it to the ring's
+  frame); in a fight the stick is read at each direction key, on the way back only while half out;
+  a slice holds until 5 degrees past its edge (the author hit neighbours, 11 Dec). The game sends no
+  direction key while the stick moves inside one quarter.
 - **File.** The game's Game Menu button (`MainMenuMicroButton`) acts only with the mouse pointer
   over it (`MainMenuMicroButtonMixin:OnClick`: `if self:IsMouseOver()`), so a `/click` of it does
   nothing (the author, 11 Dec, from the Main Menu ring). The other micro buttons have no such check.

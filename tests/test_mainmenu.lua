@@ -178,6 +178,51 @@ function Run(ns)
 	equal(sounds[#sounds], 371001, "with the wheel's own closing sound")
 	if UI.window and UI.window:IsShown() then UI.Close() end
 
+	-- The pick is the slice lit (the author hit neighbours, 11 Dec): the stick crosses into the
+	-- top-right quarter on Professions (slice 2), then moves inside that quarter to Padline (slice
+	-- 3), which sends no direction key, and comes back: Padline, as lit.
+	MOCK.fired = {}
+	Start()
+	Point(2, 12)
+	Tick(ring)
+	MOCK.Press("PADRSTICKUP")
+	Point(3, 12)
+	Tick(ring)
+	equal(display.name:GetText(), "Padline", "Padline lit")
+	MOCK.Stick(0.05, 0.05)
+	Tick(ring)
+	MOCK.Press("PADRSTICKUP", true)
+	equal(MOCK.fired[1], "macro:" .. ns.SpecialMacro("OPENPADLINE"), "Padline picked, as lit, not Professions")
+	if UI.window and UI.window:IsShown() then UI.Close() end
+	-- A stick resting a little past a slice's edge keeps it lit (5 degrees), no flicker.
+	Start()
+	Point(3, 12)
+	Tick(ring)
+	local edge = math.rad(75 + 3) -- (Padline's edge with Bags is at 75 degrees; 3 past it)
+	MOCK.Stick(0.9 * math.sin(edge), 0.9 * math.cos(edge))
+	Tick(ring)
+	equal(display.name:GetText(), "Padline", "3 degrees past its edge: still Padline")
+	edge = math.rad(75 + 8)
+	MOCK.Stick(0.9 * math.sin(edge), 0.9 * math.cos(edge))
+	Tick(ring)
+	equal(display.name:GetText(), "Bags", "8 past: Bags")
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD2")
+	MOCK.Press("PAD2", true)
+	if ring.frame:IsShown() then MOCK.Press("PAD2") MOCK.Press("PAD2", true) end
+	-- In a fight the screen can't tell the secure pick: the stick is read at each direction key,
+	-- and on the way back only while still half out, so the spring-back can't move the pick.
+	MOCK.EnterCombat()
+	MOCK.fired = {}
+	Start()
+	Point(4, 12)
+	MOCK.Press("PADRSTICKRIGHT")
+	MOCK.Stick(0.2, 0.25) -- (springing back, toward Character's side)
+	MOCK.Press("PADRSTICKRIGHT", true)
+	equal(MOCK.fired[1], "macro:/click MainMenuBarBackpackButton", "in a fight: Bags, the slice it was on, not where it sprang back through")
+	MOCK.LeaveCombat()
+	MOCK.Stick(0, 0)
+
 	-- Bags: the game's own button clicked.
 	MOCK.fired = {}
 	Start()
