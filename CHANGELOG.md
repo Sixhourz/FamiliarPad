@@ -13,10 +13,11 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
-- Rings: the other stick walks you while a ring is open (it could stop you), and the stick that picks no longer turns the camera a little. L1 + R1 zoom no longer moves the camera up or down either. New in Rings look: Walk While a Ring Is Open (on).
+- Rings: the other stick walks you while a ring is open (it could stop you), and the stick that picks no longer turns the camera, standing still too. L1 + R1 zoom no longer moves the camera up or down either, standing still too. New in Rings look: Walk While a Ring Is Open (on).
 - Rings: the slice picked is always the one lit. Moving the stick within a quarter could pick a neighbour (most on the Main Menu's twelve). A slice also stays lit until the stick is a little past its edge, so it no longer flickers on a border.
 - Main Menu: Game Menu did nothing (the game's button for it answers only the mouse): picking it now makes {bottom} open the game's Game Menu for a few seconds.
 - Main Menu: the pictures kept their own shape (the Game Menu's "?" looked squeezed), {lb} / {rb} no longer run under the title, and the wheel is solid enough that the bar doesn't show through.
+- /padline check shows its report as lines you move through with the D-pad (the box showed nothing before).
 - Keybindings › Binds: a section's picture fits inside its bar, with no black square behind pictures.
 - About: the picture sits centred in the spellbook's gold frame (no dark corner).
 - After the game's Gamepad mode was turned off and on again, rings opened but were not drawn until a reload.

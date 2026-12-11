@@ -441,7 +441,14 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   (`SetPropagateKeyboardInput`, settable only out of a fight). The camera speed settings don't go
   to 0 here. So, as Controller Forever's wheels do (`ControllerForever_Wheel.lua` camHold, proved
   in its game 11 Nov), a watcher frame that lets everything through and a catcher that keeps
-  everything, shown just before the events to hold: `Core/StickHold.lua`. Unseen in Padline yet.
+  everything, shown just before the events to hold: `Core/StickHold.lua`.
+- **Seen (11 Dec, the author's 8:02 AM log on 300384e).** Keeping only the Camera event does not stop the
+  camera: every ring close logged 502 Camera events kept, and still the camera turned while he
+  stood still. While he walked (Left arrived first, so the catcher was up before Right) it held,
+  and L1 + R1 zoom too. So the real Right stick event turns the camera by itself: the catch keeps
+  Right with Camera (and Left with Movement). Keeping Right did not stop the stick's direction
+  keys (Cast On: Stick Release): an Auras ring opened while walking got its keys and cast. The
+  catch now reads the pad at each frame's end to know what comes first next frame. Unseen yet.
 - **Seen (11 Dec, the author's log).** A ring's secure frame logged `IsGamePadStickEnabled` true with
   Cast On: Stick Release, though `EnableGamePadStick(false)` ran, then `SetScript("OnGamePadStick")`
   after it; and walking stopped while rings were open. Padline's ring frames now set no stick

@@ -194,9 +194,10 @@ function Run(ns)
 	rings.frame:GetScript("OnUpdate")(rings.frame, 0.02)
 	-- The aim stick doesn't turn the camera while the page shows; the other still walks.
 	-- (The one stick hold every ring uses: Core/StickHold.lua, test_stickhold.lua.)
-	local moved, turned = MOCK.stickGame.Movement, MOCK.stickGame.Camera
+	MOCK.StickFrame({ 0, 1 }, { 0, 1 }) -- (sticks held: a frame to settle, then the one measured)
+	local moved, turned = MOCK.stickGame.Movement, (MOCK.stickGame.Camera + MOCK.stickGame.Right)
 	MOCK.StickFrame({ 0, 1 }, { 0, 1 })
-	equal(MOCK.stickGame.Camera, turned, "the aim stick stays with the page: the camera doesn't turn")
+	equal((MOCK.stickGame.Camera + MOCK.stickGame.Right), turned, "the aim stick stays with the page: the camera doesn't turn")
 	equal(MOCK.stickGame.Movement, moved + 1, "the other stick still walks")
 	MOCK.Stick(0.87, 0.5)
 	rings.frame:GetScript("OnUpdate")(rings.frame, 0.02)

@@ -109,9 +109,9 @@ function Run(ns)
 	SetCVar("GamePadCameraYawSpeed", "3")
 	SetCVar("GamePadCameraPitchSpeed", "2")
 	ns.RingCamera(true, auras)
-	local before = MOCK.stickGame.Camera
+	local before = (MOCK.stickGame.Camera + MOCK.stickGame.Right)
 	MOCK.StickFrame(nil, { 0.9, 0 })
-	equal(MOCK.stickGame.Camera, before, "while a ring is open its stick doesn't turn the camera (test_stickhold.lua)")
+	equal((MOCK.stickGame.Camera + MOCK.stickGame.Right), before, "while a ring is open its stick doesn't turn the camera (test_stickhold.lua)")
 	equal(GetCVar("GamePadCameraYawSpeed") .. GetCVar("GamePadCameraPitchSpeed"), "32", "and the game's camera speeds are left alone")
 	ns.RingCamera(false)
 	MOCK.fired = {}

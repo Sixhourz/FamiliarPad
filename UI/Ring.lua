@@ -466,6 +466,10 @@ function UI.RingLayout(ring)
 					tostring(GetCVar("GamePadCameraYawSpeed")), tostring(GetCVar("GamePadCameraPitchSpeed")),
 					GetUnitSpeed and GetUnitSpeed("player") or -1, table.concat(keys, " "))
 				display.walked, display.pushed, display.openedAt = 0, 0, GetTime()
+				-- (What the stick hold kept while open, and the direction keys that still came.)
+				display.heldBefore = {}
+				for name, count in pairs(ns.stickHeld or {}) do display.heldBefore[name] = count end
+				display.keysBefore = ns.stickKeys or 0
 			end
 		end)
 		ring.frame:HookScript("OnHide", function()
@@ -481,10 +485,12 @@ function UI.RingLayout(ring)
 			local action = picked and display.used[picked]
 			ns.Log("ring", "close %s: %s%s", ring.name, action and ns.ActionText(action) or "nothing", action and UI.SendsText(action) or "")
 			if display.walked then
-				ns.Log("ring", "while open: walking stick out up to %.2f, speed up to %.1f, slowest with it well out %s · held: movement %d, camera %d (a stick out with speed 0: the character was held)",
+				local held, was = ns.stickHeld or {}, display.heldBefore or {}
+				local function Kept(name) return (held[name] or 0) - (was[name] or 0) end
+				ns.Log("ring", "while open: walking stick out up to %.2f, speed up to %.1f, slowest with it well out %s · kept: left %d, movement %d, right %d, camera %d · direction keys %d (a stick out with speed 0: the character was held)",
 					display.pushed, display.walked,
 					display.slowest and ("%.1f at %.1f s"):format(display.slowest, display.slowestAt or 0) or "never well out",
-					ns.stickHeld and ns.stickHeld.Movement or 0, ns.stickHeld and ns.stickHeld.Camera or 0)
+					Kept("Left"), Kept("Movement"), Kept("Right"), Kept("Camera"), (ns.stickKeys or 0) - (display.keysBefore or 0))
 				display.walked, display.pushed, display.slowest, display.slowestAt = nil, nil, nil, nil
 			end
 		end)

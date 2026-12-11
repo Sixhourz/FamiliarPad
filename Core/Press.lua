@@ -630,6 +630,9 @@ for index = 1, 4 do
 	-- (Watching only: written down so a ring that stays open can be read from the log. held:
 	-- directions the secure code still counts as down.)
 	button:HookScript("OnClick", function(self, click, down)
+		if down then
+			ns.stickKeys = (ns.stickKeys or 0) + 1 -- (counted for the ring log: keys that came while a stick was held)
+		end
 		if ns.Logging("ring") then
 			local press = _G["PadlineButton" .. tostring(header:GetAttribute("ringpress"))]
 			local held = {}

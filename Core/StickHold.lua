@@ -11,7 +11,8 @@
 -- ring's frame that took the sticks stopped the walking too (the author, 11 Dec). Here, as Controller
 -- Forever and ConsolePort do it, two plain frames: a watcher (lets everything through) sees which
 -- sticks moved, and a catcher (keeps everything) is shown just before the events to hold and
--- hidden after them, and at each frame's end. Plain frames shown and hidden: fine in a fight.
+-- hidden before the ones to let by. A held share keeps its real stick too (Right with Camera): in
+-- Forever the real stick turns the camera by itself. Plain frames shown and hidden: fine in a fight.
 --
 --   ns.StickHold(who, holds)   holds = { Movement = true, Camera = true } (nil: let go). The
 --                              catch is what any holder asks for.
@@ -19,64 +20,80 @@
 local _, ns = ...
 
 local TWIN = { Left = "Movement", Right = "Camera", Gyro = "Look" }
-local NEXT = { Movement = "Camera", Camera = "Look" }
+-- (The order the game sends them in each frame.)
+local SEQ = { "Left", "Right", "Gyro", "Movement", "Camera", "Look" }
+local AT = { Left = 1, Right = 2, Gyro = 3, Movement = 4, Camera = 5, Look = 6 }
+-- (A real stick turns the camera or walks by itself: the author's log of 11 Dec 8:02 AM kept 502 Camera
+-- events in a ring and the camera still turned when he stood still. So a held share keeps its real
+-- stick too: Camera keeps Right (and Gyro, and Look), Movement keeps Left.)
+local KEEPS = { Left = "Movement", Movement = "Movement", Right = "Camera", Camera = "Camera", Gyro = "Camera", Look = "Camera" }
 local holders, wanted = {}, {}
 local watch, catch, ready
-local moved = {}
+local moved, before = {}, {}
 ns.stickHeld = {} -- (for the log and the tests: what was kept this session, by name)
 
 local function Wants(name)
-	return wanted[name] or (name == "Look" and wanted.Camera)
+	return wanted[KEEPS[name]] or (name == "Look" and wanted.Look)
 end
 
--- The catcher keeps what it gets: a real stick still to come (which holds nothing itself: noted,
--- and it stays up), or an event to hold, after which it steps aside unless the next one is held too.
-local function Caught(_, stick, _, _, len)
-	if TWIN[stick] then
-		if (len or 0) > 0 then
-			moved[stick] = true
-			moved[TWIN[stick]] = true
+-- What is to come this frame: the real sticks out on the pad now (read at the end of the frame
+-- before), with what the game does with each. A stick only just out counts once the game has
+-- sent it (a frame), so a resting stick's jitter never counts.
+local coming, index = {}, { Left = 1, Right = 2 }
+local OUT, STILL_OUT = 0.2, 0.05
+local function Coming()
+	wipe(coming)
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	for name, at in pairs(index) do
+		local stick = state and state.sticks and state.sticks[at]
+		local len = stick and stick.len
+		if (len and (len > OUT or (before[name] and len > STILL_OUT))) or (not len and before[name]) then
+			coming[name], coming[TWIN[name]] = true, true
 		end
-		return
 	end
+	if before.Gyro then
+		coming.Gyro, coming.Look = true, true
+	end
+end
+
+-- Up for what comes next if it is held, down if it is to go by, in the game's order. Nothing
+-- known to come (sticks at rest): up if anything is held.
+local function Place(at)
+	for i = at + 1, #SEQ do
+		local name = SEQ[i]
+		if moved[name] or coming[name] then
+			catch:SetShown(Wants(name) and true or false)
+			return
+		end
+	end
+	catch:SetShown(at == 0 and next(wanted) ~= nil)
+end
+
+local function Seen(stick, len)
+	if TWIN[stick] and (len or 0) > 0 then
+		moved[stick] = true
+		moved[TWIN[stick]] = true
+	end
+end
+
+-- The catcher keeps what it gets.
+local function Caught(_, stick, _, _, len)
+	Seen(stick, len)
 	ns.stickHeld[stick] = (ns.stickHeld[stick] or 0) + 1
-	local after = NEXT[stick]
-	while after and not moved[after] do
-		after = NEXT[after]
-	end
-	if not (after and Wants(after)) then
-		catch:Hide()
-	end
+	if AT[stick] then Place(AT[stick]) end
 end
 
 -- The watcher sees every stick that gets past the catcher.
 local function Watched(_, stick, _, _, len)
-	if TWIN[stick] then
-		if (len or 0) > 0 then
-			moved[stick] = true
-			moved[TWIN[stick]] = true
-		end
-		-- (The first event to hold comes after the last real stick: shown now, it keeps the
-		-- real sticks still to come too, which hold nothing themselves.)
-		local first = moved.Movement and "Movement" or moved.Camera and "Camera" or moved.Look and "Look"
-		if first and Wants(first) then
-			catch:Show()
-		end
-	elseif NEXT[stick] then
-		-- (One that went by, not held: hold what comes next if it is wanted.)
-		local after = NEXT[stick]
-		while after and not moved[after] do
-			after = NEXT[after]
-		end
-		if after and Wants(after) then
-			catch:Show()
-		end
-	end
+	Seen(stick, len)
+	if AT[stick] then Place(AT[stick]) end
 end
 
 local function FrameEnd()
+	moved, before = before, moved
 	wipe(moved)
-	catch:Hide()
+	Coming()
+	Place(0)
 end
 
 local function Make()
@@ -121,7 +138,12 @@ function ns.StickHold(who, holds)
 		return false
 	end
 	if next(wanted) then
+		if ns.RingStick then
+			index.Left, index.Right = ns.RingStick("Left"), ns.RingStick("Right")
+		end
 		watch:Show()
+		Coming()
+		Place(0)
 	else
 		watch:Hide()
 		catch:Hide()

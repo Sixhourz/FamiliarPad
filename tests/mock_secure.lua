@@ -533,10 +533,11 @@ end
 -- real stick that moved (Left, Right), then what the game does with each (Movement, Camera).
 -- Each event goes to the shown frames that take sticks, top strata first, newest first among
 -- equals; one that doesn't let input through keeps it. What nobody kept reaches the game:
--- MOCK.stickGame.Movement / .Camera count those. Then each such frame's OnUpdate runs (the
+-- MOCK.stickGame.Movement / .Camera / .Left / .Right count those (a real stick that reaches the
+-- game walks or turns the camera by itself, as Movement and Camera do). Then each such frame's OnUpdate runs (the
 -- frame's end). left / right: { x, y } or nil (still).
 local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
-M.stickGame = { Movement = 0, Camera = 0 }
+M.stickGame = { Movement = 0, Camera = 0, Left = 0, Right = 0 }
 function M.StickFrame(left, right)
 	local takers = {}
 	local function Shown(frame)
@@ -569,10 +570,21 @@ function M.StickFrame(left, right)
 		end
 		return true
 	end
-	if left then Send("Left", left[1], left[2]) end
-	if right then Send("Right", right[1], right[2]) end
+	-- (MOCK.stickRestSends: the game also sends a resting stick, at length 0.)
+	if left or M.stickRestSends then
+		if Send("Left", left and left[1] or 0, left and left[2] or 0) and left then M.stickGame.Left = M.stickGame.Left + 1 end
+	end
+	if right or M.stickRestSends then
+		if Send("Right", right and right[1] or 0, right and right[2] or 0) and right then M.stickGame.Right = M.stickGame.Right + 1 end
+	end
 	if left and Send("Movement", left[1], left[2]) then M.stickGame.Movement = M.stickGame.Movement + 1 end
 	if right and Send("Camera", right[1], right[2]) then M.stickGame.Camera = M.stickGame.Camera + 1 end
+	-- (The pad's state at the frame's end: these sticks.)
+	local function State(stick)
+		local x, y = stick and stick[1] or 0, stick and stick[2] or 0
+		return { x = x, y = y, len = math.sqrt(x * x + y * y) }
+	end
+	M.padState = { stickCount = 2, sticks = { State(left), State(right) }, buttons = M.padState and M.padState.buttons or {} }
 	for _, entry in ipairs(Takers()) do
 		takers[entry.frame] = true
 	end
