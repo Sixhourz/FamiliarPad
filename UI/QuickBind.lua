@@ -25,9 +25,9 @@
 --   this, but not always"):
 --     the player's own action: it moves, its slot empty meanwhile;
 --     Padline's default (Target Nearest Friend on LB): it moves too, the default taken off;
---     the game's own action on a bare face button (Jump, Interact, Inspect, Back): a copy.
---       The game's button keeps it until something else is chosen for it, or X Unbind takes
---       it off (the author, 10 Dec: Back on B couldn't be unbound; ns.SetGameFaceOff);
+--     the game's own action on a bare face button (Jump, Interact, Inspect, Back): it moves too,
+--       the game's button left with nothing (the author, 11 Dec: Back stayed on Circle after it was
+--       put on another button; ns.SetGameFaceOff), as X Unbind leaves it;
 --     a flyout or a set in the game's slot (a paladin's Auras): it moves slot to slot, as
 --       the game moves it, so only between buttons of the bar.
 -- From a row of Keybindings › Binds it opens with that action in hand, as the spellbook's Bind
@@ -365,8 +365,8 @@ end
 -- A button pressed with nothing in hand: it is selected, and what is on it is in hand.
 --   the player's own action: it moves (its slot is empty meanwhile, as in the game);
 --   Padline's default (Target Nearest Friend on LB): it moves too, the default taken off;
---   the game's own face action (Jump, Interact, Inspect, Back): a copy is in hand, the
---     game's button keeps it until something else is chosen for it;
+--   the game's own face action (Jump, Interact, Inspect, Back): it moves too, the game's
+--     button left with nothing once it lands (the author, 11 Dec);
 --   a flyout or a set in the crossbar slot: it moves slot to slot, as the game moves it.
 local function Select(layer, spot)
 	if spot == "menu" or not ns.CanBind(layer, spot) then
@@ -399,7 +399,7 @@ local function Select(layer, spot)
 	local keys = ns.BindKeys(layer, spot)
 	if sel.own then
 		SayHand(Text(sel.own), keys, Icon(sel.own),
-			sel.game and "The game's own: put on another button, it stays here too. {left} " .. UNBIND .. " takes it off" or nil)
+			sel.game and "The game's own: put on another button, it moves there. {left} " .. UNBIND .. " takes it off" or nil)
 	else
 		-- (What the game itself has on a shoulder layer's button, while Padline's Targeting is off.)
 		local game = not shows and ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction
@@ -471,7 +471,9 @@ local function Land(layer, spot)
 	ns.BindsTogether(function()
 		if sel.default then
 			ns.DefaultOff(sel.layer, sel.spot, true)
-		elseif not sel.loose and not sel.game then
+		elseif sel.game then
+			ns.SetGameFaceOff(sel.spot, true) -- (it moves: the game's button is left with nothing)
+		elseif not sel.loose then
 			ns.SetButton(sel.layer, sel.spot, nil)
 		end
 		ns.SetButton(layer, spot, sel.own)
@@ -480,11 +482,11 @@ local function Land(layer, spot)
 	if there then
 		-- (As the game: stay holding, now the action that was there.)
 		SayHand(Text(there), nil, Icon(there), ("%s is on %s now"):format(Text(sel.own), keys))
-		-- (A copy or a default leaves no empty button behind it: on Cancel what was pushed out
-		-- goes back on this button, and a default is back on its own.)
-		if sel.game or sel.default then
+		-- (A default leaves no empty button behind it: on Cancel what was pushed out goes back on
+		-- this button, and the default is back on its own.)
+		if sel.default then
 			state.sel = { layer = layer, spot = spot, own = there, loose = true,
-				undoDefault = sel.default and { layer = sel.layer, spot = sel.spot } or nil }
+				undoDefault = { layer = sel.layer, spot = sel.spot } }
 		else
 			state.sel = { layer = sel.layer, spot = sel.spot, own = there, loose = true }
 		end

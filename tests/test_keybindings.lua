@@ -277,9 +277,18 @@ function Run(ns)
 		equal(ns.UnbindAction(BACK, nil, "right"), 1, "Unbind on Back takes it off B")
 		check(ns.GameFaceOff("right"), "saved as B's off")
 		equal(ns.WhereBound(BACK, "right"), "Not Bound", "and its row says Not Bound")
-		equal(ns.UnbindAction(BACK, { layer = "LT", spot = "up", which = "combat" }, "right"), 0, "moving an action elsewhere never takes the game's own off")
 		ns.SetGameFaceOff("right", false)
 		contains(ns.WhereBound(BACK, "right"), "{right} (game)", "put back: on B again")
+		-- Put on another button, it moves there: B is left with nothing (the author, 11 Dec).
+		ns.SetBind("LT", "up", "combat", BACK)
+		equal(ns.UnbindAction(BACK, { layer = "LT", spot = "up", which = "combat" }), 1, "Back put on LT + Up: it comes off B")
+		check(ns.GameFaceOff("right"), "B's game Back is off")
+		contains(ns.WhereBound(BACK, "right"), "{lt} + {up}", "its row says where it is now")
+		check(not ns.WhereBound(BACK, "right"):find("%(game%)"), "and not B any more")
+		equal(ns.UnbindAction(BACK, { layer = "", spot = "right", which = "combat" }), 1, "put back on B itself: off LT + Up")
+		ns.SetBind("", "right", "combat", nil)
+		ns.SetGameFaceOff("right", false)
+		contains(ns.WhereBound(BACK, "right"), "{right} (game)", "and B is the game's Back again")
 	end
 	-- In a fight neither changes anything.
 	MOCK.combat = true

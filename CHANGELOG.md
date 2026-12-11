@@ -23,6 +23,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Back, Jump, Interact and Inspect move when you put them on another button, in Quick Bind or from Keybindings › Binds: the game's own button they came from is left with nothing, as for any other action. Before, a copy moved and the game's button kept it.
 - Start with {menu} Goes Back First, and the keyboard's Escape: Padline no longer adds a step to the game's Escape order. That step blocked the game's own steps (closing a spell waiting for its target, clearing your target), so Start could open the Game Menu with an NPC targeted, and it caused a Lua error.
 - Rings, the Main Menu most of all: no more ring of the world showing between the slices and the rim.
 - The Main Menu is solid: nameplates and other things behind it no longer show through.

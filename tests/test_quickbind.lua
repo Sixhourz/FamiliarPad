@@ -544,21 +544,24 @@ function Run(ns)
 	near((banner:GetLeft() + banner:GetRight()) / 2, 1920 / 2, 2, "and in the middle across")
 	equal(overlay.tag:GetText(), "Edit Action Bars", "the game's title with nothing selected")
 
-	-- 14. The game's own action on a face button: a copy is in hand, and lands on another button.
+	-- 14. The game's own action on a face button: it is in hand, and moves to another button,
+	-- the game's button left with nothing (the author, 11 Dec: Back stayed on Circle after it moved).
 	local applied = 0
 	ns.Listen("BINDS_APPLIED", function() applied = applied + 1 end)
 	MOCK.Pad("PAD1")
-	check(Quick.State().sel.game, "A itself: a copy of the game's Jump in hand")
+	check(Quick.State().sel.game, "A itself: the game's Jump in hand")
+	contains(overlay.sub:GetText(), "moves there", "the box says it moves")
 	Hold(false, true)
 	applied = 0
 	MOCK.Pad("PADDRIGHT")
 	local landed = ns.GetBind("RT", "dright")
 	check(landed and landed.combat and landed.combat.kind == "command" and landed.combat.name == "JUMP", "it lands on RT + D-pad right")
-	equal(ns.GetBind("", "bottom"), nil, "nothing is written on A: the game's button keeps its Jump")
-	check(Bar.Shows("", "bottom") ~= nil, "and its slot still shows it")
+	check(ns.GameFaceOff("bottom"), "it moved: the game's Jump is off A")
+	equal(ns.ButtonAction("", "bottom"), nil, "and A shows nothing now")
 	equal(Quick.State().sel, nil, "the hand is empty")
 	equal(applied, 1, "the buttons were re-made once for the move")
 	ns.SetBind("RT", "dright", "combat", nil)
+	ns.SetGameFaceOff("bottom", false)
 
 	-- A move and a swap re-make the buttons once each (the author, 9 Dec: lag between picking up
 	-- and putting down, worse on a swap: each was six re-makes).

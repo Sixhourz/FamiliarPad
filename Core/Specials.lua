@@ -288,11 +288,20 @@ function ns.WhereBound(action, gameSpot, map, builtin)
 end
 
 -- Takes an action off every button it is on: the ones the player put it on, and Padline's
--- default targeting buttons too (ns.DefaultOff). gameSpot: the game's own face button for it
--- (Back on {right}...), taken off too (ns.SetGameFaceOff) while it still has it; moving an
--- action elsewhere leaves the game's button as it is (but given). Returns how many it came
--- off. but: { layer, spot, which } to leave alone (the button it was just put on).
+-- default targeting buttons too (ns.DefaultOff), and the game's own face button for it (Back on
+-- {right}...: ns.SetGameFaceOff) while it still has it, so an action put on another button moves
+-- there (the author, 11 Dec: Back stayed on Circle). gameSpot: that face button (found from the special
+-- actions list when not given). Returns how many it came off. but: { layer, spot, which } to
+-- leave alone (the button it was just put on).
 function ns.UnbindAction(action, but, gameSpot)
+	if not gameSpot then
+		for _, entry in ipairs(ns.SPECIAL_ACTIONS or {}) do
+			if entry.game and ns.SameAction(entry.action, action) then
+				gameSpot = entry.game
+			end
+		end
+	end
+	local onItself = but and but.layer == "" and but.spot == gameSpot
 	local count = 0
 	ns.BindsTogether(function()
 		for _, place in ipairs(ns.AllPlaces(action) or {}) do
@@ -305,7 +314,7 @@ function ns.UnbindAction(action, but, gameSpot)
 				count = count + 1
 			end
 		end
-		if gameSpot and not but and not ns.CombatAction("", gameSpot) and not ns.GameFaceOff(gameSpot) then
+		if gameSpot and not onItself and not ns.CombatAction("", gameSpot) and not ns.GameFaceOff(gameSpot) then
 			ns.SetGameFaceOff(gameSpot, true)
 			count = count + 1
 		end
