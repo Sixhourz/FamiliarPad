@@ -9,14 +9,18 @@
 -- works on the row, and the panel is About this action, with no gold.
 --
 -- Scope. The list's first row is Quick Bind: the way in that starts from a button. Under it, in
--- sections that open and close: Not on a button yet (the spells known that are on no button;
--- only while there are some), General and each spec of the spellbook, Items, Macros, Special
--- actions (one section, its four groups inside as headings that focus skips) and Rings. They are the
+-- sections that open and close, in two fixed columns (the author, 11 Dec: whole sections in a left or
+-- right column; board G8Binds). Left, "Spellbook": Quick Bind, Not on a button yet (the spells
+-- known that are on no button; only while there are some), General and each spec of the
+-- spellbook. Right, "Items, macros and more": Items, Macros, Special actions (its groups inside as
+-- smaller sections, shut at first, each with how many of its actions are on a button: the author, 11 Dec,
+-- Binds only) and Rings. They are the
 -- lists Quick Bind's Choose Action shows as its tabs (UI.ActionTabs: one list, rule 9). Each
 -- row: its picture, its name, and its button or Not Bound. The panel beside says what the row
 -- picked does and every place it is.
---   A on a section shows or hides it. D-pad Left and Right hop to the row at the same height in
---   the other column, the view moving on one column past its edge. A on a row is Bind: the window closes, the bar lights up with the action in hand,
+--   A on a section shows or hides it. Up and Down stay in the column and wrap. D-pad Left and
+--   Right hop to the row at the same height in the other column's view (its last row if it is
+--   shorter); that column's view does not move. A on a row is Bind: the window closes, the bar lights up with the action in hand,
 --   and the next button pressed takes it (the spellbook's own Bind step); then the list is
 --   back. X is Unbind: the action comes off every button the player put it on. A on Quick Bind
 --   opens it. Y does nothing here (Triangle is the closed list of second actions: an action in
@@ -32,47 +36,82 @@
 --  7. The prompt line names only what works on the row with focus: Unbind only on a row that
 --     is on a button; A says Bind, Show, Hide or Open.
 --  8. The panel names every button the row is on, and in words what the last press did.
---  9. Two columns (11 Dec): Down from the foot of the left column goes to the top of the right;
---     the view moves a whole column, never half; Left and Right hop columns; a name cut short in
---     its column ends in "..." and is whole in the panel; under the columns, "Rows 1 to 26 of 68".
+--  9. Two columns (11 Dec): a section never changes column. Each column has its own view of 13
+--     rows, moving a row at a time, and under it "Rows a to b of n" only when it has more; rows
+--     stand from the top. Moving in one column never moves the other. A name cut short in its
+--     column ends in "..." and is whole in the panel.
 --
 -- Done when seen in the game: Keybindings opens on Binds, focus on Quick Bind. Not on a button
 -- yet is open and lists spells on no button. A on one: the window closes, the bar is lit, the banner names the
 -- spell; hold LT, press B: the list is back, the spell has left Not on a button yet and its
--- row under its spec shows LT + B. X on that row: Not Bound again. Special actions opens to
--- four headings that Down skips; Target Nearest Enemy shows R1.
+-- row under its spec shows LT + B. X on that row: Not Bound again. Right column: Special actions
+-- is open, its five groups shut, each with "n of m bound"; A on Targeting opens it, Target Nearest
+-- Enemy shows R1. Scroll the left column to its foot, D-pad Right: the right column's view is
+-- where it was.
 
 local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
 -- Two columns (the author's pick on a card, 10 Dec 6:29 PM CT: "so much white space right of
--- bindings"): the list runs down the left column, then the right, 26 rows in view. The About
+-- bindings"), each a list of its own (11 Dec: the list running on from one column into the next
+-- read as buggy), 13 rows in view each. The About
 -- panel is 300 here (360 elsewhere) so each column is 436. The only page in two columns: its rows
 -- have no Left / Right values (Style board).
 local ASIDE_W = 300
 local LIST_W = 436
 local COLUMN_GAP = 24
 local FRAMED = UI.ICON_FRAME
-local PER_COLUMN = 13 -- (rows 36 tall since the redesign of 10 Dec)
-local VISIBLE = 2 * PER_COLUMN
+local VISIBLE = 13 -- each column's rows (36 tall since the redesign of 10 Dec)
 local MUTED = "|cff9aa3ad%s|r"
+local SPECIAL_KEY = "tab:Special actions"
 
 local page = { section = "Keybindings", tab = "Binds", title = "Binds",
 	sub = "Everything you can bind, and the button each is on. A button is changed on your real bar.",
-	at = 1, top = 1, rows = {}, open = { unbound = true } }
+	rows = {}, open = {}, side = 1 }
 UI.BindsPage = page
 UI.KeybindingsPage = page -- (the page Button rules and the search go back to)
 
--- The list as it shows now: the sections, and the rows of those that are open.
+-- The two columns, each a pick list of its own (UI.PickLines): its list, its focus row (at), its
+-- view (top), its rows. page.side is the one with focus; page.list, page.at, page.top and
+-- page.lines are that column's (the pick list's names, so the rest of the page reads as one list).
+local panes = { { at = 1, top = 1, list = {} }, { at = 1, top = 1, list = {}, inactive = true } }
+page.panes = panes
+local PANE = { list = true, at = true, top = true, lines = true, rowCount = true, empty = true, pickVisible = true }
+setmetatable(page, {
+	__index = function(self, key)
+		if PANE[key] then
+			return panes[rawget(self, "side")][key]
+		end
+	end,
+	__newindex = function(self, key, value)
+		if PANE[key] then
+			panes[rawget(self, "side")][key] = value
+		else
+			rawset(self, key, value)
+		end
+	end,
+})
+-- Shut or open at first: Not on a button yet and Special actions open, its groups shut.
+local OPEN_FIRST = { unbound = true, [SPECIAL_KEY] = true }
+
+local function Builtin(entry)
+	return entry.builtin and entry.builtin() or nil
+end
+
+-- The two lists as they show now: the sections, and the rows of those that are open.
 local function Lay(self)
-	local list = { { quick = true, text = "Quick Bind", about = "Starts from a button instead: the window closes, your bar lights up, and the button you press is the one you change." } }
-	local function Fold(key, text, count, level, about, icon)
-		local open = self.open[key] and true or false
-		table.insert(list, { fold = key, text = text, count = count, level = level, open = open, about = about, icon = icon })
+	local left = { { quick = true, text = "Quick Bind", about = "Starts from a button instead: the window closes, your bar lights up, and the button you press is the one you change." } }
+	local right = {}
+	local function Fold(list, key, text, count, level, about, icon, sub)
+		local open = self.open[key]
+		if open == nil then
+			open = OPEN_FIRST[key] or false
+		end
+		table.insert(list, { fold = key, text = text, count = count, level = level, open = open, about = about, icon = icon, sub = sub })
 		return open
 	end
-	local function Rows(entries, level, parent)
+	local function Rows(list, entries, level, parent)
 		for _, entry in ipairs(entries) do
 			-- (A row of its own: a spell is under its spec and, while unbound, on top too.)
 			table.insert(list, setmetatable({ level = level, parent = parent }, { __index = entry }))
@@ -88,38 +127,40 @@ local function Lay(self)
 			end
 		end
 	end
-	if #loose > 0 and Fold("unbound", "Not on a button yet", #loose, 0, "The spells you know that are on no button.") then
-		Rows(loose, 1, "unbound")
+	if #loose > 0 and Fold(left, "unbound", "Not on a button yet", #loose, 0, "The spells you know that are on no button.") then
+		Rows(left, loose, 1, "unbound")
 	end
 	for _, tab in ipairs(self.tabs) do
+		local list = tab.spells and left or right
 		local key = "tab:" .. tab.name
-		if Fold(key, tab.name, #tab.entries, 0, tab.special and "The actions every class has, in four groups."
+		if Fold(list, key, tab.name, #tab.entries, 0, tab.special and "The actions every class has, in groups."
 			or tab.spells and "Spells from your spellbook." or nil, tab.icon) then
 			if tab.special then
+				-- (Its groups are sections in the section, shut at first, each saying how many of its
+				-- actions are on a button: the author, 11 Dec, on Binds only. The pickers keep headings.)
 				for _, group in ipairs(ns.SPECIAL_GROUPS) do
-					local inside = {}
+					local inside, bound = {}, 0
 					for _, entry in ipairs(tab.entries) do
 						if entry.group == group then
 							table.insert(inside, entry)
+							if UI.PlaceKeys(ns.Places(entry.action, self.map), entry.game, Builtin(entry)) then
+								bound = bound + 1
+							end
 						end
 					end
-					-- (A heading, not a section in a section: the list is one level deep.)
-					if #inside > 0 then
-						table.insert(list, { header = group, level = 1 })
-						Rows(inside, 1, key)
+					if #inside > 0 and Fold(list, "group:" .. group, group, ("%d of %d bound"):format(bound, #inside), 1,
+						("%s: %d of its %d actions are on a button."):format(group, bound, #inside), nil, true) then
+						Rows(list, inside, 1, key)
 					end
 				end
 			else
-				Rows(tab.entries, 1, key)
+				Rows(list, tab.entries, 1, key)
 			end
 		end
 	end
-	self.list = list
+	panes[1].list, panes[2].list = left, right
 end
 
-local function Builtin(entry)
-	return entry.builtin and entry.builtin() or nil
-end
 local function Keys(self, entry)
 	return UI.PlaceKeys(ns.Places(entry.action, self.map), entry.game, Builtin(entry))
 end
@@ -142,14 +183,17 @@ end
 page.HintsFor = Hints
 
 local function Draw(self)
-	UI.PickDraw(self, function(entry)
-		if entry.quick then
-			return "{bottom} Start from a button \226\128\186"
-		elseif entry.fold then
-			return MUTED:format(entry.count)
-		end
-		return Keys(self, entry) or MUTED:format("Not Bound")
-	end)
+	for side, pane in ipairs(panes) do
+		pane.inactive = side ~= self.side
+		UI.PickDraw(pane, function(entry)
+			if entry.quick then
+				return "{bottom} Start from a button \226\128\186"
+			elseif entry.fold then
+				return MUTED:format(entry.count)
+			end
+			return Keys(self, entry) or MUTED:format("Not Bound")
+		end)
+	end
 	local entry = self.list[self.at]
 	local plain = entry and (entry.fold or entry.quick)
 	local shown = entry and not plain and UI.ShowIcon(self.icon, entry.action) ~= false
@@ -214,7 +258,7 @@ local function Toggle(self, entry, to)
 	if entry.open == to then
 		return
 	end
-	self.open[entry.fold] = to or nil
+	self.open[entry.fold] = to
 	Lay(self)
 end
 
@@ -268,8 +312,21 @@ function page:OnPad(spot)
 		end
 	elseif spot == "left" and not entry.fold and not entry.quick then
 		Unbind(self, entry)
-	elseif UI.PickHop(self, spot) then
-		-- (hopped a column)
+	elseif spot == "dleft" or spot == "dright" then
+		-- To the row at the same height in the other column's view, or its last row; that view
+		-- stays where it is (overseer, board G8Binds).
+		local to = spot == "dright" and 2 or 1
+		local other = panes[to]
+		if to == self.side or #other.list == 0 then
+			return true
+		end
+		local height = self.at - self.top
+		local at = math.min(other.top + height, #other.list)
+		if other.list[at].header then
+			at = math.max(1, at - 1)
+		end
+		other.at = at
+		self.side = to
 	else
 		return false
 	end
@@ -298,25 +355,30 @@ function page:Build(frame)
 	labels:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 4)
 	labels:SetSize(2 * LIST_W + COLUMN_GAP, 22)
 	UI.Divider(labels, "BOTTOM")
-	local label = UI.Text(frame, "GameFontNormalSmall", C.muted)
-	label:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP + 4)
-	label:SetText("Everything you can bind")
-	for side = 0, 1 do
+	for side, name in ipairs({ "Spellbook", "Items, macros and more" }) do
+		local x = S.pad + 8 + (side - 1) * (LIST_W + COLUMN_GAP)
+		local label = UI.Text(frame, "GameFontNormalSmall", C.muted)
+		label:SetPoint("TOPLEFT", x, -UI.PAGE_TOP + 4)
+		label:SetText(name)
 		local column = UI.Text(frame, "GameFontNormalSmall", C.muted)
-		column:SetPoint("TOPLEFT", S.pad + 8 + side * (LIST_W + COLUMN_GAP) + LIST_W - 12 - 60, -UI.PAGE_TOP + 4)
+		column:SetPoint("TOPLEFT", x + LIST_W - 12 - 60, -UI.PAGE_TOP + 4)
 		column:SetWidth(60)
 		column:SetJustifyH("RIGHT")
 		column:SetText("Button")
 	end
 
-	UI.PickLines(self, frame, { visible = VISIBLE, perColumn = PER_COLUMN, height = S.row, name = "binds.row",
-		width = LIST_W, noteWidth = 130, keySize = 20,
-		place = function(line, index)
-			local side, row = math.floor((index - 1) / PER_COLUMN), (index - 1) % PER_COLUMN
-			line:SetPoint("TOPLEFT", S.pad + 8 + side * (LIST_W + COLUMN_GAP), -UI.PAGE_TOP - 24 - row * S.row)
-			line:SetWidth(LIST_W)
-		end,
-		choose = function() self:OnPad("bottom") end })
+	for side, pane in ipairs(panes) do
+		UI.PickLines(pane, frame, { visible = VISIBLE, counted = true, height = S.row, name = "binds.row",
+			width = LIST_W, noteWidth = 130, keySize = 20,
+			place = function(line, index)
+				line:SetPoint("TOPLEFT", S.pad + 8 + (side - 1) * (LIST_W + COLUMN_GAP), -UI.PAGE_TOP - 24 - (index - 1) * S.row)
+				line:SetWidth(LIST_W)
+			end,
+			choose = function()
+				self.side = side
+				self:OnPad("bottom")
+			end })
+	end
 
 	-- About the row with focus: no gold (gold is focus and the current tab only).
 	local width = ASIDE_W - 2 * S.pad

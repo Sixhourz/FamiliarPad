@@ -83,6 +83,8 @@ function Run(ns)
 	UI.Open("Keybindings", "Binds")
 	local page = UI.CurrentPage()
 	page.open["tab:Special actions"] = true
+	page.open["group:Camera"], page.open["group:Everyday"] = true, true
+	page.side = 2 -- (Special actions is in the right column)
 	page:Refresh()
 	local rows = {}
 	for _, entry in ipairs(page.list) do
@@ -95,9 +97,9 @@ function Run(ns)
 	check(rows["Center Camera"] and rows["Flip Camera"], "Center Camera and Flip Camera are rows")
 	local heading = false
 	for _, entry in ipairs(page.list) do
-		heading = heading or entry.header == "Camera"
+		heading = heading or entry.fold == "group:Camera"
 	end
-	check(heading, "under a Camera heading")
+	check(heading, "under a Camera group")
 	equal(rows["Open Padline"].builtin(), "{l3} + {r3} held", "Open Padline shows the hold of L3 + R3")
 	ns.db.holdToOpen = false
 	equal(rows["Open Padline"].builtin(), nil, "not once Help turns the hold off")

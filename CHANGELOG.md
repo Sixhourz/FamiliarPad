@@ -68,6 +68,8 @@ Plain words: what a player notices, not what the code does.
 - The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
 
 ### Changed
+- Keybindings › Binds: each column holds whole sections and scrolls on its own. Left, Spellbook: Quick Bind, Not on a button yet, General and each spec. Right, Items, macros and more: Items, Macros, Special actions, Rings. {up} / {down} stay in the column; {dleft} / {dright} go to the row at the same height in the other column, whose view stays where it was. Under each column, "Rows a to b of n" when it has more than fit.
+- Special actions' groups on Binds open and close like sections, shut at first, each saying how many of its actions are on a button ("2 of 4 bound"). Choose Action and the Rings list keep them as headings.
 - Target In Direction shows the game's ring as soon as the shoulder is held, as the game's own does; push {rstick} to pick, let go to keep it. A tap with nothing picked still targets the nearest; another button pressed meanwhile ends the picking and does its own bind.
 - {lb} + {rb} held is the camera again, as in the game's own controller mode: {rstick} up zooms in, down zooms out, {l3} centres the camera and {r3} turns it round until you let go of the shoulders.
 - New special actions: Open Padline (its row shows {l3} + {r3} held), and a Camera group with Zoom In, Zoom Out, Center Camera and Flip Camera. Each row shows its built-in way in.

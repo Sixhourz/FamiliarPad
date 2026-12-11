@@ -36,6 +36,7 @@ function Run(ns)
 	local page = UI.CurrentPage()
 	-- Opens Special actions and its group, and picks the row.
 	local function Row(group, text)
+		page.side = 2 -- (Special actions is in the right column)
 		for _, name in ipairs({ "Special actions", group }) do
 			for index, entry in ipairs(page.list) do
 				if entry.fold and entry.text == name and not entry.open then

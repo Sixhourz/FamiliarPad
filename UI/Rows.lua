@@ -981,17 +981,19 @@ end
 -- row that can be picked, drawn with a chevron (right: closed, down: open) then its picture, and any entry's
 -- level (1, 2) sets it in under its fold. What is under a closed fold is the page's to leave out.
 -- options.noteWidth: room kept for the right-hand note; options.keySize: its buttons' size.
--- options.perColumn: the list runs down columns of that many rows (Binds, two columns: the author's pick,
--- 10 Dec). The view then moves a whole column at a time, D-pad Left and Right hop columns
--- (UI.PickHop), a long name may end in "..." (its whole name is in the page's About panel), and a
--- plain count ("Rows 1 to 26 of 68") stands in for the scroll bar, which would tell the wrong story
--- beside a view that moves sideways (overseer, 11 Dec).
+-- options.counted: a plain count ("Rows 1 to 13 of 30") under the rows, shown only when the list
+-- is longer than they are, stands in for the scroll bar, and a long name may end in "..." (its
+-- whole name is in the page's About panel). Keybindings › Binds: two of these side by side, each
+-- with its own view (the author, 11 Dec: whole sections in a left or right column; board G8Binds).
+-- page.inactive: the list beside the one with focus: no row is drawn lit.
+-- An entry with sub = true is a section in a section (Special actions' groups on Binds): a smaller
+-- bar, its count at 14.
 function UI.PickLines(page, frame, options)
 	local height = options.height or S.smallRow
 	local icon = height >= S.row and 24 or 20
 	-- (The rows end a lane short of the list's width: its scroll bar's, 8 clear of them.)
-	local width = options.perColumn and options.width or options.width - UI.SCROLL_LANE
-	page.lines, page.pickVisible, page.pickPer = {}, options.visible, options.perColumn
+	local width = options.counted and options.width or options.width - UI.SCROLL_LANE
+	page.lines, page.pickVisible = {}, options.visible
 	for index = 1, options.visible do
 		local line = UI.ListRow(frame, options.name, height)
 		options.place(line, index)
@@ -1013,7 +1015,7 @@ function UI.PickLines(page, frame, options)
 		line.text:SetWordWrap(false)
 		line.textWidth = width - 110 - (options.noteWidth or 0)
 		line.count.keySize = options.keySize
-		if options.perColumn then
+		if options.counted then
 			line.text.padlineMayCut = true -- (the layout check allows the cut here: About has it whole)
 			line.fitNote = true
 		end
@@ -1028,7 +1030,7 @@ function UI.PickLines(page, frame, options)
 	page.empty:SetWidth(width - 20)
 	page.empty:SetJustifyH("LEFT")
 	page.empty:SetText("Nothing here yet.")
-	if options.perColumn then
+	if options.counted then
 		page.rowCount = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 		page.rowCount:SetPoint("TOPRIGHT", page.lines[options.visible], "BOTTOMRIGHT", -12, -8)
 		page.rowCount:SetJustifyH("RIGHT")
@@ -1040,6 +1042,7 @@ end
 local FOLD_INDENT = 22
 local FOLD_MARK = 20
 local FOLD_BAR, FOLD_BAR_END = 26, 42 -- (the bar's height; the count, clear of its + and −)
+local FOLD_BAR_SUB = 20 -- (a section in a section: the smaller bar)
 local FOLD_ICON = 18 -- (a section's picture on the bar: 4 clear of its top and bottom)
 UI.FOLD_BAR, UI.FOLD_ICON = FOLD_BAR, FOLD_ICON
 local function FoldMark(line, open, x)
@@ -1078,30 +1081,17 @@ function UI.PickDraw(page, note)
 		page.at = page.at + 1
 	end
 	page.at = math.max(1, math.min(page.at, math.max(#list, 1)))
-	local per = page.pickPer
-	if per then
-		-- (The view starts on a column's first row and moves a whole column: nothing by half.)
-		local columns = visible / per
-		local column, first = math.floor((page.at - 1) / per), math.floor((page.top - 1) / per)
-		if column < first then
-			first = column
-		elseif column > first + columns - 1 then
-			first = column - columns + 1
-		end
-		first = math.max(0, math.min(first, math.ceil(#list / per) - columns))
-		page.top = first * per + 1
-	else
-		page.top = math.max(1, math.min(page.top, page.at))
-		if page.at > page.top + visible - 1 then
-			page.top = page.at - visible + 1
-		end
+	page.top = math.max(1, math.min(page.top, page.at))
+	if page.at > page.top + visible - 1 then
+		page.top = page.at - visible + 1
 	end
+	page.top = math.max(1, math.min(page.top, #list - visible + 1))
 	for index, line in ipairs(page.lines) do
 		local at = page.top + index - 1
 		local entry = list[at]
 		line:SetShown(entry ~= nil)
 		if entry then
-			local on = not entry.header and at == page.at
+			local on = not entry.header and at == page.at and not page.inactive
 			local indent = (entry.level or 0) * FOLD_INDENT
 			local mark = entry.fold and FOLD_MARK or 0
 			local pictured = entry.icon ~= nil or entry.atlas ~= nil
@@ -1117,9 +1107,15 @@ function UI.PickDraw(page, note)
 			line.icon:SetShown(pictured)
 			-- (The game's section bar over the row, its + or − at the right end where the count
 			-- was; the chevron only where the game lacks the bar.)
+			local barHeight = entry.sub and FOLD_BAR_SUB or FOLD_BAR
 			local barred = entry.fold and line.bar:Set({ "options_listexpand_left", "_options_listexpand_middle",
-				entry.open and "options_listexpand_right_expanded" or "options_listexpand_right" }, FOLD_BAR,
-				{ left = 4 + indent, right = 4, bottom = math.floor((line:GetHeight() - FOLD_BAR) / 2) })
+				entry.open and "options_listexpand_right_expanded" or "options_listexpand_right" }, barHeight,
+				{ left = 4 + indent, right = 4, bottom = math.floor((line:GetHeight() - barHeight) / 2) })
+			if line.count.sub ~= (entry.sub and true or false) then
+				line.count.sub = entry.sub and true or false
+				line.count:SetFontObject(entry.sub and "GameFontHighlightSmall" or "GameFontHighlight")
+				line.count:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+			end
 			if not entry.fold then
 				line.bar:SetShown(false)
 			end
@@ -1158,32 +1154,6 @@ function UI.PickDraw(page, note)
 		page.scroll:Set(page.top, visible, #list)
 	end
 	page.empty:SetShown(#list == 0)
-end
-
--- D-pad Left and Right in a list of columns: to the row at the same height in the column beside,
--- the view moving on one column past its edge. True when it was one of them.
-function UI.PickHop(page, spot)
-	local per = page.pickPer
-	if not per or (spot ~= "dleft" and spot ~= "dright") then
-		return false
-	end
-	local list = page.list
-	local column = math.floor((page.at - 1) / per)
-	local at = page.at + (spot == "dright" and per or -per)
-	if at < 1 then
-		return true
-	elseif at > #list then
-		-- (No row at that height in the next column: its last row, if there is a next column.)
-		if (column + 1) * per + 1 > #list then
-			return true
-		end
-		at = #list
-	end
-	if list[at].header then
-		at = at + 1
-	end
-	page.at = at
-	return true
 end
 
 -- Up and Down skip the headings and wrap from the last row to the first (as on every page).

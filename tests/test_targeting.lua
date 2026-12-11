@@ -267,6 +267,7 @@ function Run(ns)
 	equal(Bar.Shows("RB", "up"), nil, "RB + D-pad up: empty")
 	UI.Open("Keybindings", "Binds")
 	local keys = UI.CurrentPage()
+	keys.side = 2 -- (Special actions is in the right column)
 	local function Open(name)
 		for index, entry in ipairs(keys.list) do
 			if entry.fold and entry.text == name and not entry.open then

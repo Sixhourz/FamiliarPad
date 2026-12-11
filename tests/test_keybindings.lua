@@ -32,12 +32,22 @@ function Run(ns)
 	ns.SetBind("LT", "left", "combat", SEAL)
 	UI.Open("Keybindings")
 	local page = UI.CurrentPage()
+	-- (Two columns, each a list: Find looks in the one with focus, then the other, and gives
+	-- that one the focus.)
 	local function Find(text, from)
-		for index = from or 1, #page.list do
-			if page.list[index].text == text then
-				return index
+		for _, side in ipairs({ page.side, 3 - page.side }) do
+			local list = page.panes[side].list
+			for index = side == page.side and from or 1, #list do
+				if list[index].text == text then
+					page.side = side
+					return index
+				end
 			end
 		end
+	end
+	local function OpenGroup(group)
+		page.open["group:" .. group] = true
+		page:Refresh()
 	end
 	local function At(text, from)
 		page.at = assert(Find(text, from), "no row " .. text)
@@ -47,9 +57,9 @@ function Run(ns)
 	local function Line()
 		return page.lines[page.at - page.top + 1]
 	end
-	local function Names()
+	local function Names(side)
 		local names = {}
-		for _, entry in ipairs(page.list) do
+		for _, entry in ipairs(page.panes[side or page.side].list) do
 			table.insert(names, (entry.fold and "[" or "") .. entry.text .. (entry.fold and (" " .. entry.count .. "]") or ""))
 		end
 		return table.concat(names, ", ")
@@ -68,8 +78,29 @@ function Run(ns)
 
 	-- 2. The list as it opens.
 	local specials = #ns.SpecialActions()
-	equal(Names(), ("Quick Bind, [Not on a button yet 2], Judgement, %s, [General 1], [Retribution 2], [Items 0], [Macros 0], [Special actions %d], [Rings %d]")
-		:format(LONG, specials, #(ns.RING_ORDER or {})), "Not on a button yet is open, the rest are closed sections with their counts")
+	equal(Names(1), ("Quick Bind, [Not on a button yet 2], Judgement, %s, [General 1], [Retribution 2]"):format(LONG),
+		"the left column, Spellbook: Not on a button yet open, the spellbook's sections shut, with their counts")
+	local groupNames = {}
+	for _, group in ipairs(ns.SPECIAL_GROUPS) do
+		local all, bound = 0, 0
+		for _, entry in ipairs(ns.SpecialActions()) do
+			if entry.group == group then
+				all = all + 1
+			end
+		end
+		if all > 0 then
+			for _, entry in ipairs(page.panes[2].list) do
+				if entry.fold == "group:" .. group then
+					bound = tonumber(entry.count:match("^(%d+)"))
+					check(entry.sub and entry.level == 1 and not entry.open, group .. ": a smaller section, one step in, shut at first")
+				end
+			end
+			table.insert(groupNames, ("[%s %d of %d bound]"):format(group, bound, all))
+		end
+	end
+	equal(Names(2), ("[Items 0], [Macros 0], [Special actions %d], %s, [Rings %d]"):format(specials, table.concat(groupNames, ", "), #(ns.RING_ORDER or {})),
+		"the right column: Special actions open, its groups shut with how many are bound; Items, Macros, Rings shut")
+	equal(page.side, 1, "the focus starts in the left column")
 	equal(page.at, 1, "the first row is picked: Quick Bind (promise 6)")
 	equal(page.name:GetText(), "Quick Bind", "the panel names it")
 	local function HintText()
@@ -117,10 +148,15 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	equal(page.list[page.at].text, LONG, "D-pad down moves along the rows")
 	local short = page.at
-	MOCK.Pad("PADDRIGHT")
-	equal(page.at, short, "D-pad right with no second column: nothing moves")
 	MOCK.Pad("PADDLEFT")
-	equal(page.at, short, "nor left from the left column")
+	check(page.side == 1 and page.at == short, "D-pad left from the left column: nothing moves")
+	MOCK.Pad("PADDRIGHT")
+	equal(page.side, 2, "D-pad right: the right column")
+	equal(page.at, math.min(short, #page.list), "the row at the same height, or its last")
+	MOCK.Pad("PADDRIGHT")
+	equal(page.side, 2, "right again from the right column: nothing")
+	MOCK.Pad("PADDLEFT")
+	check(page.side == 1 and page.at == short, "and left: back where it was")
 
 	-- 4. A row's button.
 	At("Retribution")
@@ -140,65 +176,55 @@ function Run(ns)
 	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, Bind, Back", "on no button: no Unbind")
 	At("Retribution")
 	MOCK.Pad("PAD1")
-	-- Special actions: one section, its groups inside.
-	At("Special actions")
+	-- Special actions: one section, its groups inside as sections, shut at first (the author, 11 Dec).
+	local special = At("Special actions")
+	equal(page.side, 2, "Special actions is in the right column")
+	check(special.open, "and open at first")
+	local everyday = At("Everyday")
 	MOCK.Pad("PAD1")
-	local inside, folds = {}, 0
-	for index = page.at + 1, #page.list do
-		local entry = page.list[index]
-		if entry.header then
-			table.insert(inside, entry.header)
-		end
-		if entry.fold then
-			folds = folds + 1
-		end
-	end
-	local groups = {}
-	for _, group in ipairs(ns.SPECIAL_GROUPS) do
-		for _, entry in ipairs(ns.SpecialActions()) do
-			if entry.group == group then
-				table.insert(groups, group)
-				break
-			end
-		end
-	end
-	equal(table.concat(inside, ","), table.concat(groups, ","), "Special actions opens to its groups (those with an action here), as headings")
-	equal(folds, 1, "no section inside it (only Rings after it): one level deep")
-	-- Two columns (the author's pick, 10 Dec): 13 rows down the left, 13 down the right.
-	equal(#page.lines, 26, "26 rows in view")
-	local _, _, _, x1, y1 = page.lines[1]:GetPoint()
-	local _, _, _, x14, y14 = page.lines[14]:GetPoint()
-	check(x14 > x1 + 400 and y14 == y1, "row 14 is at the top of the right column")
-	page.at, page.top = 13, 1
-	page:OnPad("none")
-	MOCK.Pad("PADDDOWN")
-	equal(page.at, page.list[14].header and 15 or 14, "Down from the foot of the left column: the top of the right")
-	equal(page.top, 1, "the view stays")
-	page.at = 5
-	page:OnPad("none")
-	MOCK.Pad("PADDRIGHT")
-	equal(page.at, page.list[18].header and 19 or 18, "Right: the row at the same height in the right column")
-	MOCK.Pad("PADDLEFT")
-	equal(page.at, page.list[5].header and 6 or 5, "Left: back")
-	page.at = 18
-	page:OnPad("none")
-	MOCK.Pad("PADDRIGHT")
-	equal(page.top, 14, "Right in the right column: the view moves on one column, never half")
-	check(page.at >= 27 and page.at <= 32, "focus in the new right column")
-	contains(page.rowCount:GetText(), "Rows 14 to 39 of " .. #page.list, "under the columns, a plain count")
+	check(page.list[page.at + 1] and page.list[page.at + 1].group == "Everyday", "A on a group opens it: its actions under it")
+	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, Hide, Back", "on an open group A says Hide")
+	check(everyday.sub, "drawn as a section in a section")
+	OpenGroup("Targeting")
+	-- Two columns, each a list of its own with its own view (the author, 11 Dec; board G8Binds).
+	equal(#page.panes[1].lines + #page.panes[2].lines, 26, "13 rows in view in each column")
+	local _, _, _, x1, y1 = page.panes[1].lines[1]:GetPoint()
+	local _, _, _, x2, y2 = page.panes[2].lines[1]:GetPoint()
+	check(x2 > x1 + 400 and y2 == y1, "the right column's first row is level with the left's")
+	-- Fill the right column past its view (Everyday and Targeting open).
+	check(#page.panes[2].list > 13, "set up: the right column has more rows than fit (" .. #page.panes[2].list .. ")")
+	page.side = 2
+	page.at = #page.list
+	page:Refresh()
+	equal(page.top, #page.list - 12, "the right view at its foot")
+	contains(page.rowCount:GetText(), ("Rows %d to %d of %d"):format(#page.list - 12, #page.list, #page.list), "its own count under it")
 	check(page.rowCount:IsShown() and not page.scroll, "and no scroll bar")
-	page.at = 14
-	page:OnPad("none")
-	MOCK.Pad("PADDUP")
-	equal(page.top, 1, "Up from the top of the view: back one column")
-	equal(page.at, 13, "to the foot of the left column")
+	check(not page.panes[1].rowCount:IsShown(), "the left column fits: no count under it, its rows from the top")
+	MOCK.Pad("PADDDOWN")
+	check(page.side == 2 and page.at == 1, "Down from the foot wraps to the top of the same column, never into the other")
+	equal(page.top, 1, "its view goes with it")
+	page.at = #page.list
+	page:Refresh()
+	local leftTop = page.panes[1].top
+	MOCK.Pad("PADDLEFT")
+	equal(page.side, 1, "Left: the left column")
+	equal(page.panes[1].top, leftTop, "its view does not move")
+	equal(page.panes[2].top, #page.panes[2].list - 12, "and the right view stays at its foot")
+	equal(page.at, math.min(page.top + 12, #page.list), "on the row at the same height, or its last when shorter")
+	MOCK.Pad("PADDRIGHT")
+	equal(page.side, 2, "Right: back")
+	equal(page.top, #page.list - 12, "the right view where it was")
+	equal(page.at, #page.list - 12 + math.min(12, #page.panes[1].list - 1), "on the row at the height it came from")
+	-- One focus: the other column's rows are drawn unlit.
+	for _, line in ipairs(page.panes[3 - page.side].lines) do
+		check(not (line:IsShown() and line.edge:IsShown()), "no lit row in the other column")
+	end
 	local jump = At("Jump")
 	equal(jump.level, 1, "a group's actions are set in once")
-	local special = Find("Special actions")
+	special = Find("Special actions")
 	page.at = special
 	MOCK.Pad("PADDDOWN")
-	equal(page.list[page.at].text, page.list[special + 2].text, "Down from Special actions skips the Everyday heading")
-	check(not page.list[page.at].header, "focus never sits on a heading")
+	equal(page.list[page.at].text, "Everyday", "Down from Special actions: its first group")
 	At("Jump")
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDDOWN")
