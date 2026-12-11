@@ -6,6 +6,9 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Fixed
+- Bags: Link in Chat puts the item's link in Padline's chat keyboard. Opening the game's chat from Padline was blocked by the game and left the game's controller code broken until a reload.
+- Bags: while they are open, items keep their places. An item that leaves leaves an empty cell; new items go at the end. They are put in order again when the bags open, on a tab change, a junk mark or Sort.
+- Bags: free space is one total (Free: 24 of 68), and the money line sits above the prompt line, never on it.
 - Bags: choosing in the item menu (Inspect, Link in Chat, Put in Ring, Bind, Destroy Item) no longer uses the item too. Inspect equipped it.
 - Scroll bars have a lane of their own, 8 clear of the rows and the focus outline, in every list.
 - A ring with nothing in it shows its whole name, then Empty, on two lines (a long name was cut).
@@ -15,6 +18,7 @@ Plain words: what a player notices, not what the code does.
 - The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
 
 ### Changed
+- Keybindings › Binds: {top} opens Quick Bind from any row again, and the Quick Bind row shows {bottom} beside Start from a button.
 - The setup guide is new. Welcome says what Padline adds and offers Default (one press: Padline's targeting on {lb} {rb}, its bags, nameplates and quest marks; every other button stays the game's) or Custom: three short pages (your controller, targeting, Padline's screens) docked to the side, where the game itself shows the choice with focus. {bottom} keeps it; {right} or closing puts back what was there. It ends on your real bar: hold {lt} or {rt} to see a set, then Put a Spell on a Button, Try a Ring or Change Setup. Help › Run Setup Again opens Welcome. The five-step tour is gone.
 - Live Preview: the docked window never covers the piece it previews. It docks on the other side when that side is clear, else it ends above the piece; then the tab row joins the rail and About keeps only the row's own words, so rows still show.
 - Keybindings › Binds: each section row shows its picture after the arrow, the spellbook's own for General and each spec.

@@ -520,6 +520,22 @@ function Chat.Open(how)
 	Chat.Refresh()
 end
 
+-- Opens the keyboard with text added at the end (an item's link from the bags). Padline's own
+-- keyboard, never the game's edit box: opening that from Padline's code was blocked by the game
+-- and left Padline's taint on the game's controller code until a reload (the author, 10 Dec).
+function Chat.Insert(text)
+	Chat.Open()
+	if not (frame and frame:IsShown()) then
+		return false
+	end
+	local before = state.text ~= "" and not state.text:find("%s$") and " " or ""
+	state.text = state.text .. before .. text
+	state.cursor = #state.text
+	state.shift = false
+	Chat.Refresh()
+	return true
+end
+
 function Chat.Close()
 	if frame then
 		frame:Hide()

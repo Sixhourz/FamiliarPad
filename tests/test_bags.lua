@@ -256,6 +256,24 @@ function Run(ns)
 	contains(words, "Close", "the prompt line: Options Close")
 	contains(words, "Back", "Circle Back")
 	contains(words, "Sort", "and R3 Sort")
+	-- Link in Chat: into Padline's own chat keyboard, never the game's edit box (the game blocked
+	-- that from Padline's code and its controller code stayed tainted: the author, 10 Dec).
+	local linked = state.entries[state.at].row
+	local opened = 0
+	local was = ChatFrameUtil
+	ChatFrameUtil = { OpenChat = function() opened = opened + 1 end, InsertLink = function() opened = opened + 1 end,
+		GetActiveWindow = function() return nil end }
+	MOCK.Pad("PAD4")
+	MOCK.Pad("PADDDOWN")
+	MOCK.Pad("PAD1")
+	equal(opened, 0, "Link in Chat calls none of the game's chat code")
+	check(not frame:IsShown(), "it closes the bags")
+	check(ns.UI.Chat.Frame() and ns.UI.Chat.Frame():IsShown(), "and opens Padline's chat keyboard")
+	contains(ns.UI.Chat.State().text, linked.link, "with the item's link in it")
+	ChatFrameUtil = was
+	ns.UI.Chat.Close()
+	ns.UI.Chat.State().text = ""
+	Bags.Open()
 	MOCK.Pad("PAD4")
 	check(frame.menu:IsShown(), "(the item menu is open)")
 	MOCK.Pad("PADFORWARD")
@@ -265,6 +283,34 @@ function Run(ns)
 	MOCK.Pad("PADFORWARD")
 	check(not frame:IsShown(), "Options closes the bags")
 	Bags.Open()
+	-- While open, an item that leaves leaves an empty cell; nothing else moves (the author, 10 Dec).
+	do
+		local before, removed = {}, state.entries[2].row
+		for index, entry in ipairs(state.entries) do before[index] = entry.row and entry.row.itemID end
+		local saved = {}
+		for bag, links in pairs(MOCK.bagLinks) do
+			for slot, link in pairs(links) do
+				if link and link:find("item:" .. removed.itemID .. ":", 1, true) then
+					saved[#saved + 1] = { bag, slot, link }
+					links[slot] = false
+				end
+			end
+		end
+		check(#saved > 0, "(an item taken out of the bags)")
+		state.at = 3
+		MOCK.Fire("BAG_UPDATE_DELAYED")
+		check(state.entries[2] and state.entries[2].gone, "its cell stays, empty")
+		for index, id in ipairs(before) do
+			if index ~= 2 then
+				equal(state.entries[index].row and state.entries[index].row.itemID, id, "cell " .. index .. " keeps its item")
+			end
+		end
+		equal(state.at, 3, "focus stays on its cell")
+		for _, each in ipairs(saved) do MOCK.bagLinks[each[1]][each[2]] = each[3] end
+		Bags.Close()
+		Bags.Open()
+		check(not state.entries[2].gone, "opening again puts them in order")
+	end
 	-- Each mark is named in words on the line above the grid.
 	for at, entry in ipairs(state.entries) do
 		if entry.row and entry.row.group == "Junk" then
@@ -365,6 +411,20 @@ function Run(ns)
 	equal(#state.entries, 2, "Buyback: what was sold")
 	MOCK.Pad("PAD1")
 	equal(#MOCK.buyback, 1, "A buys it back")
+	-- (The most money there is and the widest prompt line: footer and prompt line never overlap.)
+	local moneyWas = MOCK.money
+	MOCK.money = 99999999999
+	UI.Bags.Refresh()
+	MOCK.ResolveLayout()
+	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
+		check(false, "vendor, 9999999g: " .. problem.text)
+	end
+	do
+		local foot, hints = frame.space:GetParent(), frame.hints
+		check(foot:GetBottom() >= hints:GetTop() - 0.5, "the footer sits above the prompt line")
+	end
+	MOCK.money = moneyWas
+	UI.Bags.Refresh()
 	MOCK.ResolveLayout()
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
 		check(false, "vendor: " .. problem.text)

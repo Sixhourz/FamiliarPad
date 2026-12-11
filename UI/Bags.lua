@@ -192,7 +192,41 @@ local function Build()
 end
 
 local function Selected()
-	return state.entries[state.at]
+	local entry = state.entries[state.at]
+	return entry and not entry.gone and entry or nil
+end
+
+-- While the bags stay open, the grid keeps its places (the author, 10 Dec: an item leaving shifted
+-- everything, "disorienting"): an item that leaves leaves an empty cell, new items go at the end,
+-- focus stays on its cell. They are put in order again when the bags open, on a tab change, on
+-- a junk mark and on Sort. (The list view closes up as before.)
+local function KeepPlaces(fresh)
+	if not state.stable or not state.order or IsList() then
+		return fresh
+	end
+	local byID, used, out = {}, {}, {}
+	for _, entry in ipairs(fresh) do
+		if entry.row then
+			byID[entry.row.itemID] = entry
+		end
+	end
+	for index, key in ipairs(state.order) do
+		local entry = key and byID[key]
+		if entry and not used[key] then
+			out[index], used[key] = entry, true
+		else
+			out[index] = { gone = true }
+		end
+	end
+	for _, entry in ipairs(fresh) do
+		if not (entry.row and used[entry.row.itemID]) then
+			table.insert(out, entry)
+		end
+	end
+	while #out > 0 and out[#out].gone do
+		table.remove(out)
+	end
+	return out
 end
 
 -- How many items share the selected one's group, and where it sits among all.
@@ -480,13 +514,23 @@ function Bags.Refresh()
 	end
 	local keep = Selected()
 	local keepID = keep and keep.row and keep.row.itemID or ns.db.bags.last
-	state.entries = Build()
+	local stable, keepAt = state.stable and state.order and not IsList(), state.at
+	state.entries = KeepPlaces(Build())
 	state.at = 1
-	for index, entry in ipairs(state.entries) do
-		if entry.row and entry.row.itemID == keepID then
-			state.at = index
+	if stable then
+		state.at = math.max(1, math.min(keepAt, #state.entries))
+	else
+		for index, entry in ipairs(state.entries) do
+			if entry.row and entry.row.itemID == keepID then
+				state.at = index
+			end
 		end
 	end
+	state.order = {}
+	for index, entry in ipairs(state.entries) do
+		state.order[index] = entry.row and entry.row.itemID or false
+	end
+	state.stable = true
 	local list = IsList()
 	-- What shows: the grid (by rows) or the list (by lines), kept in view.
 	if list then
@@ -550,17 +594,20 @@ function Bags.Refresh()
 		frame.gridScroll:Set(state.offset + 1, rows, total)
 		for index, cell in ipairs(frame.cells) do
 			local at = state.offset * COLS + index
-			DrawCell(cell, state.entries[at], at > #state.entries and at <= #state.entries + state.free)
+			local entry = state.entries[at]
+			DrawCell(cell, entry and not entry.gone and entry or nil,
+				(entry and entry.gone) or (at > #state.entries and at <= #state.entries + state.free))
 			cell.selected:SetShown(at == state.at and state.entries[at] ~= nil)
 		end
 		DrawLabel()
 	end
 	frame.empty:SetShown(#state.entries == 0)
-	local space = {}
+	-- (One total, not a number for each bag with no label: the author, 10 Dec.)
+	local free, total = 0, 0
 	for _, bag in ipairs(ns.BagSpace()) do
-		table.insert(space, ("%d / %d"):format(bag.free, bag.total))
+		free, total = free + bag.free, total + bag.total
 	end
-	frame.space:SetText("Free: " .. table.concat(space, "   "))
+	frame.space:SetText(("Free: %d of %d"):format(free, total))
 	frame.money:SetText(Money(GetMoney()))
 	local entry = Selected()
 	if entry and entry.row then
@@ -643,7 +690,7 @@ local function ChangeTab(delta)
 	else
 		state.tab = (state.tab - 1 + delta) % count + 1
 	end
-	state.offset, state.armed = 0, nil
+	state.offset, state.armed, state.stable = 0, nil, false
 	Bags.Refresh()
 end
 
@@ -680,11 +727,12 @@ local MENU = {
 	{ "Inspect", function(row)
 		if DressUpItemLink then DressUpItemLink(row.link) end
 	end },
+	-- (Into Padline's chat keyboard, not the game's edit box: ChatFrameUtil.OpenChat from here was
+	-- blocked by the game and tainted its controller code until a reload. the author, 10 Dec.)
 	{ "Link in Chat", function(row)
-		if ChatFrameUtil and ChatFrameUtil.GetActiveWindow and ChatFrameUtil.GetActiveWindow() then
-			ChatFrameUtil.InsertLink(row.link)
-		elseif ChatFrameUtil and ChatFrameUtil.OpenChat then
-			ChatFrameUtil.OpenChat(row.link)
+		Bags.Close()
+		if UI.Chat and UI.Chat.Insert then
+			UI.Chat.Insert(row.link)
 		end
 	end },
 	{ "Put in Ring", function(row)
@@ -805,6 +853,7 @@ function Bags.Pad(spot)
 	elseif spot == "r3" and not ns.atVendor then
 		if C_Container.SortBags then
 			C_Container.SortBags()
+			state.stable = false
 			ns.Log("ui", "sort bags")
 		end
 	elseif ns.atVendor then
@@ -834,6 +883,7 @@ function Bags.Pad(spot)
 		if spot == "bottom" then
 			return not InCombatLockdown()
 		elseif spot == "left" then
+			state.stable = false
 			ns.MarkJunk(entry.row.itemID, not ns.db.bags.junk[entry.row.itemID])
 			Bags.Refresh()
 		elseif spot == "top" then
@@ -1050,6 +1100,11 @@ local function Make()
 	frame.hints:SetHeight(S.hints)
 	UI.Line(frame.hints, "TOP")
 	frame.hintTexts = {}
+	-- (The footer sits on the prompt line, however many rows it takes: on two rows the money
+	-- was drawn over L2 R2 Tab. the author, 10 Dec.)
+	foot:ClearAllPoints()
+	foot:SetPoint("BOTTOMLEFT", frame.hints, "TOPLEFT")
+	foot:SetPoint("BOTTOMRIGHT", frame.hints, "TOPRIGHT")
 	frame.hints.grow = function(extra)
 		if extra ~= extraH then
 			extraH = extra
@@ -1148,6 +1203,7 @@ function Bags.Open()
 	if not frame then
 		Make()
 	end
+	state.stable = false
 	frame:Show()
 	frame.menu:Hide()
 	Bags.Refresh()

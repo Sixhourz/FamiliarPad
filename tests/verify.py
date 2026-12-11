@@ -587,6 +587,7 @@ TRIANGLE = {
     "Options": "on a piece in hand (Edit Mode)",
     "Space": "on a keyboard (Search, chat)",
     "Invite": "on a person (quick chat)",
+    "Quick Bind": "on any row of Keybindings › Binds (the author's pick, 10 Dec)",
 }
 TRIANGLE_HINT = re.compile(r'\{\s*"top",([^}]*)\}')
 

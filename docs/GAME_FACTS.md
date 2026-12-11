@@ -131,6 +131,17 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   button's tap is the game's "focus the pop-up" (`TOGGLEUIFOCUS`, so Release Spirit can be
   reached); a Hold of Padline's on View takes that away.
 
+- **Seen.** Opening the game's chat edit box from Padline's code (`ChatFrameUtil.OpenChat` /
+  `InsertLink`, from the bags' Link in Chat) was blocked ("Interface action failed because of an
+  AddOn"), and afterwards the game's own `SetPreferredGamepadInteractTarget()` was FORBIDDEN as
+  Padline's each time it drew Interact, until a reload (the author's log, 10 Dec). Never open the game's
+  chat from Padline: links go into Padline's own chat keyboard.
+- **Seen.** A Cross that a menu takes still clicks the secure button its binding points at:
+  clear the button's `type1` in its PreClick (which runs before the click reads it) unless the
+  press is meant to use the item (the bags' Inspect equipped the item, 10 Dec).
+- **Seen.** `C_GamepadTargeting` called by Padline works out of a fight (Target In Direction,
+  the author 10 Dec). In a fight: not yet seen.
+
 ## Values the game keeps secret in a fight
 
 - **Seen.** In a fight `UnitCastingInfo("target")` and `UnitChannelInfo("target")` return

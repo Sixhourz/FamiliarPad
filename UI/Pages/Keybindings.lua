@@ -117,6 +117,9 @@ local function Hints(self, entry)
 	if entry and not entry.fold and not entry.quick and ns.Places(entry.action, self.map) then
 		table.insert(list, { "left", UI.UNBIND })
 	end
+	-- (Triangle opens Quick Bind from any row: the author's pick, 10 Dec, over the review's call to
+	-- take it away. The Quick Bind row stays, Cross on it.)
+	table.insert(list, { "top", "Quick Bind" })
 	if entry then
 		table.insert(list, { "bottom", entry.quick and "Open" or entry.fold and (entry.open and "Hide" or "Show") or "Bind" })
 	end
@@ -128,7 +131,7 @@ page.HintsFor = Hints
 local function Draw(self)
 	UI.PickDraw(self, function(entry)
 		if entry.quick then
-			return "Start from a button \226\128\186"
+			return "{bottom} Start from a button \226\128\186"
 		elseif entry.fold then
 			return MUTED:format(entry.count)
 		end
@@ -224,6 +227,9 @@ function page:OnPad(spot)
 	local entry = self.list and self.list[self.at]
 	if UI.PickMove(self, spot) then
 		-- (moved)
+	elseif spot == "top" then
+		UI.QuickBind.Enter()
+		return UI.QuickBind.IsOpen() or (Draw(self) or true)
 	elseif not entry then
 		return false
 	elseif spot == "bottom" and entry.quick then
