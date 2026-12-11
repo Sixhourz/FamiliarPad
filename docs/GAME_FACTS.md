@@ -531,9 +531,8 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   `/padline gamemenu place` (the button's place under `GetCursorPosition`, alpha 0, its anchors kept and
   put back on the next frame), `/click MainMenuMicroButton` (the game's own code: `CloseMenus`,
   `CloseAllWindows`, `ShowUIPanel`), `/padline gamemenu after` (not open: Cross armed as before, out of
-  a fight). Each macro line runs on its own, so the click is not run by Padline's code. Unseen in the
-  game: whether `IsMouseOver` is true for the button where Forever hides it; the log says
-  "the game's button under the pointer: yes / no (shown / hidden)".
+  a fight). Each macro line runs on its own, so the click is not run by Padline's code. **Seen**
+  working in the author's game (11 Dec 3:04 PM CT: "works perfectly", main d48f847).
 - **Seen (11 Dec 2:37 PM CT log).** the author picked Game Menu twice and pressed Circle; the Game Menu came
   0.5 s and 1.1 s after Circle. Circle was Padline's Back (the game's Back, above): it can't open it,
   and Cross, not Circle, was armed. The recorder logs only the pad, so what opened it is not in the log.
