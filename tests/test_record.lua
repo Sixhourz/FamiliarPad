@@ -14,7 +14,17 @@ function Run(ns)
 	-- (The game's own Bind frame, written down only: actionbareditframe.lua.)
 	GamepadActionBarEditFrame = CreateFrame("Frame")
 	function GamepadActionBarEditFrame:BindSpell() self:Show() end
+	-- (The game's Lua error window, Blizzard_ScriptErrorsFrame.lua: one error already in it.)
+	ScriptErrorsFrame = CreateFrame("Frame")
+	ScriptErrorsFrame.errorData = { { message = "Interface/AddOns/Goldwright/Core/Init.lua:12: attempt to index nil", count = 2 } }
+	function ScriptErrorsFrame:DisplayMessageInternal(message) self:Show() end
 	SlashCmdList.FAMILIARPAD("debug")
+	contains(ns.LogText(), "the game's error window had: Interface/AddOns/Goldwright/Core/Init.lua:12: attempt to index nil · file Goldwright/Core/Init.lua · 2 times",
+		"an error already in the game's window is written down, with its file")
+	ScriptErrorsFrame:DisplayMessageInternal("Interface/AddOns/TradeSkillMaster/Core/Lib.lua:5: bad argument\n[string]:1: in function", 0)
+	contains(ns.LogText(), "the game's error window: Interface/AddOns/TradeSkillMaster/Core/Lib.lua:5: bad argument · file TradeSkillMaster/Core/Lib.lua",
+		"a new one: its first line and its file")
+	rawset(_G, "ScriptErrorsFrame", nil)
 	GamepadActionBarEditFrame:BindSpell(635)
 	contains(ns.LogText(), "game's Bind: BindSpell 635 · its frame shown true · page", "the game's Bind is written down, with its page and set")
 	rawset(_G, "GamepadActionBarEditFrame", nil)

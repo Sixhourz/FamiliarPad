@@ -132,6 +132,29 @@ function ns.ClearLog()
 	wipe(Settings().lines)
 end
 
+-- The lines of this session only: each line starts with the seconds since this login or reload,
+-- so going back from the newest, the first line timed later than the one after it is an older
+-- session's. (The saved lines outlive a reload; /fpad check counts only what happened since.)
+function ns.SessionLines(lines)
+	lines = lines or (Settings() and Settings().lines) or {}
+	local first, later = 1, math.huge
+	for index = #lines, 1, -1 do
+		local at = tonumber(tostring(lines[index]):match("^%s*(%-?[%d%.]+)"))
+		if at then
+			if at > later + 0.001 then
+				first = index + 1
+				break
+			end
+			later = at
+		end
+	end
+	local list = {}
+	for index = first, #lines do
+		table.insert(list, lines[index])
+	end
+	return list
+end
+
 function ns.LogText()
 	return table.concat(Settings().lines, "\n")
 end

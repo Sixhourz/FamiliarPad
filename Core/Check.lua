@@ -491,8 +491,10 @@ function ns.CheckGame()
 		-- (Held list item 13: the game's targetNearestDistance, which Targeting Distance sets.)
 		local ok, value = pcall(GetCVar, "targetNearestDistance")
 		local default = ns.TargetDistanceDefault and ns.TargetDistanceDefault()
-		Add(default ~= nil, "Targeting Distance: the game's targetNearestDistance %s (default %s)",
-			ok and value ~= nil and tostring(value) or "missing", tostring(default))
+		-- (Plain information, not a NO: the row is parked while the game has no such setting.)
+		Add(nil, "Targeting Distance: the game's targetNearestDistance %s (default %s)%s",
+			ok and value ~= nil and tostring(value) or "missing", tostring(default),
+			default == nil and "; the row stays hidden, as WoW Forever has no such setting" or "")
 		-- (Forever has no targetNearestDistance (the author's check, 11 Dec 4:49 PM). Other settings that
 		-- could hold a targeting reach, none in the game's Options files: which exist, and their values.)
 		local found = {}
@@ -535,7 +537,9 @@ function ns.CheckGame()
 	-- game refuses an action as BLOCKED or FORBIDDEN, and names the add-on it blames: both count.)
 	Try("the log", function()
 		local count, blamed, names = 0, {}, {}
-		for _, line in ipairs(ns.db.debug.lines or {}) do
+		-- (This session only, since the last login or /reload: the author's 11:40 PM check counted a
+		-- reloaded-away session's 49.)
+		for _, line in ipairs(ns.SessionLines(ns.db.debug.lines or {})) do
 			line = tostring(line)
 			if line:find("BLOCKED", 1, true) or line:find("FORBIDDEN", 1, true) then
 				count = count + 1
@@ -551,7 +555,7 @@ function ns.CheckGame()
 		for _, who in ipairs(names) do
 			table.insert(said, ("%s %d"):format(who, blamed[who]))
 		end
-		Add(count == 0, "Blocked actions in the log: %d%s", count, count > 0 and (" (the game blames: " .. table.concat(said, ", ") .. ")") or "")
+		Add(count == 0, "Blocked actions since login or /reload: %d%s", count, count > 0 and (" (the game blames: " .. table.concat(said, ", ") .. ")") or "")
 	end)
 	return lines
 end

@@ -414,6 +414,49 @@ local function HookStack()
 	ns.Hook(manager, "RemoveSet", Logged("set off"))
 end
 
+-- The game's Lua error window (Blizzard_ScriptErrorsFrame.lua, fdid 6718769: every error goes
+-- through ScriptErrorsFrame:DisplayMessageInternal(message, messageType, stack, locals)). It opened
+-- at login in the author's 11:40 PM run and the log could not say whose error it was: now the error's
+-- first line and its file. The ones already there when the hook goes on are told once too.
+-- (A message can be a secret value from tainted code: then only that it came.)
+local errorsHooked
+local function ErrorLine(message)
+	if issecretvalue and issecretvalue(message) then
+		return "(a secret message)", "?"
+	end
+	local text = tostring(message or "?")
+	local first = text:match("^[^\n]*") or text
+	local file = first:match("[Aa]dd[Oo]ns[/\\]([^:]+%.lua):%d+") or first:match("([^%s:%[%]\"]+%.lua):%d+") or "?"
+	if #first > 200 then
+		first = first:sub(1, 200) .. "..."
+	end
+	return first, file
+end
+function ns.ErrorLine(message)
+	return ErrorLine(message)
+end
+local function HookErrors()
+	local errors = rawget(_G, "ScriptErrorsFrame")
+	if errorsHooked or type(errors) ~= "table" or type(errors.DisplayMessageInternal) ~= "function" then
+		return
+	end
+	errorsHooked = true
+	local seen = type(errors.errorData) == "table" and #errors.errorData or 0
+	for index = 1, seen do
+		local data = errors.errorData[index]
+		local first, file = ErrorLine(type(data) == "table" and data.message)
+		ns.Log("game", "the game's error window had: %s · file %s · %d times", first, file,
+			type(data) == "table" and tonumber(data.count) or 1)
+	end
+	ns.Hook(errors, "DisplayMessageInternal", function(_, message)
+		if not running then
+			return
+		end
+		local first, file = ErrorLine(message)
+		ns.Log("game", "the game's error window: %s · file %s", first, file)
+	end)
+end
+
 -- Starts or stops with Debug (ns.SetDebug and login call it).
 function ns.Record(on)
 	on = on and true or false
@@ -431,6 +474,7 @@ function ns.Record(on)
 		frame:SetScript("OnUpdate", Poll)
 		HookGame()
 		HookStack()
+		HookErrors()
 	else
 		frame:UnregisterAllEvents()
 		frame:SetScript("OnUpdate", nil)

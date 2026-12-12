@@ -23,7 +23,7 @@ function Run(ns)
 	contains(text, "The game's bag: ContainerFrameCombinedBags; NineSlice yes, Bg yes, TitleContainer yes, CountContainer yes, gamepadFooter yes; its placing (UpdateContainerFrameAnchors) yes; FamiliarPad's Look On",
 		"the parts of the game's bag FamiliarPad dresses are checked")
 	check(not ns.CheckReport():find("{%l+}"), "and the report leaves no token")
-	contains(text, "Blocked actions in the log: 0", "a clean log: none")
+	contains(text, "Blocked actions since login or /reload: 0", "a clean log: none")
 	-- (the author's run, 11 Dec 9:28 PM: 22 FORBIDDEN lines and the check said 0.)
 	local kept = ns.db.debug.lines
 	ns.db.debug.lines = { " 125.097 taint   FORBIDDEN SetPreferredGamepadInteractTarget() (Goldwright)",
@@ -34,8 +34,27 @@ function Run(ns)
 			refused = line
 		end
 	end
-	equal(refused.text, "Blocked actions in the log: 3 (the game blames: Goldwright 2, FamiliarPad 1)", "FORBIDDEN counts as BLOCKED does, with whom the game blames")
+	equal(refused.text, "Blocked actions since login or /reload: 3 (the game blames: Goldwright 2, FamiliarPad 1)", "FORBIDDEN counts as BLOCKED does, with whom the game blames")
 	check(refused.ok == false, "and it is not OK")
+	-- (the author's 11:40 PM check: 49 from the session before the reload. Only this session counts.)
+	ns.db.debug.lines = { "  46.900 taint   FORBIDDEN RunBinding() (TradeSkillMaster)",
+		"  47.100 taint   FORBIDDEN RunBinding() (TradeSkillMaster)", "  51.000 ui      close",
+		"   1.392 bind    13 buttons taken from the game (login)", "  20.000 check   started",
+		"  21.000 taint   BLOCKED CastSpellByName() (Goldwright)" }
+	refused = {}
+	for _, line in ipairs(ns.CheckGame()) do
+		if line.text:find("Blocked actions", 1, true) then
+			refused = line
+		end
+	end
+	equal(refused.text, "Blocked actions since login or /reload: 1 (the game blames: Goldwright 1)", "a session before the reload doesn't count")
+	ns.db.debug.lines = { "   1.000 bind    login", "   5.000 ui      open" }
+	for _, line in ipairs(ns.CheckGame()) do
+		if line.text:find("Blocked actions", 1, true) then
+			refused = line
+		end
+	end
+	equal(refused.text, "Blocked actions since login or /reload: 0", "nothing in this session")
 	ns.db.debug.lines = kept
 	contains(text, "Nameplate settings:", "nameplate settings are checked")
 	contains(text, "Nameplate defaults: ShowAll=", "with the game's defaults")
