@@ -51,6 +51,100 @@ function ns.CrossbarSlot(layer, spot, page)
 	return slot
 end
 
+-- A form's or stance's own bar (spec "Forms and stances in v1"; stancebar.lua, file 7050700):
+-- while the game's stance bar covers one of its sets (C_ActionBar.HasBonusActionBar, the set
+-- chosen by GamepadStanceBarOverride), that set's buttons use the form's own slots. Returns the
+-- set it covers and the form's name, or nil. Read for Quick Bind and Your Buttons only: the
+-- presses already follow the game's stance bar (Core/Press.lua), out of the fight's reach.
+function ns.FormCover()
+	local bonus = C_ActionBar and C_ActionBar.HasBonusActionBar
+	if not (bonus and bonus()) then
+		return nil
+	end
+	local main = _G.GamepadMainActionBarFrame
+	local unit = main and main.PageUnit
+	local bar = unit and unit.TopCenteredAnchor and unit.TopCenteredAnchor.StanceBar
+	if not (bar and bar.IsShown and bar:IsShown() and ns.OverrideLayer) then
+		return nil
+	end
+	local layer = ns.OverrideLayer(bar)
+	if not layer then
+		return nil
+	end
+	local form = GetShapeshiftForm and GetShapeshiftForm() or 0
+	local spell = form > 0 and select(4, GetShapeshiftFormInfo(form)) or nil
+	local name = spell and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spell) or nil
+	return layer, name or "Your form", bar
+end
+
+-- The form's own action slot for a button of the set its bar covers, or nil: the slot the game's
+-- stance bar button for that spot holds (UpdateWithStorageId), else counted from the first.
+function ns.FormSlot(layer, spot)
+	local covered, _, bar = ns.FormCover()
+	local index = IN_BAR[spot]
+	if covered ~= layer or not index then
+		return nil
+	end
+	local button = bar.GetActionButtonByIndex and bar:GetActionButtonByIndex(index)
+	local slot = button and (button.action or (button.GetAttribute and button:GetAttribute("action")))
+	if type(slot) == "number" then
+		return slot
+	end
+	local first = C_GamepadUI and C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance
+	first = first and first()
+	return first and (first + index - 1) or nil
+end
+
+-- What the form's slot for a button holds: a spell or an item, false when it is empty, nil when no
+-- form's bar covers the set (then the button's own, ns.ButtonAction).
+function ns.FormAction(layer, spot)
+	local slot = ns.FormSlot(layer, spot)
+	if not slot then
+		return nil
+	end
+	if not ns.API.HasAction(slot) then
+		return false
+	end
+	local kind, id = GetActionInfo(slot)
+	if kind == "spell" or kind == "item" then
+		return { kind = kind, id = id }
+	elseif kind == "macro" then
+		return { kind = "macro", name = GetMacroInfo and GetMacroInfo(id) or tostring(id) }
+	end
+	return { kind = "action", slot = slot }
+end
+
+-- The slot Quick Bind and Your Buttons read and write for a button: the form's while its bar
+-- covers the set, else the crossbar's.
+function ns.EditSlot(layer, spot)
+	return ns.FormSlot(layer, spot) or ns.CrossbarSlot(layer, spot)
+end
+
+-- Puts an action (a spell, an item or a macro) in one of the game's action slots, as its Bind
+-- does; out of a fight only. Returns true when it landed.
+function ns.PlaceInSlot(slot, action)
+	if InCombatLockdown() or not (slot and action) then
+		return false
+	end
+	ClearCursor()
+	-- (Forever has only the C_ pick-ups for spells and items: GAME_FACTS, functions missing.)
+	if action.kind == "spell" and C_Spell and C_Spell.PickupSpell then
+		C_Spell.PickupSpell(action.id)
+	elseif action.kind == "item" and C_Item and C_Item.PickupItem then
+		C_Item.PickupItem(action.id)
+	elseif action.kind == "macro" and PickupMacro then
+		PickupMacro(action.name or action.id)
+	else
+		return false
+	end
+	if not GetCursorInfo() then
+		return false
+	end
+	PlaceAction(slot)
+	ClearCursor()
+	return true
+end
+
 -- What the crossbar holds for a layer and spot: { kind = "action", slot = n, shows = action }
 -- where shows is the spell, item or macro in it, or nil if the slot is empty.
 function ns.CrossbarAction(layer, spot)

@@ -815,6 +815,16 @@ function Fly:Choose()
 		return false
 	end
 	self.asking = nil
+	-- (In a form whose bar covers this set: into the form's own slot, as the spellbook's Bind
+	-- puts it. Spec "Forms and stances in v1".)
+	local formSlot = self.which == "combat" and ns.FormSlot and ns.FormSlot(self.layer, self.spot)
+	if formSlot then
+		if ns.PlaceInSlot(formSlot, entry.action) then
+			ns.Log("ui", "choose action: %s on %s, the form's slot %d", entry.text, ns.BindName(self.layer, self.spot), formSlot)
+			self.host:Chosen(self.which, entry.action, entry.text, nil)
+		end
+		return
+	end
 	local from
 	for _, place in ipairs(ns.Places(entry.action) or {}) do
 		if place.own and not (place.layer == self.layer and place.spot == self.spot and place.which == self.which) then

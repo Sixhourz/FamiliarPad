@@ -264,7 +264,14 @@ local function Say(title, sub, action, game, head, how, parts)
 end
 local NEXT = "Press the next button to change, or {menu} to close."
 local function SayPick(after)
-	Say(PICK_HOW, after or "Hold {lt}, {rt}, {lb} or {rb} first for that set.")
+	-- (In a form whose bar covers a set, the box says so: spec "Forms and stances in v1".)
+	local covered, form
+	if ns.FormCover then
+		covered, form = ns.FormCover()
+	end
+	local sets = { LT = "{lt}", RT = "{rt}", LTRT = "{lt} + {rt}" }
+	local note = covered and sets[covered] and ("%s: the %s set is your form's bar."):format(form, sets[covered]) or nil
+	Say(PICK_HOW, (after or "Hold {lt}, {rt}, {lb} or {rb} first for that set.") .. (note and (" " .. note) or ""))
 end
 -- (In hand: the game's Bind to Action Bar box, its own words and the action.)
 -- own: the whole of what is in hand, to list a button's actions when it has more than one.
@@ -570,6 +577,18 @@ end
 -- crossbar slot), default (FamiliarPad's default targeting) or game (the game's own face action) }.
 -- own is nil on an empty button. (Your Buttons' Unbind takes the same: Quick.UnbindButton.)
 local function Holding(layer, spot)
+	-- (In a form whose bar covers this set: the form's own slot, as the game's Bind has it.
+	-- Spec "Forms and stances in v1".)
+	local formSlot = ns.FormSlot and ns.FormSlot(layer, spot)
+	if formSlot then
+		local sel = { layer = layer, spot = spot, form = true }
+		if ns.API.HasAction(formSlot) then
+			local kind, id = GetActionInfo(formSlot)
+			local action = (kind == "spell" or kind == "item") and { kind = kind, id = id } or nil
+			sel.own, sel.raw = { slot = formSlot, combat = action, text = action and ns.ActionText(action) or "The game's action" }, true
+		end
+		return sel
+	end
 	local own, fixed = ns.ButtonOwn(layer, spot)
 	local sel = { layer = layer, spot = spot, own = own }
 	local shows = ns.ButtonAction(layer, spot)
@@ -623,7 +642,7 @@ local function Select(layer, spot)
 	end
 	local sel = Holding(layer, spot)
 	local own = sel.own
-	local shows = ns.ButtonAction(layer, spot)
+	local shows = not sel.form and ns.ButtonAction(layer, spot) or nil -- (a form's empty slot is empty)
 	state.sel, state.changed = sel, nil
 	local keys = ns.BindKeys(layer, spot)
 	-- (The game's own sounds, board QuickBindLook d: pick up, put down, Unbind, Put Back.)
@@ -681,10 +700,26 @@ local function Land(layer, spot)
 	local game = not there and not fixed and GameOwn(layer, spot)
 	there = there or game or nil
 	local keys = ns.BindKeys(layer, spot)
-	if sel.raw or fixed then
+	local formTo = ns.FormSlot and ns.FormSlot(layer, spot)
+	if sel.raw or fixed or formTo then
 		-- (A flyout or a set: the game's own slots swap, as its Edit Action Bars does it. Both
-		-- buttons need a crossbar slot.)
-		local to = ns.CrossbarSlot(layer, spot)
+		-- buttons need a crossbar slot. In a form, its bar's own slots: spec "Forms and stances".)
+		local to = formTo or ns.CrossbarSlot(layer, spot)
+		if formTo and not sel.raw and sel.own and sel.own.combat and not InCombatLockdown() then
+			-- (One of FamiliarPad's own actions onto the form's slot: it lands there, as the
+			-- spellbook's Bind puts it, and leaves where it came from.)
+			if ns.PlaceInSlot(formTo, sel.own.combat) then
+				if not sel.loose then
+					TakeOff(sel)
+				end
+				ns.Log("ui", "quick bind: %s to %s, the form's slot %d", Text(sel.own), ns.BindName(layer, spot), formTo)
+				UI.Sound("tab")
+				SayPick(("%s is on %s now."):format(Text(sel.own), keys))
+				state.sel, state.changed = nil, { layer = layer, spot = spot }
+				Draw()
+				return
+			end
+		end
 		local from = sel.raw and sel.own.slot or (not sel.loose and not sel.game and not sel.default and ns.CrossbarSlot(sel.layer, sel.spot))
 		if not (to and from) or InCombatLockdown() then
 			SayHand(Text(sel.own), ns.BindKeys(sel.layer, sel.spot), Icon(sel.own),
@@ -834,6 +869,18 @@ local function LandCarry(layer, spot)
 	end
 	if entry.flyout then
 		LandFlyout(layer, spot, entry)
+		return
+	end
+	-- (In a form whose bar covers this set: into the form's own slot. Spec "Forms and stances".)
+	local formSlot = ns.FormSlot and ns.FormSlot(layer, spot)
+	if formSlot then
+		if InCombatLockdown() or not ns.PlaceInSlot(formSlot, entry.action) then
+			SayHand(entry.text, nil, entry.action, "Only a spell, an item or a macro goes on your form's bar, out of a fight")
+			return
+		end
+		ns.Log("ui", "quick bind: %s on %s, the form's slot %d", entry.text, ns.BindName(layer, spot), formSlot)
+		UI.Sound("tab")
+		Quick.LeaveOnRelease()
 		return
 	end
 	local _, fixed = ns.ButtonOwn(layer, spot)

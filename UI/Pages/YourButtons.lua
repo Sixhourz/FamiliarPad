@@ -76,6 +76,13 @@ function UI.ButtonCallout(layer, spot)
 	if not ns.CanBind(layer, spot) then
 		return { text = "Held for this set", dim = true, held = true }
 	end
+	-- (In a form whose bar covers this set, the form's own slot: spec "Forms and stances in v1".)
+	local form = ns.FormAction and ns.FormAction(layer, spot)
+	if form ~= nil then
+		local _, name = ns.FormCover()
+		return form and { text = ns.ActionText(form) .. " (" .. name .. ")", action = form, form = true }
+			or { text = "Not Bound (" .. name .. ")", dim = true, form = true }
+	end
 	local action = ns.ButtonAction(layer, spot)
 	local bind = ns.GetBind(layer, spot)
 	local idle = bind and bind.idle and ns.db.idleButtons and bind.idle or nil
