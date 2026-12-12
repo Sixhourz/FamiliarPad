@@ -97,18 +97,47 @@ end
 -- (the author, 11 Dec), then the bags. The item itself is bound, as the game does when a trinket goes
 -- on a bar, so it follows the item, not the slot.
 local EQUIPPED_FIRST, EQUIPPED_LAST = 1, 19
+-- Whether a worn item has a Use (the author, 12 Dec: "the intention here is for on use item effects"):
+-- the item's spell (C_Item.GetItemSpell, or the older global), else a "Use:" line on its tooltip
+-- (C_TooltipInfo.GetInventoryItem), as the game's tooltip shows it. Equip-only effects ("Equip:")
+-- and gear with nothing to use are left out.
+local function WornUse(slot, itemID)
+	local link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
+	for _, get in ipairs({ C_Item and C_Item.GetItemSpell, rawget(_G, "GetItemSpell") }) do
+		local ok, name, spell = pcall(get, link or itemID)
+		if ok and (name or spell) then
+			return true
+		end
+	end
+	local tip = C_TooltipInfo and C_TooltipInfo.GetInventoryItem
+	local ok, data = pcall(function() return tip and tip("player", slot) end)
+	local use = rawget(_G, "ITEM_SPELL_TRIGGER_ONUSE") or "Use:"
+	for _, line in ipairs(ok and type(data) == "table" and data.lines or {}) do
+		local text = line.leftText
+		if type(text) == "string" and not ns.Secret(text) and text:sub(1, #use) == use then
+			return true
+		end
+	end
+	return false
+end
+
 local function Items()
 	local list, seen = {}, {}
 	local worn = {}
 	for slot = EQUIPPED_FIRST, EQUIPPED_LAST do
 		local itemID = GetInventoryItemID and GetInventoryItemID("player", slot)
-		local spell = itemID and C_Item and C_Item.GetItemSpell and C_Item.GetItemSpell(itemID)
-		if spell and not seen[itemID] then
+		if itemID and not seen[itemID] and WornUse(slot, itemID) then
 			seen[itemID] = true
 			local action = { kind = "item", id = itemID }
-			table.insert(worn, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action), group = "Equipped" })
+			table.insert(worn, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action), group = "Equipped",
+				equipped = slot })
 		end
 	end
+	local names = {}
+	for _, entry in ipairs(worn) do
+		table.insert(names, entry.text)
+	end
+	ns.Log("ui", "items: worn with a Use: %s", #names > 0 and table.concat(names, ", ") or "none")
 	for bag = 0, 4 do
 		for slot = 1, C_Container.GetContainerNumSlots(bag) do
 			local link = C_Container.GetContainerItemLink(bag, slot)
