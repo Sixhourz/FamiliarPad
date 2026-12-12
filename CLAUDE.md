@@ -94,5 +94,10 @@ then the packager). Never push a `v*` tag without the author's go: it publishes 
 
 ```
 python -m pip install lupa
-python tests/verify.py
+python tests/verify.py      # the engine (Sixhourz/ForeverTwin) at $FOREVER_TWIN or ../ForeverTwin,
+                            # at the commit in tests/TWIN_VERSION
 ```
+
+The game's stand-in (mock_wow, mock_secure, widget_api, the write guard) lives in ForeverTwin, not here. A fact
+about the game in general goes there with its test (its CLAUDE.md); then move the pin here once the full suite
+passes on it. What a catch of the write guard may write is in `tests/guard_allow.lua`, one entry per file and target.

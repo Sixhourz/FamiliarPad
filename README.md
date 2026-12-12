@@ -89,7 +89,9 @@ python -m pip install lupa
 python tests/verify.py
 ```
 
-They run FamiliarPad in a stand-in for the game (taken from Hitlist), with the layout check on.
+They run FamiliarPad in a twin of the game, the author's private engine (ForeverTwin), with the
+write guard and the layout check on. verify.py finds it at `$FOREVER_TWIN` or `../ForeverTwin` and
+needs the commit pinned in `tests/TWIN_VERSION`; CI checks it out with a read-only token.
 
 ## Licence
 

@@ -1,0 +1,41 @@
+# The engine the tests run in (Sixhourz/ForeverTwin, private), checked out at the commit
+# tests/TWIN_VERSION pins, into ../ForeverTwin where tests/verify.py looks for it. Outside the
+# add-on's folder, so the packager never sees it.
+# The token is the FOREVER_TWIN_TOKEN secret: a fine-grained, read-only token for ForeverTwin
+# alone (Contents: read). It is never printed or written to a file.
+name: ForeverTwin
+description: Check out the twin at the pinned commit
+inputs:
+  token:
+    description: FOREVER_TWIN_TOKEN
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: pin
+      shell: bash
+      run: echo "ref=$(tr -d '[:space:]' < tests/TWIN_VERSION)" >> "$GITHUB_OUTPUT"
+    # (One clear line, before the checkout's own long error, when the secret is missing or no
+    # longer reads the repository.)
+    - shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+      run: |
+        if [ -z "$TOKEN" ]; then
+          echo "::error::The FOREVER_TWIN_TOKEN secret is missing: the tests can't get the twin (Sixhourz/ForeverTwin)."
+          exit 1
+        fi
+        code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/Sixhourz/ForeverTwin)
+        if [ "$code" != "200" ]; then
+          echo "::error::The FOREVER_TWIN_TOKEN secret can't read Sixhourz/ForeverTwin (HTTP $code): it has expired, or is not for that repository."
+          exit 1
+        fi
+    - uses: actions/checkout@v4
+      with:
+        repository: Sixhourz/ForeverTwin
+        token: ${{ inputs.token }}
+        ref: ${{ steps.pin.outputs.ref }}
+        path: .forevertwin
+        persist-credentials: false
+    - shell: bash
+      run: mv .forevertwin ../ForeverTwin

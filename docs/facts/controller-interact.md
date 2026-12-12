@@ -50,7 +50,7 @@
   (FamiliarPad's Interact Prompt, 12 Dec, does it this way: `ns.PromptCondition`, `ns.PromptMark` in
   `Core/Interact.lua`, the attribute `padline-pmark` on the button. Tests only, unseen in the game.)
 - **File.** `C_Spell.IsSpellHarmful(spell)` and `C_Item.IsHarmfulItem(item)` are in Forever's function
-  list (Ketho's `forever` branch, as `tests/widget_api.lua` has it). The Interact Prompt asks them
+  list (Ketho's `forever` branch, as ForeverTwin's `engine/widget_api.lua` has it). The Interact Prompt asks them
   whether a button's own action may follow the game's Interact tap in a fight.
 - **Unseen.** Whether `UnitName("softinteract")` names a world object (ore, a mailbox) for an add-on,
   and whether `UnitIsGameObject("softinteract")` and `UnitIsInInteractRange("softinteract")` answer in

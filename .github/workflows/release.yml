@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/forevertwin
+        with:
+          token: ${{ secrets.FOREVER_TWIN_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

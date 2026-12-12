@@ -50,3 +50,17 @@ An old clone that pushes puts the whole old history back.
    `git log --all -p | grep -ic <name>`. Open one old id quoted in the CHANGELOG on GitHub: it
    should not be found.
 3. Fill in Source and Issues on the CurseForge project.
+
+## The tests' engine once the repo is public
+
+The tests run in ForeverTwin, which stays private. CI checks it out with the `FOREVER_TWIN_TOKEN`
+secret (`.github/actions/forevertwin`). A pull request from a fork gets no secret, so its tests stop
+at that step's one error line ("The FOREVER_TWIN_TOKEN secret is missing"), by design: the author's
+own pushes and branches still run in full.
+
+## Before going public: every commit signed Sixhourz
+
+A few commits on `main` were made under another author (for example the merge ebe7b27, signed
+"Claude <noreply@anthropic.com>", 12 Dec), against CLAUDE.md rule 6. The scrub re-authors every commit
+whose author is not Sixhourz with the no-reply email. Check with
+`git log --format='%an <%ae>' | sort -u` before and after: only that one line may be left.

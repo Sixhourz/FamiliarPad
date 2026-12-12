@@ -20,7 +20,7 @@ end
 
 function Run(ns)
 	local UI = ns.UI
-	local root = CreateFrame("Frame", nil, UIParent)
+	local root = MOCK.guard.Own(CreateFrame("Frame", nil, UIParent))
 	root:SetSize(400, 200)
 	root:SetPoint("CENTER")
 	UI.Name(root, "test.root")
@@ -58,7 +58,7 @@ function Run(ns)
 	Settle()
 	check((Flags(UI.CheckLayout(root)).OUT or 0) >= 1, "a label past the frame's edge is OUT")
 
-	local bar = CreateFrame("Frame", nil, UIParent)
+	local bar = MOCK.guard.Own(CreateFrame("Frame", nil, UIParent))
 	UI.Name(bar, "bar")
 	bar:SetSize(300, 80)
 	bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, -40)
@@ -70,15 +70,15 @@ function Run(ns)
 
 	-- A page's column reaches its aside: only the scroll bar's lane and one gap between them
 	-- (the author's screenshot of Edit Mode, 11 Dec: a wide empty band).
-	local page = CreateFrame("Frame", nil, UIParent)
+	local page = MOCK.guard.Own(CreateFrame("Frame", nil, UIParent))
 	page:SetSize(UI.WINDOW.width - 2 * UI.FRAME.side, 300)
 	page:SetPoint("CENTER")
 	UI.Name(page, "test.page")
-	local aside = UI.Name(CreateFrame("Frame", nil, page), "aside")
+	local aside = UI.Name(MOCK.guard.Own(CreateFrame("Frame", nil, page)), "aside")
 	aside:SetPoint("TOPRIGHT")
 	aside:SetPoint("BOTTOMRIGHT")
 	aside:SetWidth(360)
-	local column = UI.Name(CreateFrame("Frame", nil, page), "page.body")
+	local column = UI.Name(MOCK.guard.Own(CreateFrame("Frame", nil, page)), "page.body")
 	column:SetPoint("TOPLEFT", 28, -10)
 	column:SetSize(600, 200)
 	Settle()
@@ -92,7 +92,7 @@ function Run(ns)
 	page:Hide()
 
 	-- A picture beside its words shares their centre line, within 2; a row's picture fits its row.
-	local row = UI.Name(CreateFrame("Frame", nil, UIParent), "test.row")
+	local row = UI.Name(MOCK.guard.Own(CreateFrame("Frame", nil, UIParent)), "test.row")
 	row:SetSize(300, 36)
 	row:SetPoint("CENTER")
 	local icon = row:CreateTexture(nil, "ARTWORK")
