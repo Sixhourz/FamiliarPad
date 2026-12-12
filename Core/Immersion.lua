@@ -71,6 +71,30 @@ end
 
 local fades = {} -- frame -> { group, anim, base, now, from, to, start, length, out, key }
 
+-- A frame add-on code may touch: not one of the game's forbidden frames (any call but IsForbidden on one
+-- errors "Attempt to access forbidden object from code tainted by an AddOn": Start Immersion met one
+-- among UIParent's children, the author's report 12 Dec 1:24 PM CT), and its name, or nil.
+local function Usable(frame)
+	if type(frame) ~= "table" then
+		return false
+	end
+	if frame.IsForbidden then
+		local ok, forbidden = pcall(frame.IsForbidden, frame)
+		if not ok or forbidden then
+			return false
+		end
+	end
+	return true
+end
+local function NameOf(frame)
+	if not (Usable(frame) and frame.GetName) then
+		return nil
+	end
+	local ok, name = pcall(frame.GetName, frame)
+	return ok and type(name) == "string" and name or nil
+end
+Im.Usable = Usable
+
 -- Other parts of FamiliarPad use the same fades (rule 9). Progress Bars (UI/ProgressBars.lua) holds the
 -- game's two status bar holders see-through while its own bars show, whether Immersion Mode is on
 -- or not: Im.Hold(frame, true, part). And it stands in for them: while its bars show, Immersion's
@@ -83,7 +107,7 @@ function Im.Hold(frame, on, part)
 		return
 	end
 	if on then
-		holds[frame] = part or { key = frame.GetName and frame:GetName(), name = frame.GetName and frame:GetName() }
+		holds[frame] = part or { key = NameOf(frame), name = NameOf(frame) }
 		holds[frame].game = true
 	else
 		holds[frame] = nil
@@ -110,9 +134,9 @@ function Im.GameParts()
 	end
 	for _, piece in ipairs(ns.GamePieces and ns.GamePieces() or {}) do
 		local ok, frame = pcall(piece.Frame, piece)
-		if ok and type(frame) == "table" then
+		if ok and Usable(frame) then
 			local system = frame.system ~= nil and SystemName(frame.system) or nil
-			local key = frame.GetName and frame:GetName() or piece.id
+			local key = NameOf(frame) or piece.id
 			if not (system and FIGHT[system]) and not FIGHT_IDS[piece.id] and not (key and FIGHT[key]) then
 				Add(key, piece.name, frame)
 			end
@@ -125,7 +149,7 @@ function Im.GameParts()
 	end
 	for key, on in pairs(Settings().parts) do
 		local frame = on and rawget(_G, key)
-		if type(frame) == "table" and frame.GetObjectType then
+		if Usable(frame) and frame.GetObjectType then
 			Add(key, key == "DamageMeter" and (rawget(_G, "HUD_EDIT_MODE_DAMAGE_METER_LABEL") or "Damage Meter") or key, frame)
 		end
 	end
@@ -140,7 +164,7 @@ function Im.AddonFrames()
 	local by, order = {}, {}
 	local children = { UIParent:GetChildren() }
 	for _, child in ipairs(children) do
-		local name = child.GetName and child:GetName()
+		local name = NameOf(child)
 		if name and (child:IsShown() or fades[child]) then
 			local ok, secure, addon = pcall(issecurevariable, name)
 			if ok and secure == false and type(addon) == "string" and addon ~= "" and addon ~= addonName then
@@ -188,7 +212,7 @@ local function Fade(frame, out, part)
 	if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then
 		if waiting[frame] ~= out then
 			waiting[frame] = out
-			ns.Log("game", "immersion: %s is protected, %s after the fight", tostring(part and part.name or (frame.GetName and frame:GetName())),
+			ns.Log("game", "immersion: %s is protected, %s after the fight", tostring(part and part.name or NameOf(frame)),
 				out and "fades" or "comes back")
 		end
 		return

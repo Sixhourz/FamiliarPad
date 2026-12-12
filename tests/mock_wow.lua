@@ -447,7 +447,15 @@ function Frame:SetShown(shown) if shown then self:Show() else self:Hide() end en
 function Frame:IsShown() return self.shown end
 function Frame:IsVisible() return Visible(self) end
 function Region:IsVisible() return Visible(self) end
-function Frame:GetName() return self.name end
+function Frame:GetName()
+	if self.forbidden then
+		error("calling 'GetName' on bad self (Attempt to access forbidden object from code tainted by an AddOn)", 2)
+	end
+	return self.name
+end
+-- A forbidden frame (the game's own protected UI, MOCK: frame.forbidden = true): any method but
+-- IsForbidden errors for add-on code; here GetName does, as Start Immersion met it (12 Dec).
+function Frame:IsForbidden() return self.forbidden == true end
 function Frame:GetParent() return self.parent end
 function Frame:SetParent(parent)
 	if self.parent and self.parent.children then

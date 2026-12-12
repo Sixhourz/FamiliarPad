@@ -27,6 +27,9 @@ function BeforeLoad()
 	Global("DetailsBaseFrame1", CreateFrame("Frame", "DetailsBaseFrame1", UIParent))
 	Global("WeakAurasFrame", CreateFrame("Frame", "WeakAurasFrame", UIParent))
 	Global("HiddenAddonFrame", CreateFrame("Frame", "HiddenAddonFrame", UIParent)):Hide()
+	-- (One of the game's forbidden frames among UIParent's children: GetName on it errors, the author's
+	-- Start Immersion report 12 Dec 1:24 PM CT.)
+	Global("ForbiddenGameFrame", CreateFrame("Frame", "ForbiddenGameFrame", UIParent)).forbidden = true
 	MOCK.globalOwners.DetailsBaseFrame1 = "Details"
 	MOCK.globalOwners.WeakAurasFrame = "WeakAuras"
 	MOCK.globalOwners.HiddenAddonFrame = "Hidden"
@@ -74,6 +77,7 @@ function Run(ns)
 	local by, order = Im.AddonFrames()
 	equal(table.concat(order, ","), "Details,WeakAuras", "other add-ons by the add-on that set the frame's name; a hidden one isn't listed")
 	check(Im.IsMeter("Details") and not Im.IsMeter("WeakAuras"), "Details! is a damage meter")
+	check(not Im.Usable(_G.ForbiddenGameFrame or { IsForbidden = function() return true end }), "a forbidden frame is left alone (no error)")
 
 	-- Promise 1: one press fades every part set On within 0.3 s.
 	Im.Set(true)
