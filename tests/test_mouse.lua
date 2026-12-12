@@ -7,7 +7,7 @@
 --  4. A choice: its arrows step it, its box opens the list, a click on a line picks it.
 --  5. The tabs' and the rail's end pictures press L2 / R2 and L1 / R1.
 --  6. A right click anywhere in the window is Back.
---  7. The wheel is Up and Down.
+--  7. The wheel scrolls the list and never moves the pick (the author, 12 Dec); a pad press brings the pick back.
 --  8. Pointing picks a row only when the pointer moved.
 --  9. Every page: each shown setting row, slider and choice takes the mouse.
 
@@ -225,16 +225,64 @@ function Run(ns)
 	equal(presses[1], "right", "a right click on a row presses Circle")
 	window:GetScript("OnMouseUp")(window, "LeftButton")
 
-	-- 7. The wheel.
+	-- 7. The wheel scrolls; it never moves the pick (the author, 12 Dec, v1 checklist: "only scroll").
 	UI.Open(toggle.page.section, toggle.page.tab)
 	page = UI.CurrentPage()
 	UI.Select(page, toggle.index)
 	presses = {}
 	window:GetScript("OnMouseWheel")(window, -1)
-	equal(presses[1], "down", "the wheel down presses Down")
 	window:GetScript("OnMouseWheel")(window, 1)
-	equal(presses[2], "up", "the wheel up presses Up")
-	equal(page.selected, toggle.index, "down then up lands back on the row")
+	equal(#presses, 0, "the wheel presses nothing")
+	equal(page.selected, toggle.index, "and leaves the pick where it was")
+	-- A page longer than the window: the rows move by three, the pick stays, even out of view.
+	local long, most = nil, 0
+	for _, each in ipairs(UI.pages) do
+		if not each.hidden and not each.live and each.section == "Interface" then
+			UI.Open(each.section, each.tab)
+			if each.items and #each.items > most and each.first then
+				long, most = each, #each.items
+			end
+		end
+	end
+	UI.Open(long.section, long.tab)
+	UI.Select(long, 1)
+	local first = long.first
+	local picked = long.selected
+	window:GetScript("OnMouseWheel")(window, -1)
+	equal(long.selected, picked, long.tab .. ": a wheel turn down leaves the pick on its row")
+	check(long.first > first, long.tab .. ": and the rows move on (first shown " .. first .. " -> " .. long.first .. ")")
+	check(not long.rows[picked].frame:IsShown(), "the picked row may scroll out of view")
+	window:GetScript("OnMouseWheel")(window, -1)
+	window:GetScript("OnMouseWheel")(window, -1)
+	window:GetScript("OnMouseWheel")(window, -1)
+	window:GetScript("OnMouseWheel")(window, -1)
+	window:GetScript("OnMouseWheel")(window, -1)
+	window:GetScript("OnMouseWheel")(window, -1)
+	check(long.items[#long.items].frame:IsShown(), "turned all the way: the last row shows, no gap after it")
+	equal(long.selected, picked, "the pick still where it was")
+	UI.Pad("down")
+	check(long.rows[long.selected].frame:IsShown(), "a press of the pad brings the pick back into view")
+	-- A list of picks (Add To Ring in the ring editor): the same.
+	local ring = ns.NewRing()
+	UI.EditRing(ring, 1)
+	local editor = UI.CurrentPage()
+	for index, tab in ipairs(editor.tabList) do
+		if #tab.entries > editor.pickVisible + 3 then editor.tabIndex = index end
+	end
+	editor:Show()
+	if #editor.list > editor.pickVisible + 3 then
+		local at = editor.at
+		window:GetScript("OnMouseWheel")(window, -1)
+		equal(editor.at, at, "a list of picks: the wheel leaves the pick")
+		equal(editor.top, 1 + UI.WHEEL_ROWS, "and scrolls by three rows")
+		UI.Pad("down")
+		equal(editor.at, at + 1, "the pad moves the pick")
+		check(editor.top <= editor.at and editor.at < editor.top + editor.pickVisible, "and brings it back into view")
+	end
+	ns.DeleteRing(ring)
+	UI.Open(toggle.page.section, toggle.page.tab)
+	page = UI.CurrentPage()
+	UI.Select(page, toggle.index)
 
 	-- 8. Pointing picks only when the pointer moved.
 	local other

@@ -111,11 +111,12 @@ local function Make()
 	window:SetPoint("CENTER")
 	window:SetFrameStrata("DIALOG")
 	window:EnableMouse(true)
-	-- The mouse (promises 6 and 7): a right click anywhere is Back; the wheel is Up and Down.
+	-- The mouse (promises 6 and 7): a right click anywhere is Back; the wheel scrolls the page's
+	-- list and never moves the pick (the author, 12 Dec: UI.WheelScroll).
 	UI.Mouse.Back(window)
 	window:EnableMouseWheel(true)
 	window:SetScript("OnMouseWheel", function(_, delta)
-		UI.Mouse.Press(delta > 0 and "up" or "down")
+		UI.WheelScroll(delta)
 	end)
 	window:EnableGamePadButton(true)
 	UI.Background(window, C.window)
@@ -689,6 +690,9 @@ function ShowPageNow(page)
 	if current and current.frame then
 		current.frame:Hide()
 	end
+	if current ~= page and UI.WheelDone then
+		UI.WheelDone(page) -- (a page comes back with its pick in view)
+	end
 	if UI.Live then
 		UI.Live.Stop()
 	end
@@ -856,6 +860,7 @@ function UI.Pad(spot)
 		UI.Mouse.Look() -- (where the pointer is now: only moving it from here picks by pointing)
 	end
 	local page = current
+	UI.WheelDone(page) -- (a press brings the pick back into view after the wheel scrolled it away)
 	local before = FocusOf(page)
 	UI.moving, UI.paging, UI.soundPlayed = MOVES[spot], nil, nil
 	PadPress(spot)

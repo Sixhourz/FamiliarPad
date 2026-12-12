@@ -685,8 +685,8 @@ local function Arrange(page)
 	end
 	at = at or 1
 	local room = page.docking and UI.DockRoom and UI.DockRoom(page) or UI.PageRoom and UI.PageRoom() or 400
-	local first = math.max(1, math.min(page.first or 1, #items))
-	if at <= first then
+	local first = math.max(1, math.min(page.wheelFirst or page.first or 1, #items))
+	if at <= first and not page.wheelFirst then
 		first = (items[at - 1] and items[at - 1].heading) and at - 1 or at -- (a group's first row brings its heading)
 	end
 	local function Last(from)
@@ -706,8 +706,17 @@ local function Arrange(page)
 	if after and after.row and after.row.follows then
 		want = at + 1
 	end
-	while Last(first) < want and first < at do
-		first = first + 1
+	if page.wheelFirst then
+		-- (Turned by the mouse wheel: the rows move, the pick stays, even out of view. No gap
+		-- after the last row.)
+		while first > 1 and Last(first - 1) >= #items do
+			first = first - 1
+		end
+		page.wheelFirst = first
+	else
+		while Last(first) < want and first < at do
+			first = first + 1
+		end
 	end
 	page.first = first
 	local last, y = Last(first), 0
@@ -1514,11 +1523,17 @@ function UI.PickDraw(page, note)
 		page.at = page.at + 1
 	end
 	page.at = math.max(1, math.min(page.at, math.max(#list, 1)))
-	page.top = math.max(1, math.min(page.top, page.at))
-	if page.at > page.top + visible - 1 then
-		page.top = page.at - visible + 1
+	if page.wheelTop then
+		-- (Turned by the mouse wheel: the rows move, the pick stays, even out of view.)
+		page.top = page.wheelTop
+	else
+		page.top = math.max(1, math.min(page.top, page.at))
+		if page.at > page.top + visible - 1 then
+			page.top = page.at - visible + 1
+		end
 	end
 	page.top = math.max(1, math.min(page.top, #list - visible + 1))
+	page.wheelTop = page.wheelTop and page.top
 	for index, line in ipairs(page.lines) do
 		local at = page.top + index - 1
 		local entry = list[at]
@@ -1539,6 +1554,36 @@ function UI.PickDraw(page, note)
 	page.scroll = page.scroll or UI.ScrollBar(page.lines[1], page.lines[visible])
 	page.scroll:Set(page.top, visible, #list)
 	page.empty:SetShown(#list == 0)
+end
+
+-- The mouse wheel (the author, 12 Dec, v1 checklist: "only scroll"): it scrolls the page's list by
+-- WHEEL_ROWS and never moves the pick, as the game's own scroll boxes. A picked row scrolled out of
+-- view stays picked; the next press of the pad brings it back into view (UI.Pad: UI.WheelDone).
+-- A list of picks (UI.PickLines), a page of setting rows, or a page's own page:Wheel(delta).
+UI.WHEEL_ROWS = 3
+function UI.WheelScroll(delta)
+	local page = UI.CurrentPage and UI.CurrentPage()
+	if not page or (UI.ChoiceListShown and UI.ChoiceListShown()) then
+		return false
+	end
+	local step = (delta > 0 and -1 or 1) * UI.WHEEL_ROWS
+	if page.lines and page.pickVisible and page.list and page.Show then
+		page.wheelTop = math.max(1, (page.wheelTop or page.top or 1) + step)
+		page:Show()
+	elseif page.items and page.body then
+		page.wheelFirst = math.max(1, (page.wheelFirst or page.first or 1) + step)
+		Arrange(page)
+	elseif page.Wheel then
+		page:Wheel(delta)
+	else
+		return false
+	end
+	return true
+end
+function UI.WheelDone(page)
+	if page then
+		page.wheelTop, page.wheelFirst = nil, nil
+	end
 end
 
 -- Up and Down skip the headings and wrap from the last row to the first (as on every page).
