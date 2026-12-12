@@ -820,9 +820,12 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   of the game's is shown (`GamepadMode.FrameControlsManager.focusedFrame` or any of its
   `shownFrames`, `PopupHandler.visiblePopups`, `EditModeManagerFrame`, `GamepadActionBarEditFrame`,
   `GamepadHudMode`, `GamepadRadial`), or for 2 s after it is first seen (a window on its way). After
-  that FamiliarPad takes its keys back and logs "gate: the game's set ... stuck". While waiting it
-  looks again every 2 s. `/fpad fix` takes the keys back at once, out of a fight. Unproven in the
-  game: which set the party leave left up (the next log names it).
+  that FamiliarPad takes its keys back and logs "gate: the game's set ... stuck". `/fpad fix` takes
+  the keys back at once, out of a fight. SEEN (the author, 12 Dec 8:45 AM): after Leave Party by the drawer
+  the buttons came back by themselves, "broke for a second". That second was the 2 s ceiling and the
+  2 s look. Now (same day): a set whose window was seen shown and is gone 0.2 s is left behind and
+  taken back then ("gate: ... its window gone"); the 2 s grace is only for a set no window was ever
+  seen with; the gate looks every 0.1 s while it waits. Unproven: which set the drawer leaves up.
 - **Open (11 Dec 10:45 PM log).** 0.3 to 0.9 s after FamiliarPad's window closed, a set blocking
   Square came on for 3 to 6 s, with no game window logged. The recorder now names every set going
   on and off and the window the game gives the pad to ("the game's controls: set on ..."), so the

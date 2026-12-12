@@ -1899,7 +1899,11 @@ end
 -- Edit Mode, the game's Bind, its HUD mode, its Start wheel) keeps the gate shut as before, however
 -- long it stays.
 local STUCK_AFTER = 2
-local busySince, stuckSaid, stuckTimer
+-- (A set whose window was seen and has gone: taken back once it has been gone this long, so a
+-- window giving way to the next one doesn't let FamiliarPad in between. The author, 12 Dec 8:45 AM: after
+-- leaving a party by the drawer the buttons were gone "for a second": that was STUCK_AFTER.)
+local GONE_AFTER, LOOK_EVERY = 0.2, 0.1
+local busySince, stuckSaid, stuckTimer, windowSeen, goneSince
 local function Shown(frame)
 	return type(frame) == "table" and type(frame.IsShown) == "function" and frame:IsShown() and true or false
 end
@@ -1941,19 +1945,34 @@ function ns.GameStackBusy()
 	end
 	local ok, only = pcall(manager.IsOnlyCoreBindingSetActive, manager)
 	if not ok or only then
-		busySince, stuckSaid = nil, nil
+		busySince, stuckSaid, windowSeen, goneSince = nil, nil, nil, nil
 		return false
 	end
 	local now = GetTime()
 	busySince = busySince or now
-	if GameWindowUp() or now - busySince < STUCK_AFTER then
+	if GameWindowUp() then
+		windowSeen, goneSince = true, nil
+		return true
+	end
+	if windowSeen then
+		-- (Its window was up and is gone, its set left behind: no need to wait out the grace.)
+		goneSince = goneSince or now
+		if now - goneSince < GONE_AFTER then
+			return true
+		end
+	elseif now - busySince < STUCK_AFTER then
 		return true
 	end
 	if not stuckSaid then
 		stuckSaid = true
 		local top = manager.PeekName and select(2, pcall(manager.PeekName, manager)) or nil
-		ns.Log("bind", "gate: the game's set %s is up with no window of the game's shown for %.1f s: stuck, FamiliarPad takes its keys back",
-			tostring(top or "?"), now - busySince)
+		if windowSeen then
+			ns.Log("bind", "gate: the game's set %s is up, its window gone %.1f s: left behind, FamiliarPad takes its keys back",
+				tostring(top or "?"), now - goneSince)
+		else
+			ns.Log("bind", "gate: the game's set %s is up with no window of the game's shown for %.1f s: stuck, FamiliarPad takes its keys back",
+				tostring(top or "?"), now - busySince)
+		end
 	end
 	return false
 end
@@ -1969,14 +1988,14 @@ local function StackLetGo(how)
 	end
 	ns.ApplyBinds("the game's own controls let go: " .. how .. (stackWaiting and (" (and " .. stackWaiting .. ")") or ""))
 end
--- While the gate waits, it looks again every STUCK_AFTER seconds: a set left up by a window that went
--- without a word to the stack (no RemoveSet follows) is caught too.
+-- While the gate waits, it looks again every LOOK_EVERY seconds: a set left up by a window that went
+-- without a word to the stack (no RemoveSet follows) is caught the moment its window goes.
 function ns.WatchStuckSet()
 	if stuckTimer then
 		return
 	end
 	stuckTimer = true
-	C_Timer.After(STUCK_AFTER + 0.1, function()
+	C_Timer.After(LOOK_EVERY, function()
 		stuckTimer = nil
 		local manager = GameStack()
 		local ok, only = pcall(manager and manager.IsOnlyCoreBindingSetActive or function() return true end, manager)
@@ -2016,7 +2035,7 @@ function ns.WatchGameStack()
 	ns.Hook(manager, "ClearBindings", Changed("every set cleared"))
 	-- (A set put up starts the stuck clock again: a window just opened is never stuck.)
 	if type(manager.AddBindingSet) == "function" then
-		ns.Hook(manager, "AddBindingSet", function() busySince, stuckSaid = nil, nil end)
+		ns.Hook(manager, "AddBindingSet", function() busySince, stuckSaid, goneSince = nil, nil, nil end)
 	end
 	-- (The game can also say its HUD is usable with a set still up, inputbindingmanager.lua
 	-- fdid 6236301 AssumeCoreBindingsAreUsable: a re-bind waiting on the stack goes then too.)

@@ -138,8 +138,9 @@ function Run(ns)
 
 	-- A set left up with its window gone (the author, 12 Dec ~1:15 AM: in a party, Options on the game's
 	-- party frames, Leave Party, and FamiliarPad's buttons never came back; the gate waited for good).
-	-- A window shown keeps the gate shut however long; a set up with no window of the game's shown is
-	-- stuck: after 2 seconds FamiliarPad takes its keys back and says which set.
+	-- A window shown keeps the gate shut however long; its set left up once the window has gone a
+	-- fifth of a second is left behind: FamiliarPad takes its keys back and says which set (the author,
+	-- 12 Dec 8:45 AM: the 2-second wait was a gap he felt). A set up with no window ever seen waits 2 s.
 	SlashCmdList.FAMILIARPAD("debug")
 	local drawer = CreateFrame("Frame", nil, UIParent)
 	drawer:Show()
@@ -157,13 +158,15 @@ function Run(ns)
 	manager:RemoveSet(menuSet)
 	drawer:Hide()
 	GamepadMode.FrameControlsManager.shownFrames = { drawer }
+	MOCK.Advance(0.05)
+	equal(On("PAD1"), "", "just after: the game's core key, the gate still waits (the next window may be on its way)")
+	check(ns.GameStackBusy(), "under a fifth of a second: still busy")
 	MOCK.Advance(0.1)
-	equal(On("PAD1"), "", "just after: the game's core key, the gate still waits (a window may be on its way)")
-	check(ns.GameStackBusy(), "under two seconds: still busy")
-	MOCK.Advance(2.2)
-	equal(On("PAD1"), A, "two seconds with no window shown: Cross is FamiliarPad's again")
+	MOCK.Advance(0.1)
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), A, "its window gone a fifth of a second: Cross is FamiliarPad's again, no gap to feel")
 	equal(On("PADDUP"), "FamiliarPadButton" .. ns.SPOT.up.index, "and the D-pad")
-	contains(ns.LogText(), "gate: the game's set", "the stuck set is written down")
+	contains(ns.LogText(), "its window gone", "the set left behind is written down")
 	check(not ns.GameStackBusy(), "a stuck set doesn't shut the gate")
 	-- A bind changed with the stuck set still up goes on at once.
 	ns.SetBind("", "dleft", "combat", { kind = "spell", id = 635 })
@@ -179,16 +182,32 @@ function Run(ns)
 	MOCK.Advance(0.1)
 	equal(On("PAD1"), A, "all sets gone: FamiliarPad's")
 
+	-- A set put up with no window of the game's ever shown: the 2-second grace.
+	local bare = { name = "SomeAddOnBindings", keys = { "PAD1" } }
+	manager:AddBindingSet(bare)
+	ns.ApplyBinds("check")
+	MOCK.Advance(0.1)
+	MOCK.Advance(0.5)
+	equal(On("PAD1"), "SomeAddOnBindings", "no window ever: half a second on, still the set's")
+	for _ = 1, 20 do MOCK.Advance(0.1) end
+	equal(On("PAD1"), A, "two seconds: FamiliarPad's")
+	contains(ns.LogText(), "no window of the game's shown for", "the stuck set is written down")
+	manager:RemoveSet(bare)
+	MOCK.Advance(0.1)
+
 	-- In a fight the stuck set waits for the fight's end, as every re-bind does.
 	drawer:Show()
 	manager:AddBindingSet(drawerSet)
+	local fightMenu = { name = "SmartNavigationBindings", keys = { "PAD2" } }
+	manager:AddBindingSet(fightMenu)
 	MOCK.Advance(0.1)
 	MOCK.EnterCombat()
-	drawer:Hide() -- (its set left up: no window)
-	MOCK.Advance(3)
+	manager:RemoveSet(fightMenu) -- (Leave Party in the fight: the menu goes,)
+	drawer:Hide() -- (and the drawer's set is left up with no window)
+	for _ = 1, 30 do MOCK.Advance(0.1) end
 	equal(On("PAD1"), "FrameControlsManagerBindings", "in a fight: the stuck set's key until the fight ends")
 	MOCK.LeaveCombat()
-	MOCK.Advance(2.3)
+	for _ = 1, 23 do MOCK.Advance(0.1) end -- (the gate looks every tenth of a second)
 	equal(On("PAD1"), A, "the fight over, no window: FamiliarPad's")
 
 	-- /fpad fix takes the buttons back at once, past the gate, even with a window shown.
