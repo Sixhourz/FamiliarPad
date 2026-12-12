@@ -927,7 +927,8 @@ def regen_problems():
 # THE owner of the keys (the restructure, step B4): every key binding FamiliarPad writes from Lua goes
 # through ns.KeyOwner (Core/KeyOwner.lua); a snippet's own (self:SetBindingClick) stays in secure code and
 # is declared there. A call of the game's binding functions anywhere else fails. Hide Chat never binds.
-KEY_WRITE = re.compile(r'(?<![:.\w])(SetOverrideBinding\w*|ClearOverrideBindings|SetBinding\w*)\s*\(')
+# (Any naming of them outside a snippet's method call: a call, _G.SetOverrideBinding(, _G["..."] or a local alias.)
+KEY_WRITE = re.compile(r'(?<![:\w])(SetOverrideBinding\w*|ClearOverrideBindings|SetBinding\w*)(?!\w)')
 
 
 def key_owner_problems():

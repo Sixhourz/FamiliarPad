@@ -14,8 +14,11 @@
 -- The switch: FamiliarPadDB.dev.keyOwner, off by default.
 --   Off: each call writes the game's binding exactly as the part did before (same frame, same order),
 --        and the owner only records who holds what.
---   On:  the owner alone writes, on its own frame: each key gets the highest claim on it (the newest
---        on a tie), and a key let go goes to the claim under it.
+--   On:  the owner alone writes, on a frame of its own for each level: each key's binding at a level is
+--        that level's newest claim, and a higher level's is written again after a lower one's so the
+--        higher stays on top. A key let go at a level only comes off that level's frame: what was under
+--        it shows again as it was, under any of the game's sets that came since (no re-write, so the
+--        owner never jumps over a game window that has the pad).
 --
 --   KeyOwner.Clear(owner, frame)                         the part's keys let go (ClearOverrideBindings)
 --   KeyOwner.Click(owner, level, frame, key, button, mouse)   a key clicks a button (SetOverrideBindingClick)
@@ -37,18 +40,27 @@ local claims = {} -- owner -> key -> { level, kind, target, mouse, at }
 local declared = {} -- owner -> { level, keys, what }
 local frameOf = {} -- owner -> the game frame its bindings went on (with the switch off)
 local seq = 0
-local frame -- the owner's own frame, made the first time the switch is on
+local frames = {} -- level -> the owner's frame for it, made the first time the switch is on
 
 function K.On()
 	local dev = ns.db and ns.db.dev
 	return type(dev) == "table" and dev.keyOwner == true
 end
 
-local function Frame()
-	if not frame then
-		frame = CreateFrame("Frame")
+local function Frame(level)
+	if not frames[level] then
+		frames[level] = CreateFrame("Frame")
 	end
-	return frame
+	return frames[level]
+end
+-- Whether a frame is one of the owner's (for the tests).
+function K.OwnsFrame(frame)
+	for _, own in pairs(frames) do
+		if own == frame then
+			return true
+		end
+	end
+	return false
 end
 
 -- The claim that holds a key now: the highest level, the newest on a tie.
@@ -64,15 +76,42 @@ local function Holder(key)
 	return best, bestOwner
 end
 
--- (On only.) Writes the holder of one key onto the owner's frame, or lets the key go.
-local function Write(key)
-	local claim = Holder(key)
+-- The newest claim on a key at one level, or nil.
+local function AtLevel(key, level)
+	local best
+	for _, keys in pairs(claims) do
+		local claim = keys[key]
+		if claim and claim.level == level and (not best or claim.at > best.at) then
+			best = claim
+		end
+	end
+	return best
+end
+local function Put(key, level, claim)
+	local own = Frame(level)
 	if not claim then
-		SetOverrideBinding(Frame(), true, key, nil)
+		SetOverrideBinding(own, true, key, nil)
+	elseif claim.kind == "click" and claim.mouse == nil then
+		SetOverrideBindingClick(own, true, key, claim.target)
 	elseif claim.kind == "click" then
-		SetOverrideBindingClick(Frame(), true, key, claim.target, claim.mouse)
+		SetOverrideBindingClick(own, true, key, claim.target, claim.mouse)
 	else
-		SetOverrideBinding(Frame(), true, key, claim.target)
+		SetOverrideBinding(own, true, key, claim.target)
+	end
+end
+-- (On only.) Writes a key's binding at one level; after a write, each higher level's is written again
+-- so it stays newest. A key let go only comes off that level's frame.
+local function Write(key, level)
+	local claim = AtLevel(key, level)
+	Put(key, level, claim)
+	if not claim then
+		return
+	end
+	for rank = RANK[level] + 1, #K.LEVELS do
+		local higher = AtLevel(key, K.LEVELS[rank])
+		if higher then
+			Put(key, K.LEVELS[rank], higher)
+		end
 	end
 end
 
@@ -95,8 +134,8 @@ function K.Clear(owner, gameFrame)
 	local had = {}
 	for other, keys in pairs(claims) do
 		if other == owner or (gameFrame and frameOf[other] == gameFrame) then
-			for key in pairs(keys) do
-				had[key] = true
+			for key, claim in pairs(keys) do
+				had[key .. "\0" .. claim.level] = { key, claim.level }
 			end
 			claims[other] = nil
 		end
@@ -105,27 +144,33 @@ function K.Clear(owner, gameFrame)
 		ClearOverrideBindings(gameFrame)
 		return
 	end
-	for key in pairs(had) do
-		Write(key)
+	for _, pair in pairs(had) do
+		Write(pair[1], pair[2])
 	end
 end
 
 function K.Click(owner, level, gameFrame, key, button, mouse)
 	Record(owner, level, gameFrame, key, "click", button, mouse)
 	if not K.On() then
-		SetOverrideBindingClick(gameFrame, true, key, button, mouse)
+		-- (The same call as the part made before: with no mouse button, four arguments, not a fifth nil.)
+		if mouse == nil then
+			SetOverrideBindingClick(gameFrame, true, key, button)
+		else
+			SetOverrideBindingClick(gameFrame, true, key, button, mouse)
+		end
 		return
 	end
-	Write(key)
+	Write(key, level)
 end
 
 function K.Command(owner, level, gameFrame, key, command)
+	local before = claims[owner] and claims[owner][key]
 	Record(owner, level, gameFrame, key, "command", command)
 	if not K.On() then
 		SetOverrideBinding(gameFrame, true, key, command)
 		return
 	end
-	Write(key)
+	Write(key, before and before.level or level)
 end
 
 function K.Declare(owner, level, keys, what)
