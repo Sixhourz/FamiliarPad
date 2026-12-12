@@ -867,6 +867,40 @@ def game_door_problems():
     return problems
 
 
+# THE queue for "once the fight is over" (the restructure, step B2): ns.WhenSafe (Core/Safe.lua). A file
+# that catches up on PLAYER_REGEN_ENABLED by itself is on REGEN_WAITING, with how many lines of it name the
+# event; that list only shrinks. Listening to react to the fight's end itself (the bar's look, a log line,
+# a refresh that is no catch-up) is allowed, counted in REGEN_REACTS. Hide Chat keeps its own (rule 11).
+REGEN_WAITING = {
+    "Core/Press.lua": 1, "Core/GroupWalk.lua": 1, "Core/Targeting.lua": 1, "Core/Healer.lua": 1,
+    "Core/Immersion.lua": 1, "Core/Rings.lua": 1, "UI/GameBind.lua": 1, "UI/GameMenu.lua": 1,
+    "UI/ProgressBars.lua": 1, "UI/GameBags.lua": 1, "UI/CastBar.lua": 1, "UI/Bar.lua": 1, "UI/Shell.lua": 1,
+}
+REGEN_REACTS = {
+    "Core/Safe.lua": 1,  # the queue itself
+    "UI/Bar.lua": 2,  # the bar's look in and out of a fight
+    "Core/Targeting.lua": 1,  # the target marks drawn again
+    "Core/Interact.lua": 2,  # Interact's and its prompt's watch looks again
+    "Core/MainMenu.lua": 1,  # Start follows the cast state
+    "Core/Record.lua": 1,  # the recorder writes "fight ends"
+    "Core/ChatHide/Engine.lua": 2,  # Hide Chat's own guards (rule 11)
+}
+
+
+def regen_problems():
+    problems = []
+    for name in toc_files():
+        rel = name.replace("\\", "/")
+        text = (ADDON / rel).read_text(encoding="utf-8")
+        count = sum(1 for line in text.splitlines() if "PLAYER_REGEN_ENABLED" in line.split("--", 1)[0])
+        allowed = REGEN_WAITING.get(rel, 0) + REGEN_REACTS.get(rel, 0)
+        if count > allowed:
+            problems.append(f"{rel}: catches up on PLAYER_REGEN_ENABLED by itself ({count} lines, {allowed} allowed): use ns.WhenSafe (Core/Safe.lua)")
+        elif count < allowed:
+            problems.append(f"{rel}: {count} lines name PLAYER_REGEN_ENABLED, {allowed} listed: lower REGEN_WAITING in verify.py (the list only shrinks)")
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -919,7 +953,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad
