@@ -876,6 +876,63 @@ def source_problems():
     return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems()
 
 
+# luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad
+# has, and no local before it is set (.luacheckrc says which checks). The game's names are .luacheckrc's list plus
+# every global the stand-in defines. Without luacheck on the PATH this is skipped with a line, unless
+# FAMILIARPAD_LUACHECK=required (CI sets it). Every other warning is counted, not failed.
+# LUACHECK_KNOWN: findings in today's code reported to the overseer (12 Dec), not fixed by the test lane. The list
+# only shrinks: a fixed one is taken out in the fix's commit.
+LUACHECK_KNOWN = {
+    ("UI/Bar.lua", "binding"),  # read as a nil global at lines 296 and 342 (no local of that name in scope)
+    ("UI/Bar.lua", "livePart"),  # Bar.Live sets a global livePart: its local is declared lower, at line 1120
+}
+LUACHECK_CHECKS = ["111", "112", "113", "321"]
+
+
+def stand_in_globals():
+    lua = lua51.LuaRuntime(unpack_returned_tuples=True)
+    lua.execute(HARNESS)
+    before = set(lua.globals().GlobalNames())
+    for name in ("widget_api.lua", "mock_wow.lua", "mock_secure.lua"):
+        lua.execute((TESTS / name).read_text(encoding="utf-8"))
+    # (FamiliarPad's own globals stay writable: .luacheckrc lists them.)
+    names = set(lua.globals().GlobalNames()) - before - {"MOCK", "WIDGET_API", "SlashCmdList"} - ALLOWED_GLOBALS
+    for name in lua.globals().WIDGET_API.functions.keys():
+        names.add(re.split(r"[.:]", name)[0])
+    return sorted(names - ALLOWED_GLOBALS - {"SlashCmdList"})
+
+
+def luacheck_problems():
+    import os
+    import shutil
+    import subprocess
+    exe = shutil.which("luacheck")
+    if not exe:
+        if os.environ.get("FAMILIARPAD_LUACHECK") == "required":
+            return ["luacheck isn't installed (CI: luarocks install luacheck)"]
+        print("skip luacheck: not installed here (CI runs it; luarocks install luacheck)")
+        return []
+    files = [name.replace("\\", "/") for name in toc_files() if name.endswith(".lua")]
+    base = [exe, "--no-color", "--formatter", "plain", "--codes", *files, "--read-globals", *stand_in_globals()]
+    run = subprocess.run(base + ["--only", *LUACHECK_CHECKS], cwd=ADDON, capture_output=True, text=True)
+    problems = []
+    for line in run.stdout.splitlines():
+        found = re.match(r"([^:]+):\d+:\d+: \(W\d+\) .*'([^']+)'", line)
+        if found and (found.group(1), found.group(2)) in LUACHECK_KNOWN:
+            continue
+        if line.strip():
+            problems.append("luacheck " + line.strip())
+    if run.returncode > 1 and not problems:
+        problems.append("luacheck failed: " + (run.stderr.strip() or run.stdout.strip())[:300])
+    others = subprocess.run(base, cwd=ADDON, capture_output=True, text=True).stdout
+    counts = {}
+    for code in re.findall(r"\((W\d+)\)", others):
+        if code[1:] not in LUACHECK_CHECKS:
+            counts[code] = counts.get(code, 0) + 1
+    print("luacheck: other warnings, counted not failed: " + (", ".join(f"{c} {n}" for c, n in sorted(counts.items())) or "none"))
+    return problems
+
+
 def run(test):
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(HARNESS)
@@ -936,7 +993,7 @@ def main():
     if len(sys.argv) > 1:
         tests = [test for test in tests if any(word in test.stem for word in sys.argv[1:])]
     failed = 0
-    problems = source_problems()
+    problems = source_problems() + luacheck_problems()
     for problem in problems:
         print("FAIL", problem)
     failed += 1 if problems else 0
