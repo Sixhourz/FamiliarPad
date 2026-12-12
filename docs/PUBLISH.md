@@ -44,7 +44,7 @@ Steps, on the day the repo goes public:
    It refuses to push if any trace is left. If the repo is renamed or moved to a new empty repo
    at the same time, add `--to https://github.com/Sixhourz/FamiliarPad.git`; a new repo also
    leaves no old commit reachable on GitHub by its id (see 5).
-4. Every clone made before is thrown away and cloned again: the PC's `C:\_git\Addons\Padline`
+4. Every clone made before is thrown away and cloned again: the PC's `C:\_git\Addons\Padline` (OLD_NAME_OK)
    (the AddOns link points at it, so re-make the junction to the new clone), and any cloud
    thread's. An old clone that pushes puts the whole old history back.
 5. GitHub keeps old commits reachable by their id for a while after a force-push. Pull requests

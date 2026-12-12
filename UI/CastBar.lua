@@ -395,7 +395,7 @@ local function Make()
 	frame.pip = Art("OVERLAY", 1, "ui-castingbar-pip")
 	frame.pip:Hide()
 	-- (No dark square behind the picture: the game's own cast bar Icon has none, castingbarframe.xml
-	-- 5612742 l.247. the author, 12 Dec 9:28 AM CT, asked for it gone; tests/test_castbar.lua keeps it so.)
+	-- 5612742 l.247. The author, 12 Dec 9:28 AM CT, asked for it gone; tests/test_castbar.lua keeps it so.)
 	frame.icon = Art("BACKGROUND", 1)
 	frame.icon:SetPoint("RIGHT", frame, "LEFT", -4, 0) -- (4 units, as the board draws it)
 	frame.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) -- (the game's own spell-picture edge trimmed)
