@@ -23,7 +23,7 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
   next attempt, and do it that way (the author, 9 Dec). Check it first too when building something it
   already has. Rule 1 still holds: facts only, own code.
 - The mockups canvas (link in `docs/SPEC.md`) has one page per part of the add-on (the author, 12 Dec):
-  `start`, `window`, `keys`, `rings`, `targeting`, `bars`, `bags`, `settings`, `setup`, `other`.
+  `start`, `window`, `keys`, `rings`, `targeting`, `bars`, `bags`, `settings`, `setup`, and `archive`.
   Every board in `project/canvas.json` carries its `page`; a new one goes on its part's page, in the
   "Boards not built yet" row (moved up to "Built" once built), with the frame on a free spot. Re-read
   `canvas.json` just before each publish. Link a board as `#artboard-<Name>`, a page as `#page-<id>`.
@@ -31,6 +31,11 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
   textures, frames, glyphs and icons from the game files, FamiliarPad's own built look, or his screenshots. Never
   invent a stand-in, a flat or dashed placeholder, or a look of your own, and never deviate from the real element.
   If the real one can't be found, say so on the board and ask; don't draw a guess.
+- The live pages show only the current build and plans that are approved or waiting on the author's decision
+  (the author, 12 Dec, after an old board was taken for the plan). When a build changes or drops a design, the
+  thread that pushes it moves the old board to the `archive` page in the same step: title starts
+  `ARCHIVED <date> (<why>):`, laid out under its old page's heading. So does a board the author declines or
+  never picks. A board still right but drawn in an older window gets "redraw due" in its title until redrawn.
 
 ## Rules
 
