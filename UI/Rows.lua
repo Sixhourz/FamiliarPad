@@ -630,6 +630,38 @@ function UI.ColumnWidth(asideWidth)
 	return math.max(UI.COLUMN.width, page - UI.COLUMN.left - (asideWidth or UI.COLUMN.aside) - UI.SCROLL_LANE - S.gap)
 end
 
+-- The Live Preview card at the top of a live page's aside: "{r3} Live Preview" and a line, a
+-- click is {r3}. One card for every live page, its own layout too (Interact). Placed by the caller.
+function UI.LiveCard(page, aside, width)
+	-- (the author, 8 Dec: the page keeps its layout; a button starts the live preview, on the screen
+	-- itself, and Back leaves it. 9 Dec: "way too hidden": it was one small line.)
+	local card = CreateFrame("Button", nil, aside)
+	UI.Name(card, "aside.live")
+	card:SetSize(width, 86)
+	UI.Background(card, C.box)
+	-- (Gold is focus only: the card's edge and title are the control colours; group 5.)
+	UI.Outline(card, 1, C.edge)
+	page.liveHint = UI.Text(card, "GameFontNormalLarge", C.text)
+	page.liveHint.keySize = 24
+	page.liveHint:SetPoint("TOPLEFT", 12, -12)
+	page.liveHint:SetText("{r3} Live Preview")
+	card.sub = UI.Text(card, "GameFontHighlightSmall", C.text)
+	card.sub:SetPoint("TOPLEFT", page.liveHint, "BOTTOMLEFT", 0, -8)
+	card.sub:SetWidth(width - 24)
+	card.sub:SetJustifyH("LEFT")
+	card.sub:SetText("On your real screen, as you change it.")
+	UI.Mouse.Click(card, function() UI.Pad("r3") end)
+	-- (As tall as what it holds, never a fixed number: in the game the {r3} picture and the
+	-- title took more than 86, and the second line hung off the bottom. the author, 10 Dec.)
+	local function Fit()
+		card:SetHeight(math.ceil(12 + page.liveHint:GetStringHeight() + 8 + card.sub:GetStringHeight() + 12))
+	end
+	Fit()
+	card:SetScript("OnShow", Fit)
+	page.liveCard = card
+	return card
+end
+
 -- A page laid out the usual way: its title and line, then columns of groups, then the aside.
 -- columns = { { { title, rows }, ... }, ... }.
 function UI.StandardPage(page, frame, columns)
@@ -664,33 +696,8 @@ function UI.StandardPage(page, frame, columns)
 	aboutTitle:SetPoint("TOPLEFT", S.pad, -18)
 	aboutTitle:SetText("About this setting")
 	if page.live then
-		-- (the author, 8 Dec: the page keeps its layout; a button starts the live preview, on the screen
-		-- itself, and Back leaves it. 9 Dec: "way too hidden": it was one small line.)
-		local card = CreateFrame("Button", nil, aside)
-		UI.Name(card, "aside.live")
+		local card = UI.LiveCard(page, aside, ASIDE_WIDTH - 2 * S.pad)
 		card:SetPoint("TOPLEFT", S.pad, -18)
-		card:SetSize(ASIDE_WIDTH - 2 * S.pad, 86)
-		UI.Background(card, C.box)
-		-- (Gold is focus only: the card's edge and title are the control colours; group 5.)
-		UI.Outline(card, 1, C.edge)
-		page.liveHint = UI.Text(card, "GameFontNormalLarge", C.text)
-		page.liveHint.keySize = 24
-		page.liveHint:SetPoint("TOPLEFT", 12, -12)
-		page.liveHint:SetText("{r3} Live Preview")
-		card.sub = UI.Text(card, "GameFontHighlightSmall", C.text)
-		card.sub:SetPoint("TOPLEFT", page.liveHint, "BOTTOMLEFT", 0, -8)
-		card.sub:SetWidth(ASIDE_WIDTH - 2 * S.pad - 24)
-		card.sub:SetJustifyH("LEFT")
-		card.sub:SetText("On your real screen, as you change it.")
-		UI.Mouse.Click(card, function() UI.Pad("r3") end)
-		-- (As tall as what it holds, never a fixed number: in the game the {r3} picture and the
-		-- title took more than 86, and the second line hung off the bottom. the author, 10 Dec.)
-		local function Fit()
-			card:SetHeight(math.ceil(12 + page.liveHint:GetStringHeight() + 8 + card.sub:GetStringHeight() + 12))
-		end
-		Fit()
-		card:SetScript("OnShow", Fit)
-		page.liveCard = card
 		aboutTitle:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -18)
 	end
 	UI.AboutRule(aside, aboutTitle, ASIDE_WIDTH - 2 * S.pad)

@@ -1,0 +1,408 @@
+-- Interact Prompt (Core/Interact.lua, Core/Press.lua, UI/InteractPrompt.lua, UI/Pages/Interact.lua):
+-- Interact off its slot; the button of the player's choice keeps its own action and is the game's
+-- Interact only while something to use is in reach, and a plate shows for that time. Spec doc
+-- "Interact Prompt" (promises 1 to 10, the When it shows table, the done test); board InteractPrompt.
+-- Here, the When it shows table row by row (the press and the plate together), then:
+--   Off changes nothing; On takes the button and moves an Attack line pick onto it once;
+--   the plate shows iff the next press is the game's Interact; its words; it hides while the
+--   window or a ring is open; a Hold stays the button's own; a fight binds nothing;
+--   the page's rows; the plate's layout at three sizes with the longest name; Edit Mode's piece.
+
+local JUDGEMENT, HOLY_LIGHT = 20271, 635
+local LONGEST = "Archmage Antonidas's Most Trusted Apprentice"
+
+local gameClicks = {}
+local function GameFaceButton(name)
+	local button = CreateFrame("Button", name, UIParent)
+	button:SetScript("OnClick", function(_, _, down)
+		table.insert(gameClicks, name .. (down and " down" or " up"))
+	end)
+	return button
+end
+
+local reach, loot, talk, object = {}, {}, {}, {}
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.uiParentSize = { 1920, 1080 }
+	MOCK.class = "PALADIN"
+	MOCK.spells[JUDGEMENT] = { "Judgement of Righteousness", 135959 }
+	MOCK.spells[HOLY_LIGHT] = { "Holy Light", 135920 }
+	MOCK.spellbook = { { "Holy", 135920, { JUDGEMENT, HOLY_LIGHT } } }
+	local right = { [5] = GameFaceButton("GameInteract"), [8] = GameFaceButton("GameJump") }
+	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
+	GamepadMainActionBarFrame.PageUnit = { actionBars = { topBar = {
+		GetActionButtonByIndex = function(_, index) return right[index] end,
+	} } }
+	UnitIsInInteractRange = function(unit) return reach[unit] == true end
+	UnitHasLootInteraction = function(unit) return loot[unit] == true end
+	UnitIsInteractable = function(unit) return talk[unit] == true end
+	UnitIsGameObject = function(unit) return object[unit] == true end
+	C_Spell.IsSpellHarmful = function(id) return id == JUDGEMENT end
+end
+
+local function Clear()
+	MOCK.units.target, MOCK.units.softinteract, MOCK.units.softenemy = nil, nil, nil
+	MOCK.hostile.target, MOCK.dead.target, MOCK.hostile.softinteract, MOCK.dead.softinteract = nil, nil, nil, nil
+	MOCK.unitNames.target, MOCK.unitNames.softinteract = nil, nil
+	for _, list in ipairs({ reach, loot, talk, object }) do
+		wipe(list)
+	end
+end
+
+function Run(ns)
+	local UI = ns.UI
+	ns.db.welcomed = true
+	ns.SetOwnTargeting(false)
+	local plate = UI.InteractPrompt
+	local function Press(key, fight)
+		MOCK.fired = {}
+		wipe(gameClicks)
+		MOCK.Triggers(false, false)
+		if not fight then
+			ns.PromptLook() -- (the mark, as the ticker and the events keep it)
+		end
+		MOCK.Press(key)
+		MOCK.Press(key, true)
+	end
+	local function Clicks()
+		return table.concat(gameClicks, ", ")
+	end
+	local function Spell()
+		for _, fired in ipairs(MOCK.fired) do
+			if fired:find("^spell:") or (fired:find("^macro:") and (fired:find("/cast") or fired:find("/use"))) then
+				return fired
+			end
+		end
+	end
+	local INTERACT = "GameInteract down, GameInteract up"
+
+	-- 1. Off: nothing changes (promise 1).
+	equal(ns.PromptOn(), false, "Interact Prompt is Off to start")
+	equal(MOCK.BindingOf("PAD3"), nil, "the game's Interact button is the game's")
+	equal(ns.PromptNext(), nil, "and there is no prompt press")
+	equal(plate.Now(), nil, "and no plate")
+
+	-- 2. On, the button the game has Interact on, an Attack line pick there already: it moves onto it.
+	ns.SetInteractSpell({ kind = "spell", id = JUDGEMENT })
+	equal(ns.db.prompt.spot, "left", "the button starts on the one the game has Interact on")
+	ns.SetPrompt(true)
+	local own = ns.GetBind("", "left")
+	equal(own and own.combat and own.combat.id, JUDGEMENT, "the Attack line pick moved onto the button")
+	equal(ns.Interact().attack, nil, "and left the Attack line")
+	equal(ns.InteractActive(), false, "the Attack line is not used while the prompt is On")
+	check(MOCK.BindingOf("PAD3") ~= nil, "FamiliarPad takes the button")
+
+	-- 3. The When it shows table, out of a fight.
+	Clear()
+	Press("PAD3")
+	equal(Spell(), "spell:" .. JUDGEMENT, "nothing near: the button's own action")
+	equal(Clicks(), "", "and not the game's Interact")
+	equal(plate.Now(), nil, "no plate")
+
+	MOCK.units.softinteract, MOCK.unitNames.softinteract = "Creature-0-9", "Tithris"
+	reach.softinteract = true
+	Press("PAD3")
+	equal(Clicks(), INTERACT, "an NPC in reach: the game's Interact, down and up (a hold loots all)")
+	equal(Spell(), nil, "nothing cast")
+	local now = plate.Now()
+	equal(now and now.label, "Interact", "the plate says Interact")
+	equal(now and now.name, "Tithris", "with the name")
+
+	reach.softinteract = false
+	Press("PAD3")
+	equal(Spell(), "spell:" .. JUDGEMENT, "the NPC out of reach: own action")
+	equal(plate.Now(), nil, "and no plate")
+	Clear()
+
+	-- A mailbox or ore: a world object, which no macro condition sees; Lua marks it.
+	object.softinteract, reach.softinteract = true, true
+	MOCK.unitNames.softinteract = "Copper Vein"
+	Press("PAD3")
+	equal(Clicks(), INTERACT, "ore in reach: the game's press")
+	equal(plate.Now().name, "Copper Vein", "the plate names it")
+	Clear()
+
+	-- A corpse with loot.
+	MOCK.units.softinteract, MOCK.hostile.softinteract, MOCK.dead.softinteract = "Creature-0-4", true, true
+	MOCK.unitNames.softinteract = "Defias Bandit"
+	reach.softinteract, loot.softinteract = true, true
+	Press("PAD3")
+	equal(Clicks(), INTERACT, "a corpse with loot: the game's press")
+	equal(plate.Now().label, "Loot", "the plate says Loot")
+	Clear()
+
+	-- A target NPC: only in interact range (the game's list asks none there; my call, spec).
+	MOCK.units.target, MOCK.unitNames.target = "Creature-0-5", "Innkeeper Farley"
+	talk.target = true
+	Press("PAD3")
+	equal(Spell(), "spell:" .. JUDGEMENT, "an NPC targeted, out of reach: own action")
+	equal(plate.Now(), nil, "no plate")
+	reach.target = true
+	Press("PAD3")
+	equal(Clicks(), INTERACT, "in reach: the game's Interact")
+	equal(plate.Now().name, "Innkeeper Farley", "the plate names the target")
+	Clear()
+
+	-- A living enemy targeted wins, even standing at an NPC (promise 4).
+	MOCK.units.softinteract, MOCK.unitNames.softinteract = "Creature-0-9", "Tithris"
+	reach.softinteract = true
+	MOCK.units.target, MOCK.hostile.target = "Creature-0-6", true
+	Press("PAD3")
+	equal(Spell(), "spell:" .. JUDGEMENT, "a living enemy targeted at an NPC: own action")
+	equal(plate.Now(), nil, "no plate")
+	Clear()
+
+	-- An enemy in front, nothing targeted: never the prompt (promise 5).
+	MOCK.units.softenemy, MOCK.hostile.softenemy = "Creature-0-7", true
+	Press("PAD3")
+	equal(Spell(), "spell:" .. JUDGEMENT, "an enemy in front: own action")
+	equal(plate.Now(), nil, "no plate")
+	Clear()
+
+	-- 4. In a fight: the macro options decide; nothing is bound (promise 6).
+	ns.PromptLook()
+	MOCK.EnterCombat()
+	local before = MOCK.BindingOf("PAD3")
+	MOCK.units.target, MOCK.hostile.target = "Creature-0-6", true
+	MOCK.units.softinteract, MOCK.dead.softinteract, MOCK.hostile.softinteract = "Creature-0-4", true, true
+	Press("PAD3", true)
+	equal(Spell(), "spell:" .. JUDGEMENT, "in a fight, a living enemy targeted: own action")
+	equal(plate.Now(), nil, "no plate")
+	MOCK.units.target, MOCK.hostile.target = nil, nil
+	reach.softinteract, loot.softinteract = true, true
+	MOCK.unitNames.softinteract = "Defias Bandit"
+	Press("PAD3", true)
+	equal(Clicks(), INTERACT, "in a fight, a corpse in front, nothing targeted: the game's press")
+	equal(plate.Now().label, "Loot", "the plate says Loot")
+	MOCK.units.softinteract, MOCK.dead.softinteract, MOCK.hostile.softinteract = "Creature-0-9", nil, nil
+	MOCK.unitNames.softinteract = "Tithris"
+	loot.softinteract = nil
+	Press("PAD3", true)
+	equal(Clicks(), INTERACT, "in a fight, a friendly NPC in front: the game's press")
+	equal(plate.Now().label, "Interact", "the plate says Interact")
+	Clear()
+	-- (Nothing a macro can see: the game's tap, then the own harmful spell at a living enemy.)
+	Press("PAD3", true)
+	equal(Spell(), "macro:/click GameInteract LeftButton 1\n/click GameInteract LeftButton\n/cast [@target,harm,nodead] Judgement of Righteousness",
+		"in a fight, nothing seen: the game's tap, then the spell only at a living enemy")
+	equal(plate.Now(), nil, "no plate with nothing in reach")
+	object.softinteract, reach.softinteract = true, true
+	MOCK.unitNames.softinteract = "Copper Vein"
+	equal(plate.Now() and plate.Now().name, "Copper Vein", "an object Lua can read in a fight: the plate shows")
+	Clear()
+	equal(MOCK.BindingOf("PAD3"), before, "nothing was bound in the fight")
+	MOCK.LeaveCombat()
+
+	-- 5. A helpful spell on the button: in a fight with nothing seen, the press is the spell alone.
+	ns.SetBind("", "left", "combat", { kind = "spell", id = HOLY_LIGHT })
+	MOCK.EnterCombat()
+	Press("PAD3", true)
+	equal(Spell(), "spell:" .. HOLY_LIGHT, "a helpful spell: no game tap first")
+	MOCK.LeaveCombat()
+	ns.SetBind("", "left", "combat", { kind = "spell", id = JUDGEMENT })
+
+	-- 6. A Hold stays the button's own; its tap still follows the prompt.
+	ns.SetBind("", "left", "hold", { kind = "spell", id = HOLY_LIGHT })
+	MOCK.units.softinteract, MOCK.unitNames.softinteract = "Creature-0-9", "Tithris"
+	reach.softinteract = true
+	ns.PromptLook()
+	MOCK.fired = {}
+	wipe(gameClicks)
+	MOCK.Press("PAD3")
+	for _ = 1, 4 do
+		MOCK.UpdateDrivers()
+	end
+	MOCK.Press("PAD3", true)
+	equal(Spell(), "spell:" .. HOLY_LIGHT, "held: the button's own Hold")
+	Press("PAD3")
+	equal(Clicks(), INTERACT, "tapped at the NPC: the game's Interact")
+	ns.SetBind("", "left", "hold", nil)
+	Clear()
+
+	-- 7. Another button: Jump stays Jump until something is in reach.
+	ns.SetPromptSpot("bottom")
+	equal(MOCK.BindingOf("PAD3") ~= nil, true, "the Interact button keeps its own action (the spell)")
+	Press("PAD1")
+	equal(Clicks(), "GameJump down, GameJump up", "the prompt on the bottom button: Jump with nothing near")
+	MOCK.units.softinteract, MOCK.unitNames.softinteract = "Creature-0-9", "Tithris"
+	reach.softinteract = true
+	Press("PAD1")
+	equal(Clicks(), INTERACT, "and the game's Interact at the NPC")
+	Clear()
+	ns.SetPromptSpot("left")
+
+	-- 8. The bar's slot never changes for it (promise 7).
+	MOCK.units.softinteract, MOCK.unitNames.softinteract = "Creature-0-9", "Tithris"
+	reach.softinteract = true
+	ns.PromptLook()
+	equal(ns.InteractPick(), nil, "the Attack line's picture swap is not used")
+	equal(ns.InteractHere("", "left"), false, "nor its press")
+	Clear()
+
+	-- 9. Off again: the button is its own action, no prompt press.
+	ns.SetPrompt(false)
+	equal(ns.PromptNext(), nil, "Off: no prompt press")
+	MOCK.units.softinteract, reach.softinteract = "Creature-0-9", true
+	Press("PAD3")
+	equal(Spell(), "spell:" .. JUDGEMENT, "Off: the button is its own action at the NPC")
+	Clear()
+
+
+	-- 10. The plate's look and fade: one line, the button drawn, never spelled (promise 9).
+	ns.SetPrompt(true)
+	MOCK.units.softinteract, MOCK.unitNames.softinteract = "Creature-0-9", "Tithris"
+	reach.softinteract = true
+	plate.Update()
+	local frame = plate.Frame()
+	check(frame:IsShown(), "something in reach: the plate shows")
+	equal(frame.text.raw, "{left} Interact: |cffffd100Tithris|r", "the button's picture, Interact, the name in the game's yellow")
+	equal(frame:GetAlpha(), 0, "it starts clear")
+	plate.Tick(0.1)
+	check(math.abs(frame:GetAlpha() - 0.5) < 0.01, "half way after 0.1 s (Fade In 0.2 s)")
+	plate.Tick(0.2)
+	equal(frame:GetAlpha(), 1, "full after 0.2 s")
+	ns.db.prompt.name = false
+	plate.Update()
+	equal(frame.text.raw, "{left} Interact", "Show Name Off: the label alone")
+	ns.db.prompt.name = true
+	Clear()
+	plate.Update()
+	plate.Tick(0.2)
+	equal(frame:GetAlpha(), 1, "gone: it stays 0.25 s first, so walking past doesn't flicker")
+	plate.Tick(0.1)
+	plate.Tick(0.15)
+	check(frame:GetAlpha() < 1 and frame:GetAlpha() > 0, "then fades")
+	plate.Tick(0.3)
+	check(not frame:IsShown(), "and is gone after Fade Out 0.3 s")
+
+	-- Hidden while FamiliarPad's window is open (promise 10), and in a ring.
+	MOCK.units.softinteract, MOCK.unitNames.softinteract = "Creature-0-9", "Tithris"
+	reach.softinteract = true
+	UI.Open("Targeting", "Interact")
+	equal(plate.Now(), nil, "the window open: no plate")
+	UI.window:Hide()
+	check(plate.Now() ~= nil, "closed: the plate again")
+	Clear()
+
+	-- The layout at three sizes with the longest name (promise 10).
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		plate.Sample(LONGEST)
+		plate.Place()
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
+			check(false, ("the plate at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		for _, problem in ipairs(LayoutFailures(UI.CheckOnScreen({ frame }))) do
+			check(false, ("the plate at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		check(frame:GetWidth() > 400, "it grows to fit the longest name")
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	plate.Preview(false)
+	check(not frame:IsShown(), "the sample gone")
+
+	-- 11. The page: the switch on top; On shows Button, Show Name (Fade In / Out under Advanced).
+	ns.SetPrompt(false)
+	UI.Open("Targeting", "Interact")
+	local page = UI.CurrentPage()
+	local function Row(label)
+		for _, row in ipairs(page.rows) do
+			if row.label == label then
+				return row
+			end
+		end
+	end
+	equal(page.rows[1].label, "Interact Prompt", "the switch is the first row")
+	equal(page.rows[1].frame.value:GetText(), "Off", "Off to start")
+	check(not Row("Button").frame:IsShown(), "Off: no Button row")
+	check(Row("On an Enemy").frame:IsShown(), "and On an Enemy as built")
+	UI.Select(page, 1)
+	MOCK.Pad("PADDRIGHT")
+	equal(ns.PromptOn(), true, "the D-pad turns it On")
+	page:Show()
+	check(Row("Button").frame:IsShown() and Row("Show Name").frame:IsShown(), "Button and Show Name show")
+	check(not Row("On an Enemy").frame:IsShown() and not Row("Start Attack Too").frame:IsShown(), "the Attack line rows hide")
+	check(not Row("Fade In").frame:IsShown(), "Fade In is Advanced")
+	contains(page.tableTitle:GetText(), "is Interact", "the table: when the button is Interact")
+	equal(page.tableLines[4].does:GetText(), "Its own action", "a living enemy targeted: its own action")
+	ns.db.advanced = true
+	page:Show()
+	check(Row("Fade In").frame:IsShown() and Row("Fade Out").frame:IsShown(), "Advanced: Fade In and Fade Out")
+	equal(Row("Button").frame.value:GetText() ~= nil, true, "the Button row has a value")
+	-- (The layout at every size, each row picked, with the longest name in the preview box.)
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		UI.FitToScreen()
+		UI.ShowPage(page)
+		for index = 1, 5 do
+			page.selected = index
+			page:Show()
+			MOCK.Flush()
+			MOCK.ResolveLayout()
+			for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+				check(false, ("Interact, prompt On, at %dx%d, row %d: %s"):format(size[1], size[2], index, problem.text))
+			end
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	UI.FitToScreen()
+	UI.ShowPage(page)
+	-- (Live Preview: R3 docks the window; the plate shows on the screen with a sample, marked Live.)
+	page.selected = 1
+	page:Show()
+	MOCK.Pad("PADRSTICK")
+	local view = UI.CurrentPage()
+	check(view.docking, "R3: the live view")
+	check(frame:IsShown() and frame:GetAlpha() == 1, "the plate shows on the screen")
+	equal(UI.Live.MarkFrame() and UI.Live.MarkFrame().target, frame, "marked Live")
+	equal(view.rows[1].label, "Interact Prompt", "the live view has the prompt's rows")
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		UI.FitToScreen()
+		UI.ShowPage(view)
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+			check(false, ("Interact's live view at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	UI.FitToScreen()
+	MOCK.Pad("PAD2")
+	equal(UI.CurrentPage(), page, "Back: the page again")
+	check(not frame:IsShown(), "and the sample is gone")
+	ns.db.advanced = false
+	UI.window:Hide()
+
+	-- 12. Edit Mode: a piece of its own, Interact Prompt, shown with a sample while it is open.
+	local piece
+	for _, each in ipairs(ns.PIECES) do
+		if each.id == "prompt" then
+			piece = each
+		end
+	end
+	check(piece and piece.name == "Interact Prompt", "Edit Mode has an Interact Prompt piece")
+	local EM = UI.EditMode
+	EM.Enter()
+	local state = EM.State()
+	check(state.boxes[piece] ~= nil, "it has a box while the prompt is On")
+	EM.Focus("prompt")
+	check(frame:IsShown(), "picked, the plate shows under its box (as the rings: only while picked)")
+	piece:Set(100, -200)
+	local x, y = piece:Get()
+	check(math.abs(x - 100) < 1 and math.abs(y + 200) < 1, "moved where it was put")
+	EM.Leave(true)
+	check(not frame:IsShown(), "Edit Mode closed: the sample is gone")
+	piece.Reset()
+	equal(ns.db.prompt.at, nil, "Reset: above the bar again")
+	ns.SetPrompt(false)
+	EM.Enter()
+	equal(EM.State().boxes[piece], nil, "Off: no box")
+	EM.Leave(true)
+
+	GameInteract, GameJump, GamepadMainActionBarFrame = nil, nil, nil
+	UnitIsInInteractRange, UnitHasLootInteraction, UnitIsInteractable, UnitIsGameObject = nil, nil, nil, nil
+end

@@ -61,6 +61,7 @@ local function Own(piece)
 	table.insert(ns.PIECES, piece)
 	return piece
 end
+ns.OwnPiece = Own -- (a piece made in its own file: the Interact Prompt, UI/InteractPrompt.lua)
 
 -- FamiliarPad's bar: the middle of the bar; nil = its start place, bottom middle.
 Own({

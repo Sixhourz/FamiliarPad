@@ -35,6 +35,11 @@
 -- Interact click, n-combat-g-..., the same attributes as any game button) or "m" (out of a
 -- fight: what Lua marked on the button, padline-imark). The snippet picks on the press.
 --
+-- Interact Prompt (Core/Interact.lua): the chosen face button's bare layer, In Combat and Out of
+-- Combat, also gets n-combat-prompt, macro options read first: "p" the game's Interact (n-combat-p-...,
+-- as g- above), "c" the game's tap and then the own harmful action (n-combat-pc), "o" the layer's own,
+-- "m" out of a fight: what Lua marked (padline-pmark). The button's Hold stays its own.
+--
 -- Forever's override bars: while the game shows one in place of a layer's bar (its targeting
 -- bars while LB or RB is held, its shortcuts, stance or vehicle bar), a taken button's press on
 -- that layer goes to that bar's button for the spot, down and up, as the game's own
@@ -590,8 +595,28 @@ do
 		table.insert(copy, ("self:SetAttribute(%q, self:GetAttribute(PFX .. %q))"):format(field, field))
 	end
 	local copyText = table.concat(copy, "\n")
+	-- (Interact Prompt, Core/Interact.lua: the prompt's button picks first. "p" the game's
+	-- Interact, copied from the layer's p- attributes; "c" the game's tap, then the own action;
+	-- "o" (or nothing) the layer's own, as copied above, then the rest below.)
 	local interact = [[
+		local pcond = self:GetAttribute(PFX .. "prompt")
+		local ppick = pcond and SecureCmdOptionParse(pcond)
+		if ppick == "m" then
+			ppick = self:GetAttribute("padline-pmark") or "o"
+		end
+		self:SetAttribute("padline-ppick", ppick)
 		local icond = self:GetAttribute(PFX .. "interact")
+		if ppick == "p" then
+			PFX = PFX .. "p-"
+			COPYTEXT
+			icond = nil
+		elseif ppick == "c" and self:GetAttribute(PFX .. "pc") then
+			local text = self:GetAttribute(PFX .. "pc")
+			CLEAR
+			self:SetAttribute("type", "macro")
+			self:SetAttribute("macrotext", text)
+			icond = nil
+		end
 		if icond then
 			local pick = SecureCmdOptionParse(icond)
 			if pick == "m" then
@@ -1200,8 +1225,11 @@ local function SetMode(button, mode, action)
 	for _, field in ipairs(FIELDS) do
 		button:SetAttribute(mode .. field, nil)
 		button:SetAttribute(mode .. "g-" .. field, nil)
+		button:SetAttribute(mode .. "p-" .. field, nil)
 	end
 	button:SetAttribute(mode .. "interact", nil)
+	button:SetAttribute(mode .. "prompt", nil) -- (Interact Prompt's, written after: Prompt below)
+	button:SetAttribute(mode .. "pc", nil)
 	button:SetAttribute(mode .. "help", nil) -- (Healer D-pad's mark, written after: Core/Healer.lua)
 	button:SetAttribute(mode .. "i-s", nil)
 	button:SetAttribute(mode .. "i-c", nil)
@@ -1291,6 +1319,35 @@ local function InteractHere(layer, spot)
 end
 ns.InteractHere = InteractHere
 
+-- Interact Prompt (Core/Interact.lua): the prompt's button's bare layer, In Combat and Out of
+-- Combat, gets the macro options (n-combat-prompt), the game's Interact click under p- and, for
+-- a harmful spell or item, the game's tap and then that action (n-combat-pc). Its Hold is its own.
+local function Prompt(button, prefix, spot)
+	local game = ns.GameButton("", "left")
+	if not game then
+		return
+	end
+	local gameName = game.GetName and game:GetName()
+	for _, mode in ipairs({ "combat-", "idle-" }) do
+		local own = mode == "combat-" and ns.CombatAction("", spot) or (ns.db.idleButtons and ns.GetBind("", spot) and ns.GetBind("", spot).idle)
+		local after = own and ns.PromptAfterMacro(gameName, own)
+		GameClick(button, prefix .. mode .. "p-", game)
+		button:SetAttribute(prefix .. mode .. "pc", after)
+		button:SetAttribute(prefix .. mode .. "prompt", ns.PromptCondition(after ~= nil))
+	end
+end
+
+-- Out of a fight, what the prompt's button does now (Core/Interact.lua's mark): "p" the game's
+-- Interact, "o" its own. Never in a fight.
+function ns.PromptMarked(mark)
+	local spot = ns.PromptSpot and ns.PromptSpot()
+	local button = spot and buttons[spot]
+	if button and not InCombatLockdown() and button:GetAttribute("padline-pmark") ~= mark then
+		button:SetAttribute("padline-pmark", mark)
+		ns.Send("PROMPT_MARK", mark)
+	end
+end
+
 -- Out of a fight, what the game's Interact would do now (Core/Interact.lua's mark): "s" where it
 -- would Attack. The press snippet reads it; a fight leaves it be and doesn't read it.
 function ns.InteractMarked(mark)
@@ -1303,6 +1360,10 @@ end
 
 local function Changed(binds, spot)
 	if InteractHere("", spot) then
+		return true
+	end
+	-- (Interact Prompt's button: FamiliarPad's, so it can be the game's Interact while the prompt shows.)
+	if ns.PromptSpot and ns.PromptSpot() == spot then
 		return true
 	end
 	-- (The game's Back blocked: FamiliarPad's stand-in takes the button.)
@@ -1656,6 +1717,9 @@ function ns.ApplyBinds(why)
 						button:SetAttribute(prefix .. "hold-help", hold and ns.HealMark(hold) or nil)
 					end
 					anyHold = anyHold or hold ~= nil
+					if layer == "" and not ring and ns.PromptSpot and ns.PromptSpot() == spot then
+						Prompt(button, prefix, spot)
+					end
 					RingRef(button, prefix, ring)
 					OverrideRefs(button, prefix, layer, spot)
 					if ns.SHOULDER_SPOT[layer] then

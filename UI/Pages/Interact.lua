@@ -15,6 +15,12 @@
 --  3. The table's text is 14 and passes 4.5:1 on the window while muted.
 --  4. Right now names what X does with what is targeted and in front of you.
 --
+-- Interact Prompt (Core/Interact.lua, UI/InteractPrompt.lua; board InteractPrompt, section 5): a
+-- switch on top, Off by default. On: Button, Show Name, and Fade In / Fade Out under Advanced;
+-- On an Enemy and Start Attack Too hide (the button's own action takes their place), and the
+-- table under the rows becomes When the prompt shows. {r3} Live Preview shows the plate on the
+-- screen with a sample name while the rows are changed (the same live view as every live page).
+--
 -- Done when seen in the game: Targeting › Interact shows On an Enemy (Attack) on top, and under
 -- it "What the game does first, top to bottom" with seven lines. Cross on On an Enemy, pick
 -- Judgement: the row shows its picture and name, Start Attack Too appears under it, and line 5
@@ -67,9 +73,52 @@ local function Lines()
 end
 UI.InteractLines = Lines
 
--- The two rows: setting rows (UI.SettingRow), with the page's own layout.
-local ROWS = {
-	{ label = "On an Enemy", kind = "text", openLabel = "Choose", default = false,
+local function PromptOn()
+	return ns.PromptOn()
+end
+local function PromptKey()
+	return "{" .. (ns.db.prompt.spot or "left") .. "}"
+end
+local FADES = { { 0.1, "0.1 s" }, { 0.2, "0.2 s" }, { 0.3, "0.3 s" }, { 0.5, "0.5 s" } }
+
+-- Interact Prompt's rows: the switch, then what it uses (board InteractPrompt, section 5).
+local function PromptRows()
+	local function Setting(key, label, kind, about, extra)
+		local row = { label = label, kind = kind, default = ns.defaults.prompt[key], about = about, shown = PromptOn,
+			get = function() return ns.db.prompt[key] end,
+			set = function(value)
+				ns.db.prompt[key] = value
+				ns.Log("ui", "prompt %s = %s", key, tostring(value))
+				ns.Send("INTERACT_CHANGED")
+			end }
+		for name, value in pairs(extra or {}) do
+			row[name] = value
+		end
+		return row
+	end
+	return {
+		{ label = "Interact Prompt", kind = "toggle", default = false,
+			get = PromptOn,
+			set = function(value) ns.SetPrompt(value) end,
+			about = function()
+				return "Interact leaves the bar. " .. PromptKey() .. " does its own action; while the prompt shows, a press of it is Interact. "
+					.. "Attack never shows it. Off: Interact stays where the game has it."
+			end },
+		Setting("spot", "Button", "choice", "Which button is Interact while the prompt shows. Its own action is set in Keybindings, like any other button's.", {
+			choices = { { "bottom", "{bottom}" }, { "right", "{right}" }, { "left", "{left}" }, { "top", "{top}" } },
+			set = function(value) ns.SetPromptSpot(value) end }),
+		Setting("name", "Show Name", "toggle", "The name of what you would use, after Interact or Loot, in the game's yellow."),
+		Setting("fadeIn", "Fade In", "choice", "How quickly the prompt appears.", { choices = FADES, advanced = true }),
+		Setting("fadeOut", "Fade Out", "choice", "How quickly the prompt goes, once the thing has been out of reach 0.25 s.", { choices = FADES, advanced = true }),
+	}
+end
+
+-- The page's rows: Interact Prompt's, then the Attack line's two, which hide while the prompt is
+-- On. Made for each build (the page and its live view each have their own).
+local function Rows()
+	local list = PromptRows()
+	table.insert(list, { label = "On an Enemy", kind = "text", openLabel = "Choose", default = false,
+		shown = function() return not PromptOn() end,
 		get = function()
 			local pick = ns.Interact().attack
 			return pick and ns.ActionText(pick) or nil
@@ -91,14 +140,55 @@ local ROWS = {
 			return "What {left} casts on an enemy you have targeted, and on one in front of you with no target. "
 				.. (pick and ABOUT_WHEN or "Until something is chosen, {left} is the game's own Interact there.")
 				.. (own and (" {left} holds %s now, so this waits until that is unbound."):format(ns.ActionText(own)) or "")
-		end },
-	{ label = "Start Attack Too", kind = "toggle", default = true, about = ABOUT_SWING,
+		end })
+	table.insert(list, { label = "Start Attack Too", kind = "toggle", default = true, about = ABOUT_SWING,
 		get = function() return ns.Interact().swing end,
 		set = function(value) ns.SetInteractSwing(value) end,
-		shown = function() return ns.Interact().attack ~= nil end },
+		shown = function() return not PromptOn() and ns.Interact().attack ~= nil end })
+	return list
+end
+
+-- When the prompt shows, for the table while it is On (the spec doc's When it shows table).
+local function PromptLines()
+	local loot, interact = ns.GameText("LOOT", "Loot"), ns.GameText("INTERACT", "Interact")
+	local own = "Its own action"
+	local list = {
+		{ when = "Something to use in reach in front of you", does = interact },
+		{ when = "A corpse with loot in reach", does = loot },
+		{ when = "Target can be talked to, in reach", does = interact },
+		{ when = "Target is a living enemy", does = own },
+		{ when = "An enemy in front, nothing targeted", does = own },
+		{ when = "In a fight: a corpse or a friend in front", does = interact .. " or " .. loot },
+		{ when = "Anything else", does = own },
+	}
+	for index, line in ipairs(list) do
+		line.label = ("%d. %s"):format(index, line.when)
+	end
+	return list
+end
+
+-- Live Preview: the plate on the screen with a sample name, while the prompt is On.
+page.live = {
+	side = "left",
+	note = function()
+		return PromptOn() and "Live: the prompt shows above your bar with a sample name while this page shows."
+			or "Live: turn Interact Prompt On to see the prompt."
+	end,
+	Start = function() UI.InteractPrompt.Preview(PromptOn()) end,
+	Stop = function() UI.InteractPrompt.Preview(false) end,
+	Target = function()
+		UI.InteractPrompt.Preview(PromptOn())
+		return PromptOn() and UI.InteractPrompt.Frame() or nil
+	end,
 }
 
 function page:Build(frame)
+	-- (The live view: Interact Prompt's rows in the docked column, as every live page has them.)
+	if self.docking then
+		self.Show, self.OnPad = false, false
+		UI.StandardPage(self, frame, { { { "Interact Prompt", PromptRows() } } })
+		return
+	end
 	local heading = UI.Text(frame, "GameFontNormalHuge", C.text)
 	heading:SetPoint("TOPLEFT", S.pad, -18)
 	heading:SetText(self.title)
@@ -113,12 +203,14 @@ function page:Build(frame)
 	aside:SetWidth(ASIDE_W)
 	UI.Background(aside, C.panel)
 	UI.Line(aside, "LEFT")
+	local card = UI.LiveCard(self, aside, ASIDE_W - 2 * S.pad)
+	card:SetPoint("TOPLEFT", S.pad, -18)
 	local previewTitle = UI.Text(aside, "GameFontNormalSmall", C.muted)
-	previewTitle:SetPoint("TOPLEFT", S.pad, -18)
+	previewTitle:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -18)
 	previewTitle:SetText("Right now")
 	local preview = CreateFrame("Frame", nil, aside)
 	UI.Name(preview, "aside.preview")
-	preview:SetPoint("TOPLEFT", S.pad, -40)
+	preview:SetPoint("TOPLEFT", previewTitle, "BOTTOMLEFT", 0, -8)
 	preview:SetSize(ASIDE_W - 2 * S.pad, 70)
 	UI.Background(preview, C.box)
 	self.previewText = UI.Text(preview, "GameFontHighlight", C.text)
@@ -152,7 +244,7 @@ function page:Build(frame)
 	group:SetPoint("TOPLEFT", 2, -4)
 	group:SetText("Yours to change")
 	self.rows = {}
-	for index, row in ipairs(ROWS) do
+	for index, row in ipairs(Rows()) do
 		row.page, row.index = self, index
 		self.rows[index] = row
 		UI.SettingRow(body, row, index)
@@ -198,7 +290,8 @@ function page:Show()
 	self.tableTitle:ClearAllPoints()
 	self.tableTitle:SetPoint("TOPLEFT", self.body, "TOPLEFT", 2, -y - 4)
 	y = y + S.header
-	self.table = Lines()
+	self.tableTitle:SetText(PromptOn() and ("When " .. PromptKey() .. " is Interact, top to bottom") or "What the game does first, top to bottom")
+	self.table = PromptOn() and PromptLines() or Lines()
 	for index, entry in ipairs(self.table) do
 		local line = TableLine(self, index)
 		line:ClearAllPoints()
@@ -214,7 +307,14 @@ function page:Show()
 	end
 	-- The preview: what X does right now, with what is targeted and in front of you.
 	local case = ns.InteractHere("", "left") and ns.InteractPick()
-	if case then
+	local promptNext = ns.PromptNext()
+	if promptNext then
+		local spot = ns.db.prompt.spot
+		local own = ns.ButtonAction("", spot)
+		local interact = promptNext == "p"
+		self.previewText:SetText(PromptKey() .. " now: " .. (interact and ns.GameText("INTERACT", "Interact") or ns.ActionText(own)))
+		self.previewIcon:SetTexture(interact and ns.GAME_FACE.left.texture or (own and UI.ActionIcon(own)) or nil)
+	elseif case then
 		self.previewText:SetText("{left} now: " .. ns.ActionText(case.action))
 		self.previewIcon:SetTexture(UI.ActionIcon(case.action))
 	else

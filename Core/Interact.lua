@@ -67,8 +67,12 @@ function ns.Interact(group)
 	return settings
 end
 
--- Whether the Attack line is the player's: a spell or an item stands in it.
+-- Whether the Attack line is the player's: a spell or an item stands in it. (Interact Prompt On:
+-- never; the prompt's button decides instead, further down.)
 function ns.InteractActive(group)
+	if ns.PromptOn and ns.PromptOn() then
+		return false
+	end
 	return ns.Interact(group).attack ~= nil
 end
 
@@ -130,18 +134,20 @@ function ns.InteractMacro(group)
 	return table.concat(lines, "\n")
 end
 
--- The game's press first, then the pick if a living enemy is the target by then: a tap of the
+-- The game's press first, then an action if a living enemy is the target by then: a tap of the
 -- game's Interact button (its hold handler wants the down and the up), then the cast. nil if
 -- the game's button has no name to click, or the text is over a macro's 255 letters.
 local MACRO_MAX = 255
-function ns.InteractAfterMacro(gameName, group)
-	local settings = ns.Interact(group)
-	if not (settings.attack and gameName) then
+function ns.AfterMacro(gameName, action)
+	if not (action and gameName) then
 		return nil
 	end
 	local text = ("/click %s LeftButton 1\n/click %s LeftButton\n%s [@target,harm,nodead] %s"):format(gameName, gameName,
-		settings.attack.kind == "item" and "/use" or "/cast", ActionName(settings.attack))
+		action.kind == "item" and "/use" or "/cast", ActionName(action))
 	return #text <= MACRO_MAX and text or nil
+end
+function ns.InteractAfterMacro(gameName, group)
+	return ns.AfterMacro(gameName, ns.Interact(group).attack)
 end
 
 -- The press snippet's choice, as macro options: "s" the pick, "g" the game's own press, "c" the
@@ -155,6 +161,10 @@ end
 -- secret value in a fight).
 local function Ask(name, ...)
 	local fn = _G[name]
+	local space, key = name:match("^([%w_]+)%.([%w_]+)$")
+	if space then
+		fn = type(_G[space]) == "table" and _G[space][key] or nil
+	end
 	if type(fn) ~= "function" then
 		return nil
 	end
@@ -274,3 +284,221 @@ for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED"
 		end
 	end)
 end
+
+-- Interact Prompt (the author, 11 Dec 10:30 PM; plate picked 10:44 PM; spec doc "Interact Prompt"; board
+-- InteractPrompt). Switch On: Interact has no slot of its own. One face button keeps its own
+-- action, set in Keybindings like any other, and is the game's Interact only while something to
+-- use is in reach; a plate fades in for that time (UI/InteractPrompt.lua). the author: "The Square slot
+-- would not change at all. The prompt is the only thing that would show, and it takes over the
+-- slot that's configured." Attack never shows it. As Controller Forever 3.9.68's "Interact Out of
+-- a Fight" does it (GAME_FACTS): units by macro conditions, objects marked from Lua out of a fight.
+--
+-- The press (Core/Press.lua, the button's bare layer, In Combat and Out of Combat; a Hold stays
+-- the button's own Hold and its tap follows this), macro options picking:
+--   "o" the button's own action, "p" the game's own Interact press, whole (a hold of it loots
+--   all), "c" the game's Interact tapped, then the own action at a living enemy if one is the
+--   target by then (ns.AfterMacro), "m" what Lua marked out of a fight (ns.PromptMark):
+--   * a living enemy targeted: own, in and out of a fight;
+--   * in a fight, a corpse or a friendly unit under soft interact: the game's press;
+--   * in a fight otherwise: "c" when the own action is a harmful spell or item, so an object in
+--     reach is used and nothing is cast (the author asked for a way, 10:49 PM); any other action: own;
+--   * out of a fight: Lua's mark, "p" on the game's lines pet, softloot, soft, and targetloot /
+--     target in interact range; "o" for every other line.
+--
+-- Promises (spec doc, Interact Prompt; the done test is there too):
+--   1. Off, nothing changes: the press, the bar and the Interact page are as built.
+--   2. The prompt shows only when the next press will interact, and always when it will.
+--   3. The press that interacts is the game's own Interact, so a hold loots as the game's does.
+--   4. With a living enemy targeted the press is the button's own action, in and out of a fight.
+--   5. Attack, an enemy in front, and no target never show the prompt or change the press.
+--   6. Nothing is bound again in a fight; the press decides in secure code.
+--   7. The plate is the only thing that shows: no slot on the bar changes for it.
+--   8. Fade In 0.2 s, Fade Out 0.3 s, and 0.25 s more after the thing leaves reach.
+--   9. The button is drawn as its picture, never spelled; with no name the label stands alone.
+--  10. The plate passes the layout check at three sizes with the longest name, and hides while
+--      FamiliarPad's window, a ring or the Main Menu is open.
+--
+--   FamiliarPadDB.prompt = { on, spot, name, fadeIn, fadeOut, at = { x, y } or nil, scale }
+
+ns.defaults.prompt = { on = false, spot = "left", name = true, fadeIn = 0.2, fadeOut = 0.3, scale = 1 }
+ns.PROMPT_SPOTS = { "bottom", "right", "left", "top" }
+
+function ns.PromptOn()
+	return ns.db ~= nil and ns.db.prompt.on == true
+end
+
+-- The prompt's button, while the switch is On; else nil.
+function ns.PromptSpot()
+	return ns.PromptOn() and ns.db.prompt.spot or nil
+end
+
+-- Whether an action is a harmful spell or item, as the game says (C_Spell.IsSpellHarmful,
+-- C_Item.IsHarmfulItem, both in Forever's list); a crossbar slot by what it holds. false when
+-- the game can't say.
+function ns.HarmfulAction(action)
+	if type(action) ~= "table" then
+		return false
+	end
+	local thing = action.kind == "action" and action.shows or action
+	if not thing then
+		return false
+	end
+	if thing.kind == "spell" and thing.id then
+		return Ask("C_Spell.IsSpellHarmful", thing.id) == true
+	elseif thing.kind == "item" and thing.id then
+		return Ask("C_Item.IsHarmfulItem", thing.id) == true
+	end
+	return false
+end
+
+-- The "c" press for the prompt's button: the game's tap, then its own harmful spell or item.
+-- nil where the own action is anything else (the press is then the action alone).
+function ns.PromptAfterMacro(gameName, action)
+	if not ns.HarmfulAction(action) then
+		return nil
+	end
+	local thing = action.kind == "action" and action.shows or action
+	return ns.AfterMacro(gameName, thing)
+end
+
+-- The macro options the press snippet reads (after: whether "c" can be built).
+function ns.PromptCondition(after)
+	return "[combat,@target,harm,nodead] o; [combat,@softinteract,exists,dead] p; [combat,@softinteract,exists,noharm] p; [combat] "
+		.. (after and "c" or "o") .. "; m"
+end
+
+-- Out of a fight, from the game's list as Lua reads it: "p" the game's press, "o" the button's own.
+local PROMPT_LINES = { pet = true, softloot = true, soft = true }
+local function LivingEnemyTarget()
+	return Ask("UnitExists", "target") and Ask("UnitCanAttack", "player", "target") and not Ask("UnitIsDead", "target")
+end
+function ns.PromptMark()
+	if LivingEnemyTarget() then
+		return "o"
+	end
+	local line = ns.GameInteractLine()
+	if PROMPT_LINES[line] then
+		return "p", line
+	elseif (line == "targetloot" or line == "target") and Ask("UnitIsInInteractRange", "target") then
+		return "p", line
+	end
+	return "o", line
+end
+
+-- What the next press of the prompt's button does: "p", "c" or "o" (nil: the prompt is Off).
+function ns.PromptNext()
+	if not ns.PromptOn() or not SecureCmdOptionParse then
+		return nil
+	end
+	local own = ns.CombatAction("", ns.db.prompt.spot)
+	local game = ns.GameButton and ns.GameButton("", "left")
+	local after = ns.PromptAfterMacro(game and game.GetName and game:GetName(), own) ~= nil
+	local pick = SecureCmdOptionParse(ns.PromptCondition(after))
+	if pick == "m" then
+		pick = ns.PromptMark()
+	end
+	return pick or "o"
+end
+
+-- What the plate says now, or nil when it is hidden: { label = "Interact" or "Loot", name or nil,
+-- unit }. Shown only where the next press is the game's Interact (promise 2). In a fight "c"
+-- shows only for an object Lua can read in reach (unseen whether it can there).
+function ns.PromptNow()
+	local nextPress = ns.PromptNext()
+	if nextPress ~= "p" and nextPress ~= "c" then
+		return nil
+	end
+	local unit, loot
+	if InCombatLockdown() or (UnitAffectingCombat and UnitAffectingCombat("player")) then
+		local soft = Ask("UnitExists", "softinteract") or Ask("UnitIsGameObject", "softinteract")
+		if not soft then
+			return nil
+		end
+		-- (Out of reach the game's press does something else: no plate. Unreadable: the macro check said so.)
+		if Ask("UnitIsInInteractRange", "softinteract") == false then
+			return nil
+		end
+		if nextPress == "c" and not Ask("UnitIsGameObject", "softinteract") then
+			return nil
+		end
+		unit, loot = "softinteract", Ask("UnitHasLootInteraction", "softinteract")
+	else
+		local _, line = ns.PromptMark()
+		if line == "pet" then
+			return { label = ns.GameText("INTERACT", "Interact") }
+		end
+		unit = (line == "softloot" or line == "soft") and "softinteract" or "target"
+		loot = line == "softloot" or line == "targetloot"
+	end
+	local name = Ask("UnitName", unit)
+	return { label = loot and ns.GameText("LOOT", "Loot") or ns.GameText("INTERACT", "Interact"),
+		name = type(name) == "string" and name ~= "" and name or nil, unit = unit }
+end
+
+-- The switch. On: an Attack line pick moves onto the button once, where the button holds the
+-- game's Interact (each talent group with a pick).
+function ns.SetPrompt(on)
+	ns.db.prompt.on = on and true or false
+	if on then
+		local spot = ns.db.prompt.spot
+		for group, settings in pairs(ns.char.interact) do
+			local face = ns.GetBind("", spot, group)
+			local holdsInteract = spot == "left" and not (face and (face.combat or face.off))
+			if settings.attack and holdsInteract and ns.ValidAction(settings.attack) then
+				ns.SetBind("", spot, "combat", settings.attack, group)
+				ns.Log("bind", "Interact Prompt: %s moved onto the button (group %s)", ns.ActionText(settings.attack), tostring(group))
+				settings.attack = nil
+			end
+		end
+	end
+	Changed("Interact Prompt " .. (on and "On" or "Off"))
+end
+
+function ns.SetPromptSpot(spot)
+	assert(ns.GAME_FACE[spot], "a face button")
+	ns.db.prompt.spot = spot
+	Changed("Interact Prompt on " .. spot)
+end
+
+-- Out of a fight Lua keeps the mark on the button; at a fight's start it goes back to "o" (the
+-- macro options decide there; Controller Forever clears its mark the same way).
+local promptTicker
+local function PromptWatch()
+	if ns.PromptMarked and not InCombatLockdown() then
+		ns.PromptMarked((ns.PromptMark()))
+	end
+	ns.Send("PROMPT_TICK")
+end
+ns.PromptLook = PromptWatch
+local function PromptStart()
+	local want = ns.PromptOn() and ns.Active()
+	if want and not promptTicker then
+		promptTicker = C_Timer.NewTicker(0.1, PromptWatch)
+		PromptWatch()
+	elseif not want and promptTicker then
+		promptTicker:Cancel()
+		promptTicker = nil
+		ns.Send("PROMPT_TICK")
+	end
+end
+ns.PromptWatch = PromptStart
+ns.Listen("INTERACT_CHANGED", PromptStart)
+ns.Listen("BINDS_APPLIED", function()
+	PromptStart()
+	if promptTicker then
+		PromptWatch()
+	end
+end)
+ns.Listen("ACTIVE_CHANGED", PromptStart)
+for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+	ns.On(event, function()
+		if promptTicker then
+			PromptWatch()
+		end
+	end)
+end
+ns.On("PLAYER_REGEN_DISABLED", function()
+	if ns.PromptMarked and ns.PromptOn() then
+		ns.PromptMarked("o")
+	end
+end)

@@ -365,6 +365,23 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   the two clicks, then `/cast [@target,harm,nodead] <the pick>`; `ns.InteractAfterMacro`. If
   the text is over 255 the press is the game's own. Unseen in the game: that the cast line sees
   the target the game's press just made, and that the swing isn't toggled off by it.)
+- **CF.** Controller Forever 3.9.68 has "Interact Out of a Fight" (`ControllerForever_LongPress.lua`, about
+  line 1133): a switch per face button that makes it the game's Interact only when there is something to
+  use. Units come from the macro conditions `[@softinteract,exists,dead]` (a corpse) and
+  `[@softinteract,exists,noharm]` (a friendly NPC). A world object is invisible to them, so out of a
+  fight Lua marks the button when the soft interact pick's GUID starts `GameObject-` (on
+  `PLAYER_SOFT_INTERACT_CHANGED`), and clears the mark at `PLAYER_REGEN_DISABLED`. A living enemy
+  targeted always keeps the button's own action. Its "Interact in a Fight" was built and removed the
+  same day: the game holds `SoftTargetInteract` at 0 in a fight with an enemy targeted
+  (`targetlogic.lua`, fdid 6856499) and a write of 1 doesn't stick. CF draws no prompt of its own.
+  (FamiliarPad's Interact Prompt, 12 Dec, does it this way: `ns.PromptCondition`, `ns.PromptMark` in
+  `Core/Interact.lua`, the attribute `padline-pmark` on the button. Tests only, unseen in the game.)
+- **File.** `C_Spell.IsSpellHarmful(spell)` and `C_Item.IsHarmfulItem(item)` are in Forever's function
+  list (Ketho's `forever` branch, as `tests/widget_api.lua` has it). The Interact Prompt asks them
+  whether a button's own action may follow the game's Interact tap in a fight.
+- **Unseen.** Whether `UnitName("softinteract")` names a world object (ore, a mailbox) for an add-on,
+  and whether `UnitIsGameObject("softinteract")` and `UnitIsInInteractRange("softinteract")` answer in
+  a fight. `/fpad check` writes an Interact Prompt line with all three.
 - **Seen.** For an NPC with its own cursor (vendor, innkeeper, trainer's book) the game draws X's
   picture with `SetUnitCursorTexture(texture, unit)`. (Unseen: FamiliarPad drawing it the same way.)
 - **File.** L1 held shows the friendly targeting bar, R1 the hostile one, both the Shortcuts bar
