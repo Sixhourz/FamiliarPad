@@ -16,9 +16,9 @@
 -- A bag item: Bind to Action Bar is an entry of the bag's More Actions menu (containerframe.lua
 -- 5613773, SetupGamepad). FamiliarPad adds nothing to it: an add-on's entry in that menu (Menu.ModifyMenu
 -- "MORE_CONTEXT_ACTIONS") taints it, and its close then calls SetPreferredGamepadInteractTarget
--- blocked (the author's 12:59 AM log, 12 Dec; GAME_FACTS). Every face button of the bag's footer is the
--- game's, so there is no free key to take as on the spellbook: a bag item's Bind stays the game's,
--- and Quick Bind takes items from its own lists (Choose Action, Keybindings › All Actions › Items).
+-- blocked (the author's 12:59 AM log, 12 Dec; GAME_FACTS). So, BagPad's way, FamiliarPad takes the bag's
+-- {top} for its own Item Menu (UI/BagMenu.lua, with Quick Bind in it; held: Clean Up Bags) and, at the
+-- bank and the mailbox, {left} for To Bank, To Bags and Attach (UI/BagMoves.lua), on the same button.
 
 local _, ns = ...
 local UI = ns.UI
@@ -93,7 +93,10 @@ end
 -- Whether the spellbook's {left} / {top} are FamiliarPad's now; {top} also in the game's bag, on
 -- an item: FamiliarPad's item menu (UI/BagMenu.lua).
 local function Wanted(key)
-	if key == TRIANGLE and UI.BagMenu and UI.BagMenu.Wanted() then
+	if key == TRIANGLE and ((UI.BagMenu and UI.BagMenu.Wanted()) or (UI.BagMoves and (UI.BagMoves.Holding() or UI.BagMoves.CleanWanted()))) then
+		return true
+	end
+	if key == SQUARE and UI.BagMoves and UI.BagMoves.Want() then
 		return true
 	end
 	if not (ns.db and ns.db.spellbookQuickBind and ns.Active and ns.Active()) then
@@ -145,6 +148,11 @@ local function Pressed(key)
 		GameBind.Refresh()
 		return
 	end
+	if key == SQUARE and UI.BagMoves and UI.BagMoves.Want() then
+		UI.BagMoves.Run() -- (To Bank, To Bags, Attach: UI/BagMoves.lua)
+		GameBind.Refresh()
+		return
+	end
 	if key == SQUARE then
 		local info, item = Selected()
 		if not Bindable(info) then
@@ -179,8 +187,23 @@ local function Make()
 	end
 	owner = CreateFrame("Button", "FamiliarPadSpellbookKeys", UIParent)
 	owner:Hide() -- (clicked by its bindings only; never seen)
-	owner:RegisterForClicks("AnyUp") -- (opens once the press is over: the release isn't left to the game)
-	owner:SetScript("OnClick", function(_, key)
+	-- (Every key acts once the press is over: the release isn't left to the game. {top} in the bag
+	-- also hears its down: held, a ring fills and Clean Up Bags runs, UI/BagMoves.lua.)
+	owner:RegisterForClicks("AnyDown", "AnyUp")
+	owner:SetScript("OnClick", function(_, key, down)
+		local moves = UI.BagMoves
+		if key == TRIANGLE and moves and (moves.Holding() or (down and moves.CleanWanted())) then
+			if down then
+				moves.HoldStart()
+				return
+			end
+			if moves.HoldEnd() then
+				GameBind.Refresh()
+				return -- (the hold did its Clean Up)
+			end
+		elseif down then
+			return
+		end
 		Pressed(key)
 	end)
 end
@@ -213,6 +236,9 @@ local function HookStack()
 		GameBind.Refresh()
 		if UI.BagMenu then
 			UI.BagMenu.StackChanged()
+		end
+		if UI.BagMoves then
+			UI.BagMoves.Draw()
 		end
 	end
 	ns.Hook(manager, "AddBindingSet", Changed)

@@ -1,0 +1,476 @@
+-- Square at the bank and the mailbox, and hold Triangle to Clean Up (the author, 12 Dec; spec doc section
+-- "Bags: Square at the bank and the mailbox, hold Triangle to Clean Up").
+--
+-- At a banker every item took four steps (Cross picks it up, a trigger to the other window, the D-pad
+-- to a free slot, Cross puts it down). Controller Forever's Quick Bank Moves (ControllerForever_BankMove
+-- .lua) and BagPad's Bank and Mail keys (BagPad 1.5.4 Input/BankKey.lua, Input/MailKey.lua, MIT) both
+-- make it one press of Square; facts only, own code here:
+--   * with the bank open, Square on an item in your bags is what a mouse right-click does there, the
+--     game's own C_Container.UseContainerItem with the bank's type (ContainerFrameItemButton_OnClick):
+--     To Bank. On an item in the bank's slots (a button with GetBankTabID / GetContainerSlotID, the
+--     bank panel's pool), UseContainerItem moves it back: To Bags. The server tops up stacks first.
+--   * with Send Mail open, Square on an item in your bags picks it up and drops it on the first free
+--     attachment (ClickSendMailItemButton): Attach.
+--   * the bag's hint row says so: FamiliarPad's words sit on the game's own Square prompt, which is made
+--     clear by alpha and never hidden (CF's chip on its legend); with no Square prompt of the game's
+--     (cloth, junk) just left of the row, under the bank on its side.
+-- Holding Triangle on a cell of your bags fills a ring on that cell over the Hold Time, then runs the
+-- game's Clean Up Bags (C_Container.SortBags, its sorting sound); let go early, it is a tap: the Item
+-- Menu (UI/BagMenu.lua). The keys go through UI/GameBind.lua, as the spellbook's: bound to FamiliarPad's
+-- button newest of all while wanted, given back the moment they aren't.
+--
+-- Square stays the game's with no bank or mail open, the pointer not on an item, at a vendor (Square
+-- is the game's Sell there), in a fight, with BagPad on (it has its own keys) and with Bags › Quick
+-- Moves Off.
+
+local _, ns = ...
+local UI = ns.UI
+
+local Moves = {}
+UI.BagMoves = Moves
+
+ns.defaults.bagQuickMoves = true
+
+local BAG_CONTEXT = "ButtonContext_ContainerFrameItemButton"
+local PLAYER_BAG = { [0] = true, [1] = true, [2] = true, [3] = true, [4] = true, [5] = true }
+local BAGS = { 0, 1, 2, 3, 4, 5 }
+local MAIL_MAX = 12
+
+local function Shown(frame)
+	return type(frame) == "table" and type(frame.IsShown) == "function" and frame:IsShown() and true or false
+end
+local function Visible(frame)
+	return type(frame) == "table" and type(frame.IsVisible) == "function" and frame:IsVisible() and true or false
+end
+
+local function Pointer()
+	local nav = rawget(_G, "SmartNavigation")
+	local ok, button = pcall(function() return nav and nav.GetCurrentButton and nav:GetCurrentButton() end)
+	return ok and type(button) == "table" and button or nil
+end
+
+-- The slot a game button is: "bags" or "bank", its bag (or the bank's tab) and slot; nil for
+-- anything else (Close, the bag bar, a bank tab's bag button).
+local function SlotOf(button)
+	if type(button) ~= "table" then
+		return nil
+	end
+	local ok, kind, bag, slot = pcall(function()
+		if type(button.GetBankTabID) == "function" and type(button.GetContainerSlotID) == "function" then
+			return "bank", button:GetBankTabID(), button:GetContainerSlotID()
+		end
+		if button.buttonContext == BAG_CONTEXT and type(button.GetBagID) == "function" then
+			local bag = button:GetBagID()
+			if PLAYER_BAG[bag] then
+				return "bags", bag, button:GetID()
+			end
+		end
+	end)
+	if ok and kind and type(bag) == "number" and type(slot) == "number" then
+		return kind, bag, slot
+	end
+	return nil
+end
+Moves.SlotOf = SlotOf
+
+local function ItemAt(bag, slot)
+	local info = C_Container.GetContainerItemInfo(bag, slot)
+	if type(info) == "table" and info.itemID and not info.isLocked then
+		return info
+	end
+	return nil
+end
+
+local function BankType()
+	local bank = rawget(_G, "BankFrame")
+	if not (Shown(bank) and type(bank.GetActiveBankType) == "function") then
+		return nil
+	end
+	local ok, bankType = pcall(bank.GetActiveBankType, bank)
+	return ok and bankType or nil
+end
+
+-- The bank's tabs (bag indexes) for its type: the character's bank, or the account's.
+local function BankTabs(bankType)
+	local index = Enum and Enum.BagIndex or {}
+	local account = Enum and Enum.BankType and Enum.BankType.Account
+	local first = (account ~= nil and bankType == account) and (index.AccountBankTab_1 or 12) or (index.CharacterBankTab_1 or 6)
+	local tabs = {}
+	for offset = 0, 5 do
+		table.insert(tabs, first + offset)
+	end
+	return tabs
+end
+
+-- Room on a side for the item: true (a free slot, or a stack of it with room), false (surely none),
+-- nil (that side has no slots at all, or isn't read yet: the server answers).
+local function RoomFor(bags, itemID)
+	local slots = 0
+	for _, bag in ipairs(bags) do
+		if (C_Container.GetContainerNumFreeSlots(bag) or 0) > 0 then
+			return true
+		end
+		slots = slots + (C_Container.GetContainerNumSlots(bag) or 0)
+	end
+	if slots == 0 then
+		return nil
+	end
+	local stack = C_Item.GetItemMaxStackSizeByID and C_Item.GetItemMaxStackSizeByID(itemID)
+	for _, bag in ipairs(bags) do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			if info and info.itemID == itemID and stack and stack > 1 and (info.stackCount or 1) < stack then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function MailRoom()
+	local has = rawget(_G, "HasSendMailItem")
+	if not has then
+		return true
+	end
+	for index = 1, rawget(_G, "ATTACHMENTS_MAX_SEND") or MAIL_MAX do
+		if not has(index) then
+			return true
+		end
+	end
+	return false
+end
+
+local function Common()
+	if not (ns.db and ns.db.bagQuickMoves ~= false and ns.Active and ns.Active()) or InCombatLockdown() then
+		return false
+	end
+	if UI.BagMenu and (UI.BagMenu.BagPadOn() or UI.BagMenu.IsOpen()) then
+		return false
+	end
+	if (UI.QuickBind and UI.QuickBind.IsOpen()) or ns.atVendor then
+		return false
+	end
+	if (CursorHasItem and CursorHasItem()) or (SpellIsTargeting and SpellIsTargeting()) then
+		return false
+	end
+	-- (Select gives the controller back to the world with the windows open: the pointer is only hidden.)
+	local mode = rawget(_G, "GamepadMode")
+	local fcm = type(mode) == "table" and mode.FrameControlsManager
+	if type(fcm) == "table" and fcm.isUIFocused == false then
+		return false
+	end
+	return true
+end
+
+-- What Square does now: { act = "bank" | "bags" | "mail", label, bag, slot, button, bankType } or nil.
+function Moves.Want()
+	if not Common() then
+		return nil
+	end
+	local button = Pointer()
+	local kind, bag, slot = SlotOf(button)
+	if not kind or not ItemAt(bag, slot) then
+		return nil
+	end
+	local bankType = BankType()
+	if bankType ~= nil then
+		if kind == "bags" then
+			return { act = "bank", label = "To Bank", bag = bag, slot = slot, button = button, bankType = bankType }
+		end
+		return { act = "bags", label = "To Bags", bag = bag, slot = slot, button = button }
+	end
+	if kind == "bags" and Visible(rawget(_G, "SendMailFrame")) then
+		return { act = "mail", label = "Attach", bag = bag, slot = slot, button = button }
+	end
+	return nil
+end
+
+local function Tell(text)
+	local errors = rawget(_G, "UIErrorsFrame")
+	if errors and errors.AddMessage then
+		errors:AddMessage(text, 1, 0.1, 0.1)
+	end
+	ns.Log("ui", "bags: %s", text)
+end
+
+-- The press.
+function Moves.Run()
+	local want = Moves.Want()
+	if not want then
+		return false
+	end
+	local info = ItemAt(want.bag, want.slot)
+	if want.act == "bank" then
+		if RoomFor(BankTabs(want.bankType), info.itemID) == false then
+			Tell("Bank Full")
+			return false
+		end
+		C_Container.UseContainerItem(want.bag, want.slot, nil, want.bankType, false)
+	elseif want.act == "bags" then
+		if RoomFor(BAGS, info.itemID) == false then
+			Tell("Bags Full")
+			return false
+		end
+		C_Container.UseContainerItem(want.bag, want.slot)
+	else
+		if not MailRoom() then
+			Tell("No Room")
+			return false
+		end
+		C_Container.PickupContainerItem(want.bag, want.slot)
+		ClickSendMailItemButton()
+		if CursorHasItem and CursorHasItem() then
+			ClearCursor()
+		end
+	end
+	ns.Log("ui", "bags: {left} %s · bag %d slot %d · item %s", want.label, want.bag, want.slot, tostring(info.itemID))
+	UI.Sound("tab")
+	return true
+end
+
+-- The words on the game's hint row. -------------------------------------------------------------
+
+local chip
+local dimmed = {}
+local hookedLegends = {}
+
+-- The legend (hint row) under the window a button is in: the bag's footer.
+local function LegendOf(button)
+	local frame = button
+	for _ = 1, 8 do
+		if type(frame) ~= "table" or type(frame.GetParent) ~= "function" then
+			return nil
+		end
+		frame = frame:GetParent()
+		local footer = type(frame) == "table" and rawget(frame, "gamepadFooter")
+		local legend = type(footer) == "table" and footer.inputLegend
+		if type(legend) == "table" then
+			return legend
+		end
+	end
+	return nil
+end
+-- The game's Square prompts in a legend (InputLegendPromptGroup: StandardOneIcon + PAD3 + SLASH).
+local function SquarePrompts(legend)
+	local found = {}
+	local frames = type(legend) == "table" and legend.promptFrames
+	for key, frame in pairs(type(frames) == "table" and frames or {}) do
+		if type(key) == "string" and key:find("^%a+PAD3SLASH$") and type(frame) == "table" and frame.SetAlpha then
+			table.insert(found, frame)
+		end
+	end
+	return found
+end
+
+local function Chip()
+	if chip then
+		return chip
+	end
+	chip = CreateFrame("Frame", nil, UIParent)
+	UI.Name(chip, "bagmoves.chip")
+	chip:SetFrameStrata("DIALOG")
+	chip:EnableMouse(false)
+	chip.bg = UI.Background(chip, UI.COLOR.panel)
+	chip.text = UI.Text(chip, "GameFontNormal")
+	chip.text:SetPoint("LEFT", 8, 0)
+	chip:Hide()
+	return chip
+end
+
+local function Undim()
+	for frame, alpha in pairs(dimmed) do
+		frame:SetAlpha(alpha)
+		dimmed[frame] = nil
+	end
+end
+
+-- Puts the words for what Square does now on the hint row, or takes them away.
+function Moves.Draw()
+	Undim()
+	local want = Moves.Want()
+	if not want then
+		if chip then
+			chip:Hide()
+		end
+		return nil
+	end
+	local box = Chip()
+	box:ClearAllPoints()
+	box.text:SetText("{left} " .. want.label)
+	local legend = want.act ~= "bags" and LegendOf(want.button) or nil
+	if legend and not Shown(legend) then
+		legend = nil
+	end
+	if legend and not hookedLegends[legend] and type(legend.RefreshWithPromptedBindings) == "function" then
+		hookedLegends[legend] = true
+		ns.Hook(legend, "RefreshWithPromptedBindings", function() C_Timer.After(0, Moves.Draw) end)
+	end
+	local prompt
+	for _, frame in ipairs(SquarePrompts(legend)) do
+		if Shown(frame) then
+			prompt = frame
+		end
+	end
+	local width = (box.text:GetStringWidth() or 60) + 16
+	if prompt then
+		-- (On the game's prompt, in its place in the row: the row is laid out by what shows, not by alpha.)
+		box:SetSize(width, prompt:GetHeight() > 0 and prompt:GetHeight() or 24)
+		box:SetPoint("LEFT", prompt, "LEFT", -8, 0)
+		box.bg:Hide()
+	else
+		box:SetSize(width, 30)
+		box.bg:Show()
+		if legend then
+			box:SetPoint("RIGHT", legend, "LEFT", -4, 0)
+		elseif want.act == "bags" and Shown(rawget(_G, "BankFrame")) then
+			box:SetPoint("TOPRIGHT", BankFrame, "BOTTOMRIGHT", 0, -4)
+		else
+			box:SetPoint("BOTTOM", want.button, "TOP", 0, 6)
+		end
+	end
+	for _, frame in ipairs(SquarePrompts(legend)) do
+		local alpha = frame:GetAlpha()
+		if alpha ~= 0 then
+			dimmed[frame] = alpha
+			frame:SetAlpha(0)
+		end
+	end
+	box:Show()
+	return box
+end
+
+-- Hold {top} to Clean Up. ------------------------------------------------------------------------
+
+local hold -- { at, need, button, done } while {top} is held on a cell
+local ring
+
+-- Whether a hold of {top} may Clean Up now: the pointer on a cell of your bags (an item or empty).
+-- Only where a tap opens FamiliarPad's Item Menu: a tap must go somewhere of ours, as the game's own
+-- More Actions can't be reached from add-on code (its {top} again, UI/BagMenu.lua). Item Menu Off:
+-- {top} is the game's, held or not.
+function Moves.CleanWanted()
+	if not Common() or not (UI.GameBags and UI.GameBags.HasPad()) then
+		return false
+	end
+	if not (UI.BagMenu and UI.BagMenu.Wanted()) then
+		return false
+	end
+	local kind = SlotOf(Pointer())
+	return kind == "bags"
+end
+
+local function HoldTime()
+	return (ns.db.holdTicks or 3) * 0.2
+end
+
+local function Ring()
+	if ring then
+		return ring
+	end
+	ring = CreateFrame("Frame", nil, UIParent)
+	UI.Name(ring, "bagmoves.ring")
+	ring:SetFrameStrata("DIALOG")
+	ring:EnableMouse(false)
+	-- (A round slot of its own, drawing nothing but the hold timer's ring: UI.Slot.HoldTimer, as the
+	-- crosshair's copy does.)
+	ring.slot = UI.Slot.Make(ring, nil, false)
+	ring.slot:SetPoint("CENTER")
+	for _, region in ipairs({ ring.slot:GetRegions() }) do
+		region:SetAlpha(0)
+	end
+	ring.slot.over:SetAlpha(0)
+	ring:SetScript("OnUpdate", function()
+		Moves.HoldTick()
+	end)
+	ring:Hide()
+	return ring
+end
+
+local function Clean()
+	ns.Log("ui", "bags: hold {top} -> Clean Up Bags")
+	if SOUNDKIT and SOUNDKIT.UI_BAG_SORTING_01 then
+		PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
+	end
+	C_Container.SortBags()
+end
+
+function Moves.HoldStart()
+	local button = Pointer()
+	hold = { at = GetTime(), need = HoldTime(), button = button }
+	local box = Ring()
+	box:ClearAllPoints()
+	local size = button and button.GetWidth and button:GetWidth() or 37
+	box:SetSize(size, size)
+	box.slot:SetSize(size, size)
+	box.slot.sized = size
+	if button then
+		box:SetPoint("CENTER", button, "CENTER")
+	else
+		box:SetPoint("CENTER")
+	end
+	box:Show()
+	Moves.HoldTick()
+end
+
+function Moves.HoldTick()
+	if not hold then
+		return
+	end
+	if InCombatLockdown() then
+		Moves.HoldStop()
+		return
+	end
+	-- (A let-go that never reached FamiliarPad's button, the window gone under it: no ring left over.)
+	if GetTime() - hold.at > hold.need + 5 or not (UI.GameBags and UI.GameBags.HasPad()) then
+		Moves.HoldStop()
+		return
+	end
+	local progress = math.min(1, (GetTime() - hold.at) / hold.need)
+	if progress >= 1 and not hold.done then
+		hold.done = true
+		Clean()
+	end
+	UI.Slot.HoldTimer(ring.slot, progress, hold.done)
+end
+
+function Moves.HoldStop()
+	local was = hold
+	hold = nil
+	if ring then
+		UI.Slot.HoldTimer(ring.slot, nil)
+		ring:Hide()
+	end
+	return was
+end
+
+-- {top} let go: true if the hold did its Clean Up (the release does nothing more), false for a tap.
+function Moves.HoldEnd()
+	local was = Moves.HoldStop()
+	return was ~= nil and was.done == true
+end
+
+function Moves.Holding()
+	return hold ~= nil
+end
+
+ns.On("PLAYER_REGEN_DISABLED", function()
+	Moves.HoldStop()
+	Undim()
+	if chip then
+		chip:Hide()
+	end
+end)
+
+-- The bank and the mailbox opening or closing, the Send Mail tab, an item moved: the words follow
+-- (the game's controls stack changing redraws them too, UI/GameBind.lua).
+for _, event in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "BAG_UPDATE_DELAYED",
+	"MAIL_SEND_INFO_UPDATE" }) do
+	ns.On(event, function()
+		C_Timer.After(0, function()
+			Moves.Draw()
+			if UI.GameBind then
+				UI.GameBind.Refresh()
+			end
+		end)
+	end)
+end

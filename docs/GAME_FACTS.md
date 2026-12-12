@@ -927,6 +927,23 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   as Rings On (the author, 12 Dec), FamiliarPad takes a button whose bar slot holds a flyout and opens its own ring of
   those spells (Core/RingSources.lua); Off, the game's bar button as before. Unproven until seen in the game.
 
+- Square at the bank and the mailbox (UI/BagMoves.lua, the author 12 Dec; facts from Controller Forever's
+  `ControllerForever_BankMove.lua` and BagPad 1.5.4's `Input/BankKey.lua` / `Input/MailKey.lua`, own code):
+  with the bank open, a mouse right-click on a bag item is `C_Container.UseContainerItem(bag, slot, nil,
+  BankFrame:GetActiveBankType(), false)` (ContainerFrameItemButton_OnClick): the item goes to the bank, the
+  server tops up stacks first. A bank slot button (the bank panel's pool) has `GetBankTabID()` and
+  `GetContainerSlotID()`; `UseContainerItem(tab, slot)` sends it back to the bags. The character's bank tabs are
+  bags `Enum.BagIndex.CharacterBankTab_1` (6) and on. With Send Mail open, `PickupContainerItem` then
+  `ClickSendMailItemButton()` attaches to the first free slot of `ATTACHMENTS_MAX_SEND` (`HasSendMailItem(i)`).
+  The bag's hint row is `gamepadFooter.inputLegend`; its prompts are `legend.promptFrames`, Square's keyed
+  `...PAD3SLASH`; CF lays its own words on that prompt and makes the prompt clear by alpha (never hidden), and
+  follows `RefreshWithPromptedBindings`. At a vendor Square is the game's Sell, so it stays the game's.
+  Hold Triangle: the owner button hears the key's down and up (`RegisterForClicks("AnyDown", "AnyUp")`); a ring
+  over the cell fills over the Hold Time and runs `C_Container.SortBags()` (the game's Clean Up Bags, sound
+  `SOUNDKIT.UI_BAG_SORTING_01`, as BagPad). Only where a tap opens FamiliarPad's Item Menu: the game's More
+  Actions can't be opened from add-on code, so with Item Menu Off Triangle stays the game's. Unproven until
+  seen in the game: the moves, the words on the prompt, the hold.
+
 ## Start Attack after a spell (Core/StartAttack.lua)
 
 - Controller Forever 3.9.68 "Attack After a Spell" (Off / Melee / Wand (Instant Spells) / Both) and "Never Attack

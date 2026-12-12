@@ -38,6 +38,19 @@ UI.AddPage({
 							end
 						end,
 						about = "On: {top} on an item opens FamiliarPad's list beside it: Quick Bind, Inspect, Feed Pet, Split Stack, Share in Chat, Destroy Item, the ones that apply. {top} again is the game's own More Actions. Off: {top} is the game's More Actions at once. With BagPad on, its own item menu has {top}." },
+					{ label = "Quick Moves", kind = "toggle", default = ns.defaults.bagQuickMoves,
+						get = function() return ns.db.bagQuickMoves ~= false end,
+						set = function(value)
+							ns.db.bagQuickMoves = value and true or false
+							ns.Log("ui", "bag quick moves = %s", tostring(value))
+							if UI.GameBind then
+								UI.GameBind.Refresh()
+							end
+							if UI.BagMoves then
+								UI.BagMoves.Draw()
+							end
+						end,
+						about = "On: at the bank {left} sends the item To Bank or To Bags, at the mailbox's Send Mail it is Attach, and holding {top} on an item fills a ring, then the game's Clean Up Bags (with Item Menu On; a tap is still the menu). Off: {left} and {top} are the game's. Never in a fight, at a vendor or with BagPad on." },
 				} },
 			},
 			{

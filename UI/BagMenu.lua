@@ -67,6 +67,8 @@ local function BagPadOn()
 	return loaded and true or false
 end
 
+Menu.BagPadOn = BagPadOn
+
 function Menu.IsOpen()
 	return frame ~= nil and frame:IsShown()
 end
