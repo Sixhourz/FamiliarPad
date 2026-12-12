@@ -1035,6 +1035,17 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
 - **Gamepad mode off.** Hide Chat keeps running (FamiliarPad's call, 12 Dec): Forever Chat Toggle works
   without a pad, and stopping it would leave chat hidden with no button to bring it back.
 
+## Quest items (Quest Item Prompt; probe in Core/QuestItems.lua)
+
+- Controller Forever 3.9.68 (ControllerForever_QuestItem.lua, facts only): scans the bags for usable quest items
+  (C_Container.GetContainerItemQuestInfo isQuestItem / questID / isActive, item class 12, a use spell), puts the best on a
+  secure type=item button, changes it only out of a fight. No target matching and no prompt.
+- The game's quest tracker item button: GetQuestLogSpecialItemInfo(logIndex), IsQuestLogSpecialItemInRange(logIndex),
+  UseQuestLogSpecialItem, PLAYER_INSIDE_QUEST_BLOB_STATE_CHANGED (fdid 1368716).
+- C_QuestItemUse.CanUseQuestItemOnObject(itemLocation, unit, checkRange) is in the client's docs (fdid 4637181) and
+  Forever's function list; no game UI file calls it. UNSEEN whether it answers: /fpad check's Quest Item lines say.
+- Kodo Roundup: quest 5561, Kodo Kombobulator item 13892, used on Ancient / Aged / Dying Kodo.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

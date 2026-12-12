@@ -33,6 +33,7 @@ Core\MainMenu.lua
 Core\Pieces.lua
 Core\Nameplates.lua
 Core\QuestMarks.lua
+Core\QuestItems.lua
 Core\Profiles.lua
 Core\Bags.lua
 Core\Chat.lua

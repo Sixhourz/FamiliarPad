@@ -209,6 +209,7 @@ ns.CHECK_STEPS = {
 	"Forms and stances (a druid or warrior, Targeting On): a druid's {lt} + {lb}, a warrior's {rt} + {rb}: the Forms and Stances ring opens, the form you are in glowing; pick one: you shift. Interface › Bar, Stance Bar Override = Page 1 Left Bar; take a form: the {lt} set shows its bar and {lt} + a face button uses it. /fpad check in the form: say what the Forms line says. Then Next Action Bar to page 2: what does FamiliarPad's bar show, and what does a press cast?",
 	"Start Attack: Quick Bind with a harmful spell in hand, {menu}, Start Attack: On; put it on a button. Target an enemy and press it: the spell casts and your attack starts (the diary says auto attack on; with a wand after an instant spell, wand or Auto Shot on). Off again: only the spell.",
 	"Bank and mail: at a banker, point at an item in your bags: the hint says To Bank on {left}; press it, the item is in the bank. On an item in the bank: To Bags. At a mailbox's Send Mail: Attach. A soulbound item at the mail: the game's {left}.",
+	"Quest Item (Kodo Roundup, the Kodo Kombobulator in your bags): target an Aged Kodo, stand next to it and type /fpad check; then step back about 30 yards and type it again. Say what the Quest Item lines say.",
 	"Clean Up: in the bag, hold {top} on an item: a ring fills over the item, then the game's Clean Up Bags. A tap of {top} is still the Item Menu.",
 }
 
@@ -535,6 +536,14 @@ function ns.CheckGame()
 		local tip = ns.UI and ns.UI.TargetTooltip
 		Add(nil, "Target Tooltip: %s, Show For %s; the game's SoftTargetTooltip %s", tip and tip.On() and "On" or "Off",
 			tip and tostring(tip.ShowFor()) or "?", table.concat(parts, " "))
+	end)
+
+	Try("quest items", function()
+		-- (Quest Item Prompt step 1, a probe: what the game answers about each quest item in the
+		-- bags against the target and the soft targets. Core/QuestItems.lua.)
+		for _, line in ipairs(ns.QuestItemCheck()) do
+			Add(nil, "%s", line)
+		end
 	end)
 
 	Try("start attack", function()
