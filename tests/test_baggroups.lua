@@ -34,6 +34,7 @@ function Run(ns)
 	local UI = ns.UI
 	local Groups, bag = UI.BagGroups, ContainerFrameCombinedBags
 	equal(ns.db.bags.group, "off", "Group Items is Off to start")
+	SlashCmdList.FAMILIARPAD("debug")
 	ToggleAllBags()
 	local function Cell(container, slot)
 		for _, button in ipairs(bag.Items) do
@@ -77,6 +78,11 @@ function Run(ns)
 		equal(Groups.KindOf(entry[1]), entry[3], "and known as " .. entry[3])
 	end
 	equal(Cell(0, 2):GetWidth(), 37, "no cell is resized")
+	-- (The author's first try in the game, 12 Dec: a thing the game did not lay out stopped everything.)
+	local _, relative, _, x, y = GamepadBagBar.buttons[5]:GetPoint(1)
+	check(relative == UIParent and x == -200 and y == 4, "a bag picture the game left off its grid is left alone")
+	equal(Groups.KindOf(GamepadBagBar.buttons[5]), nil, "and is no part of the order")
+	contains(ns.LogText(), "10 cells and 5 bag pictures on the game's grid, 1 not on it and left alone", "the log says what was on the grid")
 
 	-- 3.
 	check(Groups.Marks(Cell(0, 2)).line:IsShown(), "a gold line where Equipment starts")

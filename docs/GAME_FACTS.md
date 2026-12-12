@@ -939,6 +939,10 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   the grid keeps the game's shape. Unproven until seen in the game: that each cell has exactly one anchor after the
   game's layout (if not, nothing is arranged and `/fpad check` says so), and whether cells are protected in a fight
   (if they are, the arranging waits for the fight's end).
+  Seen 12 Dec 9:54 AM (first try in the game, main 2ee0bcc): 72 cells and bag pictures were found but not all of
+  them carried the grid's anchor, so nothing was arranged. Not every picture `GamepadBagBar:GetBagButton` gives is
+  in the bag's grid. Since then only the things on the grid's anchor (the one most cells have) are dealt out; the
+  rest are left where the game left them, and the log counts both.
 - A bag item's cooldown is drawn by the game's own cell (`ContainerFrameItemButtonMixin:UpdateCooldown`,
   containerframe.lua 5613773 l.1990: `C_Container.GetContainerItemCooldown(bag, slot)` into
   `CooldownFrame_Set(self.Cooldown, start, duration, enable)`, on every bag update and `BAG_UPDATE_COOLDOWN`).

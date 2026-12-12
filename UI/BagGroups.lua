@@ -238,25 +238,68 @@ function Groups.Arrange()
 		return
 	end
 	local cells, icons = Laid()
-	local all, places, anchor = {}, {}, nil
+	-- The game's grid: the anchor most cells have (containerframe.lua GetInitialItemAnchor: one point each
+	-- on the money line). A cell or bag picture the game did not put on it (seen 12 Dec, the author's
+	-- first try: 72 things found, fewer laid out; a picture of a bag that isn't there keeps the bag bar's
+	-- own anchor) is left alone, as the game left it.
+	local votes, grid, most = {}, nil, 0
+	local function Sign(point)
+		return ("%s|%s|%s"):format(tostring(point[1]), tostring(point[2]), tostring(point[3]))
+	end
+	for _, cell in ipairs(cells) do
+		local point = home[cell]
+		if point then
+			local sign = Sign(point)
+			votes[sign] = (votes[sign] or 0) + 1
+			if votes[sign] > most then
+				grid, most = sign, votes[sign]
+			end
+		end
+	end
+	local function OnGrid(object)
+		local point = home[object]
+		return point ~= nil and Sign(point) == grid and (not object.IsShown or object:IsShown())
+	end
+	local kept, keptIcons, left = {}, {}, 0
+	for _, cell in ipairs(cells) do
+		if OnGrid(cell) then
+			table.insert(kept, cell)
+		else
+			left = left + 1
+		end
+	end
+	for _, entry in ipairs(icons) do
+		if OnGrid(entry[2]) then
+			table.insert(keptIcons, entry)
+		else
+			left = left + 1
+		end
+	end
+	cells, icons = kept, keptIcons
+	local all, places, taken = {}, {}, {}
 	for _, cell in ipairs(cells) do
 		table.insert(all, cell)
 	end
 	for _, entry in ipairs(icons) do
 		table.insert(all, entry[2])
 	end
-	-- (The places: the game's own anchors, all on the same frame. Anything else and nothing is touched.)
+	-- (Two things on one place: not a layout known here. Nothing is touched.)
 	for _, object in ipairs(all) do
 		local point = home[object]
-		if not point or (anchor and (point[2] ~= anchor[2] or point[1] ~= anchor[1] or point[3] ~= anchor[3])) then
+		local spot = ("%d,%d"):format(math.floor((point[4] or 0) + 0.5), math.floor((point[5] or 0) + 0.5))
+		if taken[spot] then
 			if summary ~= "unknown" then
 				summary = "unknown"
-				ns.Log("ui", "bag groups: the game's layout is not the one known (%d things, one without its anchor): left as the game's", #all)
+				ns.Log("ui", "bag groups: two things on one place of the game's grid (%s; %d things, %d left alone): left as the game's", spot, #all, left)
 			end
 			return
 		end
-		anchor = anchor or point
+		taken[spot] = true
 		table.insert(places, point)
+	end
+	if left ~= Groups.left then
+		Groups.left = left
+		ns.Log("ui", "bag groups: %d cells and %d bag pictures on the game's grid, %d not on it and left alone", #cells, #icons, left)
 	end
 	if #all == 0 then
 		return

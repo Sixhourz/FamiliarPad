@@ -1418,6 +1418,10 @@ do
 		picture.isBag = true
 		GamepadBagBar.buttons[container] = picture
 	end
+	-- (The reagent bag's picture: on the bag bar, never in the bag's grid, as with no such bag.)
+	GamepadBagBar.buttons[5] = CreateFrame("Button", nil, UIParent)
+	GamepadBagBar.buttons[5]:SetSize(37, 37)
+	GamepadBagBar.buttons[5]:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -200, 4)
 	function GamepadBagBar:GetBagButton(id) return self.buttons[id] end
 	function bag:UpdateItemLayout()
 		local list = {}
