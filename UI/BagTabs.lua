@@ -18,7 +18,7 @@
 --  4. A tab shows its name only, no number; an empty one is dimmed and stepped over.
 --  5. Only things the game put on its grid are touched (the anchor most cells have); the rest is left.
 --  6. Protected cells are not placed in a fight: the keys are the game's then and the tab stays.
---  7. Item Tabs Off (Interface › Bags), FamiliarPad off, or BagPad on: no tabs, the game's bag.
+--  7. Item Tabs Off (Interface › Bags; Off at first), FamiliarPad off, or BagPad on: no tabs, the game's bag.
 --  8. /fpad check says the tab, the counts, and whether the game drew its bag again after the last step.
 --
 -- Unproven until seen in the game (docs/GAME_FACTS.md): that the pointer walks a tab's items cleanly.
@@ -32,7 +32,11 @@ local UI = ns.UI
 local Tabs = {}
 UI.BagTabs = Tabs
 
-ns.defaults.bags.tabs = true
+-- Off at first (the author, 12 Dec 2:00 PM, in the game: on a tab the pointer walked onto cells that were no longer
+-- there and vanished). The pointer's grid is the game's and was not built again after a step: the ask below
+-- got no answer from the game. Until a clean way to have the game build it is found (/fpad probe bag tries
+-- the candidates), the tabs are a switch for trying only. (A new key: the first one was saved On.)
+ns.defaults.bags.itemTabs = false
 
 local ORDER = { "all", "gear", "use", "trade", "quest", "junk" }
 local NAMES = { all = "All", gear = "Gear", use = "Use", trade = "Trade", quest = "Quest", junk = "Junk" }
@@ -54,7 +58,7 @@ local function Bag()
 end
 
 function Tabs.On()
-	if not (ns.db and ns.db.bags and ns.db.bags.tabs ~= false and ns.Active and ns.Active()) then
+	if not (ns.db and ns.db.bags and ns.db.bags.itemTabs == true and ns.Active and ns.Active()) then
 		return false
 	end
 	return not (UI.BagMenu and UI.BagMenu.BagPadOn and UI.BagMenu.BagPadOn())
@@ -405,8 +409,8 @@ end
 
 -- Interface › Bags › Item Tabs.
 function Tabs.SetOn(value)
-	ns.db.bags.tabs = value and true or false
-	ns.Log("ui", "bags tabs = %s", tostring(ns.db.bags.tabs))
+	ns.db.bags.itemTabs = value and true or false
+	ns.Log("ui", "bags itemTabs = %s", tostring(ns.db.bags.itemTabs))
 	Tabs.Arrange()
 	Draw()
 	if UI.GameBind then
@@ -416,7 +420,7 @@ end
 
 -- /fpad check.
 function Tabs.Line()
-	if not (ns.db and ns.db.bags and ns.db.bags.tabs ~= false) then
+	if not (ns.db and ns.db.bags and ns.db.bags.itemTabs == true) then
 		return "Off"
 	end
 	if not Tabs.On() then
@@ -457,7 +461,10 @@ ns.AfterLoad(function()
 		end)
 	end
 	if type(bag.UpdateFilterIcon) == "function" then
-		ns.Hook(bag, "UpdateFilterIcon", function() Tabs.Arrange() end)
+		ns.Hook(bag, "UpdateFilterIcon", function()
+			facts.updates = (facts.updates or 0) + 1 -- (the game's own Update ran: /fpad probe bag counts them)
+			Tabs.Arrange()
+		end)
 	end
 	-- 1. (The bag closed: All next time. Its cells are placed again by the game's layout on show.)
 	ns.HookScript(bag, "OnHide", function()
@@ -479,3 +486,89 @@ ns.Listen("ACTIVE_CHANGED", function()
 	Tabs.Arrange()
 	Draw()
 end)
+
+-- /fpad probe bag: which harmless call makes the game run its own Update of the open bag (and so build the
+-- pointer's grid again)? Each candidate is one of the game's own unprotected calls, set to the value it has
+-- or put back at once; the log says, for each, which bag events came and whether the bag's Update ran.
+-- One side effect: C_NewItems.ClearAll takes the "new" glow off new items.
+local PROBE_EVENTS = { "BAG_UPDATE", "BAG_UPDATE_DELAYED", "BAG_NEW_ITEMS_UPDATED", "BAG_SLOT_FLAGS_UPDATED",
+	"INVENTORY_SEARCH_UPDATE", "UNIT_QUEST_LOG_CHANGED", "BAG_CONTAINER_UPDATE", "ITEM_LOCK_CHANGED" }
+local probing, seen = nil, {}
+for _, event in ipairs(PROBE_EVENTS) do
+	ns.On(event, function()
+		if probing then
+			seen[event] = (seen[event] or 0) + 1
+		end
+	end)
+end
+local function Candidates()
+	local C, list = C_Container, {}
+	local function Add(name, fn)
+		table.insert(list, { name, fn })
+	end
+	if C.SetItemSearch then
+		Add("C_Container.SetItemSearch(\"\")", function() C.SetItemSearch("") end)
+	end
+	if C.GetInsertItemsLeftToRight and C.SetInsertItemsLeftToRight then
+		Add("C_Container.SetInsertItemsLeftToRight(same)", function() C.SetInsertItemsLeftToRight(C.GetInsertItemsLeftToRight()) end)
+	end
+	if C.GetSortBagsRightToLeft and C.SetSortBagsRightToLeft then
+		Add("C_Container.SetSortBagsRightToLeft(same)", function() C.SetSortBagsRightToLeft(C.GetSortBagsRightToLeft()) end)
+	end
+	local flags = Enum and Enum.BagSlotFlags
+	local flag = type(flags) == "table" and (flags.DisableAutoSort or flags.ExcludeJunkSell or select(2, next(flags)))
+	if flag and C.GetBagSlotFlag and C.SetBagSlotFlag then
+		Add("C_Container.SetBagSlotFlag(1, flag, same)", function() C.SetBagSlotFlag(1, flag, C.GetBagSlotFlag(1, flag) and true or false) end)
+		Add("C_Container.SetBagSlotFlag(1, flag, other and back)", function()
+			local now = C.GetBagSlotFlag(1, flag) and true or false
+			C.SetBagSlotFlag(1, flag, not now)
+			C.SetBagSlotFlag(1, flag, now)
+		end)
+	end
+	if C_NewItems and C_NewItems.ClearAll then
+		Add("C_NewItems.ClearAll()", function() C_NewItems.ClearAll() end)
+	end
+	return list
+end
+function Tabs.Probe()
+	local bag = Bag()
+	if not (bag and bag:IsShown()) or InCombatLockdown() then
+		ns.Print("Open the bag first, out of a fight.")
+		return false
+	end
+	local list = Candidates()
+	ns.Log("ui", "bag probe: %d candidates", #list)
+	local function Step(index)
+		local entry = list[index]
+		if not entry then
+			probing = nil
+			ns.Log("ui", "bag probe: done")
+			ns.Print("Bag probe done. /reload now so the log is saved.")
+			return
+		end
+		wipe(seen)
+		probing = entry[1]
+		local before = facts.updates or 0
+		local ok, problem = pcall(entry[2])
+		C_Timer.After(0.6, function()
+			local parts = {}
+			for _, event in ipairs(PROBE_EVENTS) do
+				if seen[event] then
+					table.insert(parts, ("%s x%d"):format(event, seen[event]))
+				end
+			end
+			ns.Log("ui", "bag probe: %s -> %s · events: %s · the bag's own Update ran %d times", entry[1], ok and "ran" or ("failed: " .. tostring(problem)),
+				#parts > 0 and table.concat(parts, ", ") or "none", (facts.updates or 0) - before)
+			Step(index + 1)
+		end)
+	end
+	Step(1)
+	return true
+end
+ns.Command("probe", function(rest)
+	if (rest or ""):lower():match("^%s*bag") then
+		Tabs.Probe()
+	else
+		ns.Print("/fpad probe bag: with the bag open, tries the ways to have the game draw its bag again.")
+	end
+end, "probe bag: a test for the bag tabs")

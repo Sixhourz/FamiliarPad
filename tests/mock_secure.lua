@@ -1310,6 +1310,7 @@ end
 C_NewItems = { IsNewItem = function(bag, slot) return M.newSlots[bag .. ":" .. slot] == true end }
 -- (containerframe.lua l.612: BAG_NEW_ITEMS_UPDATED runs the bag's own Update. Whether the game sends it
 -- for a slot that isn't new is unproven: MOCK.newItemsQuiet = true is a game that doesn't.)
+C_Container.SetItemSearch = C_Container.SetItemSearch or function() M.Fire("INVENTORY_SEARCH_UPDATE") end
 function C_NewItems.RemoveNewItem(bag, slot)
 	M.newSlots[bag .. ":" .. slot] = nil
 	if not M.newItemsQuiet then

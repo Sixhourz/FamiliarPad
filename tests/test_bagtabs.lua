@@ -49,7 +49,11 @@ function Run(ns)
 	local Tabs, bag = UI.BagTabs, ContainerFrameCombinedBags
 	ns.db.welcomed = true
 	SlashCmdList.FAMILIARPAD("debug")
-	equal(ns.db.bags.tabs, true, "Item Tabs is On to start")
+	equal(ns.db.bags.itemTabs, false, "Item Tabs is Off to start (the pointer loses its place on a tab, 12 Dec in the game)")
+	ToggleAllBags()
+	check(not (Tabs.Strip() and Tabs.Strip():IsShown()) and not Tabs.Wanted(), "Off: no tabs, the keys are the game's")
+	ToggleAllBags()
+	Tabs.SetOn(true)
 	local manager = GamepadSharedUtility.InputBindingManager
 	local footer = { name = "ContainerFrameCombinedBagsFooter", keys = { PADLSHOULDER = "TestBagFooter_PADLSHOULDER", PADRSHOULDER = "TestBagFooter_PADRSHOULDER" } }
 	local function On(key) return GetBindingAction(key) end
@@ -195,6 +199,11 @@ function Run(ns)
 	Tabs.Set("gear")
 	equal(Tabs.Current(), "all", "and no tab to change")
 	MOCK.loadedAddOns.BagPad = nil
+	-- /fpad probe bag: each candidate, the events that came, whether the bag's Update ran.
+	SlashCmdList.FAMILIARPAD("probe bag")
+	MOCK.Advance(8)
+	contains(ns.LogText(), "bag probe: done", "the probe runs to its end")
+	contains(ns.LogText(), "the bag's own Update ran", "and says for each candidate whether the bag's Update ran")
 	ToggleAllBags()
 	GamepadSharedUtility = nil
 end

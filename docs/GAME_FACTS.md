@@ -986,6 +986,19 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   (Input/Shoulders.lua). Controller Forever has no tabs: its own bag window has sections, jumped with LB / RB.
   Seen 12 Dec 1:29 PM (the author's screenshot): the tabs draw on the bag's top edge in the game, in the folder
   tab art, with {lb} / {rb} at the ends and Gear lit, so a step works. Not yet reported: the pointer on a tab.
+  SEEN 12 Dec 2:00 PM (the author, and his log): on a tab the pointer walks onto cells that are gone and vanishes.
+  Every step logged "the game did not draw its bag again": `C_NewItems.RemoveNewItem` on a slot that isn't new
+  sends no `BAG_NEW_ITEMS_UPDATED`. Why it breaks (smartnavigation.lua 6188143): the bag uses the pointer's grid
+  (`UpdateGrid` l.1332: columns of the buttons valid at that moment, `IsButtonValid` = visible with a valid rect);
+  a move is an index into that grid (`GetButtonInDirectionGrid` l.1399), so the grid of the All layout still names
+  cells a tab moved or left with no anchor. The grid is built only by `RefreshButtonGroups` (l.1773), called from
+  the bag's own `UpdateSearchBox` (in `Update`) and one frame after its `OnShow`; every such method is behind
+  `EnsureIsSecure` or `SecureHelper:WrapFunction`, so add-on code can neither call it nor select a button. The
+  bag's `Update` runs on `BAG_UPDATE` (a frame later), `BAG_NEW_ITEMS_UPDATED`, `QUEST_ACCEPTED`,
+  `UNIT_QUEST_LOG_CHANGED` for the player, and from `OpenBag` / `OpenAllBags` with force. So tabs that move cells
+  need one of those events from a harmless call; `/fpad probe bag` tries the candidates and logs, for each, the
+  events and whether the bag's Update ran. Item Tabs are Off at first until one is found. An add-on cannot put
+  the pointer on a tab's first item either: only the game's own code selects a button.
   Unproven until seen in the game: (1) that the pointer walks a tab's items cleanly; (2) that the pointer's grid
   follows a step. The grid is built again only in the game's own `Update` (`UpdateSearchBox`), which add-on code must
   not call; BagPad's own note: after its change "the navigation grid is out of date until its next refresh (any bag

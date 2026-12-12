@@ -24,10 +24,10 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Bags", {
-					{ label = "Item Tabs", kind = "toggle", default = ns.defaults.bags.tabs,
-						get = function() return ns.db.bags.tabs ~= false end,
+					{ label = "Item Tabs", kind = "toggle", default = ns.defaults.bags.itemTabs,
+						get = function() return ns.db.bags.itemTabs == true end,
 						set = function(value) UI.BagTabs.SetOn(value) end,
-						about = "On: tabs stand on top of the game's bag: All, Gear, Use, Trade, Quest, Junk. {lb} and {rb} step through them. All is the game's bag as it is; every other tab shows its kind only, and the bag keeps its size. The bag opens on All. Off: the game's bag without tabs. With BagPad on there are none." },
+						about = "Not ready: on a tab the game's pointer loses its place. For trying only. On: tabs stand on top of the game's bag: All, Gear, Use, Trade, Quest, Junk, and {lb} and {rb} step through them. Off: the game's bag without tabs." },
 					{ label = "Tooltip Beside the Bag", kind = "toggle", default = ns.defaults.bags.tipBeside,
 						get = function() return ns.db.bags.tipBeside ~= false end,
 						set = function(value) UI.GameBags.SetTipBeside(value) end,
