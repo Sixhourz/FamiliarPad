@@ -101,6 +101,27 @@ function Run(ns)
 	equal(dials.verdict:GetText():find("Out of Combat", 1, true), nil, "Follow: both alike, one sentence")
 	contains(dials.verdict:GetText(), "Turns to face", "Follow always turns")
 
+	-- A press on Moving Style redraws the angle rows at once, and an angle changed by hand makes the
+	-- style Your Own (the author, 12 Dec 5:11 PM: the rows kept their old values).
+	local travelRow, combatRow
+	for _, row in ipairs(page.rows) do
+		if row.label == "Movement Face Angle" then travelRow = row end
+		if row.label == "Movement Face Angle Combat" then combatRow = row end
+	end
+	Pick(page, "Moving Style")
+	style.set("game")
+	UI.RefreshRow(style)
+	UI.ChangeRow(style, 1) -- (The Game's -> Tank)
+	equal(style.frame.value:GetText(), "Tank", "Right on Moving Style: Tank")
+	equal(combatRow.frame.value:GetText(), "180°", "Movement Face Angle Combat shows 180° at once")
+	equal(travelRow.frame.value:GetText(), "0°", "Movement Face Angle shows 0°")
+	UI.ChangeRow(style, 1) -- (Tank -> Balanced)
+	equal(travelRow.frame.value:GetText(), "115°", "Balanced: Movement Face Angle 115° at once")
+	equal(combatRow.frame.value:GetText(), "115°", "and Combat 115°")
+	UI.ChangeRow(combatRow, 1)
+	equal(style.frame.value:GetText(), "Your Own", "an angle changed by hand: Moving Style says Your Own at once")
+	style.set("Follow")
+
 	-- The rows under it show them too; another row, Back and leaving hide them.
 	for _, label in ipairs({ "Movement Face Angle", "Movement Face Angle Combat", "Backpedal Stick Threshold" }) do
 		Pick(page, label)

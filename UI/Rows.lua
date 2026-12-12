@@ -1234,10 +1234,12 @@ local function Change(row, delta, to)
 		ns.Log("ui", "live: %s = %s (game now %s)", row.label, ValueText(row), now ~= nil and tostring(now) or ValueText(row))
 	end
 	Refresh(row)
-	-- (A row greyed by another row's value follows at once, not on the page's next visit: Show All
-	-- Bars under Layout Compact, the author 12 Dec.)
+	-- (Every other row of the page follows at once, not on the page's next visit: one greyed by this
+	-- value (Show All Bars under Layout Compact, the author 12 Dec), or one this row writes or reads
+	-- (Moving Style sets both Movement Face Angles, and a Face Angle changed by hand makes it Your
+	-- Own: the author's screenshot, 12 Dec 5:11 PM, the rows kept their old values).)
 	for _, other in ipairs(row.page and row.page.rows or {}) do
-		if other ~= row and other.dim and other.frame then
+		if other ~= row and other.frame and other.frame.row == other then
 			Refresh(other)
 		end
 	end
