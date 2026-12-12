@@ -87,6 +87,9 @@ local function Cooldown(parent, level, reverse)
 	return cooldown
 end
 
+-- (The progress bars' rings and level plate use the same ring, rule 9: UI/ProgressBars.lua.)
+Ring.NewSweep, Ring.Sweep, Ring.ART = Cooldown, Sweep, RING
+
 local function Make()
 	frame = CreateFrame("Frame", nil, UIParent)
 	UI.Name(frame, "castring")

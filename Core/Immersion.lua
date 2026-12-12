@@ -71,6 +71,32 @@ end
 
 local fades = {} -- frame -> { group, anim, base, now, from, to, start, length, out, key }
 
+-- Other parts of FamiliarPad use the same fades (rule 9). Progress Bars (UI/ProgressBars.lua) holds the
+-- game's two status bar holders see-through while its own bars show, whether Immersion Mode is on
+-- or not: Im.Hold(frame, true, part). And it stands in for them: while its bars show, Immersion's
+-- rows for those holders fade FamiliarPad's bars instead (Im.StandIn(key, fn), fn returns its frames
+-- or nil when the game's own bars are the ones on the screen).
+local holds = {} -- frame -> part { key, name, game = true }
+local standIns = {} -- the game's part key -> fn() -> { frames } or nil
+function Im.Hold(frame, on, part)
+	if not frame then
+		return
+	end
+	if on then
+		holds[frame] = part or { key = frame.GetName and frame:GetName(), name = frame.GetName and frame:GetName() }
+		holds[frame].game = true
+	else
+		holds[frame] = nil
+	end
+	Im.Apply()
+end
+function Im.Held(frame)
+	return holds[frame] ~= nil
+end
+function Im.StandIn(key, fn)
+	standIns[key] = fn
+end
+
 -- The game's parts it can fade: { key, name, frame }, by name. A part faded now stays listed
 -- (the game's list leaves out a piece it sees at alpha 0), and a part set On whose frame exists is
 -- there even before it shows (the Damage Meter shows itself in a fight).
@@ -212,6 +238,17 @@ local function Step(now)
 	end
 end
 
+-- Plays a held fade again from its start, so it wins over the game's own fade animation on that
+-- frame (the status bar holders replay a 0.5 s fade-in at login, reload and a new watched
+-- reputation; CF re-applies its fade after those, its 11-10 fix).
+function Im.Reassert(frame)
+	local fade = fades[frame]
+	if fade and fade.out and not fade.start then
+		fade.group:Stop()
+		SetLevel(fade, fade.now or 0)
+	end
+end
+
 -- Whether a part is faded now (for /fpad check and the tests).
 function Im.Faded(frame)
 	local fade = fades[frame]
@@ -326,8 +363,15 @@ function Im.Apply()
 		local settings = Settings()
 		for _, part in ipairs(Im.GameParts()) do
 			if settings.parts[part.key] then
-				part.game = true
-				want[part.frame] = part
+				local mine = standIns[part.key] and standIns[part.key]()
+				if mine then
+					for _, frame in ipairs(mine) do
+						want[frame] = { key = part.key, name = part.name }
+					end
+				else
+					part.game = true
+					want[part.frame] = part
+				end
 			end
 		end
 		local by, order = Im.AddonFrames()
@@ -341,7 +385,13 @@ function Im.Apply()
 		end
 	end
 	for frame, part in pairs(want) do
-		Fade(frame, covered, part) -- (uncovered: every part shows while it lasts)
+		if not holds[frame] then
+			Fade(frame, covered, part) -- (uncovered: every part shows while it lasts)
+		end
+	end
+	for frame, part in pairs(holds) do
+		Fade(frame, true, part) -- (held by another part of FamiliarPad: faded whatever Immersion does)
+		want[frame] = part
 	end
 	for frame, fade in pairs(fades) do
 		if not want[frame] and fade.out then

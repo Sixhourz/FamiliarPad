@@ -1379,6 +1379,9 @@ M.factions = {
 }
 M.pvpRank = 0
 C_Reputation = {
+	GetWatchedFactionData = function()
+		return M.watched and C_Reputation.GetFactionDataByID(M.watched) or nil
+	end,
 	GetFactionDataByID = function(factionID)
 		local faction = M.factions[factionID]
 		if not faction then
@@ -1469,6 +1472,17 @@ end
 M.xp = { now = 100, max = 1000 }
 function UnitXP() return M.xp.now end
 function UnitXPMax() return M.xp.max end
+-- Rested experience (MOCK.xp.rested), the top level (MOCK.maxLevel), the watched faction (MOCK.watched,
+-- an id in MOCK.factions) and a hunter's pet (MOCK.pet = { now, max }, its level MOCK.unitLevels.pet).
+M.maxLevel = 60
+function GetXPExhaustion() return M.xp.rested end
+function GetMaxPlayerLevel() return M.maxLevel end
+function IsXPUserDisabled() return false end
+function HasPetUI() return M.pet ~= nil, M.pet ~= nil end
+function GetPetExperience()
+	if not M.pet then return 0, 0 end
+	return M.pet.now, M.pet.max
+end
 C_SkillInfo = {}
 function C_SkillInfo.GetSkillLineInfoByID(id)
 	return M.skills[id] and { skillID = id, rank = M.skills[id] } or nil

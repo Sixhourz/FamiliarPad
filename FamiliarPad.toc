@@ -81,6 +81,7 @@ UI\Crosshair.lua
 UI\InteractPrompt.lua
 UI\FirstSteps.lua
 UI\CastRing.lua
+UI\ProgressBars.lua
 UI\StartMenu.lua
 UI\GameMenu.lua
 UI\Actions.lua

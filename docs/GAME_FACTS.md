@@ -1156,6 +1156,30 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
   ObjectiveTrackerFrame) while the tracker is shown, moving the controller onto it. The Main Menu presses that
   button (down, then up), as it does button 6 for View Buffs. UNSEEN in game.
 
+## The game's experience and reputation bars (Progress Bars, UI/ProgressBars.lua)
+
+- Blizzard_StatusTrackingBar, 1.60.1: two holders, MainStatusTrackingBarContainer and
+  SecondaryStatusTrackingBarContainer, each an Edit Mode piece (Status Bar 1 and 2). Forever loads the Experience,
+  Pet Experience (camelot files) and Reputation bars; honor, artifact, azerite and house bars are mainline only.
+- Gamepad interface: STATUS_BAR_CONTAINER_WIDTH_GAMEPAD = 1192 / 2 = 596, STATUS_BAR_NUM_SEGMENTS_GAMEPAD = 10
+  (statustrackingbarconstants.lua, camelot, fdid 7930357); placed bottom middle under the gamepad bar
+  (editmodepresetlayouts.lua, fdid 7406652).
+- The holders replay their own 0.5 s fade-in whenever the bar they hold changes, at login, reload and a newly
+  watched reputation (statustrackingbar.xml, fdid 7295559). Controller Forever 3.9.68's XP Ring re-applies its alpha
+  after each of those (its 11-10 fix). FamiliarPad holds them with Immersion's fade (Im.Hold) and plays the hold
+  again 0.6 s after PLAYER_ENTERING_WORLD and after a new watched faction (Im.Reassert). UNSEEN: whether a held
+  Alpha animation on FamiliarPad's frame wins over the holders' own fade-in; /fpad check's Progress Bars line gives
+  the holders' alpha.
+- The art: ui-hud-experiencebar-*-camelot (atlas 3773, file 7734493; -2x atlas 3774, file 7734494). A c60 set also
+  exists (8141489 / 8143695). UNSEEN which set Forever draws; FamiliarPad draws the camelot one and falls back to
+  flat colour (named on /fpad check) if a picture is missing.
+- The watched faction is read with C_Reputation.GetWatchedFactionData (GetWatchedFactionInfo as a fallback);
+  FamiliarPad never sets it. Reaction colours as the game's: 1-2 red, 3 orange, 4 yellow, 5-8 green.
+- A hunter's pet: HasPetUI() (second value: a hunter pet), GetPetExperience() (current, next; next 0 at its top).
+  UNSEEN: its numbers with the pet window closed.
+- Full numbers while the pointer is up: SmartNavigation shown, IsGamePadCursorControlEnabled(), or CharacterFrame
+  shown, read on post-hooked OnShow / OnHide (no polling). UNSEEN that SmartNavigation shows with View.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

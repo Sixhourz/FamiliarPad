@@ -16,6 +16,10 @@ ns.GAME_ATLASES = {
 	"ui-castingbar-filling-channel", "ui-castingbar-uninterruptable", "ui-castingbar-interrupted",
 	"ui-castingbar-full-standard", "ui-castingbar-full-channel", "ui-castingbar-full-glow-standard",
 	"ui-castingbar-full-glow-channel", "ui-castingbar-shield",
+	-- (FamiliarPad's progress bars, UI/ProgressBars.lua, in the game's Forever bar art)
+	"ui-hud-experiencebar-background-camelot", "ui-hud-experiencebar-frame-camelot", "ui-hud-experiencebar-fill-experience-camelot", "ui-hud-experiencebar-fill-rested-camelot",
+	"ui-hud-experiencebar-fill-prediction-camelot", "ui-hud-experiencebar-frame-pip-camelot", "ui-hud-experiencebar-fill-reputation-faction-red-camelot", "ui-hud-experiencebar-fill-reputation-faction-orange-camelot",
+	"ui-hud-experiencebar-fill-reputation-faction-yellow-camelot", "ui-hud-experiencebar-fill-reputation-faction-green-camelot", "ui-hud-experiencebar-fill-reputation-faction-blue-camelot",
 	-- (the look pass, UI/Look.lua: UI.LOOK_ATLASES)
 	"gamepad-uiframemetal-focus", "options_innerframe", "uiframe-activetab-left", "_uiframe-activetab-center",
 	"uiframe-activetab-right", "gamepad-smartnavcursor-panel-tab1-selected-glow",
@@ -212,6 +216,7 @@ ns.CHECK_STEPS = {
 	"Bank and mail: at a banker, point at an item in your bags: the hint says To Bank on {left}; press it, the item is in the bank. On an item in the bank: To Bags. At a mailbox's Send Mail: Attach. A soulbound item at the mail: the game's {left}.",
 	"Quest Item (Kodo Roundup, the Kodo Kombobulator in your bags): target an Aged Kodo, stand next to it and type /fpad check; then step back about 30 yards and type it again. Say what the Quest Item lines say.",
 	"Clean Up: in the bag, hold {top} on an item: a ring fills over the item, then the game's Clean Up Bags. A tap of {top} is still the Item Menu.",
+	"Progress Bars: /reload. FamiliarPad's experience and reputation bars sit under its bar and the game's own are not seen; the words match the Character window. Kill a creature: the fill slides and +N XP shows for 2 s. Press {view}: full numbers. /fpad check: the Progress Bars lines say the art is there and the game's bars are at alpha 0.",
 }
 
 local function Find(path)
@@ -565,6 +570,12 @@ function ns.CheckGame()
 			tip and tostring(tip.ShowFor()) or "?", table.concat(parts, " "))
 	end)
 
+	Try("progress bars", function()
+		-- (UI/ProgressBars.lua: the art found, the game's two bar holders' alpha and whether they are held.)
+		for _, line in ipairs(ns.UI.ProgressBars.CheckLines()) do
+			Add(nil, "%s", line)
+		end
+	end)
 	Try("immersion", function()
 		-- (Core/Immersion.lua: each part, faded or not; each other add-on found; whether the game's
 		-- issecurevariable answers, which is how an add-on's window is found.)

@@ -130,6 +130,12 @@ def bad_escape(line):
 # Built-in atlases known to exist in WoW Forever 1.60.1. SetAtlas with a name it lacks quietly
 # keeps the old picture, so every atlas FamiliarPad uses is listed here with where it was found.
 KNOWN_ATLASES = {
+    # FamiliarPad's progress bars (UI/ProgressBars.lua, 12 Dec, board ProgressBars): the game's Forever status
+    # bar art, the camelot set (atlas 3773, file 7734493; -2x copy atlas 3774, file 7734494; atlas tables
+    # 1.60.1.71346), as Blizzard_StatusTrackingBar draws it in Forever. Not yet seen drawn from FamiliarPad.
+    "ui-hud-experiencebar-background-camelot", "ui-hud-experiencebar-frame-camelot", "ui-hud-experiencebar-fill-experience-camelot", "ui-hud-experiencebar-fill-rested-camelot",
+    "ui-hud-experiencebar-fill-prediction-camelot", "ui-hud-experiencebar-frame-pip-camelot", "ui-hud-experiencebar-fill-reputation-faction-red-camelot", "ui-hud-experiencebar-fill-reputation-faction-orange-camelot",
+    "ui-hud-experiencebar-fill-reputation-faction-yellow-camelot", "ui-hud-experiencebar-fill-reputation-faction-green-camelot", "ui-hud-experiencebar-fill-reputation-faction-blue-camelot",
     # The game's cast bar art, for Live Preview's test cast drawn the game's way (UI/CastBar.lua, 12 Dec):
     # castingbarframe.xml (file 5612742, 1.60.1.71309), CastingBarFrameBaseTemplate and
     # SmallCastingBarFrameTemplate (the Target Frame's). Not yet seen drawn from FamiliarPad.

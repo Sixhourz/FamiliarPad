@@ -22,6 +22,8 @@ function Run(ns)
 	local bar, player, target = ns.Piece("bar"), ns.Piece("player"), ns.Piece("target")
 	-- (The bags' box out of the way of the jumps below: the game's bag opens bottom right.)
 	ns.db.bags.where = "left"
+	-- (The progress bars' piece out of the way too: it sits under the bar. Its own test: test_progressbars.lua.)
+	ns.db.progress.show = "game"
 
 	MOCK.combat = true
 	check(not EM.Enter(), "Edit Mode won't open in combat")

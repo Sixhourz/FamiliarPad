@@ -93,9 +93,10 @@ end
 
 -- An atlas drawn only from its left end to share of it, cut, not squashed: the game's StatusBar way.
 -- (Its place on its file from C_Texture.GetAtlasInfo; without that, the whole picture, stretched.)
-local function Crop(texture, atlas, share, from)
+-- (One way for every bar in the game's art, rule 9: the progress bars use it too, UI/ProgressBars.lua.)
+function UI.CropAtlas(texture, parent, atlas, share, from)
 	from = from or 0
-	local width = frame:GetWidth()
+	local width = parent:GetWidth()
 	texture.atlasName = atlas
 	if share - from <= 0.0005 then
 		texture:Hide()
@@ -110,10 +111,13 @@ local function Crop(texture, atlas, share, from)
 		texture:SetAtlas(atlas)
 	end
 	texture:ClearAllPoints()
-	texture:SetPoint("TOPLEFT", frame, "TOPLEFT", width * from, 0)
-	texture:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", width * from, 0)
+	texture:SetPoint("TOPLEFT", parent, "TOPLEFT", width * from, 0)
+	texture:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", width * from, 0)
 	texture:SetWidth(math.max(1, width * (share - from)))
 	texture:Show()
+end
+local function Crop(texture, atlas, share, from)
+	UI.CropAtlas(texture, frame, atlas, share, from)
 end
 
 local function Share(now)

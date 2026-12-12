@@ -16,6 +16,26 @@ local function Setting(key, after)
 	end
 end
 
+-- Progress Bars' rows (UI/ProgressBars.lua; spec "Progress Bars", settings on Interface › Bar).
+local function ProgressRow(kind, label, key, about, extra)
+	local row = {
+		label = label, kind = kind, about = about, progress = true, default = ns.defaults.progress[key],
+		get = function() return UI.ProgressBars.Set(key) end,
+		set = function(value)
+			ns.db.progress[key] = value
+			ns.Log("ui", "progress %s = %s", key, tostring(value))
+			UI.ProgressBars.Apply()
+		end,
+	}
+	if key ~= "show" then
+		row.dim = function() return ns.db.progress.show == "game" end
+	end
+	for name, value in pairs(extra or {}) do
+		row[name] = value
+	end
+	return row
+end
+
 local function Row(kind, label, key, about, extra)
 	local get, set = Setting(key)
 	local row = { label = label, kind = kind, get = get, set = set, default = ns.defaults.bar[key], about = about }
@@ -154,6 +174,16 @@ UI.AddPage({
 					numbers = "a cooldown's numbers on a slot" }
 				return UI.Bar.LiveSlot(), words[row.sample]
 			end
+			if row and row.progress then
+				local PB = UI.ProgressBars
+				if not PB.Shows() then
+					return rawget(_G, PB.HOLDERS[1]), "the game's bars"
+				end
+				if PB.Set("style") == "rings" and PB.rings then
+					return PB.rings.xp, "the progress rings"
+				end
+				return PB.Frame(), "the progress bars"
+			end
 			if row and row.gameBar then
 				local game = _G.GamepadMainActionBarFrame
 				return game and game:IsShown() and game or nil, "the game's bar"
@@ -208,6 +238,22 @@ UI.AddPage({
 						{ "GAMEPAD_POSSESS_BAR_SPECIAL_PAGE", "Special Page" }, { "OPTIONS_TOOLTIP_GAMEPAD_POSSESS_BAR_OVERRIDE",
 						"When the possess action bar is displayed, the selected action bar will be temporarily replaced with it." },
 						"the possess bar shows only while you control a pet or a vehicle that has one."),
+				} },
+				{ "Progress Bars", {
+					ProgressRow("choice", "Show", "show",
+						"FamiliarPad's experience, reputation and pet experience bars, made for the pad, with the game's own bars made see-through (never hidden). The Game's Bars: the game's own, as they were.",
+						{ choices = { { "padline", "FamiliarPad Bars" }, { "game", "The Game's Bars" } } }),
+					ProgressRow("choice", "Style", "style",
+						"Bars: under FamiliarPad's bar, in the game's bar art. Rings: experience round your level left of FamiliarPad's bar, reputation right of it.",
+						{ choices = { { "bars", "Bars" }, { "rings", "Rings" } } }),
+					ProgressRow("choice", "Words", "words",
+						"Short: XP · 62% · Rested 15%. Full: the numbers. Only on Change: the words show for 3 s after a change. With the pointer up the numbers always show.",
+						{ choices = { { "short", "Short" }, { "full", "Full" }, { "change", "Only on Change" } } }),
+					ProgressRow("toggle", "Pet Experience", "pet", "A hunter's pet's experience, while the pet is out and below its top level."),
+					ProgressRow("choice", "Height", "height", "How tall the experience bar is; reputation and the pet's are thinner. With Rings: how big the rings are.",
+						{ choices = { { 8, "Thin" }, { 12, "Normal" }, { 16, "Thick" } } }),
+					ProgressRow("toggle", "Motion", "motion",
+						"A gain slides the fill and floats +N XP; a level sweeps gold along the bar. Off: the words still change. Nothing plays in a fight."),
 				} },
 			},
 		})
