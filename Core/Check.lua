@@ -19,8 +19,7 @@ ns.GAME_ATLASES = {
 	"Minimal_SliderBar_Left", "_Minimal_SliderBar_Middle", "Minimal_SliderBar_Right", "Minimal_SliderBar_Button",
 	"Minimal_SliderBar_Button_Left", "Minimal_SliderBar_Button_Right",
 	-- (Quick Bind's mark and its row off the bar: UI/QuickMark.lua)
-	"gamepad-actionbar-glow-circ-c60", "gamepad-actionbar-glow-square-c60",
-	"gamepad-actionbar-focus-bg-circ-c60", "gamepad-actionbar-focus-bg-square-c60", "gamepad-actionbar-circleslot-blank-normal",
+	"gamepad-actionbar-fx-circglw", "gamepad-actionbar-fx-squareglw", "gamepad-actionbar-circleslot-blank-normal",
 	"common-search-clearbutton", "gamepad-ability-icon-jump", "crosshair_inspect_32", "128-redbutton-exit",
 	"gamepad-actionbar-bg", "gamepad-actionbar-focus-bg-section", "gamepad-actionbar-focus-keybind-bg",
 	"gamepad-actionbar-slot-bg-empty", "gamepad-actionbar-fx-trigger-behind", "gamepad-actionbar-fx-triggerL-top",
@@ -517,14 +516,27 @@ function ns.CheckGame()
 			(hint == "clear" and "clear" or hint or "not found") .. (ns.FamiliarPadHoldsL1() and " (FamiliarPad holds {lb})" or ""))
 	end)
 
+	-- (the author's run, 11 Dec 9:28 PM: "Blocked actions in the log: 0" with 22 FORBIDDEN lines in it. The
+	-- game refuses an action as BLOCKED or FORBIDDEN, and names the add-on it blames: both count.)
 	Try("the log", function()
-		local blocked = 0
+		local count, blamed, names = 0, {}, {}
 		for _, line in ipairs(ns.db.debug.lines or {}) do
-			if tostring(line):find("BLOCKED") then
-				blocked = blocked + 1
+			line = tostring(line)
+			if line:find("BLOCKED", 1, true) or line:find("FORBIDDEN", 1, true) then
+				count = count + 1
+				local who = line:match("%(([^()]+)%)%s*$") or "?"
+				if not blamed[who] then
+					blamed[who] = 0
+					table.insert(names, who)
+				end
+				blamed[who] = blamed[who] + 1
 			end
 		end
-		Add(blocked == 0, "Blocked actions in the log: %d", blocked)
+		local said = {}
+		for _, who in ipairs(names) do
+			table.insert(said, ("%s %d"):format(who, blamed[who]))
+		end
+		Add(count == 0, "Blocked actions in the log: %d%s", count, count > 0 and (" (the game blames: " .. table.concat(said, ", ") .. ")") or "")
 	end)
 	return lines
 end

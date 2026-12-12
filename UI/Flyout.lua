@@ -48,7 +48,7 @@ local HEIGHT = TOP + BODY + 6 + INFO_H + UI.FRAME.bottom + 2
 -- socket, and for the one picked the selected border and focus shadow (as Quick Bind's mark).
 local SLOT = {
 	edge = "gamepad-actionbar-squareslot-border-normal", now = "gamepad-actionbar-squareslot-border-hover",
-	picked = "gamepad-actionbar-squareslot-border-selected", focus = "gamepad-actionbar-focus-bg-square-c60",
+	picked = "gamepad-actionbar-squareslot-border-selected", focus = "gamepad-actionbar-focus-bg-square",
 	shadow = "gamepad-actionbar-squareslot-dropshadow", empty = "gamepad-actionbar-slot-bg-empty",
 }
 local KEY_W = 34
@@ -110,7 +110,7 @@ function UI.ActionCell(parent, name, width, height, dressed, onClick)
 		-- (The game's slot art, sized from its own: edges 64 to the icon's 64, the selected border
 		-- 80, the shadow 88, the focus shadow 138 to the border's 80.)
 		local picked = math.floor(ICON * 80 / 64 + 0.5)
-		cell.focus = Art(cell, "BACKGROUND", 1, SLOT.focus, math.floor(picked * 138 / 80 + 0.5))
+		cell.focus = Art(cell, "BACKGROUND", 1, SLOT.focus, math.floor(picked * 64 / 80 + 0.5)) -- (the button's own size: actionbarbutton.xml)
 		cell.shadow = Art(cell, "BACKGROUND", 2, SLOT.shadow, math.floor(ICON * 88 / 64 + 0.5))
 		cell.socket = Art(cell, "BORDER", 0, SLOT.empty, ICON)
 		cell.edge = Art(cell, "OVERLAY", 0, SLOT.edge, ICON)
@@ -539,7 +539,7 @@ local function HookCompare()
 		return
 	end
 	hooked = true
-	hooksecurefunc(TooltipComparisonManager, "AnchorShoppingTooltips", function()
+	ns.Hook(TooltipComparisonManager, "AnchorShoppingTooltips", function()
 		local owner = GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner()
 		if owner and quiet[owner] then
 			NoCompare(GameTooltip)

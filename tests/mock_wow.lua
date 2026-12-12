@@ -83,10 +83,10 @@ MOCK = {
 		["gamepad-actionbar-squareslot-border-hover"] = { file = 8261942, width = 64, height = 64, leftTexCoord = 0.56, rightTexCoord = 0.59, topTexCoord = 0.0, bottomTexCoord = 0.06 },
 		["gamepad-actionbar-squareslot-dropshadow"] = { file = 8261942, width = 88, height = 88, leftTexCoord = 0.59, rightTexCoord = 0.63, topTexCoord = 0.0, bottomTexCoord = 0.08 },
 		["gamepad-actionbar-slot-bg-empty"] = { file = 8261942, width = 38, height = 38, leftTexCoord = 0.63, rightTexCoord = 0.65, topTexCoord = 0.0, bottomTexCoord = 0.04 },
-		["gamepad-actionbar-glow-circ-c60"] = { file = 8269223, width = 104, height = 104, leftTexCoord = 0.806152, rightTexCoord = 0.856934, topTexCoord = 0.125488, bottomTexCoord = 0.17627 },
-		["gamepad-actionbar-glow-square-c60"] = { file = 8269223, width = 104, height = 104, leftTexCoord = 0.85791, rightTexCoord = 0.908691, topTexCoord = 0.125488, bottomTexCoord = 0.17627 },
-		["gamepad-actionbar-focus-bg-circ-c60"] = { file = 8269223, width = 138, height = 138, leftTexCoord = 0.839355, rightTexCoord = 0.906738, topTexCoord = 0.370605, bottomTexCoord = 0.437988 },
-		["gamepad-actionbar-focus-bg-square-c60"] = { file = 8269223, width = 138, height = 138, leftTexCoord = 0.907715, rightTexCoord = 0.975098, topTexCoord = 0.370605, bottomTexCoord = 0.437988 },
+		["gamepad-actionbar-fx-circglw"] = { file = 7050712, width = 72, height = 72 }, -- (the -c60 glow and focus art is not in the game: the author's check, 11 Dec)
+		["gamepad-actionbar-fx-squareglw"] = { file = 7050712, width = 74, height = 74 },
+		["gamepad-actionbar-focus-bg-circ"] = { file = 7050712, width = 64, height = 64 },
+		["gamepad-actionbar-focus-bg-square"] = { file = 7050712, width = 64, height = 64 },
 		-- The slider (UI.Slider): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 at 1.60.1.71346.
 		["Minimal_SliderBar_Button"] = { file = 4567914, width = 20, height = 19, leftTexCoord = 0.03125, rightTexCoord = 0.65625, topTexCoord = 0.15625, bottomTexCoord = 0.304688 },
 		["Minimal_SliderBar_Button_Left"] = { file = 4567914, width = 11, height = 19, leftTexCoord = 0.03125, rightTexCoord = 0.375, topTexCoord = 0.320312, bottomTexCoord = 0.46875 },

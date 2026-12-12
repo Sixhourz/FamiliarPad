@@ -623,7 +623,7 @@ local function Hook(frame, ...)
 	if frame and frame.HookScript and not hooked[frame] then
 		hooked[frame] = true
 		for _, script in ipairs({ ... }) do
-			frame:HookScript(script, function() RefreshSoon() end)
+			ns.HookScript(frame, script, function() RefreshSoon() end)
 		end
 	end
 end
@@ -664,9 +664,9 @@ function Bar.GameBar()
 	end
 	if not hooked.shoulders and game.SetShoulderIcons then
 		hooked.shoulders = true
-		hooksecurefunc(game, "SetShoulderIcons", function() Bar.Extras() end)
+		ns.Hook(game, "SetShoulderIcons", function() Bar.Extras() end)
 		if game.UpdateShoulderHighlight then
-			hooksecurefunc(game, "UpdateShoulderHighlight", function() Bar.Extras() end)
+			ns.Hook(game, "UpdateShoulderHighlight", function() Bar.Extras() end)
 		end
 	end
 	-- (The game's own face buttons change their icons: what Interact would do, Back on a
@@ -675,7 +675,7 @@ function Bar.GameBar()
 		hooked.face = true
 		for _, method in ipairs({ "UpdateInteractIcons", "UpdateBackIcons", "RefreshAttackFlash" }) do
 			if game[method] then
-				hooksecurefunc(game, method, function() Bar.Face() end)
+				ns.Hook(game, method, function() Bar.Face() end)
 			end
 		end
 	end
@@ -683,7 +683,7 @@ function Bar.GameBar()
 	-- which, down and up. The slot shows pressed for as long as it is down, as the game's.)
 	if not hooked.press and game.PressActionButton then
 		hooked.press = true
-		hooksecurefunc(game, "PressActionButton", function(_, index, _, down)
+		ns.Hook(game, "PressActionButton", function(_, index, _, down)
 			local spot = Bar.SLOTS[index]
 			if not spot then
 				return
@@ -1121,8 +1121,8 @@ function Bar.Make()
 	Bar.Refresh()
 	local edit = _G.GamepadActionBarEditFrame
 	if edit and edit.HookScript then
-		edit:HookScript("OnShow", function() Binding(true) end)
-		edit:HookScript("OnHide", function() Binding(false) end)
+		ns.HookScript(edit, "OnShow", function() Binding(true) end)
+		ns.HookScript(edit, "OnHide", function() Binding(false) end)
 	end
 	return root
 end

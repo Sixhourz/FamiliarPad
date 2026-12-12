@@ -160,6 +160,43 @@ function ns.Safe(fn, where)
 	end
 end
 
+-- A hook on the game's own code (the author's run, 11 Dec 9:28 PM: an error in FamiliarPad's post-hook on
+-- the game's bag stopped the game's own code that called it, on every bag open). The error never
+-- reaches the game's code: it is logged with its stack and shown on the next frame, out of the
+-- game's call. Controller Forever wraps every hook on the game's bags in pcall for the same reason
+-- (its Skins.lua, applyBags). verify.py fails a hooksecurefunc anywhere else.
+function ns.Guarded(fn, where)
+	local function Stack(e)
+		return tostring(e) .. " | " .. ((debugstack and debugstack(2, 6, 0) or ""):gsub("\n", " | "))
+	end
+	return function(...)
+		-- (The arguments through a closure: Lua 5.1's own xpcall passes none.)
+		local count, args = select("#", ...), { ... }
+		local ok, err = xpcall(function() return fn(unpack(args, 1, count)) end, Stack)
+		if not ok then
+			ns.Log("error", "%s (a hook on the game's code; kept out of it): %s", where or "?", err)
+			if geterrorhandler and C_Timer and C_Timer.After then
+				C_Timer.After(0, function() geterrorhandler()(err) end)
+			else
+				error(err, 0) -- (the tests: no error handler to show it)
+			end
+		end
+	end
+end
+
+-- hooksecurefunc, guarded: ns.Hook(table, "Method", fn) or ns.Hook("GlobalFunction", fn).
+function ns.Hook(target, name, fn, where)
+	if type(target) == "string" then
+		return hooksecurefunc(target, ns.Guarded(name, fn or target))
+	end
+	return hooksecurefunc(target, name, ns.Guarded(fn, where or name))
+end
+
+-- HookScript on one of the game's frames, guarded.
+function ns.HookScript(frame, script, fn, where)
+	return frame:HookScript(script, ns.Guarded(fn, where or script))
+end
+
 ns.AfterLoad(function()
 	if ns.DebugOn() then
 		ns.Log("header", ns.Header())

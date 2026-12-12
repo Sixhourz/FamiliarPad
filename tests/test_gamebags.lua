@@ -202,4 +202,23 @@ function Run(ns)
 	CloseMerchant()
 	ns.db.bags.autoSell, ns.db.bags.autoRepair = false, false
 	ToggleAllBags()
+
+	-- A hook's error never runs on inside the game's code (the author's run, 11 Dec 9:28 PM: an error in
+	-- the hook on the bag's Update stopped the game's own code on every open). It is logged, and
+	-- shown on the next frame, out of the game's call.
+	local shown = {}
+	geterrorhandler = function() return function(err) table.insert(shown, err) end end
+	local game = { steps = 0 }
+	function game:Step() self.steps = self.steps + 1 end
+	ns.Hook(game, "Step", function() error("broken hook") end)
+	local function Caller()
+		game:Step()
+		game.after = true -- (the game's code after the call)
+	end
+	check(pcall(Caller), "the game's code that called it goes on")
+	check(game.after and game.steps == 1, "to its end")
+	equal(#shown, 0, "the error is not shown inside the game's call")
+	MOCK.Advance(0.1)
+	equal(#shown, 1, "but on the next frame")
+	geterrorhandler = nil
 end

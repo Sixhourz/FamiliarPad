@@ -35,8 +35,8 @@ UI.LOOK_ATLASES = {
 	"Minimal_SliderBar_Button_Left", "Minimal_SliderBar_Button_Right",
 	-- (Quick Bind's mark and its row off the bar: UI/QuickMark.lua)
 	"gamepad-actionbar-circleslot-border-selected", "gamepad-actionbar-squareslot-border-selected",
-	"gamepad-actionbar-glow-circ-c60", "gamepad-actionbar-glow-square-c60",
-	"gamepad-actionbar-focus-bg-circ-c60", "gamepad-actionbar-focus-bg-square-c60",
+	"gamepad-actionbar-fx-circglw", "gamepad-actionbar-fx-squareglw",
+	"gamepad-actionbar-focus-bg-circ", "gamepad-actionbar-focus-bg-square",
 	"gamepad-actionbar-circleslot-blank-normal", "gamepad-actionbar-circleslot-border-normal",
 	-- (Choose Action's slots: UI/Flyout.lua)
 	"gamepad-actionbar-squareslot-border-normal", "gamepad-actionbar-squareslot-border-hover",

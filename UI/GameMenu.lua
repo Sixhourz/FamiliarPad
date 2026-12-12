@@ -195,9 +195,9 @@ local function Hook()
 	hooked = true
 	GameMenu.Make()
 	if menu.Layout then
-		hooksecurefunc(menu, "Layout", function() Try("place", GameMenu.Place) end)
+		ns.Hook(menu, "Layout", function() Try("place", GameMenu.Place) end)
 	else
-		menu:HookScript("OnShow", function() Try("place", GameMenu.Place) end)
+		ns.HookScript(menu, "OnShow", function() Try("place", GameMenu.Place) end)
 	end
 end
 

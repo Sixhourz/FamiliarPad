@@ -38,7 +38,10 @@ UI.GameBags = GameBags
 
 local MARGIN = 24 -- from the screen's edge
 local SHADOW = 88 / 64 -- the bar's slot shadow, as a part of the slot
-local GLOW = 138 / 80 -- the focus glow, as a part of the slot
+-- the focus glow, as a part of the slot: the game's own, 5 wider each side than the button
+-- (actionbarbutton.xml fdid 7050712, SquareGlowFocus; the -c60 art is not in the game: the author's
+-- check, 11 Dec 9:30 PM)
+local GLOW = 74 / 64
 local LEVEL_FONT = "NumberFontNormalSmall"
 
 local dress -- FamiliarPad's frame under the game's bag: the fill, the metal frame, the glow, the band
@@ -216,13 +219,24 @@ local function MakeDress(bag)
 	dress.title = UI.BandTitle(UI.Text(band, "GameFontNormal", C.title))
 	dress.title:SetPoint("CENTER", dress, "TOP", 0, -(UI.FRAME and UI.FRAME.top or 30) / 2)
 	dress:Hide()
-	-- (The bag has the controller while its footer shows: FocusGamepad / UnfocusGamepad.)
-	local footer = bag.gamepadFooter
-	if footer and footer.HookScript then
-		footer:HookScript("OnShow", function() GameBags.Focus(true) end)
-		footer:HookScript("OnHide", function() GameBags.Focus(false) end)
+	-- (The bag has the controller from its FocusGamepad to its UnfocusGamepad, which show and hide
+	-- its footer. The footer is a plain table, PromptedBindingFooterMixin made by
+	-- GamepadSharedUtility.CreatePromptedBindingFooter (promptedbindingfooter.lua, fdid 7419447), not
+	-- a frame: no IsShown, no scripts; its own flag is isShown. the author's run, 11 Dec 9:28 PM: calling
+	-- IsShown on it failed on every open. GAME_FACTS "The game's bags".)
+	for name, on in pairs({ FocusGamepad = true, UnfocusGamepad = false }) do
+		if type(bag[name]) == "function" then
+			ns.Hook(bag, name, function() GameBags.Focus(on) end)
+		end
 	end
 end
+
+-- Whether the bag has the controller now: its footer's own flag.
+local function HasPad(bag)
+	local footer = bag and bag.gamepadFooter
+	return type(footer) == "table" and footer.isShown == true
+end
+GameBags.HasPad = function() return HasPad(Bag()) end
 
 function GameBags.Focus(on)
 	if dress and dress.glow then
@@ -273,7 +287,7 @@ local function Parts(cell)
 	parts.edge:SetAtlas("gamepad-actionbar-squareslot-border-normal")
 	parts.edge:SetAllPoints()
 	parts.point = cell:CreateTexture(nil, "OVERLAY", nil, 2)
-	parts.point:SetAtlas("gamepad-actionbar-focus-bg-square-c60")
+	parts.point:SetAtlas("gamepad-actionbar-fx-squareglw")
 	parts.point:SetPoint("CENTER")
 	parts.point:SetSize(size * GLOW, size * GLOW)
 	parts.point:SetBlendMode("ADD")
@@ -283,14 +297,14 @@ local function Parts(cell)
 	parts.level:SetTextColor(1, 1, 1, 1)
 	cells[cell] = parts
 	-- The pointer's glow: the game runs a button's OnEnter as its pointer lands, and the mouse's too.
-	cell:HookScript("OnEnter", function(self)
+	ns.HookScript(cell, "OnEnter", function(self)
 		local mine = cells[self]
 		if mine and GameBags.On() then
 			Point(self)
 			mine.point:Show()
 		end
 	end)
-	cell:HookScript("OnLeave", function(self)
+	ns.HookScript(cell, "OnLeave", function(self)
 		local mine = cells[self]
 		if mine then
 			mine.point:Hide()
@@ -402,7 +416,7 @@ function GameBags.Refresh()
 	dress:SetShown(on)
 	if on then
 		dress.title:SetText(FreeText())
-		GameBags.Focus(bag.gamepadFooter and bag.gamepadFooter:IsShown())
+		GameBags.Focus(HasPad(bag))
 	end
 	for _, cell in ipairs(Cells(bag)) do
 		DrawCell(cell, on)
@@ -427,7 +441,7 @@ ns.AfterLoad(function()
 		end
 	end
 	if rawget(_G, "UpdateContainerFrameAnchors") then
-		hooksecurefunc("UpdateContainerFrameAnchors", function() GameBags.Place() end)
+		ns.Hook("UpdateContainerFrameAnchors", function() GameBags.Place() end)
 	end
 	local bag = Bag()
 	if not bag then
@@ -437,11 +451,11 @@ ns.AfterLoad(function()
 	MakeDress(bag) -- (at login, before the bag is ever open: the pointer never sees a frame appear)
 	for _, name in ipairs({ "UpdateItems", "UpdateItemLayout", "Update" }) do
 		if type(bag[name]) == "function" then
-			hooksecurefunc(bag, name, function() GameBags.Refresh() end)
+			ns.Hook(bag, name, function() GameBags.Refresh() end)
 		end
 	end
 	if bag.HookScript then
-		bag:HookScript("OnShow", function() GameBags.Refresh() end)
+		ns.HookScript(bag, "OnShow", function() GameBags.Refresh() end)
 	end
 	GameBags.Refresh()
 end)

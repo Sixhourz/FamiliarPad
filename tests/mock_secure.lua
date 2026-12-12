@@ -1374,8 +1374,12 @@ do
 	bag.TitleContainer = CreateFrame("Frame", nil, bag)
 	bag.CountContainer = CreateFrame("Frame", nil, bag)
 	bag.PortraitContainer = CreateFrame("Frame", nil, bag)
-	bag.gamepadFooter = CreateFrame("Frame", nil, bag)
-	bag.gamepadFooter:Hide()
+	-- (As the game's: a plain table, PromptedBindingFooterMixin, its shown state the field isShown;
+	-- no frame methods. A Frame here hid the author's 11 Dec 9:28 PM crash.)
+	bag.gamepadFooter = { isShown = false, parentFrame = bag }
+	function bag.gamepadFooter:ShowAndActivateBindings() self.isShown = true end
+	function bag.gamepadFooter:HideAndDeactivateBindings() self.isShown = false end
+	function bag.gamepadFooter:Refresh() end
 	bag.Items = {}
 	M.bagPoked = {} -- (what FamiliarPad would have called on the bag of its own: must stay empty)
 	function bag:UpdateItems()
@@ -1409,8 +1413,8 @@ do
 		end
 		return ipairs(list)
 	end
-	function bag:FocusGamepad() self.gamepadFooter:Show() end
-	function bag:UnfocusGamepad() self.gamepadFooter:Hide() end
+	function bag:FocusGamepad() self.gamepadFooter:ShowAndActivateBindings() end
+	function bag:UnfocusGamepad() self.gamepadFooter:HideAndDeactivateBindings() end
 	-- The pointer lands on a cell: the game runs its OnEnter (smartnavigation.lua SelectButton).
 	function M.PointAt(button)
 		local enter = button:GetScript("OnEnter")

@@ -1776,8 +1776,8 @@ function ns.WatchGameStack()
 			end
 		end
 	end
-	hooksecurefunc(manager, "RemoveSet", Changed("a set closed"))
-	hooksecurefunc(manager, "ClearBindings", Changed("every set cleared"))
+	ns.Hook(manager, "RemoveSet", Changed("a set closed"))
+	ns.Hook(manager, "ClearBindings", Changed("every set cleared"))
 	ns.watchingStack = true
 	return true
 end

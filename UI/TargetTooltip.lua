@@ -81,7 +81,7 @@ local function QuietHealthBar(tip)
 	bar:SetScript("OnValueChanged", nil)
 	bar:Hide()
 	bar.SetWatch, bar.ClearWatch, bar.StopUpdates = Nothing, Nothing, Nothing
-	hooksecurefunc(bar, "Show", function(self) self:Hide() end)
+	ns.Hook(bar, "Show", function(self) self:Hide() end)
 end
 
 -- Whether GameTooltip is showing the target itself (the crosshair is on it).
@@ -148,8 +148,8 @@ local function Frame()
 			Tip.Refresh()
 			C_Timer.After(0, Tip.Refresh)
 		end
-		GameTooltip:HookScript("OnShow", Again)
-		GameTooltip:HookScript("OnHide", Again)
+		ns.HookScript(GameTooltip, "OnShow", Again)
+		ns.HookScript(GameTooltip, "OnHide", Again)
 	end
 	return frame
 end

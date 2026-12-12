@@ -802,3 +802,21 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   `gamepadFooter`: it shows while the bag has the controller. BagPad's rules kept: the game's art
   is faded with SetAlpha, never hidden; FamiliarPad's frame is made at login and takes no mouse.
   Moving or sizing the bag in a fight is refused (its cells are secure): it waits.
+- **The bag's footer is not a frame (the author's run, 11 Dec 9:28 PM).** `bag.gamepadFooter` is made by
+  `GamepadSharedUtility.CreatePromptedBindingFooter` (`promptedbindingfooter.lua`, fdid 7419447):
+  `CreateAndInitFromMixin(PromptedBindingFooterMixin, ...)`, a plain table. No `IsShown`, no
+  scripts; its shown state is the field `isShown`, set by `ShowAndActivateBindings` /
+  `HideAndDeactivateBindings`, which the bag's `FocusGamepad` / `UnfocusGamepad` call. FamiliarPad
+  called `IsShown` on it: an error on every open, inside its post-hook on the bag's `Update`. The
+  bag's focus is now read from post-hooks on `FocusGamepad` / `UnfocusGamepad`.
+- **An error in a post-hook runs inside the game's call.** `hooksecurefunc` calls the hook from the
+  game's own call, so an error there stops the game's code that called the hooked function. Every
+  hook of FamiliarPad's goes through `ns.Hook` / `ns.HookScript` (Core/Log.lua), which catch the
+  error, log it with its stack and show it on the next frame; verify.py fails a bare
+  `hooksecurefunc`. Controller Forever wraps each of its bag hooks in `pcall` the same way
+  (`ControllerForever_Skins.lua`, `skins.applyBags`).
+- **The action bar's glow and focus art (the author's /fpad check, 11 Dec 9:30 PM).** The atlas tables list
+  `gamepad-actionbar-glow-*-c60` and `-focus-bg-*-c60`, but the game at 1.60.1.71346 has none of the
+  four. The game's own button draws `gamepad-actionbar-focus-bg-circ` / `-square` at the button's
+  size and `gamepad-actionbar-fx-circglw` / `-fx-squareglw` 4 / 5 wider each side
+  (`actionbarbutton.xml`, fdid 7050712): FamiliarPad uses those.

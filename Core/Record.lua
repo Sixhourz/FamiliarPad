@@ -322,13 +322,13 @@ local function HookGame()
 		return
 	end
 	hooked = true
-	hooksecurefunc(bar, "UpdateInteractIcons", function()
+	ns.Hook(bar, "UpdateInteractIcons", function()
 		if running then
 			InteractChanged("game drew its Interact")
 		end
 	end)
 	if bar.PressActionButton then
-		hooksecurefunc(bar, "PressActionButton", function(_, index, _, isDown)
+		ns.Hook(bar, "PressActionButton", function(_, index, _, isDown)
 			if running then
 				ns.Log("game", "game's bar button %s %s", tostring(index), isDown and "DOWN" or "up")
 			end
@@ -350,7 +350,7 @@ local function HookEdit()
 	editHooked = true
 	for _, name in ipairs(EDIT_CALLS) do
 		if type(edit[name]) == "function" then
-			hooksecurefunc(edit, name, function(_, first, second)
+			ns.Hook(edit, name, function(_, first, second)
 				if not running then
 					return
 				end

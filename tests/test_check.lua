@@ -23,6 +23,20 @@ function Run(ns)
 	contains(text, "The game's bag: ContainerFrameCombinedBags; NineSlice yes, Bg yes, TitleContainer yes, CountContainer yes, gamepadFooter yes; its placing (UpdateContainerFrameAnchors) yes; FamiliarPad's Look On",
 		"the parts of the game's bag FamiliarPad dresses are checked")
 	check(not ns.CheckReport():find("{%l+}"), "and the report leaves no token")
+	contains(text, "Blocked actions in the log: 0", "a clean log: none")
+	-- (the author's run, 11 Dec 9:28 PM: 22 FORBIDDEN lines and the check said 0.)
+	local kept = ns.db.debug.lines
+	ns.db.debug.lines = { " 125.097 taint   FORBIDDEN SetPreferredGamepadInteractTarget() (Goldwright)",
+		" 176.333 taint   FORBIDDEN RunBinding() (Goldwright)", " 200.000 taint   BLOCKED CastSpellByName() (FamiliarPad)" }
+	local refused = {}
+	for _, line in ipairs(ns.CheckGame()) do
+		if line.text:find("Blocked actions", 1, true) then
+			refused = line
+		end
+	end
+	equal(refused.text, "Blocked actions in the log: 3 (the game blames: Goldwright 2, FamiliarPad 1)", "FORBIDDEN counts as BLOCKED does, with whom the game blames")
+	check(refused.ok == false, "and it is not OK")
+	ns.db.debug.lines = kept
 	contains(text, "Nameplate settings:", "nameplate settings are checked")
 	contains(text, "Nameplate defaults: ShowAll=", "with the game's defaults")
 	contains(text, "Game functions:", "game functions are checked")

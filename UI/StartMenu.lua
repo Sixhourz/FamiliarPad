@@ -59,7 +59,7 @@ local function Hook()
 	local menu = _G.GamepadRadial
 	if menu and not hooked then
 		hooked = true
-		menu:HookScript("OnShow", Start.Apply)
+		ns.HookScript(menu, "OnShow", Start.Apply)
 	end
 end
 ns.On("PLAYER_ENTERING_WORLD", Hook)

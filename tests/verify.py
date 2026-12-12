@@ -157,10 +157,10 @@ KNOWN_ATLASES = {
     "spellbook-item-iconframe",  # file 5506565; the spellbook's icon frame
     # Quick Bind's mark and its row off the bar (UI/QuickMark.lua, UI/QuickBind.lua, 11 Dec): the game's action bar
     # art, in its atlas tables at 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from FamiliarPad.
-    "gamepad-actionbar-glow-circ-c60",  # file 8269223; the glow round a round slot
-    "gamepad-actionbar-glow-square-c60",  # file 8269223
-    "gamepad-actionbar-focus-bg-circ-c60",  # file 8269223; the focus shadow under a round slot
-    "gamepad-actionbar-focus-bg-square-c60",  # file 8269223
+    # (The -c60 glow and focus art was listed here from the atlas tables; the author's /fpad check, 11 Dec 9:30 PM,
+    # found none of the four in the game. The game's button draws these instead: actionbarbutton.xml fdid 7050712.)
+    "gamepad-actionbar-fx-circglw",  # actionbarbutton.xml (fdid 7050712) CircleGlowFocus; the glow round a round slot
+    "gamepad-actionbar-fx-squareglw",  # actionbarbutton.xml (fdid 7050712) SquareGlowFocus
     "gamepad-actionbar-circleslot-blank-normal",  # file 8261942; the empty round socket
     # The hold timer (UI/HoldTimer.lua, 11 Dec): the game's press-and-hold art, in its atlas tables at
     # 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from FamiliarPad.
@@ -775,6 +775,11 @@ def source_problems():
             code = line.split("--", 1)[0]
             if "RegisterGameMenuEscHandler" in code:
                 problems.append(f"{name}:{number}: RegisterGameMenuEscHandler taints the game's whole Escape order: never call it")
+            # (the author's game, 11 Dec 9:28 PM CT: an error in a post-hook on the game's bag stopped the
+            # game's own code on every bag open. Every hook goes through ns.Hook / ns.Guarded, which keep
+            # an error out of the game's call: Core/Log.lua.)
+            if re.search(r'(?<![\w.])hooksecurefunc\s*\(', code) and name.replace("\\", "/") != "Core/Log.lua":
+                problems.append(f"{name}:{number}: hooksecurefunc straight: use ns.Hook, so an error never runs inside the game's code")
     return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems()
 
 

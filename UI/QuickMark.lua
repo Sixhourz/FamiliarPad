@@ -36,13 +36,16 @@ UI.QuickMark = Mark
 -- The game's art (actionbarbutton.xml, actionbarstyles.lua at 1.60.1.71309). Its selected border
 -- is 80 to the slot art's 64; its glow ring's hole is about three quarters of its 104.
 local ART = {
-	circle = { ring = "gamepad-actionbar-circleslot-border-selected", glow = "gamepad-actionbar-glow-circ-c60",
-		shadow = "gamepad-actionbar-focus-bg-circ-c60" },
-	square = { ring = "gamepad-actionbar-squareslot-border-selected", glow = "gamepad-actionbar-glow-square-c60",
-		shadow = "gamepad-actionbar-focus-bg-square-c60" },
+	circle = { ring = "gamepad-actionbar-circleslot-border-selected", glow = "gamepad-actionbar-fx-circglw",
+		shadow = "gamepad-actionbar-focus-bg-circ" },
+	square = { ring = "gamepad-actionbar-squareslot-border-selected", glow = "gamepad-actionbar-fx-squareglw",
+		shadow = "gamepad-actionbar-focus-bg-square" },
 }
 Mark.ART = ART
-local RING, GLOW, SHADOW, LIFT = 80 / 64, 104 / 78, 138 / 78, 1.08
+-- (The glow and focus shadow as the game's button draws them, actionbarbutton.xml fdid 7050712:
+-- the shadow the button's size, the glow 4 or 5 wider each side. The -c60 art they replace is not in
+-- the game: the author's check, 11 Dec 9:30 PM.)
+local RING, GLOW, SHADOW, LIFT = 80 / 64, 74 / 64, 1, 1.08
 local GAP = 3 -- (between the tag and what it is clear of)
 
 local mark

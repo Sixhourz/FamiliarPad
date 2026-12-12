@@ -346,7 +346,7 @@ function ns.GameL1Hint()
 		hintCleared = true
 		if not hintHooked and legend.HookScript then
 			hintHooked = true
-			legend:HookScript("OnShow", function(self)
+			ns.HookScript(legend, "OnShow", function(self)
 				if ns.FamiliarPadHoldsL1() then
 					self:SetAlpha(0)
 				end

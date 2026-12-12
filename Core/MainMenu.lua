@@ -215,7 +215,7 @@ function MainMenu.Arm(command)
 		armOwner:SetScript("OnEvent", function() Disarm("a fight") end)
 		local menu = _G.GameMenuFrame
 		if menu and menu.HookScript then
-			menu:HookScript("OnShow", function() Disarm("Game Menu open") end)
+			ns.HookScript(menu, "OnShow", function() Disarm("Game Menu open") end)
 		end
 	end
 	SetOverrideBinding(armOwner, true, "PAD1", command)
@@ -402,7 +402,7 @@ local function Hook()
 	for _, name in ipairs({ "ShowUIPanel", "HideUIPanel", "ToggleGameMenu", "CloseSpecialWindows",
 		"StaticPopup_Show", "StaticPopup_Hide" }) do
 		if type(_G[name]) == "function" then
-			hooksecurefunc(name, Follow)
+			ns.Hook(name, Follow)
 		end
 	end
 	if C_Timer and C_Timer.NewTicker then
