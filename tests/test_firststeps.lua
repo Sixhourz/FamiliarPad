@@ -74,6 +74,9 @@ function Run(ns)
 	check(not FS.Saved().done.sets, "one trigger is not enough")
 	FS.Trigger("rt")
 	check(FS.Saved().done.sets, "both: Sets ticks")
+	equal(FS.Current(), "interact", "then Interact (on the guide's strip since 12 Dec, board InteractStep)")
+	check(not FS.Step("interact").plate, "Interact is not a plate step: no NPC to find while playing")
+	FS.Skip("interact")
 	equal(FS.Current(), "bind", "then Bind")
 	FS.Skip("bind")
 	equal(FS.Current(), "target", "Bind skipped: Target")
@@ -83,7 +86,7 @@ function Run(ns)
 	local frame = Plated()
 	check(frame, "the plate shows")
 	equal(frame.name:GetText(), "Target", "with the step's name")
-	contains(frame.head:GetText(), "3 of 6", "and its number")
+	contains(frame.head:GetText(), "4 of 6", "and its number")
 	MOCK.combat = true
 	check(not Plated(), "hidden in a fight")
 	MOCK.combat = false
@@ -114,10 +117,9 @@ function Run(ns)
 	equal(frame.name:GetText(), "Target", "on the step's name")
 	MOCK.Advance(FS.TICK_SHOW + 0.1)
 	frame = Plated()
-	equal(frame and frame.name:GetText(), "Interact", "after about 1.5 s the next step")
-	contains(frame.line:GetText(), "In reach only", "Interact's line")
+	equal(frame and frame.name:GetText(), "Main Menu", "after about 1.5 s the next step (Interact is on the guide's strip)")
 
-	-- 3. Interact: a window the game opens on interact.
+	-- 3. Interact: shown on the guide's strip (test_setup), and a window the game opens on interact still ticks it.
 	MOCK.Fire("GOSSIP_SHOW")
 	check(FS.Saved().done.interact, "talking to someone ticks Interact")
 	MOCK.Advance(2)
@@ -164,16 +166,16 @@ function Run(ns)
 
 	-- 5. Five minutes with no tick moves it on.
 	FS.Start("bind")
-	FS.Try("interact")
-	FS.Saved().done.interact = nil
+	FS.Try("menu")
+	FS.Saved().done.menu = nil
 	MOCK.Advance(1)
 	for _ = 1, 31 do
 		Plate.Update(10)
 	end
-	check(FS.Saved().skipped.interact, "five minutes of play: Interact moves on")
-	check(not FS.Saved().done.interact, "unticked")
-	check(FS.Current() ~= "interact", "another step now")
-	FS.Saved().done.interact = true
+	check(FS.Saved().skipped.menu, "five minutes of play: Main Menu moves on")
+	check(not FS.Saved().done.menu, "unticked")
+	check(FS.Current() ~= "menu", "another step now")
+	FS.Saved().done.menu = true
 
 	-- 4. Hide First Steps from Home ({left}).
 	UI.Open("Home")
@@ -297,7 +299,7 @@ function Run(ns)
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.FitToScreen()
-		for _, key in ipairs({ "target", "interact", "menu", "open" }) do
+		for _, key in ipairs({ "target", "menu", "open" }) do
 			FS.Try(key)
 			UI.window:Hide()
 			local plate = Plated()

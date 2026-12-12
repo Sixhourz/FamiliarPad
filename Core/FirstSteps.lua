@@ -1,8 +1,8 @@
 -- First Steps (spec doc "Setup guide and First Steps"; boards SetupFlow and SetupFirstSteps; the author,
 -- 12 Dec 1:08 AM CT: "build it as drawn"). Six things a new player must know, each done once in the
--- real game and ticked by itself: Sets and Bind on the setup guide's end strip (UI/Setup.lua), then
--- Target, Interact, Main Menu and FamiliarPad on a plate at the top centre while playing
--- (UI/FirstSteps.lua). Home keeps a row until they are done or hidden; Help shows them again.
+-- real game and ticked by itself: Sets, Interact and Bind on the setup guide's end strip (UI/Setup.lua;
+-- Interact is shown there and ticked by Next, board InteractStep), then Target, Main Menu and
+-- FamiliarPad on a plate at the top centre while playing (UI/FirstSteps.lua). Home keeps a row until they are done or hidden; Help shows them again.
 --
 -- One list, ns.FIRST_STEPS, feeds the strip, the plate, Home and Help (rule 9). Steps only watch:
 -- nothing here binds, unbinds or changes a setting (promise 1). A step ticks only from the real
@@ -109,13 +109,15 @@ FirstSteps.OpenLine = OpenLine
 -- playing; else on the guide's strip).
 ns.FIRST_STEPS = {
 	{ key = "sets", name = "Sets", line = function() return "Hold {lt}, {rt} or both: the bar shows that set." end },
+	-- (On the guide's strip since 12 Dec, after Sets: shown there, ticked by Next, no NPC to find. The
+	-- author, 12 Dec 4:02 PM CT; board InteractStep. A real interaction still ticks it.)
+	{ key = "interact", name = "Interact", line = function()
+		return "{" .. InteractSpot() .. "} Talk, Loot, Open   In reach only"
+	end },
 	{ key = "bind", name = "Bind", line = function() return "{bottom} Try It: pick one up, then put it back." end,
 		-- (Home's tip line: the spellbook's way too, off the guide's strip since its redraw. Board BindFaceButtons.)
 		tip = function() return "Any button, the face buttons too.   In the spellbook: {left} on a spell." end },
 	{ key = "target", name = "Target", plate = true, line = TargetLine },
-	{ key = "interact", name = "Interact", plate = true, line = function()
-		return "{" .. InteractSpot() .. "} Talk, Loot, Open   In reach only"
-	end },
 	{ key = "menu", name = "Main Menu", plate = true, line = function() return "{menu} Open   {rstick} Point   {bottom} Choose" end },
 	{ key = "open", name = "FamiliarPad", plate = true, line = OpenLine },
 }

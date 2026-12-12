@@ -171,7 +171,7 @@ end
 -- The fades: an animation group per part on this frame, stepped on its OnUpdate.
 local driver = CreateFrame("Frame")
 Im.driver = driver
-local waiting = {} -- protected parts held until the fight ends: frame -> out
+local waiting = {} -- protected parts held until the fight ends (ns.WhenSafe): frame -> out
 
 local function SetLevel(fade, value)
 	fade.now = value
@@ -196,6 +196,7 @@ local function Fade(frame, out, part)
 			ns.Log("game", "immersion: %s is protected, %s after the fight", tostring(part and part.name or NameOf(frame)),
 				out and "fades" or "comes back")
 		end
+		ns.WhenSafe("immersion fade " .. tostring(frame), function() Fade(frame, out) end, { kind = "secure" })
 		return
 	end
 	waiting[frame] = nil
@@ -447,11 +448,8 @@ end
 for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
 	ns.On(event, function() Im.Apply() end)
 end
+-- (The parts held in the fight fade by ns.WhenSafe first; then the whole is looked at again.)
 ns.On("PLAYER_REGEN_ENABLED", function()
-	for frame, out in pairs(waiting) do
-		waiting[frame] = nil
-		Fade(frame, out)
-	end
 	Im.Apply()
 end)
 

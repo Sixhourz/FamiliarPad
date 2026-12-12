@@ -956,12 +956,13 @@ ns.defaults.welcomed = false
 -- And by itself on the first login with FamiliarPad (the author 8 Dec: he expected it there), a few
 -- seconds in, once the game has settled; after a fight if one is on. Only ever once.
 UI.WELCOME_DELAY = 4
+ns.SafeSlot("welcome")
 local function Welcome()
 	if ns.db.welcomed or (UI.window and UI.window:IsShown()) or not ns.Active() then
 		return
 	end
 	if InCombatLockdown() then
-		ns.On("PLAYER_REGEN_ENABLED", Welcome)
+		ns.WhenSafe("welcome", Welcome)
 		return
 	end
 	UI.Toggle()

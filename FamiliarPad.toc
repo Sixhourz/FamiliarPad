@@ -19,6 +19,7 @@ Game\Pointer.lua
 Game\Bar.lua
 Game\Bags.lua
 Game\CONTRACT.lua
+Core\Safe.lua
 Core\Devices.lua
 Core\Binds.lua
 Core\Crossbar.lua

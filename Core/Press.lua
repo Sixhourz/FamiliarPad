@@ -122,7 +122,6 @@ clock:SetFrameRef("header", header)
 
 local buttons = {} -- by spot
 local bound = {} -- the spots bound now
-local pending -- why a rebuild waits for the fight to end
 local lastPress -- the last press, while debug is on: { at = ms, what = "LT + A" }
 
 local TICK = [[
@@ -1698,8 +1697,9 @@ function ApplyBindsNow(why)
 		return false
 	end
 	if InCombatLockdown() then
-		pending = why or "change"
-		ns.Log("bind", "rebuild queued until the fight ends (%s)", pending)
+		local after = "after the fight: " .. (why or "change")
+		ns.WhenSafe("re-bind", function() ns.ApplyBinds(after) end)
+		ns.Log("bind", "rebuild queued until the fight ends (%s)", why or "change")
 		return false
 	end
 	-- (One gate for every re-bind (the author, 12 Dec 12:20 AM: a bind made from the spellbook took the
@@ -1905,14 +1905,10 @@ function ns.BoundButtons()
 	return count
 end
 
-ns.On("PLAYER_REGEN_ENABLED", function()
-	ns.SyncHoldClock() -- (Hold Time or the hold timer changed in the fight)
-	if pending then
-		local why = pending
-		pending = nil
-		ns.ApplyBinds("after the fight: " .. why)
-	end
-end)
+-- At a fight's end, first of all (Core/Safe.lua: keys first, this file's place in the load order): the
+-- hold clock synced (Hold Time or the hold timer changed in the fight), then a re-bind asked in it.
+ns.SafeSlot("hold clock", { kind = "keys", every = function() ns.SyncHoldClock() end })
+ns.SafeSlot("re-bind", { kind = "keys" })
 
 -- The Hold action a layer really gets: none if the layer holds a ring.
 function ns.HoldAction(layer, spot)

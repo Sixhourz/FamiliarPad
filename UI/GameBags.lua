@@ -46,7 +46,6 @@ local LEVEL_FONT = "NumberFontNormalSmall"
 
 local dress -- FamiliarPad's frame under the game's bag: the fill, the metal frame, the glow, the band
 local cells = setmetatable({}, { __mode = "k" }) -- the game's item button -> FamiliarPad's parts
-local waiting -- a place to set once the fight ends
 
 local Bag = ns.Game.Bags
 
@@ -112,6 +111,7 @@ end
 
 -- After the game has placed them (and when a setting changes): Size, and the place Position says.
 local SampleFollows
+ns.SafeSlot("bag place", { kind = "secure" })
 function GameBags.Place()
 	if SampleFollows then
 		SampleFollows()
@@ -121,10 +121,10 @@ function GameBags.Place()
 		return
 	end
 	if InCombatLockdown() then
-		waiting = true -- (the bag's cells are the game's secure buttons: a fight refuses this)
+		-- (The bag's cells are the game's secure buttons: a fight refuses this. Once it ends: Core/Safe.lua.)
+		ns.WhenSafe("bag place", function() GameBags.Place() end, { kind = "secure" })
 		return
 	end
-	waiting = nil
 	local size = ns.db.bags.scale or 1
 	local where = ns.db.bags.where
 	if (where == "bottomright" or not where) and size == 1 then
@@ -732,11 +732,6 @@ function GameBags.SetTipBeside(on)
 	ns.Log("ui", "bags tipBeside = %s", tostring(ns.db.bags.tipBeside))
 end
 
-ns.On("PLAYER_REGEN_ENABLED", function()
-	if waiting then
-		GameBags.Place()
-	end
-end)
 
 ns.Listen("ACTIVE_CHANGED", function()
 	GameBags.Refresh()

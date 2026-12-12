@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Setup guide, First Steps: Interact is now step 2 on the guide, after Sets. The Interact Prompt (or, with it off, Interact's button) is shown lit above your bar with the rest dimmed, and Next ticks it: no NPC to find. Order: Sets, Interact, Bind, Target, Main Menu, FamiliarPad.
 - Bags: Item Tabs are taken out. On a tab the game's pointer lost its place, and there is no reliable way yet to keep it. The game's bag keeps FamiliarPad's look, the Item Menu, To Bank and Attach, Clean Up, and the tooltip beside the bag.
 - Progress Bars with Style Rings: the Experience Ring and the Reputation Ring are pieces in FamiliarPad Edit Mode, each moved on its own (the pet's ring rides beside the experience ring); Reset To Default puts them back beside the bar.
 - Edit Mode: {left} Settings on a picked piece opens its page in FamiliarPad's window (the bar and Progress Bars: Interface › Bar, on the Progress Bars rows for those; the bags, the cast bar, the rings and the Main Menu, the Chat Button, the Interact Prompt, the game's minimap). The picked piece's tag says where it goes. With changes made, the game's unsaved box asks first. {right} on that page says Back to Edit Mode and goes back there with the same piece picked. Not on a piece in hand, nor on the game's pieces FamiliarPad has no page for.

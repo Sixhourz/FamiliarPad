@@ -69,7 +69,7 @@ Walk.DIM = 0.25 -- (the author, 12 Dec 10:11 AM CT: "dim the other sets and just
 local function Others()
 	local list, seen = {}, {}
 	local face = {}
-	for _, spot in ipairs(Walk.FACES) do
+	for _, spot in ipairs(Walk.litSpots or Walk.FACES) do
 		local slot = Slot(spot)
 		if slot then
 			face[slot] = true
@@ -103,9 +103,22 @@ local function Dim(on)
 		part:SetAlpha(on and Walk.DIM or 1)
 	end
 end
-function Walk.Light(on, tag)
+-- only: the face buttons to light (default the four; the Interact step lights the one Interact is on,
+-- board InteractStep): the other face buttons are dimmed with the rest.
+function Walk.Light(on, tag, only)
+	local lit = {}
+	for _, spot in ipairs(only or Walk.FACES) do
+		lit[spot] = true
+	end
+	if UI.Bar and UI.Bar.SlotOf and Walk.lit and on then
+		Dim(false) -- (what was dimmed for another set of lit buttons comes back first)
+	end
+	Walk.litSpots = on and (only or Walk.FACES) or Walk.litSpots
 	if UI.Bar and UI.Bar.SlotOf and (on or Walk.lit) then
 		Dim(on)
+	end
+	if not on then
+		Walk.litSpots = nil
 	end
 	-- (A slot drawn again sets its own alpha back to 1, BarSlot.lua's Fill and its mirror of a game
 	-- button: while lit, the dimming is put on again every 0.1 s. Only while the guide shows it.)
@@ -128,8 +141,8 @@ function Walk.Light(on, tag)
 			local size = slot:GetWidth() or 0
 			slot.walkRing:SetSize(size * RING, size * RING)
 			slot.walkGlow:SetSize(size * GLOW, size * GLOW)
-			slot.walkRing:SetShown(on and true or false)
-			slot.walkGlow:SetShown(on and true or false)
+			slot.walkRing:SetShown((on and lit[spot]) and true or false)
+			slot.walkGlow:SetShown((on and lit[spot]) and true or false)
 			slot.walkTag:SetShown((on and spot == tag) and true or false)
 		end
 	end

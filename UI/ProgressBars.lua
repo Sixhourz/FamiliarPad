@@ -802,8 +802,8 @@ local function ResetFx()
 end
 ResetFx()
 
-local pendingLevel -- a level reached in a fight: shown when it ends
 
+ns.SafeSlot("level reached")
 local function ShowLevel(level)
 	if not (Motion() and PB.Shows()) then
 		return
@@ -1030,18 +1030,11 @@ ns.On("UNIT_PET", function(_, unit) if unit == "player" then PB.Update("pet") en
 ns.On("PLAYER_LEVEL_UP", function(_, level)
 	level = tonumber(level) or UnitLevel("player") or 0
 	if InCombatLockdown() then
-		pendingLevel = level -- (in a fight it waits for the end)
+		ns.WhenSafe("level reached", function() ShowLevel(level) end) -- (in a fight it waits for the end)
 	else
 		ShowLevel(level)
 	end
 	PB.Update("level")
-end)
-ns.On("PLAYER_REGEN_ENABLED", function()
-	if pendingLevel then
-		local level = pendingLevel
-		pendingLevel = nil
-		ShowLevel(level)
-	end
 end)
 ns.On("PLAYER_ENTERING_WORLD", function()
 	HookPointer()

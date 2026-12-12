@@ -1,4 +1,4 @@
--- First Steps' plate (Core/FirstSteps.lua has the steps): steps 3 to 6 while playing, at the top
+-- First Steps' plate (Core/FirstSteps.lua has the steps): Target, Main Menu and FamiliarPad (steps 4 to 6) while playing, at the top
 -- centre, on the Interact Prompt's plate (UI.InteractPrompt.DressPlate, rule 9). Two lines: "First
 -- Steps · 3 of 6", then the step's name in the game's yellow and its short facts with the buttons'
 -- pictures. On a tick it shows the name in green with a tick for 1.5 s, then the next step.

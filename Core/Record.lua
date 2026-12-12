@@ -143,6 +143,8 @@ function ns.LogState(why)
 	Line("game bar: %s alpha %s · controller %s", bar and (bar:IsShown() and "shown" or "hidden") or "missing",
 		bar and tostring(bar:GetAlpha()) or "?", ns.DeviceName and ns.DeviceName() or "?")
 	Line("interact: %s", ns.InteractState())
+	local waiting = ns.SafeWaiting and ns.SafeWaiting() or {}
+	Line("waiting for the fight's end: %s", #waiting > 0 and table.concat(waiting, ", ") or "nothing")
 	local extra = { "PADLTRIGGER", "PADRTRIGGER", "PADRSTICKUP", "PADRSTICKDOWN", "PADRSTICKLEFT", "PADRSTICKRIGHT",
 		"PADLSTICKUP", "PADLSTICKDOWN", "PADLSTICKLEFT", "PADLSTICKRIGHT" }
 	local keys = {}
