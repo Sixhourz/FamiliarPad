@@ -211,6 +211,11 @@ page.live = {
 	Focus = function(row)
 		UI.InteractPrompt.Play(nil)
 	end,
+	noPreview = function(row)
+		if not PromptOn() then
+			return "turn Interact Prompt On to see the prompt."
+		end
+	end,
 	Play = function(row)
 		local part = row and row.livePart
 		UI.InteractPrompt.Play((part == "in" or part == "out") and part or nil)

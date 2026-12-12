@@ -1156,6 +1156,73 @@ function Bar.LivePlay()
 	Wake()
 end
 
+-- Interface › Bar's samples (the author, 12 Dec: Show Global Cooldown, Cast Effects, Spell Alerts and
+-- Show Numbers for Cooldowns showed nothing in Live Preview): on one slot of the bar, played
+-- again each time Live asks, as the setting has it now (Before and Now take turns on it).
+--   gcd: the global cooldown's 1.5 s sweep, or none with Show Global Cooldown Off
+--   cast: a 1.2 s cast crossing the slot and bursting, or nothing with Cast Effects Off
+--   alert: the game's spell alert glow, or none with Spell Alerts Off
+--   numbers: a 9 s cooldown, its seconds counted down as the game's Show Numbers for Cooldowns says
+local SAMPLE_CAST = 1.2
+local sampleSlot
+function Bar.LiveSlot()
+	local bar = bars and bars[""]
+	if not (root and bar) then
+		return nil
+	end
+	local best
+	for _, spot in ipairs({ "bottom", "right", "left", "top" }) do
+		local slot = bar.slots[spot]
+		if slot and slot:IsShown() then
+			if slot.action then
+				return slot
+			end
+			best = best or slot
+		end
+	end
+	return best or bar.slots.bottom
+end
+function Bar.LiveSample(kind)
+	local slot = Bar.LiveSlot()
+	if not slot then
+		return nil
+	end
+	if sampleSlot and (sampleSlot ~= slot or kind == nil) then
+		Slot.Alert(sampleSlot, false)
+		Slot.CastEnd(sampleSlot)
+		sampleSlot.cooldown:Clear()
+		sampleSlot = nil
+	end
+	if not kind then
+		return nil
+	end
+	sampleSlot = slot
+	if kind == "gcd" then
+		if Set("globalCooldown") ~= false then
+			slot.cooldown:SetCooldown(GetTime(), 1.5)
+		else
+			slot.cooldown:Clear()
+		end
+	elseif kind == "cast" then
+		Slot.CastEnd(slot)
+		Slot.castEffects = Set("castEffects") ~= false
+		Slot.CastStart(slot, "cast", SAMPLE_CAST)
+		if slot.casting then
+			C_Timer.After(SAMPLE_CAST, function()
+				if sampleSlot == slot and slot.casting then
+					Slot.CastStop(slot, true)
+				end
+			end)
+		end
+	elseif kind == "alert" then
+		Slot.Alert(slot, Set("alerts") ~= false)
+	elseif kind == "numbers" then
+		slot.cooldown:SetCooldown(GetTime(), 9)
+	end
+	Wake()
+	return slot
+end
+
 -- What the Watch mark rings for a part: { region, words } (words name it, buttons as tokens).
 function Bar.LiveWatch(part)
 	if not root then

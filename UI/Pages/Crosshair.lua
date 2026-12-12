@@ -58,6 +58,20 @@ UI.AddPage({
 		Start = function() Cross.Preview(true) end,
 		Stop = function() Cross.Preview(false) end,
 		Target = function() return Cross.Frame() end,
+		-- (Each row shows its own change on the crosshair, or says why not: the author, 12 Dec.)
+		Watch = function(row)
+			local frame = Cross.Frame()
+			return frame and frame:IsShown() and frame or nil, "the crosshair"
+		end,
+		noPreview = function(row)
+			if row.dim and IsGame() then
+				return "Game's Dot leaves the game's own dot exactly as it is, so this changes nothing. Pick another Crosshair to see it."
+			end
+			local frame = Cross.Frame()
+			if not (frame and frame:IsShown()) then
+				return "the crosshair isn't on the screen now (the game hides it while the mouse pointer shows)."
+			end
+		end,
 	},
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {

@@ -9,7 +9,7 @@ local C = UI.COLOR
 local function Row(kind, label, key, about, extra)
 	local row
 	row = {
-		label = label, kind = kind, default = ns.defaults.cast[key], about = about,
+		label = label, kind = kind, default = ns.defaults.cast[key], about = about, key = key,
 		get = function() return ns.db.cast[key] end,
 		set = function(value)
 			ns.db.cast[key] = value
@@ -68,11 +68,67 @@ UI.AddPage({
 			end
 			return show == "padline" and UI.CastBar.Frame() or nil
 		end,
-		-- (The part a row is about, ringed: the spell's name or the time left on FamiliarPad's bar.)
+		-- (The part a row is about, ringed: the cast ring, the target's bar, the spell's name or the
+		-- time left on FamiliarPad's bar, else the bar the row changes.)
 		Watch = function(row)
-			local frame = ns.db.cast.show == "padline" and UI.CastBar.Frame()
-			if frame and row and row.watchPart then
+			if not row then
+				return nil
+			end
+			if row.ringPart then
+				local ring = UI.CastRing.Frame()
+				return ring and ring:IsShown() and ring or nil, "the cast ring on the crosshair"
+			end
+			if row.targetBar then
+				return UI.CastBar.TargetSample(true), "the target's cast bar"
+			end
+			local show = ns.db.cast.show
+			-- (Show Time Left and Latency Shading also drive the cast ring: it, while ours doesn't show.)
+			if (row.key == "time" or row.key == "latency") and show ~= "padline" then
+				local ring = UI.CastRing.Frame()
+				return ring and ring:IsShown() and ring or nil,
+					row.key == "time" and "the time left under the cast ring" or "the red end of the cast ring"
+			end
+			if show == "game" then
+				return UI.CastBar.Ghost(), "the game's cast bar"
+			end
+			local frame = show == "padline" and UI.CastBar.Frame()
+			if not frame then
+				return nil
+			end
+			if row.watchPart then
 				return frame[row.watchPart], row.watchPart == "name" and "the spell's name" or "the time left"
+			end
+			if row.key == "latency" then
+				return frame, "the shade at the bar's end"
+			end
+			return frame, "your cast bar"
+		end,
+		-- (A row with nothing to show says why: the author, 12 Dec, "Nothing happens".)
+		noPreview = function(row)
+			local cast = ns.db.cast
+			if row.ringPart and not cast.ring then
+				return row.key == "ring" and "Crosshair Cast Ring is Off, so no ring shows. Turn it On and the test cast runs on it."
+					or "Crosshair Cast Ring is Off, so there is no ring to size."
+			end
+			if not row.ringPart and not row.targetBar and cast.show == "game" and not UI.CastBar.Ghost()
+				and (row.key == "show" or row.ownBar) then
+				return "the game's cast bar isn't there to draw a test cast on (the game hides it, or Edit Mode turned it off)."
+			end
+			if row.targetBar and cast.target == "off" then
+				return row.key == "target" and "Show is Off, so the target's cast bar doesn't show. Pick On target frame to see the test cast on it."
+					or "Target Cast Bar's Show is Off, so the target's cast bar doesn't show."
+			end
+			if row.ownBar and cast.show ~= "padline" then
+				return "this row is for FamiliarPad's cast bar, and Show is " .. (cast.show == "game" and "Game's Cast Bar." or "None.")
+			end
+			if (row.key == "time" or row.key == "latency") and cast.show ~= "padline" and not cast.ring then
+				return "neither FamiliarPad's cast bar nor the cast ring on the crosshair shows, so there is nothing for it to change."
+			end
+			if row.key == "show" and cast.show == "none" then
+				return "Show is None, so no cast bar shows; the cast ring on the crosshair still runs its test cast if it is On."
+			end
+			if row.key == "hideGame" then
+				return "the game's cast bar shows only on a real cast, so there is nothing to make see-through here. Cast a spell with this page closed to see it."
 			end
 		end,
 	},
@@ -96,22 +152,22 @@ UI.AddPage({
 			{
 				-- (the author, 12 Dec: the CastRing board, built as drawn; On at first, 11 Dec 10:53 PM.)
 				{ "On the Crosshair", {
-					Row("toggle", "Crosshair Cast Ring", "ring", "Every spell with a cast time or a channel shows as a ring round the crosshair, its picture in the middle: gold for a cast, green for a channel, steel when it can't be interrupted, red at the end for your latency and when it is interrupted. It shows with any cast bar, or alone with Show: None."),
+					Row("toggle", "Crosshair Cast Ring", "ring", "Every spell with a cast time or a channel shows as a ring round the crosshair, its picture in the middle: gold for a cast, green for a channel, steel when it can't be interrupted, red at the end for your latency and when it is interrupted. It shows with any cast bar, or alone with Show: None.", { ringPart = true }),
 					Row("choice", "Ring Size", "ringSize", "How big the cast ring on the crosshair is. Medium is bigger than the hold ring, so the spell's picture reads at a glance.", {
-						choices = UI.CastRing.SIZES, dim = RingOff }),
+						choices = UI.CastRing.SIZES, dim = RingOff, ringPart = true }),
 				} },
 				{ "Your Cast Bar", {
 					Row("choice", "Show", "show", "FamiliarPad's cast bar, the game's own, or none. FamiliarPad's follows where you put it below.", {
 						choices = { { "padline", "FamiliarPad Cast Bar" }, { "game", "Game's Cast Bar" }, { "none", "None" } } }),
 					Row("choice", "Position", "where", "Above FamiliarPad's bar; where the game's Cast Bar is (Edit Mode moves it there); or below the middle of the screen." .. ONLY, {
-						dim = NotOurs, width = 160, choices = { { "bar", "Above the bar" }, { "game", "Where Edit Mode puts it" }, { "centre", "Screen centre" } } }),
+						dim = NotOurs, ownBar = true, width = 160, choices = { { "bar", "Above the bar" }, { "game", "Where Edit Mode puts it" }, { "centre", "Screen centre" } } }),
 					Row("slider", "Width", "width", "How wide FamiliarPad's cast bar is." .. ONLY, {
-						dim = NotOurs,
+						dim = NotOurs, ownBar = true,
 						min = 150, max = 600, step = 10, format = function(value) return value and ("%d px"):format(value) or "" end }),
 					Row("slider", "Height", "height", "How tall FamiliarPad's cast bar is." .. ONLY, {
-						dim = NotOurs,
+						dim = NotOurs, ownBar = true,
 						min = 12, max = 32, step = 2, format = function(value) return value and ("%d px"):format(value) or "" end }),
-					Row("toggle", "Show Spell Name", "name", "The spell's name above the bar." .. ONLY, { watchPart = "name", dim = NotOurs }),
+					Row("toggle", "Show Spell Name", "name", "The spell's name above the bar." .. ONLY, { watchPart = "name", dim = NotOurs, ownBar = true }),
 					Row("choice", "Show Time Left", "time", "The time left above FamiliarPad's bar and under the cast ring, with or without the cast's whole time. Greyed while neither shows.", {
 						dim = NeitherOurs,
 						choices = { { "left", "1.2 s" }, { "total", "1.2 / 3.0 s" }, { "off", "Off" } }, watchPart = "time" }),

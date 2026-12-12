@@ -43,6 +43,7 @@ local function CooldownNumbers()
 		set = function(value) SetCVar(cvar, value and "1" or "0") end,
 		default = default,
 		about = "The seconds left counted down on a slot's cooldown. The game's own setting: its bars and FamiliarPad's follow it.",
+		sample = "numbers",
 	}
 end
 
@@ -79,10 +80,43 @@ UI.AddPage({
 	sub = "FamiliarPad's bar: four bars of eight, one for each set, like Forever's.",
 	live = {
 		side = "left",
-		note = "Live: the bar on your screen changes as you change a row.",
+		note = function()
+			local now = UI.Live.Current()
+			local row = now and now.row
+			if row and row.sample then
+				return "Live: a sample plays on one slot of your bar every 1.5 s. Change it and Before and Now take turns."
+			end
+			return "Live: the bar on your screen changes as you change a row."
+		end,
 		Start = function() UI.Bar.Live(true) end,
-		Stop = function() UI.Bar.Live(false) end,
+		Stop = function()
+			UI.Bar.LiveSample(nil)
+			UI.Bar.Live(false)
+		end,
 		Target = function() return UI.Bar.Box() end,
+		-- (Each row shows its own change: the author, 12 Dec, "These also have no effect for live preview".)
+		Focus = function(row)
+			if not (row and row.sample) then
+				UI.Bar.LiveSample(nil)
+			end
+		end,
+		Play = function(row)
+			if row and row.sample then
+				UI.Bar.LiveSample(row.sample)
+			end
+		end,
+		Watch = function(row)
+			if row and row.sample then
+				local words = { gcd = "the global cooldown on a slot", cast = "a cast on a slot", alert = "a spell alert on a slot",
+					numbers = "a cooldown's numbers on a slot" }
+				return UI.Bar.LiveSlot(), words[row.sample]
+			end
+			if row and row.gameBar then
+				local game = _G.GamepadMainActionBarFrame
+				return game and game:IsShown() and game or nil, "the game's bar"
+			end
+			return UI.Bar.Box(), "the bar"
+		end,
 	},
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
@@ -100,10 +134,12 @@ UI.AddPage({
 				} },
 				{ "Slots", {
 					Row("toggle", "Show Global Cooldown", "globalCooldown",
-						"The short cooldown after every spell sweeps round each slot, as on Forever's bar. Off: only a spell's own cooldown shows."),
+						"The short cooldown after every spell sweeps round each slot, as on Forever's bar. Off: only a spell's own cooldown shows.",
+						{ sample = "gcd" }),
 					Row("toggle", "Cast Effects", "castEffects",
-						"A cast crosses its slot and bursts when it lands; an interrupt turns it red; an area spell waiting for its place is ringed. As Forever's."),
-					Row("toggle", "Spell Alerts", "alerts", "A spell the game lights up glows on its slot."),
+						"A cast crosses its slot and bursts when it lands; an interrupt turns it red; an area spell waiting for its place is ringed. As Forever's.",
+						{ sample = "cast" }),
+					Row("toggle", "Spell Alerts", "alerts", "A spell the game lights up glows on its slot.", { sample = "alert" }),
 				} },
 				-- (The game's own setting, in a group of its own so the group can say Game once.)
 				CooldownNumbers() and { "Cooldown numbers", { CooldownNumbers() }, game = true } or nil,
@@ -111,9 +147,16 @@ UI.AddPage({
 			{
 				{ "The game's bar", {
 					Row("toggle", "Hide the Game's Bar", "hideGame",
-						"The game's own crossbar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight."),
+						"The game's own crossbar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight.",
+						{ gameBar = true, noPreview = function()
+							local game = _G.GamepadMainActionBarFrame
+							if not (game and game:IsShown()) then
+								return "the game's bar isn't on the screen now, so there is nothing to make see-through."
+							end
+						end }),
 					Row("toggle", "Bind from the Spellbook Here", "bindHere",
-						"When the spellbook's Bind waits for a button, FamiliarPad's bar lights up in place of the game's."),
+						"When the spellbook's Bind waits for a button, FamiliarPad's bar lights up in place of the game's.",
+						{ noPreview = "this shows only while the spellbook's Bind waits for a button. Open the spellbook and press Bind on a spell to see it." }),
 				} },
 			},
 		})

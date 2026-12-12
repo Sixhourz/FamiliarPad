@@ -55,6 +55,35 @@ page = UI.AddPage({
 		Start = function() UI.RingDemo(true) end,
 		Stop = function() UI.RingDemo(false) end,
 		Target = function() return UI.RingDemoFrame() end,
+		-- (Each row shows its own change on the ring, or says why not: the author, 12 Dec.)
+		Play = function(row)
+			if row and row.label == "Open Animation" then
+				UI.RingDemo(true, true) -- (opened again each turn, so the fade is seen)
+			end
+		end,
+		Watch = function(row)
+			local ring = UI.RingDemoFrame()
+			if not (ring and row) then
+				return nil
+			end
+			local words = {
+				["Highlight"] = "the slice you point at: push the stick",
+				["Rumble on Pick"] = "the ring: push the stick to a new slice and feel it",
+				["Slice Tooltips"] = "the ring: point at a slice and wait a moment",
+				["Walk While a Ring Is Open"] = "the ring: walk with the other stick while it is open",
+				["Open Animation"] = "the ring opening",
+			}
+			return ring, words[row.label] or "the ring"
+		end,
+		noPreview = function(row)
+			if row.label == "Sound on Cast" then
+				return "the click is heard when letting go casts a slice, and the ring here casts nothing. Cast from one of your rings to hear it."
+			elseif row.label == "Position" then
+				return "the game's Start menu opens only from its own button. Close this page and open it to see where it goes."
+			elseif not UI.RingDemoFrame() then
+				return "you have no ring to show yet. Make one on the Rings tab."
+			end
+		end,
 	},
 	title = "Rings look",
 	sub = "How every ring looks, and where the game's Start menu opens.",

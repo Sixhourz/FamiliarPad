@@ -834,20 +834,23 @@ end
 
 -- A cast or a channel begins: the fill crosses the slot over its time. (A channel fills from
 -- the right; the cooldown's swipe hides while the fill shows, as the game's does.)
-function Slot.CastStart(slot, kind)
+-- seconds: a sample's own length (Live Preview's sample cast); nil: the player's cast now.
+function Slot.CastStart(slot, kind, seconds)
 	if not Slot.castEffects then
 		return
 	end
 	local key = slot.shape.key
 	local channel = kind == "channel"
-	local start, finish
-	if channel then
-		start, finish = select(4, UnitChannelInfo("player"))
-	else
-		start, finish = select(4, UnitCastingInfo("player"))
+	if not seconds then
+		local start, finish
+		if channel then
+			start, finish = select(4, UnitChannelInfo("player"))
+		else
+			start, finish = select(4, UnitCastingInfo("player"))
+		end
+		start, finish = Plain(start), Plain(finish)
+		seconds = start and finish and (finish - start) / 1000 or 0
 	end
-	start, finish = Plain(start), Plain(finish)
-	local seconds = start and finish and (finish - start) / 1000 or 0
 	local cast, burst = slot.cast, slot.burst
 	cast.sweep:Stop()
 	burst.grow:Stop()

@@ -328,15 +328,42 @@ function Live.Row(page, row)
 	Tag()
 	-- (The gold line may follow the row picked: Live.Start comes after the page drew it.)
 	if page.liveNote then
-		local note = page.live.note
-		if type(note) == "function" then
-			local ok, text = pcall(note)
-			note = ok and text or nil
-		end
+		local note = Live.Note(page, row)
 		if note then
 			page.liveNote:SetText(note)
 		end
 	end
+end
+
+-- Why a row has nothing to show on the screen, or nil (the author, 12 Dec: "These also have no effect
+-- for live preview. Nothing happens"). Every row of a live page either shows its own change (its
+-- page's Watch rings the part that changes, or a sample plays) or says here, plainly, why it
+-- can't: row.noPreview, or the page's live.noPreview, a string or a function of the row.
+-- tests/test_livepreview.lua fails on a row with neither.
+function Live.NoPreview(page, row)
+	local why = row and row.noPreview
+	if why == nil and page and page.live then
+		why = page.live.noPreview
+	end
+	if type(why) == "function" then
+		local ok, text = pcall(why, row)
+		why = ok and text or nil
+	end
+	return why
+end
+
+-- The gold line for a row: why it has nothing to show, else the page's note.
+function Live.Note(page, row)
+	local why = Live.NoPreview(page, row)
+	if why then
+		return "Live: " .. why
+	end
+	local note = page.live and page.live.note
+	if type(note) == "function" then
+		local ok, text = pcall(note)
+		note = ok and text or nil
+	end
+	return note
 end
 
 function Live.Current()

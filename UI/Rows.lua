@@ -618,8 +618,20 @@ function UI.DockAboutNeeds(page)
 		note = note()
 	end
 	page.liveNote:SetText(note or "Live: the change shows on your screen at once.")
+	-- (A row's own gold line, why it has nothing to show, may be longer: room for the longest.)
+	local noteHeight = page.liveNote:GetStringHeight() or 0
+	if UI.Live and UI.Live.NoPreview then
+		for _, row in ipairs(page.rows) do
+			local why = UI.Live.NoPreview(page, row)
+			if why then
+				page.liveNote:SetText("Live: " .. why)
+				noteHeight = math.max(noteHeight, page.liveNote:GetStringHeight() or 0)
+			end
+		end
+		page.liveNote:SetText(note or "Live: the change shows on your screen at once.")
+	end
 	local need = 12 + page.aboutTitle:GetStringHeight() + 6 + tallest + 6 + page.default:GetStringHeight()
-		+ 10 + page.liveNote:GetStringHeight() + 14
+		+ 10 + noteHeight + 14
 	page.default:SetText("")
 	return math.min(UI.DOCK.about, math.ceil(need))
 end
@@ -756,10 +768,13 @@ function Describe(page, row)
 		UI.Live.Row(page, row) -- (before and after, one row at a time: UI/Live.lua)
 	end
 	if page.liveNote then
-		-- (A note may follow the settings: what a test shows depends on them.)
-		local note = page.live.note
-		if type(note) == "function" then
-			note = note()
+		-- (A note may follow the settings and the row: what a test shows depends on them.)
+		local note = UI.Live and UI.Live.Note and UI.Live.Note(page, row)
+		if note == nil then
+			note = page.live.note
+			if type(note) == "function" then
+				note = note()
+			end
 		end
 		page.liveNote:SetText(note or "Live: the change shows on your screen at once.")
 	end

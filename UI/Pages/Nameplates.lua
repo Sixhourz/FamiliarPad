@@ -5,6 +5,18 @@
 -- have isn't shown. The details (aggro, cast bars, auras) are on an Advanced tab.
 
 local _, ns = ...
+
+-- Live Preview (the author, 12 Dec: every row shows its change, or says why not). Nameplates are the
+-- game's own, drawn over the people around you: they change there at once, and FamiliarPad has no
+-- nameplate of its own to draw a sample on. So each row says where to look.
+local function NameplatesWhy()
+	local plates = C_NamePlate and C_NamePlate.GetNamePlates and C_NamePlate.GetNamePlates()
+	local count = type(plates) == "table" and #plates or 0
+	if count > 0 then
+		return ("the game draws nameplates on the people around you, not here: watch the %d near you change at once."):format(count)
+	end
+	return "the game draws nameplates on the people around you, not here, and nobody near you has one now. Stand by someone to see the change."
+end
 local UI = ns.UI
 
 local Label = ns.GameText
@@ -174,6 +186,7 @@ UI.AddPage({
 	live = {
 		side = "left",
 		note = "Live: the nameplates around you change at once. With nobody near, stand by something that has one.",
+		noPreview = NameplatesWhy,
 	},
 	title = "Nameplates",
 	sub = "Groups marked Game are WoW Forever's own nameplate settings, changed here too.",
@@ -297,6 +310,7 @@ UI.AddPage({
 	live = {
 		side = "left",
 		note = "Live: the nameplates around you change at once. With nobody near, stand by something that has one.",
+		noPreview = NameplatesWhy,
 	},
 	advanced = true,
 	title = "Nameplate details",

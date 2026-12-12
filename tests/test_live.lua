@@ -282,10 +282,10 @@ function Run(ns)
 	check(not ring:IsShown(), "leaving Rings look closes the ring")
 	equal(UI.window.docked, "left", "Nameplates: docked")
 	check(not mark:IsShown(), "nothing to mark: the nameplates around you are the preview")
-	check(page.liveNote:GetText():find("nameplates around you", 1, true), "and the page says so")
+	check(page.liveNote:GetText():find("people around you", 1, true), "and the page says so")
 	page = OpenLive("Camera and feel", "Camera")
 	equal(UI.window.docked, "left", "Camera: docked, so the world shows")
-	check(page.liveNote:GetText():find("feel it", 1, true), "its note says to feel it")
+	check(page.liveNote:GetText():find("felt, not drawn", 1, true), "its note says it is felt")
 
 	-- Every docked page fits every screen, in both views, with each row picked in turn.
 	for _, where in ipairs({ { "Interface", "Bar" }, { "Interface", "Set change" }, { "Interface", "Nameplates" },

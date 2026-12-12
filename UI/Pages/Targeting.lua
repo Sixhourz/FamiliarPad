@@ -161,6 +161,20 @@ UI.AddPage({
 		Start = function() UI.TargetTooltip.Preview(true) end,
 		Stop = function() UI.TargetTooltip.Preview(false) end,
 		Target = function() return UI.TargetTooltip.Frame() end,
+		-- (Each row shows its own change, or says why not: the author, 12 Dec.)
+		Watch = function(row)
+			local frame = UI.TargetTooltip.Frame()
+			return frame and frame:IsShown() and frame or nil, "the tooltip"
+		end,
+		noPreview = function(row)
+			if not UI.TargetTooltip.On() then
+				return row.label == "Target Tooltip" and "Target Tooltip is Off, so no tooltip shows. Turn it On to see it."
+					or "Target Tooltip is Off, so there is nothing to time."
+			end
+			if row.label == "Show For" then
+				return "the sample stays while this page shows, so you can look at it; in the world it goes after this time."
+			end
+		end,
 	},
 	Build = function(page, frame)
 		local onRow = {
