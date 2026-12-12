@@ -11,6 +11,10 @@ function BeforeLoad()
 	MOCK.geometry = true
 	PlayerCastingBarFrame = CreateFrame("Frame", nil, UIParent)
 	TargetFrameSpellBar = CreateFrame("Frame", nil, UIParent)
+	-- (The game's CastingBarMixin:ApplyAlpha, which it calls with 1.0 at every cast start.)
+	local function ApplyAlpha(self, alpha) self:SetAlpha(alpha) end
+	PlayerCastingBarFrame.ApplyAlpha = ApplyAlpha
+	TargetFrameSpellBar.ApplyAlpha = ApplyAlpha
 end
 
 function Run(ns)
@@ -18,6 +22,9 @@ function Run(ns)
 	ns.db.welcomed = true
 	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
 	equal(PlayerCastingBarFrame:GetAlpha(), 0, "the game's cast bar is see-through while FamiliarPad's shows")
+	-- (the author, 12 Dec: both bars showed. The game puts its bar's alpha back to 1 at every cast start.)
+	PlayerCastingBarFrame:ApplyAlpha(1.0)
+	equal(PlayerCastingBarFrame:GetAlpha(), 0, "and stays see-through when the game sets it back at a cast start")
 
 	local now = GetTime() * 1000
 	MOCK.latency = 300
@@ -33,7 +40,7 @@ function Run(ns)
 	MOCK.Flush()
 	MOCK.ResolveLayout()
 	near(frame.icon:GetWidth(), 26, 0.5, "a little taller than the bar (18 + 8)")
-	check(frame.icon:GetRight() <= frame:GetLeft(), "left of the bar")
+	near(frame:GetLeft() - frame.icon:GetRight(), 4, 0.5, "4 units left of the bar")
 	equal(frame.border:GetAtlas(), "ui-castingbar-frame", "the game's cast bar frame")
 	equal(frame.fill.atlasName, "ui-castingbar-filling-standard", "and its fill")
 	check(not frame.shield:IsShown(), "no shield on a spell that can be interrupted")
@@ -114,6 +121,8 @@ function Run(ns)
 	ns.db.cast.show = "game"
 	CB.Apply()
 	equal(PlayerCastingBarFrame:GetAlpha(), 1, "Game's Cast Bar: the game's shows")
+	PlayerCastingBarFrame:ApplyAlpha(1.0)
+	equal(PlayerCastingBarFrame:GetAlpha(), 1, "and the game's own alpha is left alone")
 	MOCK.casting.player = { "Heroic Strike", 132282, now, now + 3000, false, 78 }
 	MOCK.Fire("UNIT_SPELLCAST_START", "player")
 	check(not frame:IsShown(), "and FamiliarPad's doesn't")
@@ -148,6 +157,8 @@ function Run(ns)
 	ns.db.cast.target = "off"
 	CB.Apply()
 	equal(TargetFrameSpellBar:GetAlpha(), 0, "Target Cast Bar Off: see-through")
+	TargetFrameSpellBar:ApplyAlpha(1.0)
+	equal(TargetFrameSpellBar:GetAlpha(), 0, "and stays so when the game sets it back")
 	check(not CB.edge:IsShown(), "and no edge")
 	MOCK.channeling.target = nil
 	MOCK.units.target = nil

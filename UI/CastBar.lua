@@ -184,14 +184,41 @@ local function OnUpdate(_, elapsed)
 end
 
 -- The game's own cast bar: see-through while FamiliarPad's shows (or when None is picked).
-function CastBar.GameBar()
-	local game = _G.PlayerCastingBarFrame or _G.CastingBarFrame
-	if not game or InCombatLockdown() then
+-- (the author, 12 Dec: both bars showed. The game sets its bar's alpha back to 1 at every cast start:
+-- castingbarframe.lua, file 7197130, CastingBarMixin:ApplyAlpha(1.0), l.430. So after each of its
+-- ApplyAlpha calls the alpha FamiliarPad wants is put back; its fade-out only plays from an alpha
+-- above 0, l.765. Alpha only: never hidden or moved.)
+local function GameAlpha()
+	local show = Set("show")
+	return (show == "none" or (show == "padline" and Set("hideGame"))) and 0 or 1
+end
+
+local function TargetAlpha()
+	return Set("target") == "off" and 0 or 1
+end
+
+local hookedAlpha = {}
+local function KeepAlpha(bar, wanted, what)
+	if not bar or hookedAlpha[bar] or type(bar.ApplyAlpha) ~= "function" then
 		return
 	end
-	local show = Set("show")
-	local alpha = (show == "none" or (show == "padline" and Set("hideGame"))) and 0 or 1
-	if game:GetAlpha() ~= alpha then
+	hookedAlpha[bar] = true
+	ns.Hook(bar, "ApplyAlpha", function(self)
+		-- (In the game's Edit Mode its bar shows, so its Cast Bar piece can be seen and moved.)
+		if wanted() == 0 and not self.isInEditMode and self:GetAlpha() ~= 0 then
+			self:SetAlpha(0)
+		end
+	end, what)
+end
+
+function CastBar.GameBar()
+	local game = _G.PlayerCastingBarFrame or _G.CastingBarFrame
+	if not game then
+		return
+	end
+	KeepAlpha(game, GameAlpha, "game cast bar alpha")
+	local alpha = GameAlpha()
+	if game:GetAlpha() ~= alpha and not (alpha == 1 and InCombatLockdown()) then
 		Try("game alpha", function() game:SetAlpha(alpha) end)
 		ns.Log("ui", "game's cast bar alpha %d", alpha)
 	end
@@ -207,7 +234,8 @@ function CastBar.Target()
 	if not bar then
 		return
 	end
-	local alpha = Set("target") == "off" and 0 or 1
+	KeepAlpha(bar, TargetAlpha, "target cast bar alpha")
+	local alpha = TargetAlpha()
 	if bar:GetAlpha() ~= alpha then
 		Try("target alpha", function() bar:SetAlpha(alpha) end)
 	end
@@ -318,7 +346,7 @@ local function Make()
 	frame.pip:Hide()
 	frame.iconEdge = UI.Fill(Art("BACKGROUND", 0), { 0, 0, 0, 0.9 })
 	frame.icon = Art("BACKGROUND", 1)
-	frame.icon:SetPoint("RIGHT", frame, "LEFT", -8, 0)
+	frame.icon:SetPoint("RIGHT", frame, "LEFT", -4, 0) -- (4 units, as the board draws it)
 	frame.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) -- (the game's own spell-picture edge trimmed)
 	frame.iconEdge:SetPoint("TOPLEFT", frame.icon, "TOPLEFT", -1, 1)
 	frame.iconEdge:SetPoint("BOTTOMRIGHT", frame.icon, "BOTTOMRIGHT", 1, -1)

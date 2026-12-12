@@ -874,6 +874,10 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   not squashed: its texture is the atlas's file with `SetTexCoord` taken from `C_Texture.GetAtlasInfo` (left to left + share of
   the width), as the game's StatusBar cuts it; without that info the whole atlas is stretched. **Unseen** in game: the cut,
   the pip's height (1.5 x the bar) and the shield's place on the picture.
+- The game sets its own cast bars' alpha back to 1 at every cast start (`castingbarframe.lua` 7197130,
+  `CastingBarMixin:ApplyAlpha(1.0)` l.430; also in Edit Mode l.304), so one `SetAlpha(0)` doesn't last (the author, 12 Dec: both
+  bars showed). FamiliarPad post-hooks `ApplyAlpha` on `PlayerCastingBarFrame` and the target's spell bar and puts 0 back
+  (not while `isInEditMode`). Its fade-out plays only from an alpha above 0 (l.765). **Unseen** in game.
 
 ## The game's menus (More Actions) and spellbook flyouts
 
