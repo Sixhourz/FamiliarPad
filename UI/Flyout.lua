@@ -39,6 +39,7 @@ local PAD, GAP = 14, 12
 local COLUMNS, ROWS = 6, 3
 local CELL_W, CELL_H, ICON = 78, 76, 48
 local ICON_TOP = 2 -- (the icon's top in its cell; the line of where it sits under it)
+local ATTACK_CHIP = 11 -- (Start Attack's mark beside that line: the room between the icon and the cell's edge)
 local GRID_W = COLUMNS * CELL_W
 local WIDTH = PAD + UI.ACTION_SIDE + GAP + GRID_W + PAD
 local TOP = UI.FRAME.top + 6 -- (under the title band)
@@ -213,6 +214,9 @@ local function MakeCell(fly, parent, index)
 	cell.badge.text:SetWordWrap(false)
 	cell.badge.text.padlineMayCut = true -- (four buttons at the smallest end "…"; the tooltip has them)
 	cell.badge:Hide()
+	-- (Start Attack On: its mark at the right end of that line, clear of the picture.)
+	cell.attack = UI.AttackChip(cell, ATTACK_CHIP)
+	cell.attack:SetPoint("LEFT", cell.badge, "RIGHT", 0, 0)
 	cell.nowTag = UI.NowTag(cell)
 	cell.nowTag:SetPoint("TOP", cell.icon, "BOTTOM", 0, -2)
 	cell.nowTag:Hide()
@@ -697,6 +701,7 @@ function Fly:Show()
 			until cell.badge.text:GetStringWidth() <= ICON or size < BADGE_SMALLEST
 			cell.badge.text:SetWidth(ICON)
 		end
+		cell.attack:SetShown(entry ~= nil and UI.AttackOn(entry.action))
 		-- (Gold is the cursor's alone: the action the button does now is marked Now, not edged.)
 		UI.ActionCellShow(cell, entry, entry ~= nil and at == self.at and not self.strip.focused, false)
 	end

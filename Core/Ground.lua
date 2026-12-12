@@ -191,6 +191,7 @@ local function CastName(id, name)
 	end
 	return name .. (name:find("%(") and "()" or "")
 end
+ns.CastName = CastName -- (Start Attack's cast line too, Core/StartAttack.lua)
 
 local function Helpful(id)
 	if not (C_Spell and C_Spell.IsSpellHelpful) then

@@ -263,6 +263,11 @@ local HANDLERS = {
 	PLAYER_SOFT_FRIEND_CHANGED = function() InteractChanged("soft friend changed") end,
 	PLAYER_REGEN_DISABLED = function() ns.Log("game", "fight starts") end,
 	PLAYER_REGEN_ENABLED = function() ns.Log("game", "fight ends") end,
+	-- (Start Attack, Core/StartAttack.lua: whether the attack line started the auto attack.)
+	PLAYER_ENTER_COMBAT = function() ns.Log("game", "auto attack on") end,
+	PLAYER_LEAVE_COMBAT = function() ns.Log("game", "auto attack off") end,
+	START_AUTOREPEAT_SPELL = function() ns.Log("game", "wand or Auto Shot on") end,
+	STOP_AUTOREPEAT_SPELL = function() ns.Log("game", "wand or Auto Shot off") end,
 	UI_ERROR_MESSAGE = function(_, _, text) ns.Log("game", "red text: %s", tostring(text)) end,
 	UNIT_SPELLCAST_SENT = function(_, unit, _, _, spell)
 		if unit == "player" then ns.Log("game", "cast sent %s", tostring(spell)) end

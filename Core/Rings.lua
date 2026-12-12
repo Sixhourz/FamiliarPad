@@ -221,6 +221,10 @@ local function Attributes(action)
 	if ground then
 		return { type = "macro", macrotext = ground }
 	end
+	local attack = ns.AttackMacro and ns.AttackMacro(action) -- (Start Attack, Core/StartAttack.lua)
+	if attack then
+		return { type = "macro", macrotext = attack }
+	end
 	if action.kind == "spell" then
 		return { type = "spell", spell = action.name or action.id }
 	elseif action.kind == "item" then

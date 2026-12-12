@@ -1283,6 +1283,13 @@ local function SetMode(button, mode, action)
 		button:SetAttribute(mode .. "macrotext", ground)
 		return
 	end
+	-- (Start Attack, Core/StartAttack.lua: the cast, then the attack line, as macro text.)
+	local attack = ns.AttackMacro and ns.AttackMacro(action)
+	if attack then
+		button:SetAttribute(mode .. "type", "macro")
+		button:SetAttribute(mode .. "macrotext", attack)
+		return
+	end
 	local kind = action.kind
 	if kind == "command" then
 		if ns.COMMAND_GAME_BUTTON[action.name] then
@@ -1436,7 +1443,8 @@ local function Changed(binds, spot)
 		-- (An In Combat spell the crossbar slot holds is the game's own: nothing to take, unless
 		-- Ground Spells makes it one press, Core/Ground.lua.)
 		local combat = ns.LayerLive(layer) and ns.CombatAction(layer, spot)
-		if combat and (combat.kind ~= "action" or (ns.GroundMacro and ns.GroundMacro(combat))) then
+		if combat and (combat.kind ~= "action" or (ns.GroundMacro and ns.GroundMacro(combat))
+			or (ns.AttackMacro and ns.AttackMacro(combat))) then
 			return true
 		end
 	end

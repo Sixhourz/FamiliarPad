@@ -900,6 +900,19 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   crossbar notes): FamiliarPad's Quick Bind puts it only on a button with a crossbar slot (the D-pad, and every
   button with LT or RT held).
 
+## Start Attack after a spell (Core/StartAttack.lua)
+
+- Controller Forever 3.9.68 "Attack After a Spell" (Off / Melee / Wand (Instant Spells) / Both) and "Never Attack
+  After" (ControllerForever_Forms.lua ~1871-2370; facts only): the attack line goes after the cast, with
+  `[harm,nodead][@softenemy,harm,nodead]`; `!Shoot` (wand) and `!Auto Shot` only after an instant, because Shoot
+  during a cast cuts the cast off; spells that also help and ground spells are skipped; the soft enemy is dropped
+  when the text would pass 255. Its never-list (spells that break on damage) is FamiliarPad's `ns.ATTACK_EXCLUDE`,
+  re-typed by id.
+- A wand is the ranged slot (18) holding an item of class 2, subclass 19 (`C_Item.GetItemInfoInstant`).
+- Unproven until seen in the game: the attack line seeing the soft enemy the cast just targeted in the same press;
+  `!Shoot` after an instant starting the wand (the global cooldown may hold it back; the next press tries again).
+  The recorder notes "auto attack on" (PLAYER_ENTER_COMBAT) and "wand or Auto Shot on" (START_AUTOREPEAT_SPELL).
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

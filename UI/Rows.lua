@@ -1138,8 +1138,16 @@ function UI.ChoiceListPad(spot)
 		end
 		ListDraw()
 	elseif spot == "bottom" and row.menu then
-		local what = row.choices[list.at][1]
+		local entry = row.choices[list.at]
+		local what = entry[1]
 		ns.Log("ui", "%s: %s", row.label, tostring(what))
+		if entry.stay then
+			-- (A switch in a menu, Start Attack: it flips in place and the list stays open.)
+			row.set(what, entry)
+			UI.Sound("tab")
+			ListDraw()
+			return true
+		end
 		ListClose(true)
 		row.set(what)
 	elseif spot == "right" and row.menu then

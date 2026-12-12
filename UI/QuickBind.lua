@@ -223,6 +223,13 @@ local function Say(title, sub, action, game, head, how, parts)
 	overlay.sub:SetWidth(wide)
 	overlay.title:SetText(parts and "" or title)
 	overlay.title:SetShown(not parts)
+	-- (Start Attack On for the spell in hand: its mark after the name, Core/StartAttack.lua.)
+	local attack = not parts and UI.AttackOn(action)
+	overlay.attack:SetShown(attack and true or false)
+	if attack then
+		overlay.attack:ClearAllPoints()
+		overlay.attack:SetPoint("LEFT", overlay.title, "LEFT", math.min(overlay.title:GetStringWidth(), wide - ATTACK_CHIP - 4) + 4, 0)
+	end
 	overlay.sub:SetText(sub or "")
 	-- (The rows in place of the name, then the words under them.)
 	local above = parts and (how and overlay.how or overlay.rule) or overlay.title
@@ -284,6 +291,7 @@ end
 -- 34.8 wide in the game), and the row has room above its buttons for the mark and its tag, and
 -- round them for the mark's edge: nothing of it leaves the row's panel.)
 local EXTRA, EXTRA_STEP, EXTRA_KEY = 40, 60, 22
+local ATTACK_CHIP = 18 -- (Start Attack's mark after the name in hand)
 local EXTRA_EDGE, EXTRA_HIGH = 14, EXTRA + 44 -- (the mark is 8 out, its tag 22 above that)
 local EXTRA_TAG_ROOM = 8 + 2 + 20 + 6
 local function MakeExtra(parent, index)
@@ -864,13 +872,34 @@ end
 
 -- Options ({menu}): the commands no button has any more, in the window's one choice list (menu
 -- mode, rule 9). Nothing selected: {menu} closes at once, as before.
+-- The spell in hand that can have Start Attack (Core/StartAttack.lua), by name, or nil.
+local function HandSpell()
+	local action = state.carry and state.carry.action or (state.sel and state.sel.own and Icon(state.sel.own))
+	local spell = action and ns.StartAttackSpell(action)
+	local fits, name = false, nil
+	if spell then
+		fits, name = ns.StartAttackFits(spell.id)
+	end
+	return fits and name or nil
+end
+Quick.HandSpell = HandSpell
+local function StartAttackLabel(name)
+	return "Start Attack: " .. (ns.StartAttackOn(name) and "On" or "Off")
+end
+
 local function OptionsList()
 	local sel, choices = state.sel, {}
+	local spell = HandSpell()
+	-- (Start Attack, per spell: a switch after Put Back while a spell that can have it is in hand.
+	-- the author, 12 Dec 12:47 AM: "when you're holding the spell and you hit options".)
+	local attack = spell and { "startattack", StartAttackLabel(spell), stay = true } or nil
 	if state.carry then
 		table.insert(choices, { "back", "Back to the List" })
+		table.insert(choices, attack)
 	elseif sel and sel.own then
 		table.insert(choices, { "unbind", UNBIND })
 		table.insert(choices, { "putback", "Put Back" })
+		table.insert(choices, attack)
 		table.insert(choices, { "choose", "Choose Action" })
 	elseif sel then
 		table.insert(choices, { "choose", "Choose Action" })
@@ -883,11 +912,19 @@ local function OptionsList()
 			UI.PieceHints(overlay.hintBar, overlay.hints, list)
 		end,
 		get = function() return nil end,
-		set = function(what)
+		set = function(what, entry)
 			if not state then
 				return
 			end
-			if what == "unbind" then
+			if what == "startattack" then
+				local name = HandSpell()
+				if name then
+					ns.SetStartAttack(name, not ns.StartAttackOn(name))
+					if entry then
+						entry[2] = StartAttackLabel(name)
+					end
+				end
+			elseif what == "unbind" then
 				Unbind()
 			elseif what == "putback" then
 				Cancel()
@@ -1103,6 +1140,7 @@ local function Make()
 	overlay.how:SetWordWrap(false)
 	overlay.how:Hide()
 	overlay.title = UI.Text(banner, "GameFontNormalLarge", C.text)
+	overlay.attack = UI.AttackChip(banner, ATTACK_CHIP)
 	overlay.title.keySize = 22
 	overlay.title:SetPoint("TOPLEFT", overlay.rule, "BOTTOMLEFT", 0, -BODY_GAP)
 	overlay.title:SetWidth(BANNER_WIDTH - 32)

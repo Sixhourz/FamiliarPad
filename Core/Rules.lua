@@ -108,7 +108,14 @@ function ns.RuleMacro(rule)
 	if kind == "spell" then
 		local name = action.name or C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(action.id)
 		local info = not name and C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(action.id)
-		return ("/cast %s%s"):format(unit, name or (info and info.name) or action.id)
+		local text = ("/cast %s%s"):format(unit, name or (info and info.name) or action.id)
+		-- (Start Attack, Core/StartAttack.lua: the attack line after the rule's cast.)
+		local fits, spell = ns.StartAttackFits and ns.StartAttackFits(action.id)
+		local line = fits and ns.StartAttackOn(spell) and ns.AttackLine(action.id, spell)
+		if line and #text + 1 + #line <= ns.START_ATTACK_MAX then
+			text = text .. "\n" .. line
+		end
+		return text
 	elseif kind == "item" then
 		return ("/use %sitem:%d"):format(unit, action.id)
 	elseif kind == "macro" then

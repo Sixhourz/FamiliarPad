@@ -149,3 +149,24 @@ function UI.ShowIcon(texture, action)
 	end
 	return icon ~= nil
 end
+
+-- Start Attack's mark (Core/StartAttack.lua): the game's Attack picture, small and round. One for
+-- every place it shows: Quick Bind's box, Choose Action's grid.
+local ATTACK_SPELL = 6603
+function UI.AttackChip(parent, size)
+	local chip = parent:CreateTexture(nil, "OVERLAY", nil, 3)
+	chip:SetSize(size, size)
+	chip:SetTexture((C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(ATTACK_SPELL)) or 135641)
+	UI.Round(parent, chip)
+	chip:Hide()
+	return chip
+end
+-- Whether an action is a spell with Start Attack On.
+function UI.AttackOn(action)
+	local spell = action and ns.StartAttackSpell and ns.StartAttackSpell(action)
+	if not spell then
+		return false
+	end
+	local fits, name = ns.StartAttackFits(spell.id)
+	return fits and ns.StartAttackOn(name) or false
+end

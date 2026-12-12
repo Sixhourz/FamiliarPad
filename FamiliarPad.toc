@@ -15,6 +15,7 @@ Core\Devices.lua
 Core\Binds.lua
 Core\Crossbar.lua
 Core\Ground.lua
+Core\StartAttack.lua
 Core\Rules.lua
 Core\Interact.lua
 Core\Press.lua
