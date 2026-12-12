@@ -1,4 +1,4 @@
--- the author's rule (10 Dec, asked more than once and dropped before): a list of spells is never one
+-- The author's rule (10 Dec, asked more than once and dropped before): a list of spells is never one
 -- list with spec headings. Every picker of actions shows the spellbook's own tabs, General and
 -- each spec, each with the spellbook's picture and name, in one column on L2 / R2 down the left
 -- of the actions, then the other lists; the D-pad goes onto that column from the actions' left

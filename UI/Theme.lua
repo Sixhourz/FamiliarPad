@@ -237,7 +237,7 @@ local function Tint(lines, color, alpha)
 end
 UI.SCROLL_BAR, UI.SCROLL_GAP = 12, 8
 -- (What a docked or full-height piece keeps clear of every screen edge, its frame included:
--- the author saw the docked window touch the top and bottom of a 3440x1440 screen, 10 Dec.)
+-- The author saw the docked window touch the top and bottom of a 3440x1440 screen, 10 Dec.)
 UI.SCREEN_MARGIN = 16
 UI.SCROLL_LANE = UI.SCROLL_BAR + UI.SCROLL_GAP -- (what a scrolling list leaves free on its right)
 function UI.ScrollBar(first, last)

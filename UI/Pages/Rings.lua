@@ -233,7 +233,7 @@ local ringsPage, itemsPage, optionsPage, cardsPage
 
 ---------------------------------------------------------------------------------------------
 -- Rings tab: the rings as cards (the AccountRings board, agreed 11 Dec; ConsolePort's ring list,
--- the author: "the same grouping and UI"). Groups on the Binds section bar, folding: this character by
+-- The author: "the same grouping and UI"). Groups on the Binds section bar, folding: this character by
 -- name, My Account (every character has it), From the game (FamiliarPad fills them). A card: the name
 -- in gold, "N Items", its bind here as button pictures or a muted Not Bound, and one big round
 -- picture on the right. A + card ends each group you can add to: {bottom} there makes an empty
@@ -953,7 +953,7 @@ function itemsPage:Show()
 	end
 	UI.ShowResult(self, self.message)
 	self.message = nil
-	-- (Cross on one already in the ring, from a spot: it moves to that spot. the author sees what it does.)
+	-- (Cross on one already in the ring, from a spot: it moves to that spot. The author sees what it does.)
 	local entry = self.list[self.at]
 	local here = own and edit.putAt and entry and entry.action and ns.RingSpotOf(edit.id, entry.action)
 	local label = not edit.putAt and "Add / Remove" or here == edit.putAt and nil or here and "Move Here" or "Choose"

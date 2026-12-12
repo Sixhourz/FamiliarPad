@@ -608,7 +608,7 @@ def own_media_problems():
     return problems
 
 
-# the author's rule (8 Dec, first look in the game): a button is never spelled out; every text shows
+# The author's rule (8 Dec, first look in the game): a button is never spelled out; every text shows
 # the button's picture. A text names a button as a token ("{lt}", "{bottom}": ns.Keys in
 # Core/Devices.lua draws it). So no text in the addon may hold a button's name in words. Not
 # looked at: comments, lines that only write to the log (a log is copied as plain text),
@@ -649,7 +649,7 @@ def spelled_problems():
     return problems
 
 
-# the author's rule (10 Dec): spells are shown in the spellbook's own tabs, never as one list with
+# The author's rule (10 Dec): spells are shown in the spellbook's own tabs, never as one list with
 # headings. The spell list (UI.SpellChoices) is read only by UI/Actions.lua, which makes the tabs
 # (UI.ActionTabs); a file listed here still reads it, until the group named redraws it.
 SPELL_LIST_WAITING = {}
@@ -733,6 +733,31 @@ def triangle_problems():
 # The add-on's old name (the author, 11 Dec 5:40 PM: it is FamiliarPad, one word, everywhere). Only CHANGELOG.md's
 # history and a line marked OLD_NAME_OK (taking over what the old name left in the game) may say it.
 OLD_NAME = "Pad" + "line"
+
+
+# The author's own name is in no file of the add-on: not in code, comments, docs, tests or shipped text
+# (the author, 12 Dec: the add-on is going public). Say "the author" or "the player" instead. The names are
+# spelled in pieces here so this file passes its own check. Every tracked file is read, binaries skipped.
+PERSONAL_NAMES = ("", "")
+
+
+def personal_name_problems():
+    import subprocess
+    problems = []
+    listed = subprocess.run(["git", "ls-files"], cwd=ADDON, capture_output=True, text=True).stdout.splitlines()
+    for name in listed:
+        lowered_name = name.lower()
+        if any(word in lowered_name for word in PERSONAL_NAMES):
+            problems.append(f"{name}: the author's name is in a file name (say the author or the player)")
+        try:
+            text = (ADDON / name).read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for number, line in enumerate(text.splitlines(), 1):
+            lowered = line.lower()
+            if any(word in lowered for word in PERSONAL_NAMES):
+                problems.append(f"{name}:{number}: the author's name (say the author or the player): {line.strip()[:80]}")
+    return problems
 
 
 def old_name_problems():
@@ -861,7 +886,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + personal_name_problems() + menu_icon_problems() + late_local_problems()
 
 
 def run(test):

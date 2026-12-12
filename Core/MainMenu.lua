@@ -15,7 +15,7 @@
 -- game's wheel itself can't be added to: an add-on's entry is tainted data it reads each time it
 -- fills (docs/GAME_FACTS.md). Three of its entries need another way in. View Buffs presses the
 -- game's own button for it on its LB + RB Shortcuts bar (as Controller Forever's View Buffs does;
--- the author saw it work, typed in chat, 11 Dec). The game's Game Menu button answers only a real mouse
+-- The author saw it work, typed in chat, 11 Dec). The game's Game Menu button answers only a real mouse
 -- pointer over it, so Game Menu gives {bottom} the game's own Game Menu key for a few seconds
 -- (Controller Forever's wheel does the same). Chat opens FamiliarPad's Chat Keyboard. Minimap Settings
 -- is not here: it opens only from the game's own wheel or with the mouse (the author, 11 Dec: opening
@@ -129,7 +129,7 @@ end
 MainMenu.ENTRIES = E
 
 -- The pages in FamiliarPad's order: slice 1 at the top, then clockwise (ns.SliceAt), each page its own
--- size. the author, 11 Dec 11:38 PM CT: "More slices on the main page so FamiliarPad's own slices are a part
+-- size. The author, 11 Dec 11:38 PM CT: "More slices on the main page so FamiliarPad's own slices are a part
 -- of the main page." Left: the game's eight at its places, less Minimap Settings (closed up). Middle, the page it opens on: ten,
 -- the game's eight in its order (Character north, Game Menu south) with FamiliarPad and Reload UI
 -- between them. Right (R1): the game's three, closed up (its five empty places gone), then Quick

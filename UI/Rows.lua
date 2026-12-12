@@ -51,7 +51,7 @@ UI.RowDimmed = Dimmed
 local Describe, ListDraw -- (the mouse's parts, made before them, use them)
 
 -- A colour seen at DIM_ALPHA over the window, drawn solid (a greyed switch: its track is three
--- parts that overlap, and see-through parts showed the overlaps as lighter bands. the author's
+-- parts that overlap, and see-through parts showed the overlaps as lighter bands. The author's
 -- screenshot, 12 Dec, Dark Edge on Interface › Crosshair.)
 local function Greyed(colour)
 	local w = C.window
@@ -913,7 +913,7 @@ function UI.LiveCard(page, aside, width)
 	card.sub:SetText("On your real screen, as you change it.")
 	UI.Mouse.Click(card, function() UI.Pad("r3") end)
 	-- (As tall as what it holds, never a fixed number: in the game the {r3} picture and the
-	-- title took more than 86, and the second line hung off the bottom. the author, 10 Dec.)
+	-- title took more than 86, and the second line hung off the bottom. The author, 10 Dec.)
 	local function Fit()
 		card:SetHeight(math.ceil(12 + page.liveHint:GetStringHeight() + 8 + card.sub:GetStringHeight() + 12))
 	end
@@ -931,7 +931,7 @@ function UI.StandardPage(page, frame, columns)
 	end
 	-- (A button's picture in the title or the line under it is as tall as their letters: drawn
 	-- half as tall again, the line grew past the page's top and the first group's heading sat on
-	-- it. the author's screenshot of Healer {dpad}, 11 Dec.)
+	-- it. The author's screenshot of Healer {dpad}, 11 Dec.)
 	local heading = UI.Text(frame, "GameFontNormalHuge", C.text)
 	heading.keySize = UI.FONT.title
 	heading:SetPoint("TOPLEFT", S.pad, -18)

@@ -350,7 +350,7 @@ function Run(ns)
 	ns.SetBind("", "rb", "combat", { kind = "spell", id = 20271 })
 	UI.Bar.Refresh()
 	check(right.bg:IsShown() and right.own:IsShown() and not right.icon:IsShown(), "a spell put on RB: the slot shows the spell's picture")
-	-- (A real slot: its cooldown, its press and its use show, as on any other. the author, 11 Dec 8:43 AM:
+	-- (A real slot: its cooldown, its press and its use show, as on any other. The author, 11 Dec 8:43 AM:
 	-- "Buttons on R1/L1 do not show cooldown or visuals of use".)
 	check(right.own.icon:IsShown() and right.own.kind == "spell" and right.own.id == 20271, "RB's slot holds the spell")
 	MOCK.spellCooldowns[20271] = { 100, 8 }

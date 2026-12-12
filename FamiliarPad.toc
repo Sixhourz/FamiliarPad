@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: FamiliarPad
 ## Notes: A simpler controller addon for WoW Forever: binds, an on-screen bar that changes like Forever's, rings, Edit Mode for handhelds, bags and chat.
-## Author: the author
+## Author: Sixhourz
 ## Version: @project-version@
 ## Category: Interface
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01

@@ -85,7 +85,7 @@ Bar.LAYOUTS = {
 function Bar.Layout()
 	-- (While a button is being bound, Quick Bind or the spellbook's Bind, the bar opens to all
 	-- four sets in the cross, whatever the layout, and goes back after: as the game's own
-	-- Bind does. the author, 9 Dec.)
+	-- Bind does. The author, 9 Dec.)
 	if Bar.binding then
 		return Bar.LAYOUTS.cross
 	end
@@ -314,7 +314,7 @@ local function FillSlot(slot, layer)
 	-- (The game's own face buttons: its button's look, which changes with the target.)
 	local face = action and action.kind == "game" and ns.GameButton(layer, slot.spot)
 	-- (The game's Interact, Back, Jump or Inspect put on another button: the game's own button's
-	-- look too, so Interact shows the sword on an enemy as the game's does. the author, 8 Dec, saw a
+	-- look too, so Interact shows the sword on an enemy as the game's does. The author, 8 Dec, saw a
 	-- cog in its place.)
 	if not face and action and action.kind == "command" and ns.COMMAND_GAME_BUTTON and ns.COMMAND_GAME_BUTTON[action.name] then
 		face = ns.GameButton("", ns.COMMAND_GAME_BUTTON[action.name])
@@ -787,7 +787,7 @@ function Bar.Extras()
 		local shown = unit == nil or not unit[key .. "ShoulderBackground"] or unit[key .. "ShoulderBackground"]:IsShown()
 		-- (FamiliarPad's own targeting: the slot shows what a tap of the shoulder does now. Its
 		-- default: the game's own picture. Something else put there: that action's. Nothing:
-		-- no slot. the author, 9 Dec: the two stayed after he moved the actions off.)
+		-- no slot. The author, 9 Dec: the two stayed after he moved the actions off.)
 		local own
 		if ns.OwnTargeting and ns.OwnTargeting() then
 			local action = Bar.Shows("", shoulder.info.spot)

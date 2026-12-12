@@ -502,7 +502,7 @@ end)
 
 -- /fpad wheeltest: does LT + LB reach a binding as its own key? For 60 seconds (out of a
 -- fight) every modifier form of LB and RB is bound to a plain button that only writes what
--- arrived, in chat and in the log. Plain LB and RB are left alone. the author, 9 Dec: the answer
+-- arrived, in chat and in the log. Plain LB and RB are left alone. The author, 9 Dec: the answer
 -- decides whether the class wheel combo can be FamiliarPad's without taking LB from the game.
 local probe
 local FORMS = { "SHIFT-", "CTRL-", "ALT-", "CTRL-SHIFT-", "ALT-SHIFT-", "ALT-CTRL-", "ALT-CTRL-SHIFT-" }

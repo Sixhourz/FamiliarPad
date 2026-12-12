@@ -72,7 +72,7 @@ local helpPage = UI.AddPage({
 				} },
 				{ "About", {
 					{ label = "Version", kind = "text", get = function() return ns.Version() end,
-						about = "FamiliarPad is the author's own addon, free under the GPL-3.0 licence. Most controller pictures are ConsolePort's, used with credit." },
+						about = "FamiliarPad is a free addon under the GPL-3.0 licence. Most controller pictures are ConsolePort's, used with credit." },
 				} },
 			},
 		})

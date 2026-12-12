@@ -78,7 +78,7 @@ function Run(ns)
 	local box = UI.TextBox()
 	check(box:IsShown(), "/fpad check shows the report in the box")
 	-- (As read-only lines, not one long text in the copy box: the box drew none of the report in
-	-- the author's game, 8 to 11 Dec.)
+	-- The author's game, 8 to 11 Dec.)
 	check(box.list and box.list:IsShown(), "as lines the D-pad moves")
 	check(not box.edit:GetParent():IsShown(), "not in the copy box")
 	equal(box.list.rows[1]:GetText(), "FamiliarPad check", "the first line on top")

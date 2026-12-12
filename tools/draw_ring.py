@@ -22,7 +22,7 @@ HUB_OUT, HUB_IN = 0.400, 0.355      # the hub's ring; inside HUB_IN is the hub's
 # (Thin, as the game's own wheel's are: the widths the author has seen since 8 Dec.)
 NEAR, FAR = 0.65, 1.0                # the fill's darkness at the hub and at the rim, as parts of the
 # Background setting: lighter in the middle, darker toward the rim, as the game's own wheel
-# (gamepad-radial-menu-wheelbg: about 35% dark by the hub, 70% by the rim). the author, 11 Dec: "a
+# (gamepad-radial-menu-wheelbg: about 35% dark by the hub, 70% by the rim). The author, 11 Dec: "a
 # little bit of transparency", for every ring.
 SIZE, OVER = 512, 4                 # the picture, and how much bigger it is drawn first
 

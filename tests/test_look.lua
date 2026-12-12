@@ -57,7 +57,7 @@ function Run(ns)
 		local picture = UI.SECTION_ICONS[tab.section]
 		check(tab.icon:IsShown() and (tab.icon.texture == picture or tab.icon.atlas == picture), tab.section .. ": its picture")
 		-- (The game's Start-wheel pictures, whole and at their own shape; Rings FamiliarPad's own ring.
-		-- the author, 11 Dec 5:01 PM: the spell and item paintings showed dark squares on the rail.)
+		-- The author, 11 Dec 5:01 PM: the spell and item paintings showed dark squares on the rail.)
 		check(not tostring(picture):find("Icons\\", 1, true), tab.section .. ": not a painting on a black square")
 		check(tab.icon.texCoord == nil or (tab.icon.texCoord[1] == 0 and tab.icon.texCoord[2] == 1), tab.section .. ": nothing cut off it")
 		if tab.section == "Keybindings" then

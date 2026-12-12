@@ -234,7 +234,7 @@ local function Restricted()
 	probe = probe or CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
 	probe:SetAttribute("seen", nil)
 	-- (The game refuses a snippet with the word "function" anywhere in it, even in a string:
-	-- the author's check failed on it, 8 Dec. So: "not nil".)
+	-- The author's check failed on it, 8 Dec. So: "not nil".)
 	probe:Execute([[
 		local seen = ""
 		if GetGamePadState ~= nil then seen = seen .. "GetGamePadState " end
@@ -255,7 +255,7 @@ function ns.CheckGame()
 		table.insert(lines, { ok = ok, text = text:format(...) })
 	end
 	-- (Each part by itself: one that fails in the game says so on its own line, and the rest
-	-- still shows. the author, 8 Dec: the check showed nothing at all.)
+	-- still shows. The author, 8 Dec: the check showed nothing at all.)
 	local function Try(what, fn)
 		local ok, problem = pcall(fn)
 		if not ok then

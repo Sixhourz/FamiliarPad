@@ -201,7 +201,7 @@ function UI.CheckLayout(root)
 		end
 		local empty = IsText(object) and (text == nil or text == "")
 		-- (A line drawn straight up or straight across has a box with no width or no height: it
-		-- is drawn all the same. the author's report, 9 Dec: "ZERO ring/Line 0x88.8" on a ring of four.)
+		-- is drawn all the same. The author's report, 9 Dec: "ZERO ring/Line 0x88.8" on a ring of four.)
 		local line = object:GetObjectType() == "Line"
 		if not empty and not line and (box.width < ROUNDING or box.height < ROUNDING) then
 			Report("ZERO", object, owner, box)
@@ -263,7 +263,7 @@ function UI.CheckLayout(root)
 				-- A scroll frame's child is as tall as what it holds: only what's in view counts.
 				Walk(child, owner, box, box, true)
 			else
-				-- (A list's scroll bar has a lane of its own: rows may not reach it. the author, 10 Dec.)
+				-- (A list's scroll bar has a lane of its own: rows may not reach it. The author, 10 Dec.)
 				if child:IsShown() and (IsButton(child) or child.padlineScroll or child.padlineControl)
 					and (child.padlineControl or not child.padlineOverlay) then
 					local childBox = Box(child)

@@ -299,7 +299,7 @@ function CastBar.Target()
 		CastBar.edge = edge
 	end
 	-- (In a fight the game hands these back as secret values: they can be passed on but never
-	-- tested. the author, 9 Dec, got "boolean test on a secret boolean" on entering combat. A secret
+	-- tested. The author, 9 Dec, got "boolean test on a secret boolean" on entering combat. A secret
 	-- answer is an answer, so something is being cast; whether it can be interrupted goes
 	-- straight into the edge's alpha, which takes a secret.)
 	local secret = _G.issecretvalue

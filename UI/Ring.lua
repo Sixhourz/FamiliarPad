@@ -145,7 +145,7 @@ local function Point(display, elapsed)
 	end
 	-- (What is lit is what the release picks: out of a fight the secure pick reads this, so a
 	-- stick moved inside one quarter, which sends no key, can't leave the pick on a neighbour.
-	-- the author hit the wrong slice on the Main Menu, 11 Dec.)
+	-- The author hit the wrong slice on the Main Menu, 11 Dec.)
 	if ring.frame and not InCombatLockdown() then
 		ring.frame:SetAttribute("padline-lit", at or nil)
 	end
@@ -549,7 +549,7 @@ function UI.RingLayout(ring)
 	display.wheel:Set(outer, count, Look("back"))
 	-- (The name sits in the hub: as wide as fits across it.)
 	-- (An empty ring has no slices round it: its name and Empty may use the wheel's width.
-	-- the author saw "Healthstones and Soulstones: empty" cut in a hub-wide middle, 10 Dec.)
+	-- The author saw "Healthstones and Soulstones: empty" cut in a hub-wide middle, 10 Dec.)
 	display.name:SetWidth(math.floor(2 * outer * (count > 0 and UI.WHEEL.hubIn or UI.WHEEL.icons) * 0.9))
 	-- (Your own rings: a slice this character can't use is greyed, never dropped.)
 	local known = ring.own and ns.KnownSpells and ns.KnownSpells() or nil

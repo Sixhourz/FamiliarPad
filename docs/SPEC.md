@@ -17,7 +17,7 @@ Build order (from the spec, 8 Dec 2026):
 8. Bags and chat.
 
 Steps 2 to 8 are built (8 Dec 2026), tested outside the game only.
-9. the author's done test on his PC and the Deck, then the first beta on CurseForge.
+9. The author's done test on his PC and the Deck, then the first beta on CurseForge.
 
 Answered from the game files: snippets get `PlayerInCombat` and `GetGamePadState`
 (`blizzard_restrictedaddonenvironment/restrictedenvironment.lua`, 1.60.1).

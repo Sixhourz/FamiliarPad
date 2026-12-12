@@ -197,7 +197,7 @@ function Run(ns)
 	check(auras.frame:IsShown(), "the ring's button down again while open: still open")
 	equal(#MOCK.fired, 0, "and nothing cast")
 	-- (The game lets a direction go at half way: the stick is still past Stick Distance, 45%,
-	-- as the key comes up. the author, 8 Dec: the ring stayed open on the picked slice.)
+	-- as the key comes up. The author, 8 Dec: the ring stayed open on the picked slice.)
 	MOCK.Stick(0.5, -0.22)
 	MOCK.Press("PADRSTICKRIGHT", true)
 	equal(MOCK.fired[1], "spell:Retribution Aura", "the stick back to the middle: the spot pointed at is cast")
@@ -220,7 +220,7 @@ function Run(ns)
 	equal(#MOCK.fired, 1, "the last direction let go casts")
 	check(not auras.frame:IsShown(), "and the ring closes")
 	MOCK.Press("PAD4", true)
-	-- the author's log, 9 Dec: the stick right and down (a diagonal), down let go first, then right,
+	-- The author's log, 9 Dec: the stick right and down (a diagonal), down let go first, then right,
 	-- then the button much later. The game gives a button bound to several keys only one
 	-- release, so each direction is its own button: every release arrives.
 	MOCK.fired = {}
@@ -288,7 +288,7 @@ function Run(ns)
 	ns.ApplyStickButtons("test")
 	ns.RebuildRings("test")
 
-	-- the author's log of 9 Dec: at login the binds were applied before the rings were made, so a
+	-- The author's log of 9 Dec: at login the binds were applied before the rings were made, so a
 	-- button bound to a ring did nothing. A ring made after its bind must still open.
 	ns.Binds().RT = ns.Binds().RT or {}
 	ns.Binds().RT.left = { combat = { kind = "ring", name = "own1" } }

@@ -1,6 +1,6 @@
 -- Interact (the author, 9 Dec): the game's Interact press decides by itself what it does, and one line of
 -- its list is the player's to change: where the game would Attack, a spell or an item of theirs.
--- the author: "it would need to fit in the same place the attack fits", and a press that strays from
+-- The author: "it would need to fit in the same place the attack fits", and a press that strays from
 -- the game's own "gets confusing for players". This replaces the Interact Button's cases (8 Dec).
 --
 -- The game's list (blizzard_gamepadactionbars/mainactionbarframe.lua, interactActions; the first
@@ -288,7 +288,7 @@ end
 -- Interact Prompt (the author, 11 Dec 10:30 PM; plate picked 10:44 PM; spec doc "Interact Prompt"; board
 -- InteractPrompt). Switch On: Interact has no slot of its own. One face button keeps its own
 -- action, set in Keybindings like any other, and is the game's Interact only while something to
--- use is in reach; a plate fades in for that time (UI/InteractPrompt.lua). the author: "The Square slot
+-- use is in reach; a plate fades in for that time (UI/InteractPrompt.lua). The author: "The Square slot
 -- would not change at all. The prompt is the only thing that would show, and it takes over the
 -- slot that's configured." Attack never shows it. As Controller Forever 3.9.68's "Interact Out of
 -- a Fight" does it (GAME_FACTS): units by macro conditions, objects marked from Lua out of a fight.

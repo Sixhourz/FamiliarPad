@@ -326,7 +326,7 @@ function ns.GlyphAtlases()
 	return out
 end
 
--- Button pictures in a sentence. the author's rule: a button is never spelled out; wherever FamiliarPad
+-- Button pictures in a sentence. The author's rule: a button is never spelled out; wherever FamiliarPad
 -- names one, it shows that button's picture for the controller in use. So a text names a
 -- button as a token, "{bottom}" or "{lt}" (a spot of ns.SPOTS, or one of the extras below), and
 -- ns.Keys swaps each token for the picture. Every text made with UI.Text does this by itself

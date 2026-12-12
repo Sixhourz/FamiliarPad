@@ -1,7 +1,7 @@
 -- The hold timer (held list item 14, the author 11 Dec: "you can't tell how long a Hold takes"). While a
 -- button with a Hold is held, a ring fills round its slot on the bar over the Hold Time; it is full
 -- exactly when letting go would do the Hold, then it glows and the Hold's picture takes the slot's
--- middle until the button is let go (UI/BarSlot.lua, Slot.HoldTimer). the author chose, 3:00 PM: on the
+-- middle until the button is let go (UI/BarSlot.lua, Slot.HoldTimer). The author chose, 3:00 PM: on the
 -- bar at first, and a setting to also show a small copy under the crosshair.
 --
 -- It follows the press clock's own counts (Core/Press.lua sends HOLD_CLOCK as the secure code sets
@@ -198,7 +198,7 @@ function Hold.Clock(spot, layer, pending, ticks, need)
 	end
 	if not entry then
 		-- (Not before Hold Timer Delay's counts, or the Hold's own if fewer: a tap acts on the
-		-- release anyway, and a ring flashing on every tap was noise. the author, 11 Dec 4:05 PM; how
+		-- release anyway, and a ring flashing on every tap was noise. The author, 11 Dec 4:05 PM; how
 		-- long, his setting, 4:08 PM.)
 		if (ticks or 0) >= math.min(Hold.Delay(), math.max(1, need or 3)) then
 			Start(spot, layer, ticks, need)

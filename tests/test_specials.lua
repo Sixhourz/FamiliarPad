@@ -57,7 +57,7 @@ function Run(ns)
 	local bind = ns.GetBind("LT", "bottom")
 	equal(bind and bind.idle and bind.idle.name, "MOUNT", "LT + A gets the mount as its Out of Combat action")
 	local button = _G["FamiliarPadButton" .. ns.SPOT.bottom.index]
-	-- (Never script: the game asks before running it, and it taints. the author, 9 Dec.)
+	-- (Never script: the game asks before running it, and it taints. The author, 9 Dec.)
 	equal(button and button:GetAttribute("l-idle-macrotext"), "/cast [nomounted] Pinto\n/dismount [mounted]",
 		"the button casts the favourite mount that can be used here, by name, and gets off again")
 	equal(ns.PickMount(function(count) return count end).name, "Pinto", "one favourite that can be used: always that one")

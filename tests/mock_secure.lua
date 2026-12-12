@@ -111,7 +111,7 @@ function M.Press(key, up)
 	local button = _G[binding.target]
 	assert(button, "no button named " .. tostring(binding.target))
 	-- (The game gives a button bound to several keys ONE release: the first key let go after
-	-- its presses. Any other key's release is lost. the author's log, 9 Dec: a ring's two stick
+	-- its presses. Any other key's release is lost. The author's log, 9 Dec: a ring's two stick
 	-- directions and its own button all on one button lost two of the three.)
 	if up then
 		if not button.keyHeld then

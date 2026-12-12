@@ -1,6 +1,6 @@
 local _, ns = ...; ns.ChatHide = ns.ChatHide or {}; local NS = ns.ChatHide
 -- Hide Chat: Forever Chat Toggle 0.13.1 (the author's own add-on, commit 6c93039) inside FamiliarPad.
--- the author, 12 Dec 1:14 AM CT: "pretty flawless"; copy it over. This is its ForeverChatToggle.lua with
+-- The author, 12 Dec 1:14 AM CT: "pretty flawless"; copy it over. This is its ForeverChatToggle.lua with
 -- only the shell replaced (spec doc "Hide Chat: Forever Chat Toggle inside FamiliarPad"):
 --   Copied as it is: CanChange, Busy, the fader, Typing, Reading, Register, Discover, Apply, Enforce,
 --   Reveal, SetHidden, Resume, ToastClicked, GroupKind / SyncGroup, SettingChanged, the event handler,

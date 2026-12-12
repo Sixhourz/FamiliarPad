@@ -241,7 +241,7 @@ local function MakeDress(bag)
 	-- (The bag has the controller from its FocusGamepad to its UnfocusGamepad, which show and hide
 	-- its footer. The footer is a plain table, PromptedBindingFooterMixin made by
 	-- GamepadSharedUtility.CreatePromptedBindingFooter (promptedbindingfooter.lua, fdid 7419447), not
-	-- a frame: no IsShown, no scripts; its own flag is isShown. the author's run, 11 Dec 9:28 PM: calling
+	-- a frame: no IsShown, no scripts; its own flag is isShown. The author's run, 11 Dec 9:28 PM: calling
 	-- IsShown on it failed on every open. GAME_FACTS "The game's bags".)
 	for name, on in pairs({ FocusGamepad = true, UnfocusGamepad = false }) do
 		if type(bag[name]) == "function" then
@@ -419,7 +419,7 @@ GameBags.Cells = function() local bag = Bag() return bag and Cells(bag) or {} en
 
 -- Item cooldowns: the game draws them (ContainerFrameItemButtonMixin:UpdateCooldown, containerframe.lua
 -- 5613773 l.1990: C_Container.GetContainerItemCooldown into the cell's own Cooldown frame); FamiliarPad
--- draws nothing over a cell's Cooldown and never writes to it. the author, 12 Dec 8:45 AM: an item answered
+-- draws nothing over a cell's Cooldown and never writes to it. The author, 12 Dec 8:45 AM: an item answered
 -- "Item is not ready yet" and its cell showed no cooldown. So what the game says, written down
 -- (/fpad check, and the recorder on that red text): for a cell, what the game's call gives and
 -- whether the cell's Cooldown frame shows. Read only; a number the game keeps secret prints as "secret".

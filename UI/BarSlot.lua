@@ -311,7 +311,7 @@ local function MakeHoldTimer(slot)
 	-- (The game's swing timer's two moving parts, gamepadreticle.xml 6429359 l.16-31 and its
 	-- FullCircleAnim: a soft glow that grows in as the ring fills, and the bright spinner tip riding
 	-- the ring's front edge, turning clockwise once over the whole fill. Both on the same 78x78
-	-- canvas as the ring. the author, 11 Dec 4:48 PM: "missing an extra sparkle".)
+	-- canvas as the ring. The author, 11 Dec 4:48 PM: "missing an extra sparkle".)
 	timer.grow = timer:CreateTexture(nil, "BACKGROUND", nil, 1)
 	timer.grow:SetAtlas("gamepad-press&hold-loadbar-glw-bg")
 	timer.grow:SetAllPoints()
@@ -453,7 +453,7 @@ function Slot.Make(parent, spot, square)
 	slot.range:SetPoint("CENTER", 10, 10)
 	slot.range:Hide()
 	-- (A button with a Hold acts on release: the Hold's own picture sits on its corner, small and
-	-- round in the game's round slot edge, so the bar says what holding it does. the author, 11 Dec: an
+	-- round in the game's round slot edge, so the bar says what holding it does. The author, 11 Dec: an
 	-- empty ring there said nothing. Its size follows the slot's, Slot.Size.)
 	slot.holdMask = Mask(over, "CircleMask")
 	slot.holdBack = over:CreateTexture(nil, "OVERLAY", nil, 2)
@@ -1094,7 +1094,7 @@ function Slot.Mirror(slot, game)
 	slot.icon:ClearAllPoints()
 	slot.icon:SetAllPoints()
 	-- (Drawn again on every cooldown event, which each press brings: the swipe and the flash
-	-- change only when the game's do, or a mashed button stops them. the author, 9 Dec.)
+	-- change only when the game's do, or a mashed button stops them. The author, 9 Dec.)
 	slot.chargeCooldown:Clear()
 	slot.locCooldown:Clear()
 	slot.checked:Hide()

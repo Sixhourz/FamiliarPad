@@ -2,7 +2,7 @@
 
 Why it exists (the author, 11 Dec, the grounding for all future work): FamiliarPad extends WoW Forever's gamepad where Blizzard doesn't let you, while keeping function, behavior, flows and look familiar to someone coming from Forever's own gamepad, from the controller to the interface. Every choice is checked against that.
 
-the author's controller addon for WoW Forever (1.60.1, interface 16001). Public on CurseForge, GPL-3.0.
+The author's controller addon for WoW Forever (1.60.1, interface 16001). Public on CurseForge, GPL-3.0.
 
 ## Read first
 
@@ -43,10 +43,10 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 4. Every screen passes the layout check (`tests/test_layout*.lua`) at 1280x800, 1920x1080 and
    3440x1440, with the longest names.
 5. Every atlas is in `KNOWN_ATLASES` in `tests/verify.py` with where it was seen.
-6. Commits: author the author with his GitHub no-reply email, plus a Co-Authored-By line for Claude.
+6. Commits: author Sixhourz with the GitHub no-reply email (50267605+Sixhourz@users.noreply.github.com), plus a Co-Authored-By line for Claude.
    Work goes to `main` once tests pass. Commits made on the author's PC need his written go-ahead.
 7. Never ask for, print or write the CurseForge token; it lives only in GitHub secrets.
-8. A button is never spelled out in a text the author sees: name it as a token (`{lt}`, `{bottom}`,
+8. A button is never spelled out in a text the player sees: name it as a token (`{lt}`, `{bottom}`,
    `ns.BindKeys`), which `UI.Text` draws as the button's picture. The tests fail on a name.
 9. Reuse before writing (the author, 9 Dec): one list, one helper, one widget for each thing, used everywhere it shows
    (`ns.SPECIAL_ACTIONS`, `UI.ActionTabs`, `UI.Tab`, `UI.Round`, `UI.PickLines`). Look for the one that exists and extend it.

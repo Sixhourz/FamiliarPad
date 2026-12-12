@@ -9,7 +9,7 @@
 local _, ns = ...
 local UI = ns.UI
 
--- the author 8 Dec, seen in the game: in the middle of the screen at the rings' size it sat over his
+-- The author 8 Dec, seen in the game: in the middle of the screen at the rings' size it sat over his
 -- bar: the game's own place and size are the start. (startLook, the old restyle, is gone.)
 ns.defaults.ringLook.startAt = "game" -- "game" (right of the middle, the game's size), "centre" or "rings"
 

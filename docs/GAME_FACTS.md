@@ -24,7 +24,7 @@ modern client (the retail engine with Classic data).
 | Controller Forever (CurseForge id 1715514) | How a working addon does a thing in Forever | Download the zip, unzip, read. All Rights Reserved: facts only |
 | ConsolePort (github.com/seblindfors/ConsolePort) | Screens and flow the author likes; needs the game's Gamepad mode OFF, so its input code doesn't apply | Artistic 2.0 |
 | hated-wow MCP 0.6.1 (only on the author's PC) | Lint and TOC checks | Its Forever data is beta build 70009 and its function list doesn't cover Forever |
-| the author's debug log | What happened in the game | Debug on, `/reload`, then `WTF\Account\<account>\SavedVariables\FamiliarPad.lua` |
+| The author's debug log | What happened in the game | Debug on, `/reload`, then `WTF\Account\<account>\SavedVariables\FamiliarPad.lua` |
 
 The files say what the game's code does. They do not say what the engine lets an addon do
 (taint, secret values, what a secure button may run). That is only known from the game, from a
@@ -181,7 +181,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   `ClearTarget`, whoever is blamed), FamiliarPad puts its own Back on Circle until a reload:
   `/stopspelltarget`, `/stopcasting`, `/cleartarget` from its secure button (`ns.OWN_BACK`).
 - **Seen.** `C_GamepadTargeting` called by FamiliarPad works out of a fight (Target In Direction,
-  the author 10 Dec). In a fight: not yet seen.
+  The author 10 Dec). In a fight: not yet seen.
 
 ## Ground spells (Core/Ground.lua)
 
@@ -942,7 +942,7 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - A bag item's cooldown is drawn by the game's own cell (`ContainerFrameItemButtonMixin:UpdateCooldown`,
   containerframe.lua 5613773 l.1990: `C_Container.GetContainerItemCooldown(bag, slot)` into
   `CooldownFrame_Set(self.Cooldown, start, duration, enable)`, on every bag update and `BAG_UPDATE_COOLDOWN`).
-  FamiliarPad's look draws nothing over `cell.Cooldown` and never writes to it. the author, 12 Dec 8:45 AM: his Kodo
+  FamiliarPad's look draws nothing over `cell.Cooldown` and never writes to it. The author, 12 Dec 8:45 AM: his Kodo
   Kombobulator (spell 18153) answered "Item is not ready yet" on every press with no swipe on its cell. Cause
   unproven: the 8:47 AM log holds only refused presses, no use before them. `/fpad check`'s Bag cooldowns line and
   the recorder's "bag cooldown:" line (on that red text, for the item under the pointer) say what the game's

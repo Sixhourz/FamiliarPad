@@ -10,7 +10,7 @@
 -- rule 11): verify.py fails a Hide, Show, SetAlpha, SetShown, ShowUIPanel, HideUIPanel or focus
 -- manager call in this file.
 -- Chat goes through Hide Chat's engine (its own written exception), so whispers still glow and toast.
--- the author's calls, 12 Dec 9:06-9:08 AM CT: a fight changes nothing (faded parts stay faded); the slice is
+-- The author's calls, 12 Dec 9:06-9:08 AM CT: a fight changes nothing (faded parts stay faded); the slice is
 -- on the Main Menu's Right page after Hide Chat; at first only chat and damage meters fade.
 
 local addonName, ns = ...

@@ -218,7 +218,7 @@ end
 
 -- The spellbook's gold frame round a picture. Its art is 138 by 131 with an 80 by 80 hole at 41, 18
 -- (measured from the game's file, 11 Dec); the picture covers the hole and one more pixel under
--- the bevel all round (82 from 40, 17), so no corner of the dark shows. the author's 11 Dec screenshot
+-- the bevel all round (82 from 40, 17), so no corner of the dark shows. The author's 11 Dec screenshot
 -- had a dark corner top left, the picture pushed right and down: the old numbers guessed a 76
 -- hole at 43, 20. Round a 44 picture it takes 22 left, 9 right, 9 above, 17 below: the caller
 -- makes the room.

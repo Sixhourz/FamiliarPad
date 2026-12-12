@@ -98,7 +98,7 @@ Own({
 })
 
 -- Where a ring opens and its size: the Main Menu has its own (the game's look, Core/MainMenu.lua;
--- the author, 11 Dec: "its own Edit Mode piece"), every other ring the rings' one.
+-- The author, 11 Dec: "its own Edit Mode piece"), every other ring the rings' one.
 function ns.RingPlace(ring)
 	local layout = ns.db.layout
 	if ring and ring.look and ring.look.game then

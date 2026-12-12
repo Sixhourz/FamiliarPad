@@ -1,5 +1,5 @@
 -- The wheel behind a ring: what makes a ring stand off the game world, as WoW Forever's own
--- wheel (its Start menu) does. the author, 8 Dec, with a picture of the game's: "It has visual
+-- wheel (its Start menu) does. The author, 8 Dec, with a picture of the game's: "It has visual
 -- elements so it doesn't blend in with the background. Ours needs similar stuff". The game's
 -- is one picture of eight slices (gamepad-radial-menu-wheelbg, blizzard_gamepad/ui/radials);
 -- a FamiliarPad ring has from 1 to 12, so this one is put together: a dark fill (a disc out to the

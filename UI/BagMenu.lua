@@ -387,7 +387,7 @@ local function Make()
 	hints:SetWidth(WIDTH - 12) -- (known before the first layout: the prompts are fitted to it)
 	hints.rowHeight, hints.leftPad = HINTS_H, 8
 	-- (Too many prompts for one row, a long language: the bar grows up and the list by as much, so a
-	-- prompt never sits on a row. the author's screenshot, 12 Dec 8:20 AM: More was on Destroy.)
+	-- prompt never sits on a row. The author's screenshot, 12 Dec 8:20 AM: More was on Destroy.)
 	hints.grow = function(extra)
 		frame:SetHeight((frame.base or frame:GetHeight()) + extra)
 	end
@@ -455,7 +455,7 @@ function Menu.StackChanged()
 	if not Menu.IsOpen() or InCombatLockdown() then
 		return
 	end
-	-- (The window the game gives the pad to, read only: the bag, or a menu over it. the author's 12:55 AM
+	-- (The window the game gives the pad to, read only: the bag, or a menu over it. The author's 12:55 AM
 	-- log: More Actions open = "window with the pad" a nameless menu frame.)
 	local focus = Focus()
 	local bag = UI.GameBags and UI.GameBags.Frame()

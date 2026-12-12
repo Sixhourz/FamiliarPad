@@ -608,7 +608,7 @@ function UI.FillActionTip(tip, entry)
 	if action.kind == "spell" and tip.SetSpellByID then
 		tip:SetSpellByID(action.id)
 		-- (Its rank, grey on the name line's right, as the game's spellbook tooltip has it: the
-		-- tooltip by spell leaves it out. the author, 11 Dec.)
+		-- tooltip by spell leaves it out. The author, 11 Dec.)
 		local rank = entry.rankText or (C_Spell and C_Spell.GetSpellSubtext and C_Spell.GetSpellSubtext(action.id))
 		local right = tip.GetName and _G[tip:GetName() .. "TextRight1"]
 		if right and type(rank) == "string" and rank ~= "" and not ns.Secret(rank) then

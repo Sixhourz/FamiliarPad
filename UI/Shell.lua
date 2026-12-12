@@ -194,7 +194,7 @@ local function Make()
 			tab:SetPoint("LEFT", previous, "RIGHT", 1, 0)
 		else
 			-- (8 clear of the L1 picture, however wide the game draws it: 34.8 at UI scale 0.64,
-			-- 3440x1440, where 52 left 3.2. the author's layout report, 10 Dec.)
+			-- 3440x1440, where 52 left 3.2. The author's layout report, 10 Dec.)
 			tab:SetPoint("LEFT", window.prevGlyph, "RIGHT", 8, 0)
 		end
 		window.tabs[index] = tab
@@ -709,7 +709,7 @@ function ShowPageNow(page)
 	end
 	page.frame:Show()
 	-- (Every row reads the saved value again as its page shows: the live view and the page are two
-	-- builds of one page, and a change in one wasn't seen in the other until a reload. the author,
+	-- builds of one page, and a change in one wasn't seen in the other until a reload. The author,
 	-- 11 Dec 5:19 PM, reported twice.)
 	for _, row in ipairs(page.rows or {}) do
 		if row.frame and UI.RefreshRow then

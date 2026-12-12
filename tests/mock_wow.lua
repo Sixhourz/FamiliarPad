@@ -976,7 +976,7 @@ M.SCREENS = {
 	Screen(1920, 1080, 1.0, "1080p"),
 	Screen(1920, 1080, 0.71, "1080p, pixel UI scale"),
 	Screen(2560, 1440, 0.64, "1440p at 0.64"),
-	Screen(3440, 1440, 0.64, "the author's: 3440x1440 at 0.64"),
+	Screen(3440, 1440, 0.64, "The author's: 3440x1440 at 0.64"),
 	Screen(3440, 1440, 1.0, "ultrawide at 1.0"),
 	Screen(5120, 1440, 0.64, "super ultrawide"),
 	{ 1280, 800, "1280x800 as units" }, { 1920, 1080, "1920x1080 as units" }, { 3440, 1440, "3440x1440 as units" },

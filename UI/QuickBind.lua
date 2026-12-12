@@ -140,7 +140,7 @@ local BANNER_WIDTH, BODY_GAP, HAND = 680, 10, 40
 local HAND_LEFT, HAND_TOP, HAND_BELOW = 20, 8, 16
 local HAND_ROOM = HAND_LEFT + HAND + 8 + 12
 -- (Start Attack's mark after the name in hand. Up here: Say uses it, and a local declared below
--- a function is a nil global inside it. the author's game, 12 Dec 8:18 AM.)
+-- a function is a nil global inside it. The author's game, 12 Dec 8:18 AM.)
 local ATTACK_CHIP = 18
 -- The banner: what is selected or in hand (its picture too), and what to press. game: one of
 -- the game's own shoulder-layer buttons (ns.GameLayerAction), for its picture.
@@ -320,7 +320,7 @@ local function MakeExtra(parent, index)
 	extra.back:SetSize(EXTRA, EXTRA)
 	extra.back:SetPoint("TOP")
 	-- (The round socket as a frame of its own: the mark sits on it, not on the whole cell with
-	-- its key under it. the author, 11 Dec 2:33 PM: the gold ring sat below the socket.)
+	-- its key under it. The author, 11 Dec 2:33 PM: the gold ring sat below the socket.)
 	extra.socket = CreateFrame("Frame", nil, extra)
 	extra.socket:SetSize(EXTRA, EXTRA)
 	extra.socket:SetPoint("TOP")
@@ -699,7 +699,7 @@ local function Land(layer, spot)
 	end
 	local there, fixed = ns.ButtonOwn(layer, spot)
 	-- (A bare face button with the game's own action: that comes into hand, as any action does,
-	-- and the game's button is set off, so it never comes back by itself. the author, 11 Dec.)
+	-- and the game's button is set off, so it never comes back by itself. The author, 11 Dec.)
 	local game = not there and not fixed and GameOwn(layer, spot)
 	there = there or game or nil
 	local keys = ns.BindKeys(layer, spot)
@@ -918,14 +918,14 @@ local function Press(layer, spot)
 		Land(layer, spot)
 	elseif sel and layer == "" and spot == "right" then
 		-- (An empty button selected, nothing in hand: bare Circle goes back, to nothing selected.
-		-- the author, 11 Dec 3:01 PM. Pressed again, it selects Circle's own button.)
+		-- The author, 11 Dec 3:01 PM. Pressed again, it selects Circle's own button.)
 		UI.Sound("close")
 		state.sel = nil
 		SayPick()
 		Draw()
 	elseif sel and layer == "" and spot == "top" then
 		-- (An empty button selected, the box saying Edit Action Bars: bare Triangle is Choose
-		-- Action for it. the author, 11 Dec 1:59 PM: "I think that is a good flow".)
+		-- Action for it. The author, 11 Dec 1:59 PM: "I think that is a good flow".)
 		Choose(sel.layer, sel.spot)
 	else
 		Select(layer, spot)
@@ -953,7 +953,7 @@ local function OptionsList()
 	local sel, choices = state.sel, {}
 	local spell = HandSpell()
 	-- (Start Attack, per spell: a switch after Put Back while a spell that can have it is in hand.
-	-- the author, 12 Dec 12:47 AM: "when you're holding the spell and you hit options".)
+	-- The author, 12 Dec 12:47 AM: "when you're holding the spell and you hit options".)
 	local attack = spell and { "startattack", StartAttackLabel(spell), stay = true } or nil
 	if state.carry then
 		table.insert(choices, { "back", "Back to the List" })
@@ -1161,7 +1161,7 @@ local function Make()
 	banner:SetSize(BANNER_WIDTH, 104)
 	UI.Background(banner, C.window)
 	-- (The window's own dress: the game's metal frame and its gold glow, the glow's round corners
-	-- on the frame's round corners. the author, 11 Dec 1:58 PM: the glow round a square box showed round
+	-- on the frame's round corners. The author, 11 Dec 1:58 PM: the glow round a square box showed round
 	-- corners outside it; 2:02 PM: he wants the glow, so the box wears the frame the glow is for.)
 	UI.GameFrame(banner)
 	if UI.HasArt("gamepad-uiframemetal-focus") then
@@ -1173,7 +1173,7 @@ local function Make()
 		banner.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
 	end
 	-- (The game's title in its yellow in the frame's title band, as the window's: on a frame over
-	-- the frame's art, which hid it under the band. the author's screenshot, 2:08 PM.)
+	-- the frame's art, which hid it under the band. The author's screenshot, 2:08 PM.)
 	local band = CreateFrame("Frame", nil, banner)
 	band:SetAllPoints()
 	band:SetFrameLevel(banner:GetFrameLevel() + 25)
@@ -1223,7 +1223,7 @@ local function Make()
 	hints:SetSize(780, S.hints)
 	UI.Background(hints, C.window)
 	-- (A legend, not a box: the window's own prompt band, the game's divider over it, no edge or
-	-- glow. the author, 11 Dec 2:31 PM, agreed: the glow only on what has your attention.)
+	-- glow. The author, 11 Dec 2:31 PM, agreed: the glow only on what has your attention.)
 	UI.Divider(hints, "TOP")
 	overlay.hintBar, overlay.hints = hints, {}
 
@@ -1234,7 +1234,7 @@ local function Make()
 	UI.Background(extras, C.window)
 	-- (The window's dress, as the box: the game's metal frame, its name in the title band. The
 	-- gold glow only while the button selected is in here: then it leaves the box, so the glow
-	-- always says where you are. the author, 11 Dec 2:31 PM.)
+	-- always says where you are. The author, 11 Dec 2:31 PM.)
 	UI.GameFrame(extras)
 	if UI.HasArt("gamepad-uiframemetal-focus") then
 		extras.glow = extras:CreateTexture(nil, "BACKGROUND", nil, -8)

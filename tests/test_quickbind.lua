@@ -373,7 +373,7 @@ function Run(ns)
 	MOCK.Pad("PADRTRIGGER")
 	equal(fly.tabList[fly.tabIndex].name, "Retribution", "RT: the next tab")
 	equal(fly.list[fly.at].text, "Seal of Righteousness", "its first action picked")
-	-- (The spell's rank on the tooltip's name line, right, as the game's spellbook shows it. the author,
+	-- (The spell's rank on the tooltip's name line, right, as the game's spellbook shows it. The author,
 	-- 11 Dec: "the rank on a spell tooltip ... I can't see this".)
 	equal(GameTooltip.spellID, 20154, "the game's own tooltip for the spell")
 	equal(GameTooltipTextRight1:IsShown() and GameTooltipTextRight1:GetText(), "Rank 2", "with its rank on the name line")

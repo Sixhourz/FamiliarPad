@@ -54,7 +54,7 @@ function SpellsNow()
 	local bank = Enum.SpellBookSpellBank.Player
 	-- Every skill line the game's own spellbook shows (Forever's Blizzard_SpellBookFrame, camelot:
 	-- every line not shouldHide), and the same rank filter it uses with Show All Spell Ranks off
-	-- (C_SpellBook.IsSpellBookItemLowRank). the author, 8 Dec: only General and one spec showed, and
+	-- (C_SpellBook.IsSpellBookItemLowRank). The author, 8 Dec: only General and one spec showed, and
 	-- ranks repeated. The lines seen go to the debug log (layer "ui").
 	local seen, byName = {}, {}
 	for line = 1, book.GetNumSpellBookSkillLines() do
@@ -66,7 +66,7 @@ function SpellsNow()
 		if info and (info.numSpellBookItems or 0) > 0 and not info.shouldHide then
 			local header = { header = info.name, icon = info.iconID }
 			table.insert(list, header)
-			-- (One row a spell, its highest rank. the author, 8 Dec: Blessing of Might showed four times.)
+			-- (One row a spell, its highest rank. The author, 8 Dec: Blessing of Might showed four times.)
 			for index = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
 				local item = book.GetSpellBookItemInfo(index, bank)
 				local low = book.IsSpellBookItemLowRank and book.IsSpellBookItemLowRank(index, bank)
@@ -289,7 +289,7 @@ end
 -- top, the tabs down the left of the actions, {rt} under them. Each tab is its picture and its
 -- name; the one showing has the game's list highlight (options_list_active) and its name gold.
 -- {lt} and {rt} sit on the column's head row, as at the ends of the window's own tab rows.
--- the author, 11 Dec 2:20 PM: with the tabs in a row "you kind of lose context as you move"; in a
+-- The author, 11 Dec 2:20 PM: with the tabs in a row "you kind of lose context as you move"; in a
 -- column every tab is in view at once, and the same column is on every picker ("consistent
 -- pattern everywhere", 2:23 PM). Only when they truly don't fit does it scroll: the run that
 -- holds the one showing, and "a to b of n" under it, as the Binds lists say it.

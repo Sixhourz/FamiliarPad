@@ -108,7 +108,7 @@ local FIELDS = { "type", "spell", "item", "macro", "macrotext", "action", "marke
 	"typerelease", "pressAndHoldAction", "tapmacro", "upmacro" }
 -- (The last four only for a click of one of the game's own buttons, GameClick below. No
 -- "clickbutton": it holds a frame, and a snippet reads a frame from an attribute as nil
--- (restrictedframes.lua HANDLE:GetAttribute), so the copy never arrived. the author's log of 9 Dec:
+-- (restrictedframes.lua HANDLE:GetAttribute), so the copy never arrived. The author's log of 9 Dec:
 -- the game's Interact got its press and never its release, so every press was its 0.5 s Hold.)
 local SLICE_FIELDS = { type = true, spell = true, item = true, macro = true, macrotext = true, action = true,
 	marker = true, unit = true }
@@ -768,7 +768,7 @@ local MENU = [[
 	if not down then
 		return false
 	end
-	-- (Any ring: Circle closes it with nothing picked. the author, 11 Dec: "B should close out of a
+	-- (Any ring: Circle closes it with nothing picked. The author, 11 Dec: "B should close out of a
 	-- ring if a player doesn't want to select anything". The ring's own release then casts
 	-- nothing; Circle's own action never hears this press, and its release comes here too.)
 	if not ringButton:GetAttribute("padline-first") then
@@ -1187,7 +1187,7 @@ end
 -- a snippet can't copy: see FIELDS.) A Hold's tap fires on the release, so it sends both at
 -- once (tapmacro). A button with no name can't be clicked this way; the game's all have one.
 -- The game's own Back, once the game has blocked it: FamiliarPad's own stand-in until a reload.
--- the author's log of 10 Dec: after a vendor, every Circle press was FORBIDDEN SpellStopCasting,
+-- The author's log of 10 Dec: after a vendor, every Circle press was FORBIDDEN SpellStopCasting,
 -- SpellStopTargeting and ClearTarget (another add-on's taint in the game's bar buttons, whose
 -- click runs the game's Lua). The same three as slash commands run from FamiliarPad's secure button,
 -- reading nothing of the game's. Differences from the game's: one press does all three, not the
@@ -1672,7 +1672,7 @@ function ApplyBindsNow(why)
 		stackWaiting = why or "change"
 		ns.Log("bind", "rebuild waits for the game's window to let go of the pad (%s)", stackWaiting)
 		ns.WatchStuckSet()
-		-- (Only the keys wait: the bar, its marks and the window draw the change now. the author, 12 Dec
+		-- (Only the keys wait: the bar, its marks and the window draw the change now. The author, 12 Dec
 		-- 12:56 AM: a spell moved from the spellbook showed on both buttons until it closed.)
 		ns.Send("BINDS_DRAWN")
 		return false
@@ -1701,7 +1701,7 @@ function ApplyBindsNow(why)
 	-- (With the game's Gamepad mode off FamiliarPad takes no button: every key is the game's. The
 	-- same while the game's own Bind or Edit Action Bar is open, ns.GameBindOpen: its frame takes
 	-- the presses itself and lets them on to the bindings, so a FamiliarPad button would cast too.
-	-- the author's 4:32 PM log, 11 Dec.)
+	-- The author's 4:32 PM log, 11 Dec.)
 	local on = ns.Active() and not (ns.GameBindOpen and ns.GameBindOpen())
 	local healing = ns.HealerTakes and ns.HealerTakes() or false
 	local walking = ns.GroupWalkTakes and ns.GroupWalkTakes() or false
