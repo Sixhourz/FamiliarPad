@@ -24,6 +24,12 @@ function BeforeLoad()
 	buffs:SetScript("OnClick", function(self, mouse, down)
 		table.insert(self.presses, down and "down" or "up")
 	end)
+	-- And its button 2, View Objectives (its D-pad Up).
+	local objectives = CreateFrame("Button", "GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton2", UIParent)
+	objectives.presses = {}
+	objectives:SetScript("OnClick", function(self, mouse, down)
+		table.insert(self.presses, down and "down" or "up")
+	end)
 	-- The game's buff and debuff frames: whether there is anything to view.
 	BuffFrame = { aura = true, HasActiveAura = function(self) return self.aura end }
 	DebuffFrame = { aura = false, HasActiveAura = function(self) return self.aura end }
@@ -86,8 +92,8 @@ function Run(ns)
 	check(ring ~= nil, "the Main Menu ring is made at login")
 	equal(ring.name, "Main Menu", "named as the game's own: Main Menu")
 	equal(#ring.pages, 4, "four pages: Left, Middle, Right and Emotes")
-	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "7 10 7 8",
-		"Left 7 (the game's 8 less Minimap Settings), Middle 10 (the game's 8, FamiliarPad, Reload UI), Right 7 (the game's 3, Quick Bind, FamiliarPad Edit Mode, Hide Chat, Start Immersion), Emotes 8")
+	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "9 10 7 8",
+		"Left 9 (the game's 8, Minimap Settings opening FamiliarPad's own page, and View Objectives), Middle 10 (the game's 8, FamiliarPad, Reload UI), Right 7 (the game's 3, Quick Bind, FamiliarPad Edit Mode, Hide Chat, Start Immersion), Emotes 8")
 	equal(ring.slices, ring.pages[2], "it opens on the Middle page, as the game's own")
 	-- Everything the game's wheel has, and FamiliarPad's own on the page it opens on.
 	local all = {}
@@ -101,7 +107,8 @@ function Run(ns)
 		"Clock", "Calendar", "PvP" }) do
 		check(all[name] ~= nil and all[name] <= 3, name .. " is on it, on a main page")
 	end
-	equal(all["Minimap Settings"], nil, "Minimap Settings is not on it (only the game's wheel or the mouse opens it)")
+	equal(all["Minimap Settings"], 1, "Minimap Settings is on the Left page, as on the game's wheel")
+	equal(all["View Objectives"], 1, "View Objectives is on the Left page")
 	for _, name in ipairs({ "FamiliarPad", "Reload UI" }) do
 		equal(all[name], 2, name .. " is on the page it opens on")
 	end
@@ -187,7 +194,7 @@ function Run(ns)
 	MOCK.Press("PADRSHOULDER")
 	MOCK.Press("PADRSHOULDER", true)
 	equal(display.page, 1, "R1 again: round to the Left page")
-	equal(#display.used, 7, "its seven")
+	equal(#display.used, 9, "its nine")
 	MOCK.Press("PADLSHOULDER")
 	MOCK.Press("PADLSHOULDER", true)
 	equal(display.page, 3, "L1: back round to the Right page")
@@ -201,7 +208,7 @@ function Run(ns)
 	equal(MOCK.fired[1], "macro:" .. ns.SpecialMacro("OPENPADLINE"), "FamiliarPad chosen: FamiliarPad's own Open FamiliarPad, a secure press")
 	check(not ring.frame:IsShown(), "and the Main Menu closes")
 	equal(sounds[#sounds], 371001, "with the wheel's own closing sound")
-	if UI.window and UI.window:IsShown() then UI.Close() end
+	if UI.window and UI.window:IsShown() then UI.Toggle() end
 
 	-- The pick is the slice lit (the author hit neighbours, 11 Dec): the stick crosses into the
 	-- top-right quarter on Professions (slice 2), then moves inside that quarter to FamiliarPad (slice
@@ -218,7 +225,7 @@ function Run(ns)
 	Tick(ring)
 	MOCK.Press("PADRSTICKUP", true)
 	equal(MOCK.fired[1], "macro:" .. ns.SpecialMacro("OPENPADLINE"), "FamiliarPad picked, as lit, not Professions")
-	if UI.window and UI.window:IsShown() then UI.Close() end
+	if UI.window and UI.window:IsShown() then UI.Toggle() end
 	-- A stick resting a little past a slice's edge keeps it lit (5 degrees), no flicker.
 	Start()
 	Point(3, 12)
@@ -296,7 +303,7 @@ function Run(ns)
 	Start()
 	check(not ring.frame:IsShown(), "Start again: closed, as the game's own")
 
-	-- View Buffs (Left page, slice 5 of 7): a press of the game's own Shortcuts bar button for it,
+	-- View Buffs (Left page, slice 5 of 9): a press of the game's own Shortcuts bar button for it,
 	-- down and up (it acts on the down), as Controller Forever's View Buffs.
 	local game = _G[MainMenu.BUFFS_BUTTON]
 	ns.db.debug.on = true
@@ -307,7 +314,7 @@ function Run(ns)
 	MOCK.Press("PADLSHOULDER")
 	MOCK.Press("PADLSHOULDER", true)
 	equal(display.entries[5].name:GetText(), "View Buffs", "View Buffs fifth on the Left page")
-	Choose(5, 7)
+	Choose(5, 9)
 	local press = "/click " .. MainMenu.BUFFS_BUTTON .. " LeftButton 1\n/click " .. MainMenu.BUFFS_BUTTON .. " LeftButton 0"
 	equal(MOCK.fired[1], "macro:" .. press, "View Buffs: a press of the game's own Shortcuts button")
 	equal(table.concat(game.presses, " "), "down up", "the game's button gets its down and its up")
@@ -319,7 +326,7 @@ function Run(ns)
 	Start()
 	MOCK.Press("PADLSHOULDER")
 	MOCK.Press("PADLSHOULDER", true)
-	Point(5, 7)
+	Point(5, 9)
 	Tick(ring)
 	equal(display.note:GetText(), "No buffs to view", "no buff or debuff: the hub says there is nothing to view")
 	equal(display.entries[5].name.color[1], UI.COLOR.muted[1], "its name greyed")
@@ -431,6 +438,63 @@ function Run(ns)
 		_G.GameMenuFrame = nil
 	end
 
+	-- View Objectives (Left page, slice 6 of 9): the game's own Shortcuts bar D-pad Up, pressed as
+	-- View Buffs is; greyed while the game's quest tracker isn't shown (the author, 12 Dec 8:58 AM).
+	local objectives = _G[MainMenu.OBJECTIVES_BUTTON]
+	_G.ObjectiveTrackerFrame = CreateFrame("Frame", nil, UIParent)
+	MOCK.fired, objectives.presses = {}, {}
+	Start()
+	MOCK.Press("PADLSHOULDER")
+	MOCK.Press("PADLSHOULDER", true)
+	equal(display.entries[6].name:GetText(), "View Objectives", "View Objectives sixth on the Left page")
+	equal(ring.pages[1][6].atlas, "gamepad-radial-icon-quests", "with the game's quest picture")
+	Choose(6, 9)
+	local objPress = "/click " .. MainMenu.OBJECTIVES_BUTTON .. " LeftButton 1\n/click " .. MainMenu.OBJECTIVES_BUTTON .. " LeftButton 0"
+	equal(MOCK.fired[1], "macro:" .. objPress, "View Objectives: a press of the game's own Shortcuts button 2 (its D-pad Up)")
+	equal(table.concat(objectives.presses, " "), "down up", "the game's button gets its down and its up")
+	ObjectiveTrackerFrame:Hide()
+	Start()
+	MOCK.Press("PADLSHOULDER")
+	MOCK.Press("PADLSHOULDER", true)
+	Point(6, 9)
+	Tick(ring)
+	equal(display.note:GetText(), "No objectives to view", "no tracker shown: the hub says there is nothing to view")
+	equal(display.entries[6].name.color[1], UI.COLOR.muted[1], "its name greyed")
+	MOCK.Stick(0, 0)
+	MOCK.Press("PAD2")
+	MOCK.Press("PAD2", true)
+	_G.ObjectiveTrackerFrame = nil
+
+	-- Minimap Settings (Left page, slice 7 of 9): the game's opens a menu only the mouse can open,
+	-- so FamiliarPad's opens Interface › Minimap: the game's tracking list as switches, and its zoom.
+	MOCK.fired = {}
+	Start()
+	MOCK.Press("PADLSHOULDER")
+	MOCK.Press("PADLSHOULDER", true)
+	equal(display.entries[7].name:GetText(), "Minimap Settings", "Minimap Settings seventh on the Left page, the game's name")
+	equal(ring.pages[1][7].atlas, "gamepad-radial-icon-minimapsettings", "with the game's picture")
+	Choose(7, 9)
+	equal(MOCK.fired[1], "macro:/fpad minimap", "Minimap Settings: FamiliarPad's /fpad minimap")
+	RunMacro("/fpad minimap")
+	check(UI.window and UI.window:IsShown(), "it opens FamiliarPad's window")
+	local mapPage = UI.CurrentPage()
+	equal(mapPage.section .. " " .. mapPage.tab, "Interface Minimap", "on Interface › Minimap")
+	local shownNames = {}
+	for _, row in ipairs(mapPage.rows) do
+		if row.kind == "toggle" and UI.RowShown(row) then
+			table.insert(shownNames, row.label)
+		end
+	end
+	equal(table.concat(shownNames, ", "), "Find Minerals, Find Herbs, Find Treasure", "one switch per tracking type the game lists, in its words and order")
+	MOCK.tracking[1].active = true
+	UI.RefreshRow(mapPage.rows[1])
+	check(mapPage.rows[1].get(), "a switch reads the game's tracking")
+	mapPage.rows[2].set(true)
+	check(MOCK.tracking[2].active and not MOCK.tracking[1].active, "and sets it with the game's own call")
+	MOCK.tracking[2].active = false
+	UI.Toggle()
+	check(not UI.window:IsShown(), "closed again")
+
 	-- In a fight: it opens, pages change, a spot presses; nothing is bound again from Lua.
 	MOCK.EnterCombat()
 	MOCK.fired = {}
@@ -444,7 +508,7 @@ function Run(ns)
 	MOCK.LeaveCombat()
 
 	-- The greyed fallback: on a client without the game's Shortcuts button, View Buffs is greyed.
-	_G[MainMenu.BUFFS_BUTTON] = nil
+	_G[MainMenu.BUFFS_BUTTON], _G[MainMenu.OBJECTIVES_BUTTON] = nil, nil
 	ns.RebuildRings("test")
 	ns.ApplyBinds("test")
 	local buffs = ring.pages[1][5]
@@ -454,7 +518,7 @@ function Run(ns)
 	Start()
 	MOCK.Press("PADLSHOULDER")
 	MOCK.Press("PADLSHOULDER", true)
-	Point(5, 7)
+	Point(5, 9)
 	Tick(ring)
 	equal(display.note:GetText(), "Not on this client", "the hub says so")
 	equal(display.entries[5].name.color[1], UI.COLOR.muted[1], "its name greyed")

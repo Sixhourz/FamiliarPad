@@ -1,0 +1,118 @@
+-- Interface › Minimap: the game's own Minimap Settings with the controller (the author, 12 Dec 8:58 AM:
+-- "There's like a minimap settings button WoW Forever has. Is there really no way we can just put
+-- that in ours?").
+--
+-- The game's Start wheel entry (gamepadradial.lua 786, RADIAL_LABEL_TRACKING) opens the minimap's
+-- tracking menu, MinimapCluster.Tracking.Button:OpenMenu(). That menu answers only a real mouse
+-- press, and opening or writing into the game's menus from an add-on taints them (GAME_FACTS, "The
+-- game's menus"). Its contents are the game's tracking list, which any add-on reads and sets with
+-- plain calls (camelot minimap: blizzard_minimap/mainline/minimap.lua 5612558, MiniMapTrackingButton
+-- SetupMenu): C_Minimap.GetNumTrackingTypes / GetTrackingInfo (name, texture, active) /
+-- GetTrackingFilter (filterID, spellID), and C_Minimap.SetTracking(index, on). The game lists a type
+-- when MinimapConstants.OPTIONAL_FILTERS marks it or it is a tracking spell (Find Herbs). So this
+-- page is that list as switches, in the game's order and words, plus the zoom its {rstick} does
+-- there (Minimap:SetZoom). The game's own two that sit in its Options too (trivial and account
+-- quests) are left to the game: its menu writes them into Settings as well.
+-- The Main Menu's Minimap Settings slice opens this page (/fpad minimap, Core/MainMenu.lua).
+
+local _, ns = ...
+local UI = ns.UI
+
+local MAX_TYPES = 24 -- (rows made once; the ones past the game's list stay hidden)
+
+-- The game's tracking types it shows in its menu, by index: { index, name, active } or nil.
+local function Shown(index)
+	local map = C_Minimap
+	if not (map and map.GetNumTrackingTypes and map.GetTrackingInfo) or index > (map.GetNumTrackingTypes() or 0) then
+		return nil
+	end
+	local info = map.GetTrackingInfo(index)
+	local filter = map.GetTrackingFilter and map.GetTrackingFilter(index)
+	if type(info) ~= "table" or not info.name then
+		return nil
+	end
+	local optional = rawget(_G, "MinimapConstants") and MinimapConstants.OPTIONAL_FILTERS
+	local id = type(filter) == "table" and filter.filterID
+	if type(filter) == "table" and not filter.spellID then
+		if type(optional) ~= "table" or not optional[id] then
+			return nil -- (always-on, conditional, or one the game's Options also owns)
+		end
+	end
+	return info
+end
+ns.MinimapTracking = Shown
+
+local function TypeRow(index)
+	return {
+		label = "Tracking", kind = "toggle",
+		Label = function()
+			local info = Shown(index)
+			return info and info.name or "Tracking"
+		end,
+		shown = function() return Shown(index) ~= nil end,
+		get = function()
+			local info = Shown(index)
+			return info and info.active and true or false
+		end,
+		set = function(value)
+			local info = Shown(index)
+			if not info then
+				return
+			end
+			C_Minimap.SetTracking(index, value and true or false)
+			ns.Log("ui", "minimap tracking: %s %s", tostring(info.name), value and "on" or "off")
+		end,
+		about = "The game's own minimap tracking, as its Minimap Settings has it: what the minimap marks. The game keeps it.",
+	}
+end
+
+local function ZoomLevels()
+	local map = rawget(_G, "Minimap")
+	return map and map.GetZoomLevels and map:GetZoomLevels() or 6
+end
+
+UI.AddPage({
+	section = "Interface",
+	tab = "Minimap",
+	title = ns.GameText("RADIAL_LABEL_TRACKING", "Minimap Settings"),
+	sub = "The game's own minimap tracking and zoom.",
+	Build = function(page, frame)
+		local rows = {}
+		for index = 1, MAX_TYPES do
+			table.insert(rows, TypeRow(index))
+		end
+		UI.StandardPage(page, frame, {
+			{
+				{ ns.GameText("TRACKING", "Tracking"), rows, game = true },
+			},
+			{
+				{ ns.GameText("MINIMAP_LABEL", "Minimap"), {
+					{ label = ns.GameText("ZOOM", "Zoom"), kind = "slider", min = 0, max = ZoomLevels() - 1, step = 1,
+						get = function()
+							local map = rawget(_G, "Minimap")
+							return map and map.GetZoom and map:GetZoom() or 0
+						end,
+						set = function(value)
+							local map = rawget(_G, "Minimap")
+							if map and map.SetZoom then
+								map:SetZoom(value)
+								ns.Log("ui", "minimap zoom = %s", tostring(value))
+							end
+						end,
+						about = "How close the minimap is, as its own + and - or {rstick} in the game's Minimap Settings. 0 is farthest out." },
+				}, game = true },
+			},
+		})
+		-- (The game's list changes as you learn a tracking spell: the window reads every row again as
+		-- the page shows, and this lays the shown ones out again.)
+		frame:HookScript("OnShow", function()
+			if UI.Select and page.selected then
+				UI.Select(page, page.selected)
+			end
+		end)
+	end,
+})
+
+ns.Command("minimap", function()
+	UI.Open("Interface", "Minimap")
+end, "opens Interface › Minimap: the game's minimap tracking")

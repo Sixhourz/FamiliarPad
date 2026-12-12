@@ -218,6 +218,7 @@ KNOWN_ATLASES = {
     # named in gamepadradial.lua (fdid 8131543) and .xml (fdid 8131544) at 1.60.1.71309 and in its
     # atlas tables (UiTextureAtlasMember); not yet seen drawn from FamiliarPad (the author's screenshot settles each)
     "gamepad-radial-icon-groupfinder",
+    "gamepad-radial-icon-minimapsettings",  # gamepadradial.lua l.790, the wheel's Minimap Settings (tracking)
     "gamepad-radial-icon-legacy",
     "gamepad-radial-icon-shop",
     "gamepad-radial-icon-communities",

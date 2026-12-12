@@ -1107,6 +1107,23 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
   Forever's function list; no game UI file calls it. UNSEEN whether it answers: /fpad check's Quest Item lines say.
 - Kodo Roundup: quest 5561, Kodo Kombobulator item 13892, used on Ancient / Aged / Dying Kodo.
 
+## The Start wheel's Minimap Settings and View Objectives (Main Menu ring)
+
+- The game's Start wheel entry Minimap Settings (gamepadradial.lua fdid 8131543, RADIAL_LABEL_TRACKING, atlas
+  gamepad-radial-icon-minimapsettings) calls MinimapCluster.Tracking.Button:OpenMenu(). That menu is the game's own
+  menu (see "The game's menus"): opening or writing into it from an add-on taints it, so FamiliarPad never opens it.
+- Its contents are plain reads and writes any add-on may make (blizzard_minimap mainline minimap.lua fdid 5612558,
+  minimaputil fdid 6036440, camelot minimapconstants fdid 8390661): C_Minimap.GetNumTrackingTypes, GetTrackingInfo(i)
+  (a table: name, texture, active, type, subType, spellID), GetTrackingFilter(i) (filterID, spellID),
+  C_Minimap.SetTracking(i, on). The menu lists a type when MinimapConstants.OPTIONAL_FILTERS[filterID] is true or it has
+  a spellID (Find Herbs). The right stick zooms there (Minimap_ZoomIn/Out = Minimap:SetZoom). So the Main Menu's slice
+  opens FamiliarPad's own Interface › Minimap page with the same list (UI/Pages/Minimap.lua). UNSEEN in game.
+- The game's wheel has no entry that shows or hides the quest tracker. View Objectives is the LB + RB Shortcuts bar's
+  D-pad Up (shortcutsactionbar.lua SetUpDpadTop, atlas gamepad-radial-icon-quests): button
+  GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton2 calls FrameControlsManager:FrameShown(
+  ObjectiveTrackerFrame) while the tracker is shown, moving the controller onto it. The Main Menu presses that
+  button (down, then up), as it does button 6 for View Buffs. UNSEEN in game.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

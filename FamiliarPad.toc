@@ -111,6 +111,7 @@ UI\Pages\Immersion.lua
 UI\Pages\RingsLook.lua
 UI\Pages\CastBar.lua
 UI\Pages\GameExtras.lua
+UI\Pages\Minimap.lua
 UI\EditMode.lua
 UI\Pages\EditMode.lua
 UI\Pages\Rings.lua

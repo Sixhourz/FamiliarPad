@@ -69,6 +69,11 @@ local function Refresh(row)
 		return RefreshCells(row)
 	end
 	local frame = row.frame
+	if row.Label then
+		-- (A row whose name comes from the game each time: Minimap's tracking types.)
+		row.label = row.Label() or row.label
+		frame.label:SetText(row.label)
+	end
 	local dimmed = Dimmed(row)
 	if row.kind == "toggle" then
 		-- (Its words greyed and its switch drawn solid in greyed colours, never see-through.)

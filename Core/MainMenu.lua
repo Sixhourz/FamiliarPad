@@ -18,8 +18,8 @@
 -- The author saw it work, typed in chat, 11 Dec). The game's Game Menu button answers only a real mouse
 -- pointer over it, so Game Menu gives {bottom} the game's own Game Menu key for a few seconds
 -- (Controller Forever's wheel does the same). Chat opens FamiliarPad's Chat Keyboard. Minimap Settings
--- is not here: it opens only from the game's own wheel or with the mouse (the author, 11 Dec: opening
--- the game's wheel for it "isn't needed").
+-- opens only from the game's own wheel or with the mouse, so FamiliarPad's opens its own page of the
+-- same list (UI/Pages/Minimap.lua; the author, 12 Dec 8:58 AM).
 --
 -- FamiliarPad's own on the page it opens on: FamiliarPad, Quick Bind, FamiliarPad Edit Mode and Reload UI
 -- (the author, 11 Dec 11:38 PM CT; Reload UI the overseer's call). A fixed layout: nothing here is
@@ -74,6 +74,22 @@ E.buffs = { label = { "RADIAL_LABEL_BUFFS", "View Buffs" }, icon = "gamepad-radi
 	end,
 	unusable = "No buffs to view",
 	about = "The game's own View Buffs: {dleft} {dright} move between them." }
+-- View Objectives: the game's own Shortcuts bar D-pad Up (shortcutsactionbar.lua SetUpDpadTop:
+-- the controller goes to the quest tracker on the right, FrameControlsManager:FrameShown), its
+-- button 2 on that bar, pressed as View Buffs is. Greyed while the tracker isn't shown, as the game's
+-- button does nothing then (the author, 12 Dec 8:58 AM).
+MainMenu.OBJECTIVES_BUTTON = "GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton2"
+E.objectives = { label = { nil, "View Objectives" }, icon = "gamepad-radial-icon-quests", press = MainMenu.OBJECTIVES_BUTTON,
+	usable = function()
+		local tracker = _G.ObjectiveTrackerFrame
+		return tracker and tracker.IsShown and tracker:IsShown() and true or false
+	end,
+	unusable = "No objectives to view",
+	about = "The game's own View Objectives: the controller goes to the quest tracker on the right." }
+-- Minimap Settings: the game's opens its tracking menu, which only the mouse can open (GAME_FACTS);
+-- this opens FamiliarPad's Interface › Minimap, the same list as switches (UI/Pages/Minimap.lua).
+E.minimap = { label = { "RADIAL_LABEL_TRACKING", "Minimap Settings" }, icon = "gamepad-radial-icon-minimapsettings", slash = "/fpad minimap",
+	about = "Opens Interface › Minimap: the game's minimap tracking as switches, and its zoom. Out of a fight only." }
 E.collections = { label = { "RADIAL_LABEL_COLLECTIONS", "Collections" }, icon = "gamepad-radial-icon-collections", click = { "CollectionsMicroButton" } }
 E.bags = { label = { "RADIAL_LABEL_BAGS", "Bags" }, icon = "gamepad-radial-icon-bags", command = "TOGGLEBACKPACK" }
 E.professions = { label = { "RADIAL_LABEL_PROFESSIONS", "Professions" }, icon = "gamepad-radial-icon-professions", click = { "ProfessionMicroButton" } }
@@ -130,14 +146,15 @@ MainMenu.ENTRIES = E
 
 -- The pages in FamiliarPad's order: slice 1 at the top, then clockwise (ns.SliceAt), each page its own
 -- size. The author, 11 Dec 11:38 PM CT: "More slices on the main page so FamiliarPad's own slices are a part
--- of the main page." Left: the game's eight at its places, less Minimap Settings (closed up). Middle, the page it opens on: ten,
+-- of the main page." Left: the game's eight, Minimap Settings opening FamiliarPad's own page for it, and
+-- View Objectives (the game's Shortcuts bar's; the author, 12 Dec 8:58 AM) beside View Buffs. Middle, the page it opens on: ten,
 -- the game's eight in its order (Character north, Game Menu south) with FamiliarPad and Reload UI
 -- between them. Right (R1): the game's three, closed up (its five empty places gone), then Quick
 -- Bind and FamiliarPad Edit Mode (the author, 11 Dec 3:16 PM CT: the main page was too crowded with twelve),
 -- then Hide Chat (the author, 12 Dec 1:23 AM CT).
 -- Emotes: the game's eight at its places.
 MainMenu.PAGE_KEYS = {
-	{ "shop", "legacy", "groupfinder", "collections", "buffs", "social", "communities" },
+	{ "shop", "legacy", "groupfinder", "collections", "buffs", "objectives", "minimap", "social", "communities" },
 	{ "character", "professions", "padline", "bags", "spellbook", "gamemenu", "chat", "quests", "reload", "talents" },
 	{ "calendar", "clock", "pvp", "quickbind", "editmode", "hidechat", "immersion" },
 	{ "emote_wave", "emote_point", "emote_dance", "emote_cheer", "emote_angry", "emote_chicken", "emote_train", "emote_kneel" },
