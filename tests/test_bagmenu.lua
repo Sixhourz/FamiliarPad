@@ -238,6 +238,13 @@ function Run(ns)
 	-- 7.
 	Point(3)
 	Triangle()
+	-- Compact (the author, 12 Dec 8:20 AM): the item in the band, no bag and slot line, rows 28 tall.
+	local menu = Menu.Frame()
+	check(menu.sub == nil and menu.title == nil, "compact: no More title, no bag and slot line")
+	check(menu.name:GetText() ~= nil and menu.name:GetText() ~= "", "compact: the item's name in the band")
+	equal(menu:GetWidth(), 256, "compact: 256 wide")
+	check(menu:GetHeight() >= menu.base, "compact: tall enough for its rows and one row of prompts")
+	check(menu.base <= 30 + 4 + #Menu.State().rows * 28 + 4 + 26 + 10, "compact: rows 28 tall, prompts 26")
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		MOCK.Flush()

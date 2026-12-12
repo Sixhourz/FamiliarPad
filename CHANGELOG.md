@@ -130,6 +130,7 @@ Plain words: what a player notices, not what the code does.
 - The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
 
 ### Changed
+- Bags › Item Menu is smaller and tidier: the item's picture and name sit in the top band, the bag and slot line is gone, rows are closer together, and the prompts ({top} More, {bottom} Select, {right} Back) stay on one line under the list.
 - The setup guide's end: First Steps (Sets, then Bind) takes the place of the three tiles (Put a Spell on a Button, Try a Ring, Change Setup).
 - Bags are the game's own bag now, so every press and every window jump is the game's (the author, 11 Dec, after trying BagPad). With Interface › Bags › FamiliarPad's Look On, it wears the window's metal frame with its gold glow while it has the controller, "Bags · Free X of Y" on top, the bar's slot art on every cell with the edge in the item's quality colour, the item level on gear, and the pointer glowing in the item's colour. Off leaves the game's bag as the game draws it. Position (now starting at Where the Game Puts Them), Size and the Edit Mode piece move and size the game's bag, out of a fight.
 - FamiliarPad Edit Mode shows each ring as a labelled box, as the game's pieces: a ring's wheel is drawn only while its box is picked or moved, with its name on a tag above. Ring boxes lie under the other pieces' until picked, two names never print over each other, and the Ring box is the size of the wheel it opens.

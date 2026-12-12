@@ -25,14 +25,17 @@
 
 local _, ns = ...
 local UI = ns.UI
-local S, C = UI.SIZES, UI.COLOR
+local C = UI.COLOR
 
 local Menu = {}
 UI.BagMenu = Menu
 
 ns.defaults.bagItemMenu = true
 
-local WIDTH, ICON, ROW_H, PAD = 300, 36, 34, 14
+-- Compact (the author, 12 Dec 8:20 AM, from the game: "Needs polish and compaction"; board BagItemMenu): the
+-- item's picture and name in the band, rows of 28 straight under it, one prompt row that makes its
+-- own room when it wraps (it sat on the last row), no title and no line of bag and slot.
+local WIDTH, ICON, ROW_H, PAD, HINTS_H = 256, 20, 28, 10, 26
 local MODEL_W, MODEL_H = 220, 300
 local FEED_PET = 6991
 
@@ -154,16 +157,15 @@ local function Draw()
 			UI.ListRowOn(widget, index == state.at)
 		end
 	end
-	local height = UI.FRAME.top + ICON + 12 + #state.rows * ROW_H + 10 + S.hints + UI.FRAME.bottom
-	frame:SetHeight(height)
+	frame.base = UI.FRAME.top + 4 + #state.rows * ROW_H + 4 + HINTS_H + UI.FRAME.bottom
+	frame:SetHeight(frame.base)
 	local row = state.rows[state.at]
-	local hints = {
-		{ "bottom", row and row.kind == "split" and state.amount and row.text or "Select" },
-		{ "right", "Back" },
-		{ "top", MORE },
-	}
+	local hints
 	if row and row.kind == "split" and state.amount then
-		table.insert(hints, 2, { "dpadlr", "Amount" })
+		-- (Setting the amount: only what answers now. {top} still reaches the game's More.)
+		hints = { { "dpadlr", "Amount" }, { "bottom", row.text }, { "right", "Back" } }
+	else
+		hints = { { "top", MORE }, { "bottom", "Select" }, { "right", "Back" } }
 	end
 	UI.PieceHints(frame.hintBar, frame.hintTexts, hints)
 	model:SetShown(state.inspect and true or false)
@@ -297,29 +299,22 @@ local function Make()
 	local band = CreateFrame("Frame", nil, frame)
 	band:SetAllPoints()
 	band:SetFrameLevel(frame:GetFrameLevel() + 25)
-	frame.title = UI.BandTitle(UI.Text(band, "GameFontNormal", C.title))
-	frame.title:SetPoint("CENTER", frame, "TOP", 0, -UI.FRAME.top / 2)
-	frame.title:SetText(Word("CONTEXT_ACTION_LABEL_MORE_ACTIONS", "More Actions"))
-	frame.icon = frame:CreateTexture(nil, "ARTWORK")
+	-- The band is the item: its picture, then its name in its quality colour.
+	frame.icon = band:CreateTexture(nil, "ARTWORK")
 	frame.icon:SetSize(ICON, ICON)
-	frame.icon:SetPoint("TOPLEFT", PAD, -UI.FRAME.top - 6)
-	UI.IconFrame(frame.icon)
-	frame.name = UI.Text(frame, "GameFontNormal", C.text)
-	frame.name:SetPoint("TOPLEFT", frame.icon, "TOPRIGHT", 10, 0)
-	frame.name:SetWidth(WIDTH - PAD * 2 - ICON - 10)
+	frame.icon:SetPoint("LEFT", frame, "TOPLEFT", PAD + 4, -UI.FRAME.top / 2)
+	frame.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	frame.name = UI.BandTitle(UI.Text(band, "GameFontNormal", C.text))
+	frame.name:SetPoint("LEFT", frame.icon, "RIGHT", 8, 0)
+	frame.name:SetWidth(WIDTH - (PAD + 4) * 2 - ICON - 8)
 	frame.name:SetJustifyH("LEFT")
 	frame.name:SetWordWrap(false)
 	frame.name.padlineMayCut = true
-	frame.sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
-	frame.sub:SetPoint("BOTTOMLEFT", frame.icon, "BOTTOMRIGHT", 10, 0)
-	frame.sub:SetWidth(WIDTH - PAD * 2 - ICON - 10)
-	frame.sub:SetJustifyH("LEFT")
-	frame.sub:SetWordWrap(false)
 	frame.rows = {}
 	for index = 1, 6 do
 		local row = UI.ListRow(frame, "bagmenu.row", ROW_H - 2)
-		row:SetPoint("TOPLEFT", PAD - 4, -(UI.FRAME.top + ICON + 12 + (index - 1) * ROW_H))
-		row:SetPoint("RIGHT", -(PAD - 4), 0)
+		row:SetPoint("TOPLEFT", PAD, -(UI.FRAME.top + 4 + (index - 1) * ROW_H))
+		row:SetPoint("RIGHT", -PAD, 0)
 		row.text = UI.Text(row, "GameFontHighlight", C.text)
 		row.text:SetPoint("LEFT", 10, 0)
 		row.text:SetPoint("RIGHT", -10, 0)
@@ -337,7 +332,14 @@ local function Make()
 	UI.Name(hints, "bagmenu.hints")
 	hints:SetPoint("BOTTOMLEFT", 6, UI.FRAME.bottom)
 	hints:SetPoint("BOTTOMRIGHT", -6, UI.FRAME.bottom)
-	hints:SetHeight(S.hints)
+	hints:SetHeight(HINTS_H)
+	hints:SetWidth(WIDTH - 12) -- (known before the first layout: the prompts are fitted to it)
+	hints.rowHeight, hints.leftPad = HINTS_H, 8
+	-- (Too many prompts for one row, a long language: the bar grows up and the list by as much, so a
+	-- prompt never sits on a row. the author's screenshot, 12 Dec 8:20 AM: More was on Destroy.)
+	hints.grow = function(extra)
+		frame:SetHeight((frame.base or frame:GetHeight()) + extra)
+	end
 	frame.hintBar, frame.hintTexts = hints, {}
 	-- Inspect: FamiliarPad's own model, beside the list.
 	model = CreateFrame("DressUpModel", nil, UIParent)
@@ -376,7 +378,6 @@ function Menu.Open()
 	end
 	frame.name:SetText(name)
 	frame.name:SetTextColor(r, g, b)
-	frame.sub:SetText(("Bag %d, Slot %d%s"):format(bag + 1, slot, (info.stackCount or 1) > 1 and (" · " .. info.stackCount) or ""))
 	Place(cell)
 	frame:Show()
 	Draw()
