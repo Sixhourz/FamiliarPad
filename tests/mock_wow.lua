@@ -41,7 +41,11 @@ MOCK = {
 	-- FileDataIDs the client doesn't have: setting one as a texture fails, like a missing file.
 	missingFiles = {},
 	-- The atlases C_Texture.GetAtlasInfo knows: name -> its file and where it is on it.
+	loadedAddOns = {},
 	atlasInfo = {
+		-- (Home's checks, UI/Pages/Home.lua: the game's tick and warning)
+		["common-icon-checkmark"] = { file = 3487944, width = 25, height = 25, leftTexCoord = 0.000488281, rightTexCoord = 0.125488, topTexCoord = 0.504883, bottomTexCoord = 0.754883 },
+		["services-icon-warning"] = { file = 1146909, width = 42, height = 37, leftTexCoord = 0.000976562, rightTexCoord = 0.0419922, topTexCoord = 0.961914, bottomTexCoord = 0.998047 },
 		["ui-hud-unitframe-target-portraiton-boss-rare-silver-winged-c60"] = {
 			file = 8244541, width = 110, height = 89,
 			leftTexCoord = 0.44, rightTexCoord = 0.87, topTexCoord = 0.4, bottomTexCoord = 0.75,
@@ -128,6 +132,8 @@ function GetBuildInfo() return "1.60.1", "70291", "Oct 1 2026", 16001 end
 M.memory = 17000
 C_AddOns = {}
 function C_AddOns.GetAddOnMetadata(_, field) return field == "Version" and "0.8.0" or nil end
+-- (other add-ons the test says are on: M.loadedAddOns[name] = true)
+function C_AddOns.IsAddOnLoaded(name) return M.loadedAddOns[name] == true end
 function UpdateAddOnMemoryUsage() end
 function GetAddOnMemoryUsage() return M.memory end
 function time() return 1790000000 + math.floor(M.now) end
@@ -297,6 +303,7 @@ function Region:SetFontObject(font) self.font, self.fontSize = font, nil end -- 
 function Region:SetFont(file, height, flags) self.fontFile, self.fontSize, self.fontFlags = file, height, flags end
 function Region:SetJustifyH(justify) self.justify = justify end
 function Region:SetWordWrap(wrap) self.wrap = wrap end
+function Region:SetSpacing(spacing) self.spacing = spacing end
 function Region:SetMaxLines(lines) self.maxLines = lines end
 -- Like the client, SetTexture says whether the file exists; a missing one changes nothing.
 function Region:SetTexture(texture)

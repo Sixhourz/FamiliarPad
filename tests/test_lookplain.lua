@@ -21,7 +21,7 @@ function Run(ns)
 	local window, page = UI.window, UI.CurrentPage()
 
 	check(window.glow == nil and window.innerArt == nil, "no glow and no inner frame: the plain window")
-	local current = window.tabs[1]
+	local current = window.tabs[2] -- (Keybindings, after Home)
 	check(current.dress == nil, "the rail's tabs plain")
 	check(current.underline:IsShown() and current.bg:IsShown(), "the current section filled and underlined, as before")
 	local binds = window.pageTabs[1]

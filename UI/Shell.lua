@@ -13,16 +13,18 @@ local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-UI.SECTIONS = { "Keybindings", "Rings", "Targeting", "Interface", "Edit Mode", "Camera and feel",
+UI.SECTIONS = { "Home", "Keybindings", "Rings", "Targeting", "Interface", "Edit Mode", "Camera and feel",
 	"Profiles", "Help" }
 -- A picture before each section's name on the rail: the one list, ns.MENU_ICONS (Core/Init.lua).
 local M = ns.MENU_ICONS
 UI.SECTION_ICONS = {
-	Keybindings = M.keybindings, Rings = M.rings, Targeting = M.targeting, Interface = M.interface,
+	Home = M.familiarpad, Keybindings = M.keybindings, Rings = M.rings, Targeting = M.targeting, Interface = M.interface,
 	["Edit Mode"] = M.editmode, ["Camera and feel"] = M.camera, Profiles = M.profiles, Help = M.help,
 }
 UI.pages = {}
-local state = { section = "Keybindings", tabs = {} }
+-- (Home first after each login or reload, spec B: state starts afresh with the add-on; later opens
+-- go back to the last place.)
+local state = { section = "Home", tabs = {} }
 
 -- A pad key the window gets, as a spot ("bottom", "lb", "up") or a trigger ("lt", "rt").
 local KEY_SPOT = { PADLTRIGGER = "lt", PADRTRIGGER = "rt" }

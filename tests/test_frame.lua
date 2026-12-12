@@ -135,7 +135,7 @@ function Run(ns)
 	-- 2. L1 / R1 wrap: R1 on the last section goes to the first.
 	UI.Open("Help")
 	MOCK.Pad("PADRSHOULDER")
-	equal(UI.CurrentPage().section, "Keybindings", "R1 on Help goes round to Keybindings")
+	equal(UI.CurrentPage().section, "Home", "R1 on Help goes round to Home, the first")
 	MOCK.Pad("PADLSHOULDER")
 	equal(UI.CurrentPage().section, "Help", "L1 on Keybindings goes round to Help")
 

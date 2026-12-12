@@ -63,6 +63,7 @@ UI\Actions.lua
 UI\Flyout.lua
 UI\QuickMark.lua
 UI\QuickBind.lua
+UI\Pages\Home.lua
 UI\Pages\Keybindings.lua
 UI\Pages\KeyConfig.lua
 UI\Pages\Rules.lua

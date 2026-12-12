@@ -138,6 +138,8 @@ KNOWN_ATLASES = {
     "uiframe-activetab-left",  # file 4707839; the game's lit tab (UIFrame tabs)
     "_uiframe-activetab-center",  # file 4707839
     "uiframe-activetab-right",  # file 4707839
+    "common-icon-checkmark",  # file 3487944 (atlas 1563, element 11965): Home's checks, a check that passes
+    "services-icon-warning",  # file 1146909 (atlas 687, element 5017): Home's checks, one that doesn't
     "gamepad-smartnavcursor-panel-tab1-selected-glow",  # file 6227333 (atlas 3023, element 29557); the glow the
     # game's own pad pointer puts on a panel's tab: round the rail's lit section (spec A, 12 Dec)
     "options_tab_left",  # file 1318750; the game's Settings tabs
