@@ -99,7 +99,15 @@ function Run(ns)
 	ns.db.crosshair.look = "game"
 	check(UI.RowDimmed(rows.Colour) and UI.RowDimmed(rows.Size) and UI.RowDimmed(rows["Dark Edge"]),
 		"Game's Dot: Colour, Size and Dark Edge are greyed")
-	ns.db.crosshair.look = "circle"
+	-- (the author's screenshot, 12 Dec: Dark Edge's switch drew see-through, and stayed greyed after the
+	-- look changed. A change greys and un-greys the rows with it at once; a greyed switch is solid.)
+	rows.Crosshair.set("game")
+	local edgeRow = rows["Dark Edge"]
+	equal(edgeRow.frame:GetAlpha(), 1, "a greyed switch is never see-through")
+	equal(edgeRow.frame.label:GetAlpha(), 0.5, "its words are greyed")
+	rows.Crosshair.set("circle")
+	equal(edgeRow.frame.label:GetAlpha(), 1, "a look picked: Dark Edge is back at once")
+	equal(rows.Colour.frame:GetAlpha(), 1, "and Colour")
 	for _, choice in ipairs(rows.Crosshair.choices) do
 		check(choice[3] ~= nil, choice[2] .. ": a picture in the list")
 	end

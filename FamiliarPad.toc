@@ -60,6 +60,7 @@ UI\TargetTooltip.lua
 UI\CastBar.lua
 UI\Crosshair.lua
 UI\InteractPrompt.lua
+UI\CastRing.lua
 UI\StartMenu.lua
 UI\GameMenu.lua
 UI\Actions.lua

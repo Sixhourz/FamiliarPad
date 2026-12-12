@@ -797,6 +797,11 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   pointer shows) and fades `Icons` (`UIFrameFadeOut` / `FadeIn` 0.1 s round the swing timer); it never sets the dot's own
   alpha. So FamiliarPad's crosshair looks (UI/Crosshair.lua) are a frame of its own made a child of `Icons`, and the dot is
   faded by its own alpha, never hidden: the game's code moves, hides and fades the mark with the dot. **Unseen** in game.
+- The cast ring on the crosshair (UI/CastRing.lua) reads the player's cast as the cast bar does (`CastBar.Read`:
+  `UnitCastingInfo` / `UnitChannelInfo`, 8th / 7th value = can't be interrupted) and fades with the crosshair by looking
+  at `GamepadReticle.Icons:IsShown()` each frame it draws; `GamepadReticle.SwingTimer:IsShown()` says the game's swing ring
+  plays inside it. **Unseen**: whether Forever gives the player's own can't-be-interrupted flag (a secret value in a fight
+  is read as interruptible), and which way a reversed cooldown's swipe turns (the hold timer's, too).
 
 ## Not yet known
 

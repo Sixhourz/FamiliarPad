@@ -216,13 +216,40 @@ local function Make()
 	UI.AddRoot(frame)
 end
 
+-- Your latency in seconds (GetNetStats: the larger of home and world). The cast ring uses it too.
+function CastBar.LatencySeconds()
+	local _, _, home, world = GetNetStats()
+	return math.max(home or 0, world or 0) / 1000
+end
+
+-- The player's cast now, read from the game: { name, icon, start, finish (seconds), channel, locked
+-- (can't be interrupted) }, or nil. The bar and the cast ring on the crosshair (UI/CastRing.lua)
+-- both read it, so they never disagree. (A secret answer in a fight is passed on, never tested:
+-- locked is then treated as interruptible.)
+function CastBar.Read()
+	local name, _, icon, startMS, endMS, _, _, locked = UnitCastingInfo("player")
+	local channel = false
+	if not name then
+		local channelLocked
+		name, _, icon, startMS, endMS, _, channelLocked = UnitChannelInfo("player")
+		channel, locked = name ~= nil, channelLocked
+	end
+	if not name or not startMS or not endMS then
+		return nil
+	end
+	local secret = _G.issecretvalue
+	if secret and secret(locked) then
+		locked = false
+	end
+	return { name = name, icon = icon, start = startMS / 1000, finish = endMS / 1000, channel = channel, locked = locked and true or false }
+end
+
 local function Latency()
 	if not Set("latency") or not cast then
 		frame.latency:Hide()
 		return
 	end
-	local _, _, home, world = GetNetStats()
-	local seconds = math.max(home or 0, world or 0) / 1000
+	local seconds = CastBar.LatencySeconds()
 	local share = math.min(1, seconds / math.max(cast.finish - cast.start, 0.001))
 	local width = (frame:GetWidth() - 2) * share
 	if width < 1 then
@@ -251,16 +278,12 @@ function CastBar.Start()
 	if not frame then
 		Make()
 	end
-	local name, _, _, startMS, endMS = UnitCastingInfo("player")
-	local channel = false
-	if not name then
-		name, _, _, startMS, endMS = UnitChannelInfo("player")
-		channel = name ~= nil
-	end
-	if not name or not startMS or not endMS then
+	local read = CastBar.Read()
+	if not read then
 		return
 	end
-	cast = { name = name, start = startMS / 1000, finish = endMS / 1000, channel = channel }
+	local name, channel = read.name, read.channel
+	cast = { name = name, start = read.start, finish = read.finish, channel = channel }
 	CastBar.Place()
 	UI.Fill(frame.fill, channel and CHANNEL or CAST)
 	frame.name:SetText(name)
@@ -339,6 +362,9 @@ end
 function CastBar.Test(on)
 	CastBar.testing = on or nil
 	CastBar.Ghost()
+	if UI.CastRing then
+		UI.CastRing.Test(on) -- (the ring on the crosshair runs its own test cast beside it)
+	end
 	if not on then
 		if cast and cast.test then
 			CastBar.Stop()

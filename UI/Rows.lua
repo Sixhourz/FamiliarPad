@@ -45,9 +45,26 @@ UI.RowDimmed = Dimmed
 
 local Describe, ListDraw -- (the mouse's parts, made before them, use them)
 
+-- A colour seen at DIM_ALPHA over the window, drawn solid (a greyed switch: its track is three
+-- parts that overlap, and see-through parts showed the overlaps as lighter bands. the author's
+-- screenshot, 12 Dec, Dark Edge on Interface › Crosshair.)
+local function Greyed(colour)
+	local w = C.window
+	return { colour[1] * DIM_ALPHA + w[1] * (1 - DIM_ALPHA), colour[2] * DIM_ALPHA + w[2] * (1 - DIM_ALPHA),
+		colour[3] * DIM_ALPHA + w[3] * (1 - DIM_ALPHA), 1 }
+end
+
 local function Refresh(row)
 	local frame = row.frame
-	frame:SetAlpha(Dimmed(row) and DIM_ALPHA or 1)
+	local dimmed = Dimmed(row)
+	if row.kind == "toggle" then
+		-- (Its words greyed and its switch drawn solid in greyed colours, never see-through.)
+		frame:SetAlpha(1)
+		frame.label:SetAlpha(dimmed and DIM_ALPHA or 1)
+		frame.value:SetAlpha(dimmed and DIM_ALPHA or 1)
+	else
+		frame:SetAlpha(dimmed and DIM_ALPHA or 1)
+	end
 	frame.value:SetText(ValueText(row))
 	if frame.changed then
 		frame.changed:SetShown(UI.RowChanged and UI.RowChanged(row) or false)
@@ -71,8 +88,9 @@ local function Refresh(row)
 		-- (A switch: a round-ended track, green On and grey Off, with a dark dot right when On and
 		-- left when Off. The square track and the light dot on light grey read as blocks in the
 		-- game, Off brighter than On: the author's screenshot, 10 Dec.)
+		local colour = on and C.green or C.edge
 		for _, part in ipairs(frame.track) do
-			UI.Fill(part, on and C.green or C.edge)
+			UI.Fill(part, dimmed and Greyed(colour) or colour)
 		end
 		UI.Fill(frame.dot, C.window)
 		frame.dot:ClearAllPoints()

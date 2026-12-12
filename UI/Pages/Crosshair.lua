@@ -12,13 +12,20 @@ local function IsGame()
 end
 
 local function Row(kind, label, key, about, extra)
-	local row = {
+	local row
+	row = {
 		label = label, kind = kind, default = ns.defaults.crosshair[key], about = about,
 		get = function() return Cross.Setting(key) end,
 		set = function(value)
 			ns.db.crosshair[key] = value
 			ns.Log("ui", "crosshair %s = %s", key, tostring(value))
 			Cross.Apply()
+			-- (Rows that grey with this one follow at once: the author's screenshot, 12 Dec.)
+			for _, other in ipairs(row.page and row.page.rows or {}) do
+				if other.frame then
+					UI.RefreshRow(other)
+				end
+			end
 		end,
 	}
 	for name, value in pairs(extra or {}) do

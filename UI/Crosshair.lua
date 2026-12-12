@@ -10,8 +10,8 @@
 -- game's swing timer plays (gamepadreticle.lua 6429360: Icons:SetShown, UIFrameFadeOut(Icons)),
 -- all by the game's own code. Nothing of the game's is moved, hidden or called.
 --
--- The hold timer's copy on the crosshair (UI/HoldTimer.lua) takes the same spot: while it shows the
--- mark fades, as the game's swing timer fades its dot.
+-- The hold timer's copy on the crosshair (UI/HoldTimer.lua) and the cast ring (UI/CastRing.lua) take
+-- the same spot: while either shows the mark fades, as the game's swing timer fades its dot.
 
 local _, ns = ...
 local UI = ns.UI
@@ -79,7 +79,7 @@ function Cross.Colour(colour)
 end
 
 local mark -- FamiliarPad's frame on the game's crosshair
-local covered -- the hold timer's copy shows on the spot
+local covers = {} -- by source ("hold": the hold timer's copy; "cast": the cast ring): something shows on the spot
 local preview -- Interface › Crosshair shows: the mark shows even where the game's dot wouldn't
 
 local function Reticle()
@@ -162,16 +162,17 @@ function Cross.Apply()
 	frame.edge:SetTexture(Cross.Picture(look, true))
 	frame.edge:SetVertexColor(0, 0, 0, EDGE_ALPHA)
 	frame.edge:SetShown(Setting("edge") and true or false)
-	frame:SetAlpha(covered and 0 or 1)
+	frame:SetAlpha(next(covers) and 0 or 1)
 	frame:Show()
 	GameDot(true)
 end
 
--- From UI/HoldTimer.lua: its copy on the crosshair shows (true) or went (false).
-function Cross.Cover(on)
-	covered = on and true or nil
+-- From UI/HoldTimer.lua (source "hold", its copy on the crosshair) and UI/CastRing.lua ("cast"):
+-- something shows on the spot (true) or went (false). The mark fades while any does.
+function Cross.Cover(on, source)
+	covers[source or "hold"] = on and true or nil
 	if mark and mark:IsShown() then
-		mark:SetAlpha(covered and 0 or 1)
+		mark:SetAlpha(next(covers) and 0 or 1)
 	end
 end
 

@@ -1,5 +1,5 @@
--- Interface › Cast Bar: your cast bar (FamiliarPad's, the game's or none; where, how wide, what it
--- says) and the target's (the game's own on the Target Frame, with an orange edge when its
+-- Interface › Cast Bar: the cast ring on the crosshair (UI/CastRing.lua), your cast bar (FamiliarPad's,
+-- the game's or none; where, how wide, what it says) and the target's (the game's own on the Target Frame, with an orange edge when its
 -- spell can be interrupted). The bar itself is UI/CastBar.lua.
 
 local _, ns = ...
@@ -7,13 +7,21 @@ local UI = ns.UI
 local C = UI.COLOR
 
 local function Row(kind, label, key, about, extra)
-	local row = {
+	local row
+	row = {
 		label = label, kind = kind, default = ns.defaults.cast[key], about = about,
 		get = function() return ns.db.cast[key] end,
 		set = function(value)
 			ns.db.cast[key] = value
 			ns.Log("ui", "cast %s = %s", key, tostring(value))
 			UI.CastBar.Apply()
+			UI.CastRing.Apply()
+			-- (Rows that grey with this one follow at once: the author's screenshot, 12 Dec.)
+			for _, other in ipairs(row.page and row.page.rows or {}) do
+				if other.frame then
+					UI.RefreshRow(other)
+				end
+			end
 		end,
 	}
 	for name, value in pairs(extra or {}) do
@@ -32,9 +40,9 @@ UI.AddPage({
 			if show == "game" then
 				return "Live: the box marks where the game draws its cast bar. It fills on a real cast. Position, Width and the rows under them are for FamiliarPad's cast bar."
 			elseif show == "none" then
-				return "Live: Show is None, so no cast bar shows."
+				return "Live: Show is None, so no cast bar shows; the cast ring on the crosshair runs a test cast if it is On."
 			end
-			return "Live: a test cast of 2 seconds runs over and over on your cast bar while this page shows."
+			return "Live: a test cast of 2 seconds runs over and over on your cast bar and the cast ring while this page shows."
 		end,
 		Start = function() UI.CastBar.Test(true) end,
 		Stop = function() UI.CastBar.Test(false) end,
@@ -47,10 +55,19 @@ UI.AddPage({
 		end,
 	},
 	title = "Cast Bar",
-	sub = "Your cast bar and the target's.",
+	sub = "Your cast ring and cast bar, and the target's.",
 	Build = function(page, frame)
+		local function RingOff()
+			return not ns.db.cast.ring
+		end
 		UI.StandardPage(page, frame, {
 			{
+				-- (the author, 12 Dec: the CastRing board, built as drawn; On at first, 11 Dec 10:53 PM.)
+				{ "On the Crosshair", {
+					Row("toggle", "Crosshair Cast Ring", "ring", "Every spell with a cast time or a channel shows as a ring round the crosshair, its picture in the middle: gold for a cast, green for a channel, steel when it can't be interrupted, red at the end for your latency and when it is interrupted. It shows with any cast bar, or alone with Show: None."),
+					Row("choice", "Ring Size", "ringSize", "How big the cast ring on the crosshair is. Medium is bigger than the hold ring, so the spell's picture reads at a glance.", {
+						choices = UI.CastRing.SIZES, dim = RingOff }),
+				} },
 				{ "Your Cast Bar", {
 					Row("choice", "Show", "show", "FamiliarPad's cast bar, the game's own, or none. FamiliarPad's follows where you put it below.", {
 						choices = { { "padline", "FamiliarPad Cast Bar" }, { "game", "Game's Cast Bar" }, { "none", "None" } } }),
