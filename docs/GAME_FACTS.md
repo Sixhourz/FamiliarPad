@@ -888,7 +888,17 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   was never blamed before 78efa21 added the entry. verify.py fails on any write into the game's menus.
 - The bag's footer (containerframe.lua 5613773, `ContainerFrameCombinedBagsMixin:SetupGamepad`) uses every face
   button on an item: Cross pick up, Square use / equip / open / read / sell, Triangle More Actions, Circle back.
-  No key is free to take as FamiliarPad takes the spellbook's Square, so a bag item's Bind stays the game's.
+  No key is free to take as FamiliarPad takes the spellbook's Square, so FamiliarPad never adds to that menu;
+  its own Item Menu (UI/BagMenu.lua) takes Triangle instead, as BagPad Forever 1.5.4 does (MIT, read for facts).
+- The bag item menu (BagPad's way, the author 12 Dec 1:05 AM): while the game's bag has the pad and the pointer is on an
+  item cell (`buttonContext == "ButtonContext_ContainerFrameItemButton"`), a pad key bound by override to a
+  FamiliarPad secure button wins over the game's footer binding (newest binding on top; re-done after every
+  AddBindingSet/RemoveSet). The game's own window is never shown, hidden or marked. Its rows use only calls an
+  add-on may make out of a fight: `C_Container.SplitContainerItem(bag, slot, n)` (the split lands on the cursor),
+  `C_Item.ConfirmDeleteItem(guid)` with `C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(...))` (the game's
+  own Delete dialog asks), Feed Pet as a secure spell button (spell 6991, `target-bag` / `target-slot`), Inspect
+  in FamiliarPad's own model (`DressUpModel:TryOn(link)`), never the game's Dressing Room. Unproven until seen in
+  the game: the key-on-top while the footer shows Triangle; Feed Pet by secure attributes on Forever.
 - The game's own Bind of an item (`GamepadActionBarEditFrame:BindItem`, actionbareditframe.lua 7050698) places it
   with `AssignActionToGamepadStandardSlot` on the slot pressed. On a bare face button that is the top bar's
   reserved slot (nothing placed). Leaving it from add-on code (`ExitBindingMode`) runs `ShowUIPanel` /

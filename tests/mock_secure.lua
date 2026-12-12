@@ -1311,6 +1311,7 @@ function C_Container.UseContainerItem(bag, slot)
 end
 function C_Container.SortBags() M.sorted = true end
 function C_Container.PickupContainerItem(bag, slot) M.cursor = { "bag", bag, slot } end
+function CursorHasItem() return M.cursor ~= nil and (M.cursor[1] == "bag" or M.cursor[1] == "item") end
 function DeleteCursorItem()
 	if M.cursor and M.cursor[1] == "bag" then
 		local bag, slot = M.cursor[2], M.cursor[3]

@@ -90,8 +90,12 @@ local function BookOpen()
 	return true
 end
 
--- Whether the spellbook's {left} / {top} are FamiliarPad's now.
+-- Whether the spellbook's {left} / {top} are FamiliarPad's now; {top} also in the game's bag, on
+-- an item: FamiliarPad's item menu (UI/BagMenu.lua).
 local function Wanted(key)
+	if key == TRIANGLE and UI.BagMenu and UI.BagMenu.Wanted() then
+		return true
+	end
 	if not (ns.db and ns.db.spellbookQuickBind and ns.Active and ns.Active()) then
 		return false
 	end
@@ -134,6 +138,11 @@ end
 -- The press: {left} with the spell the pointer is on, {top} with nothing in hand.
 local function Pressed(key)
 	if InCombatLockdown() then
+		return
+	end
+	if key == TRIANGLE and UI.BagMenu and UI.BagMenu.Wanted() then
+		UI.BagMenu.Open()
+		GameBind.Refresh()
 		return
 	end
 	if key == SQUARE then
@@ -200,8 +209,14 @@ local function HookStack()
 		return
 	end
 	stackHooked = true
-	ns.Hook(manager, "AddBindingSet", GameBind.Refresh)
-	ns.Hook(manager, "RemoveSet", GameBind.Refresh)
+	local function Changed()
+		GameBind.Refresh()
+		if UI.BagMenu then
+			UI.BagMenu.StackChanged()
+		end
+	end
+	ns.Hook(manager, "AddBindingSet", Changed)
+	ns.Hook(manager, "RemoveSet", Changed)
 end
 
 -- The game's own Bind and Edit Action Bar (actionbareditframe.lua 7050698): its frame catches the

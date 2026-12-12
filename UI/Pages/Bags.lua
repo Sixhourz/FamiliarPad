@@ -19,7 +19,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Bags",
 	title = "Bags",
-	sub = "The game's own bag, every press the game's, in FamiliarPad's look.",
+	sub = "The game's own bag in FamiliarPad's look, with FamiliarPad's item menu on {top}.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
@@ -28,6 +28,16 @@ UI.AddPage({
 						get = function() return ns.db.bags.look ~= false end,
 						set = function(value) UI.GameBags.SetLook(value) end,
 						about = "On: the game's bag wears the window's frame and its glow while it has the controller, how many slots are free on top, the bar's slot art, the item level on gear, and the pointer in the item's colour. Off: the game's bag exactly as the game draws it. Every press is the game's either way." },
+					{ label = "Item Menu", kind = "toggle", default = ns.defaults.bagItemMenu,
+						get = function() return ns.db.bagItemMenu ~= false end,
+						set = function(value)
+							ns.db.bagItemMenu = value and true or false
+							ns.Log("ui", "bag item menu = %s", tostring(value))
+							if UI.GameBind then
+								UI.GameBind.Refresh()
+							end
+						end,
+						about = "On: {top} on an item opens FamiliarPad's list beside it: Quick Bind, Inspect, Feed Pet, Split Stack, Share in Chat, Destroy Item, the ones that apply. {top} again is the game's own More Actions. Off: {top} is the game's More Actions at once. With BagPad on, its own item menu has {top}." },
 				} },
 			},
 			{

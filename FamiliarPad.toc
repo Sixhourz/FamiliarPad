@@ -96,5 +96,6 @@ UI\Pages\Profiles.lua
 UI\Pages\Help.lua
 UI\Pages\Search.lua
 UI\GameBags.lua
+UI\BagMenu.lua
 UI\Chat.lua
 UI\Setup.lua

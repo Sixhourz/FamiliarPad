@@ -45,7 +45,8 @@ end
 -- before the lockdown, so its bindings come off in time), and it doesn't open in one: the pad
 -- is the player's at once, as in Controller Forever.
 local PAD_FORMS = { "", "SHIFT-", "CTRL-", "ALT-" }
-function UI.PadKeys(frame, button, secureSpot, handler)
+-- skip: spots left the game's while the frame shows (the bag item menu leaves {top} to the game).
+function UI.PadKeys(frame, button, secureSpot, handler, skip)
 	button:SetScript("PreClick", function(_, mouse)
 		handler(mouse == "LeftButton" and secureSpot or mouse)
 	end)
@@ -54,7 +55,7 @@ function UI.PadKeys(frame, button, secureSpot, handler)
 			ClearOverrideBindings(button)
 			if on then
 				for key, spot in pairs(KEY_SPOT) do
-					for _, form in ipairs(PAD_FORMS) do
+					for _, form in ipairs(skip and skip[spot] and {} or PAD_FORMS) do
 						SetOverrideBindingClick(button, true, form .. key, button:GetName(),
 							spot == secureSpot and "LeftButton" or spot)
 					end
