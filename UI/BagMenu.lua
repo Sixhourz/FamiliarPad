@@ -81,12 +81,11 @@ end
 
 -- The game's pointer, when it is on an item of the bag or on a worn item.
 local function Pointed()
-	local nav = rawget(_G, "SmartNavigation")
-	local ok, button = pcall(function() return nav and nav.GetCurrentButton and nav:GetCurrentButton() end)
-	if ok and type(button) == "table" and button.buttonContext == "ButtonContext_PaperDollItemSlotButton" then
+	local button = ns.Game.Pointed()
+	if button and button.buttonContext == "ButtonContext_PaperDollItemSlotButton" then
 		return Worn(button)
 	end
-	if not ok or type(button) ~= "table" or button.buttonContext ~= "ButtonContext_ContainerFrameItemButton" then
+	if not button or button.buttonContext ~= "ButtonContext_ContainerFrameItemButton" then
 		return nil
 	end
 	if type(button.GetBagID) ~= "function" or type(button.GetID) ~= "function" then
@@ -444,9 +443,7 @@ end
 
 -- The window the game gives the controller to now (read only).
 function Focus()
-	local mode = rawget(_G, "GamepadMode")
-	local fcm = type(mode) == "table" and mode.FrameControlsManager or nil
-	return type(fcm) == "table" and fcm.focusedFrame or nil
+	return ns.Game.Focused()
 end
 
 -- The game's controls stack changed while the list is open: a game menu came up ({top}, More

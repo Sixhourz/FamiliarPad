@@ -25,7 +25,7 @@ local function Try(what, fn)
 end
 
 function Start.Apply()
-	local menu = _G.GamepadRadial
+	local menu = ns.Game.Radial()
 	if not menu or InCombatLockdown() then
 		return
 	end
@@ -56,7 +56,7 @@ end
 -- The menu loads with Blizzard_GamePad; it's placed each time it shows, after the game set it up.
 local hooked
 local function Hook()
-	local menu = _G.GamepadRadial
+	local menu = ns.Game.Radial()
 	if menu and not hooked then
 		hooked = true
 		ns.HookScript(menu, "OnShow", Start.Apply)

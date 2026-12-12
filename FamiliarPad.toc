@@ -12,6 +12,13 @@
 
 Core\Init.lua
 Core\Log.lua
+Game\Frames.lua
+Game\Focus.lua
+Game\Stack.lua
+Game\Pointer.lua
+Game\Bar.lua
+Game\Bags.lua
+Game\CONTRACT.lua
 Core\Devices.lua
 Core\Binds.lua
 Core\Crossbar.lua

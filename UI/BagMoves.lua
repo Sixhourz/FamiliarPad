@@ -46,11 +46,7 @@ local function Visible(frame)
 	return type(frame) == "table" and type(frame.IsVisible) == "function" and frame:IsVisible() and true or false
 end
 
-local function Pointer()
-	local nav = rawget(_G, "SmartNavigation")
-	local ok, button = pcall(function() return nav and nav.GetCurrentButton and nav:GetCurrentButton() end)
-	return ok and type(button) == "table" and button or nil
-end
+local Pointer = ns.Game.Pointed
 
 -- The slot a game button is: "bags" or "bank", its bag (or the bank's tab) and slot; nil for
 -- anything else (Close, the bag bar, a bank tab's bag button).
@@ -181,9 +177,7 @@ local function Common()
 		return false
 	end
 	-- (Select gives the controller back to the world with the windows open: the pointer is only hidden.)
-	local mode = rawget(_G, "GamepadMode")
-	local fcm = type(mode) == "table" and mode.FrameControlsManager
-	if type(fcm) == "table" and fcm.isUIFocused == false then
+	if ns.Game.UIFocused() == false then
 		return false
 	end
 	return true

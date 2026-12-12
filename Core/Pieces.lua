@@ -504,7 +504,7 @@ local function ShowTicked(frame)
 end
 
 local function GamePieces()
-	local manager = EditModeManagerFrame
+	local manager = ns.Game.EditMode()
 	local frames = manager and manager.registeredSystemFrames
 	if type(frames) ~= "table" or #frames == 0 then
 		return FIXED
@@ -513,7 +513,7 @@ local function GamePieces()
 	for _, frame in ipairs(frames) do
 		local named = frame.GetName and frame:GetName()
 		local on = frame:IsShown() and (frame:GetAlpha() or 1) > 0
-		if frame ~= _G.GamepadMainActionBarFrame and (on or ALWAYS[named] or ShowTicked(frame)) then
+		if frame ~= ns.Game.Bar() and (on or ALWAYS[named] or ShowTicked(frame)) then
 			local name = frame.systemNameString
 			if type(name) == "string" and frame.addSystemIndexToName and frame.systemIndex then
 				name = name:format(frame.systemIndex)

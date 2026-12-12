@@ -821,6 +821,52 @@ CHAT_HIDE_FORBIDDEN = [
 ]
 
 
+# THE door to the game (the restructure, step B1, project plan "FamiliarPad restructure", 12 Dec): the game's
+# private controller tables and frames are read in Game/ only (ns.Game). GAME_DOOR_WAITING is the ratchet: the
+# files not moved yet and the names each still uses. It may only shrink: a file not on it that uses one of
+# these names fails, and so does a name listed for a file that no longer uses it (take it off the list).
+# Hide Chat's reads stay as they are for good (GAME_DOOR_KEPT below, CLAUDE.md rule 11).
+GAME_NAMES = ["GamepadMode", "FrameControlsManager", "SmartNavigation", "GamepadSharedUtility", "InputBindingManager",
+              "GamepadMainActionBarFrame", "GamepadActionBarEditFrame", "ContainerFrameCombinedBags", "GamepadRadial",
+              "EditModeManagerFrame", "GamepadHudMode", "PopupHandler"]
+GAME_DOOR_WAITING = {
+}
+# For good, not waiting: Hide Chat's reads (Core/ChatHide/Gamepad.lua) are Forever Chat Toggle's engine, copied,
+# with its guards (CLAUDE.md rule 11): left as they are, never moved (the overseer, 12 Dec). Its reads have
+# lines in Game/CONTRACT.lua naming it as the reader.
+GAME_DOOR_KEPT = {
+    "Core/ChatHide/Gamepad.lua": {"FrameControlsManager", "GamepadMode", "SmartNavigation"},
+}
+# A walk of a frame's children reads the game's frames too (a forbidden one errors on any call): Game.Children
+# leaves those out. These files walk only FamiliarPad's own frames: the layout check's roots (UI/Layout.lua)
+# and the bar's box (UI/Setup.lua).
+OWN_CHILDREN = {"UI/Layout.lua", "UI/Setup.lua"}
+
+
+def game_door_problems():
+    problems = []
+    used = {}
+    for name in toc_files():
+        rel = name.replace("\\", "/")
+        if rel.startswith("Game/"):
+            continue
+        path = ADDON / rel
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("--", 1)[0]
+            found = [game for game in GAME_NAMES if re.search(r'(?<!\w)' + game + r'(?!\w)', code)]
+            if ":GetChildren(" in code and rel not in OWN_CHILDREN:
+                found.append("GetChildren")
+            for game in found:
+                used.setdefault(rel, set()).add(game)
+                if game not in GAME_DOOR_WAITING.get(rel, set()) | GAME_DOOR_KEPT.get(rel, set()):
+                    door = "Game.Children" if game == "GetChildren" else "ns.Game (Game/)"
+                    problems.append(f"{rel}:{number}: reads the game's {game} straight: go through {door}")
+    for rel, names in sorted(list(GAME_DOOR_WAITING.items()) + list(GAME_DOOR_KEPT.items())):
+        for game in sorted(names - used.get(rel, set())):
+            problems.append(f"{rel}: no longer uses {game}: take it off GAME_DOOR_WAITING in verify.py (the list only shrinks)")
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -873,7 +919,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad

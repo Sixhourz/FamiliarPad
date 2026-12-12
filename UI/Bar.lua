@@ -597,7 +597,7 @@ function Bar.Place()
 	local at = Set("at")
 	-- (Until Edit Mode moves it, it sits where the game's bar is: the same middle, so every part
 	-- lines up with the game's, flyouts too.)
-	local game = _G.GamepadMainActionBarFrame
+	local game = ns.Game.Bar()
 	if not at and game and game.GetNumPoints and game:GetNumPoints() > 0 and game:GetCenter() then
 		local x, y = ns.MiddleOf(game)
 		at = { x = x, y = y }
@@ -648,7 +648,7 @@ end
 
 -- The game's bar for a layer: the bar a press goes to now.
 local function LayerOfGameBar(bar)
-	local unit = _G.GamepadMainActionBarFrame and _G.GamepadMainActionBarFrame.PageUnit
+	local unit = ns.Game.PageUnit()
 	local own = unit and unit.actionBars
 	if own then
 		for key, layer in pairs({ topBar = "", leftBar = "LT", rightBar = "RT", bottomBar = "LTRT" }) do
@@ -661,7 +661,7 @@ local function LayerOfGameBar(bar)
 end
 
 function Bar.GameBar()
-	local game = _G.GamepadMainActionBarFrame
+	local game = ns.Game.Bar()
 	if not game or InCombatLockdown() then
 		return
 	end
@@ -788,8 +788,7 @@ function Bar.Extras()
 	if not extras then
 		return
 	end
-	local game = _G.GamepadMainActionBarFrame
-	local unit = game and game.PageUnit
+	local unit = ns.Game.PageUnit()
 	for _, shoulder in ipairs(extras.shoulders) do
 		local key = shoulder.info.key
 		local gameIcon = unit and unit[key .. "ShoulderIcon"]
@@ -922,7 +921,7 @@ local function Binding(on, quick)
 	if opened and Bar.LAYOUTS[Set("layout") or "cross"] ~= Bar.LAYOUTS.cross and not InCombatLockdown() then
 		Bar.Place()
 	end
-	local edit = _G.GamepadActionBarEditFrame
+	local edit = ns.Game.EditFrame()
 	if not quick and edit and edit.PageUnit and not InCombatLockdown() then
 		Try("bind bar alpha", function() edit.PageUnit:SetAlpha(on and 0 or 1) end)
 	end
@@ -1281,7 +1280,7 @@ function Bar.Make()
 	Glyphs()
 	Bar.Place()
 	Bar.Refresh()
-	local edit = _G.GamepadActionBarEditFrame
+	local edit = ns.Game.EditFrame()
 	if edit and edit.HookScript then
 		ns.HookScript(edit, "OnShow", function() Binding(true) end)
 		ns.HookScript(edit, "OnHide", function() Binding(false) end)
@@ -1317,7 +1316,7 @@ ns.On("PLAYER_LOGIN", function()
 end)
 -- The game says when LT or RT goes down or up.
 ns.On("PLAYER_LOGIN", function()
-	local mode = _G.GamepadMode
+	local mode = ns.Game.Mode()
 	if mode and mode.RegisterCrossBarModifierStateChanged then
 		mode.RegisterCrossBarModifierStateChanged(function() Bar.Update(true) end, Bar)
 	end

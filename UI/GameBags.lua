@@ -48,9 +48,7 @@ local dress -- FamiliarPad's frame under the game's bag: the fill, the metal fra
 local cells = setmetatable({}, { __mode = "k" }) -- the game's item button -> FamiliarPad's parts
 local waiting -- a place to set once the fight ends
 
-local function Bag()
-	return rawget(_G, "ContainerFrameCombinedBags")
-end
+local Bag = ns.Game.Bags
 
 function GameBags.Frame()
 	return Bag()
@@ -687,7 +685,7 @@ ns.AfterLoad(function()
 	end
 	local bag = Bag()
 	if not bag then
-		ns.Log("ui", "the game's bag (ContainerFrameCombinedBags) isn't there: its look is left alone")
+		ns.Log("ui", "the game's bag (Game.Bags) isn't there: its look is left alone")
 		return
 	end
 	MakeDress(bag) -- (at login, before the bag is ever open: the pointer never sees a frame appear)

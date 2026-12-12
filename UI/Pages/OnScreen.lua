@@ -185,7 +185,7 @@ UI.AddPage({
 				return PB.Frame(), "the progress bars"
 			end
 			if row and row.gameBar then
-				local game = _G.GamepadMainActionBarFrame
+				local game = ns.Game.Bar()
 				return game and game:IsShown() and game or nil, "the game's bar"
 			end
 			return UI.Bar.Box(), "the bar"
@@ -221,7 +221,7 @@ UI.AddPage({
 					Row("toggle", "Hide the Game's Bar", "hideGame",
 						"The game's own crossbar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight.",
 						{ gameBar = true, noPreview = function()
-							local game = _G.GamepadMainActionBarFrame
+							local game = ns.Game.Bar()
 							if not (game and game:IsShown()) then
 								return "the game's bar isn't on the screen now, so there is nothing to make see-through."
 							end

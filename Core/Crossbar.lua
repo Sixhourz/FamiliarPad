@@ -61,8 +61,7 @@ function ns.FormCover()
 	if not (bonus and bonus()) then
 		return nil
 	end
-	local main = _G.GamepadMainActionBarFrame
-	local unit = main and main.PageUnit
+	local unit = ns.Game.PageUnit()
 	local bar = unit and unit.TopCenteredAnchor and unit.TopCenteredAnchor.StanceBar
 	if not (bar and bar.IsShown and bar:IsShown() and ns.OverrideLayer) then
 		return nil

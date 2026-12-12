@@ -316,8 +316,7 @@ local KEEP_OFF = [[
 ]]
 local keepers = {}
 local function ClassSlot(side)
-	local main = _G.GamepadMainActionBarFrame
-	local unit = main and main.PageUnit
+	local unit = ns.Game.PageUnit()
 	return unit and unit[side .. "ClassAction"] or nil
 end
 local function SwitchSlot(side, off)
