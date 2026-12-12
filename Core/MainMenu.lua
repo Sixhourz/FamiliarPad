@@ -229,7 +229,7 @@ local function Disarm(why)
 		C_Timer.After(1, function() Disarm(why) end)
 		return
 	end
-	ClearOverrideBindings(armOwner)
+	ns.KeyOwner.Clear("game menu arm", armOwner)
 	armedAt = nil
 	if ns.UI and ns.UI.Notice then
 		ns.UI.Notice(nil)
@@ -251,7 +251,7 @@ function MainMenu.Arm(command)
 			ns.HookScript(menu, "OnShow", function() Disarm("Game Menu open") end)
 		end
 	end
-	SetOverrideBinding(armOwner, true, "PAD1", command)
+	ns.KeyOwner.Command("game menu arm", "modal", armOwner, "PAD1", command)
 	local at = GetTime()
 	armedAt = at
 	if ns.UI and ns.UI.Notice then

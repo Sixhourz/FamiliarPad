@@ -1636,9 +1636,9 @@ function ns.ApplyStartKey(fight)
 	end
 	startKey = want
 	if want == "escape" then
-		SetOverrideBinding(header, true, "PADFORWARD", "TOGGLEGAMEMENU")
+		ns.KeyOwner.Command("start", "feature", header, "PADFORWARD", "TOGGLEGAMEMENU")
 	else
-		SetOverrideBindingClick(header, true, "PADFORWARD", button:GetName())
+		ns.KeyOwner.Click("start", "feature", header, "PADFORWARD", button:GetName())
 	end
 	ns.Log("bind", "Start: %s", why and ("the game's Escape (" .. why .. " open)") or "FamiliarPad's button (the game's Back with a target, else the Main Menu)")
 end
@@ -1721,7 +1721,7 @@ function ApplyBindsNow(why)
 	RestoreOldCVars()
 	-- (ClearBindings and SetBindingClick are only methods of a frame handle inside a snippet;
 	-- out here they are the game's global functions.)
-	ClearOverrideBindings(header)
+	ns.KeyOwner.Clear("press", header)
 	header:SetAttribute("lt", TriggerIndex("PADLTRIGGER", 7))
 	header:SetAttribute("rt", TriggerIndex("PADRTRIGGER", 8))
 	header:SetAttribute("lb", TriggerIndex("PADLSHOULDER", 5))
@@ -1751,7 +1751,7 @@ function ApplyBindsNow(why)
 		local straight = on and ns.StraightKey(spot, binds)
 		if straight then
 			-- (The key itself to the game's command, press and release: Auto Run, the ping wheel.)
-			SetOverrideBinding(header, true, entry.key, straight)
+			ns.KeyOwner.Command("press", "row", header, entry.key, straight)
 			bound[spot] = true
 			straightKeys[spot] = straight
 			if button then
@@ -1850,7 +1850,7 @@ function ApplyBindsNow(why)
 				holds = holds + 1
 				clock:SetFrameRef("h" .. holds, button)
 			end
-			SetOverrideBindingClick(header, true, entry.key, button:GetName())
+			ns.KeyOwner.Click("press", "row", header, entry.key, button:GetName())
 		elseif button then
 			Unused(button, spot)
 		end

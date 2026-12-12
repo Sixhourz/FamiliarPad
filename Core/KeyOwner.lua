@@ -1,0 +1,191 @@
+-- One owner of the keys (the restructure's step B4, project plan "FamiliarPad restructure", 12 Dec).
+-- Named KeyOwner, not Keys: ns.Keys is the button-token drawer (Core/Devices.lua).
+--
+-- Every key binding FamiliarPad writes from Lua goes through here: a part claims keys at a level, and
+-- the highest level holds each key (ConsolePort's rule, "nothing outside the controller writes an
+-- override binding"). Levels, low to high:
+--   row         the press core's own buttons (Core/Press.lua)
+--   feature     Double Tap's triggers, Start (Core/DoubleTap.lua, Core/MainMenu.lua)
+--   gamewindow  the spellbook's and the bag's keys, while that game window has the pad (UI/GameBind.lua)
+--   modal       FamiliarPad's window, the Main Menu ring's page keys, the recorder's probe
+-- Bindings set inside secure snippets (Core/Press.lua's in-fight ones) stay there; they are declared
+-- here (KeyOwner.Declare) so /fpad keys can list them.
+--
+-- The switch: FamiliarPadDB.dev.keyOwner, off by default.
+--   Off: each call writes the game's binding exactly as the part did before (same frame, same order),
+--        and the owner only records who holds what.
+--   On:  the owner alone writes, on its own frame: each key gets the highest claim on it (the newest
+--        on a tie), and a key let go goes to the claim under it.
+--
+--   KeyOwner.Clear(owner, frame)                         the part's keys let go (ClearOverrideBindings)
+--   KeyOwner.Click(owner, level, frame, key, button, mouse)   a key clicks a button (SetOverrideBindingClick)
+--   KeyOwner.Command(owner, level, frame, key, command)  a key runs a command, or with nil lets go (SetOverrideBinding)
+--   KeyOwner.Declare(owner, level, keys, what)           keys bound in secure code, for the list only
+--   KeyOwner.Lines()                                     /fpad keys: each key, who holds it, at what level, what waits under it
+
+local _, ns = ...
+local K = {}
+ns.KeyOwner = K
+
+K.LEVELS = { "row", "feature", "gamewindow", "modal" }
+local RANK = { row = 1, feature = 2, gamewindow = 3, modal = 4 }
+
+ns.defaults.dev = ns.defaults.dev or {}
+ns.defaults.dev.keyOwner = false
+
+local claims = {} -- owner -> key -> { level, kind, target, mouse, at }
+local declared = {} -- owner -> { level, keys, what }
+local frameOf = {} -- owner -> the game frame its bindings went on (with the switch off)
+local seq = 0
+local frame -- the owner's own frame, made the first time the switch is on
+
+function K.On()
+	local dev = ns.db and ns.db.dev
+	return type(dev) == "table" and dev.keyOwner == true
+end
+
+local function Frame()
+	if not frame then
+		frame = CreateFrame("Frame")
+	end
+	return frame
+end
+
+-- The claim that holds a key now: the highest level, the newest on a tie.
+local function Holder(key)
+	local best, bestOwner
+	for owner, keys in pairs(claims) do
+		local claim = keys[key]
+		if claim and (not best or RANK[claim.level] > RANK[best.level]
+			or (RANK[claim.level] == RANK[best.level] and claim.at > best.at)) then
+			best, bestOwner = claim, owner
+		end
+	end
+	return best, bestOwner
+end
+
+-- (On only.) Writes the holder of one key onto the owner's frame, or lets the key go.
+local function Write(key)
+	local claim = Holder(key)
+	if not claim then
+		SetOverrideBinding(Frame(), true, key, nil)
+	elseif claim.kind == "click" then
+		SetOverrideBindingClick(Frame(), true, key, claim.target, claim.mouse)
+	else
+		SetOverrideBinding(Frame(), true, key, claim.target)
+	end
+end
+
+local function Record(owner, level, gameFrame, key, kind, target, mouse)
+	assert(RANK[level], "KeyOwner: level is row, feature, gamewindow or modal")
+	frameOf[owner] = gameFrame
+	claims[owner] = claims[owner] or {}
+	if target == nil then
+		claims[owner][key] = nil
+	else
+		seq = seq + 1
+		claims[owner][key] = { level = level, kind = kind, target = target, mouse = mouse, at = seq }
+	end
+end
+
+-- (The game's ClearOverrideBindings takes every binding on that frame: Start's and Double Tap's on the
+-- press core's header go with the row's. So a Clear lets go of every part that bound on that frame,
+-- the switch on or off, and each part sets its own again after, as before.)
+function K.Clear(owner, gameFrame)
+	local had = {}
+	for other, keys in pairs(claims) do
+		if other == owner or (gameFrame and frameOf[other] == gameFrame) then
+			for key in pairs(keys) do
+				had[key] = true
+			end
+			claims[other] = nil
+		end
+	end
+	if not K.On() then
+		ClearOverrideBindings(gameFrame)
+		return
+	end
+	for key in pairs(had) do
+		Write(key)
+	end
+end
+
+function K.Click(owner, level, gameFrame, key, button, mouse)
+	Record(owner, level, gameFrame, key, "click", button, mouse)
+	if not K.On() then
+		SetOverrideBindingClick(gameFrame, true, key, button, mouse)
+		return
+	end
+	Write(key)
+end
+
+function K.Command(owner, level, gameFrame, key, command)
+	Record(owner, level, gameFrame, key, "command", command)
+	if not K.On() then
+		SetOverrideBinding(gameFrame, true, key, command)
+		return
+	end
+	Write(key)
+end
+
+function K.Declare(owner, level, keys, what)
+	declared[owner] = { level = level, keys = keys, what = what }
+end
+
+-- What a part holds (for tests and the list): key -> "CLICK Button:Mouse" or the command.
+function K.Held(owner)
+	local list = {}
+	for key, claim in pairs(claims[owner] or {}) do
+		list[key] = claim.kind == "click" and ("CLICK " .. claim.target .. ":" .. (claim.mouse or "LeftButton")) or claim.target
+	end
+	return list
+end
+
+function K.Lines()
+	local keys = {}
+	for _, held in pairs(claims) do
+		for key in pairs(held) do
+			keys[key] = true
+		end
+	end
+	local sorted = {}
+	for key in pairs(keys) do
+		table.insert(sorted, key)
+	end
+	table.sort(sorted)
+	local lines = { ("Key owner: %s"):format(K.On() and "On (FamiliarPad's keys written by one owner)" or "Off (each part binds as before; recorded only)") }
+	for _, key in ipairs(sorted) do
+		local top, topOwner = Holder(key)
+		local under = {}
+		for owner, held in pairs(claims) do
+			local claim = held[key]
+			if claim and claim ~= top then
+				table.insert(under, ("%s (%s)"):format(owner, claim.level))
+			end
+		end
+		table.sort(under)
+		table.insert(lines, ("%s: %s, %s, %s%s"):format(key, topOwner, top.level,
+			top.kind == "click" and ("click " .. top.target) or top.target,
+			#under > 0 and (" · under it: " .. table.concat(under, ", ")) or ""))
+	end
+	local names = {}
+	for owner in pairs(declared) do
+		table.insert(names, owner)
+	end
+	table.sort(names)
+	for _, owner in ipairs(names) do
+		local entry = declared[owner]
+		table.insert(lines, ("In secure code: %s (%s): %s"):format(owner, entry.level, entry.what))
+	end
+	return lines
+end
+
+ns.Command("keys", function()
+	for _, line in ipairs(K.Lines()) do
+		ns.Print("%s", line)
+	end
+end, "each key FamiliarPad holds, who holds it and at what level")
+
+-- The keys bound in secure code, out of Lua's reach in a fight (Core/Press.lua's snippets): listed only.
+K.Declare("ring and ping (secure)", "modal", nil,
+	"while a ring is open: its stick's four keys and its page keys (FamiliarPadStick1-4, FamiliarPadMenuKeys); while a shoulder is held alone: the game's ping key")
