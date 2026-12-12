@@ -467,7 +467,7 @@ function cardsPage:Show()
 					{ left = 4, right = 4, bottom = math.floor((S.row - UI.FOLD_BAR) / 2) })
 				bar.text:SetText((barred and "" or (entry.open and "− " or "+ ")) .. entry.name)
 				bar.count:SetText(entry.count > 0 and tostring(entry.count) or "")
-				bar:SetScript("OnClick", function()
+				UI.Mouse.Click(bar, function()
 					self.row, self.col = r, 1
 					self.focusKey = CardKey(entry)
 					self:OnPad("bottom")
@@ -499,7 +499,7 @@ function cardsPage:Show()
 					card.pic:SetTexCoord(0, 1, 0, 1)
 					UI.ShowIcon(card.pic, { kind = "ring", name = entry.id })
 				end
-				card:SetScript("OnClick", function()
+				UI.Mouse.Click(card, function()
 					self.row, self.col = r, c
 					self.focusKey = CardKey(entry)
 					self:OnPad("bottom")

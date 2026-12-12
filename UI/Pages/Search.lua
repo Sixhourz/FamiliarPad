@@ -140,7 +140,7 @@ function page:Build(frame)
 		line.value = UI.Text(line, "GameFontHighlight", C.text)
 		line.value:SetPoint("RIGHT", -12, 0)
 		line.value:SetJustifyH("RIGHT")
-		line:SetScript("OnClick", function()
+		UI.Mouse.Click(line, function()
 			self.zone, self.at = "results", self.top + index - 1
 			self:OnPad("bottom")
 		end)

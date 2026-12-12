@@ -339,7 +339,7 @@ local function SideTab(strip, index)
 	button.label:SetJustifyH("LEFT")
 	button.label:SetWordWrap(false)
 	button.label.padlineMayCut = true -- (a name past the column's width ends "…": a hunter's "Beast Mastery" is whole)
-	button:SetScript("OnClick", function(pressed)
+	UI.Mouse.Click(button, function(pressed)
 		if strip.onPick then
 			strip.onPick(pressed.index)
 		end

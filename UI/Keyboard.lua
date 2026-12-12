@@ -44,7 +44,7 @@ function UI.Keyboard(parent, name, keyW, keyH, gap)
 			key.focus:SetShown(false)
 			key.label = UI.Text(key, keyH >= 40 and "GameFontNormalLarge" or "GameFontHighlight", C.text)
 			key.label:SetPoint("CENTER")
-			key:SetScript("OnClick", function()
+			UI.Mouse.Click(key, function()
 				if frame.onClick then
 					frame.onClick(row, col)
 				end

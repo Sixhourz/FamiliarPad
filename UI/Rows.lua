@@ -42,6 +42,8 @@ local function Dimmed(row)
 end
 UI.RowDimmed = Dimmed
 
+local Describe, ListDraw -- (the mouse's parts, made before them, use them)
+
 local function Refresh(row)
 	local frame = row.frame
 	frame:SetAlpha(Dimmed(row) and DIM_ALPHA or 1)
@@ -224,6 +226,55 @@ function UI.Slider(parent)
 	end
 	return slider
 end
+-- The mouse on a slider (promise 3): a press on it puts the value where the pointer is, and
+-- holding the button drags it, one step at a time as the row's own steps; letting go ends it.
+local function SlideTo(slider, row)
+	local scale = slider:GetEffectiveScale() or 1
+	local x = GetCursorPosition() / scale
+	local left = slider:GetLeft()
+	if not left then
+		return
+	end
+	local room = SLIDER_W - 2 * slider.inset
+	local share = math.max(0, math.min(1, (x - left - slider.inset) / room))
+	local value = row.min + share * (row.max - row.min)
+	if row.get() ~= UI.SliderValue(row, value) then
+		UI.ChangeRow(row, 0, value)
+		Describe(row.page, row)
+	end
+end
+function UI.SliderMouse(slider, row)
+	slider:EnableMouse(true)
+	slider:SetScript("OnMouseDown", function(self, which)
+		if which ~= "LeftButton" then
+			return
+		end
+		UI.Select(row.page, row.index)
+		SlideTo(self, row)
+		self:SetScript("OnUpdate", function(me)
+			if IsMouseButtonDown("LeftButton") then
+				SlideTo(me, row)
+			else
+				me:SetScript("OnUpdate", nil)
+			end
+		end)
+	end)
+	slider:SetScript("OnMouseUp", function(self, which)
+		self:SetScript("OnUpdate", nil)
+		if which == "RightButton" then
+			UI.Mouse.Press("right")
+		end
+	end)
+	slider.padlineMouse = true
+end
+-- A slider's value snapped to the row's steps and kept in its range.
+function UI.SliderValue(row, value)
+	local step = row.step or 1
+	value = math.floor(value / step + 0.5) * step
+	value = math.floor(value * 1e6 + 0.5) / 1e6 -- (0.7, not 0.7000000000000001)
+	return math.max(row.min, math.min(row.max, value))
+end
+
 -- share: 0 to 1 along the slider.
 function UI.SliderSet(slider, share)
 	share = math.max(0, math.min(1, share or 0))
@@ -299,10 +350,43 @@ local function MakeRow(parent, row, index)
 		frame.icon:SetSize(24, 24)
 		frame.icon:SetPoint("RIGHT", frame.value, "LEFT", -8, 0)
 	end
-	frame:SetScript("OnClick", function()
+	-- The mouse (spec, promises 2 to 4 and 8): a click picks the row, and flips a switch or opens
+	-- what the row opens; a slider and a choice change only by their own parts, so a click on the
+	-- words never moves a value. Pointing picks, when the pointer moves.
+	local Mouse = UI.Mouse
+	Mouse.Click(frame, function()
 		UI.Select(row.page, row.index)
-		UI.RowPad(row.page, "bottom")
+		if row.open or row.kind == "toggle" then
+			UI.RowPad(row.page, "bottom")
+		end
 	end)
+	Mouse.Hover(frame, function()
+		if row.page and row.page.selected ~= row.index and UI.CurrentPage and UI.CurrentPage() == row.page
+			and not UI.ChoiceListShown() then
+			UI.Select(row.page, row.index)
+		end
+	end)
+	local function Step(delta)
+		return function()
+			UI.Select(row.page, row.index)
+			if UI.ChangeRow(row, delta) then
+				Describe(row.page, row)
+			end
+		end
+	end
+	if frame.slider then
+		local slider = frame.slider
+		frame.lessHit = Mouse.Hit(frame, slider.less, 18, 24, Step(-1))
+		frame.moreHit = Mouse.Hit(frame, slider.more, 18, 24, Step(1))
+		UI.SliderMouse(slider, row)
+	elseif frame.box then
+		frame.lessHit = Mouse.Hit(frame, frame.less, 18, 24, Step(-1))
+		frame.moreHit = Mouse.Hit(frame, frame.more, 18, 24, Step(1))
+		frame.boxHit = Mouse.Hit(frame, frame.box, nil, nil, function()
+			UI.Select(row.page, row.index)
+			UI.OpenChoiceList(row)
+		end)
+	end
 	Refresh(row)
 	return frame
 end
@@ -570,7 +654,7 @@ function UI.StandardPage(page, frame, columns)
 		card.sub:SetWidth(ASIDE_WIDTH - 2 * S.pad - 24)
 		card.sub:SetJustifyH("LEFT")
 		card.sub:SetText("On your real screen, as you change it.")
-		card:SetScript("OnClick", function() UI.Pad("r3") end)
+		UI.Mouse.Click(card, function() UI.Pad("r3") end)
 		-- (As tall as what it holds, never a fixed number: in the game the {r3} picture and the
 		-- title took more than 86, and the second line hung off the bottom. the author, 10 Dec.)
 		local function Fit()
@@ -608,7 +692,7 @@ function UI.StandardPage(page, frame, columns)
 	ColumnRows(page, frame, body, columns)
 end
 
-local function Describe(page, row)
+function Describe(page, row)
 	if not page.about then
 		return
 	end
@@ -733,8 +817,9 @@ local function Change(row, delta, to)
 		local list = row.choices
 		row.set(to ~= nil and list[to][1] or list[(ChoiceAt(row) - 1 + delta) % #list + 1][1])
 	elseif row.kind == "slider" then
-		local value = (row.get() or row.min) + delta * (row.step or 1)
-		row.set(math.max(row.min, math.min(row.max, math.floor(value / (row.step or 1) + 0.5) * (row.step or 1))))
+		-- (to: a value straight, from the mouse; else delta steps from where it is)
+		local value = to or ((row.get() or row.min) + delta * (row.step or 1))
+		row.set(UI.SliderValue(row, value))
 	else
 		return false
 	end
@@ -777,7 +862,7 @@ local function ListMake(parent)
 	list = CreateFrame("Frame", nil, parent)
 	UI.Name(list, "choicelist", "overlay")
 	list:SetFrameLevel(parent:GetFrameLevel() + 40)
-	list:EnableMouse(true)
+	UI.Mouse.Back(list) -- (a right click leaves it as it was, as {right})
 	UI.Background(list, C.window)
 	UI.GameFrame(list, "Dialog")
 	if UI.HasArt(LIST_GLOW) then
@@ -810,9 +895,15 @@ local function ListMake(parent)
 		line.text:SetJustifyH("LEFT")
 		line.text:SetWordWrap(false)
 		line.text.padlineMayCut = true -- (About has the whole name)
-		line:SetScript("OnClick", function()
+		UI.Mouse.Click(line, function()
 			list.at = list.top + index - 1
 			UI.ChoiceListPad("bottom")
+		end)
+		UI.Mouse.Hover(line, function()
+			if list:IsShown() and list.at ~= list.top + index - 1 then
+				list.at = list.top + index - 1
+				ListDraw()
+			end
 		end)
 		list.lines[index] = line
 	end
@@ -830,7 +921,7 @@ local function ListDescribe()
 	end
 end
 
-local function ListDraw()
+function ListDraw()
 	local row, count = list.row, #list.row.choices
 	list.top = math.max(1, math.min(list.top, list.at, count - LIST_ROWS + 1))
 	if list.at > list.top + LIST_ROWS - 1 then
@@ -1074,9 +1165,14 @@ function UI.PickLines(page, frame, options)
 			line.text.padlineMayCut = true -- (the layout check allows the cut here: About has it whole)
 			line.fitNote = true
 		end
-		line:SetScript("OnClick", function()
+		UI.Mouse.Click(line, function()
 			page.at = page.top + index - 1
 			options.choose()
+		end)
+		UI.Mouse.Hover(line, function()
+			if options.hover and page.top + index - 1 ~= page.at then
+				options.hover(page.top + index - 1)
+			end
 		end)
 		page.lines[index] = line
 	end

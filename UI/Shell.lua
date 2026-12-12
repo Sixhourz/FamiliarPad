@@ -108,6 +108,12 @@ local function Make()
 	window:SetPoint("CENTER")
 	window:SetFrameStrata("DIALOG")
 	window:EnableMouse(true)
+	-- The mouse (promises 6 and 7): a right click anywhere is Back; the wheel is Up and Down.
+	UI.Mouse.Back(window)
+	window:EnableMouseWheel(true)
+	window:SetScript("OnMouseWheel", function(_, delta)
+		UI.Mouse.Press(delta > 0 and "up" or "down")
+	end)
 	window:EnableGamePadButton(true)
 	UI.Background(window, C.window)
 	window:Hide()
@@ -200,6 +206,7 @@ local function Make()
 	UI.Line(hints, "TOP")
 	window.hintTexts = {}
 	window.hintBar = hints
+	hints.press = function(spot) UI.Mouse.Press(spot) end -- (a click on a hint presses it)
 
 	-- The pages of the section, under the rail: every tab by name, the one showing filled and
 	-- gold, with the buttons that change it at the ends. (the author, 8 Dec, from the game: the hints
@@ -224,6 +231,14 @@ local function Make()
 	window.crumb = UI.Text(strip, "GameFontHighlight", C.muted)
 	window.crumb.keySize = 18
 	window.crumb:SetPoint("LEFT", 14, 0)
+	-- (The pictures at the ends of the rail and the tab row take a click: {lb} {rb}, {lt} {rt}.)
+	window.ends = { { strip, window.tabPrev, "lt" }, { strip, window.tabNext, "rt" },
+		{ rail, window.prevGlyph, "lb" }, { rail, window.nextGlyph, "rb" } }
+	for _, ends in ipairs(window.ends) do
+		local spot = ends[3]
+		ends[2].hit = UI.Mouse.Hit(ends[1], ends[2], nil, nil, function() UI.Mouse.Press(spot) end)
+		ends[2].hit:Hide()
+	end
 
 	local content = CreateFrame("Frame", nil, window)
 	UI.Name(content, "content")
@@ -419,6 +434,9 @@ local HINT_GAP = 22
 function UI.DrawHints(bar, texts, list, wrap)
 	for _, text in ipairs(texts) do
 		text:Hide()
+		if UI.Mouse then
+			UI.Mouse.HideHints(text)
+		end
 	end
 	local room = wrap and (bar:GetWidth() - S.pad - (bar.leftPad or S.pad)) or math.huge
 	-- Which row each hint goes on: filled from the last hint (Back, in the corner) leftwards.
@@ -450,6 +468,9 @@ function UI.DrawHints(bar, texts, list, wrap)
 			text:SetPoint("RIGHT", -S.pad, 0)
 		end
 		text:Show()
+		if UI.Mouse then
+			UI.Mouse.HintHits(bar, text, list[index][1]) -- (each hint a click: the mouse, promise 1)
+		end
 		previous, row = text, rowOf[index]
 	end
 	return rows
@@ -699,6 +720,9 @@ function UI.ShowPage(page)
 	PlaceContent(page)
 	window.prevGlyph:SetText("{lb}")
 	window.nextGlyph:SetText("{rb}")
+	for _, ends in ipairs(window.ends) do -- (a click only where its picture shows)
+		ends[2].hit:SetShown(ends[2]:IsShown() and (ends[2]:GetText() or "") ~= "")
+	end
 	window.view:SetText("{l3} " .. (ns.db.advanced and "Advanced" or "Simple"))
 	window.view:ClearAllPoints()
 	if window.docked then
@@ -810,6 +834,9 @@ local function FocusOf(page)
 	return (page.selected or 0) * 10000 + (page.at or 0)
 end
 function UI.Pad(spot)
+	if UI.Mouse then
+		UI.Mouse.Look() -- (where the pointer is now: only moving it from here picks by pointing)
+	end
 	local page = current
 	local before = FocusOf(page)
 	UI.moving, UI.paging, UI.soundPlayed = MOVES[spot], nil, nil

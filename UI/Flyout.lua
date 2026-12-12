@@ -112,7 +112,7 @@ local function MakeCell(fly, parent, index)
 		cell.now:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", 2, -2)
 		cell.mine = UI.Outline(cell.now, 1)
 	end
-	cell:SetScript("OnClick", function()
+	UI.Mouse.Click(cell, function()
 		local at = (fly.topRow - 1) * COLUMNS + index
 		if fly.list and fly.list[at] then
 			fly.at = at

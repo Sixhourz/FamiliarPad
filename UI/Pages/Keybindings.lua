@@ -377,6 +377,12 @@ function page:Build(frame)
 			choose = function()
 				self.side = side
 				self:OnPad("bottom")
+			end,
+			hover = function(at) -- (pointing picks, the pointer moving: the mouse, promise 8)
+				if pane.list[at] and not pane.list[at].header then
+					pane.at, self.side = at, side
+					Draw(self)
+				end
 			end })
 	end
 

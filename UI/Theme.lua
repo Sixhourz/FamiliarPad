@@ -302,7 +302,7 @@ function UI.Tab(parent, onClick, name, plain)
 	tab.icon:SetPoint("LEFT", 6, 0)
 	tab.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	tab.icon:Hide()
-	tab:SetScript("OnClick", function(self) onClick(self) end)
+	UI.Mouse.Click(tab, function(self) onClick(self) end)
 	return tab
 end
 -- text (nil keeps it), whether it is the one showing, a picture left of the name, and fit =

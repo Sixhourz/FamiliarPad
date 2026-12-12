@@ -75,6 +75,8 @@ local function Hints()
 		list = { { "bottom", "Type" }, { "right", "Back" }, { "left", "Delete" }, { "top", "Space" },
 			{ "lbrb", "Cursor" }, { "ltrt", "Channel" }, { "menu", "Send" }, { "view", "Quick Chat" } }
 	end
+	-- (Asking over the window, its hints take clicks as the window's do: the mouse, promise 1.)
+	frame.hints.press = state.ask and function(spot) UI.Mouse.Press(spot) end or nil
 	UI.PieceHints(frame.hints, frame.hintTexts, list)
 end
 
@@ -368,7 +370,11 @@ local function Make()
 	frame:SetSize(W, H)
 	frame:SetPoint("CENTER", 0, -40)
 	frame:SetFrameStrata("DIALOG")
-	frame:EnableMouse(true)
+	UI.Mouse.Back(frame, function() -- (asking: a right click is Back, as {right})
+		if Chat.Asking() then
+			UI.Mouse.Press("right")
+		end
+	end)
 	UI.Background(frame, C.window)
 	frame:Hide()
 	UI.AddRoot(frame, true)

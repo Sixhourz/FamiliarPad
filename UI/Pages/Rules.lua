@@ -122,7 +122,7 @@ function page:Build(frame)
 	self.lines = {}
 	for index = 1, LINES do
 		local line = Line(box, index)
-		line:SetScript("OnClick", function()
+		UI.Mouse.Click(line, function()
 			self.at = index
 			self:OnPad("bottom")
 		end)

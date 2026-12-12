@@ -1249,7 +1249,7 @@ function IsIndoors() return M.indoors end
 UISpecialFrames = {}
 SlashCmdList = {}
 M.cursorX = 150
-function GetCursorPosition() return M.cursorX, 100 end
+function GetCursorPosition() return M.cursorX, M.cursorY or 100 end
 function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end
 
 function M.LoadModels()

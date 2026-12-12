@@ -41,6 +41,7 @@ UI\Layout.lua
 UI\Theme.lua
 UI\Look.lua
 UI\Glyph.lua
+UI\Mouse.lua
 UI\Shell.lua
 UI\Rows.lua
 UI\Live.lua
