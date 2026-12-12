@@ -33,9 +33,11 @@ the CHANGELOG (for example "(613ef76)") stops pointing at anything; they are not
 New repos can't be made from a thread, so the author chose (12 Dec, 12:55 PM CT) to force-push the
 rewritten history over the old repo and rename it `Sixhourz/FamiliarPad`; the `CF_API_TOKEN` secret
 stayed with it. Run with `tools/scrub_history.py --push` after every other thread was paused and
-with no `v*` tag. Every clone made before was thrown away: the PC's `C:\_git\Addons\Padline` (OLD_NAME_OK)
-is cloned again from the new repo and the AddOns link `FamiliarPad` re-made to point at it. An old
-clone that pushes puts the whole old history back.
+with no `v*` tag. Every clone made before is stale. The PC's old clone was renamed
+`C:\_git\Addons\Padline-old-history` (OLD_NAME_OK) and kept, untouched, as a backup that still holds
+the old history: never push from it, delete it once it isn't needed. The PC now has
+`C:\_git\Addons\FamiliarPad`, cloned from the new repo, and the AddOns link `FamiliarPad` points at it.
+An old clone that pushes puts the whole old history back.
 
 ## 4. The day it goes public
 

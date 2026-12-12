@@ -9,8 +9,7 @@ project 1870383 (beta). GPL-3.0.
 familiar:** the same controller, the same bar, the same flows and look as Forever's own gamepad
 mode, with what it can't do added on top.
 
-**Beta.** Every part is built and tested; please report anything that doesn't work (see
-Reporting a problem below).
+**Beta.** Please report anything that doesn't work (see Reporting a problem below).
 
 ## Before you start
 
