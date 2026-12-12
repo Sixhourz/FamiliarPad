@@ -255,7 +255,7 @@ local function CardGroups()
 	}
 	for _, id in ipairs(ns.RING_ORDER) do
 		local ring = ns.rings[id]
-		if ring then
+		if ring and not (ring.look and ring.look.hidden) then
 			if ns.IsAccountRing(id) and ns.IsOwnRing(id) then
 				table.insert(groups[2].entries, { id = id })
 			elseif ns.IsOwnRing(id) then

@@ -156,3 +156,124 @@ ns.AddRingSource("markers", "Raid Target Icons", function()
 	end
 	return slices
 end, "Put a raid target icon on your target.")
+
+-- The spellbook's flyouts (a paladin's Blessings, a mage's Portals), each a ring of its own, so a
+-- flyout the game put on a button opens as FamiliarPad's ring of its spells (the author, 12 Dec 1:1x AM:
+-- "if a player places a native flyout and uses it, it just works and uses [FamiliarPad's] ring";
+-- he chose "Yes, rings, with a switch"). Keybindings › Config › Flyouts Open as Rings, On at first.
+-- The slices: the flyout's spells the character knows, in the flyout's order (GetFlyoutSlotInfo).
+-- These rings aren't listed with the others (the paladin's own Blessings ring is there already);
+-- Quick Bind puts one on a button with no crossbar slot.
+ns.defaults.flyoutRings = true
+-- (The game's own pop-up reads them so, spellflyout.lua 7430841 l.295 and l.313: GetFlyoutInfo gives
+-- name, description, slots, known; GetFlyoutSlotInfo gives spellID, override, known, name.)
+local function FlyoutInfo(flyoutID)
+	local get = rawget(_G, "GetFlyoutInfo")
+	if get then
+		return get(flyoutID)
+	end
+end
+local function FlyoutSlot(flyoutID, index)
+	local get = rawget(_G, "GetFlyoutSlotInfo")
+	if get then
+		return get(flyoutID, index)
+	end
+end
+local flyoutSources = {}
+
+function ns.FlyoutRingId(flyoutID)
+	return "flyout:" .. tostring(flyoutID)
+end
+
+-- (One slice a spell, its highest rank known, as the game's controller pop-up shows it:
+-- GamepadSpellFlyoutMixin:ShowAllRanks is false, spellflyoutradial.lua 8474103.)
+local function FlyoutSlices(flyoutID)
+	local slices, byName = {}, {}
+	local _, _, count = FlyoutInfo(flyoutID)
+	for index = 1, count or 0 do
+		local spellID, _, known, name = FlyoutSlot(flyoutID, index)
+		if spellID and known then
+			local key = name or spellID
+			if byName[key] then
+				byName[key].id = spellID
+			else
+				byName[key] = { kind = "spell", id = spellID, name = name }
+				table.insert(slices, byName[key])
+			end
+		end
+	end
+	return slices
+end
+
+local function AddFlyout(flyoutID)
+	if not flyoutID or flyoutSources[flyoutID] then
+		return
+	end
+	local name = FlyoutInfo(flyoutID)
+	if not name then
+		return
+	end
+	flyoutSources[flyoutID] = true
+	ns.AddRingSource(ns.FlyoutRingId(flyoutID), name, function() return FlyoutSlices(flyoutID) end,
+		"The spellbook's " .. name .. ", as a ring.", { flyout = flyoutID, hidden = true })
+end
+
+-- Every flyout in the spellbook and in the game's bar slots gets its ring (Core/Rings.lua asks before
+-- it makes the rings again).
+function ns.AddFlyoutSources()
+	local book = C_SpellBook
+	local kinds = Enum and Enum.SpellBookItemType
+	if book and book.GetNumSpellBookSkillLines and kinds and kinds.Flyout then
+		local bank = Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+		for line = 1, book.GetNumSpellBookSkillLines() or 0 do
+			local info = book.GetSpellBookSkillLineInfo(line)
+			local first = (info and info.itemIndexOffset or 0) + 1
+			for index = first, first + (info and info.numSpellBookItems or 0) - 1 do
+				local item = book.GetSpellBookItemInfo(index, bank)
+				if item and item.itemType == kinds.Flyout then
+					AddFlyout(item.actionID)
+				end
+			end
+		end
+	end
+	for layer in pairs(ns.LAYER_NAME or {}) do
+		for spot in pairs(ns.IN_BAR or {}) do
+			local crossbar = ns.CrossbarAction and ns.CrossbarAction(layer, spot)
+			if crossbar and crossbar.flyoutID then
+				AddFlyout(crossbar.flyoutID)
+			end
+		end
+	end
+end
+
+-- The ring a flyout opens as now, or nil (the switch Off, or not made yet: the game's own pop-up).
+function ns.FlyoutRingOf(flyoutID)
+	if not (flyoutID and ns.db and ns.db.flyoutRings) then
+		return nil
+	end
+	local id = ns.FlyoutRingId(flyoutID)
+	if ns.rings[id] then
+		return id
+	end
+	if flyoutSources[flyoutID] == nil and not InCombatLockdown() then
+		flyoutSources[flyoutID] = false -- (asked once)
+		-- (A flyout the rings haven't seen yet: made next frame; RINGS_CHANGED re-binds.)
+		C_Timer.After(0, function()
+			AddFlyout(flyoutID)
+			ns.RebuildRings("a flyout on a button")
+		end)
+	end
+	return nil
+end
+
+ns.Listen("CROSSBAR_CHANGED", function()
+	for layer in pairs(ns.LAYER_NAME or {}) do
+		for spot in pairs(ns.IN_BAR or {}) do
+			local crossbar = ns.CrossbarAction(layer, spot)
+			if crossbar and crossbar.flyoutID and flyoutSources[crossbar.flyoutID] == nil and not InCombatLockdown() then
+				ns.RebuildRings("a flyout on the game's bar")
+				return
+			end
+		end
+	end
+end)

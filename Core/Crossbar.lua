@@ -69,7 +69,8 @@ function ns.CrossbarAction(layer, spot)
 	end
 	-- (flyout: the slot opens one of the game's pop-ups of spells, a paladin's Auras; only the
 	-- game's own crossbar button can open it, Core/Press.lua.)
-	return { kind = "action", slot = slot, shows = shows, flyout = kind == "flyout" or nil }
+	return { kind = "action", slot = slot, shows = shows, flyout = kind == "flyout" or nil,
+		flyoutID = kind == "flyout" and id or nil }
 end
 
 -- What a button does in a fight: the crossbar's slot if it holds something, else FamiliarPad's.

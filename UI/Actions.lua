@@ -161,7 +161,7 @@ local function Rings()
 	local list = {}
 	for _, id in ipairs(ns.RING_ORDER or {}) do
 		local ring = ns.rings[id]
-		if ring then
+		if ring and not (ring.look and ring.look.hidden) then
 			local action = { kind = "ring", name = id }
 			table.insert(list, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action),
 				count = #ring.slices, about = #ring.slices == 0 and "This ring is empty: fill it under Rings." or nil })

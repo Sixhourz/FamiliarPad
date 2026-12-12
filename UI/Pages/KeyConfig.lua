@@ -128,7 +128,14 @@ UI.AddPage({
 							ns.db.spellbookQuickBind = value
 							if UI.GameBind then UI.GameBind.Refresh() end
 						end,
-						about = "On: in the spellbook, {left} (Bind) opens Quick Bind with that spell in hand, and {top} (Edit Action Bar) opens Quick Bind. Off: the game's own Bind and Edit Action Bar. A bag item's More Actions has Quick Bind either way." },
+						about = "On: in the spellbook, {left} (Bind) opens Quick Bind with that spell in hand, and {top} (Edit Action Bar) opens Quick Bind. Off: the game's own Bind and Edit Action Bar. A bag item's Quick Bind is on FamiliarPad's Item Menu ({top} in the bag) either way." },
+					{ label = "Flyouts Open as Rings", kind = "toggle", default = true,
+						get = function() return ns.db.flyoutRings end,
+						set = function(value)
+							ns.db.flyoutRings = value
+							ns.ApplyBinds("Flyouts Open as Rings " .. (value and "On" or "Off"))
+						end,
+						about = "On: a flyout of the spellbook (a paladin's Blessings, a mage's Portals) on a button opens as a FamiliarPad ring of its spells: hold the button, point the stick, let go. Quick Bind can then put a flyout on any button. Off: the game's own pop-up, only on {dpad} or a button with {lt} or {rt} held." },
 				} },
 			},
 			{

@@ -1765,7 +1765,12 @@ function ApplyBindsNow(why)
 					-- (A flyout in the crossbar slot: the game's own button opens it. From any other
 					-- button the game's pop-up stops with an error, SpellFlyout.lua:389 calling
 					-- the button's TogglePopup: the author, 9 Dec.)
-					if combat and combat.flyout then
+					-- (Flyouts Open as Rings, Keybindings › Config, On at first; the author, 12 Dec: a flyout the
+					-- game put there opens as FamiliarPad's ring of its spells, Core/RingSources.lua.)
+					local flyoutRing = combat and combat.flyout and ns.FlyoutRingOf and ns.FlyoutRingOf(combat.flyoutID)
+					if flyoutRing then
+						combat = { kind = "ring", name = flyoutRing }
+					elseif combat and combat.flyout then
 						local game = ns.GameButton(layer, spot)
 						combat = game and { kind = "game", button = game } or combat
 					end
@@ -1858,6 +1863,9 @@ function ns.HoldAction(layer, spot)
 		return nil
 	end
 	local combat = ns.CombatAction(layer, spot)
+	if combat and combat.flyout and ns.FlyoutRingOf and ns.FlyoutRingOf(combat.flyoutID) then
+		return nil -- (a flyout opening as a ring: a ring has no Hold)
+	end
 	if (combat and combat.kind == "ring") or (bind.idle and bind.idle.kind == "ring") then
 		return nil
 	end

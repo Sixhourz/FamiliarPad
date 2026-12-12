@@ -920,6 +920,13 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   crossbar notes): FamiliarPad's Quick Bind puts it only on a button with a crossbar slot (the D-pad, and every
   button with LT or RT held).
 
+- A flyout's spells (spellflyout.lua 7430841 l.295, l.313, the game's own pop-up): `GetFlyoutInfo(id)` gives
+  name, description, slots, known; `GetFlyoutSlotInfo(id, i)` gives spellID, override, known, name. The controller
+  pop-up shows one button per spell, its highest rank (`GamepadSpellFlyoutMixin:ShowAllRanks` false,
+  spellflyoutradial.lua 8474103). `GetActionInfo(slot)` gives "flyout" and the flyout's id. With Flyouts Open
+  as Rings On (the author, 12 Dec), FamiliarPad takes a button whose bar slot holds a flyout and opens its own ring of
+  those spells (Core/RingSources.lua); Off, the game's bar button as before. Unproven until seen in the game.
+
 ## Start Attack after a spell (Core/StartAttack.lua)
 
 - Controller Forever 3.9.68 "Attack After a Spell" (Off / Melee / Wand (Instant Spells) / Both) and "Never Attack

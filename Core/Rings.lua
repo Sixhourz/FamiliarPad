@@ -442,6 +442,10 @@ function ns.RebuildRings(why)
 			sources[id].own = true
 		end
 	end
+	-- (The spellbook's flyouts, each a ring of its own: Core/RingSources.lua.)
+	if ns.AddFlyoutSources then
+		ns.AddFlyoutSources()
+	end
 	-- An own ring that's gone (deleted, or not in this profile) leaves the list; its secure
 	-- button stays (the game can't remove one) but holds nothing.
 	for index = #ns.RING_ORDER, 1, -1 do

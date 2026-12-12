@@ -794,6 +794,18 @@ Quick.SayCarry = SayCarry
 -- bare face buttons, the shoulders, the sticks) can't take it: the box says where it goes.
 local function LandFlyout(layer, spot, entry)
 	local slot = ns.CrossbarSlot(layer, spot)
+	-- (Flyouts Open as Rings On: a button with no slot takes the flyout's ring, Core/RingSources.lua.)
+	local ring = not slot and ns.db.flyoutRings and ns.FlyoutRingOf and ns.FlyoutRingOf(entry.flyout.id)
+	if ring and not InCombatLockdown() then
+		local action = { kind = "ring", name = ring }
+		ns.BindsTogether(function()
+			ns.SetBind(layer, spot, "combat", action)
+		end)
+		ns.Log("ui", "quick bind: flyout %s on %s as a ring, from the spellbook", entry.text, ns.BindName(layer, spot))
+		UI.Sound("tab")
+		Quick.LeaveOnRelease()
+		return
+	end
 	if not slot or InCombatLockdown() then
 		SayCarry(entry, FLYOUT_WHERE)
 		return
