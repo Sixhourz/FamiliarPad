@@ -125,7 +125,7 @@ function Run(ns)
 	check(not CH.ManualHidden(), 'turning it off resumes automatic behavior')
 
 	-- Fade interpolation, reversal, completion and baseline alpha restoration.
-	local f = CreateFrame('Frame'); f:SetAlpha(.8)
+	local f = MOCK.guard.Own(CreateFrame('Frame')); f:SetAlpha(.8) -- (a frame of the test's, for the fade's own mechanics)
 	local animator = CH.NewFade(function() return true end)
 	animator:Start(f, false, .2, true); animator:Tick(.1)
 	check(f:IsShown() and f:GetAlpha() > 0 and f:GetAlpha() < .8, 'fade-out interpolates before hiding')

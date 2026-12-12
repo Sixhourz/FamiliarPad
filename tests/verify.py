@@ -891,8 +891,9 @@ def stand_in_globals():
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(HARNESS)
     before = set(lua.globals().GlobalNames())
+    engine = engine_folder()
     for name in ("widget_api.lua", "mock_wow.lua", "mock_secure.lua"):
-        lua.execute((TESTS / name).read_text(encoding="utf-8"))
+        lua.execute((engine / name).read_text(encoding="utf-8"))
     # (FamiliarPad's own globals stay writable: .luacheckrc lists them.)
     names = set(lua.globals().GlobalNames()) - before - {"MOCK", "WIDGET_API", "SlashCmdList"} - ALLOWED_GLOBALS
     for name in lua.globals().WIDGET_API.functions.keys():
@@ -931,26 +932,53 @@ def luacheck_problems():
     return problems
 
 
+# The engine: the twin of the game, in its own repository (Sixhourz/ForeverTwin), found in the folder FOREVER_TWIN
+# names, else ../ForeverTwin, at the commit tests/TWIN_VERSION pins.
+def engine_folder():
+    import os
+    import subprocess
+    folder = pathlib.Path(os.environ.get("FOREVER_TWIN") or ADDON.parent / "ForeverTwin")
+    if not (folder / "engine" / "mock_wow.lua").exists():
+        sys.exit(f"FamiliarPad's tests need the engine (Sixhourz/ForeverTwin) at {folder}: clone it there or set FOREVER_TWIN")
+    pin = (TESTS / "TWIN_VERSION").read_text(encoding="utf-8").strip()
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=folder, capture_output=True, text=True).stdout.strip()
+    if head and not head.startswith(pin):
+        sys.exit(f"the engine at {folder} is at {head[:12]}, tests/TWIN_VERSION pins {pin[:12]}: check out the pin, or move it in a commit that passes the full suite")
+    return folder / "engine"
+
+
+ENGINE = None
+UNDECIDED_HITS = {}  # (the write guard's catches not yet ruled on that a test hit: printed at the end)
+ENGINE_FILES = ["widget_api.lua", "mock_wow.lua", "mock_secure.lua", "guard.lua"]
+# FamiliarPad's own names the write guard never walks (its saved settings, set before it loads).
+GUARD_SKIP = ["FamiliarPadDB", "FamiliarPadCharDB"]
+
+
 def run(test):
+    global ENGINE
+    ENGINE = ENGINE or engine_folder()
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(HARNESS)
     load = lua.eval("function(code, name) return assert(loadstring(code, '@' .. name)) end")
     call = lua.globals().Call
 
-    def run_file(path, *args):
-        return call(load(path.read_text(encoding="utf-8"), path.name), *args)
+    def run_file(path, *args, name=None):
+        return call(load(path.read_text(encoding="utf-8"), name or path.name), *args)
 
-    run_file(TESTS / "widget_api.lua")
-    run_file(TESTS / "mock_wow.lua")
-    run_file(TESTS / "mock_secure.lua")
+    for name in ENGINE_FILES:
+        run_file(ENGINE / name)
+    run_file(TESTS / "guard_allow.lua")
     before = set(lua.globals().GlobalNames())
     run_file(test)
     g = lua.globals()
     if g.BeforeLoad:
         call(g.BeforeLoad)
+    call(g.MOCK.guard.Start, lua.table_from({"skip": lua.table_from(GUARD_SKIP)}))
     ns = lua.table()
     for name in toc_files():
-        run_file(ADDON / name.replace("\\", "/"), "FamiliarPad", ns)
+        name = name.replace("\\", "/")
+        # (The game's own name for an add-on's file: the write guard knows FamiliarPad's code by it.)
+        run_file(ADDON / name, "FamiliarPad", ns, name="Interface/AddOns/FamiliarPad/" + name)
     mock = g.MOCK
     for event, *args in (("ADDON_LOADED", "FamiliarPad"), ("PLAYER_LOGIN",), ("PLAYER_ENTERING_WORLD", True, False)):
         call(mock.Fire, event, *args)
@@ -966,6 +994,10 @@ def run(test):
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "Run"}
     leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys", "FamiliarPadSpellbookKeys", "FamiliarPadBagMenu")}
     failures = list(g.FAILURES.values())
+    failures += ["write guard: " + v for v in g.MOCK.guard.violations.values()]
+    for entry in g.MOCK.guard.undecided.values():
+        if entry.hits:
+            UNDECIDED_HITS[f"{entry.file} {entry.kind} {entry.key} on {entry.target}"] = True
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))
     return failures, g.CHECKS
@@ -1004,6 +1036,8 @@ def main():
                 print("   ", failure)
         else:
             print(f"ok   {test.name} ({checks} checks)")
+    if UNDECIDED_HITS:
+        print(f"\nwrite guard: {len(UNDECIDED_HITS)} catches not yet ruled on passed (tests/guard_allow.lua): " + "; ".join(UNDECIDED_HITS))
     print(f"\n{len(tests) - failed} of {len(tests)} test files passed")
     sys.exit(1 if failed else 0)
 
