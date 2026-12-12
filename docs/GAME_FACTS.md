@@ -672,6 +672,15 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   Target Frame.
 - **Unseen.** That the five atlases resolve in 1.60.1 (`/fpad check` lists them under Game pictures).
 
+- The game's cast bar fades by two alpha animations on the bar itself (castingbarframetemplates.xml 7938754 l.5-15):
+  FadeOutAnim (1 to 0 after 0.2 s) after a finished cast, only from an alpha above 0 (castingbarframe.lua 7197130 l.765),
+  and HoldFadeOutAnim (1 for 1.0 s, then 1 to 0), which PlayInterruptAnims plays on every interrupted or failed cast
+  whatever the alpha (l.541-571, l.719-723). An alpha animation sets the frame's alpha each frame while it plays, so
+  SetAlpha(0) can't hold it (the author, 12 Dec: the game's bar showed on an interrupt). Its only other alpha writes are
+  ApplyAlpha(1.0) at a cast start (l.430), in its Edit Mode (l.304) and at a test cast (l.1360). FamiliarPad keeps it
+  see-through by its ApplyAlpha post-hook and by setting those two animations' Alpha steps to fade 0 to 0 while it
+  should be see-through (UI/CastBar.lua MuteFades; the game's own numbers back when it shows). Unseen in game.
+
 ## Sizes on a real screen
 
 Seen 10 Dec on the author's 3440x1440 screen at UI scale 0.64 (UIParent about 2867 x 1200, about 1.2

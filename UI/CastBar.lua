@@ -15,7 +15,9 @@ local C = UI.COLOR
 
 ns.defaults.cast = {
 	show = "padline", -- "padline", "game" or "none"
-	where = "bar", -- "bar" (above FamiliarPad's bar), "game" (where the game's Cast Bar is), "centre"
+	where = "bar", -- "bar" (above FamiliarPad's bar), "game" (where the game's Cast Bar is), "centre",
+	-- or "edit" (where FamiliarPad Edit Mode put it: at)
+	at = nil, -- { x, y }: its middle from the screen's middle, set in FamiliarPad Edit Mode
 	width = 300,
 	height = 18,
 	name = true,
@@ -197,6 +199,39 @@ local function TargetAlpha()
 	return Set("target") == "off" and 0 or 1
 end
 
+-- The game's bar fades by its own alpha animations (castingbarframetemplates.xml 7938754 l.5-15):
+-- FadeOutAnim (1 to 0) after a finished cast, and HoldFadeOutAnim (1 for 1.0 s, then 1 to 0), which
+-- PlayInterruptAnims plays on every interrupted or failed cast whatever the bar's alpha
+-- (castingbarframe.lua 7197130 l.541-571, l.719-723). An alpha animation sets the frame's alpha each
+-- frame while it plays, so SetAlpha(0) can't hold it: the bar showed for 1.3 s on each interrupt (the author,
+-- 12 Dec). So while the bar should be see-through, those two animations fade from 0 to 0 instead;
+-- their timing and the game's OnFinished stay as they are. Wanted 1 puts the game's numbers back.
+local fadeNumbers = setmetatable({}, { __mode = "k" })
+local FADE_ANIMS = { "FadeOutAnim", "HoldFadeOutAnim" }
+local function MuteFades(bar, alpha)
+	for _, key in ipairs(FADE_ANIMS) do
+		local group = bar[key]
+		if type(group) == "table" and group.GetAnimations then
+			for _, anim in ipairs({ group:GetAnimations() }) do
+				local target = anim.GetTarget and anim:GetTarget()
+				if anim.SetFromAlpha and anim.GetFromAlpha and (target == nil or target == bar) then
+					local numbers = fadeNumbers[anim]
+					if not numbers then
+						numbers = { anim:GetFromAlpha(), anim:GetToAlpha() }
+						fadeNumbers[anim] = numbers
+					end
+					local from, to = numbers[1] * alpha, numbers[2] * alpha
+					if anim:GetFromAlpha() ~= from or anim:GetToAlpha() ~= to then
+						anim:SetFromAlpha(from)
+						anim:SetToAlpha(to)
+					end
+				end
+			end
+		end
+	end
+end
+CastBar.MuteFades = MuteFades
+
 local hookedAlpha = {}
 local function KeepAlpha(bar, wanted, what)
 	if not bar or hookedAlpha[bar] or type(bar.ApplyAlpha) ~= "function" then
@@ -205,8 +240,16 @@ local function KeepAlpha(bar, wanted, what)
 	hookedAlpha[bar] = true
 	ns.Hook(bar, "ApplyAlpha", function(self)
 		-- (In the game's Edit Mode its bar shows, so its Cast Bar piece can be seen and moved.)
-		if wanted() == 0 and not self.isInEditMode and self:GetAlpha() ~= 0 then
-			self:SetAlpha(0)
+		if wanted() == 0 and not self.isInEditMode then
+			if self:GetAlpha() ~= 0 then
+				self:SetAlpha(0)
+			end
+			-- (ApplyAlpha also sets the widgets the game fades with the bar.)
+			for widget in pairs(type(self.additionalFadeWidgets) == "table" and self.additionalFadeWidgets or {}) do
+				if widget.GetAlpha and widget:GetAlpha() ~= 0 then
+					widget:SetAlpha(0)
+				end
+			end
 		end
 	end, what)
 end
@@ -218,6 +261,7 @@ function CastBar.GameBar()
 	end
 	KeepAlpha(game, GameAlpha, "game cast bar alpha")
 	local alpha = GameAlpha()
+	Try("game fades", function() MuteFades(game, alpha) end)
 	local was = game:GetAlpha()
 	if was ~= alpha and not (alpha == 1 and InCombatLockdown()) then
 		Try("game alpha", function() game:SetAlpha(alpha) end)
@@ -238,6 +282,7 @@ function CastBar.Target()
 	end
 	KeepAlpha(bar, TargetAlpha, "target cast bar alpha")
 	local alpha = TargetAlpha()
+	Try("target fades", function() MuteFades(bar, alpha) end)
 	if bar:GetAlpha() ~= alpha then
 		Try("target alpha", function() bar:SetAlpha(alpha) end)
 	end
@@ -295,7 +340,10 @@ function CastBar.Place()
 	local where = Set("where")
 	local game = _G.PlayerCastingBarFrame or _G.CastingBarFrame
 	local bar = UI.Bar and UI.Bar.root
-	if where == "game" and game then
+	local at = Set("at")
+	if where == "edit" and at then
+		frame:SetPoint("CENTER", UIParent, "CENTER", at.x or 0, at.y or 0)
+	elseif where == "game" and game then
 		frame:SetPoint("CENTER", game, "CENTER")
 	elseif where == "centre" then
 		frame:SetPoint("CENTER", UIParent, "CENTER", 0, -120)
@@ -701,3 +749,39 @@ ns.On("PLAYER_TARGET_CHANGED", function() CastBar.Target() end)
 ns.On("PLAYER_REGEN_ENABLED", function() CastBar.GameBar() end)
 ns.On("PLAYER_ENTERING_WORLD", function() CastBar.Apply() end)
 ns.Listen("ACTIVE_CHANGED", function() CastBar.Apply() end)
+
+-- FamiliarPad Edit Mode's piece (the author, 12 Dec: "I don't see fpad's castbar in edit mode"): its middle,
+-- from the middle of the screen. Moving it sets Position to Where Edit Mode puts it; Reset To Default puts it
+-- back above the bar. While picked, the test cast runs on it.
+ns.OwnPiece({
+	id = "castbar", name = "FamiliarPad Cast Bar",
+	InUse = function() return Set("show") == "padline" end,
+	Frame = function() return frame end,
+	Size = function()
+		return Set("width") or 300, (Set("height") or 18) + 8
+	end,
+	Preview = function(on) CastBar.Test(on) end,
+	Get = function()
+		if not frame then
+			Make()
+		end
+		CastBar.Place()
+		return ns.MiddleOf(frame)
+	end,
+	Set = function(_, x, y)
+		ns.db.cast.at = { x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
+		ns.db.cast.where = "edit"
+		CastBar.Place()
+	end,
+	Reset = function()
+		ns.db.cast.at, ns.db.cast.where = nil, ns.defaults.cast.where
+		CastBar.Place()
+	end,
+	Remember = function()
+		return { at = ns.db.cast.at, where = ns.db.cast.where }
+	end,
+	Restore = function(before)
+		ns.db.cast.at, ns.db.cast.where = before.at, before.where
+		CastBar.Place()
+	end,
+})

@@ -159,8 +159,8 @@ UI.AddPage({
 				{ "Your Cast Bar", {
 					Row("choice", "Show", "show", "FamiliarPad's cast bar, the game's own, or none. FamiliarPad's follows where you put it below.", {
 						choices = { { "padline", "FamiliarPad Cast Bar" }, { "game", "Game's Cast Bar" }, { "none", "None" } } }),
-					Row("choice", "Position", "where", "Above FamiliarPad's bar; where the game's Cast Bar is (Edit Mode moves it there); or below the middle of the screen." .. ONLY, {
-						dim = NotOurs, ownBar = true, width = 160, choices = { { "bar", "Above the bar" }, { "game", "Where Edit Mode puts it" }, { "centre", "Screen centre" } } }),
+					Row("choice", "Position", "where", "Above FamiliarPad's bar; where the game's Cast Bar is (the game's Edit Mode moves it there); below the middle of the screen; or Where Edit Mode puts it: the place you gave it in FamiliarPad Edit Mode (moving it there picks this)." .. ONLY, {
+						dim = NotOurs, ownBar = true, width = 160, choices = { { "bar", "Above the bar" }, { "game", "The Game's Place" }, { "centre", "Screen centre" }, { "edit", "Where Edit Mode puts it" } } }),
 					Row("slider", "Width", "width", "How wide FamiliarPad's cast bar is." .. ONLY, {
 						dim = NotOurs, ownBar = true,
 						min = 150, max = 600, step = 10, format = function(value) return value and ("%d px"):format(value) or "" end }),

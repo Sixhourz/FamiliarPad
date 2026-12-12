@@ -15,6 +15,27 @@ function BeforeLoad()
 	local function ApplyAlpha(self, alpha) self:SetAlpha(alpha) end
 	PlayerCastingBarFrame.ApplyAlpha = ApplyAlpha
 	TargetFrameSpellBar.ApplyAlpha = ApplyAlpha
+	-- (Its two fade animations, castingbarframetemplates.xml: FadeOutAnim 1 to 0; HoldFadeOutAnim, played
+	-- on every interrupt or failed cast, 1 for 1.0 s then 1 to 0. An alpha animation sets the frame's alpha
+	-- while it plays: the mock's Play sets it to the first animation's from-alpha.)
+	local function Alpha(from, to)
+		local anim = { from = from, to = to }
+		function anim:GetObjectType() return "Alpha" end
+		function anim:GetFromAlpha() return self.from end
+		function anim:GetToAlpha() return self.to end
+		function anim:SetFromAlpha(value) self.from = value end
+		function anim:SetToAlpha(value) self.to = value end
+		function anim:GetTarget() return nil end
+		return anim
+	end
+	for _, bar in ipairs({ PlayerCastingBarFrame, TargetFrameSpellBar }) do
+		for key, list in pairs({ FadeOutAnim = { Alpha(1, 0) }, HoldFadeOutAnim = { Alpha(1, 1), Alpha(1, 0) } }) do
+			local group = { anims = list, bar = bar }
+			function group:GetAnimations() return unpack(self.anims) end
+			function group:Play() self.bar:SetAlpha(self.anims[1].from) end
+			bar[key] = group
+		end
+	end
 end
 
 function Run(ns)
@@ -25,6 +46,13 @@ function Run(ns)
 	-- (the author, 12 Dec: both bars showed. The game puts its bar's alpha back to 1 at every cast start.)
 	PlayerCastingBarFrame:ApplyAlpha(1.0)
 	equal(PlayerCastingBarFrame:GetAlpha(), 0, "and stays see-through when the game sets it back at a cast start")
+	-- (the author, 12 Dec: the game's bar still showed on an interrupt: HoldFadeOutAnim plays whatever the alpha.)
+	PlayerCastingBarFrame.HoldFadeOutAnim:Play()
+	equal(PlayerCastingBarFrame:GetAlpha(), 0, "an interrupted or failed cast: the game's hold-and-fade stays see-through")
+	PlayerCastingBarFrame.FadeOutAnim:Play()
+	equal(PlayerCastingBarFrame:GetAlpha(), 0, "a finished cast's fade too")
+	local hold = { PlayerCastingBarFrame.HoldFadeOutAnim:GetAnimations() }
+	equal(hold[1]:GetToAlpha() + hold[2]:GetFromAlpha() + hold[2]:GetToAlpha(), 0, "every step of it fades from 0 to 0")
 
 	local now = GetTime() * 1000
 	MOCK.latency = 300
@@ -123,6 +151,9 @@ function Run(ns)
 	equal(PlayerCastingBarFrame:GetAlpha(), 1, "Game's Cast Bar: the game's shows")
 	PlayerCastingBarFrame:ApplyAlpha(1.0)
 	equal(PlayerCastingBarFrame:GetAlpha(), 1, "and the game's own alpha is left alone")
+	hold = { PlayerCastingBarFrame.HoldFadeOutAnim:GetAnimations() }
+	check(hold[1]:GetFromAlpha() == 1 and hold[1]:GetToAlpha() == 1 and hold[2]:GetFromAlpha() == 1 and hold[2]:GetToAlpha() == 0,
+		"and its fades are the game's own again")
 	MOCK.casting.player = { "Heroic Strike", 132282, now, now + 3000, false, 78 }
 	MOCK.Fire("UNIT_SPELLCAST_START", "player")
 	check(not frame:IsShown(), "and FamiliarPad's doesn't")
@@ -230,4 +261,37 @@ function Run(ns)
 	check(ns.db.advanced, "going to it turns the Advanced view on")
 	equal(UI.CurrentPage().rows[UI.CurrentPage().selected].label, "Latency Shading", "with it selected")
 	PlayerCastingBarFrame, TargetFrameSpellBar = nil, nil
+
+	-- FamiliarPad Edit Mode: the cast bar is a piece (the author, 12 Dec: "I don't see fpad's castbar in edit mode").
+	ns.db.cast.show = "padline"
+	CB.Apply()
+	local piece
+	for _, each in ipairs(ns.PiecesInUse()) do
+		if each.id == "castbar" then piece = each end
+	end
+	check(piece, "FamiliarPad's cast bar is a piece in FamiliarPad Edit Mode")
+	if piece then
+		local before = piece.Remember()
+		piece.Set(piece, 40, -200)
+		equal(ns.db.cast.where, "edit", "moving it sets Position to Where Edit Mode puts it")
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		local x, y = piece.Get(piece)
+		check(math.abs(x - 40) < 1 and math.abs(y + 200) < 1, "and it is there")
+		piece.Restore(before)
+		equal(ns.db.cast.where, "bar", "Put Back: where it was")
+		piece.Set(piece, 0, 0)
+		piece.Reset()
+		check(ns.db.cast.where == "bar" and ns.db.cast.at == nil, "Reset To Default: above the bar")
+		piece.Preview(true)
+		check(CB.testing, "picked: the test cast runs on it")
+		piece.Preview(false)
+	end
+	ns.db.cast.show = "game"
+	CB.Apply()
+	for _, each in ipairs(ns.PiecesInUse()) do
+		check(each.id ~= "castbar", "with the game's cast bar, no FamiliarPad cast bar piece")
+	end
+	ns.db.cast.show = "padline"
+	CB.Apply()
 end
