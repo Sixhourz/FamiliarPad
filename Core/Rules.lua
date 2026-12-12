@@ -110,7 +110,7 @@ function ns.RuleMacro(rule)
 		local info = not name and C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(action.id)
 		local text = ("/cast %s%s"):format(unit, name or (info and info.name) or action.id)
 		-- (Start Attack, Core/StartAttack.lua: the attack line after the rule's cast.)
-		local fits, spell = ns.StartAttackFits and ns.StartAttackFits(action.id)
+		local fits, spell = ns.StartAttackFits(action.id)
 		local line = fits and ns.StartAttackOn(spell) and ns.AttackLine(action.id, spell)
 		if line and #text + 1 + #line <= ns.START_ATTACK_MAX then
 			text = text .. "\n" .. line

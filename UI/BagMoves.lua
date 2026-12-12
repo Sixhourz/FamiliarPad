@@ -11,6 +11,9 @@
 --     bank panel's pool), UseContainerItem moves it back: To Bags. The server tops up stacks first.
 --   * with Send Mail open, Square on an item in your bags picks it up and drops it on the first free
 --     attachment (ClickSendMailItemButton): Attach.
+--   * the words show only when the move can happen (room on the other side; at the mail not soulbound,
+--     not a quest item, an attachment free); otherwise Square is the game's (overseer, 12 Dec). Bank
+--     cells carry no buttonContext (BankItemButtonTemplate, GAME_FACTS): known by GetBankTabID.
 --   * the bag's hint row says so: FamiliarPad's words sit on the game's own Square prompt, which is made
 --     clear by alpha and never hidden (CF's chip on its legend); with no Square prompt of the game's
 --     (cloth, junk) just left of the row, under the bank on its side.
@@ -90,8 +93,23 @@ local function BankType()
 	return ok and bankType or nil
 end
 
--- The bank's tabs (bag indexes) for its type: the character's bank, or the account's.
+-- The bank's tabs (bag indexes) for its type: the ones bought, as the game's bank panel lists them
+-- (C_Bank.FetchPurchasedBankTabData, bankframetemplates.lua 7552264); else the character's six or the
+-- account's.
 local function BankTabs(bankType)
+	local fetch = C_Bank and C_Bank.FetchPurchasedBankTabData
+	local ok, data = pcall(function() return fetch and fetch(bankType) end)
+	if ok and type(data) == "table" and #data > 0 then
+		local tabs = {}
+		for _, tab in ipairs(data) do
+			if type(tab) == "table" and type(tab.ID) == "number" then
+				table.insert(tabs, tab.ID)
+			end
+		end
+		if #tabs > 0 then
+			return tabs
+		end
+	end
 	local index = Enum and Enum.BagIndex or {}
 	local account = Enum and Enum.BankType and Enum.BankType.Account
 	local first = (account ~= nil and bankType == account) and (index.AccountBankTab_1 or 12) or (index.CharacterBankTab_1 or 6)
@@ -140,6 +158,15 @@ local function MailRoom()
 	return false
 end
 
+-- What can't go in the mail: a soulbound item, a quest item.
+local function Mailable(bag, slot, info)
+	if info.isBound then
+		return false
+	end
+	local quest = C_Container.GetContainerItemQuestInfo and C_Container.GetContainerItemQuestInfo(bag, slot)
+	return not (type(quest) == "table" and (quest.isQuestItem or quest.questID))
+end
+
 local function Common()
 	if not (ns.db and ns.db.bagQuickMoves ~= false and ns.Active and ns.Active()) or InCombatLockdown() then
 		return false
@@ -163,60 +190,58 @@ local function Common()
 end
 
 -- What Square does now: { act = "bank" | "bags" | "mail", label, bag, slot, button, bankType } or nil.
+-- Only a move that can happen now (overseer, 12 Dec): a full side, a soulbound or quest item at the
+-- mail, all attachments taken: nil, and {left} stays the game's, its own prompt showing.
 function Moves.Want()
 	if not Common() then
 		return nil
 	end
 	local button = Pointer()
 	local kind, bag, slot = SlotOf(button)
-	if not kind or not ItemAt(bag, slot) then
+	local info = kind and ItemAt(bag, slot)
+	if not info then
 		return nil
 	end
 	local bankType = BankType()
 	if bankType ~= nil then
 		if kind == "bags" then
+			if RoomFor(BankTabs(bankType), info.itemID) == false then
+				return nil
+			end
 			return { act = "bank", label = "To Bank", bag = bag, slot = slot, button = button, bankType = bankType }
+		end
+		if RoomFor(BAGS, info.itemID) == false then
+			return nil
 		end
 		return { act = "bags", label = "To Bags", bag = bag, slot = slot, button = button }
 	end
-	if kind == "bags" and Visible(rawget(_G, "SendMailFrame")) then
+	if kind == "bags" and Visible(rawget(_G, "SendMailFrame")) and MailRoom() and Mailable(bag, slot, info) then
 		return { act = "mail", label = "Attach", bag = bag, slot = slot, button = button }
 	end
 	return nil
 end
 
-local function Tell(text)
-	local errors = rawget(_G, "UIErrorsFrame")
-	if errors and errors.AddMessage then
-		errors:AddMessage(text, 1, 0.1, 0.1)
+-- The game's own answer to a move (its red text), for a second after it: into the diary.
+local movedAt
+ns.On("UI_ERROR_MESSAGE", function(_, _, message)
+	if movedAt and GetTime() - movedAt <= 1 then
+		ns.Log("ui", "bags: the game said: %s", tostring(message))
 	end
-	ns.Log("ui", "bags: %s", text)
-end
+end)
 
--- The press.
+-- The press: the move runs now, inside the press (a hardware press, never queued for later).
 function Moves.Run()
 	local want = Moves.Want()
 	if not want then
 		return false
 	end
 	local info = ItemAt(want.bag, want.slot)
+	movedAt = GetTime()
 	if want.act == "bank" then
-		if RoomFor(BankTabs(want.bankType), info.itemID) == false then
-			Tell("Bank Full")
-			return false
-		end
 		C_Container.UseContainerItem(want.bag, want.slot, nil, want.bankType, false)
 	elseif want.act == "bags" then
-		if RoomFor(BAGS, info.itemID) == false then
-			Tell("Bags Full")
-			return false
-		end
 		C_Container.UseContainerItem(want.bag, want.slot)
 	else
-		if not MailRoom() then
-			Tell("No Room")
-			return false
-		end
 		C_Container.PickupContainerItem(want.bag, want.slot)
 		ClickSendMailItemButton()
 		if CursorHasItem and CursorHasItem() then
@@ -425,10 +450,17 @@ function Moves.HoldTick()
 		Moves.HoldStop()
 		return
 	end
-	local progress = math.min(1, (GetTime() - hold.at) / hold.need)
+	local held = GetTime() - hold.at
+	local progress = math.min(1, held / hold.need)
 	if progress >= 1 and not hold.done then
 		hold.done = true
 		Clean()
+	end
+	-- (Not before the Hold Timer Delay, as on the bar: until then it looks, and is, a tap.)
+	local delay = math.min(UI.HoldTimer and UI.HoldTimer.Delay() or 2, math.max(1, ns.db.holdTicks or 3)) * 0.2
+	if held < delay and not hold.done then
+		UI.Slot.HoldTimer(ring.slot, nil)
+		return
 	end
 	UI.Slot.HoldTimer(ring.slot, progress, hold.done)
 end
@@ -447,6 +479,10 @@ end
 function Moves.HoldEnd()
 	local was = Moves.HoldStop()
 	return was ~= nil and was.done == true
+end
+
+function Moves.RingSlot()
+	return ring and ring.slot
 end
 
 function Moves.Holding()

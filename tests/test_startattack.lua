@@ -75,8 +75,21 @@ function Run(ns)
 	text = Press(STRIKE)
 	equal(text, "/cast Holy Strike\n/startattack " .. ENEMY, "On, melee: cast then /startattack")
 	check(ns.StartAttackOn("holy strike"), "kept by name, every rank")
+	-- (A rule's macro, Core/Rules.lua: the attack line after its cast too.)
+	contains(ns.RuleMacro({ action = { kind = "spell", id = STRIKE } }) or "", "/startattack", "a rule's cast also starts the attack")
+	-- (Choose Action's tooltip, UI.FillActionTip: a green "Start Attack: On" under the game's lines.)
+	local lines = {}
+	local tip = { SetSpellByID = function() end, AddLine = function(_, text, r, g) table.insert(lines, { text, r, g }) end }
+	UI.FillActionTip(tip, { action = { kind = "spell", id = STRIKE } })
+	equal(lines[1] and lines[1][1], "Start Attack: On", "Choose Action's tooltip says Start Attack: On")
+	equal(lines[1] and lines[1][3], UI.COLOR.green[2], "in green")
+	SlashCmdList.FAMILIARPAD("check")
+	contains(ns.LogText() .. table.concat(MOCK.printed, "\n"), "Start Attack On: holy strike", "/fpad check lists it")
 	ns.SetStartAttack("Holy Strike", false)
 	MOCK.Flush()
+	lines = {}
+	UI.FillActionTip(tip, { action = { kind = "spell", id = STRIKE } })
+	equal(#lines, 0, "Off: no line")
 	local _, back = Press(STRIKE)
 	equal(back, "spell", "Off again: today's press")
 

@@ -616,6 +616,12 @@ function UI.FillActionTip(tip, entry)
 			right:SetTextColor(0.5, 0.5, 0.5)
 			right:Show()
 		end
+		-- (Start Attack On for this spell, Core/StartAttack.lua: one green line under the game's own.)
+		local fits, name = ns.StartAttackFits(action.id)
+		if fits and ns.StartAttackOn(name) then
+			local green = UI.COLOR.green
+			tip:AddLine("Start Attack: On", green[1], green[2], green[3])
+		end
 	elseif action.kind == "item" and tip.SetItemByID then
 		if GameTooltip_SuppressAutomaticCompareItem then
 			GameTooltip_SuppressAutomaticCompareItem(tip) -- (the game's own switch for Always Compare Items)

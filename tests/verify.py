@@ -799,6 +799,11 @@ def source_problems():
             # "The game's menus".) Nothing of FamiliarPad's goes into the game's menus.
             if re.search(r'\bModifyMenu\s*\(|\bCreateContextMenu\s*\(|\bAddMoreActions\w*\s*\(|moreActionsMenuEntries', code):
                 problems.append(f"{name}:{number}: writes into the game's menus, which taints them: never")
+            # (Overseer, 12 Dec: the bag's footer and its hint row are the game's tables; FamiliarPad fades
+            # a prompt by alpha and lays its words over it, never writes a field of theirs. GAME_FACTS,
+            # "The game's menus".)
+            if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
+                problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
     return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems()
 
 

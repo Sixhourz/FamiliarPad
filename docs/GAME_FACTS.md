@@ -943,6 +943,16 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   `SOUNDKIT.UI_BAG_SORTING_01`, as BagPad). Only where a tap opens FamiliarPad's Item Menu: the game's More
   Actions can't be opened from add-on code, so with Item Menu Off Triangle stays the game's. Unproven until
   seen in the game: the moves, the words on the prompt, the hold.
+- The bank's slots (the overseer's question, 12 Dec; bankframetemplates.lua 7552264 / .xml 7552265, camelot
+  bankframe.xml 7552262 at 1.60.1.71309): Forever's bank cells are `CamelotBankItemButtonTemplate`, which inherits
+  `BankItemButtonTemplate` (mixin `BankPanelItemButtonMixin`), acquired from `BankPanel.itemButtonPool`. They carry
+  NO `buttonContext` (none in the template or the mixin): a bank cell is known by `GetBankTabID()` /
+  `GetContainerSlotID()` (set by `Init(bankType, bankTabID, containerSlotID)`). Their own right-click is
+  `C_Container.UseContainerItem(GetBankTabID(), GetContainerSlotID())`, the To Bags move. The bank's tabs are
+  `C_Bank.FetchPurchasedBankTabData(bankType)[i].ID` (the panel's `GetTotalSlotsInAllTabs`). FamiliarPad's words
+  show only when the move can happen (room on the other side; at the mail an item neither soulbound, `isBound`,
+  nor a quest item, and a free attachment); otherwise {left} stays the game's. A move's red text from the game
+  (UI_ERROR_MESSAGE within a second) goes into the diary as "bags: the game said".
 
 ## Start Attack after a spell (Core/StartAttack.lua)
 
