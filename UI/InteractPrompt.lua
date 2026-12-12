@@ -26,6 +26,13 @@ local KEY = 24
 local LINGER = 0.25
 local YELLOW = "ffd100" -- (the game's own yellow, NORMAL_FONT_COLOR)
 local BELOW_BAR = 24 -- (above the bar by default: this far over its top)
+-- The badge: what the thing is, at the plate's right end (the author, 11:35 PM 12 Dec; "Yes, at the
+-- right end" 11:38 PM; board InteractPrompt section 2). The game's own cursor picture for the unit
+-- the next press uses (a vendor's bag, a trainer's book, a quest mark, the cog), drawn as its
+-- Interact button draws it (UI.Slot.DrawCursor); a corpse with loot gets the loot cursor.
+local BADGE, BADGE_GAP = 26, 6
+local LOOT_CURSOR = "Interface\\Cursor\\LootAll"
+local SAMPLE_CURSOR = "Interface\\Cursor\\Buy" -- (the sample is a vendor: the game's bag)
 
 local frame
 local want -- the words to show, or nil
@@ -40,7 +47,7 @@ local function Sample()
 		return preview
 	end
 	if wanted and ns.PromptOn() then
-		return { label = ns.GameText("INTERACT", "Interact"), name = SAMPLE_NAME }
+		return { label = ns.GameText("INTERACT", "Interact"), name = SAMPLE_NAME, sample = true }
 	end
 	return nil
 end
@@ -88,7 +95,35 @@ Prompt.Place = Place
 
 local function Fit()
 	local width = math.ceil(frame.text:GetStringWidth() or 0)
+	if frame.badge:IsShown() then
+		width = width + BADGE_GAP + BADGE
+	end
 	frame:SetWidth(PAD_LEFT + width + PAD_RIGHT)
+end
+
+-- The badge for what shows: the game's picture, the loot cursor or the sample's. Returns where
+-- the picture came from ("game", "cog", "loot", "sample"), or nil with Show Badge Off.
+function Prompt.Badge(now)
+	local badge = frame.badge
+	if ns.db.prompt.badge == false then
+		badge:Hide()
+		Prompt.badgeFrom = nil
+		return nil
+	end
+	local from
+	badge:SetTexCoord(0, 1, 0, 1)
+	if now.sample then
+		badge:SetTexture(SAMPLE_CURSOR)
+		from = "sample"
+	elseif now.label == ns.GameText("LOOT", "Loot") then
+		badge:SetTexture(LOOT_CURSOR)
+		from = "loot"
+	else
+		from = UI.Slot.DrawCursor(badge, now.unit) and "game" or "cog"
+	end
+	badge:Show()
+	Prompt.badgeFrom = from
+	return from
 end
 
 local function Make()
@@ -129,6 +164,10 @@ local function Make()
 	end
 	frame.text:SetPoint("LEFT", PAD_LEFT, 0)
 	frame.text:SetWordWrap(false)
+	frame.badge = frame:CreateTexture(nil, "ARTWORK")
+	frame.badge:SetSize(BADGE, BADGE)
+	frame.badge:SetPoint("LEFT", frame.text, "RIGHT", BADGE_GAP, 0)
+	frame.badge:Hide()
 	frame:SetAlpha(0)
 	frame:Hide()
 	frame:SetScript("OnUpdate", function(_, elapsed) Prompt.Tick(elapsed) end)
@@ -206,8 +245,8 @@ local function Record(now)
 	local text = "gone"
 	if now then
 		local kind = not now.unit and "pet" or (Ask("UnitIsGameObject", now.unit) and "object") or "unit"
-		text = ("shows: %s%s · %s%s"):format(now.label or "?", now.name and (": " .. now.name) or " (no name)", kind,
-			now.unit and (" " .. now.unit) or "")
+		text = ("shows: %s%s · %s%s · badge %s"):format(now.label or "?", now.name and (": " .. now.name) or " (no name)", kind,
+			now.unit and (" " .. now.unit) or "", Prompt.badgeFrom or "off")
 	end
 	if text == said then
 		return
@@ -221,6 +260,12 @@ end
 function Prompt.Update()
 	local sample = Sample()
 	local now = sample or Prompt.Now()
+	if now and not frame then
+		Make()
+	end
+	if now then
+		Prompt.Badge(now) -- (with nothing there it keeps its picture while the plate fades)
+	end
 	if not sample then
 		Record(now)
 	end

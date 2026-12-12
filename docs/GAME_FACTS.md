@@ -630,6 +630,17 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - A wheel fill at 0.96 still let a bright nameplate's text show through on a bright sea (same
   screenshot): the Main Menu's fill is solid (1).
 
+## The Interact Prompt's badge (UI/InteractPrompt.lua)
+
+- **File.** The game's own Interact button draws what the thing is with
+  `SetUnitCursorTexture(texture, unit, nil, nil, false)` for the unit its list picked, and falls
+  back to `Interface\Cursor\Interact` (the cog), or `UnableInteract` out of reach, when that
+  returns false (`mainactionbarframe.lua`, `UpdateInteractIcons`). FamiliarPad's slot and the
+  prompt's badge share one helper for it, `UI.Slot.DrawCursor`. A corpse with loot gets
+  `Interface\Cursor\LootAll`.
+- **Unseen.** That the game draws onto the plate's texture, and which picture an object (a
+  mailbox, ore) gets. The recorder's prompt line and `/fpad check` say "badge game" or "badge cog".
+
 ## The game's cast bars (Live Preview's test cast)
 
 - **File.** `castingbarframe.xml` (file 5612742): `CastingBarFrameBaseTemplate` (your bar) and

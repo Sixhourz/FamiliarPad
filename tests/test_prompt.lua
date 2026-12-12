@@ -266,6 +266,40 @@ function Run(ns)
 	plate.Update()
 	equal(frame.text.raw, "{left} Interact", "Show Name Off: the label alone")
 	ns.db.prompt.name = true
+	-- The badge: what the thing is, at the plate's right end, as the game's Interact button draws it.
+	plate.Update()
+	local badge = frame.badge
+	check(badge:IsShown(), "the badge shows")
+	equal(badge.texture, "Interface\\Cursor\\Interact", "no picture from the game (an NPC that only talks): the cog, the game's own fallback")
+	equal(plate.badgeFrom, "cog", "(and it says so)")
+	SetUnitCursorTexture = function(texture, unit)
+		texture:SetTexture("cursor of " .. unit)
+		return true
+	end
+	plate.Update()
+	equal(badge.texture, "cursor of softinteract", "a vendor: the game's own picture of what the thing is, for the unit the press uses")
+	equal(plate.badgeFrom, "game", "(and it says so)")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	check(badge:GetLeft() >= frame.text:GetRight() and badge:GetRight() <= frame:GetRight(), "at the right end, after the name")
+	local wide = frame:GetWidth()
+	ns.db.prompt.badge = false
+	plate.Update()
+	check(not badge:IsShown(), "Show Badge Off: no badge")
+	near(frame:GetWidth(), wide - 32, 1, "and the plate is narrower by it")
+	ns.db.prompt.badge = true
+	ns.db.prompt.name = false
+	plate.Update()
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	check(badge:IsShown() and badge:GetLeft() >= frame.text:GetRight(), "no name: the badge follows the word")
+	ns.db.prompt.name = true
+	loot.softinteract = true
+	plate.Update()
+	equal(badge.texture, "Interface\\Cursor\\LootAll", "a corpse with loot: the loot cursor")
+	loot.softinteract = nil
+	SetUnitCursorTexture = nil
+	plate.Update()
 	Clear()
 	plate.Update()
 	plate.Tick(0.2)
@@ -300,7 +334,7 @@ function Run(ns)
 	reach.softinteract = true
 	plate.Update()
 	local said = LastPrompt()
-	check(said and said:find("shows: Interact: Tithris · unit softinteract · fight n", 1, true), "the log: what shows, a unit, no fight")
+	check(said and said:find("shows: Interact: Tithris · unit softinteract · badge cog · fight n", 1, true), "the log: what shows, a unit, the badge, no fight")
 	Clear()
 	plate.Update()
 	said = LastPrompt()
@@ -323,8 +357,10 @@ function Run(ns)
 		check(frame:GetWidth() > 400, "it grows to fit the longest name")
 	end
 	MOCK.uiParentSize = { 1920, 1080 }
+	check(frame.badge:IsShown(), "(the layout checked with the badge)")
 	plate.Preview(false)
 	check(not frame:IsShown(), "the sample gone")
+	check(not frame.badge:IsVisible(), "and the badge with it: never without the plate")
 
 	-- 11. The page: the switch on top; On shows Button, Show Name (Fade In / Out under Advanced).
 	ns.SetPrompt(false)
@@ -445,6 +481,16 @@ function Run(ns)
 	check(not frame.text:GetText():find("Tithris", 1, true), "then Now again")
 	MOCK.Pad("PADDLEFT")
 	equal(ns.db.prompt.name, true, "(back On)")
+	-- Show Badge: Before and Now take turns; the sample's badge is a vendor's bag.
+	UI.Select(view, (ViewRow("Show Badge")))
+	equal(frame.badge.texture, "Interface\\Cursor\\Buy", "the sample's badge: a vendor's bag")
+	MOCK.Pad("PADDRIGHT")
+	check(not frame.badge:IsShown(), "Off: no badge")
+	MOCK.Advance(1.5)
+	check(frame.badge:IsShown(), "Before: the badge")
+	contains(Live.WatchFrame().text:GetText(), "the badge", "Watch: the badge")
+	MOCK.Pad("PADDLEFT")
+	equal(ns.db.prompt.badge, true, "(back On)")
 	-- Fade In: the plate fades in again every 1.5 s, slowed ×4 under half a second.
 	ns.db.advanced = true
 	UI.ShowPage(view)

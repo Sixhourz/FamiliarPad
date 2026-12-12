@@ -199,7 +199,7 @@ ns.CHECK_STEPS = {
 	"Healer {dpad} (a healer, in a party): first, with it Off, put a heal on a button and target an enemy. Targeting › Healer {dpad} On, /fpad check again (the Healer line). Press {down}: the first member is picked, a green edge shows on their party frame, their name shows above {dpad} on the bar, and the enemy is still your target. Cast the heal: it lands on the pick, and the enemy stays targeted. Cast a harmful spell: it goes to the enemy.",
 	"Healer {dpad} in a fight: move the pick with {up} / {down} and heal again; the edge follows. Put Healer {dpad} (Special actions, Party and Combat) on a button and switch it off and on in the fight. Target a friend: heals go to them and the bar names them (Target); {up}: the pick takes over and the friend is let go. Leave the party: {dpad} does its own binds again.",
 	"Double Tap {lt} {lt}: in Quick Bind, tap {lt}, then hold it: the box says Set: {lt} {lt} + Button; press {bottom}, choose a spell. Leave. Tap {lt}, then hold it: the left bar shows the {lt} {lt} set with {lt} twice under it; {bottom} casts that spell, and an empty slot does nothing. Let go: the bar is back. Hold {lt}, press {bottom} (its own set), let go and press {lt} again at once: its own set, never {lt} {lt}. Say whether Fast is too quick or too slow for you; try Normal and Slow.",
-	"Interact Prompt: Targeting › Interact, Interact Prompt On, Button {left}; put a spell on {left} in Keybindings. Walk to an NPC: the prompt fades in over your bar with its name and the bar's slot doesn't change; {left} talks to it. Walk away: the prompt fades out and {left} casts the spell. Do the same at a mailbox and at ore: does a name show? Target a living enemy at the NPC: no prompt. In a fight with nothing targeted, stand at a corpse: Loot shows and {left} loots. Type /fpad check beside ore or a chest in a fight and say what the Interact Prompt line says.",
+	"Interact Prompt: Targeting › Interact, Interact Prompt On, Button {left}; put a spell on {left} in Keybindings. Walk to an NPC: the prompt fades in over your bar with its name and the bar's slot doesn't change; {left} talks to it. At a vendor, a trainer and a quest giver: is the badge at the right end their bag, book and quest mark? Walk away: the prompt fades out and {left} casts the spell. Do the same at a mailbox and at ore: does a name show? Target a living enemy at the NPC: no prompt. In a fight with nothing targeted, stand at a corpse: Loot shows and {left} loots. Type /fpad check beside ore or a chest in a fight and say what the Interact Prompt line says.",
 }
 
 local function Find(path)
@@ -291,6 +291,12 @@ function ns.CheckGame()
 					object and "an object" or (UnitExists("softinteract") and "a unit" or "nothing"),
 					tostring(UnitName("softinteract")), tostring(inReach),
 					now and (" · the prompt says " .. now.label .. (now.name and (": " .. now.name) or "")) or " · no prompt now")
+				-- (The badge: whether the game gave the thing's own picture, or the cog.)
+				if now and ns.UI.InteractPrompt and ns.UI.InteractPrompt.badgeFrom then
+					local from = ns.UI.InteractPrompt.badgeFrom
+					Add(nil, "Interact Prompt badge: %s", from == "game" and "the game gave its picture"
+						or from == "cog" and "the game gave no picture, so the cog" or from)
+				end
 			end
 			if ns.GameInteractLine then
 				Add(nil, "Interact: the game's list is on its line \"%s\" now; FamiliarPad's next press: %s", ns.GameInteractLine(),

@@ -112,6 +112,8 @@ local function PromptRows()
 			set = function(value) ns.SetPromptSpot(value) end }),
 		Setting("name", "Show Name", "toggle", "The name of what you would use, after Interact or Loot, in the game's yellow.",
 			{ livePart = "name" }),
+		Setting("badge", "Show Badge", "toggle", "A small picture at the end of the prompt of what the thing is: a vendor's bag, a trainer's book, a quest mark. "
+			.. "The game's own, as on its Interact button.", { livePart = "badge" }),
 		Setting("fadeIn", "Fade In", "choice", "How quickly the prompt appears.",
 			{ choices = FADES, advanced = true, time = true, livePart = "in" }),
 		Setting("fadeOut", "Fade Out", "choice", "How quickly the prompt goes, once the thing has been out of reach 0.25 s.",
@@ -183,6 +185,7 @@ local LIVE_NOTES = {
 	prompt = "Live: the prompt shows above your bar with a sample name.",
 	spot = "Live: the prompt shows the button it takes over, ringed on your bar.",
 	name = "Live: the prompt with its name, or without. Change it and Before and Now take turns.",
+	badge = "Live: the prompt with its badge, or without. Here a vendor's bag; in the world, what the thing is.",
 	["in"] = "Live: the prompt fades in again and again. Change it and Before and Now take turns.",
 	out = "Live: the prompt fades out again and again. Change it and Before and Now take turns.",
 }
@@ -224,7 +227,7 @@ page.live = {
 				return slot, ("{%s}: Interact while the prompt shows"):format(spot)
 			end
 		end
-		local words = { prompt = "the prompt", spot = "the button on the prompt", name = "the name",
+		local words = { prompt = "the prompt", spot = "the button on the prompt", name = "the name", badge = "the badge",
 			["in"] = "the prompt fading in", out = "the prompt fading out" }
 		return UI.InteractPrompt.Frame(), words[part]
 	end,

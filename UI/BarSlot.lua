@@ -1049,6 +1049,26 @@ function Slot.InteractCursorUnit()
 	return nil
 end
 
+-- Draws a unit's cursor picture on a texture as the game's Interact button does (its own
+-- fallback too, UpdateInteractIcons: a unit with no cursor picture of its own, an NPC that only
+-- talks, gets the cog, Interface\Cursor\Interact, or UnableInteract out of reach). Returns true
+-- when the game gave a picture of the unit's own. Used by the slot and the Interact Prompt's badge.
+function Slot.DrawCursor(texture, unit)
+	local draw = _G.SetUnitCursorTexture
+	local ok, drawn = false, false
+	if draw and unit then
+		ok, drawn = pcall(draw, texture, unit, nil, nil, false)
+	end
+	local given = ok and Plain(drawn) == true
+	if not given then
+		texture:SetTexCoord(0, 1, 0, 1)
+		texture:SetTexture("Interface\\Cursor\\" .. ((not unit or Ask("UnitIsInInteractRange", unit)) and "" or "Unable") .. "Interact")
+	end
+	texture:SetDesaturated(false)
+	texture:SetVertexColor(1, 1, 1)
+	return given
+end
+
 -- A game button's look on a FamiliarPad slot: the icon (a portrait for a unit's button), the mark
 -- over it, its cooldown, whether it is on and flashing, and see-through when the game greys it
 -- out. Used for Forever's override bars (the targeting bars on LB and RB, shortcuts, stance,
@@ -1101,16 +1121,8 @@ function Slot.Mirror(slot, game)
 			local cursorUnit = isSpecial and draw and ns.GameButton and game == ns.GameButton("", "left")
 				and Slot.InteractCursorUnit()
 			if cursorUnit then
-				-- (The game's own fallback, UpdateInteractIcons: a unit with no cursor picture of
-				-- its own, an NPC that only talks, gets the cog, Interface\Cursor\Interact, or
-				-- UnableInteract out of reach. Without it the slot was black there: the author, 9 Dec.)
-				local ok, drawn = pcall(draw, slot.icon, cursorUnit, nil, nil, false)
-				if not (ok and drawn) then
-					slot.icon:SetTexCoord(0, 1, 0, 1)
-					slot.icon:SetTexture("Interface\\Cursor\\" .. (Ask("UnitIsInInteractRange", cursorUnit) and "" or "Unable") .. "Interact")
-				end
-				slot.icon:SetDesaturated(false)
-				slot.icon:SetVertexColor(1, 1, 1)
+				-- (Without the game's cog fallback the slot was black there: the author, 9 Dec.)
+				Slot.DrawCursor(slot.icon, cursorUnit)
 			end
 		end
 		-- (The game's own face icons are see-through pictures on black. The game sets some of

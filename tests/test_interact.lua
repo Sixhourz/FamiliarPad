@@ -221,7 +221,7 @@ function Run(ns)
 	end
 	-- Two rows, yours, under Interact Prompt's switch (Off: its other rows hidden); the game's
 	-- order a table under them (Variant A, 11 Dec).
-	local enemy, swing = page.rows[6], page.rows[7]
+	local enemy, swing = page.rows[7], page.rows[8]
 	equal(page.rows[1].label, "Interact Prompt", "Interact Prompt's switch on top")
 	for index = 2, 5 do
 		check(not page.rows[index].frame:IsShown(), "its other rows hidden while it is Off: " .. page.rows[index].label)
@@ -245,7 +245,7 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	equal(page.selected, 1, "the table can't be picked: Down wraps to the top row")
 	MOCK.Pad("PADDUP")
-	equal(page.selected, 6, "Up: On an Enemy again")
+	equal(page.selected, 7, "Up: On an Enemy again")
 	-- (A on On an Enemy: Choose Action from X on the real bar.)
 	MOCK.Pad("PAD1")
 	check(UI.QuickBind.IsOpen(), "A on On an Enemy opens Choose Action on the bar")
@@ -300,7 +300,7 @@ function Run(ns)
 	check(swing.frame:IsShown(), "Start Attack Too shows under it")
 	equal(swing.frame.value:GetText(), "On", "on to start")
 	MOCK.Pad("PADDDOWN")
-	equal(page.selected, 7, "Down: Start Attack Too")
+	equal(page.selected, 8, "Down: Start Attack Too")
 	MOCK.Pad("PADDRIGHT")
 	equal(ns.Interact().swing, false, "the D-pad switches Start Attack Too")
 	MOCK.Pad("PAD4")
@@ -318,7 +318,7 @@ function Run(ns)
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.FitToScreen()
 		UI.ShowPage(page)
-		for _, index in ipairs({ 1, 6, 7 }) do
+		for _, index in ipairs({ 1, 7, 8 }) do
 			page.selected = index
 			page:Show()
 			MOCK.Flush()

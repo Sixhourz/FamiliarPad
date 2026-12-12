@@ -318,9 +318,9 @@ end
 --  10. The plate passes the layout check at three sizes with the longest name, and hides while
 --      FamiliarPad's window, a ring or the Main Menu is open.
 --
---   FamiliarPadDB.prompt = { on, spot, name, fadeIn, fadeOut, at = { x, y } or nil, scale }
+--   FamiliarPadDB.prompt = { on, spot, name, badge, fadeIn, fadeOut, at = { x, y } or nil, scale }
 
-ns.defaults.prompt = { on = false, spot = "left", name = true, fadeIn = 0.2, fadeOut = 0.3, scale = 1 }
+ns.defaults.prompt = { on = false, spot = "left", name = true, badge = true, fadeIn = 0.2, fadeOut = 0.3, scale = 1 }
 ns.PROMPT_SPOTS = { "bottom", "right", "left", "top" }
 
 function ns.PromptOn()
