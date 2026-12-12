@@ -135,8 +135,15 @@ ns.On("ADDON_LOADED", function(_, name)
 	if name ~= addonName then
 		return
 	end
-	FamiliarPadDB = Fill(type(FamiliarPadDB) == "table" and FamiliarPadDB or {}, ns.defaults)
-	FamiliarPadCharDB = Fill(type(FamiliarPadCharDB) == "table" and FamiliarPadCharDB or {}, ns.charDefaults)
+	local freshDB, freshChar = type(FamiliarPadDB) ~= "table", type(FamiliarPadCharDB) ~= "table"
+	local db = freshDB and {} or FamiliarPadDB
+	local char = freshChar and {} or FamiliarPadCharDB
+	-- (The saved file's numbered steps first, then the defaults: Core/Upgrade.lua.)
+	if ns.Upgrade then
+		ns.Upgrade(db, char, freshDB, freshChar)
+	end
+	FamiliarPadDB = Fill(db, ns.defaults)
+	FamiliarPadCharDB = Fill(char, ns.charDefaults)
 	ns.db, ns.char = FamiliarPadDB, FamiliarPadCharDB
 	if ns.OnLoad then
 		for _, fn in ipairs(ns.OnLoad) do

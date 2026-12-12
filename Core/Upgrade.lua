@@ -1,0 +1,54 @@
+-- The saved settings' version (the restructure's step B3, project plan "FamiliarPad restructure", 12 Dec).
+-- FamiliarPadDB.version and FamiliarPadCharDB.version say which numbered step a saved file has had. At
+-- load, before the defaults are filled in (Core/Init.lua), each step it hasn't had runs once, in order,
+-- and the number is written. A change to how a setting is kept (a renamed key, a new shape) is a new
+-- step here, so a player's file from any older copy keeps its settings.
+--
+--   ns.SETTINGS_VERSION    the newest step this copy knows
+--   ns.UPGRADES[n]         { account = fn(db), char = fn(char) }: step n, either half may be missing
+--   ns.Upgrade(db, char, freshDB, freshChar)   called by Core/Init.lua with the saved tables
+--
+-- A new install starts at the newest step (nothing to upgrade). A file from a newer copy than this one
+-- is left as it is (no step runs, its number stays) and the player is told once, at login.
+
+local _, ns = ...
+
+ns.UPGRADES = {
+	-- 1 (12 Dec): the first numbered step. It only writes the number.
+	[1] = {},
+}
+ns.SETTINGS_VERSION = #ns.UPGRADES
+
+local newer -- the newer number met at load, for the line at login
+
+local function Steps(saved, half, fresh)
+	if fresh then
+		saved.version = ns.SETTINGS_VERSION
+		return
+	end
+	local at = tonumber(saved.version) or 0
+	if at > ns.SETTINGS_VERSION then
+		newer = math.max(newer or 0, at)
+		return
+	end
+	for step = at + 1, ns.SETTINGS_VERSION do
+		local fn = ns.UPGRADES[step][half]
+		if fn then
+			fn(saved)
+		end
+		saved.version = step
+		ns.Log("state", "settings (%s) upgraded to step %d", half, step)
+	end
+end
+
+function ns.Upgrade(db, char, freshDB, freshChar)
+	Steps(db, "account", freshDB)
+	Steps(char, "char", freshChar)
+end
+
+ns.On("PLAYER_LOGIN", function()
+	if newer then
+		ns.Print("your saved settings come from a newer FamiliarPad (settings %d; this copy knows %d): they are kept as they are.",
+			newer, ns.SETTINGS_VERSION)
+	end
+end)
