@@ -24,6 +24,11 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Bags", {
+					{ label = "Group Items", kind = "choice", default = ns.defaults.bags.group, width = 240,
+						choices = { { "off", "Off" }, { "kind", "By Kind" } },
+						get = function() return ns.db.bags.group or "off" end,
+						set = function(value) UI.BagGroups.Set(value) end,
+						about = "By Kind: the bag keeps its size and the items sit in order of kind: Equipment, Consumables, Trade Goods, Quest, Other, Junk, the free slots, the bag pictures. A gold line starts each kind and the title names the kind the pointer is on. Off: the game's order. Nothing moves between bags. With BagPad on, the order is BagPad's." },
 					{ label = "FamiliarPad's Look", kind = "toggle", default = true,
 						get = function() return ns.db.bags.look ~= false end,
 						set = function(value) UI.GameBags.SetLook(value) end,

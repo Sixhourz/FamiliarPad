@@ -171,6 +171,25 @@ local function FreeText()
 end
 GameBags.FreeText = FreeText
 
+-- The band's words: with a note (the kind the pointer is on, UI/BagGroups.lua) between the two.
+local note
+local function Title()
+	local text, free, total = FreeText()
+	if note then
+		text = ("Bags · %s · Free %d of %d"):format(note, free, total)
+	end
+	return text
+end
+function GameBags.Note(text)
+	if text == note then
+		return
+	end
+	note = text
+	if dress and dress.title and GameBags.On() then
+		dress.title:SetText(Title())
+	end
+end
+
 -- The game's parts FamiliarPad draws in place of, faded (never hidden).
 local function GameParts(bag)
 	-- (The portrait stays: it is the bag menu button too, which the pointer lands on.)
@@ -473,7 +492,7 @@ function GameBags.Refresh()
 	end
 	dress:SetShown(on)
 	if on then
-		dress.title:SetText(FreeText())
+		dress.title:SetText(Title())
 		GameBags.Focus(HasPad(bag))
 	end
 	for _, cell in ipairs(Cells(bag)) do

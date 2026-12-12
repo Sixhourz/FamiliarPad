@@ -928,6 +928,17 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   own Delete dialog asks), Feed Pet as a secure spell button (spell 6991, `target-bag` / `target-slot`), Inspect
   in FamiliarPad's own model (`DressUpModel:TryOn(link)`), never the game's Dressing Room. Unproven until seen in
   the game: the key-on-top while the footer shows Triangle; Feed Pet by secure attributes on Forever.
+- Where the bag's cells sit (containerframe.lua 5613773): `ContainerFrameMixin:UpdateItemLayout` (l.1080) lays out
+  the shown cells of every bag not folded on the bag bar, and the bag pictures (`GamepadBagBar:GetBagButton(bag)`,
+  each in front of its bag's slots), with `AnchorUtil.GridLayout`: 10 columns, from the bottom right, on
+  `MoneyFrame`'s top right (`GetInitialItemAnchor`). The pointer's grid is rebuilt from where the buttons are in
+  `UpdateSearchBox` (`SmartNavigation:RefreshButtonGroups`), which `Update` calls right after `UpdateFilterIcon`.
+  BagPad Forever 1.5.4 (MIT) places the cells again in post-hooks of `UpdateItemLayout` and `UpdateFilterIcon`, so
+  the rebuilt grid matches, and the author saw its grouped bag keep L2 / R2 and the pointer working (11 Dec). FamiliarPad's
+  Group Items (UI/BagGroups.lua) deals the game's own anchors out again in another order: no place is added, so
+  the grid keeps the game's shape. Unproven until seen in the game: that each cell has exactly one anchor after the
+  game's layout (if not, nothing is arranged and `/fpad check` says so), and whether cells are protected in a fight
+  (if they are, the arranging waits for the fight's end).
 - A bag item's cooldown is drawn by the game's own cell (`ContainerFrameItemButtonMixin:UpdateCooldown`,
   containerframe.lua 5613773 l.1990: `C_Container.GetContainerItemCooldown(bag, slot)` into
   `CooldownFrame_Set(self.Cooldown, start, duration, enable)`, on every bag update and `BAG_UPDATE_COOLDOWN`).

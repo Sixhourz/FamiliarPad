@@ -331,6 +331,7 @@ function ns.CheckGame()
 			rawget(_G, "UpdateContainerFrameAnchors") and "yes" or "no", ns.db.bags.look ~= false and "On" or "Off")
 		-- (Item cooldowns in the bag are the game's own drawing: what it says for each one running.)
 		local lines = ns.UI.GameBags and ns.UI.GameBags.CooldownLines and ns.UI.GameBags.CooldownLines() or {}
+		Add(nil, "Bag groups: %s", ns.UI.BagGroups and ns.UI.BagGroups.Line() or "missing")
 		Add(nil, "Bag cooldowns: %s", #lines > 0 and table.concat(lines, " | ") or "none running in the open bag (open the bag first)")
 	end)
 

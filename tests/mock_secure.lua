@@ -1406,7 +1406,39 @@ do
 			self.Items[extra]:Hide()
 		end
 	end
-	function bag:Update() self:UpdateItems() end
+	-- (The game's layout, containerframe.lua l.1080: the shown cells and the bag pictures, one anchor
+	-- each on the money line, ten a row from the bottom right, the highest bag first.)
+	bag.MoneyFrame = CreateFrame("Frame", nil, bag)
+	bag.MoneyFrame:SetSize(200, 20)
+	bag.MoneyFrame:SetPoint("BOTTOMRIGHT", -8, 9)
+	GamepadBagBar = { buttons = {} }
+	for container = 0, 4 do
+		local picture = CreateFrame("Button", nil, bag)
+		picture:SetSize(37, 37)
+		picture.isBag = true
+		GamepadBagBar.buttons[container] = picture
+	end
+	function GamepadBagBar:GetBagButton(id) return self.buttons[id] end
+	function bag:UpdateItemLayout()
+		local list = {}
+		for container = 4, 0, -1 do
+			local cells = {}
+			for _, button in ipairs(self.Items) do
+				if button:IsShown() and button.bagID == container then table.insert(cells, button) end
+			end
+			table.sort(cells, function(a, b) return a:GetID() > b:GetID() end)
+			for _, button in ipairs(cells) do table.insert(list, button) end
+			table.insert(list, GamepadBagBar.buttons[container])
+		end
+		for index, button in ipairs(list) do
+			local column, row = (index - 1) % 10, math.floor((index - 1) / 10)
+			button:ClearAllPoints()
+			button:SetPoint("BOTTOMRIGHT", self.MoneyFrame, "TOPRIGHT", -column * 42, 4 + row * 42)
+		end
+		M.bagLayouts = (M.bagLayouts or 0) + 1
+	end
+	function bag:UpdateFilterIcon() end
+	function bag:Update() self:UpdateFilterIcon() self:UpdateItems() end
 	function bag:EnumerateValidItems()
 		local list = {}
 		for _, button in ipairs(self.Items) do
@@ -1439,6 +1471,8 @@ local function ShowGameBag(show)
 	if show and not bag:IsShown() then
 		bag:Show()
 		UpdateContainerFrameAnchors()
+		bag:UpdateItems()
+		bag:UpdateItemLayout()
 		bag:Update()
 		bag:FocusGamepad()
 	elseif not show and bag:IsShown() then
