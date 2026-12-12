@@ -427,11 +427,11 @@ function Run(ns)
 	MOCK.Flush()
 	MOCK.ResolveLayout()
 	local inCombat, hold = MOCK.Rect(fly.chips.combat), MOCK.Rect(fly.chips.hold)
-	check(inCombat and hold and hold.left - (inCombat.left + inCombat.width) >= UI.SIZES.gap - 0.5,
+	check(inCombat and hold and hold.left - (inCombat.left + inCombat.width) >= UI.SIZES.gap / 2 - 0.5,
 		"In Combat and Hold keep a gap between them")
 	for _, which in ipairs({ "combat", "hold" }) do
 		local chip = fly.chips[which]
-		check(chip:GetWidth() >= chip.label:GetStringWidth() + 2 * UI.SIZES.gap - 0.5, which .. "'s chip: its name and a gap each side")
+		check(chip:GetWidth() >= chip.label:GetStringWidth() + UI.SIZES.gap - 0.5, which .. "'s chip: its name and room each side")
 	end
 	-- (Each tab has a small picture of what is on it now, none when nothing is: held list item 11.)
 	ns.SetBind("LT", "up", "hold", { kind = "spell", id = 635 })
@@ -441,7 +441,24 @@ function Run(ns)
 	equal(fly.chips.combat.icon:IsShown(), fly:Current("combat") ~= nil, "In Combat's tab: a picture only with something on it")
 	MOCK.Flush()
 	MOCK.ResolveLayout()
-	check(fly.chips.hold:GetWidth() >= fly.chips.hold.label:GetStringWidth() + 2 * UI.SIZES.gap + 22 - 0.5, "the tab has room for its picture")
+	check(fly.chips.hold:GetWidth() >= fly.chips.hold.label:GetStringWidth() + UI.SIZES.gap + 22 - 0.5, "the tab has room for its picture")
+	-- (the author, 12 Dec: In Combat and Hold set and no picture on either. The row is too wide with the
+	-- full room round each name, so the room halves first and the pictures stay.)
+	ns.SetBind("LT", "up", "combat", { kind = "spell", id = 635 })
+	ns.SetBind("LT", "up", "idle", { kind = "spell", id = 19750 })
+	local idleWas = ns.db.idleButtons
+	ns.SetIdleButtons(true)
+	fly:ShowWhich()
+	for _, which in ipairs({ "combat", "idle", "hold" }) do
+		check(fly.chips[which].icon:IsShown(), "all three set: " .. which .. "'s tab shows its picture")
+	end
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	check(fly.chipRow:GetWidth() <= 6 * 78 + 0.5, "L1, the three tabs with pictures and R1 fit over the grid")
+	ns.SetBind("LT", "up", "combat", nil)
+	ns.SetBind("LT", "up", "idle", nil)
+	ns.SetIdleButtons(idleWas)
+	fly:ShowWhich()
 	ns.SetBind("LT", "up", "hold", nil)
 	fly:ShowWhich()
 	check(not fly.chips.hold.icon:IsShown(), "nothing on Hold: no picture")

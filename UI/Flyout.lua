@@ -521,7 +521,11 @@ function Fly:ShowWhich()
 	if not on then
 		self.which = "combat"
 	end
-	-- (Each as wide as its name and S.gap each side, S.gap apart.)
+	-- (Each as wide as its name and S.gap each side, S.gap apart. Too wide for the grid (the author's game,
+	-- 12 Dec: the pictures were never seen, as they went first): first half the room round each name,
+	-- then the pictures, last of all. chipsTight: nil, 1 half room, 2 half room and no pictures.)
+	local tight = self.chipsTight or 0
+	local room = tight >= 1 and math.floor(S.gap / 2) or S.gap
 	local x = -KEY_W
 	for index = #ns.WHICH, 1, -1 do
 		local which = ns.WHICH[index]
@@ -531,25 +535,25 @@ function Fly:ShowWhich()
 		if shown then
 			-- (Each tab carries a small picture of what is on it now, so the three can be told
 			-- apart before one is picked: held list item 11, the author 11 Dec. Nothing on it: no picture.)
-			local current = not self.chipsTight and self:Current(which) or nil
+			local current = tight < 2 and self:Current(which) or nil
 			UI.TabShow(chip, WHICH_SAID[which], which == self.which, current and QUESTION_ICON or nil)
 			if current and not UI.ShowIcon(chip.icon, current) then
 				chip.icon:Hide()
 				current = nil
 				UI.TabShow(chip, WHICH_SAID[which], which == self.which)
 			end
-			local width = math.ceil(chip.label:GetStringWidth()) + 2 * S.gap + (current and CHIP_ICON or 0)
+			local width = math.ceil(chip.label:GetStringWidth()) + 2 * room + (current and CHIP_ICON or 0)
 			chip:SetWidth(width)
 			chip:ClearAllPoints()
 			chip:SetPoint("RIGHT", self.chipRow, "RIGHT", x, 0)
-			x = x - width - S.gap
+			x = x - width - room
 		end
 	end
-	x = x + S.gap
+	x = x + room
 	-- (L1, the tabs and R1 inside the grid's width: the author's run, 11 Dec 9:30 PM, R1 stood past the
-	-- flyout's edge. Too wide, the tabs' pictures go first, then their room each side.)
-	if KEY_W - x > GRID_W and not self.chipsTight then
-		self.chipsTight = (self.chipsTight or 0) + 1
+	-- flyout's edge.)
+	if KEY_W - x > GRID_W and tight < 2 then
+		self.chipsTight = tight + 1
 		self:ShowWhich()
 		self.chipsTight = nil
 		return

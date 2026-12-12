@@ -44,6 +44,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Choose Action's In Combat, Out of Combat and Hold tabs now really show the picture of what is on each. The pictures were dropped whenever the row was too wide, which in the game was always; now the room round each name halves first and the pictures stay.
 - Interface › Cast Bar: with Show on the game's cast bar or None, Position, Width, Height, Show Spell Name and Hide Game Cast Bar did nothing yet looked live. They are greyed now and say why; Show Time Left and Latency Shading grey only when the cast ring is Off too.
 - A bind made from the Spellbook (or any change while a game window has the controller) no longer takes the controller from that window: FamiliarPad's buttons wait until the window lets go, then the new bind is on. Before, the D-pad and the triggers cast spells while the Spellbook was still open.
 - Interface › Bar: Show All Bars is greyed while Layout is Compact, which is always one bar (the set held); it did nothing there. A row greyed by another row now greys the moment that row changes.
