@@ -154,7 +154,7 @@ end)
 --   ns.Asleep()                 for anything that would open: true, and one line saying why, while off
 --   ns.Listen("ACTIVE_CHANGED") fn(message, on): each part turns itself on or off
 local active = true
-local function GamepadMode()
+local function PadModeOn()
 	-- (Enable Gamepad off: the game takes nothing from the pad at all.)
 	if C_GamePad and C_GamePad.IsEnabled and not C_GamePad.IsEnabled() then
 		return false
@@ -176,7 +176,7 @@ function ns.Asleep()
 	return true
 end
 local function LookAgain()
-	local now = GamepadMode()
+	local now = PadModeOn()
 	if now ~= active then
 		active = now
 		ns.Log("ui", "the game's Gamepad mode is %s: FamiliarPad is %s", now and "on" or "off", now and "on" or "off")

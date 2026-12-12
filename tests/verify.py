@@ -832,23 +832,14 @@ GAME_NAMES = ["GamepadMode", "FrameControlsManager", "SmartNavigation", "Gamepad
 GAME_DOOR_WAITING = {
     "Core/ChatHide/Gamepad.lua": {"FrameControlsManager", "GamepadMode", "SmartNavigation"},
     "Core/Check.lua": {"ContainerFrameCombinedBags", "GamepadActionBarEditFrame", "GamepadMainActionBarFrame", "GamepadRadial"},
-    "Core/Crossbar.lua": {"GamepadMainActionBarFrame"},
-    "Core/DoubleTap.lua": {"GamepadMode"},
     "Core/GroupWalk.lua": {"GetChildren"},
-    "Core/Init.lua": {"GamepadMode"},
-    "Core/Pieces.lua": {"EditModeManagerFrame", "GamepadMainActionBarFrame"},
     "Core/Record.lua": {"FrameControlsManager", "GamepadActionBarEditFrame", "GamepadMainActionBarFrame", "GamepadMode",
                         "GamepadSharedUtility", "InputBindingManager"},
-    "Core/Targeting.lua": {"GamepadMainActionBarFrame"},
     "UI/BagMenu.lua": {"FrameControlsManager", "GamepadMode", "SmartNavigation"},
     "UI/BagMoves.lua": {"FrameControlsManager", "GamepadMode", "SmartNavigation"},
-    "UI/Bar.lua": {"GamepadActionBarEditFrame", "GamepadMainActionBarFrame", "GamepadMode"},
-    "UI/EditMode.lua": {"GamepadMainActionBarFrame"},
     "UI/GameBags.lua": {"ContainerFrameCombinedBags"},
     "UI/GameBind.lua": {"GamepadActionBarEditFrame", "GamepadSharedUtility", "InputBindingManager", "SmartNavigation"},
-    "UI/Pages/OnScreen.lua": {"GamepadMainActionBarFrame"},
     "UI/ProgressBars.lua": {"SmartNavigation"},
-    "UI/StartMenu.lua": {"GamepadRadial"},
 }
 # A walk of a frame's children reads the game's frames too (a forbidden one errors on any call): Game.Children
 # leaves those out. These files walk only FamiliarPad's own frames: the layout check's roots (UI/Layout.lua)

@@ -239,9 +239,7 @@ function ns.TriggerHeld(which)
 	if ns.DoubleTapBound(which) then
 		return ns.TriggerDown(which)
 	end
-	local mode = _G.GamepadMode
-	local ask = mode and (which == "LT" and mode.IsLeftModifierDown or mode.IsRightModifierDown)
-	return ask and ask() or ns.TriggerDown(which)
+	return ns.Game.ModifierDown(which) or ns.TriggerDown(which)
 end
 
 -- The layer the mark holds now ("LTLT", "RTRT"), or nil: the set the next press uses while its
