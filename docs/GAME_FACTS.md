@@ -850,6 +850,12 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   at `GamepadReticle.Icons:IsShown()` each frame it draws; `GamepadReticle.SwingTimer:IsShown()` says the game's swing ring
   plays inside it. **Unseen**: whether Forever gives the player's own can't-be-interrupted flag (a secret value in a fight
   is read as interruptible), and which way a reversed cooldown's swipe turns (the hold timer's, too).
+- FamiliarPad's own cast bar (UI/CastBar.lua, 12 Dec) is drawn in the game's cast bar atlases (atlas tables, file 4505194,
+  1.60.1.71346): `ui-castingbar-background`, `-filling-standard` / `-filling-channel` / `-uninterruptable` / `-interrupted`,
+  `-full-standard` / `-full-channel`, `-full-glow-standard` / `-full-glow-channel`, `-frame`, `-pip`, `-shield`. The fill is cut,
+  not squashed: its texture is the atlas's file with `SetTexCoord` taken from `C_Texture.GetAtlasInfo` (left to left + share of
+  the width), as the game's StatusBar cuts it; without that info the whole atlas is stretched. **Unseen** in game: the cut,
+  the pip's height (1.5 x the bar) and the shield's place on the picture.
 
 ## Not yet known
 

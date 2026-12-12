@@ -134,6 +134,11 @@ KNOWN_ATLASES = {
     # SmallCastingBarFrameTemplate (the Target Frame's). Not yet seen drawn from FamiliarPad.
     "ui-castingbar-textbox", "ui-castingbar-background", "ui-castingbar-filling-standard",
     "ui-castingbar-frame", "ui-castingbar-pip",
+    # FamiliarPad's own cast bar in the game's art (UI/CastBar.lua, 12 Dec, board CastBarLook): the atlas
+    # tables (file 4505194, 1.60.1.71346), each with a -2x copy. Not yet seen drawn from FamiliarPad.
+    "ui-castingbar-filling-channel", "ui-castingbar-uninterruptable", "ui-castingbar-interrupted",
+    "ui-castingbar-full-standard", "ui-castingbar-full-channel", "ui-castingbar-full-glow-standard",
+    "ui-castingbar-full-glow-channel", "ui-castingbar-shield",
     "common-search-clearbutton",  # seen drawing in Hitlist's search box
     # The look pass (UI/Look.lua, 11 Dec): in the game's atlas tables at 1.60.1.71309 (UiTextureAtlasMember),
     # not yet seen drawn from FamiliarPad (the author's screenshot settles each). File: the FileDataID it is on.

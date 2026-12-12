@@ -1,5 +1,7 @@
--- Cast Bar: FamiliarPad's bar shows a cast and a channel, fills with time, shows the time left and
--- the shading, turns red when stopped; the game's bar is see-through only while FamiliarPad's shows
+-- Cast Bar: FamiliarPad's bar shows a cast and a channel in the game's cast bar art with the spell's
+-- picture, fills with time behind the game's pip, shows the time left and the shading, turns red with
+-- the game's word when stopped and fades, flashes when done, trails on pushback, goes steel when it
+-- can't be interrupted (board CastBarLook, 12 Dec); the game's bar is see-through only while FamiliarPad's shows
 -- (or None); the target's bar gets the orange edge only for a spell that can be interrupted;
 -- the Advanced rows hide in the Simple view and the D-pad skips them; the page fits.
 
@@ -26,27 +28,87 @@ function Run(ns)
 	equal(frame.name:GetText(), "Heroic Strike", "with the spell's name")
 	equal(frame.time:GetText(), "3.0 s", "and the time left")
 	check(frame.latency:IsShown(), "latency shading shows")
-	equal(math.floor(frame.latency:GetWidth() + 0.5), math.floor(298 * 0.1 + 0.5), "300 ms of a 3 s cast: a tenth")
+	equal(math.floor(frame.latency:GetWidth() + 0.5), 30, "300 ms of a 3 s cast: a tenth")
+	equal(frame.icon:GetTexture(), 132282, "the spell's picture at the left end")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	near(frame.icon:GetWidth(), 26, 0.5, "a little taller than the bar (18 + 8)")
+	check(frame.icon:GetRight() <= frame:GetLeft(), "left of the bar")
+	equal(frame.border:GetAtlas(), "ui-castingbar-frame", "the game's cast bar frame")
+	equal(frame.fill.atlasName, "ui-castingbar-filling-standard", "and its fill")
+	check(not frame.shield:IsShown(), "no shield on a spell that can be interrupted")
 	MOCK.Advance(1.5)
 	frame.scripts.OnUpdate(frame, 1.5)
-	equal(math.floor(frame.fill:GetWidth() + 0.5), 149, "half way: half full")
+	equal(math.floor(frame.fill:GetWidth() + 0.5), 150, "half way: half full")
+	check(frame.pip:IsShown(), "the game's pip at the fill's edge")
+	-- Pushback: the fill steps back, a faint trail where it was.
+	MOCK.casting.player = { "Heroic Strike", 132282, now + 500, now + 3500, false, 78 }
+	MOCK.Fire("UNIT_SPELLCAST_DELAYED", "player")
+	equal(math.floor(frame.fill:GetWidth() + 0.5), 100, "pushback: the fill steps back")
+	check(frame.trail:IsShown(), "with a trail where it was")
+	near(frame.trail:GetWidth(), 50, 1, "from there to here")
+	check(frame.trail:GetAlpha() > 0.3 and frame.trail:GetAlpha() <= 0.35, "faint")
+	MOCK.Advance(0.6)
+	frame.scripts.OnUpdate(frame, 0.6)
+	check(not frame.trail:IsShown(), "gone after half a second")
+	-- Can't be interrupted: steel, with the game's shield on the picture.
+	MOCK.casting.player = { "Heroic Strike", 132282, now + 500, now + 3500, true, 78 }
+	MOCK.Fire("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "player")
+	equal(frame.fill.atlasName, "ui-castingbar-uninterruptable", "can't be interrupted: steel")
+	check(frame.shield:IsShown(), "with the shield")
+	MOCK.casting.player = { "Heroic Strike", 132282, now + 500, now + 3500, false, 78 }
+	MOCK.Fire("UNIT_SPELLCAST_INTERRUPTIBLE", "player")
+	check(not frame.shield:IsShown(), "and back")
 	ns.db.cast.time = "total"
 	frame.scripts.OnUpdate(frame, 0)
-	equal(frame.time:GetText(), "1.5 / 3.0 s", "Show Time Left can show the whole time")
+	equal(frame.time:GetText(), "1.4 / 3.0 s", "Show Time Left can show the whole time (after the pushback)")
 	MOCK.casting.player = nil
 	MOCK.Fire("UNIT_SPELLCAST_INTERRUPTED", "player")
 	equal(frame.name:GetText(), "Interrupted", "stopped: Interrupted")
-	MOCK.Advance(0.6)
+	equal(frame.fill.atlasName, "ui-castingbar-interrupted", "the game's red bar, full")
+	check(frame.icon.desaturated, "the picture greyed")
+	check(not frame.latency:IsShown() and not frame.pip:IsShown(), "no shade, no pip")
+	MOCK.Advance(0.4)
+	frame.scripts.OnUpdate(frame, 0.4)
+	equal(frame:GetAlpha(), 1, "red for half a second")
+	MOCK.Advance(0.25)
+	frame.scripts.OnUpdate(frame, 0.25)
+	check(frame:IsShown() and frame:GetAlpha() < 1 and frame:GetAlpha() > 0, "then it fades")
+	MOCK.Advance(0.2)
+	frame.scripts.OnUpdate(frame, 0.2)
 	check(not frame:IsShown(), "then the bar goes")
+
+	-- A cast that runs to its end: the bar fills, flashes once and fades.
+	now = GetTime() * 1000
+	MOCK.casting.player = { "Holy Light", 135920, now, now + 1500, false, 635 }
+	MOCK.Fire("UNIT_SPELLCAST_START", "player")
+	equal(frame.name:GetText(), "Holy Light", "a new cast")
+	check(not frame.icon.desaturated, "its picture in colour again")
+	MOCK.Advance(1.5)
+	MOCK.casting.player = nil
+	MOCK.Fire("UNIT_SPELLCAST_STOP", "player")
+	equal(frame.fill.atlasName, "ui-castingbar-full-standard", "done: the game's full bar")
+	check(frame.glow:IsShown() and frame.glow:GetAlpha() == 1, "and its glow")
+	equal(frame.glow:GetAtlas(), "ui-castingbar-full-glow-standard", "the game's own glow")
+	MOCK.Advance(0.15)
+	frame.scripts.OnUpdate(frame, 0.15)
+	check(frame:GetAlpha() < 1 and frame.glow:GetAlpha() < 1, "it fades with the flash")
+	MOCK.Advance(0.2)
+	frame.scripts.OnUpdate(frame, 0.2)
+	check(not frame:IsShown(), "gone after 0.3 s")
 
 	now = GetTime() * 1000
 	MOCK.channeling.player = { "Drain Life", 136169, now, now + 5000, false, 689 }
 	MOCK.Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	check(frame:IsShown(), "a channel shows too")
-	equal(math.floor(frame.fill:GetWidth() + 0.5), 298, "a channel starts full")
+	equal(math.floor(frame.fill:GetWidth() + 0.5), 300, "a channel starts full")
+	equal(frame.fill.atlasName, "ui-castingbar-filling-channel", "in the game's channel fill")
 	MOCK.channeling.player = nil
 	MOCK.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
-	check(not frame:IsShown(), "and goes when it ends")
+	check(not frame.glow:IsShown(), "stopped early: no flash")
+	MOCK.Advance(0.35)
+	frame.scripts.OnUpdate(frame, 0.35)
+	check(not frame:IsShown(), "it fades and goes")
 
 	-- Show: the game's, or none.
 	ns.db.cast.show = "game"

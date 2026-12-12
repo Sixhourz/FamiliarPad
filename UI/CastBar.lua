@@ -30,8 +30,6 @@ local CastBar = {}
 UI.CastBar = CastBar
 
 local ORANGE = { 1, 0.604, 0.235, 1 }
-local CAST = { 0.941, 0.706, 0.298, 1 }
-local CHANNEL = { 0.498, 0.820, 0.498, 1 }
 local FAILED = { 1, 0.341, 0.278, 1 }
 
 local frame
@@ -69,35 +67,119 @@ local function TimeText(now)
 	return Seconds(left)
 end
 
+-- The game's cast bar art (the atlas tables, file 4505194): the fill for each kind of cast, and the
+-- full bar a finished or stopped cast shows.
+local FILL = { cast = "ui-castingbar-filling-standard", channel = "ui-castingbar-filling-channel",
+	steel = "ui-castingbar-uninterruptable", failed = "ui-castingbar-interrupted" }
+local FULL = { cast = "ui-castingbar-full-standard", channel = "ui-castingbar-full-channel",
+	steel = "ui-castingbar-uninterruptable" }
+local GLOW = { cast = "ui-castingbar-full-glow-standard", channel = "ui-castingbar-full-glow-channel",
+	steel = "ui-castingbar-full-glow-standard" }
+
+-- The ring's times (UI/CastRing.lua): pushback trail, red after a stop, fade.
+local function Times()
+	local ring = UI.CastRing
+	return ring and ring.TIMES or { ghost = 0.5, stop = 0.5, fade = 0.3, ghostAlpha = 0.35 }
+end
+
+local after -- { kind = "done"/"failed"/"gone", at } while a stopped cast fades
+local ghost -- { from (share), at } for half a second after pushback
+
+local function Kind(of)
+	return of.locked and "steel" or (of.channel and "channel" or "cast")
+end
+
+-- An atlas drawn only from its left end to share of it, cut, not squashed: the game's StatusBar way.
+-- (Its place on its file from C_Texture.GetAtlasInfo; without that, the whole picture, stretched.)
+local function Crop(texture, atlas, share, from)
+	from = from or 0
+	local width = frame:GetWidth()
+	texture.atlasName = atlas
+	if share - from <= 0.0005 then
+		texture:Hide()
+		return
+	end
+	local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+	if info and info.file then
+		local left, right = info.leftTexCoord, info.rightTexCoord
+		texture:SetTexture(info.file)
+		texture:SetTexCoord(left + (right - left) * from, left + (right - left) * share, info.topTexCoord, info.bottomTexCoord)
+	else
+		texture:SetAtlas(atlas)
+	end
+	texture:ClearAllPoints()
+	texture:SetPoint("TOPLEFT", frame, "TOPLEFT", width * from, 0)
+	texture:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", width * from, 0)
+	texture:SetWidth(math.max(1, width * (share - from)))
+	texture:Show()
+end
+
+local function Share(now)
+	local span = math.max(cast.finish - cast.start, 0.001)
+	local share = math.max(0, math.min(1, (now - cast.start) / span))
+	return cast.channel and (1 - share) or share
+end
+
 local function Draw(now)
 	if not frame or not cast then
 		return
 	end
-	local span = math.max(cast.finish - cast.start, 0.001)
-	local share = math.max(0, math.min(1, (now - cast.start) / span))
-	if cast.channel then
-		share = 1 - share
+	local share = Share(now)
+	local kind = Kind(cast)
+	Crop(frame.fill, FILL[kind], share)
+	-- The bright moving edge: the game's pip at the fill's front.
+	frame.pip:SetShown(share > 0.002 and share < 0.998)
+	frame.pip:ClearAllPoints()
+	frame.pip:SetPoint("CENTER", frame, "LEFT", frame:GetWidth() * share, 0)
+	-- Pushback: a faint trail from where the fill was, for half a second.
+	local times = Times()
+	if ghost and now - ghost.at < times.ghost then
+		local a, b = math.min(share, ghost.from), math.max(share, ghost.from)
+		Crop(frame.trail, FILL[kind], b, a)
+		frame.trail:SetAlpha(times.ghostAlpha * (1 - (now - ghost.at) / times.ghost))
+	else
+		ghost = nil
+		frame.trail:Hide()
 	end
-	local inner = frame:GetWidth() - 2
-	frame.fill:SetWidth(math.max(1, inner * share))
+	frame.shield:SetShown(cast.locked and true or false)
 	frame.time:SetText(TimeText(now))
 end
 
+local function Gone()
+	cast, after, ghost = nil, nil, nil
+	frame:SetScript("OnUpdate", nil)
+	frame:SetAlpha(1)
+	frame:Hide()
+end
+
 local function OnUpdate(_, elapsed)
+	local now = GetTime()
+	if after then
+		local times = Times()
+		local hold = after.kind == "failed" and times.stop or 0
+		local gone = now - after.at
+		if gone >= hold + times.fade then
+			Gone()
+			return
+		end
+		local fade = gone <= hold and 1 or (1 - (gone - hold) / times.fade)
+		frame:SetAlpha(fade)
+		if after.kind == "done" then
+			frame.glow:SetAlpha(math.max(0, 1 - gone / times.fade)) -- (it flashes once, then goes)
+		end
+		return
+	end
 	if not cast then
 		frame:SetScript("OnUpdate", nil)
 		return
 	end
-	local now = GetTime()
 	Draw(now)
 	if now >= cast.finish then
 		if cast.test and CastBar.testing then
 			cast.start, cast.finish = now, now + 2 -- (the test cast runs over and over)
 			return
 		end
-		cast = nil
-		frame:SetScript("OnUpdate", nil)
-		frame:Hide()
+		CastBar.Stop(false)
 	end
 end
 
@@ -193,21 +275,56 @@ function CastBar.Place()
 		frame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 260)
 	end
 	frame.name:SetShown(Set("name"))
+	-- The picture is the bar's height and 8 more (26 at the default 18), the pip and shield by it.
+	local height = Set("height") or 18
+	local picture = height + 8
+	frame.icon:SetSize(picture, picture)
+	frame.pip:SetSize(6, math.floor(height * 1.5 + 0.5))
+	frame.shield:SetSize(math.floor(picture * 0.62 + 0.5), math.floor(picture * 0.74 + 0.5))
 end
 
+-- The bar, in the game's cast bar art (castingbarframe.xml's layers): background, fill, latency
+-- shade, frame, then the pip and the finished glow on top; the spell's picture at its left end, a
+-- little taller than the bar, with the game's shield on it when the cast can't be interrupted.
 local function Make()
 	frame = CreateFrame("Frame", nil, UIParent)
 	UI.Name(frame, "castbar")
 	frame:SetHeight(18)
 	frame:SetFrameStrata("MEDIUM")
-	UI.Background(frame, C.box)
-	frame.edgeLines = { UI.Line(frame, "TOP"), UI.Line(frame, "BOTTOM"), UI.Line(frame, "LEFT"), UI.Line(frame, "RIGHT") }
-	frame.fill = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), CAST)
-	frame.fill:SetPoint("TOPLEFT", 1, -1)
-	frame.fill:SetPoint("BOTTOMLEFT", 1, 1)
-	frame.latency = UI.Fill(frame:CreateTexture(nil, "OVERLAY"), { 1, 0.2, 0.2, 0.45 })
-	frame.latency:SetPoint("TOPRIGHT", -1, -1)
-	frame.latency:SetPoint("BOTTOMRIGHT", -1, 1)
+	local function Art(layer, sub, atlas)
+		local texture = frame:CreateTexture(nil, layer, nil, sub)
+		if atlas then
+			texture:SetAtlas(atlas)
+		end
+		return texture
+	end
+	frame.back = Art("BACKGROUND", 2, "ui-castingbar-background")
+	frame.back:SetPoint("TOPLEFT", -1, 1)
+	frame.back:SetPoint("BOTTOMRIGHT", 1, -1)
+	frame.trail = Art("ARTWORK", 0)
+	frame.trail:Hide()
+	frame.fill = Art("ARTWORK", 1)
+	frame.latency = UI.Fill(Art("ARTWORK", 2), { 1, 0.2, 0.2, 0.45 })
+	frame.latency:SetPoint("TOPRIGHT")
+	frame.latency:SetPoint("BOTTOMRIGHT")
+	frame.border = Art("ARTWORK", 4, "ui-castingbar-frame")
+	frame.border:SetPoint("TOPLEFT", -2, 2)
+	frame.border:SetPoint("BOTTOMRIGHT", 2, -2)
+	frame.glow = Art("OVERLAY", 0)
+	frame.glow:SetPoint("TOPLEFT", -2, 2)
+	frame.glow:SetPoint("BOTTOMRIGHT", 2, -2)
+	frame.glow:Hide()
+	frame.pip = Art("OVERLAY", 1, "ui-castingbar-pip")
+	frame.pip:Hide()
+	frame.iconEdge = UI.Fill(Art("BACKGROUND", 0), { 0, 0, 0, 0.9 })
+	frame.icon = Art("BACKGROUND", 1)
+	frame.icon:SetPoint("RIGHT", frame, "LEFT", -8, 0)
+	frame.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) -- (the game's own spell-picture edge trimmed)
+	frame.iconEdge:SetPoint("TOPLEFT", frame.icon, "TOPLEFT", -1, 1)
+	frame.iconEdge:SetPoint("BOTTOMRIGHT", frame.icon, "BOTTOMRIGHT", 1, -1)
+	frame.shield = Art("OVERLAY", 2, "ui-castingbar-shield")
+	frame.shield:SetPoint("CENTER", frame.icon, "BOTTOMRIGHT", -2, 4)
+	frame.shield:Hide()
 	frame.name = UI.Text(frame, "GameFontHighlightSmall", C.text)
 	frame.name:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 2, 3)
 	frame.time = UI.Text(frame, "GameFontHighlightSmall", C.muted)
@@ -251,7 +368,7 @@ local function Latency()
 	end
 	local seconds = CastBar.LatencySeconds()
 	local share = math.min(1, seconds / math.max(cast.finish - cast.start, 0.001))
-	local width = (frame:GetWidth() - 2) * share
+	local width = frame:GetWidth() * share
 	if width < 1 then
 		frame.latency:Hide()
 		return
@@ -259,19 +376,35 @@ local function Latency()
 	frame.latency:SetWidth(width)
 	frame.latency:ClearAllPoints()
 	if cast.channel then -- (a channel ends at the left)
-		frame.latency:SetPoint("TOPLEFT", 1, -1)
-		frame.latency:SetPoint("BOTTOMLEFT", 1, 1)
+		frame.latency:SetPoint("TOPLEFT")
+		frame.latency:SetPoint("BOTTOMLEFT")
 	else
-		frame.latency:SetPoint("TOPRIGHT", -1, -1)
-		frame.latency:SetPoint("BOTTOMRIGHT", -1, 1)
+		frame.latency:SetPoint("TOPRIGHT")
+		frame.latency:SetPoint("BOTTOMRIGHT")
 	end
 	frame.latency:Show()
 end
 
--- A cast starts or changes: read it from the game.
+-- Shows a cast (read, or the test cast) from its start: the fill, the picture, the name.
+local function Show(read)
+	cast, after, ghost = read, nil, nil
+	CastBar.Place()
+	frame:SetAlpha(1)
+	frame.glow:Hide()
+	frame.icon:SetTexture(read.icon or 136243) -- (the game's question mark when it gives none)
+	frame.icon:SetDesaturated(false)
+	frame.name:SetText(read.name)
+	frame.name:SetTextColor(unpack(C.text))
+	Latency()
+	Draw(GetTime())
+	frame:Show()
+	frame:SetScript("OnUpdate", OnUpdate)
+end
+
+-- A cast starts or changes (pushback, or whether it can be interrupted): read it from the game.
 function CastBar.Start()
 	if Set("show") ~= "padline" then
-		cast = nil
+		cast, after, ghost = nil, nil, nil
 		if frame then frame:Hide() end
 		return
 	end
@@ -282,36 +415,62 @@ function CastBar.Start()
 	if not read then
 		return
 	end
-	local name, channel = read.name, read.channel
-	cast = { name = name, start = read.start, finish = read.finish, channel = channel }
-	CastBar.Place()
-	UI.Fill(frame.fill, channel and CHANNEL or CAST)
-	frame.name:SetText(name)
-	Latency()
-	Draw(GetTime())
-	frame:Show()
-	frame:SetScript("OnUpdate", OnUpdate)
-	ns.Log("ui", "cast bar: %s %.1f s%s", name, cast.finish - cast.start, channel and " (channel)" or "")
-end
-
--- A cast ends: done (the bar goes), or stopped (Interrupted, shown in red for a moment).
-function CastBar.Stop(failed)
-	if not frame or not cast then
+	local now = GetTime()
+	if cast and not cast.test and not after and cast.name == read.name and cast.channel == read.channel then
+		-- (The same cast, its end moved: pushback. Where the fill was is kept for the trail.)
+		local before = Share(now)
+		cast.start, cast.finish, cast.locked = read.start, read.finish, read.locked
+		if math.abs(before - Share(now)) > 0.005 then
+			ghost = { from = before, at = now }
+		end
+		Latency()
+		Draw(now)
 		return
 	end
-	cast = nil
-	frame:SetScript("OnUpdate", nil)
-	if failed then
-		UI.Fill(frame.fill, FAILED)
-		frame.fill:SetWidth(frame:GetWidth() - 2)
-		frame.name:SetText(_G.INTERRUPTED or "Interrupted")
-		frame.time:SetText("")
-		frame.latency:Hide()
-		C_Timer.After(0.5, function()
-			if not cast then frame:Hide() end
-		end)
-	else
-		frame:Hide()
+	Show(read)
+	ns.Log("ui", "cast bar: %s %.1f s%s%s", read.name, read.finish - read.start, read.channel and " (channel)" or "",
+		read.locked and " (can't be interrupted)" or "")
+end
+
+-- A cast ends, as the ring does (UI/CastRing.lua): kind "done" (it went off: the bar fills, flashes
+-- once and fades), "failed" (interrupted or failed: red with the game's word in place of the name
+-- for half a second, then fades), or nil (done if it ran to its end, else it only fades).
+function CastBar.Stop(kind, word)
+	if kind == true then
+		kind = "failed"
+	elseif kind == false then
+		kind = nil
+	end
+	if not frame or not cast or after then
+		return
+	end
+	local now = GetTime()
+	if kind == nil then
+		kind = now >= cast.finish - 0.15 and "done" or "gone"
+	end
+	local was = cast
+	cast, ghost = nil, nil
+	after = { kind = kind, at = now }
+	frame.pip:Hide()
+	frame.trail:Hide()
+	frame.latency:Hide()
+	frame.time:SetText("")
+	if kind == "done" then
+		local of = Kind(was)
+		Crop(frame.fill, FULL[of], 1)
+		frame.glow:SetAtlas(GLOW[of])
+		frame.glow:SetAlpha(1)
+		frame.glow:Show()
+	elseif kind == "failed" then
+		Crop(frame.fill, FILL.failed, 1)
+		frame.shield:Hide()
+		frame.icon:SetDesaturated(true)
+		frame.name:SetText(word or _G.INTERRUPTED or "Interrupted")
+		frame.name:SetTextColor(unpack(FAILED))
+	end
+	frame:SetScript("OnUpdate", OnUpdate)
+	if not frame:IsShown() then
+		Gone()
 	end
 end
 
@@ -320,7 +479,7 @@ function CastBar.Apply()
 	CastBar.Target()
 	CastBar.Ghost()
 	if Set("show") ~= "padline" then
-		CastBar.Stop()
+		if frame then Gone() end -- (picked away: it goes at once, no fade)
 	else
 		CastBar.Place()
 		if CastBar.testing and not cast then
@@ -459,8 +618,8 @@ function CastBar.Test(on)
 		CastBar.TargetSample(false)
 	end
 	if not on then
-		if cast and cast.test then
-			CastBar.Stop()
+		if frame and cast and cast.test then
+			Gone()
 		end
 		return
 	end
@@ -471,14 +630,8 @@ function CastBar.Test(on)
 		Make()
 	end
 	local now = GetTime()
-	cast = { name = "Test Cast", start = now, finish = now + 2, channel = false, test = true }
-	CastBar.Place()
-	UI.Fill(frame.fill, CAST)
-	frame.name:SetText(cast.name)
+	Show({ name = "Test Cast", icon = 136243, start = now, finish = now + 2, channel = false, test = true })
 	frame.latency:Hide()
-	Draw(now)
-	frame:Show()
-	frame:SetScript("OnUpdate", OnUpdate)
 end
 
 function CastBar.Frame()
@@ -495,15 +648,15 @@ local function Player(fn)
 	end
 end
 for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START",
-	"UNIT_SPELLCAST_CHANNEL_UPDATE" }) do
+	"UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" }) do
 	ns.On(event, Player(CastBar.Start))
 end
-ns.On("UNIT_SPELLCAST_STOP", Player(function() CastBar.Stop(false) end))
-ns.On("UNIT_SPELLCAST_CHANNEL_STOP", Player(function() CastBar.Stop(false) end))
-ns.On("UNIT_SPELLCAST_INTERRUPTED", Player(function() CastBar.Stop(true) end))
+ns.On("UNIT_SPELLCAST_STOP", Player(function() CastBar.Stop() end))
+ns.On("UNIT_SPELLCAST_CHANNEL_STOP", Player(function() CastBar.Stop() end))
+ns.On("UNIT_SPELLCAST_INTERRUPTED", Player(function() CastBar.Stop("failed", _G.INTERRUPTED or "Interrupted") end))
 ns.On("UNIT_SPELLCAST_FAILED", Player(function()
 	if not UnitCastingInfo("player") and not UnitChannelInfo("player") then
-		CastBar.Stop(true)
+		CastBar.Stop("failed", _G.FAILED or "Failed")
 	end
 end))
 for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_START",

@@ -46,6 +46,9 @@ local LAG_ALPHA, GHOST_ALPHA = 0.55, 0.35
 local ICON, ICON_SWING = 0.46, 0.36 -- (the picture to the ring; smaller while the game's swing ring plays)
 local SWEEP = 1000 -- (a cooldown's length: long, so it barely moves between two drawings; set each frame)
 local GHOST_TIME, STOP_TIME, FADE_TIME = 0.5, 0.5, 0.3
+-- (FamiliarPad's cast bar, UI/CastBar.lua, keeps the same times and colours: one look, two places.)
+Ring.TIMES = { ghost = GHOST_TIME, stop = STOP_TIME, fade = FADE_TIME, ghostAlpha = GHOST_ALPHA }
+Ring.COLOURS = COLOURS
 
 local function Set(key)
 	local set = ns.db and ns.db.cast

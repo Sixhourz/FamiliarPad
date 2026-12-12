@@ -12,6 +12,10 @@ ns.GAME_ATLASES = {
 	-- (Live Preview's test cast on the game's own cast bars, drawn the game's way: UI/CastBar.lua)
 	"ui-castingbar-textbox", "ui-castingbar-background", "ui-castingbar-filling-standard",
 	"ui-castingbar-frame", "ui-castingbar-pip",
+	-- (FamiliarPad's own cast bar, UI/CastBar.lua, in the game's art)
+	"ui-castingbar-filling-channel", "ui-castingbar-uninterruptable", "ui-castingbar-interrupted",
+	"ui-castingbar-full-standard", "ui-castingbar-full-channel", "ui-castingbar-full-glow-standard",
+	"ui-castingbar-full-glow-channel", "ui-castingbar-shield",
 	-- (the look pass, UI/Look.lua: UI.LOOK_ATLASES)
 	"gamepad-uiframemetal-focus", "options_innerframe", "uiframe-activetab-left", "_uiframe-activetab-center",
 	"uiframe-activetab-right", "gamepad-smartnavcursor-panel-tab1-selected-glow",
