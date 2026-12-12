@@ -35,6 +35,7 @@ local DIAL = 72 -- (a Moving card's picture)
 local HOW_H = 44 -- (the strip's how line: Home's tip line height)
 -- (Bind's box beside the four face buttons. Board BindFaceButtons.)
 Setup.FACE_HEAD = "{top} {right} {left} {bottom}   Change Any Button, Even These"
+Setup.FACE_PRESS = "{top}{right}{left}{bottom} Pick One Up"
 Setup.FACE_TEXT = "In the game these four are fixed: Inspect, Back, Interact, Jump.\nIn FamiliarPad any action can go on them."
 local FACE_KEYS = 30 -- (the heading's four buttons)
 local ARCS = "Interface\\AddOns\\FamiliarPad\\Media\\Setup\\"
@@ -546,8 +547,25 @@ local function Place(page)
 					top = math.max(top, part:GetTop() * box:GetEffectiveScale())
 				end
 			end
-			local lift = top / frame:GetEffectiveScale()
-			frame:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", width / 2 / scale, lift + 16)
+			-- (And clear of the Interact Prompt the Interact step shows, wherever it sits: the author's
+			-- screenshot, 12 Dec 4:48 PM CT at 3440x1440, the strip covered it.)
+			local plate = UI.InteractPrompt and UI.InteractPrompt.Frame and UI.InteractPrompt.Frame()
+			if state.prompt and plate and plate:IsShown() and plate:GetTop() then
+				top = math.max(top, plate:GetTop() * plate:GetEffectiveScale())
+			end
+			-- (Too tall for the room left above them on a short screen: smaller, down to 0.6, so it
+			-- still fits; past that it sits as high as it can, never past the screen's top.)
+			local ui = UIParent:GetEffectiveScale()
+			local above = height * ui - top - (16 + UI.SCREEN_MARGIN) * ui
+			local tall = (frame:GetHeight() or 0) * ui
+			if tall > 0 and above < tall * scale then
+				scale = math.max(0.6, above / tall)
+				frame:SetScale(scale)
+			end
+			local lift = top / (scale * ui) + 16
+			local room = height / scale - UI.SCREEN_MARGIN / scale
+			lift = math.max(0, math.min(lift, room - (frame:GetHeight() or 0)))
+			frame:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", width / 2 / scale, lift)
 		else
 			frame:SetPoint("BOTTOM", 0, 200)
 		end
@@ -844,12 +862,18 @@ function Setup.Refresh()
 		frame.face:SetWidth(width)
 		frame.face:Show()
 		y = y - math.ceil(frame.face:GetStringHeight()) - 12
-		frame.how:ClearAllPoints()
-		frame.how:SetPoint("TOPLEFT", S.pad, y)
-		frame.how:SetPoint("RIGHT", -S.pad, 0)
-		frame.how.text:SetText(key == "interact" and "{bottom} Next" or ending and "{bottom} Done: Back to the Game" or step.line())
-		frame.how:Show()
-		y = y - HOW_H - 14
+		-- (Interact has no how line: its one press, Next, is on the prompt line. A filled line with only
+		-- Next in it read as an empty panel, the author's screenshot 12 Dec 4:48 PM CT.)
+		if key == "interact" then
+			frame.how:Hide()
+		else
+			frame.how:ClearAllPoints()
+			frame.how:SetPoint("TOPLEFT", S.pad, y)
+			frame.how:SetPoint("RIGHT", -S.pad, 0)
+			frame.how.text:SetText(ending and "{bottom} Done: Back to the Game" or step.line())
+			frame.how:Show()
+			y = y - HOW_H - 14
+		end
 	end
 	if key == "sets" then
 		frame.holds:ClearAllPoints()
@@ -877,7 +901,9 @@ function Setup.Refresh()
 	elseif ending then
 		Hints({ { "bottom", "Done" }, { "right", "Back" }, { "menu", "Close" } })
 	else
-		Hints({ { "bottom", "Try It" }, { "top", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
+		-- (Bind: the four lit face buttons are the try itself, so Back and Skip are on the D-pad. The author,
+		-- 12 Dec 4:49 PM CT: Circle, pressed to pick it up, went back a page instead.)
+		Hints({ { "press", Setup.FACE_PRESS }, { "dleft", "Back" }, { "dright", "Skip" }, { "menu", "Close" } })
 	end
 	-- (The bar shows the set held, lit as for Quick Bind.)
 	if UI.Bar and UI.Bar.Quick then
@@ -890,6 +916,7 @@ function Setup.Refresh()
 			key == "interact" and { ns.FirstSteps.InteractSpot() } or nil)
 	end
 	Setup.ShowPrompt(key == "interact")
+	Place("bar") -- (again, now its height and the prompt are known: clear of both)
 end
 
 -- The strip's steps, in order (Interact since 12 Dec, board InteractStep).
@@ -1061,7 +1088,16 @@ function Setup.Pad(spot)
 			end
 		elseif spot == "lt" or spot == "rt" then
 			FS.Trigger(spot)
-		elseif spot == "right" then
+		elseif key == "bind" and (spot == "top" or spot == "right" or spot == "left" or spot == "bottom") then
+			-- (Try It with that button: Quick Bind opens with it in hand, the walk at 2 of 3, UI/BindWalk.lua.
+			-- Leaving Quick Bind, {menu} Back to Setup, brings the guide back: on the end page once Bind is done.)
+			Setup.Finish(true)
+			if not (UI.QuickBind and UI.QuickBind.Enter
+				and UI.QuickBind.Enter({ walk = true, after = Setup.BackFromBind, select = { layer = "", spot = spot } })) then
+				Setup.BackFromBind()
+			end
+			return
+		elseif (spot == "right" and key ~= "bind") or (spot == "dleft" and key == "bind") then
 			local back = StripNext(key, -1)
 			if not back then
 				Go("welcome") -- (Change Setup: back to the start, First Steps kept)
@@ -1076,15 +1112,7 @@ function Setup.Pad(spot)
 		elseif spot == "bottom" and key == "interact" then
 			FS.Done("interact") -- (Next: seen here, no NPC to find)
 			ShowStep("bind")
-		elseif spot == "bottom" and key == "bind" then
-			-- (Quick Bind as built, with the walk: pick one up, put it back, UI/BindWalk.lua. Leaving it,
-			-- {menu} Back to Setup, brings the guide back: on the end page once Bind is done.)
-			Setup.Finish(true)
-			if not (UI.QuickBind and UI.QuickBind.Enter and UI.QuickBind.Enter({ walk = true, after = Setup.BackFromBind })) then
-				Setup.BackFromBind()
-			end
-			return
-		elseif spot == "top" and key == "bind" then
+		elseif spot == "dright" and key == "bind" then
 			FS.Skip("bind")
 			ShowStep("end")
 		elseif spot == "bottom" and key == "end" then

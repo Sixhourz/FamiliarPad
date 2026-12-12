@@ -114,7 +114,7 @@ ns.FIRST_STEPS = {
 	{ key = "interact", name = "Interact", line = function()
 		return "{" .. InteractSpot() .. "} Talk, Loot, Open   In reach only"
 	end },
-	{ key = "bind", name = "Bind", line = function() return "{bottom} Try It: pick one up, then put it back." end,
+	{ key = "bind", name = "Bind", line = function() return "Press one of them: it comes into your hand. Then put it back." end,
 		-- (Home's tip line: the spellbook's way too, off the guide's strip since its redraw. Board BindFaceButtons.)
 		tip = function() return "Any button, the face buttons too.   In the spellbook: {left} on a spell." end },
 	{ key = "target", name = "Target", plate = true, line = TargetLine },

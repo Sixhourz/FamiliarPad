@@ -167,6 +167,25 @@ function Run(ns)
 	local plate = UI.InteractPrompt.Frame()
 	check(plate:IsShown() and plate.guideGlow and plate.guideGlow:IsShown(), "lit with the gold glow")
 	contains(frame.face:GetText(), "this fades in above your bar", "and the words point at it")
+	-- The strip never covers the plate it shows, nor the bar, at any screen size (the author's screenshot,
+	-- 12 Dec 4:48 PM CT, 3440x1440: the strip sat on the plate).
+	local sizeBefore = MOCK.uiParentSize
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = size
+		MOCK.ResolveLayout()
+		Setup.Refresh()
+		MOCK.ResolveLayout()
+		local at = ("%dx%d"):format(size[1], size[2])
+		check(frame:GetBottom() * frame:GetEffectiveScale() >= plate:GetTop() * plate:GetEffectiveScale() - 0.5, "the strip clear above the Interact Prompt at " .. at)
+		check(frame:GetBottom() * frame:GetEffectiveScale() >= UI.Bar.Box():GetTop() * UI.Bar.Box():GetEffectiveScale() - 0.5, "and above the bar at " .. at)
+		check(frame:GetTop() * frame:GetEffectiveScale() <= UIParent:GetTop() * UIParent:GetEffectiveScale() + 0.5, "and on the screen at " .. at)
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
+			check(false, ("Interact on the strip at %s: %s"):format(at, problem.text))
+		end
+	end
+	MOCK.uiParentSize = sizeBefore
+	MOCK.ResolveLayout()
+	Setup.Refresh()
 	check(not ns.FirstSteps.Saved().done.interact, "nothing ticks by itself")
 	Pad("PAD1")
 	check(ns.FirstSteps.Saved().done.interact, "Next ticks Interact")
@@ -198,8 +217,9 @@ function Run(ns)
 	end
 	-- Each page leads to the next, and Circle goes back one page (the author, 12 Dec 4:25 PM CT:
 	-- "there's no flow to continue"): Bind, Interact, Sets, then Welcome.
-	Pad("PAD2")
-	equal(Setup.StripStep(), "interact", "Circle on Bind: back to Interact")
+	contains(HintLine(), "Pick One Up", "Bind: the four face buttons pick one up")
+	Pad("PADDLEFT")
+	equal(Setup.StripStep(), "interact", "D-pad left on Bind: back to Interact")
 	check(frame:IsShown(), "(the guide stays open)")
 	Pad("PAD2")
 	equal(Setup.StripStep(), "sets", "Circle on Interact: back to Sets")
@@ -223,7 +243,7 @@ function Run(ns)
 	equal(Setup.StripStep(), "bind", "Cross: on to Bind")
 	contains(HintLine(), "Skip", "Bind has Skip")
 	-- Skip skips that one step ("Skip also skips the entire tutorial"): the end page comes.
-	Pad("PAD4")
+	Pad("PADDRIGHT")
 	check(frame:IsShown(), "Skip on Bind: the guide stays open")
 	equal(Setup.StripStep(), "end", "on the end page")
 	equal(frame.stepName:GetText(), Setup.END_HEAD, "titled " .. Setup.END_HEAD)
@@ -245,13 +265,14 @@ function Run(ns)
 	equal(Setup.StripStep(), "bind", "Circle on the end page: back to Bind")
 	equal(ns.FirstSteps.Current(), "bind", "Bind the step again")
 
-	-- Try It: Quick Bind with the walk; {menu} with nothing in hand brings the guide back on Bind.
+	-- A face button: Quick Bind with it in hand; left with it still in hand, it goes back and the guide
+	-- comes back on Bind.
 	Pad("PAD1")
 	check(not frame:IsShown(), "Quick Bind closes the guide")
 	check(UI.QuickBind.IsOpen(), "and opens Quick Bind on the bar")
 	equal(ns.FirstSteps.Current(), "bind", "Bind is the step while Quick Bind is open")
-	MOCK.Pad("PADFORWARD")
-	check(not UI.QuickBind.IsOpen(), "{menu} with nothing in hand: Back to Setup")
+	UI.QuickBind.Leave()
+	check(not UI.QuickBind.IsOpen(), "Quick Bind left with it in hand")
 	check(frame:IsShown(), "the guide comes back")
 	equal(Setup.StripStep(), "bind", "on Bind, nothing bound")
 	equal(ns.FirstSteps.Current(), "bind", "Bind still the step")
@@ -264,24 +285,18 @@ function Run(ns)
 	check(not UI.Bar.SlotOf("", "top").walkRing:IsShown(), "the lit face buttons go with the strip")
 	equal(UI.Bar.SlotOf("", "up"):GetAlpha(), 1, "and the bar is no longer dimmed")
 
-	-- Bind's walk (board BindFaceButtons): Try It opens Quick Bind with one line at the box's foot;
-	-- pick one up, put it back; nothing changes and Bind ticks.
+	-- Bind's walk (board BindFaceButtons): a face button on the strip opens Quick Bind with it in hand
+	-- and one line at the box's foot; put it back: nothing changes and Bind ticks.
 	ns.FirstSteps.Start("bind")
 	Setup.OpenStrip()
 	equal(Setup.StripStep(), "bind", "(on Bind again)")
 	local walk = UI.BindWalk
 	local before = Buttons()
-	Pad("PAD1")
-	check(UI.QuickBind.IsOpen() and walk.on, "Try It: Quick Bind with the walk")
+	Pad("PAD4")
+	check(UI.QuickBind.IsOpen() and walk.on, "{top} on Bind: Quick Bind with the walk")
 	local overlay = UI.QuickBind.Frame()
 	check(walk.line:IsShown(), "the walk's line at the foot of Quick Bind's box")
 	check(overlay.banner:GetHeight() >= overlay.bannerBase + walk.H, "the box grows round it")
-	contains(walk.line.count:GetText(), "1 of 3", "1 of 3")
-	contains(walk.line.text:GetText(), "buttony", "press the top face button")
-	contains(walk.line.text:GetText(), "alone: what is on it comes into your hand", "alone")
-	check(UI.Bar.SlotOf("", "top").walkTag:IsShown(), "it says Press on the bar")
-	check(UI.Bar.SlotOf("", "bottom").walkRing:IsShown(), "the four stay lit")
-	equal(UI.Bar.SlotOf("RT", "top"):GetAlpha(), UI.BindWalk.DIM, "the rest dimmed until something is picked up")
 	local sizeWas = MOCK.uiParentSize
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = size
@@ -292,8 +307,7 @@ function Run(ns)
 	end
 	MOCK.uiParentSize = sizeWas
 	MOCK.ResolveLayout()
-	MOCK.Pad("PAD4")
-	contains(walk.line.count:GetText(), "2 of 3", "picked up: 2 of 3")
+	contains(walk.line.count:GetText(), "2 of 3", "in hand at once: 2 of 3")
 	contains(walk.line.text:GetText(), "again: it goes back", "press it again to put it back")
 	check(not UI.Bar.SlotOf("", "top").walkRing:IsShown(), "the lit set goes once something is in hand")
 	equal(UI.Bar.SlotOf("", "up"):GetAlpha(), 1, "and the bar is back to full")
@@ -320,6 +334,22 @@ function Run(ns)
 	Pad("PADFORWARD")
 	check(not frame:IsShown(), "Options closes it")
 	equal(ns.FirstSteps.Current(), "target", "and First Steps go on to the plate")
+	-- Circle in Quick Bind is Quick Bind's (the author, 12 Dec 4:49 PM CT: it "reaches through and goes
+	-- back in the setup"): picked up and put back there, the guide neither moves nor shows.
+	ns.FirstSteps.Try("bind")
+	Setup.OpenStrip()
+	Pad("PAD2")
+	check(UI.QuickBind.IsOpen(), "Circle on Bind is a face button like the rest: Quick Bind")
+	contains(walk.line.count:GetText(), "2 of 3", "with Circle's action in hand")
+	check(not frame:IsShown(), "the guide stays hidden")
+	equal(Setup.StripStep(), "bind", "and didn't go back a page")
+	MOCK.Pad("PAD2")
+	contains(walk.line.count:GetText(), "3 of 3", "Circle again puts it back")
+	check(not frame:IsShown() and UI.QuickBind.IsOpen(), "Quick Bind still has the pad")
+	equal(Setup.StripStep(), "bind", "the guide didn't go back a page")
+	MOCK.Pad("PADFORWARD")
+	equal(Setup.StripStep(), "end", "Back to Setup: the end page")
+	Pad("PAD1")
 	UI.QuickBind.Enter()
 	check(not walk.line:IsShown() and not UI.Bar.SlotOf("", "top").walkRing:IsShown(), "Quick Bind from anywhere else: no walk")
 	UI.QuickBind.Leave(true)
