@@ -406,7 +406,11 @@ local function Text(own)
 	return ns.ActionText(own and (own.combat or own.idle or own.hold) or nil)
 end
 local function Icon(own)
-	return own and (own.combat or own.idle or own.hold) or nil
+	if not own then
+		return nil
+	end
+	-- (A flyout or a set moved slot to slot has no action of FamiliarPad's: its picture as the game's.)
+	return own.combat or own.idle or own.hold or (own.icon and { kind = "game", texture = own.icon }) or nil
 end
 
 -- What the mark keeps clear of: every button on screen, the box, the prompt line, and for a bar
@@ -604,7 +608,9 @@ local function Holding(layer, spot)
 		local slot = ns.CrossbarSlot(layer, spot)
 		local kind, id = GetActionInfo(slot)
 		local name = kind == "flyout" and GetFlyoutInfo and GetFlyoutInfo(id) or nil
-		sel.own, sel.raw = { slot = slot, text = name or "The game's action" }, true
+		-- (Its picture for the box and the mark: the slot's own, else a flyout's from the spellbook.)
+		local icon = ns.API.GetActionTexture(slot) or (kind == "flyout" and ns.FlyoutIcon(id)) or nil
+		sel.own, sel.raw = { slot = slot, text = name or "The game's action", icon = icon }, true
 	elseif not own and shows and shows.default then
 		sel.own, sel.default = { combat = { kind = shows.kind, name = shows.name, id = shows.id } }, true
 	elseif not own and GameOwn(layer, spot) then

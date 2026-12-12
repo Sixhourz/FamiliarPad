@@ -69,6 +69,7 @@ Plain words: what a player notices, not what the code does.
 ### Fixed
 - First Steps' Target plate shows the buttons your Target Nearest Enemy and Friend are really on (and Hold + {rstick} only with Target In Direction on); the FamiliarPad plate says the hold is a hold (1 second) and names any button Open FamiliarPad is bound to.
 - The setup guide's two targeting cards now say how they differ: with FamiliarPad's, you choose what each {lb} / {rb} button does; with the game's, its own targeting bars, which can't be changed.
+- Quick Bind shows the picture of a game flyout (a paladin's Blessings) in hand, in its box and on the mark, as it does for a spell.
 - Quick Bind no longer stops with a Lua error when the spell in hand has Start Attack On.
 - Start Attack On now also starts your attack when the spell is cast by a Targeting rule (it was left out there).
 - The game's own cast bar no longer shows for a second when a cast is interrupted or fails while FamiliarPad's cast bar is in use (or Show is None). The target's bar, when turned off, stays off the same way.

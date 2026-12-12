@@ -40,7 +40,11 @@ function UI.ActionIcon(action)
 		return nil
 	end
 	if action.kind == "action" then
-		return action.shows and UI.ActionIcon(action.shows) or ns.API.GetActionTexture(action.slot)
+		if action.shows then
+			return UI.ActionIcon(action.shows)
+		end
+		-- (A flyout: the slot's own picture, else the spellbook's for it, Core/RingSources.lua.)
+		return ns.API.GetActionTexture(action.slot) or (action.flyoutID and ns.FlyoutIcon and ns.FlyoutIcon(action.flyoutID)) or nil
 	elseif action.kind == "spell" then
 		return C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(action.id or action.name) or QUESTION
 	elseif action.kind == "item" or action.kind == "toy" then

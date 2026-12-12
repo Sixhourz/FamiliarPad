@@ -209,6 +209,24 @@ function Run(ns)
 	equal(MOCK.actions[slot] and MOCK.actions[slot][2], 7, "Blessings")
 	check(not ns.UI.QuickBind.IsOpen(), "and Quick Bind closed, back in the spellbook")
 	check(ns.CombatAction("", "dleft") and ns.CombatAction("", "dleft").flyout, "the button opens the game's flyout")
+	-- (the author's game, 12 Dec 8:20 AM: the flyout picked up in Quick Bind showed no picture in the box.)
+	local hadTexture = GetActionTexture
+	GetActionTexture = function(at) return MOCK.actions[at] and MOCK.actions[at][1] == "flyout" and 135993 or nil end
+	check(ns.UI.QuickBind.Enter(), "Quick Bind, the flyout on D-pad Left")
+	MOCK.Pad("PADDLEFT")
+	local hand = ns.UI.QuickBind.Frame().hand
+	check(hand:IsShown(), "picked up: the box shows its picture")
+	equal(hand:GetTexture(), 135993, "Blessings' own picture")
+	ns.UI.QuickBind.Leave()
+	GetActionTexture = hadTexture
+	-- (No picture from the slot: the spellbook's, or the flyout's first spell's.)
+	local hadInfo, hadSlot = GetFlyoutInfo, GetFlyoutSlotInfo
+	GetFlyoutInfo = function() return "Blessings", "", 1, true end
+	GetFlyoutSlotInfo = function() return 19740, 19740, true, "Blessing of Might" end
+	local hadSpell = MOCK.spells[19740]
+	MOCK.spells[19740] = { "Blessing of Might", 135908 }
+	equal(ns.UI.ActionIcon({ kind = "action", slot = slot, flyout = true, flyoutID = 7 }), 135908, "a flyout's picture without the slot's: its first spell's")
+	GetFlyoutInfo, GetFlyoutSlotInfo, MOCK.spells[19740] = hadInfo, hadSlot, hadSpell
 	PlayerSpellsFrame:Hide()
 	manager:RemoveSet(set)
 	MOCK.actions[slot] = nil

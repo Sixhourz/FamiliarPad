@@ -218,6 +218,42 @@ local function AddFlyout(flyoutID)
 		"The spellbook's " .. name .. ", as a ring.", { flyout = flyoutID, hidden = true })
 end
 
+-- A flyout's picture: the spellbook's own for it (its iconID, as the game's spellbook draws it), else
+-- its first spell's. For a flyout in hand when its slot has none to give (the author, 12 Dec 8:20 AM:
+-- Blessings in Quick Bind's box with no picture).
+function ns.FlyoutIcon(flyoutID)
+	if not flyoutID then
+		return nil
+	end
+	local book = C_SpellBook
+	local kinds = Enum and Enum.SpellBookItemType
+	if book and book.GetNumSpellBookSkillLines and kinds and kinds.Flyout then
+		local bank = Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+		for line = 1, book.GetNumSpellBookSkillLines() or 0 do
+			local info = book.GetSpellBookSkillLineInfo(line)
+			local first = (info and info.itemIndexOffset or 0) + 1
+			for index = first, first + (info and info.numSpellBookItems or 0) - 1 do
+				local item = book.GetSpellBookItemInfo(index, bank)
+				if item and item.itemType == kinds.Flyout and item.actionID == flyoutID then
+					local icon = item.iconID or (book.GetSpellBookItemTexture and book.GetSpellBookItemTexture(index, bank))
+					if icon then
+						return icon
+					end
+				end
+			end
+		end
+	end
+	local _, _, count = FlyoutInfo(flyoutID)
+	for index = 1, count or 0 do
+		local spellID = FlyoutSlot(flyoutID, index)
+		local icon = spellID and C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spellID)
+		if icon then
+			return icon
+		end
+	end
+	return nil
+end
+
 -- Every flyout in the spellbook and in the game's bar slots gets its ring (Core/Rings.lua asks before
 -- it makes the rings again).
 function ns.AddFlyoutSources()
