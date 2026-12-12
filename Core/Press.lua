@@ -1668,9 +1668,10 @@ function ApplyBindsNow(why)
 	-- the stack's watcher applies it the frame after that set goes (StackLetGo). Letting keys go
 	-- (Gamepad mode off, the game's own Bind open) never waits.)
 	local taking = ns.Active() and not (ns.GameBindOpen and ns.GameBindOpen())
-	if taking and ns.GameStackBusy() then
+	if taking and not ns.forceBinds and ns.GameStackBusy() then
 		stackWaiting = why or "change"
 		ns.Log("bind", "rebuild waits for the game's window to let go of the pad (%s)", stackWaiting)
+		ns.WatchStuckSet()
 		-- (Only the keys wait: the bar, its marks and the window draw the change now. the author, 12 Dec
 		-- 12:56 AM: a spell moved from the spellbook showed on both buttons until it closed.)
 		ns.Send("BINDS_DRAWN")
@@ -1882,6 +1883,48 @@ local function GameStack()
 	local manager = type(util) == "table" and util.InputBindingManager or nil
 	return type(manager) == "table" and type(manager.RemoveSet) == "function" and manager or nil
 end
+-- A way out of the gate (the author, 12 Dec ~1:15 AM: in a party, Options on the game's party frames, then
+-- Leave Party, and FamiliarPad's buttons never came back; the overseer's call): a set of the game's
+-- left up with no window of the game's shown is stuck, not a window with the pad. The gate waits for
+-- it STUCK_AFTER seconds at most, then FamiliarPad takes its keys back anyway and says which set.
+-- A window shown (the one with the pad, any the game's controls manager counts as shown, a pop-up,
+-- Edit Mode, the game's Bind, its HUD mode, its Start wheel) keeps the gate shut as before, however
+-- long it stays.
+local STUCK_AFTER = 2
+local busySince, stuckSaid, stuckTimer
+local function Shown(frame)
+	return type(frame) == "table" and type(frame.IsShown) == "function" and frame:IsShown() and true or false
+end
+local function GameWindowUp()
+	local mode = rawget(_G, "GamepadMode")
+	local fcm = type(mode) == "table" and mode.FrameControlsManager or nil
+	if type(fcm) == "table" then
+		if Shown(fcm.focusedFrame) then
+			return true
+		end
+		for _, frame in ipairs(type(fcm.shownFrames) == "table" and fcm.shownFrames or {}) do
+			if Shown(frame) then
+				return true
+			end
+		end
+	end
+	local popups = type(mode) == "table" and type(mode.PopupHandler) == "table" and mode.PopupHandler.visiblePopups
+	for _, frame in ipairs(type(popups) == "table" and popups or {}) do
+		if Shown(frame) then
+			return true
+		end
+	end
+	-- (The game's own pad screens with no window of the controls manager: Edit Mode, its Bind and Edit
+	-- Action Bar, its HUD mode (gamepadhudmode.xml 8126915) and the Start wheel (gamepadradial.xml 8131544).)
+	for _, name in ipairs({ "EditModeManagerFrame", "GamepadActionBarEditFrame", "GamepadHudMode", "GamepadRadial" }) do
+		if Shown(rawget(_G, name)) then
+			return true
+		end
+	end
+	return false
+end
+ns.GameWindowUp = GameWindowUp
+
 -- Whether a game window's set is up on the game's controls stack (more than its core set).
 function ns.GameStackBusy()
 	local manager = GameStack()
@@ -1889,7 +1932,22 @@ function ns.GameStackBusy()
 		return false
 	end
 	local ok, only = pcall(manager.IsOnlyCoreBindingSetActive, manager)
-	return ok and not only or false
+	if not ok or only then
+		busySince, stuckSaid = nil, nil
+		return false
+	end
+	local now = GetTime()
+	busySince = busySince or now
+	if GameWindowUp() or now - busySince < STUCK_AFTER then
+		return true
+	end
+	if not stuckSaid then
+		stuckSaid = true
+		local top = manager.PeekName and select(2, pcall(manager.PeekName, manager)) or nil
+		ns.Log("bind", "gate: the game's set %s is up with no window of the game's shown for %.1f s: stuck, FamiliarPad takes its keys back",
+			tostring(top or "?"), now - busySince)
+	end
+	return false
 end
 local function StackLetGo(how)
 	stackQueued = nil
@@ -1898,10 +1956,41 @@ local function StackLetGo(how)
 		return
 	end
 	if ns.GameStackBusy() then
+		ns.WatchStuckSet()
 		return -- (a game window still has the pad: its set goes later, and this runs then)
 	end
 	ns.ApplyBinds("the game's own controls let go: " .. how .. (stackWaiting and (" (and " .. stackWaiting .. ")") or ""))
 end
+-- While the gate waits, it looks again every STUCK_AFTER seconds: a set left up by a window that went
+-- without a word to the stack (no RemoveSet follows) is caught too.
+function ns.WatchStuckSet()
+	if stuckTimer then
+		return
+	end
+	stuckTimer = true
+	C_Timer.After(STUCK_AFTER + 0.1, function()
+		stuckTimer = nil
+		local manager = GameStack()
+		local ok, only = pcall(manager and manager.IsOnlyCoreBindingSetActive or function() return true end, manager)
+		if stackWaiting or (ok and not only) then
+			StackLetGo("a set left up")
+		end
+	end)
+end
+
+-- /fpad fix: FamiliarPad's buttons back now, past the gate, out of a fight.
+ns.Command("fix", function()
+	if InCombatLockdown() then
+		ns.Print("In a fight: FamiliarPad takes its buttons back when it ends.")
+		ns.ApplyBinds("/fpad fix")
+		return
+	end
+	ns.forceBinds = true
+	local ok = pcall(ns.ApplyBinds, "/fpad fix")
+	ns.forceBinds = nil
+	ns.Print(ok and "Buttons taken back." or "Couldn't take the buttons back: see /fpad debug.")
+end, "takes FamiliarPad's buttons back now, out of a fight")
+
 function ns.WatchGameStack()
 	local manager = GameStack()
 	if not manager or ns.watchingStack then
@@ -1917,6 +2006,10 @@ function ns.WatchGameStack()
 	end
 	ns.Hook(manager, "RemoveSet", Changed("a set closed"))
 	ns.Hook(manager, "ClearBindings", Changed("every set cleared"))
+	-- (A set put up starts the stuck clock again: a window just opened is never stuck.)
+	if type(manager.AddBindingSet) == "function" then
+		ns.Hook(manager, "AddBindingSet", function() busySince, stuckSaid = nil, nil end)
+	end
 	-- (The game can also say its HUD is usable with a set still up, inputbindingmanager.lua
 	-- fdid 6236301 AssumeCoreBindingsAreUsable: a re-bind waiting on the stack goes then too.)
 	if type(manager.AssumeCoreBindingsAreUsable) == "function" then

@@ -794,6 +794,16 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - **File (mainactionbarframe.lua 7050703).** The bar runs `UpdateInteractIcons` from its
   core-binding listener (`UpdateActionBarFocusedState`), so the log's "game drew its Interact"
   also marks each moment a game set went on or off.
+- **The gate's way out (12 Dec, the author ~1:15 AM: in a party, Options on the game's party frames,
+  Leave Party, and FamiliarPad's buttons never came back; not in a saved log).** The one gate
+  (`ns.GameStackBusy`, 6063d29) waited while any set was up. A set the game leaves up after its
+  window went (no `RemoveSet`) kept it shut for good. Now a set counts as busy only while a window
+  of the game's is shown (`GamepadMode.FrameControlsManager.focusedFrame` or any of its
+  `shownFrames`, `PopupHandler.visiblePopups`, `EditModeManagerFrame`, `GamepadActionBarEditFrame`,
+  `GamepadHudMode`, `GamepadRadial`), or for 2 s after it is first seen (a window on its way). After
+  that FamiliarPad takes its keys back and logs "gate: the game's set ... stuck". While waiting it
+  looks again every 2 s. `/fpad fix` takes the keys back at once, out of a fight. Unproven in the
+  game: which set the party leave left up (the next log names it).
 - **Open (11 Dec 10:45 PM log).** 0.3 to 0.9 s after FamiliarPad's window closed, a set blocking
   Square came on for 3 to 6 s, with no game window logged. The recorder now names every set going
   on and off and the window the game gives the pad to ("the game's controls: set on ..."), so the

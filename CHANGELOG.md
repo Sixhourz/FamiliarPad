@@ -51,6 +51,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Leaving a party from the game's party frames (Options, Leave Party) could leave FamiliarPad's buttons dead until a reload: the game kept its controls for a window that was gone, and FamiliarPad waited on them for good. Now, with no window of the game's shown, FamiliarPad takes its buttons back after 2 seconds. New: /fpad fix takes them back at once, out of a fight.
 - Keybindings › Your Buttons: the box beside a button lists what it does in each set with the action's picture, one line each, cut with … when a name is long, instead of plain wrapped text.
 - Keybindings › Your Buttons: with many sets in use, the sets row no longer runs past the page: the tabs draw closer, and if they still don't fit, the row shows the tabs round the one you are on with … at either end for more.
 - A spell bound from the Spellbook while it is open shows on its new button at once. Before, the bar kept showing it on both buttons until the Spellbook closed.

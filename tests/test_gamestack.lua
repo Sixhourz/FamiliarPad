@@ -136,6 +136,76 @@ function Run(ns)
 	end
 	SlashCmdList.FAMILIARPAD("debug")
 
+	-- A set left up with its window gone (the author, 12 Dec ~1:15 AM: in a party, Options on the game's
+	-- party frames, Leave Party, and FamiliarPad's buttons never came back; the gate waited for good).
+	-- A window shown keeps the gate shut however long; a set up with no window of the game's shown is
+	-- stuck: after 2 seconds FamiliarPad takes its keys back and says which set.
+	SlashCmdList.FAMILIARPAD("debug")
+	local drawer = CreateFrame("Frame", nil, UIParent)
+	drawer:Show()
+	GamepadMode = { FrameControlsManager = { focusedFrame = drawer, shownFrames = { drawer } } }
+	local drawerSet = { name = "FrameControlsManagerBindings", keys = { "PAD1", "PAD2", "PADDUP" } }
+	local menuSet = { name = "SmartNavigationBindings", keys = { "PAD1", "PAD2" } }
+	manager:AddBindingSet(drawerSet)
+	manager:AddBindingSet(menuSet)
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), "SmartNavigationBindings", "the party frames' menu has Cross")
+	MOCK.Advance(5)
+	check(ns.GameStackBusy(), "a window of the game's shown: the gate stays shut, however long")
+	equal(On("PAD1"), "SmartNavigationBindings", "five seconds on, the menu still has Cross")
+	-- Leave Party: the menu goes, the party frames go with the party, but their set stays up.
+	manager:RemoveSet(menuSet)
+	drawer:Hide()
+	GamepadMode.FrameControlsManager.shownFrames = { drawer }
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), "", "just after: the game's core key, the gate still waits (a window may be on its way)")
+	check(ns.GameStackBusy(), "under two seconds: still busy")
+	MOCK.Advance(2.2)
+	equal(On("PAD1"), A, "two seconds with no window shown: Cross is FamiliarPad's again")
+	equal(On("PADDUP"), "FamiliarPadButton" .. ns.SPOT.up.index, "and the D-pad")
+	contains(ns.LogText(), "gate: the game's set", "the stuck set is written down")
+	check(not ns.GameStackBusy(), "a stuck set doesn't shut the gate")
+	-- A bind changed with the stuck set still up goes on at once.
+	ns.SetBind("", "dleft", "combat", { kind = "spell", id = 635 })
+	equal(On("PADDLEFT"), "FamiliarPadButton" .. ns.SPOT.dleft.index, "a bind change with only a stuck set up: on at once")
+	ns.SetBind("", "dleft", "combat", nil)
+	-- A new set put up starts the clock again: a window just opened is never taken as stuck.
+	local again = { name = "SmartNavigationBindings", keys = { "PAD1" } }
+	manager:AddBindingSet(again)
+	ns.ApplyBinds("check")
+	equal(On("PAD1"), "SmartNavigationBindings", "a set just put up: its key stays the game's")
+	manager:RemoveSet(again)
+	manager:RemoveSet(drawerSet)
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), A, "all sets gone: FamiliarPad's")
+
+	-- In a fight the stuck set waits for the fight's end, as every re-bind does.
+	drawer:Show()
+	manager:AddBindingSet(drawerSet)
+	MOCK.Advance(0.1)
+	MOCK.EnterCombat()
+	drawer:Hide() -- (its set left up: no window)
+	MOCK.Advance(3)
+	equal(On("PAD1"), "FrameControlsManagerBindings", "in a fight: the stuck set's key until the fight ends")
+	MOCK.LeaveCombat()
+	MOCK.Advance(2.3)
+	equal(On("PAD1"), A, "the fight over, no window: FamiliarPad's")
+
+	-- /fpad fix takes the buttons back at once, past the gate, even with a window shown.
+	drawer:Show()
+	GamepadMode.FrameControlsManager.focusedFrame = drawer
+	local open = { name = "SmartNavigationBindings", keys = { "PAD1" } }
+	manager:AddBindingSet(open)
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), "SmartNavigationBindings", "a window with the pad")
+	SlashCmdList.FAMILIARPAD("fix")
+	equal(On("PAD1"), A, "/fpad fix: Cross is FamiliarPad's at once")
+	manager:RemoveSet(open)
+	manager:RemoveSet(drawerSet)
+	MOCK.Advance(0.1)
+	GamepadMode = nil
+	SlashCmdList.FAMILIARPAD("debug")
+
 	GamepadSharedUtility = nil
 
 end
