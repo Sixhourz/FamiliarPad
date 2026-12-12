@@ -3,7 +3,7 @@ to sit beside WoW Forever's own wheel (its Start menu): a bronze rim and hub, an
 picked. UI/Wheel.lua puts them together for any number of slices; the dark fill behind them (its
 darkness is a setting) and the dividers between the slices are drawn in the game.
 
-    python tools/draw_ring.py            writes Wheel.tga, Glow.tga, Disc.tga, HoldRing.tga and Slice1.tga to
+    python tools/draw_ring.py            writes Wheel.tga, Glow.tga, Disc.tga, HoldRing.tga, RingIcon.tga and Slice1.tga to
                                          Slice12.tga
     python tools/draw_ring.py --preview  also /tmp/ring_preview.png: a wheel of eight, as in the game
 
@@ -197,9 +197,34 @@ def hold_ring(size=128):
     return out
 
 
+def ring_icon(size=64, count=6):
+    """FamiliarPad's ring, drawn small for the rail and other places a picture names Rings (the game's
+    own pictures for rings are paintings on a black ground: the author, 11 Dec 5:01 PM). A dark fill, gold
+    dividers from hub to rim, a gold rim and hub, on a clear ground, thick enough to read at 20."""
+    big = size * OVER
+    c, R = big / 2, big / 2 * 0.94
+    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    gold, dark = (240, 180, 76, 255), DARK + (255,)
+    draw.ellipse((c - R, c - R, c + R, c + R), fill=FILL + (230,))
+    hub = R * 0.34
+    for index in range(count):
+        edge = (index + 0.5) * 2 * math.pi / count
+        ends = [(c + d * math.sin(edge), c - d * math.cos(edge)) for d in (hub, R)]
+        draw.line(ends, fill=dark, width=int(big * 0.07))
+        draw.line(ends, fill=gold, width=int(big * 0.035))
+    for radius, width in ((R, 0.1), (hub, 0.08)):
+        w = big * width
+        draw.ellipse((c - radius, c - radius, c + radius, c + radius), outline=dark, width=int(w))
+        inner = radius - w * 0.2
+        draw.ellipse((c - inner, c - inner, c + inner, c + inner), outline=gold, width=int(w * 0.6))
+    draw.ellipse((c - hub * 0.7, c - hub * 0.7, c + hub * 0.7, c + hub * 0.7), fill=FILL + (255,))
+    return image.resize((size, size), Image.LANCZOS)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, image in (("Wheel", wheel()), ("Glow", glow()), ("Disc", disc()), ("HoldRing", hold_ring())):
+    for name, image in (("Wheel", wheel()), ("Glow", glow()), ("Disc", disc()), ("HoldRing", hold_ring()), ("RingIcon", ring_icon())):
         image.save(OUT / f"{name}.tga")
         print(f"{name}.tga {image.size[0]} x {image.size[1]}")
     for count in range(1, 13):

@@ -220,6 +220,11 @@ KNOWN_ATLASES = {
     "gamepad-radial-icon-editcrossbars-up",  # atlas tables: Quick Bind's entry
     "gamepad-radial-icon-editradials-up",  # atlas tables: FamiliarPad Edit Mode's entry
     "gamepad-radial-icon-gamemenu2",  # atlas tables: Reload UI's entry
+    # ns.MENU_ICONS (Core/Init.lua), the rail's section pictures (the author, 11 Dec 5:09 PM): blizzard_gamepadradial's
+    # own set, atlas 4187 at 1.60.1.71309 (UiTextureAtlasElement), not yet seen drawn from FamiliarPad.
+    "gamepad-radial-icon-targeting-up",
+    "gamepad-radial-icon-inspecthud-up",
+    "gamepad-radial-icon-questlog-up",
     "gamepad-radial-menu-toptext",  # gamepadradial.xml: the banner over the game's wheel
     "gamepad-radial-menu-bottomtext",  # gamepadradial.xml: the D-pad strip under it
     "gamepad-radialgamemenu-cursorbg-neutral",  # gamepadradial.xml: its page dots, the page showing
@@ -717,6 +722,23 @@ def old_name_problems():
     return problems
 
 
+# A place's or a tool's picture (ns.MENU_ICONS, the rail's UI.SECTION_ICONS) is never one of the game's
+# spell or item paintings: those have a black ground that shows as a dark square drawn bare (the author, 11 Dec
+# 5:01 PM). Spell and item pictures inside their slots are not checked.
+def menu_icon_problems():
+    problems = []
+    for name, start in (("Core/Init.lua", "ns.MENU_ICONS = {"), ("UI/Shell.lua", "UI.SECTION_ICONS = {")):
+        text = (ADDON / name).read_text(encoding="utf-8")
+        at = text.find(start)
+        if at < 0:
+            problems.append(f"{name}: {start} is missing")
+            continue
+        block = text[at:text.find("}", at)]
+        if "Icons\\\\" in block or "Icons\\" in block:
+            problems.append(f"{name}: {start.split(' ')[0]} uses an Interface\\Icons picture (a painting on a black square)")
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -735,7 +757,7 @@ def source_problems():
             code = line.split("--", 1)[0]
             if "RegisterGameMenuEscHandler" in code:
                 problems.append(f"{name}:{number}: RegisterGameMenuEscHandler taints the game's whole Escape order: never call it")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems()
 
 
 def run(test):

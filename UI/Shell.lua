@@ -15,13 +15,11 @@ local S, C = UI.SIZES, UI.COLOR
 
 UI.SECTIONS = { "Keybindings", "Rings", "Targeting", "Interface", "Edit Mode", "Camera and feel",
 	"Profiles", "Help" }
--- A picture before each section's name on the rail (the look pass: the LookBinds board, 11 Dec),
--- the game's own icons.
+-- A picture before each section's name on the rail: the one list, ns.MENU_ICONS (Core/Init.lua).
+local M = ns.MENU_ICONS
 UI.SECTION_ICONS = {
-	Keybindings = "Interface\\Icons\\INV_Misc_Key_03", Rings = "Interface\\Icons\\INV_Jewelry_Ring_03",
-	Targeting = "Interface\\Icons\\Ability_Hunter_SniperShot", Interface = "Interface\\Icons\\INV_Misc_Gear_01",
-	["Edit Mode"] = "Interface\\Icons\\Trade_Engineering", ["Camera and feel"] = "Interface\\Icons\\Ability_Marksmanship",
-	Profiles = "Interface\\Icons\\Spell_Nature_Polymorph", Help = "Interface\\Icons\\INV_Misc_QuestionMark",
+	Keybindings = M.keybindings, Rings = M.rings, Targeting = M.targeting, Interface = M.interface,
+	["Edit Mode"] = M.editmode, ["Camera and feel"] = M.camera, Profiles = M.profiles, Help = M.help,
 }
 UI.pages = {}
 local state = { section = "Keybindings", tabs = {} }

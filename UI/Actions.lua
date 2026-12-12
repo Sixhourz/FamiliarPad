@@ -158,7 +158,7 @@ local OTHER_TABS = {
 	{ name = "Items", source = Items, sub = "Item", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
 	{ name = "Macros", source = Macros, sub = "Macro", icon = "Interface\\Icons\\INV_Misc_Note_01" },
 	{ name = "Special actions", source = Commands, sub = "Special action", icon = "Interface\\Icons\\INV_Misc_Gear_01", special = true },
-	{ name = "Rings", source = Rings, sub = "Ring", icon = "Interface\\Icons\\INV_Jewelry_Ring_03" },
+	{ name = "Rings", source = Rings, sub = "Ring", icon = ns.MENU_ICONS.rings },
 }
 -- What a ring can hold besides spells. (A ring's spot runs a macro, so only FamiliarPad's own
 -- special actions, not the game's commands; mounts are the mount spells you have.)
@@ -369,7 +369,7 @@ function Strip:Set(tabs, index, onPick)
 			button:ClearAllPoints()
 			button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -SIDE_KEY - (i - first) * SIDE_ROW)
 			local on = i == index
-			button.icon:SetTexture(tab.icon or 134400)
+			UI.Picture(button.icon, tab.icon or 134400, SIDE_ICON) -- (Rings: FamiliarPad's own ring, whole)
 			button.icon:Show()
 			button.label:SetText(tab.name)
 			local color = on and UI.COLOR.gold or UI.COLOR.text

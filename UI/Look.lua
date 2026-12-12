@@ -61,6 +61,25 @@ function UI.FitAtlas(texture, atlas, box)
 	return wide, tall
 end
 
+-- A picture drawn bare (a tab, the rail, a column head): an atlas (one of ns.MENU_ICONS) at its own
+-- shape inside the square, nothing cut; FamiliarPad's own file whole; the game's spell and item
+-- pictures with their bevel cut (UI.IconEdge). size: the square's side.
+function UI.Picture(texture, picture, size)
+	if type(picture) == "string" and not picture:find("\\", 1, true) then
+		texture:SetTexCoord(0, 1, 0, 1)
+		texture:SetAtlas(picture)
+		UI.FitAtlas(texture, picture, size)
+		return
+	end
+	texture:SetTexture(picture)
+	texture:SetSize(size, size)
+	if type(picture) == "string" and picture:find("AddOns\\FamiliarPad", 1, true) then
+		texture:SetTexCoord(0, 1, 0, 1)
+	else
+		UI.IconEdge(texture)
+	end
+end
+
 function UI.HasArt(...)
 	for index = 1, select("#", ...) do
 		local name = select(index, ...)

@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- The rail's section pictures are the game's own Start-wheel pictures (the controller map, the edit bars, targeting, the gear, the spyglass, the book, the question mark), whole and with no dark square behind them; Rings has FamiliarPad's own ring drawn small. The Main Menu's FamiliarPad, Quick Bind and Edit Mode slices and the pickers' Rings tab use the same pictures.
 - Keybindings › Config › Crosshair Hold Ring Size: Small (the game's swing timer's size), Medium or Large, for the hold timer's copy on the crosshair; the Hold's picture grows with it.
 - Choice lists wear the game's own small box: its diamond metal frame with the gold glow round it while it is open, and the game's dropdown dot on the current choice, in place of the white outline and the old checkbox tick.
 - The hold timer's copy on the crosshair now sits on the game's crosshair dot, the size of the game's own swing timer there, and moves as the swing timer does: the bright spinner tip rides the ring's front edge and a soft glow grows in as it fills. The Hold's picture sits in its middle, dim while it fills and bright once letting go does the Hold.

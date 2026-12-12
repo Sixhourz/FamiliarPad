@@ -232,3 +232,21 @@ SlashCmdList.FAMILIARPAD = function(text)
 		ns.Print("/fpad %s: %s", name, commands[name].help)
 	end
 end
+
+-- THE pictures for FamiliarPad's own places and tools (the author, 11 Dec 5:09 PM: the game's Start-wheel
+-- pictures, "consistently ... across the board and all the wheels and just everywhere"; rule 9: one
+-- list). One picture means one thing. The game's radial icons (blizzard_gamepadradial, atlas 4187 at
+-- 1.60.1.71309) are drawn on a clear ground; the game's spell and item pictures are paintings on a
+-- black square and showed as dark boxes bare on the rail (the author, 5:01 PM), so a place or a tool never
+-- uses an Interface\Icons file (verify.py fails on one). Rings: FamiliarPad's own ring, drawn small.
+ns.MENU_ICONS = {
+	familiarpad = "gamepad-radial-icon-controllermap", -- FamiliarPad itself, and Home
+	keybindings = "gamepad-radial-icon-editcrossbars-up", -- Keybindings, and Quick Bind
+	rings = "Interface\\AddOns\\FamiliarPad\\Media\\Ring\\RingIcon",
+	targeting = "gamepad-radial-icon-targeting-up",
+	interface = "gamepad-radial-icon-gamemenu2", -- the gear
+	editmode = "gamepad-radial-icon-editradials-up",
+	camera = "gamepad-radial-icon-inspecthud-up", -- Camera and feel: the spyglass
+	profiles = "gamepad-radial-icon-questlog-up", -- the book
+	help = "gamepad-radial-icon-gamemenu", -- the question mark (the game's own Game Menu too)
+}

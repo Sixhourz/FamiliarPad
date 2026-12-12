@@ -97,11 +97,11 @@ E.spellbook = { label = { "RADIAL_LABEL_SPELLBOOK", "Spellbook" }, icon = "gamep
 E.clock = { label = { "RADIAL_LABEL_CLOCK", "Clock" }, icon = "gamepad-radial-icon-stopwatch", click = { "TimeManagerClockButton" }, slash = "/stopwatch" }
 E.calendar = { label = { "RADIAL_LABEL_CALENDAR", "Calendar" }, icon = "gamepad-radial-icon-calendar", click = { "GameTimeFrame" }, slash = "/calendar" }
 E.pvp = { label = { "RADIAL_LABEL_PVP", "PvP" }, icon = "Crosshair_PVP_128", slash = "/pvp" }
-E.padline = { label = { nil, "FamiliarPad" }, icon = "gamepad-radial-icon-controllermap", special = "OPENPADLINE", own = true,
+E.padline = { label = { nil, "FamiliarPad" }, icon = ns.MENU_ICONS.familiarpad, special = "OPENPADLINE", own = true,
 	about = "Opens FamiliarPad's window. Out of a fight only." }
-E.quickbind = { label = { nil, "Quick Bind" }, icon = "gamepad-radial-icon-editcrossbars-up", special = "QUICKBIND", own = true,
+E.quickbind = { label = { nil, "Quick Bind" }, icon = ns.MENU_ICONS.keybindings, special = "QUICKBIND", own = true,
 	about = "Opens Quick Bind. Out of a fight only." }
-E.editmode = { label = { nil, "FamiliarPad Edit Mode" }, icon = "gamepad-radial-icon-editradials-up", slash = "/fpad edit", own = true,
+E.editmode = { label = { nil, "FamiliarPad Edit Mode" }, icon = ns.MENU_ICONS.editmode, slash = "/fpad edit", own = true,
 	about = "Opens FamiliarPad Edit Mode. Out of a fight only." }
 E.reload = { label = { "RELOADUI", "Reload UI" }, icon = "gamepad-radial-icon-gamemenu2", slash = "/reload", own = true,
 	about = "Reloads the interface." }

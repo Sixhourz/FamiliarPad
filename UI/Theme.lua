@@ -312,22 +312,20 @@ local TAB_ICON_TALL = 28
 function UI.TabShow(tab, text, on, icon, fit, tall)
 	local C = UI.COLOR
 	tab.icon:SetShown(icon ~= nil)
-	tab.icon:SetTexture(icon)
 	local room = icon and not tall and (TAB_ICON + 4) or 0
 	tab.label:ClearAllPoints()
 	tab.icon:ClearAllPoints()
 	if tall then
-		tab.icon:SetSize(TAB_ICON_TALL, TAB_ICON_TALL)
 		tab.icon:SetPoint("TOP", 0, -4)
 		tab.label:SetFontObject("GameFontHighlightSmall")
 		tab.label:SetPoint("BOTTOM", 0, 5)
 	else
-		tab.icon:SetSize(TAB_ICON, TAB_ICON)
 		tab.icon:SetPoint("LEFT", 6, 0)
 		tab.label:SetPoint("CENTER", icon and room / 2 + 2 or 0, 0)
 	end
-	if not tall and icon then
-		UI.IconEdge(tab.icon) -- (its edge cut and a thin dark edge, as every picture: the look pass)
+	if icon then
+		-- (A place's own picture at its shape, a spell's with its edge cut: UI.Picture.)
+		UI.Picture(tab.icon, icon, tall and TAB_ICON_TALL or TAB_ICON)
 	end
 	if fit then
 		tab.label:SetWordWrap(false)
