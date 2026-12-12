@@ -6,9 +6,14 @@
 
 local _, ns = ...
 
--- Live Preview (the author, 12 Dec: every row shows its change, or says why not). Nameplates are the
--- game's own, drawn over the people around you: they change there at once, and FamiliarPad has no
--- nameplate of its own to draw a sample on. So each row says where to look.
+local UI = ns.UI
+local Samples = UI.NameplateSamples
+
+-- Live Preview (the author, 12 Dec: every row shows its change, or says why not). The game draws its
+-- nameplates over the people around you, so with nobody near nothing changed on the screen. Now two
+-- sample nameplates show in the middle of the screen (UI/NameplateSamples.lua, board NameplateSamples,
+-- the author picked "Build as drawn" 12 Dec 5:23 PM CT), drawn by the game's own nameplate code. Each
+-- row says what the samples act as (row.sample); a row they can't show says why (row.noSample).
 local function NameplatesWhy()
 	local plates = C_NamePlate and C_NamePlate.GetNamePlates and C_NamePlate.GetNamePlates()
 	local count = type(plates) == "table" and #plates or 0
@@ -17,7 +22,51 @@ local function NameplatesWhy()
 	end
 	return "the game draws nameplates on the people around you, not here, and nobody near you has one now. Stand by someone to see the change."
 end
-local UI = ns.UI
+local function NoPreview(row)
+	if row and row.noSample then
+		return row.noSample
+	end
+	if Samples.CanDraw() then
+		return nil
+	end
+	return NameplatesWhy()
+end
+local LIVE_NOTE = function()
+	if Samples.CanDraw() then
+		return "Live: the sample nameplates in the middle of the screen change at once, and so do any around you."
+	end
+	return "Live: the nameplates around you change at once. With nobody near, stand by something that has one."
+end
+local function Live()
+	return {
+		side = "left",
+		note = LIVE_NOTE,
+		noPreview = NoPreview,
+		Focus = function(row) Samples.Show(row) end,
+		Stop = function() Samples.Show(nil) end,
+		Play = function(row) Samples.Play(row) end,
+		Watch = function(row) return Samples.Watch(row) end,
+	}
+end
+
+-- What the samples act as for a row (UI/NameplateSamples.lua's AS: enemy, enemyPlayer, minion, minus,
+-- aggro, elite, friend, friendNpc, friendMinion, or both), or why they can't show it.
+local function As(row, kind, extra)
+	if row then
+		row.sample = kind
+		for key, value in pairs(extra or {}) do
+			row[key] = value
+		end
+	end
+	return row
+end
+local function NotSample(row, why)
+	if row then
+		row.noSample = why
+	end
+	return row
+end
+local WORLD_NAME = "names over people's heads are the game's own, not nameplates: stand by someone to see the change."
 
 local Label = ns.GameText
 
@@ -33,6 +82,7 @@ local function Toggle(cvar, global, fallback, tip, tipFallback)
 		default = start == "1"
 	end
 	return {
+		setting = cvar,
 		label = Label(global, fallback) .. GAME, kind = "toggle",
 		get = function() return GetCVar(cvar) == "1" end,
 		set = function(value) SetCVar(cvar, value and "1" or "0") end,
@@ -50,6 +100,7 @@ local function Box(cvar, box, global, fallback, tip, tipFallback)
 		start = ns.DefaultBox(cvar, box)
 	end
 	return {
+		setting = cvar, settingBox = box,
 		label = Label(global, fallback) .. GAME, kind = "toggle",
 		get = function() return ns.GetBox(cvar, box) end,
 		set = function(value) ns.SetBox(cvar, box, value) end,
@@ -64,6 +115,7 @@ local function Number(cvar, global, fallback, tip, tipFallback, min, max, step, 
 	end
 	local start = ns.NameplateStart(cvar)
 	return {
+		setting = cvar,
 		label = Label(global, fallback) .. GAME, kind = "slider", min = min, max = max, step = step, format = format,
 		get = function() return tonumber(GetCVar(cvar)) end,
 		set = function(value) SetCVar(cvar, tostring(value)) end,
@@ -114,6 +166,7 @@ local function NpcNames()
 	-- (The game's default: None with the Classic look, else Hostile, Quest, and Interactive NPCs.)
 	local ok, default = pcall(function() return NameplatesOverrides.GetNPCNamesOptionDefault() end)
 	return {
+		setting = "UnitNameNPC",
 		label = Label("SHOW_NPC_NAMES", "NPC Names"), kind = "choice", width = 170, -- (two small lines for the long ones)
 		choices = {
 			{ 1, Label("NPC_NAMES_DROPDOWN_TRACKED", "Quest NPCs") },
@@ -134,12 +187,46 @@ local function NpcNames()
 	}
 end
 
--- Leaves out settings the game doesn't have.
+-- What the samples act as for each of the game's settings ("setting" or "setting#box"), or why they
+-- can't show it (a string). A setting not listed rings both samples.
+local SAMPLE = {
+	nameplateShowAll = "the samples always show. In the world, out of a fight the game shows nameplates only with this On.",
+	nameplateShowEnemies = "enemy", nameplateShowEnemyMinions = "minion", nameplateShowEnemyMinus = "minus",
+	nameplateShowFriendlyPlayers = "friend", nameplateShowFriendlyPlayerMinions = "friendMinion",
+	nameplateShowOnlyNameForFriendlyPlayerUnits = "friend", nameplateUseClassColorForFriendlyPlayerUnitNames = "friend",
+	nameplateShowFriendlyNpcs = "friendNpc",
+	nameplateShowOffscreen = "it is about nameplates of people past the edge of the screen: the samples are always on it.",
+	["nameplateStackingTypes#1"] = "it is about nameplates overlapping: watch a crowd of enemies.",
+	["nameplateStackingTypes#2"] = "it is about nameplates overlapping: watch a crowd of friendly players.",
+	["nameplateInfoDisplay#3"] = "elite",
+	nameplateThreatDisplay = "aggro", nameplateCastBarDisplay = "enemy",
+	nameplateAuraScale = "enemy", nameplateDebuffPadding = "enemy",
+	nameplateEnemyNpcAuraDisplay = "enemy", nameplateEnemyPlayerAuraDisplay = "enemyPlayer",
+	nameplateFriendlyPlayerAuraDisplay = "friend",
+	["nameplateSimplifiedTypes#1"] = "minion", ["nameplateSimplifiedTypes#2"] = "minus",
+	["nameplateSimplifiedTypes#3"] = "friend", ["nameplateSimplifiedTypes#4"] = "friendNpc",
+	nameplateShowFriendlyClassColor = "friend", nameplateShowClassColor = "enemyPlayer",
+	UnitNameOwn = "your own name shows over your character, not on a nameplate: watch it there.",
+	UnitNameNPC = WORLD_NAME, UnitNameNonCombatCreatureName = WORLD_NAME, UnitNameFriendlyPlayerName = WORLD_NAME,
+	UnitNameFriendlyMinionName = WORLD_NAME, UnitNameEnemyPlayerName = WORLD_NAME, UnitNameEnemyMinionName = WORLD_NAME,
+}
+local CAST = { nameplateCastBarDisplay = true }
+
+-- (row.setting: the game's setting a row changes, for the table above. Not row.cvar, which tells
+-- UI/Rows.lua the row's value is that setting's raw value.)
+-- Leaves out settings the game doesn't have; marks each row with what the samples act as.
 local function Rows(list)
 	local rows = {}
 	for index = 1, table.maxn(list) do
-		if list[index] then
-			table.insert(rows, list[index])
+		local row = list[index]
+		if row then
+			local sample = row.setting and (SAMPLE[row.setting .. "#" .. tostring(row.settingBox)] or SAMPLE[row.setting])
+			if type(sample) == "string" and not Samples.AS[sample] then
+				NotSample(row, sample)
+			else
+				As(row, sample or "both", CAST[row.setting] and { sampleCast = true } or nil)
+			end
+			table.insert(rows, row)
 		end
 	end
 	return rows
@@ -163,6 +250,7 @@ local function Style()
 	end
 	local default = C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(cvar)
 	return {
+		setting = cvar,
 		label = Label("UNIT_NAMEPLATES_STYLE", "Style") .. GAME, kind = "choice",
 		choices = { { "1", Label("UNIT_NAMEPLATES_STYLE_THIN", "Default") }, { "0", Label("UNIT_NAMEPLATES_STYLE_MODERN", "Large") },
 			{ "2", Label("UNIT_NAMEPLATES_STYLE_BLOCK", "Block") }, { "4", Label("UNIT_NAMEPLATES_STYLE_CAST_FOCUS", "Cast Focus") } },
@@ -183,11 +271,7 @@ end
 UI.AddPage({
 	section = "Interface",
 	tab = "Nameplates",
-	live = {
-		side = "left",
-		note = "Live: the nameplates around you change at once. With nobody near, stand by something that has one.",
-		noPreview = NameplatesWhy,
-	},
+	live = Live(),
 	title = "Nameplates",
 	sub = "Groups marked Game are WoW Forever's own nameplate settings, changed here too.",
 	Build = function(page, frame)
@@ -232,6 +316,10 @@ UI.AddPage({
 				end,
 				about = "A puts back every value the game had before FamiliarPad's start values." },
 		}
+		-- (Quest marks show beside the enemy sample; the two buttons change every setting: both.)
+		for index, row in ipairs(marks) do
+			As(row, index <= 3 and "enemy" or "both", index <= 3 and { sampleMarks = true } or nil)
+		end
 		local which = Rows({
 			Toggle("nameplateShowAll", "UNIT_NAMEPLATES_AUTOMODE", "Always Show Nameplates",
 				"OPTION_TOOLTIP_UNIT_NAMEPLATES_AUTOMODE", "Nameplates by default are only shown in combat. Check this to show all nameplates all the time."),
@@ -307,11 +395,7 @@ UI.AddPage({
 UI.AddPage({
 	section = "Interface",
 	tab = "Nameplate details",
-	live = {
-		side = "left",
-		note = "Live: the nameplates around you change at once. With nobody near, stand by something that has one.",
-		noPreview = NameplatesWhy,
-	},
+	live = Live(),
 	advanced = true,
 	title = "Nameplate details",
 	sub = "More of WoW Forever's own nameplate settings: aggro, cast bars, buffs and debuffs, simpler plates, class colours.",

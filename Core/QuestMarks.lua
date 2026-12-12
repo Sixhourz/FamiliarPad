@@ -98,19 +98,16 @@ local function Holder(plate)
 	return holder
 end
 
-local function Draw(unit)
-	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
-	if not plate then
-		return
-	end
-	local settings = ns.db.questMarks
-	local marks = (settings.show and ns.Active() and UnitCanAttack("player", unit)) and ns.QuestMarks(unit) or {}
+-- Puts marks ({ { kind, text }, ... }) beside a nameplate: a real one's, or Live Preview's sample
+-- (UI/NameplateSamples.lua), at the side and size set.
+local function Place(plate, marks)
 	if #marks == 0 then
 		if holders[plate] then
 			holders[plate]:Hide()
 		end
 		return
 	end
+	local settings = ns.db.questMarks
 	local holder = Holder(plate)
 	holder:SetScale(settings.size or 1)
 	holder:ClearAllPoints()
@@ -135,6 +132,16 @@ local function Draw(unit)
 		end
 	end
 	holder:Show()
+end
+ns.PlaceQuestMarks = Place
+
+local function Draw(unit)
+	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
+	if not plate then
+		return
+	end
+	local settings = ns.db.questMarks
+	Place(plate, (settings.show and ns.Active() and UnitCanAttack("player", unit)) and ns.QuestMarks(unit) or {})
 end
 ns.DrawQuestMarks = Draw
 
