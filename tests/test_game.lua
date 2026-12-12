@@ -39,13 +39,16 @@ function Run(ns)
 	equal(Game.Radial(), nil, "no Start wheel")
 	equal(Game.EditMode(), nil, "no Edit Mode")
 	equal(Game.Bags(), nil, "no bag")
-	local missing = 0
+	local missing, sometimes = 0, 0
 	for _, row in ipairs(Game.CheckContract()) do
 		if not row.ok then
 			missing = missing + 1
 		end
+		if row.kind == "nil-or-table" then
+			sometimes = sometimes + 1
+		end
 	end
-	equal(missing, #Game.CONTRACT, "nothing there: every contract line fails")
+	equal(missing, #Game.CONTRACT - sometimes, "nothing there: every contract line fails but the ones the game sets only at times")
 
 	-- A shape not expected: one "game" line, not one per read.
 	local function GameLines(part)

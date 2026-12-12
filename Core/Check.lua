@@ -180,11 +180,10 @@ local FUNCTIONS = {
 	{ "Bag items", "C_Container.GetContainerItemInfo" }, { "Vendor items", "C_MerchantFrame.GetItemInfo" },
 	{ "Compare tooltip", "GameTooltip_ShowCompareItem" }, { "Speed check", "C_AddOnProfiler.GetAddOnMetric" },
 	{ "Invite", "C_PartyInfo.InviteUnit" }, { "Crossbar slots", "GamepadActionBarBindingUtil" },
-	{ "Game's bar", "GamepadMainActionBarFrame" }, { "Spellbook Bind", "GamepadActionBarEditFrame" },
 	{ "Mount", "C_MountJournal.SummonByID" }, { "Controller state", "C_GamePad.GetDeviceMappedState" },
 	{ "Game's cast bar", "PlayerCastingBarFrame" }, { "Target cast bar", "TargetFrameSpellBar" },
 	{ "Cast info", "UnitCastingInfo" }, { "Latency", "GetNetStats" },
-	{ "Start menu", "GamepadRadial" }, { "Rumble", "C_GamePad.SetVibration" },
+	{ "Rumble", "C_GamePad.SetVibration" },
 	{ "Game Menu", "GameMenuFrame.buttonPool" },
 }
 
@@ -347,14 +346,14 @@ function ns.CheckGame()
 	Try("the game's bag", function()
 		-- FamiliarPad's look on the game's own bag (UI/GameBags.lua) needs these parts of it, as
 		-- containerframe.lua names them at 1.60.1.71346. Each one missing keeps that part plain.
-		local bag = rawget(_G, "ContainerFrameCombinedBags")
+		local bag = ns.Game.Bags()
 		local parts = {}
 		for _, key in ipairs({ "NineSlice", "Bg", "TitleContainer", "CountContainer", "gamepadFooter" }) do
 			table.insert(parts, key .. " " .. ((bag and bag[key]) and "yes" or "no"))
 		end
 		Add(bag ~= nil and rawget(_G, "UpdateContainerFrameAnchors") ~= nil,
 			"The game's bag: %s; %s; its placing (UpdateContainerFrameAnchors) %s; FamiliarPad's Look %s",
-			bag and "ContainerFrameCombinedBags" or "missing", table.concat(parts, ", "),
+			bag and ns.Game.BAGS_NAME or "missing", table.concat(parts, ", "),
 			rawget(_G, "UpdateContainerFrameAnchors") and "yes" or "no", ns.db.bags.look ~= false and "On" or "Off")
 		-- (Item cooldowns in the bag are the game's own drawing: what it says for each one running.)
 		local lines = ns.UI.GameBags and ns.UI.GameBags.CooldownLines and ns.UI.GameBags.CooldownLines() or {}
@@ -370,6 +369,15 @@ function ns.CheckGame()
 		end
 		Add(#missing == 0, "Game functions: %d of %d there%s", #FUNCTIONS - #missing, #FUNCTIONS,
 			#missing > 0 and (", missing: " .. table.concat(missing, ", ")) or "")
+		-- (The game's controller code FamiliarPad reads, one line each in Game/CONTRACT.lua.)
+		local rows, wrong = ns.Game.CheckContract(), {}
+		for _, row in ipairs(rows) do
+			if not row.ok then
+				table.insert(wrong, ("%s (%s, found %s)"):format(row.path, row.kind, row.found))
+			end
+		end
+		Add(#wrong == 0, "The game's controller code: %d of %d as expected%s", #rows - #wrong, #rows,
+			#wrong > 0 and (", not: " .. table.concat(wrong, ", ")) or "")
 		local frame = CreateFrame("Frame")
 		Add(frame.EnableGamePadStick ~= nil and frame.SetPropagateKeyboardInput ~= nil,
 			"Frames take the stick (EnableGamePadStick) and can pass a press on (SetPropagateKeyboardInput)")
