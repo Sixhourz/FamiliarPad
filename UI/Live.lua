@@ -370,7 +370,10 @@ function Live.Current()
 	return current
 end
 
--- The Watch mark: a thin ring round the one part that moves, and its name above it.
+-- The Watch mark: the game's gold glow round the one part that moves, and its name under it. (The author,
+-- 12 Dec 5:11 PM CT: "let's not have a white box ... a glow or a hue". The glow is the game's own, the one
+-- round a metal frame that has the pad, gamepad-uiframemetal-focus, as FamiliarPad's window wears it,
+-- drawn behind the part; without that art, a soft gold edge.)
 local watch
 Watch = function(region, words)
 	if not region then
@@ -382,19 +385,28 @@ Watch = function(region, words)
 	if not watch then
 		watch = CreateFrame("Frame", nil, UIParent)
 		UI.Name(watch, "live.watch", "overhang")
-		watch.lines = { UI.Line(watch, "TOP"), UI.Line(watch, "BOTTOM"), UI.Line(watch, "LEFT"), UI.Line(watch, "RIGHT") }
-		for _, line in ipairs(watch.lines) do
-			UI.Fill(line, C.text)
+		watch.back = CreateFrame("Frame", nil, watch)
+		watch.back:SetAllPoints()
+		if UI.HasArt("gamepad-uiframemetal-focus") then
+			watch.glow = watch.back:CreateTexture(nil, "BACKGROUND")
+			watch.glow:SetAtlas("gamepad-uiframemetal-focus")
+			watch.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+			watch.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
+		else
+			watch.edge = UI.Outline(watch, 2, { C.gold[1], C.gold[2], C.gold[3], 0.6 })
 		end
-		watch.text = UI.Text(watch, "GameFontNormalSmall", C.text)
+		watch.text = UI.Text(watch, "GameFontNormalSmall", C.gold)
 		watch.text.keySize = 16
 		watch.text:SetPoint("TOPLEFT", watch, "BOTTOMLEFT", 0, -4)
 		watch.text:SetWordWrap(false)
 	end
-	-- (A texture or a text can't hold the ring: its frame does.)
+	-- (A texture or a text can't hold the mark: its frame does. The name sits above everything; the glow
+	-- sits behind the part, just under its frame, as the window's glow sits behind the window.)
 	local parent = region.CreateTexture and region or region:GetParent()
 	watch:SetParent(parent)
 	watch:SetFrameStrata("FULLSCREEN")
+	watch.back:SetFrameStrata(parent:GetFrameStrata() or "MEDIUM")
+	watch.back:SetFrameLevel(math.max(0, (parent:GetFrameLevel() or 1) - 1))
 	watch:ClearAllPoints()
 	watch:SetPoint("TOPLEFT", region, "TOPLEFT", -4, 4)
 	watch:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", 4, -4)
