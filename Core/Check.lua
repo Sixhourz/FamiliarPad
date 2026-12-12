@@ -276,6 +276,28 @@ function ns.CheckGame()
 		Add(nil, "Controller type: %s", tostring(ns.DeviceType and ns.DeviceType() or "?"))
 	end)
 
+	-- (Ping: where the game's ping key is, so a hold opens its wheel, and where it is one press of
+	-- /ping with no wheel. The author, 12 Dec: "holding Ping doesn't open the ping wheel".)
+	Try("Ping", function()
+		local said = false
+		for _, entry in ipairs(ns.SPOTS) do
+			if ns.StraightBound and ns.StraightBound(entry.spot) == "TOGGLEPINGLISTENER" then
+				Add(true, "Ping: {%s} is the game's ping key (a hold opens the ping wheel)", entry.spot)
+				said = true
+			end
+		end
+		for _, layer in ipairs({ "LB", "RB" }) do
+			local way = ns.PingWays and ns.PingWays()[layer]
+			if way then
+				Add(not way:find("no wheel", 1, true), "Ping: %s", way)
+				said = true
+			end
+		end
+		if not said then
+			Add(nil, "Ping: on no button of FamiliarPad's (the game's own {r3} pings, a hold its wheel)")
+		end
+	end)
+
 	Try("secure snippets", function()
 		local seen = Restricted()
 		if seen then

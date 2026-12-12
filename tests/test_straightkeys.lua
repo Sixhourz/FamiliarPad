@@ -83,6 +83,40 @@ function Run(ns)
 	equal(Bound("PADPADDLE3"), "TOGGLEAUTORUN", "and the paddle has it, straight")
 	check(Bound("PADLSTICK") ~= nil and Bound("PADLSTICK") ~= "TOGGLEAUTORUN", "L3 is FamiliarPad's, doing nothing")
 
+	-- Ping on a shoulder's set (the author, 12 Dec: his RB + R3 Ping only tapped): the shoulder held alone
+	-- makes the key the game's ping key, as Controller Forever's hold pages; let go, FamiliarPad's again.
+	ns.SetOwnTargeting(true)
+	ns.SetBind("RB", "r3", "combat", PING)
+	ns.SetBind("", "r3", "combat", { kind = "spell", id = SEAL })
+	local rb = _G["FamiliarPadButton" .. ns.SPOT.rb.index]
+	local r3 = _G["FamiliarPadButton" .. ns.SPOT.r3.index]
+	equal(rb:GetAttribute("padline-pingkey"), "PADRSTICK", "RB's button knows R3 is Ping on its set")
+	equal(Bound("PADRSTICK"), "click:" .. r3:GetName(), "R3 alone: FamiliarPad's button")
+	MOCK.Shoulders(false, true)
+	MOCK.Press("PADRSHOULDER")
+	equal(Bound("PADRSTICK"), "TOGGLEPINGLISTENER", "RB held: R3 is the game's ping key, so its hold opens the wheel")
+	MOCK.Shoulders(false, false)
+	MOCK.Press("PADRSHOULDER", true)
+	equal(Bound("PADRSTICK"), "click:" .. r3:GetName(), "RB let go: FamiliarPad's button again")
+	MOCK.Triggers(false, true)
+	MOCK.Shoulders(false, true)
+	MOCK.Press("PADRSHOULDER")
+	equal(Bound("PADRSTICK"), "click:" .. r3:GetName(), "with a trigger held too: nothing bound, that set stays FamiliarPad's")
+	MOCK.Shoulders(false, false)
+	MOCK.Press("PADRSHOULDER", true)
+	MOCK.Triggers(false, false)
+	contains(ns.PingWays().RB or "", "the game's ping key while {rb} is held", "the recorder and /fpad check say which way it went")
+	local report = ns.CheckReport()
+	contains(report, "Ping: ", "/fpad check has a Ping line")
+	-- A Hold on that set's R3: the press must wait, so no wheel, and the check says so.
+	ns.SetBind("RB", "r3", "hold", { kind = "spell", id = SEAL })
+	equal(rb:GetAttribute("padline-pingkey"), nil, "a Hold there: no ping key")
+	contains(ns.PingWays().RB or "", "no wheel", "the check says no wheel here")
+	ns.SetBind("RB", "r3", "hold", nil)
+	ns.SetBind("RB", "r3", "combat", nil)
+	ns.SetBind("", "r3", "combat", PING)
+	ns.SetOwnTargeting(false)
+
 	-- /fpad autorun says why.
 	MOCK.ClearPrinted()
 	SlashCmdList.FAMILIARPAD("autorun")

@@ -188,6 +188,13 @@ local PRESS = [[
 		local lt = pressed and pressed[control:GetAttribute("lt") or 0]
 		local rt = pressed and pressed[control:GetAttribute("rt") or 0]
 		local p = (lt and rt and "lr-") or (lt and "l-") or (rt and "r-") or "n-"
+		-- (Ping on this shoulder's set: its key is the game's ping key while the shoulder is held
+		-- alone, so a hold of it opens the ping wheel. ns.ShoulderPing.)
+		local pingKey = self:GetAttribute("padline-pingkey")
+		if pingKey and not lt and not rt and not (pressed and pressed[control:GetAttribute(self:GetAttribute("padline-pingother") or "lb") or 0]) then
+			self:SetBinding(true, pingKey, "TOGGLEPINGLISTENER")
+			self:SetAttribute("padline-pingon", pingKey)
+		end
 		-- (Double Tap, Core/DoubleTap.lua: a trigger tapped, then held, marks its set; the press is
 		-- that set's, or nothing. The mark holds only with that trigger alone held. Any press here
 		-- ends a wait for the second press, and makes a trigger held now no tap.)
@@ -413,6 +420,11 @@ local PRESS = [[
 		INTERACT
 		self:SetAttribute("padline-last", p .. mode)
 		return
+	end
+	local pingOn = self:GetAttribute("padline-pingon")
+	if pingOn then
+		self:ClearBinding(pingOn)
+		self:SetAttribute("padline-pingon", nil)
 	end
 	local p = self:GetAttribute("padline-now")
 	if not p or self:GetAttribute("useOnKeyDown") then
@@ -1173,6 +1185,33 @@ function ns.StraightKey(spot, binds)
 	return command
 end
 
+-- Ping on a shoulder's set (the author's RB + R3, 12 Dec: "holding Ping doesn't open the ping wheel"):
+-- a key bound straight to the ping key while that shoulder is held, as Controller Forever's hold
+-- pages do (ControllerForever_RuleBar.lua, Ping Wheel: TOGGLEPINGLISTENER on the key while its
+-- shoulder is held; never the game's TOGGLEPINGSYSTEM, which took A there). The shoulder's own
+-- press binds it in secure code and its release takes it off (PRESS, "padline-pingkey"); with a
+-- trigger or the other shoulder held too it binds nothing, so those sets stay FamiliarPad's.
+-- Returns the key and its spot, or nil and why not (for the recorder and /fpad check).
+function ns.ShoulderPing(layer, binds)
+	binds = binds or ns.Binds()
+	for _, entry in ipairs(ns.SPOTS) do
+		local spot = entry.spot
+		if not NEVER_STRAIGHT[spot] and ns.CanBind(layer, spot) then
+			local bind = binds[layer] and binds[layer][spot]
+			if ns.StraightCommand(ns.CombatAction(layer, spot)) == "TOGGLEPINGLISTENER" then
+				if bind and (bind.hold or bind.rules) then
+					return nil, spot, "a Hold or a rule on it: the press must wait for the release"
+				end
+				if bind and bind.idle and ns.db.idleButtons and ns.StraightCommand(bind.idle) ~= "TOGGLEPINGLISTENER" then
+					return nil, spot, "something else Out of Combat"
+				end
+				return entry.key, spot
+			end
+		end
+	end
+	return nil
+end
+
 function ns.CanFireCommand(name)
 	return ns.COMMAND_GAME_BUTTON[name] ~= nil or ns.CommandMacro(name) ~= nil
 end
@@ -1643,6 +1682,11 @@ local function Unused(button, spot)
 end
 -- The keys bound straight to a game command now (ns.StraightKey), by spot.
 local straightKeys = {}
+-- How Ping on each shoulder's set works now, for the recorder and /fpad check (ns.PingWays).
+local pingWays = {}
+function ns.PingWays()
+	return pingWays
+end
 function ns.StraightBound(spot)
 	return straightKeys[spot]
 end
@@ -1813,6 +1857,25 @@ function ApplyBindsNow(why)
 			SetOverrideBindingClick(header, true, entry.key, button:GetName())
 		elseif button then
 			Unused(button, spot)
+		end
+	end
+	-- (Ping on a shoulder's set: the shoulder's press binds its key straight while held.)
+	wipe(pingWays)
+	for layer, spot in pairs({ LB = "lb", RB = "rb" }) do
+		local key, at, why = nil, nil, nil
+		if on then
+			key, at, why = ns.ShoulderPing(layer, binds)
+		end
+		local button = buttons[spot]
+		local mine = button and bound[spot] and not straightKeys[spot]
+		if button then
+			button:SetAttribute("padline-pingkey", mine and key or nil)
+			button:SetAttribute("padline-pingother", spot == "lb" and "rb" or "lb")
+		end
+		if at then
+			pingWays[layer] = mine and key and ("{" .. spot .. "} + {" .. at .. "}: the game's ping key while {" .. spot .. "} is held (its hold opens the ping wheel)")
+				or ("{" .. spot .. "} + {" .. at .. "}: one press of /ping, no wheel (" .. (why or "the shoulder isn't FamiliarPad's") .. ")")
+			ns.Log("bind", "ping: %s", pingWays[layer])
 		end
 	end
 	-- ({menu} Goes Back First, Core/MainMenu.lua: Start's button does the game's Back with a target;

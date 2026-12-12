@@ -859,8 +859,25 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   `/ping` (no wheel) and Auto Run runs `/fpad autorun`, which says why. **CF** binds the ping key
   straight too (`ControllerForever_RuleBar.lua`, "Ping Wheel"), and found `TOGGLEPINGSYSTEM` from an
   add-on took A (11-10); FamiliarPad leaves the game's own R3 alone instead.
-- **Unseen.** That a key bound straight to `TOGGLEPINGLISTENER` opens the wheel on a hold and the
-  stick picks with the pad; that `TOGGLEAUTORUN` bound to a paddle runs.
+- **Seen (the author, 12 Dec, v1 checklist row 1).** A tap of his Ping pinged, a hold opened no wheel. His
+  Ping is on RB + R3 (his 9:00 AM saved file, `key PADRSTICK ... [RB] Ping`), a set of a button with
+  other actions, so it was the `/ping` fallback: no wheel by design, and nothing said so.
+- **CF** (3.9.68, `ControllerForever_RuleBar.lua`, "Ping Wheel" and its hold notes ~11057-11100): on a
+  hold page the ping key is bound to `TOGGLEPINGLISTENER` while the page's shoulder is held, from its
+  secure code; the wheel comes up 0.15 s into a hold; the key's release ends the ping
+  (`PingListenerFrame:TogglePingListener(false)`), and a release landing on a key bound again while held
+  goes to the new binding (CF relies on it to keep the wheel open after the key is let go).
+- **File.** A snippet's frame handle can `SetBinding(priority, key, command)` and `ClearBinding(key)`
+  (restrictedframes.lua, fdid 7276835, lines 537-569: override bindings owned by that frame).
+- **FamiliarPad (12 Dec).** Ping on LB's or RB's set, with no Hold or rules there: that shoulder's own
+  press binds the key to `TOGGLEPINGLISTENER` (owner: the shoulder's button) when no trigger and not the
+  other shoulder is held, and its release clears it (`ns.ShoulderPing`, PRESS `padline-pingkey`). The
+  recorder logs `ping: ...` at each re-bind and `/fpad check` has a Ping line that says which way each
+  one went, "no wheel" where it is the `/ping` fallback.
+- **Unseen.** That the wheel opens on a hold of the straight key with the pad and the stick picks; that
+  letting go of RB before R3 leaves the wheel up (CF's notes say the release then lands on FamiliarPad's
+  button, so the game's listener stays on, as CF's hold button does); that `TOGGLEAUTORUN` bound to a
+  paddle runs.
 
 ## View on a PlayStation pad, and the back buttons
 

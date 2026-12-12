@@ -315,6 +315,15 @@ function Frame:SetBinding(priority, key, command)
 	HandleOnly("SetBinding")
 	Bind(self, priority, key, "command", command)
 end
+function Frame:ClearBinding(key)
+	HandleOnly("ClearBinding")
+	local list = M.bindings[key:upper()] or {}
+	for index = #list, 1, -1 do
+		if list[index].owner == self then
+			table.remove(list, index)
+		end
+	end
+end
 function Frame:ClearBindings()
 	HandleOnly("ClearBindings")
 	for _, list in pairs(M.bindings) do

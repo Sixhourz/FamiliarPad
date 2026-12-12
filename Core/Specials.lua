@@ -442,7 +442,7 @@ ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "special", name = "MARKPREVIOUS" }, group = "Party and Combat", which = "combat",
 		about = "Puts the target marker before on your target; before the first one, takes it off." },
 	{ action = { kind = "special", name = "PING" }, group = "Party and Combat", which = "combat", game = "r3",
-		about = "The game's own ping key, which starts on {r3}: a tap pings what the crosshair is on (the game picks the kind), a hold opens the game's ping wheel and the stick picks Attack, Warning, On My Way or Assist as you let go. On a button with other actions in any set it can only tap: one ping, the kind the game picks." },
+		about = "The game's own ping key, which starts on {r3}: a tap pings what the crosshair is on (the game picks the kind), a hold opens the game's ping wheel and the stick picks Attack, Warning, On My Way or Assist as you let go. On {lb} or {rb}'s set (alone, no trigger) it is the ping key while that shoulder is held, wheel and all. On a button with other actions in any set, or with a trigger held, it can only tap: one ping, the kind the game picks, no wheel; /fpad check says which." },
 	{ action = { kind = "special", name = "PINGATTACK" }, group = "Party and Combat", which = "combat",
 		about = "The same ping, as Attack." },
 	{ action = { kind = "special", name = "PINGWARNING" }, group = "Party and Combat", which = "combat",
