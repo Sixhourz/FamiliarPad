@@ -835,7 +835,6 @@ GAME_DOOR_WAITING = {
     "Core/Crossbar.lua": {"GamepadMainActionBarFrame"},
     "Core/DoubleTap.lua": {"GamepadMode"},
     "Core/GroupWalk.lua": {"GetChildren"},
-    "Core/Immersion.lua": {"FrameControlsManager", "GamepadMode", "GetChildren", "SmartNavigation"},
     "Core/Init.lua": {"GamepadMode"},
     "Core/Pieces.lua": {"EditModeManagerFrame", "GamepadMainActionBarFrame"},
     "Core/Press.lua": {"EditModeManagerFrame", "FrameControlsManager", "GamepadActionBarEditFrame", "GamepadMainActionBarFrame",

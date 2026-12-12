@@ -74,25 +74,7 @@ local fades = {} -- frame -> { group, anim, base, now, from, to, start, length, 
 -- A frame add-on code may touch: not one of the game's forbidden frames (any call but IsForbidden on one
 -- errors "Attempt to access forbidden object from code tainted by an AddOn": Start Immersion met one
 -- among UIParent's children, the author's report 12 Dec 1:24 PM CT), and its name, or nil.
-local function Usable(frame)
-	if type(frame) ~= "table" then
-		return false
-	end
-	if frame.IsForbidden then
-		local ok, forbidden = pcall(frame.IsForbidden, frame)
-		if not ok or forbidden then
-			return false
-		end
-	end
-	return true
-end
-local function NameOf(frame)
-	if not (Usable(frame) and frame.GetName) then
-		return nil
-	end
-	local ok, name = pcall(frame.GetName, frame)
-	return ok and type(name) == "string" and name or nil
-end
+local Usable, NameOf = ns.Game.Usable, ns.Game.NameOf -- (Game/Frames.lua)
 Im.Usable = Usable
 
 -- Other parts of FamiliarPad use the same fades (rule 9). Progress Bars (UI/ProgressBars.lua) holds the
@@ -162,8 +144,7 @@ end
 -- are left out. { [addon] = { frames } }, and the add-ons in order.
 function Im.AddonFrames()
 	local by, order = {}, {}
-	local children = { UIParent:GetChildren() }
-	for _, child in ipairs(children) do
+	for _, child in ipairs(ns.Game.Children(UIParent)) do
 		local name = NameOf(child)
 		if name and (child:IsShown() or fades[child]) then
 			local ok, secure, addon = pcall(issecurevariable, name)
@@ -281,17 +262,12 @@ end
 
 -- The game's pointer up or a game window open (read only, as Hide Chat reads the focus manager).
 function Im.Uncovered()
-	local manager = GamepadMode and GamepadMode.FrameControlsManager
-	local shown = type(manager) == "table" and rawget(manager, "shownFrames")
-	if type(shown) == "table" and next(shown) ~= nil then
+	local shown = ns.Game.ShownFrames()
+	if shown and next(shown) ~= nil then
 		return true, "a game window"
 	end
-	local nav = rawget(_G, "SmartNavigation")
-	if type(nav) == "table" and type(nav.IsShown) == "function" then
-		local ok, up = pcall(nav.IsShown, nav)
-		if ok and up then
-			return true, "the game's pointer"
-		end
+	if ns.Game.PointerShown() then
+		return true, "the game's pointer"
 	end
 	if IsGamePadCursorControlEnabled then
 		local ok, up = pcall(IsGamePadCursorControlEnabled)
