@@ -55,8 +55,9 @@
 --     Put Back, on leaving and when a fight starts. Only Unbind takes an action off; an action
 --     put on from a list replaces what was there, as the spellbook's Bind does.
 --  6. What moves is everything the player put on the button: In Combat, Out of Combat, Hold.
---  7. Options lists only what the state allows: in hand Unbind, Put Back, Choose Action, Close;
---     an empty button selected Choose Action, Close; from a list Back to the List, Close. The
+--  7. Options lists only what the state allows: in hand Unbind, Put Back, Choose Action, Close,
+--     and with a spell that can have it, "Start Attack: Off" / "On" after Put Back (the author, 12 Dec
+--     12:47 AM; Cross flips it and the list stays open, Core/StartAttack.lua); an empty button selected Choose Action, Close; from a list Back to the List, Close. The
 --     prompt line says "Press a button: Put It Here" (or Select It) and "{menu} Options". With an
 --     empty button selected, bare {top} is Choose Action too (the author, 11 Dec 1:59 PM) and bare
 --     {right} goes back to nothing selected (the author, 11 Dec 3:01 PM); any other press still selects.
