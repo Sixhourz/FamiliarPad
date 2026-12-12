@@ -1250,20 +1250,28 @@ local function GameClick(button, mode, game)
 	button:SetAttribute(mode .. "tapmacro", down .. "\n" .. up)
 end
 
+-- (Held list item 21, the author 11 Dec: binding hitched. Each re-bind cleared about 53 attributes per mode,
+-- 27 modes, 13 buttons: some 18,000 SetAttribute calls, each one an OnAttributeChanged, nearly all of
+-- them nil over nil. Only an attribute that holds something is cleared now.)
+local function Clear(button, name)
+	if button:GetAttribute(name) ~= nil then
+		button:SetAttribute(name, nil)
+	end
+end
 local function SetMode(button, mode, action)
 	for _, field in ipairs(FIELDS) do
-		button:SetAttribute(mode .. field, nil)
-		button:SetAttribute(mode .. "g-" .. field, nil)
-		button:SetAttribute(mode .. "p-" .. field, nil)
+		Clear(button, mode .. field)
+		Clear(button, mode .. "g-" .. field)
+		Clear(button, mode .. "p-" .. field)
 	end
-	button:SetAttribute(mode .. "interact", nil)
-	button:SetAttribute(mode .. "prompt", nil) -- (Interact Prompt's, written after: Prompt below)
-	button:SetAttribute(mode .. "pc", nil)
-	button:SetAttribute(mode .. "help", nil) -- (Healer D-pad's mark, written after: Core/Healer.lua)
-	button:SetAttribute(mode .. "i-s", nil)
-	button:SetAttribute(mode .. "i-c", nil)
+	Clear(button, mode .. "interact")
+	Clear(button, mode .. "prompt") -- (Interact Prompt's, written after: Prompt below)
+	Clear(button, mode .. "pc")
+	Clear(button, mode .. "help") -- (Healer D-pad's mark, written after: Core/Healer.lua)
+	Clear(button, mode .. "i-s")
+	Clear(button, mode .. "i-c")
 	for index = 1, ns.RULES_MAX do
-		button:SetAttribute(mode .. "i-r" .. index, nil)
+		Clear(button, mode .. "i-r" .. index)
 	end
 	if not action then
 		return
@@ -1632,7 +1640,11 @@ function ns.StraightBound(spot)
 end
 
 local stackWaiting
+local ApplyBindsNow
 function ns.ApplyBinds(why)
+	return ns.Timed(function() return "re-bind (" .. tostring(why or "change") .. ")" end, ApplyBindsNow, why)
+end
+function ApplyBindsNow(why)
 	if together > 0 then
 		waiting = waiting or why or "change"
 		return false

@@ -1157,7 +1157,11 @@ end
 -- spot }: Choose Action for that button and nothing else; how.back: the page of FamiliarPad's
 -- window to show again after (Keybindings › All Actions if none); how.slot, with how.choose: the flyout
 -- picks for a place that is not the button's bind (UI.Flyout's Aim).
+local EnterNow, LeaveNow
 function Quick.Enter(how)
+	return ns.Timed("quick bind: open", EnterNow, how)
+end
+function EnterNow(how)
 	if ns.Asleep() or state then
 		return false
 	end
@@ -1197,6 +1201,9 @@ function Quick.Enter(how)
 end
 
 function Quick.Leave(quiet)
+	return ns.Timed("quick bind: close", LeaveNow, quiet)
+end
+function LeaveNow(quiet)
 	if not state then
 		return
 	end

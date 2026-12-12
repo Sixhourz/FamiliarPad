@@ -255,6 +255,26 @@ ns.Command("debug", function(rest)
 	end
 end, "debug on or off; debug state, debug copy, debug clear, debug layout")
 
+-- How long one step took, for a log read later (held list item 21, the author 11 Dec: opening FamiliarPad
+-- and binding from All Actions hitched, and the log couldn't say which step). ns.Timed(label, fn,
+-- ...) runs fn and, with Debug on, writes "speed  <label> 12.3 ms" when it took 2 ms or more.
+ns.SLOW_MS = 2
+function ns.Timed(label, fn, ...)
+	if not (ns.Logging("speed") and debugprofilestop) then
+		return fn(...)
+	end
+	local start = debugprofilestop()
+	local results = { pcall(fn, ...) }
+	local took = debugprofilestop() - start
+	if took >= ns.SLOW_MS then
+		ns.Log("speed", "%s %.1f ms", type(label) == "function" and label() or tostring(label), took)
+	end
+	if not results[1] then
+		error(results[2], 0)
+	end
+	return unpack(results, 2)
+end
+
 -- /fpad perf: what FamiliarPad costs, from the game's own add-on profiler (C_AddOnProfiler).
 function ns.SpeedReport()
 	local profiler, metrics = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric

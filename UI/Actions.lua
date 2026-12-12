@@ -25,8 +25,27 @@
 local _, ns = ...
 local UI = ns.UI
 
--- The spellbook: a list of { header = name, icon } and { action, text, icon, rank }.
+-- The spellbook: a list of { header = name, icon } and { action, text, icon, rank }. Read once and
+-- kept until the spellbook changes (held list item 21: every All Actions visit read the whole
+-- spellbook again, "spells: skill lines" in every log).
+local spellsKept
+for _, event in ipairs({ "SPELLS_CHANGED",
+	"ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_LEVEL_UP" }) do
+	ns.On(event, function()
+		spellsKept = nil
+	end)
+end
+local SpellsNow
 local function Spells()
+	if not spellsKept then
+		spellsKept = SpellsNow()
+	end
+	return spellsKept
+end
+function UI.ForgetSpells()
+	spellsKept = nil
+end
+function SpellsNow()
 	local list = {}
 	local book = C_SpellBook
 	if not (book and book.GetNumSpellBookSkillLines) then

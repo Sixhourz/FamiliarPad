@@ -665,7 +665,13 @@ PlaceContent = function(page)
 	window.sectionName:SetText(short and page.tab and page.tab ~= page.section and (page.section .. " › " .. page.tab) or page.section)
 end
 
+local ShowPageNow
 function UI.ShowPage(page)
+	local first = page and not page.frame
+	return ns.Timed(function() return "page " .. tostring(page and page.section) .. " › " .. tostring(page and page.tab) .. (first and " (first build)" or "") end,
+		ShowPageNow, page)
+end
+function ShowPageNow(page)
 	-- (Another page: an open choice list is left as it was. The same page drawn again, after a
 	-- live choice was shown, keeps it open.)
 	if UI.CloseChoiceList and UI.ChoiceListPage() ~= page then

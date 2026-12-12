@@ -39,14 +39,24 @@ function ns.TalentGroup()
 end
 
 -- The binds of a talent group (the one in use by default), made if missing.
+-- (A table already made whole is handed straight back: a re-bind and the bar ask thousands of times,
+-- held list item 21. Kept by the table itself, so a profile or a reset that puts in a new one is
+-- made whole again; a layer emptied to nil is too.)
+local whole = setmetatable({}, { __mode = "k" })
 function ns.Binds(group)
 	group = group or ns.TalentGroup()
 	local all = ns.char.binds
-	all[group] = all[group] or {}
-	for _, layer in ipairs(ns.BIND_LAYERS) do
-		all[group][layer] = all[group][layer] or {}
+	local binds = all[group]
+	if binds and whole[binds] and binds[""] then
+		return binds
 	end
-	return all[group]
+	binds = binds or {}
+	all[group] = binds
+	for _, layer in ipairs(ns.BIND_LAYERS) do
+		binds[layer] = binds[layer] or {}
+	end
+	whole[binds] = true
+	return binds
 end
 
 function ns.GetBind(layer, spot, group)
