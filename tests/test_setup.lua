@@ -147,6 +147,13 @@ function Run(ns)
 	equal(frame.stepName:GetText(), "Bind", "and the strip shows Bind")
 	equal(frame.count:GetText(), "2 of 6", "2 of 6")
 	contains(frame.later:GetText(), "spellbook", "Bind names the spellbook's way too")
+	-- (The author, 12 Dec 9:27 AM CT, board BindFaceButtons: the face buttons on their own pointed out and lit.)
+	check(frame.face:IsShown(), "Bind points out the face buttons on their own")
+	contains(frame.face.text:GetText(), "never lets you change them", "which the game never lets a player change")
+	for _, spot in ipairs(UI.BindWalk.FACES) do
+		local slot = UI.Bar.SlotOf("", spot)
+		check(slot and slot.walkRing and slot.walkRing:IsShown(), "lit on the real bar: " .. spot)
+	end
 	check(frame.chips.chips[1].icon:IsShown(), "the Sets chip has its tick")
 	-- Change Setup is Circle: back to Welcome; the bar lets go; First Steps stay.
 	Pad("PAD2")
@@ -166,6 +173,50 @@ function Run(ns)
 	UI.QuickBind.Leave(true)
 	equal(ns.FirstSteps.Current(), "target", "closed with nothing bound: Target is next")
 	check(not ns.FirstSteps.Saved().done.bind, "and Bind stays unticked")
+	check(not UI.Bar.SlotOf("", "top").walkRing:IsShown(), "the lit face buttons go with the strip")
+
+	-- Bind's walk (board BindFaceButtons): Try It opens Quick Bind with one line at the box's foot;
+	-- pick one up, put it back; nothing changes and Bind ticks.
+	ns.FirstSteps.Start("bind")
+	Setup.OpenStrip()
+	equal(frame.stepName:GetText(), "Bind", "(on Bind again)")
+	local walk = UI.BindWalk
+	local before = Buttons()
+	Pad("PAD1")
+	check(UI.QuickBind.IsOpen() and walk.on, "Try It: Quick Bind with the walk")
+	local overlay = UI.QuickBind.Frame()
+	check(walk.line:IsShown(), "the walk's line at the foot of Quick Bind's box")
+	check(overlay.banner:GetHeight() >= overlay.bannerBase + walk.H, "the box grows round it")
+	contains(walk.line.count:GetText(), "1 of 3", "1 of 3")
+	contains(walk.line.text:GetText(), "buttony", "press the top face button")
+	contains(walk.line.text:GetText(), "alone: what is on it comes into your hand", "alone")
+	check(UI.Bar.SlotOf("", "top").walkTag:IsShown(), "it says Press on the bar")
+	check(UI.Bar.SlotOf("", "bottom").walkRing:IsShown(), "the four stay lit")
+	local sizeWas = MOCK.uiParentSize
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = size
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
+			check(false, ("Quick Bind with the walk at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+	end
+	MOCK.uiParentSize = sizeWas
+	MOCK.ResolveLayout()
+	MOCK.Pad("PAD4")
+	contains(walk.line.count:GetText(), "2 of 3", "picked up: 2 of 3")
+	contains(walk.line.text:GetText(), "again: it goes back", "press it again to put it back")
+	check(not UI.Bar.SlotOf("", "top").walkRing:IsShown(), "the lit set goes once something is in hand")
+	check(not ns.FirstSteps.Saved().done.bind, "nothing ticks on the pick-up")
+	MOCK.Pad("PAD4")
+	contains(walk.line.count:GetText(), "3 of 3", "put back: 3 of 3")
+	check(walk.line.tick:IsShown(), "with its tick")
+	check(ns.FirstSteps.Saved().done.bind, "Bind ticks")
+	equal(Buttons(), before, "picked up and put back: no button changed")
+	UI.QuickBind.Leave(true)
+	check(not walk.on and not walk.line:IsShown(), "the walk ends with Quick Bind")
+	UI.QuickBind.Enter()
+	check(not walk.line:IsShown() and not UI.Bar.SlotOf("", "top").walkRing:IsShown(), "Quick Bind from anywhere else: no walk")
+	UI.QuickBind.Leave(true)
 
 	-- Custom: three docked pages; the card with focus is put on, for trying.
 	ns.SetOwnTargeting(false)

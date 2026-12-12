@@ -109,7 +109,7 @@ FirstSteps.OpenLine = OpenLine
 -- playing; else on the guide's strip).
 ns.FIRST_STEPS = {
 	{ key = "sets", name = "Sets", line = function() return "Hold {lt}, {rt} or both: the bar shows that set." end },
-	{ key = "bind", name = "Bind", line = function() return "{bottom} Quick Bind: pick a spell, press the button it goes on." end },
+	{ key = "bind", name = "Bind", line = function() return "{bottom} Try It: pick up a button and put it back, then bind what you like." end },
 	{ key = "target", name = "Target", plate = true, line = TargetLine },
 	{ key = "interact", name = "Interact", plate = true, line = function()
 		return "{" .. InteractSpot() .. "} Talk, Loot, Open   In reach only"

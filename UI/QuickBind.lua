@@ -264,7 +264,8 @@ local function Say(title, sub, action, game, head, how, parts)
 	if shown then
 		body = math.max(body, HAND + HAND_BELOW)
 	end
-	overlay.banner:SetHeight(math.ceil(head + body + 14))
+	overlay.bannerBase = math.ceil(head + body + 14)
+	overlay.banner:SetHeight(overlay.bannerBase)
 end
 local NEXT = "Press the next button to change, or {menu} to close."
 local function SayPick(after)
@@ -548,6 +549,10 @@ local function Draw()
 			or sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or HINTS_PICK))
 	end
 	MarkNow()
+	-- (The Bind step's walk, opened from the guide's Try It: its line at the box's foot, UI/BindWalk.lua.)
+	if UI.BindWalk and overlay.bannerBase then
+		overlay.banner:SetHeight(overlay.bannerBase + UI.BindWalk.Draw(state, overlay))
+	end
 end
 
 -- The game's own face action on a bare face button, as an action to hold (Jump, Interact, Inspect,
@@ -1317,6 +1322,9 @@ function EnterNow(how)
 	end
 	state = { layer = UI.HeldLayer(), carry = how and how.carry or nil, back = how and how.back or nil,
 		once = how and how.choose and true or nil, slot = how and how.choose and how.slot or nil }
+	if how and how.walk and UI.BindWalk then
+		UI.BindWalk.Start() -- (the Bind step's Try It: UI/BindWalk.lua)
+	end
 	if UI.window and UI.window:IsShown() then
 		state.reopen = true
 		UI.window:Hide()
@@ -1354,6 +1362,9 @@ function LeaveNow(quiet)
 	state.ticker:Cancel()
 	Settle() -- (what is in hand with no button under it goes back: nothing is lost)
 	state = nil
+	if UI.BindWalk then
+		UI.BindWalk.Stop()
+	end
 	UI.Bar.lifted = nil
 	UI.BindCancel()
 	UI.QuickMark.Hide()

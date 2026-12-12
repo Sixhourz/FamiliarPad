@@ -33,6 +33,9 @@ local CUSTOM = { "controller", "targeting", "screens", "moving" }
 local CUSTOM_NAME = { controller = "Your controller", targeting = "Targeting", screens = "FamiliarPad's screens", moving = "Moving" }
 local DIAL = 72 -- (a Moving card's picture)
 local HOW_H = 44 -- (the strip's how line: Home's tip line height)
+-- (Bind's box beside the four face buttons. Board BindFaceButtons.)
+Setup.FACE_TEXT = "On their own these are the game's, and it never lets you change them (Inspect, Back, Interact, "
+	.. "Jump). With FamiliarPad any of them takes any action. They are lit on your bar."
 local ARCS = "Interface\\AddOns\\FamiliarPad\\Media\\Setup\\"
 local DIAL_GREY, DIAL_COMBAT, DIAL_TRAVEL = { 0.42, 0.38, 0.34 }, { 0.898, 0.282, 0.302 }, { 0.275, 0.788, 0.353 }
 
@@ -431,6 +434,19 @@ local function Make()
 	end
 	frame.later = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	frame.later:SetJustifyH("LEFT")
+	-- (Bind: the face buttons on their own, which the game never lets a player change; the author, 12 Dec
+	-- 9:27 AM CT, board BindFaceButtons. The Replace notice's amber edge: gold is the cursor's alone.)
+	frame.face = CreateFrame("Frame", nil, frame)
+	UI.Name(frame.face, "setup.face")
+	frame.face.box = UI.Background(frame.face, C.box)
+	frame.face.edge = UI.Outline(frame.face, 1, C.amber)
+	frame.face.keys = UI.Text(frame.face, "GameFontHighlight", C.text)
+	frame.face.keys.keySize = 22
+	frame.face.keys:SetPoint("LEFT", 14, 0)
+	frame.face.keys:SetText("{top} {right} {left} {bottom}")
+	frame.face.text = UI.Text(frame.face, "GameFontHighlightSmall", C.text)
+	frame.face.text:SetJustifyH("LEFT")
+	frame.face.text:SetText(Setup.FACE_TEXT)
 	frame.holds = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	frame.holds:SetJustifyH("LEFT")
 	frame.holds:SetText("Only the buttons below work now: the guide has the controller.")
@@ -615,6 +631,7 @@ function Setup.Refresh()
 	frame.count:Hide()
 	frame.stepName:Hide()
 	frame.later:Hide()
+	frame.face:Hide()
 	frame.holds:Hide()
 	frame.dim:SetShown(page == "bar")
 	frame.result:Hide()
@@ -818,6 +835,16 @@ function Setup.Refresh()
 		frame.how.text:SetText(step.line())
 		frame.how:Show()
 		y = y - HOW_H - 8
+		frame.face:ClearAllPoints()
+		frame.face:SetPoint("TOPLEFT", S.pad, y)
+		frame.face:SetPoint("RIGHT", -S.pad, 0)
+		local keysW = math.ceil(frame.face.keys:GetStringWidth())
+		frame.face.text:ClearAllPoints()
+		frame.face.text:SetPoint("TOPLEFT", 14 + keysW + 12, -10)
+		frame.face.text:SetWidth(width - 28 - keysW - 12)
+		frame.face:SetHeight(math.max(HOW_H, math.ceil(frame.face.text:GetStringHeight()) + 20))
+		frame.face:Show()
+		y = y - frame.face:GetHeight() - 8
 		frame.later:ClearAllPoints()
 		frame.later:SetPoint("TOPLEFT", S.pad, y)
 		frame.later:SetWidth(width)
@@ -842,7 +869,11 @@ function Setup.Refresh()
 	if key == "sets" then
 		Hints({ { "ltrt", "Hold: Show Set" }, { "bottom", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
 	else
-		Hints({ { "bottom", "Quick Bind" }, { "top", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
+		Hints({ { "bottom", "Try It" }, { "top", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
+	end
+	-- (Bind: the four face buttons lit on the real bar, as Quick Bind lights a selected one.)
+	if UI.BindWalk then
+		UI.BindWalk.Light(key == "bind")
 	end
 	-- (The bar shows the set held, lit as for Quick Bind.)
 	if UI.Bar and UI.Bar.Quick then
@@ -875,6 +906,7 @@ end
 local function Go(page, at)
 	if UI.Bar and UI.Bar.Quick and state.page == "bar" and page ~= "bar" then
 		UI.Bar.Quick(nil)
+		if UI.BindWalk then UI.BindWalk.Light(false) end
 	end
 	state.page = page
 	local cards = Cards(page)
@@ -937,7 +969,7 @@ function Setup.Pad(spot)
 			-- (Quick Bind as built; a bind made there ticks Bind, closing it with none skips it.)
 			Setup.Finish(true)
 			if UI.QuickBind and UI.QuickBind.Enter then
-				UI.QuickBind.Enter()
+				UI.QuickBind.Enter({ walk = true }) -- (with the walk: pick one up, put it back, UI/BindWalk.lua)
 			end
 			return
 		elseif spot == "top" and key == "bind" then
@@ -1087,6 +1119,7 @@ function Setup.Finish(toQuick)
 	end
 	if state.page == "bar" then
 		if UI.Bar and UI.Bar.Quick then UI.Bar.Quick(nil) end
+		if UI.BindWalk then UI.BindWalk.Light(false) end
 		local FS = ns.FirstSteps
 		if not toQuick and FS.Current() == "sets" then FS.Skip("sets") end
 		if not toQuick and FS.Current() == "bind" then FS.Skip("bind") end
