@@ -59,6 +59,8 @@ local function Rows()
 		table.insert(rows, { kind = "type", text = info.name, index = info.index, active = info.active,
 			texture = info.texture, atlas = ns.MINIMAP_TRACKING_ATLAS[info.spellID], spell = info.type == "spell" })
 	end
+	-- (Point at Minimap, the test the author picked 12 Dec: UI/MinimapPoint.lua.)
+	table.insert(rows, { kind = "point", text = "Point at Minimap (Test)", atlas = UI.MinimapPoint.CROSS })
 	return rows
 end
 
@@ -82,7 +84,7 @@ local function Draw()
 			local typed = row.kind == "type"
 			widget.box:SetShown(typed)
 			widget.tick:SetShown(typed and Active(row) and true or false)
-			widget.pic:SetShown(typed and (row.atlas or row.texture) ~= nil)
+			widget.pic:SetShown((typed or row.kind == "point") and (row.atlas or row.texture) ~= nil)
 			if row.atlas and UI.HasArt(row.atlas) then
 				widget.pic:SetAtlas(row.atlas)
 				widget.pic:SetTexCoord(0, 1, 0, 1)
@@ -96,8 +98,13 @@ local function Draw()
 	end
 	frame.base = UI.FRAME.top + 4 + #state.rows * ROW_H + 4 + HINTS_H + UI.FRAME.bottom
 	frame:SetHeight(frame.base)
-	UI.PieceHints(frame.hintBar, frame.hintTexts,
-		{ { "bottom", Word("SELECT", "Select") }, { "rs", Word("FRAME_ACTION_ZOOM", "Zoom") }, { "right", Word("BACK", "Back") } })
+	if UI.MinimapPoint.IsOn() then
+		UI.PieceHints(frame.hintBar, frame.hintTexts,
+			{ { "dpad", "Move" }, { "lstick", "Move" }, { "bottom", "Point" }, { "right", Word("BACK", "Back") } })
+	else
+		UI.PieceHints(frame.hintBar, frame.hintTexts,
+			{ { "bottom", Word("SELECT", "Select") }, { "rs", Word("FRAME_ACTION_ZOOM", "Zoom") }, { "right", Word("BACK", "Back") } })
+	end
 end
 
 -- Where the game's menu opens: its top right at the tracking button's bottom left (read only).
@@ -125,6 +132,7 @@ function Menu.Close(why)
 		return
 	end
 	state = nil
+	UI.MinimapPoint.Stop(why)
 	frame:Hide()
 	ns.Log("ui", "minimap menu: closed (%s)", why or "")
 end
@@ -154,7 +162,12 @@ local function Run()
 	if not row then
 		return
 	end
-	if row.kind == "uncheck" then
+	if row.kind == "point" then
+		UI.MinimapPoint.Start()
+		UI.Sound("open")
+		Draw()
+		return
+	elseif row.kind == "uncheck" then
 		-- (The game's: everything off, then the always-on and the conditional ones back on.)
 		local constants = rawget(_G, "MinimapConstants")
 		if C_Minimap.ClearAllTracking then
@@ -188,6 +201,13 @@ end
 
 local function Pad(spot)
 	if not state then
+		return
+	end
+	if UI.MinimapPoint.Pad(spot) then
+		if not UI.MinimapPoint.IsOn() then
+			UI.Sound("close")
+		end
+		Draw()
 		return
 	end
 	if spot == "up" or spot == "down" then
@@ -303,6 +323,7 @@ local function Make()
 	end)
 	frame:HookScript("OnHide", function()
 		state = nil
+		UI.MinimapPoint.Stop("closed")
 		ns.StickHold("minimapmenu", nil)
 	end)
 	frame:SetScript("OnUpdate", Stick)

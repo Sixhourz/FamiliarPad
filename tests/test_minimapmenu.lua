@@ -6,7 +6,12 @@
 --     the game's;
 --  3. the right stick zooms the minimap a step each 0.15 s, up in, down out, within its levels;
 --  4. every pad key is the menu's while it is open, {right} closes it, a fight closes it, the D-pad wraps;
---  5. the layout check at every screen.
+--  5. the layout check at every screen;
+--  6. Point at Minimap (Test), UI/MinimapPoint.lua: the last row starts it out of a fight with the crosshair
+--     at the minimap's middle and the real pointer put there; each D-pad press steps it and puts the pointer
+--     there again, never past the round edge; the held left stick does the same while the game allows
+--     it, and not when it doesn't; the camera mode is off while it runs and put back after; Circle goes back
+--     to the list; a fight ends it; the log says what happened.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -46,6 +51,19 @@ function BeforeLoad()
 		end
 		MOCK.tracking[index].active = on
 	end
+	-- (The game's pointer calls, for Point at Minimap.)
+	MOCK.freeLook, MOCK.pointerMoves, MOCK.pointerAllowed = true, {}, true
+	function IsGamePadFreelookEnabled() return MOCK.freeLook end
+	function SetGamePadFreeLook(value) MOCK.freeLook = value end
+	function CanGamePadControlCursor() return true end
+	C_LimitedInput = { LimitedInputAllowed = function() return MOCK.pointerAllowed end }
+	function SetCursorPosition(px, py)
+		if not MOCK.pointerAllowed then
+			error("refused")
+		end
+		table.insert(MOCK.pointerMoves, { px, py })
+		MOCK.cursorX, MOCK.cursorY = px * UIParent:GetEffectiveScale(), py * UIParent:GetEffectiveScale()
+	end
 	function C_Minimap.ClearAllTracking()
 		for _, t in ipairs(MOCK.tracking) do
 			t.active = false
@@ -84,8 +102,8 @@ function Run(ns)
 
 	-- 2.
 	local long = MOCK.tracking[6].name
-	equal(Names(), "Uncheck All | Flight Master | Find Minerals | Find Herbs | " .. long .. " | Track Warboards",
-		"the game's menu: Uncheck All, townsfolk, the rest by index, the low-priority spell last; always-on ones left out")
+	equal(Names(), "Uncheck All | Flight Master | Find Minerals | Find Herbs | " .. long .. " | Track Warboards | Point at Minimap (Test)",
+		"the game's menu: Uncheck All, townsfolk, the rest by index, the low-priority spell last; always-on ones left out; then the pointer test")
 	equal(On("PADDDOWN"), "CLICK FamiliarPadMinimapMenu:down", "the D-pad is the menu's")
 	equal(On("PAD1"), "CLICK FamiliarPadMinimapMenu:LeftButton", "and Cross")
 	MOCK.Pad("PADDUP")
@@ -147,6 +165,58 @@ function Run(ns)
 	end
 	MOCK.uiParentSize = { 1920, 1080 }
 
+	-- 6.
+	local Point = UI.MinimapPoint
+	Menu.State().at = #Menu.State().rows
+	MOCK.Pad("PAD1")
+	check(Point.IsOn(), "Point at Minimap (Test): Cross on the last row starts it")
+	check(Point.Mark():IsShown(), "the game's map crosshair on the minimap")
+	local cx, cy = Minimap:GetCenter()
+	equal(#MOCK.pointerMoves, 1, "the real pointer put under it at once")
+	near(MOCK.pointerMoves[1][1], cx, 0.5, "at the minimap's middle (across)")
+	near(MOCK.pointerMoves[1][2], cy, 0.5, "and (up)")
+	equal(MOCK.freeLook, false, "the game's camera mode off while pointing")
+	check(Menu.IsOpen(), "the menu stays open")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PADDUP")
+	local px, py = Point.Where()
+	check(px > 0 and py > 0, "D-pad Right then Up: a step each way")
+	equal(#MOCK.pointerMoves, 3, "each press puts the real pointer there")
+	near(MOCK.pointerMoves[3][1], cx + px, 0.5, "under the crosshair")
+	equal(Menu.State().at, #Menu.State().rows, "the D-pad moves the pointer, not the list")
+	for _ = 1, 60 do
+		MOCK.Pad("PADDRIGHT")
+	end
+	px, py = Point.Where()
+	check(math.sqrt(px * px + py * py) <= Minimap:GetWidth() / 2, "never past the minimap's round edge")
+	MOCK.Pad("PAD1")
+	equal(#MOCK.pointerMoves, 64, "Cross puts it there again")
+	MOCK.Advance(0.2)
+	local logged = table.concat(ns.db.debug.lines, "\n")
+	check(logged:find("minimap point: again moved", 1, true) ~= nil, "the log says the pointer moved, for the test's answer")
+	-- The held left stick.
+	local before = #MOCK.pointerMoves
+	MOCK.StickFrame({ -0.9, 0 }, nil)
+	check(#MOCK.pointerMoves == before + 1, "the held left stick moves it too, while the game allows")
+	equal(MOCK.stickGame.Movement, 0, "and the character doesn't walk")
+	MOCK.pointerAllowed = false
+	MOCK.Advance(0.1)
+	MOCK.StickFrame({ -0.9, 0 }, nil)
+	equal(#MOCK.pointerMoves, before + 1, "the game refusing: no move")
+	equal(Point.Tally().stickRefused, 1, "counted as refused")
+	MOCK.pointerAllowed = true
+	MOCK.StickFrame(nil, nil)
+	MOCK.Pad("PAD2")
+	check(not Point.IsOn() and Menu.IsOpen(), "Circle: back to the list")
+	check(not Point.Mark():IsShown(), "the crosshair gone")
+	equal(MOCK.freeLook, true, "the camera mode back as it was")
+	MOCK.Pad("PAD1")
+	check(Point.IsOn(), "on again")
+	MOCK.EnterCombat()
+	check(not Point.IsOn() and MOCK.freeLook == true, "a fight ends it and puts the camera mode back")
+	MOCK.LeaveCombat()
+	SlashCmdList.FAMILIARPAD("minimap")
+
 	-- 4.
 	MOCK.Pad("PAD2")
 	check(not Menu.IsOpen(), "Circle closes it")
@@ -159,4 +229,5 @@ function Run(ns)
 	check(not Menu.IsOpen(), "and it doesn't open in one")
 	MOCK.LeaveCombat()
 	MinimapConstants, MinimapCluster = nil, nil -- (the game's, made for this test only)
+	C_LimitedInput, CanGamePadControlCursor, IsGamePadFreelookEnabled, SetCursorPosition, SetGamePadFreeLook = nil, nil, nil, nil, nil
 end

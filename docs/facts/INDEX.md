@@ -21,3 +21,4 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [menus-flyouts.md](menus-flyouts.md): Bag tooltips and cooldowns, the character panel, an item's Bind, spellbook flyouts, Square at the bank and mailbox
 - [chat.md](chat.md): Hiding the game's chat (Hide Chat) and fading the game's parts (Immersion Mode)
 - [bags.md](bags.md): The game's bags
+- [minimap.md](minimap.md): The minimap: its dots can't be read, the game names them only under the real pointer, moving that pointer

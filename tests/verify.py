@@ -211,6 +211,9 @@ KNOWN_ATLASES = {
     "Professions_Tracking_Ore",
     "Professions_Tracking_Herb",
     "WildBattlePetCapturable",
+    # Point at Minimap (Test) (UI/MinimapPoint.lua, 12 Dec): the game's own world map crosshair (blizzard_gamepadsoftcursor
+    # softcursor.xml, fdid 7277490), atlas 3413 in the atlas tables at 1.60.1.71346, not yet seen drawn from FamiliarPad.
+    "gamepad-mapquestlog-cursor-diamond-gold",
     # The slider (UI.Slider, 11 Dec): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 (file 4567914) in the
     # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from FamiliarPad.
     "Minimal_SliderBar_Left",

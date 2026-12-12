@@ -16,6 +16,8 @@
 --
 --   ns.StickHold(who, holds)   holds = { Movement = true, Camera = true } (nil: let go). The
 --                              catch is what any holder asks for.
+--   ns.heldStickTo             nil, or a function(stick, x, y, len) given each held stick event (the
+--                              game's own event: a pad hardware event, UI/MinimapPoint.lua).
 
 local _, ns = ...
 
@@ -77,9 +79,12 @@ local function Seen(stick, len)
 end
 
 -- The catcher keeps what it gets.
-local function Caught(_, stick, _, _, len)
+local function Caught(_, stick, x, y, len)
 	Seen(stick, len)
 	ns.stickHeld[stick] = (ns.stickHeld[stick] or 0) + 1
+	if ns.heldStickTo then
+		ns.heldStickTo(stick, x, y, len) -- (one taker at a time: Point at Minimap reads the held left stick)
+	end
 	if AT[stick] then Place(AT[stick]) end
 end
 
