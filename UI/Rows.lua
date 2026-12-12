@@ -1123,22 +1123,14 @@ end
 --     choose = function() }): builds the rows. A click picks the row and chooses.
 --   UI.PickDraw(page, note): draws page.list; note(entry) gives a row's right-hand text.
 --   UI.PickMove(page, spot): D-pad up or down, over the headings, wrapping. True when it was one of them.
--- A list that opens and closes (Keybindings › Binds): an entry { fold = key, text, open, icon } is a
--- row that can be picked, drawn with a chevron (right: closed, down: open) then its picture, and any entry's
--- level (1, 2) sets it in under its fold. What is under a closed fold is the page's to leave out.
--- options.noteWidth: room kept for the right-hand note; options.keySize: its buttons' size.
--- options.counted: a plain count ("Rows 1 to 13 of 30") under the rows, shown only when the list
--- is longer than they are, stands in for the scroll bar, and a long name may end in "..." (its
--- whole name is in the page's About panel). Keybindings › Binds: two of these side by side, each
--- with its own view (the author, 11 Dec: whole sections in a left or right column; board G8Binds).
--- page.inactive: the list beside the one with focus: no row is drawn lit.
--- An entry with sub = true is a section in a section (Special actions' groups on Binds): a smaller
--- bar, its count at 14.
+-- (The game's section bar's sizes, for the pages that draw one: Rings' groups, Targeting Buttons.)
+local FOLD_BAR, FOLD_ICON = 26, 18 -- (the bar's height; a picture on it, 4 clear of its top and bottom)
+UI.FOLD_BAR, UI.FOLD_ICON = FOLD_BAR, FOLD_ICON
 function UI.PickLines(page, frame, options)
 	local height = options.height or S.smallRow
 	local icon = height >= S.row and 24 or 20
 	-- (The rows end a lane short of the list's width: its scroll bar's, 8 clear of them.)
-	local width = options.counted and options.width or options.width - UI.SCROLL_LANE
+	local width = options.width - UI.SCROLL_LANE
 	page.lines, page.pickVisible = {}, options.visible
 	for index = 1, options.visible do
 		local line = UI.ListRow(frame, options.name, height)
@@ -1149,8 +1141,6 @@ function UI.PickLines(page, frame, options)
 		line.iconSize = icon
 		line.icon:SetPoint("LEFT", 10, 0)
 		UI.IconEdge(line.icon)
-		-- (A fold row on the game's Settings section bar, its own + and −: the look pass.)
-		line.bar = UI.Strip(line, "BACKGROUND", 2)
 		line.count = UI.Text(line, "GameFontHighlight", C.muted)
 		line.count:SetPoint("RIGHT", -12, 0)
 		line.count:SetJustifyH("RIGHT")
@@ -1159,12 +1149,7 @@ function UI.PickLines(page, frame, options)
 		line.text:SetWidth(width - 110)
 		line.text:SetJustifyH("LEFT")
 		line.text:SetWordWrap(false)
-		line.textWidth = width - 110 - (options.noteWidth or 0)
 		line.count.keySize = options.keySize
-		if options.counted then
-			line.text.padlineMayCut = true -- (the layout check allows the cut here: About has it whole)
-			line.fitNote = true
-		end
 		UI.Mouse.Click(line, function()
 			page.at = page.top + index - 1
 			options.choose()
@@ -1181,49 +1166,6 @@ function UI.PickLines(page, frame, options)
 	page.empty:SetWidth(width - 20)
 	page.empty:SetJustifyH("LEFT")
 	page.empty:SetText("Nothing here yet.")
-	if options.counted then
-		page.rowCount = UI.Text(frame, "GameFontHighlightSmall", C.muted)
-		page.rowCount:SetPoint("TOPRIGHT", page.lines[options.visible], "BOTTOMRIGHT", -12, -8)
-		page.rowCount:SetJustifyH("RIGHT")
-	end
-end
-
--- A fold's chevron, in front of its picture: pointing right while closed, down while open.
--- (A spec's row shows the spellbook's picture for it, after the chevron: the author, 10 Dec.)
-local FOLD_INDENT = 22
-local FOLD_MARK = 20
-local FOLD_BAR, FOLD_BAR_END = 26, 42 -- (the bar's height; the count, clear of its + and −)
-local FOLD_BAR_SUB = 20 -- (a section in a section: the smaller bar)
-local FOLD_ICON = 18 -- (a section's picture on the bar: 4 clear of its top and bottom)
-UI.FOLD_BAR, UI.FOLD_ICON = FOLD_BAR, FOLD_ICON
-local function FoldMark(line, open, x)
-	local mark = line.fold
-	if not mark then
-		mark = CreateFrame("Frame", nil, line)
-		UI.Name(mark, "pick.fold", "overlay")
-		mark:SetSize(12, 12)
-		mark.lines = {}
-		for index = 1, 2 do
-			mark.lines[index] = mark:CreateLine(nil, "OVERLAY")
-			mark.lines[index]:SetThickness(2)
-			mark.lines[index]:SetColorTexture(C.muted[1], C.muted[2], C.muted[3], 1)
-		end
-		line.fold = mark
-	end
-	mark:ClearAllPoints()
-	mark:SetPoint("CENTER", line, "LEFT", x + 6, 0)
-	mark.open = open and true or false
-	for index, each in ipairs(mark.lines) do
-		local side = index == 1 and -1 or 1
-		if open then
-			each:SetStartPoint("CENTER", mark, 5 * side, 3)
-			each:SetEndPoint("CENTER", mark, 0, -3)
-		else
-			each:SetStartPoint("CENTER", mark, -3, 5 * side)
-			each:SetEndPoint("CENTER", mark, 3, 0)
-		end
-	end
-	mark:Show()
 end
 
 function UI.PickDraw(page, note)
@@ -1242,44 +1184,8 @@ function UI.PickDraw(page, note)
 		local entry = list[at]
 		line:SetShown(entry ~= nil)
 		if entry then
-			local on = not entry.header and at == page.at and not page.inactive and not (page.strip and page.strip.focused and page.strip.frame:IsShown())
-			local indent = (entry.level or 0) * FOLD_INDENT
-			local mark = entry.fold and FOLD_MARK or 0
-			local pictured = entry.icon ~= nil or entry.atlas ~= nil
-			-- (A fold with no picture of its own: its chevron in the pictures' column of the rows under
-			-- it and its name in line with theirs. the author's screenshot, 10 Dec: the arrow sat far left.)
-			local chevron = 10 + indent
-			if entry.fold and not pictured then
-				mark = FOLD_INDENT
-				chevron = 10 + indent + FOLD_INDENT + (line.icon:GetWidth() or 24) / 2 - 6
-			end
-			line.icon:SetPoint("LEFT", 10 + indent + mark, 0)
-			line.text:SetWidth(line.textWidth - indent - mark)
-			line.icon:SetShown(pictured)
-			-- (The game's section bar over the row, its + or − at the right end where the count
-			-- was; the chevron only where the game lacks the bar.)
-			local barHeight = entry.sub and FOLD_BAR_SUB or FOLD_BAR
-			local barred = entry.fold and line.bar:Set({ "options_listexpand_left", "_options_listexpand_middle",
-				entry.open and "options_listexpand_right_expanded" or "options_listexpand_right" }, barHeight,
-				{ left = 4 + indent, right = 4, bottom = math.floor((line:GetHeight() - barHeight) / 2) })
-			if line.count.sub ~= (entry.sub and true or false) then
-				line.count.sub = entry.sub and true or false
-				line.count:SetFontObject(entry.sub and "GameFontHighlightSmall" or "GameFontHighlight")
-				line.count:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-			end
-			if not entry.fold then
-				line.bar:SetShown(false)
-			end
-			line.count:SetPoint("RIGHT", barred and -FOLD_BAR_END or -12, 0)
-			-- (On the section bar the picture fits inside its body with room round it: the author saw it
-			-- poke out above and below, 11 Dec.)
-			local size = barred and FOLD_ICON or line.iconSize or 24
-			line.icon:SetSize(size, size)
-			if entry.fold and not barred then
-				FoldMark(line, entry.open, chevron)
-			elseif line.fold then
-				line.fold:Hide()
-			end
+			local on = not entry.header and at == page.at and not (page.strip and page.strip.focused and page.strip.frame:IsShown())
+			line.icon:SetShown(entry.icon ~= nil or entry.atlas ~= nil)
 			if entry.atlas or entry.icon then
 				UI.SetIcon(line.icon, entry.icon, entry.atlas)
 			end
@@ -1287,23 +1193,11 @@ function UI.PickDraw(page, note)
 			line.text:SetFontObject(entry.header and "GameFontNormalSmall" or "GameFontHighlight")
 			line.text:SetText(entry.header and ("|cff9aa3ad" .. entry.header .. "|r") or entry.text or "?")
 			line.count:SetText(not entry.header and note and note(entry) or "")
-			if line.fitNote and not entry.header then
-				-- (The name gets what the note leaves: about 35 letters beside Not Bound.)
-				local room = line.count:GetText() ~= "" and line.count:GetStringWidth() + 16 or 0
-				room = room + (barred and FOLD_BAR_END - 12 or 0)
-				line.text:SetWidth(line:GetWidth() - 10 - indent - mark - (pictured and line.icon:GetWidth() + 10 or 0) - 12 - room)
-			end
 			UI.ListRowOn(line, on)
 		end
 	end
-	if page.rowCount then
-		local last = math.min(#list, page.top + visible - 1)
-		page.rowCount:SetShown(#list > visible)
-		page.rowCount:SetText(("Rows %d to %d of %d"):format(page.top, last, #list))
-	else
-		page.scroll = page.scroll or UI.ScrollBar(page.lines[1], page.lines[visible])
-		page.scroll:Set(page.top, visible, #list)
-	end
+	page.scroll = page.scroll or UI.ScrollBar(page.lines[1], page.lines[visible])
+	page.scroll:Set(page.top, visible, #list)
 	page.empty:SetShown(#list == 0)
 end
 

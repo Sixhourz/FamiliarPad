@@ -16,6 +16,14 @@
 --     flyout, the game's own tooltip for it.
 -- A puts it on the button; if the player had it on another button, it moves (it comes off
 -- there). X takes this action off the button. B closes the flyout, the button still selected.
+-- The Replace notice (spec part E; the author, 11 Dec 4:59 PM: "noticeable but not in your face"):
+-- when the pick would replace what the button does in that tab, or take the action off another
+-- button, the first A binds nothing. The line under the grid turns amber: the old picture to the
+-- new, "Replace <old> on <button>?" and, when it leaves another button, "<new> also leaves
+-- <buttons>." A again replaces; B keeps (the notice goes, the flyout stays); moving to another
+-- action, tab or chip clears it. Each action in the grid wears a small badge of where it sits
+-- already, so the notice is never a surprise. An empty button and an action on no other button:
+-- one A, no notice. (Not for a slot's pick: it moves nothing.)
 -- It is made for a host (UI/QuickBind.lua), which gets Chosen(which, action, text, from),
 -- CloseChoose() and, in the Advanced view, Rules(layer, spot).
 
@@ -34,7 +42,7 @@ local HEAD_H = 26 -- (which of the three, over the actions)
 -- Items, Macros, Special actions, Rings. Kept short enough to sit between the bar and the box
 -- on a small screen: 1069x668 leaves it 340 at half size.)
 local BODY = math.max(HEAD_H + 6 + ROWS * CELL_H, UI.ActionColumnHeight(8))
-local INFO_H = 28
+local INFO_H = 48 -- (two lines: the Replace notice's question and where else the action leaves)
 local HEIGHT = TOP + BODY + 6 + INFO_H + UI.FRAME.bottom + 2
 -- The bar's own slot art for a cell (the game's, at 1.60.1): its edge, its shadow, its empty
 -- socket, and for the one picked the selected border and focus shadow (as Quick Bind's mark).
@@ -48,6 +56,8 @@ local CHIP_W = { combat = 86, idle = 110, hold = 56 }
 local CHIP_ICON = 22 -- (a tab's picture and the gap after it: UI.TabShow's 18 + 4)
 local QUESTION_ICON = 134400 -- (TabShow's picture until UI.ShowIcon puts the action's own on it)
 local SLOT_CHIP_W = 150 -- (a slot's one chip: "In Place of Attack")
+local BADGE_H, BADGE_KEY = 18, 14
+local NOTICE_ICON, NOTICE_KEYS_W = 28, 196
 
 local CHOOSE_TITLE = "Choose Action"
 local UNBIND = type(_G.FRAME_ACTION_UNBIND) == "string" and _G.FRAME_ACTION_UNBIND or "Unbind"
@@ -159,8 +169,57 @@ local function MakeCell(fly, parent, index)
 	end)
 	local column, row = (index - 1) % COLUMNS, math.floor((index - 1) / COLUMNS)
 	cell:SetPoint("TOPLEFT", column * CELL_W + 4, -row * CELL_H - 2)
+	-- Where it sits already: the first button's pictures, small, in the corner (spec E, promise 3).
+	cell.badge = CreateFrame("Frame", nil, cell)
+	UI.Name(cell.badge, "flyout.badge", "overlay")
+	cell.badge:SetFrameLevel(cell:GetFrameLevel() + 4)
+	cell.badge:SetPoint("BOTTOMRIGHT", cell, "BOTTOMRIGHT", 0, 0)
+	cell.badge:SetSize(20, BADGE_H)
+	UI.Background(cell.badge, { 0.106, 0.090, 0.075, 0.92 })
+	cell.badge.text = UI.Text(cell.badge, "GameFontHighlightSmall", C.text)
+	cell.badge.text.keySize = BADGE_KEY
+	cell.badge.text:SetPoint("CENTER", 0, 0)
+	cell.badge:Hide()
 	return cell
 end
+
+-- A button's pictures run together, for a badge: "{lt}{left}" for "{lt} + {left}".
+local function Compact(keys)
+	return (keys:gsub(" %+ ", ""))
+end
+
+-- Where an action sits now, other than here: its places (FamiliarPad's binds and defaults), then
+-- the game's own face button while that still has it. map: ns.BoundMap().
+local function Elsewhere(fly, entry, map)
+	local list = {}
+	for _, place in ipairs(ns.Places(entry.action, map) or {}) do
+		if not (place.layer == fly.layer and place.spot == fly.spot and place.which == fly.which) then
+			table.insert(list, ns.BindKeys(place.layer, place.spot))
+		end
+	end
+	local game = entry.game
+	if game and not (fly.layer == "" and fly.spot == game) and not ns.CombatAction("", game) and not ns.GameFaceOff(game) then
+		table.insert(list, 1, "{" .. game .. "}")
+	end
+	return list
+end
+
+-- The notice a pick needs, or nil: { old (the action it replaces), leaves (other buttons' keys) }.
+local function NoticeFor(fly, entry)
+	if fly.slot or not (entry and entry.action) then
+		return nil
+	end
+	local old = fly.which == "combat" and ns.ButtonAction(fly.layer, fly.spot) or fly:Current(fly.which)
+	if old and ns.SameAction(old, entry.action) then
+		return nil -- (already here: nothing changes)
+	end
+	local leaves = Elsewhere(fly, entry)
+	if not old and #leaves == 0 then
+		return nil
+	end
+	return { old = old, leaves = leaves, entry = entry, key = ("%d:%d:%s"):format(fly.tabIndex, fly.at, fly.which) }
+end
+UI.ReplaceNoticeFor = NoticeFor
 
 -- Makes a flyout under parent (a frame of the flyout's size: UI.FlyoutSize).
 function UI.Flyout(host, parent)
@@ -258,6 +317,63 @@ function UI.Flyout(host, parent)
 	fly.where:SetWidth(WIDTH - 2 * PAD - 224)
 	fly.where:SetJustifyH("LEFT")
 	fly.where:SetWordWrap(false)
+
+	-- The Replace notice, over the same line: amber, the old picture to the new, two lines, and
+	-- what A and B do now (mockup section 2c).
+	local notice = CreateFrame("Frame", nil, info)
+	UI.Name(notice, "flyout.notice")
+	notice:SetAllPoints()
+	notice:SetFrameLevel(info:GetFrameLevel() + 2)
+	notice.wash = notice:CreateTexture(nil, "BACKGROUND")
+	notice.wash:SetAllPoints()
+	notice.wash:SetColorTexture(1, 1, 1, 1)
+	if notice.wash.SetGradient and CreateColor then
+		local a, b = C.amberWash, C.window
+		notice.wash:SetGradient("HORIZONTAL", CreateColor(a[1], a[2], a[3], 1), CreateColor(b[1], b[2], b[3], 1))
+	else
+		UI.Fill(notice.wash, C.amberWash)
+	end
+	notice.edge = UI.Fill(notice:CreateTexture(nil, "BORDER"), C.amber)
+	notice.edge:SetPoint("TOPLEFT")
+	notice.edge:SetPoint("TOPRIGHT")
+	notice.edge:SetHeight(2)
+	notice.old = notice:CreateTexture(nil, "ARTWORK")
+	notice.old:SetSize(NOTICE_ICON, NOTICE_ICON)
+	notice.old:SetPoint("LEFT", 4, -1)
+	UI.IconEdge(notice.old)
+	notice.arrow = UI.Text(notice, "GameFontHighlight", C.amber)
+	notice.arrow:SetPoint("LEFT", notice.old, "RIGHT", 3, 0)
+	notice.arrow:SetText("\226\128\186")
+	notice.new = notice:CreateTexture(nil, "ARTWORK")
+	notice.new:SetSize(NOTICE_ICON, NOTICE_ICON)
+	notice.new:SetPoint("LEFT", notice.arrow, "RIGHT", 3, 0)
+	UI.IconEdge(notice.new)
+	local textX = 4 + 2 * NOTICE_ICON + 26
+	-- (The two lines in a frame of their own: the pictures stand level with the pair, not with
+	-- either line.)
+	local words = CreateFrame("Frame", nil, notice)
+	UI.Name(words, "flyout.notice.words")
+	words:SetAllPoints()
+	notice.ask = UI.Text(words, "GameFontNormalSmall", C.title)
+	notice.ask.keySize = 14
+	notice.ask:SetPoint("TOPLEFT", textX, -4)
+	notice.ask:SetWidth(WIDTH - 2 * PAD - textX - NOTICE_KEYS_W)
+	notice.ask:SetJustifyH("LEFT")
+	notice.ask:SetWordWrap(false)
+	notice.ask.padlineMayCut = true -- (a long name ends "…"; the tooltip beside has it whole)
+	notice.also = UI.Text(words, "GameFontHighlightSmall", C.text)
+	notice.also.keySize = 14
+	notice.also:SetPoint("TOPLEFT", notice.ask, "BOTTOMLEFT", 0, -1)
+	notice.also:SetWidth(WIDTH - 2 * PAD - textX - NOTICE_KEYS_W)
+	notice.also:SetJustifyH("LEFT")
+	notice.also:SetWordWrap(false)
+	notice.also.padlineMayCut = true
+	notice.keys = UI.Text(notice, "GameFontHighlightSmall", C.text)
+	notice.keys.keySize = 16
+	notice.keys:SetPoint("RIGHT", -4, -1)
+	notice.keys:SetText("{bottom} Replace   {right} Keep")
+	notice:Hide()
+	fly.notice = notice
 
 	-- The pointer to the button: a gold V under the flyout (over it, if the flyout is under the bar).
 	fly.pointer = {}
@@ -512,9 +628,18 @@ function Fly:Show()
 		self.topRow = row - ROWS + 1
 	end
 	local now = ns.ActionKey(self:Current(self.which))
+	local map = ns.BoundMap()
 	for index, cell in ipairs(self.cells) do
 		local at = (self.topRow - 1) * COLUMNS + index
 		local entry = self.list[at]
+		-- (The badge: where it sits now, this button too.)
+		local keys = entry and not self.slot and UI.PlaceKeys(ns.Places(entry.action, map), entry.game)
+		cell.badge:SetShown(keys and true or false)
+		if keys then
+			local first = keys:match("^(.-)  |c") or keys
+			cell.badge.text:SetText(Compact(first))
+			cell.badge:SetWidth(math.min(CELL_W - 8, cell.badge.text:GetStringWidth() + 6))
+		end
 		UI.ActionCellShow(cell, entry, entry ~= nil and at == self.at and not self.strip.focused,
 			entry ~= nil and at ~= self.at and now ~= nil and ns.ActionKey(entry.action) == now)
 	end
@@ -562,11 +687,36 @@ function Fly:Show()
 	end
 	self.where:SetText(where)
 	self:Tip(entry)
+	-- The Replace notice, while it stands for this pick (spec E).
+	local asked = self.asking
+	if asked and not (entry and asked.key == ("%d:%d:%s"):format(self.tabIndex, self.at, self.which)) then
+		self.asking, asked = nil, nil
+	end
+	self.notice:SetShown(asked ~= nil)
+	if asked then
+		local onKeys = ns.BindKeys(self.layer, self.spot)
+		local new = asked.entry
+		UI.ShowIcon(self.notice.new, new.action)
+		self.notice.old:SetShown(asked.old ~= nil)
+		if asked.old then
+			UI.ShowIcon(self.notice.old, asked.old)
+			self.notice.old:SetDesaturated(true)
+			self.notice.old:SetAlpha(0.6)
+			self.notice.ask:SetText(("Replace %s on %s?"):format(ns.ActionText(asked.old), onKeys))
+		else
+			self.notice.ask:SetText(("Move %s here?"):format(new.text or ns.ActionText(new.action)))
+		end
+		self.notice.arrow:SetShown(asked.old ~= nil)
+		self.notice.also:SetText(#asked.leaves > 0 and ("%s also leaves %s."):format(new.text or ns.ActionText(new.action),
+			table.concat(asked.leaves, ", ")) or "")
+	end
 
 	self.hints = { { "bottom", "Choose" }, { "right", "Back" }, { "left", UNBIND }, { "dpad", "Move" }, { "ltrt", "Tab" },
 		{ "lbrb", ns.db.idleButtons and "In Combat / Out of Combat / Hold" or "In Combat / Hold" } }
 	if self.slot then
 		self.hints = { { "bottom", "Choose" }, { "right", "Back" }, { "dpad", "Move" }, { "ltrt", "Tab" } }
+	elseif asked then
+		self.hints = { { "bottom", "Replace" }, { "right", "Keep" }, { "dpad", "Move" }, { "ltrt", "Tab" } }
 	elseif ns.db.advanced and self.host.Rules then
 		table.insert(self.hints, { "r3", "Rules" })
 	end
@@ -591,6 +741,15 @@ function Fly:Choose()
 		self.host:Chosen(self.which, entry.action, entry.text, nil)
 		return
 	end
+	-- (The first A on a pick that replaces or moves asks; the second does it: spec E.)
+	local need = NoticeFor(self, entry)
+	if need and not (self.asking and self.asking.key == need.key) then
+		self.asking = need
+		ns.Log("ui", "choose action: asks before replacing %s", tostring(need.old and ns.ActionText(need.old) or "nothing"))
+		self:Show()
+		return false
+	end
+	self.asking = nil
 	local from
 	for _, place in ipairs(ns.Places(entry.action) or {}) do
 		if place.own and not (place.layer == self.layer and place.spot == self.spot and place.which == self.which) then
@@ -621,6 +780,15 @@ end
 -- The pad, while the flyout is open. False: not one of its buttons (Menu).
 -- (The look pass: the game's sounds for a move, a tab, Choose and Back, as in the window.)
 function Fly:OnPad(spot)
+	-- (The Replace notice: B keeps, the flyout stays; anything but A clears it.)
+	if self.asking and spot == "right" then
+		self.asking = nil
+		UI.Sound("close")
+		self:Show()
+		return true
+	elseif self.asking and spot ~= "bottom" then
+		self.asking = nil
+	end
 	-- (The D-pad onto the tab column and back: the one way on every picker, UI.ActionColumn.)
 	if self.strip:Pad(spot, { at = self.at or 1, columns = COLUMNS, count = #(self.list or {}), tab = self.tabIndex,
 		tabs = #self.tabList, top = self.topRow,

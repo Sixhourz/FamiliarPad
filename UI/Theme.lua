@@ -35,6 +35,8 @@ UI.COLOR = {
 	yellow = { 0.941, 0.827, 0.424, 1 },
 	edge = { 0.541, 0.580, 0.627, 1 }, -- (an Off switch, a slider's track: 5.8 to 1 on the window)
 	title = { 1, 0.820, 0, 1 }, -- (the game's yellow, the window's title only)
+	amber = { 0.878, 0.651, 0.251, 1 }, -- (the Replace notice's edge: noticeable, not red; the author 11 Dec 4:59 PM)
+	amberWash = { 0.290, 0.204, 0.063, 1 },
 }
 
 function UI.Fill(texture, color)
