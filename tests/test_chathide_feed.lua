@@ -290,6 +290,38 @@ function Run(ns)
 		cmd('show'); tick(.1); tick(.3); equal(#F.model.rows, 0, "shown chat clears the feed")
 	end
 
+	-- FamiliarPad's look and place (the author, 12 Dec: the feed didn't match FamiliarPad and couldn't
+	-- be moved; board ActivityFeed). Each row is the Interact Prompt's plate in text 14, and the feed is
+	-- an Edit Mode piece whose sample fades in while it is picked, with chat showing.
+	do
+		local piece = ns.Piece("feed")
+		check(piece ~= nil and piece:InUse(), "the Activity Feed is an Edit Mode piece")
+		equal(ns.UI.EditMode.SettingsOf(piece).words, "Interface \226\128\186 Chat", "Square goes to Interface › Chat")
+		check(not CH.Hidden(), "chat is showing")
+		piece.Preview(true)
+		local samples = 0
+		for _, r in ipairs(F.model.rows) do if r.sample then samples = samples + 1 end end
+		check(samples > 0, "picked: a sample of the enabled sources shows, chat showing or not")
+		local row = F.model.rows[1]
+		check(row.frame and row.frame.left and row.frame.right and row.frame.middle, "a row is the Interact Prompt's plate")
+		equal(select(2, row.frame.text:GetFont()), 14, "in FamiliarPad's text size")
+		tick(30)
+		local still = 0
+		for _, r in ipairs(F.model.rows) do if r.sample and not r.out then still = still + 1 end end
+		equal(still, samples, "the sample stays while the piece is picked")
+		piece.Preview(false)
+		equal(#F.model.rows, 0, "let go: the sample is gone")
+		local width, tall = piece.Size()
+		equal(width, F.WIDTH, "its box is the feed's width")
+		equal(tall, db.feed.rows * F.HEIGHT + (db.feed.rows - 1) * F.GAP, "and as tall as its rows")
+		piece:Set(-300, -120)
+		equal(F.holder.points.CENTER and F.holder.points.CENTER[3], -300, "moved: it sits where Edit Mode put it")
+		local x, y = piece:Get()
+		check(x == -300 and y == -120, "and Edit Mode reads it back")
+		piece:Reset()
+		equal(F.holder.points.BOTTOMLEFT and F.holder.points.BOTTOMLEFT[1], ChatFrame1, "Reset: back on the chat window")
+	end
+
 	InputUtil = nil
 	GameTooltip:Hide()
 	for i = #swapped, 1, -1 do

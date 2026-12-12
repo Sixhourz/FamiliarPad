@@ -24,6 +24,9 @@ function Run(ns)
 	ns.db.bags.where = "left"
 	-- (The progress bars' piece out of the way too: it sits under the bar. Its own test: test_progressbars.lua.)
 	ns.db.progress.show = "game"
+	-- (And Hide Chat's Activity Feed: it starts at the chat window's bottom left, under the Player Frame.
+	-- Its own test: test_chathide_feed.lua.)
+	ns.db.chatHide.feedAt = { x = -480, y = 120 }
 
 	MOCK.combat = true
 	check(not EM.Enter(), "Edit Mode won't open in combat")

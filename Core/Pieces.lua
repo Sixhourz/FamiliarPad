@@ -231,6 +231,50 @@ Own({
 	},
 })
 
+-- The Activity Feed (Hide Chat's loot, money and experience rows, Core/ChatHide/Feed.lua; the author,
+-- 12 Dec: "I don't think it's possible to move that section"): its box is the feed's rows, and while
+-- it is picked a sample of them fades in (Feed.Preview). Its place starts at the chat window's bottom
+-- left, where Forever Chat Toggle put it. Only while Hide Chat runs.
+local function FeedPlace()
+	if ns.ChatHide and ns.ChatHide.Feed and ns.ChatHide.Feed.Place then ns.ChatHide.Feed.Place() end
+end
+Own({
+	id = "feed", name = "Activity Feed",
+	InUse = function() return ns.ChatHide ~= nil and ns.ChatHide.Running ~= nil and ns.ChatHide.Running() end,
+	Frame = function() return ns.ChatHide and ns.ChatHide.Feed and ns.ChatHide.Feed.holder end,
+	Preview = function(on) return ns.ChatHide.Feed.Preview(on) end,
+	Size = function()
+		local width, tall = ns.ChatHide.Feed.Size()
+		local scale = ns.db.chatHide.feedScale or 1
+		return width * scale, tall * scale
+	end,
+	Get = function()
+		local at = ns.db.chatHide.feedAt
+		if at then return at.x, at.y end
+		return ns.ChatHide.Feed.StartMiddle()
+	end,
+	Set = function(_, x, y)
+		ns.db.chatHide.feedAt = { x = Round(x), y = Round(y) }
+		FeedPlace()
+	end,
+	Reset = function()
+		ns.db.chatHide.feedAt, ns.db.chatHide.feedScale = nil, 1
+		FeedPlace()
+	end,
+	Remember = function()
+		return { at = ns.db.chatHide.feedAt, scale = ns.db.chatHide.feedScale }
+	end,
+	Restore = function(before)
+		ns.db.chatHide.feedAt, ns.db.chatHide.feedScale = before.at, before.scale
+		FeedPlace()
+	end,
+	scale = {
+		min = 0.7, max = 1.5,
+		get = function() return ns.db.chatHide.feedScale or 1 end,
+		set = function(value) ns.db.chatHide.feedScale = value FeedPlace() end,
+	},
+})
+
 -- The bags (the game's own, UI/GameBags.lua): Edit Mode draws a box their size where they open, and
 -- while it is picked a sample of the bag fades in under it (the game's bag is never opened: rule 11).
 -- Moving them makes Interface › Bags › Position "Where Edit Mode puts it"; sizing is its Size.

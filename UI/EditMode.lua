@@ -63,6 +63,7 @@ local SETTINGS = {
 	ring = Where("Interface", "Rings look"),
 	mainmenu = Where("Interface", "Rings look"),
 	chatbutton = Where("Interface", "Chat"),
+	feed = Where("Interface", "Chat"),
 	prompt = Where("Targeting", "Interact"),
 }
 local MINIMAP = { words = "Interface › Minimap Settings", open = function() UI.OpenMinimapPage() end }

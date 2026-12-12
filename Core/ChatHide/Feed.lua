@@ -1,4 +1,9 @@
 local _, ns = ...; ns.ChatHide = ns.ChatHide or {}; local NS = ns.ChatHide -- Forever Chat Toggle 0.13.1 (the author's own), copied: only the namespace, hooks and frame names changed
+-- FamiliarPad's changes to the view only (the author, 12 Dec: "not consistent with the rest of the
+-- design"; board ActivityFeed): each row is the Interact Prompt's plate (UI.InteractPrompt.DressPlate)
+-- in FamiliarPad's text size, the picture's edge cut, and the feed is an Edit Mode piece ("Activity
+-- Feed", Core/Pieces.lua) placed by chatHide.feedAt, with a sample that fades in while it is picked
+-- (Feed.Preview). The model, the sources and the rules are Forever Chat Toggle's, unchanged.
 -- Activity feed: while chat is hidden, short-lived rows appear where chat would
 -- be. Sources (Sources\*.lua) turn game events into entries. This file merges
 -- repeats, times rows out, lays them out and handles tooltips and clicks, and
@@ -187,27 +192,15 @@ function Feed.InitDB(db)
     end
 end
 
--- View: a pool of row buttons stacked upward from the chat window's bottom-left corner.
-local holder, height = nil, 24
+-- View: a pool of row buttons stacked upward from the feed's place (the chat window's bottom-left
+-- corner until it is moved in Edit Mode).
+local holder
 local pool = {}
+local HEIGHT, ICON, TEXT, PAD_LEFT, PAD_RIGHT = 30, 20, 14, 16, 18 -- (FamiliarPad's text 14 on the prompt's plate)
+local height = HEIGHT
+Feed.WIDTH = 300 -- (the piece's box in Edit Mode: about as wide as a long row)
+Feed.HEIGHT, Feed.GAP = HEIGHT, GAP
 
-local function Shade(texture, r, g, b, a)
-    texture:SetColorTexture(1, 1, 1, 1)
-    -- Fades to transparent toward the right; a flat tint if gradients are unavailable.
-    if not (CreateColor and pcall(texture.SetGradient, texture, 'HORIZONTAL', CreateColor(r, g, b, a), CreateColor(r, g, b, 0))) then
-        texture:SetColorTexture(r, g, b, a / 2)
-    end
-end
--- Rows use the main chat window's font and size.
-local function Font(fs)
-    local file, size, flags
-    if ChatFrame1 and ChatFrame1.GetFont then file, size, flags = ChatFrame1:GetFont() end
-    if file and size then fs:SetFont(file, size, flags or '') end
-    if not fs:GetFont() then fs:SetFontObject(ChatFontNormal or GameFontHighlight) end
-    fs:SetShadowColor(0, 0, 0, 1)
-    fs:SetShadowOffset(1, -1)
-    return size
-end
 local function QualityColor(quality)
     local data = ColorManager and ColorManager.GetColorDataForItemQuality and ColorManager.GetColorDataForItemQuality(quality)
         or ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
@@ -227,7 +220,7 @@ local function Leave(frame)
 end
 local function Click(frame, button)
     local row = frame.row
-    if not row then return end
+    if not row or row.sample then return end
     if button == 'RightButton' then
         Feed.model:Dismiss(row, DISMISS)
         Leave(frame)
@@ -241,25 +234,31 @@ local function Click(frame, button)
 end
 
 local function CreateRow()
+    local UI = ns.UI
     local frame = CreateFrame('Button', nil, holder)
     frame:EnableMouse(true)
     frame:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
-    frame.shade = frame:CreateTexture(nil, 'BACKGROUND')
-    frame.shade:SetAllPoints()
-    Shade(frame.shade, 0, 0, 0, .6)
+    frame:SetHeight(HEIGHT)
+    UI.InteractPrompt.DressPlate(frame, HEIGHT)
+    -- (A repeat lights the plate a moment: the game's gold, faint, inside its ends.)
     frame.flash = frame:CreateTexture(nil, 'BORDER')
-    frame.flash:SetAllPoints()
-    Shade(frame.flash, 1, 1, 1, .35)
+    UI.Fill(frame.flash, { UI.COLOR.gold[1], UI.COLOR.gold[2], UI.COLOR.gold[3], 0.22 })
+    frame.flash:SetPoint('TOPLEFT', PAD_LEFT - 6, -4)
+    frame.flash:SetPoint('BOTTOMRIGHT', -(PAD_RIGHT - 6), 4)
     frame.icon = frame:CreateTexture(nil, 'ARTWORK')
-    frame.icon:SetPoint('LEFT', 2, 0)
+    frame.icon:SetSize(ICON, ICON)
+    frame.icon:SetPoint('LEFT', PAD_LEFT, 0)
     frame.border = frame:CreateTexture(nil, 'OVERLAY')
     frame.border:SetTexture('Interface\\Common\\WhiteIconFrame')
     frame.border:SetAllPoints(frame.icon)
-    frame.text = frame:CreateFontString(nil, 'ARTWORK')
-    frame.text:SetPoint('LEFT', frame.icon, 'RIGHT', 6, 0)
+    frame.text = UI.Text(frame, 'GameFontHighlight', UI.COLOR.text)
+    local file, _, flags = frame.text:GetFont()
+    if file then frame.text:SetFont(file, TEXT, flags) end
+    frame.text:SetPoint('LEFT', frame.icon, 'RIGHT', 8, 0)
     frame.text:SetWordWrap(false)
-    frame.count = frame:CreateFontString(nil, 'ARTWORK')
-    frame.count:SetPoint('LEFT', frame.text, 'RIGHT', 4, 0)
+    frame.count = UI.Text(frame, 'GameFontHighlight', UI.COLOR.muted)
+    if file then frame.count:SetFont(file, TEXT, flags) end
+    frame.count:SetPoint('LEFT', frame.text, 'RIGHT', 5, 0)
     frame:SetScript('OnEnter', Enter)
     frame:SetScript('OnLeave', Leave)
     frame:SetScript('OnClick', Click)
@@ -267,12 +266,8 @@ local function CreateRow()
 end
 local function Refresh(row)
     local frame = row.frame
-    local size = Font(frame.text)
-    Font(frame.count)
-    height = math.max(20, math.floor((size or 14) + 10))
-    frame:SetHeight(height)
-    frame.icon:SetSize(height - 4, height - 4)
     if row.atlas then
+        frame.icon:SetTexCoord(0, 1, 0, 1)
         frame.icon:SetAtlas(row.atlas)
     else
         frame.icon:SetTexture(row.icon or QUESTION_MARK)
@@ -286,10 +281,9 @@ local function Refresh(row)
     frame.text:SetText(text)
     frame.text:SetTextColor(row.r or 1, row.g or 1, row.b or 1)
     frame.count:SetText(suffix or '')
-    frame.count:SetTextColor(.85, .85, .85)
-    local width = height + 8 + (frame.text:GetStringWidth() or 0) + 12
-    if suffix then width = width + 4 + (frame.count:GetStringWidth() or 0) end
-    frame:SetWidth(width)
+    local width = PAD_LEFT + ICON + 8 + (frame.text:GetStringWidth() or 0) + PAD_RIGHT
+    if suffix then width = width + 5 + (frame.count:GetStringWidth() or 0) end
+    frame:SetWidth(math.ceil(width))
 end
 local function Acquire(row)
     local frame = table.remove(pool) or CreateRow()
@@ -330,8 +324,8 @@ function Feed.Tick(elapsed)
     local model = Feed.model
     if not model then return end
     local active = Feed.isHidden() == true
-    -- Visible chat already shows everything, so any rows fade out.
-    if not active then model:Clear(DISMISS) end
+    -- Visible chat already shows everything, so any rows fade out (not Edit Mode's sample).
+    if not active and not Feed.previewing then model:Clear(DISMISS) end
     if Feed.pending then
         if active then
             Feed.pending = nil
@@ -353,11 +347,72 @@ function Feed.Tick(elapsed)
             break
         end
     end
-    local done = model:Tick(elapsed, paused, Feed.db.feed.life)
+    local done = model:Tick(elapsed, paused or Feed.previewing, Feed.db.feed.life)
     if done then
         for _, row in ipairs(done) do Release(row) end
     end
     Layout(elapsed)
+end
+-- The feed's box: as tall as its rows, Feed.WIDTH wide; its rows stack up from its bottom left.
+function Feed.Size()
+    local rows = Feed.db and Feed.db.feed and Feed.db.feed.rows or 6
+    return Feed.WIDTH, rows * HEIGHT + (rows - 1) * GAP
+end
+-- Where it is: Edit Mode's place (chatHide.feedAt, the box's middle from the screen's middle, scale with
+-- it), else at the chat window's bottom left, where Forever Chat Toggle put it.
+function Feed.Place()
+    if not holder then return end
+    local at = Feed.db and Feed.db.feedAt
+    local scale = Feed.db and Feed.db.feedScale or 1
+    local width, tall = Feed.Size()
+    holder:SetScale(scale)
+    holder:SetSize(width, tall)
+    holder:ClearAllPoints()
+    if at then holder:SetPoint('CENTER', UIParent, 'CENTER', at.x / scale, at.y / scale)
+    elseif ChatFrame1 then holder:SetPoint('BOTTOMLEFT', ChatFrame1, 'BOTTOMLEFT', 0, 0)
+    else holder:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', 40, 140) end
+end
+-- Where it starts, before Edit Mode moves it: its bottom left on the chat window's (UIParent's units,
+-- the box's middle from the screen's middle), else 40 in and 140 up.
+function Feed.StartMiddle()
+    local width, tall = Feed.Size()
+    local left, bottom = 40, 140
+    local frame = ChatFrame1
+    if frame and frame.GetLeft and frame:GetLeft() and frame:GetBottom() then
+        local ratio = (frame:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+        left, bottom = frame:GetLeft() * ratio, frame:GetBottom() * ratio
+    end
+    return left + width / 2 - UIParent:GetWidth() / 2, bottom + tall / 2 - UIParent:GetHeight() / 2
+end
+-- Edit Mode's sample while the piece is picked: every enabled source's sample (else a few made up),
+-- shown with chat showing too, held still until the piece is let go, then gone at once.
+function Feed.Preview(on)
+    local model = Feed.model
+    if not model then return end
+    if not on then
+        if Feed.previewing then
+            Feed.previewing = nil
+            for i = #model.rows, 1, -1 do
+                local row = model.rows[i]
+                if row.sample then
+                    table.remove(model.rows, i)
+                    Release(row)
+                end
+            end
+        end
+        return
+    end
+    if Feed.previewing then return end
+    Feed.previewing = true
+    for _, source in ipairs(Feed.sources) do
+        if source.Sample and source:Get('enabled') == true then
+            for _, entry in ipairs(source:Sample() or {}) do
+                entry.source, entry.sample = source, true
+                model:Push(entry, Feed.db.feed.rows)
+            end
+        end
+    end
+    Layout(0)
 end
 -- Sample entries from every enabled source, shown the next time chat is hidden (within a minute).
 function Feed.Test() Feed.pending = GetTime() + 60 end
@@ -370,10 +425,8 @@ function Feed.Init(db, isHidden)
     Feed.model = Feed.NewModel()
     holder = CreateFrame('Frame', nil, UIParent)
     Feed.holder = holder
-    holder:SetSize(1, 1)
     holder:SetFrameStrata('LOW')
-    if ChatFrame1 then holder:SetPoint('BOTTOMLEFT', ChatFrame1, 'BOTTOMLEFT', 0, 0)
-    else holder:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', 40, 140) end
+    Feed.Place()
     local handlers, listener = {}, CreateFrame('Frame')
     Feed.listener = listener
     for _, source in ipairs(Feed.sources) do
