@@ -502,14 +502,29 @@ local function CellProxy(row)
 end
 UI.CellProxy = CellProxy
 
--- The focused cell's gold edge: only on the row with focus.
+-- The focused cell: only on the row with focus. A gold edge alone was lost in the row's own gold wash
+-- and edge (the author, 12 Dec: "it's highlighting only the entire row"), so the picked cell also gets
+-- the game's list highlight (options_list_active) inside it and its word in gold, the row's other cells
+-- go muted, and the column's name over it turns gold (CellsHeading).
 local function CellsFocus(row)
 	local _, at = CellAt(row)
 	local on = row.page and row.page.selected == row.index
 	for index, cell in ipairs(row.frame.cells) do
-		cell.edge:SetShown(on and index == at)
+		local picked = on and index == at
+		cell.edge:SetShown(picked)
+		cell.lit:SetShown(picked)
+		local colour = picked and C.gold or (on and C.muted or C.text)
+		cell.value:SetTextColor(colour[1], colour[2], colour[3], 1)
+	end
+	local names = row.heading and row.heading.cellNames
+	if names and on then
+		for index, name in ipairs(names) do
+			local colour = index == at and C.gold or C.muted
+			name:SetTextColor(colour[1], colour[2], colour[3], 1)
+		end
 	end
 end
+UI.CellsFocus = CellsFocus
 
 function RefreshCells(row)
 	local frame = row.frame
@@ -539,6 +554,14 @@ local function CellsMake(frame, row)
 		cell.value = UI.Text(cell, "GameFontHighlight", C.text)
 		cell.value:SetPoint("CENTER")
 		cell.value:SetWidth(place.width - 8)
+		cell.lit = cell:CreateTexture(nil, "ARTWORK", nil, 1)
+		cell.lit:SetAllPoints()
+		if UI.HasArt("options_list_active") then
+			cell.lit:SetAtlas("options_list_active")
+		else
+			UI.Fill(cell.lit, { C.gold[1], C.gold[2], C.gold[3], 0.25 })
+		end
+		cell.lit:Hide()
 		cell.edge = UI.Outline(cell, 2, C.gold)
 		cell.edge:SetShown(false)
 		frame.cells[index] = cell
@@ -562,11 +585,14 @@ end
 -- The column names over a table's cells, on its group's heading line.
 local function CellsHeading(heading, columns)
 	local places = CellPlaces(columns)
+	local names = {}
+	heading.cellNames = names -- (the picked cell's column name turns gold: CellsFocus)
 	for index, place in ipairs(places) do
 		local text = UI.Text(heading, "GameFontNormalSmall", C.muted)
 		text:SetPoint("BOTTOM", heading, "BOTTOMRIGHT", -place.right - place.width / 2, 4)
 		text:SetWidth(place.width + CELL_GAP - 2)
 		text:SetText(columns[index][1])
+		names[index] = text
 	end
 end
 
@@ -836,6 +862,7 @@ local function ColumnRows(page, frame, body, columns)
 				row.page = page
 				row.advanced = group.advanced or nil
 				row.columns = row.columns or group.columns
+				row.heading = group.columns and heading or nil
 				table.insert(page.rows, row)
 				row.index = #page.rows
 				table.insert(page.items, { frame = MakeRow(body, row, index), height = S.row, row = row, advanced = group.advanced })
@@ -1178,6 +1205,11 @@ function UI.Select(page, index, step)
 		index = found
 	end
 	page.selected = index
+	for _, row in ipairs(page.rows) do
+		for _, name in ipairs(row.heading and row.heading.cellNames or {}) do
+			name:SetTextColor(C.muted[1], C.muted[2], C.muted[3], 1) -- (lit again below on the row with focus)
+		end
+	end
 	for i, row in ipairs(page.rows) do
 		local on = i == index
 		UI.ListRowOn(row.frame, on)

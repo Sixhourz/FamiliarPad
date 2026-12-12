@@ -129,6 +129,16 @@ function Run(ns)
 	UI.RowPad(page, "dright")
 	equal(page.cell, 2, "Right goes to the next cell")
 	check(party.frame.cells[2].edge:IsShown() and not party.frame.cells[1].edge:IsShown(), "the edge follows")
+	-- (The author, 12 Dec: only the row looked picked. The cell has the game's list highlight and a gold
+	-- word, the row's other cells go muted, and the column's name over it turns gold.)
+	check(party.frame.cells[2].lit:IsShown() and not party.frame.cells[1].lit:IsShown(), "the picked cell has the list highlight")
+	local cr = party.frame.cells[2].value:GetTextColor()
+	local or1 = party.frame.cells[1].value:GetTextColor()
+	check(math.abs(cr - UI.COLOR.gold[1]) < 0.01 and math.abs(or1 - UI.COLOR.muted[1]) < 0.01, "its word is gold, the others muted")
+	local names = party.heading and party.heading.cellNames
+	check(names and #names == 5, "the table's column names are kept with its heading")
+	check(math.abs(names[2]:GetTextColor() - UI.COLOR.gold[1]) < 0.01 and math.abs(names[1]:GetTextColor() - UI.COLOR.muted[1]) < 0.01,
+		"the picked cell's column name is gold")
 	equal(CH.Settings().rules.PARTY.action, "temporary", "moving changes nothing")
 	UI.RowPad(page, "dright")
 	UI.RowPad(page, "dright")
