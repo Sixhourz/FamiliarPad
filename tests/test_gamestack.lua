@@ -31,8 +31,9 @@ function BeforeLoad()
 		self.stack = {}
 	end
 	function manager:IsOnlyCoreBindingSetActive()
-		return #self.stack == 0
+		return #self.stack == 0 or self.assume == true
 	end
+	function manager:AssumeCoreBindingsAreUsable() end
 	GamepadSharedUtility = { InputBindingManager = manager }
 end
 
@@ -97,5 +98,44 @@ function Run(ns)
 	equal(On("PAD1"), A, "written down only: FamiliarPad's binds as before")
 	SlashCmdList.FAMILIARPAD("debug")
 
+	-- One gate for every re-bind (the author, 12 Dec 12:20 AM: a bind made from the spellbook's Quick Bind
+	-- took every key while the spellbook still had the pad; the D-pad and RT cast spells): with a
+	-- game window's set up, a bind change takes no key. It goes on the frame after the window lets go.
+	SlashCmdList.FAMILIARPAD("debug")
+	local spellbook = { name = "SpellsFrameFooter_315", keys = { "PADDUP", "PAD4" } }
+	manager:AddBindingSet(spellbook)
+	MOCK.Advance(0.1)
+	equal(On("PADDUP"), "SpellsFrameFooter_315", "the spellbook has the D-pad")
+	check(ns.GameStackBusy(), "a game window's set is up")
+	ns.SetBind("", "dleft", "combat", { kind = "spell", id = 635 })
+	equal(On("PADDUP"), "SpellsFrameFooter_315", "a bind changed meanwhile: the D-pad stays the spellbook's")
+	equal(On("PAD4"), "SpellsFrameFooter_315", "and its other keys too")
+	contains(ns.LogText(), "rebuild waits for the game's window to let go of the pad (bind changed)", "the wait is written down")
+	ns.ApplyBinds("rings made")
+	equal(On("PADDUP"), "SpellsFrameFooter_315", "any other re-bind waits the same way")
+	manager:RemoveSet(spellbook)
+	MOCK.Advance(0.1)
+	check(not ns.GameStackBusy(), "the spellbook closed")
+	equal(On("PADDUP"), "FamiliarPadButton" .. ns.SPOT.up.index, "the frame after: the D-pad is FamiliarPad's")
+	equal(On("PADDLEFT"), "FamiliarPadButton" .. ns.SPOT.dleft.index, "and the new bind is on")
+	ns.SetBind("", "dleft", "combat", nil)
+
+	-- The game says its HUD is usable with a set still up: the waiting re-bind goes then.
+	if manager.AssumeCoreBindingsAreUsable then
+		manager:AddBindingSet(spellbook)
+		ns.SetBind("", "dleft", "combat", { kind = "spell", id = 635 })
+		manager.assume = true
+		manager:AssumeCoreBindingsAreUsable(true)
+		MOCK.Advance(0.1)
+		equal(On("PADDLEFT"), "FamiliarPadButton" .. ns.SPOT.dleft.index, "HUD usable: FamiliarPad's binds go on")
+		manager.assume = nil
+		manager:AssumeCoreBindingsAreUsable(false)
+		manager:RemoveSet(spellbook)
+		MOCK.Advance(0.1)
+		ns.SetBind("", "dleft", "combat", nil)
+	end
+	SlashCmdList.FAMILIARPAD("debug")
+
 	GamepadSharedUtility = nil
+
 end

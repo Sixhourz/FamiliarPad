@@ -21,6 +21,10 @@ function BeforeLoad()
 	-- The game's controls stack (inputbindingmanager.lua): a set binds its keys on UIParent, newest.
 	local manager = { stack = {} }
 	function manager:AddBindingSet(set)
+		-- (A set already up moves to the top, as the game's does.)
+		for index, entry in ipairs(self.stack) do
+			if entry == set then table.remove(self.stack, index) break end
+		end
 		table.insert(self.stack, set)
 		for key, name in pairs(set.keys) do
 			SetOverrideBindingClick(UIParent, true, key, name, "LeftButton")
@@ -150,6 +154,21 @@ function Run(ns)
 	equal(ns.BoundButtons(), 0, "no button taken")
 	GamepadActionBarEditFrame:Hide()
 	equal(On("PAD1"), A, "it closed: Cross is FamiliarPad's again")
+	-- (the author, 12 Dec 12:20 AM: the game's Bind opened from the spellbook, then closed, with the
+	-- spellbook still up. FamiliarPad takes nothing back until the spellbook lets go of the pad.)
+	PlayerSpellsFrame:Show()
+	manager:AddBindingSet(set)
+	GamepadActionBarEditFrame:Show()
+	GamepadActionBarEditFrame:Hide()
+	check(On("PAD1") ~= A, "the game's Bind closed, the spellbook still up: Cross is not FamiliarPad's")
+	equal(ns.BoundButtons(), 0, "no button taken while the spellbook has the pad")
+	ns.SetBind("", "bottom", "idle", { kind = "spell", id = 635 })
+	check(On("PAD1") ~= A, "a bind made meanwhile takes nothing either")
+	PlayerSpellsFrame:Hide()
+	manager:RemoveSet(set)
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), A, "the spellbook closed: Cross is FamiliarPad's, with the new bind")
+	ns.SetBind("", "bottom", "idle", nil)
 
 	-- 6.
 	local add = menus.MORE_CONTEXT_ACTIONS

@@ -1631,6 +1631,7 @@ function ns.StraightBound(spot)
 	return straightKeys[spot]
 end
 
+local stackWaiting
 function ns.ApplyBinds(why)
 	if together > 0 then
 		waiting = waiting or why or "change"
@@ -1641,6 +1642,18 @@ function ns.ApplyBinds(why)
 		ns.Log("bind", "rebuild queued until the fight ends (%s)", pending)
 		return false
 	end
+	-- (One gate for every re-bind (the author, 12 Dec 12:20 AM: a bind made from the spellbook took the
+	-- keys while the spellbook still had the pad; the D-pad and RT cast spells until it closed): while
+	-- a game window's set is up on the game's controls stack, FamiliarPad takes no key. It waits, and
+	-- the stack's watcher applies it the frame after that set goes (StackLetGo). Letting keys go
+	-- (Gamepad mode off, the game's own Bind open) never waits.)
+	local taking = ns.Active() and not (ns.GameBindOpen and ns.GameBindOpen())
+	if taking and ns.GameStackBusy() then
+		stackWaiting = why or "change"
+		ns.Log("bind", "rebuild waits for the game's window to let go of the pad (%s)", stackWaiting)
+		return false
+	end
+	stackWaiting = nil
 	RestoreOldCVars()
 	-- (ClearBindings and SetBindingClick are only methods of a frame handle inside a snippet;
 	-- out here they are the game's global functions.)
@@ -1846,16 +1859,25 @@ local function GameStack()
 	local manager = type(util) == "table" and util.InputBindingManager or nil
 	return type(manager) == "table" and type(manager.RemoveSet) == "function" and manager or nil
 end
+-- Whether a game window's set is up on the game's controls stack (more than its core set).
+function ns.GameStackBusy()
+	local manager = GameStack()
+	if not (manager and manager.IsOnlyCoreBindingSetActive) then
+		return false
+	end
+	local ok, only = pcall(manager.IsOnlyCoreBindingSetActive, manager)
+	return ok and not only or false
+end
 local function StackLetGo(how)
 	stackQueued = nil
 	local manager = GameStack()
 	if not (manager and ns.Active()) then
 		return
 	end
-	if manager.IsOnlyCoreBindingSetActive and not manager:IsOnlyCoreBindingSetActive() then
+	if ns.GameStackBusy() then
 		return -- (a game window still has the pad: its set goes later, and this runs then)
 	end
-	ns.ApplyBinds("the game's own controls let go: " .. how)
+	ns.ApplyBinds("the game's own controls let go: " .. how .. (stackWaiting and (" (and " .. stackWaiting .. ")") or ""))
 end
 function ns.WatchGameStack()
 	local manager = GameStack()
@@ -1872,6 +1894,11 @@ function ns.WatchGameStack()
 	end
 	ns.Hook(manager, "RemoveSet", Changed("a set closed"))
 	ns.Hook(manager, "ClearBindings", Changed("every set cleared"))
+	-- (The game can also say its HUD is usable with a set still up, inputbindingmanager.lua
+	-- fdid 6236301 AssumeCoreBindingsAreUsable: a re-bind waiting on the stack goes then too.)
+	if type(manager.AssumeCoreBindingsAreUsable) == "function" then
+		ns.Hook(manager, "AssumeCoreBindingsAreUsable", Changed("the game's HUD usable"))
+	end
 	ns.watchingStack = true
 	return true
 end
