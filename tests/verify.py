@@ -791,6 +791,11 @@ def source_problems():
             # an error out of the game's call: Core/Log.lua.)
             if re.search(r'(?<![\w.])hooksecurefunc\s*\(', code) and name.replace("\\", "/") != "Core/Log.lua":
                 problems.append(f"{name}:{number}: hooksecurefunc straight: use ns.Hook, so an error never runs inside the game's code")
+            # (the author's game, 12 Dec 12:59 AM CT: FamiliarPad's entry in the bag's More Actions menu
+            # tainted it; its close then called SetPreferredGamepadInteractTarget blocked. GAME_FACTS,
+            # "The game's menus".) Nothing of FamiliarPad's goes into the game's menus.
+            if re.search(r'\bModifyMenu\s*\(|\bCreateContextMenu\s*\(|\bAddMoreActions\w*\s*\(|moreActionsMenuEntries', code):
+                problems.append(f"{name}:{number}: writes into the game's menus, which taints them: never")
     return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems()
 
 

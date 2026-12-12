@@ -1290,6 +1290,7 @@ ns.Listen("ACTIVE_CHANGED", function() Bar.Apply() end)
 ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
 ns.Listen("INTERACT_MARK", function() Bar.Refresh() end)
 ns.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
+ns.Listen("BINDS_DRAWN", function() Bar.Refresh() end) -- (keys waiting on a game window: Core/Press.lua)
 ns.Listen("DOUBLE_TAP", function(_, layer) Bar.DoubleTap(layer) end)
 
 -- Healer {dpad} (Core/Healer.lua): who the next helpful spell goes to, above the D-pad of the

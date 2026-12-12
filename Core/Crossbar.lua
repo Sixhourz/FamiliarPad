@@ -200,6 +200,59 @@ ns.On("ACTIONBAR_SLOT_CHANGED", function(_, changed)
 	end
 end)
 
+-- The spellbook's place of a flyout (its slot index), found again if not given.
+local function FlyoutIndex(flyout)
+	if flyout.index then
+		return flyout.index, flyout.bank
+	end
+	local book = C_SpellBook
+	local kinds = Enum and Enum.SpellBookItemType
+	if not (book and book.GetNumSpellBookSkillLines and kinds and kinds.Flyout) then
+		return nil
+	end
+	local bank = flyout.bank or (Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
+	for line = 1, book.GetNumSpellBookSkillLines() or 0 do
+		local info = book.GetSpellBookSkillLineInfo(line)
+		local first = (info and info.itemIndexOffset or 0) + 1
+		for index = first, first + (info and info.numSpellBookItems or 0) - 1 do
+			local item = book.GetSpellBookItemInfo(index, bank)
+			if item and item.itemType == kinds.Flyout and item.actionID == flyout.id then
+				return index, bank
+			end
+		end
+	end
+	return nil
+end
+
+-- Puts a spellbook flyout into a crossbar slot, as the game's own Bind does
+-- (GamepadActionBarEditFrame:BindSpellBookItem, then AssignActionToGamepadStandardSlot with
+-- C_SpellBook.PickupSpellBookItem). Out of a fight only. Returns true if it went in.
+function ns.PlaceFlyout(slot, flyout)
+	if not slot or not flyout or InCombatLockdown() then
+		return false
+	end
+	local pick = C_SpellBook and C_SpellBook.PickupSpellBookItem
+	local index, bank = FlyoutIndex(flyout)
+	if not (pick and index) then
+		ns.Log("bind", "crossbar slot %d: flyout %s not found in the spellbook", slot, tostring(flyout.id))
+		return false
+	end
+	local util = GamepadActionBarBindingUtil
+	local placed
+	if util and util.AssignActionToGamepadStandardSlot then
+		placed = util.AssignActionToGamepadStandardSlot(slot, pick, index, bank)
+	else
+		ClearCursor()
+		pick(index, bank)
+		PlaceAction(slot)
+		ClearCursor()
+		local kind, id = GetActionInfo(slot)
+		placed = kind == "flyout" and id == flyout.id
+	end
+	ns.Log("bind", "crossbar slot %d: flyout %s %s", slot, tostring(flyout.id), placed and "in" or "refused")
+	return placed and true or false
+end
+
 -- Puts an action into the crossbar slot of a layer and spot (nil empties it), the way the
 -- game's own Bind does. Returns false if the spot has no slot. Out of a fight only.
 local PICKUP = {

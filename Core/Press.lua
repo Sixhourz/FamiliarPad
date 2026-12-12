@@ -1663,6 +1663,9 @@ function ApplyBindsNow(why)
 	if taking and ns.GameStackBusy() then
 		stackWaiting = why or "change"
 		ns.Log("bind", "rebuild waits for the game's window to let go of the pad (%s)", stackWaiting)
+		-- (Only the keys wait: the bar, its marks and the window draw the change now. the author, 12 Dec
+		-- 12:56 AM: a spell moved from the spellbook showed on both buttons until it closed.)
+		ns.Send("BINDS_DRAWN")
 		return false
 	end
 	stackWaiting = nil

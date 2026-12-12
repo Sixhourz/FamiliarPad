@@ -9,7 +9,11 @@
 --     are the game's;
 --  5. while the game's own Bind or Edit Action Bar shows, FamiliarPad takes no button, so none
 --     of its buttons casts under it (the author's 4:32 PM log);
---  6. a bag item with a Use gets Quick Bind in its More Actions menu, beside the game's Bind.
+--  6. nothing of FamiliarPad's goes into the bag's More Actions menu (it taints the menu: the author's
+--     12:59 AM log, 12 Dec); a bag item's Bind stays the game's;
+--  7. a spellbook flyout (Blessings): {left} opens Quick Bind with the flyout in hand; it goes only
+--     on a button with a crossbar slot, into that slot, as the game's Bind puts it;
+--  5b. a bind made while a game window has the pad draws at once (the bar), only the keys wait.
 
 local footer = {}
 local menus = {}
@@ -162,8 +166,11 @@ function Run(ns)
 	GamepadActionBarEditFrame:Hide()
 	check(On("PAD1") ~= A, "the game's Bind closed, the spellbook still up: Cross is not FamiliarPad's")
 	equal(ns.BoundButtons(), 0, "no button taken while the spellbook has the pad")
+	local drawn = 0
+	ns.Listen("BINDS_DRAWN", function() drawn = drawn + 1 end)
 	ns.SetBind("", "bottom", "idle", { kind = "spell", id = 635 })
 	check(On("PAD1") ~= A, "a bind made meanwhile takes nothing either")
+	check(drawn > 0, "but the bar draws it at once (5b)")
 	PlayerSpellsFrame:Hide()
 	manager:RemoveSet(set)
 	MOCK.Advance(0.1)
@@ -171,37 +178,41 @@ function Run(ns)
 	ns.SetBind("", "bottom", "idle", nil)
 
 	-- 6.
-	local add = menus.MORE_CONTEXT_ACTIONS
-	check(type(add) == "function", "Quick Bind is offered to the More Actions menu")
-	MOCK.bagLinks[0] = { "|Hitem:6948::|h[Hearthstone]|h", "|Hitem:2589::|h[Linen Cloth]|h" }
-	local realSpell = C_Item.GetItemSpell
-	C_Item.GetItemSpell = function(id) return id == 6948 and "Hearthstone" or nil end
-	local function Cell(slot)
-		local cell = CreateFrame("Button", nil, UIParent)
-		function cell:GetBagID() return 0 end
-		function cell:GetID() return slot end
-		return cell
+	equal(menus.MORE_CONTEXT_ACTIONS, nil, "nothing is added to the game's More Actions menu")
+
+	-- 7.
+	local picked
+	C_SpellBook.PickupSpellBookItem = function(index, bank)
+		picked = { index, bank }
+		MOCK.cursor = { "flyout", 7 }
 	end
-	local function Root()
-		local root = { items = {} }
-		function root:CreateButton(label, fn) table.insert(self.items, { label = label, fn = fn }) end
-		return root
-	end
-	local root = Root()
-	add(Cell(1), root)
-	equal(#root.items, 1, "an item with a Use: one entry added")
-	equal(root.items[1] and root.items[1].label, "Quick Bind", "named Quick Bind")
-	root.items[1].fn()
+	local flyout = SpellButton({ itemType = Enum.SpellBookItemType.Flyout, actionID = 7, name = "Blessings",
+		iconID = 135993, isPassive = false })
+	flyout:GetParent().slotIndex, flyout:GetParent().spellBank = 12, 0
+	MOCK.navButton = flyout
+	PlayerSpellsFrame:Show()
+	manager:AddBindingSet(set)
+	equal(On("PAD3"), OURS .. "PAD3", "{left} on a flyout: FamiliarPad's, not the game's Bind")
+	MOCK.Press("PAD3")
+	MOCK.Press("PAD3", true)
 	MOCK.Flush()
-	check(ns.UI.QuickBind.IsOpen(), "picked: Quick Bind opens")
-	contains(ns.LogText(), "quick bind: open with Hearthstone in hand", "with the item in hand")
-	ns.UI.QuickBind.Leave()
-	local plain = Root()
-	add(Cell(2), plain)
-	equal(#plain.items, 0, "an item with no Use: nothing added")
-	local other = Root()
-	add(CreateFrame("Frame", nil, UIParent), other)
-	equal(#other.items, 0, "another menu's owner: nothing added")
-	C_Item.GetItemSpell = realSpell
+	check(ns.UI.QuickBind.IsOpen(), "{left} on Blessings: Quick Bind opens")
+	contains(ns.LogText(), "quick bind: open with Blessings in hand", "with the flyout in hand")
+	equal(footer.PAD3, nil, "the game's Bind never ran")
+	MOCK.Pad("PAD1")
+	check(ns.UI.QuickBind.IsOpen(), "bare Cross has no slot of the bar: still in hand")
+	equal(picked, nil, "nothing picked up for it")
+	local slot = ns.CrossbarSlot("", "dleft")
+	MOCK.Pad("PADDLEFT")
+	equal(picked and picked[1], 12, "the spellbook's own place of it is picked up")
+	equal(MOCK.actions[slot] and MOCK.actions[slot][1], "flyout", "the flyout is in the D-pad Left slot")
+	equal(MOCK.actions[slot] and MOCK.actions[slot][2], 7, "Blessings")
+	check(not ns.UI.QuickBind.IsOpen(), "and Quick Bind closed, back in the spellbook")
+	check(ns.CombatAction("", "dleft") and ns.CombatAction("", "dleft").flyout, "the button opens the game's flyout")
+	PlayerSpellsFrame:Hide()
+	manager:RemoveSet(set)
+	MOCK.actions[slot] = nil
+	MOCK.Advance(0.1)
+	C_SpellBook.PickupSpellBookItem = nil
 	GamepadActionBarEditFrame, GamepadSharedUtility, Menu, PlayerSpellsFrame, PlayerSpellsUtil, SmartNavigation = nil, nil, nil, nil, nil, nil
 end

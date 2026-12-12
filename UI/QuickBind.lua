@@ -771,9 +771,49 @@ end
 
 -- An action from the list is in hand (Keybindings › Binds): the button pressed takes it, as
 -- the spellbook's Bind does, and the list comes back.
+local FLYOUT_WHERE = "A flyout goes on {dpad}, or on a button with {lt} or {rt} held"
+local function SayCarry(entry, note)
+	if entry.flyout then
+		Say(entry.text, note and (note .. ".") or "", nil, entry.icon and { texture = entry.icon } or nil, BIND_TITLE, BIND_HOW)
+	else
+		SayHand(entry.text, nil, entry.action, note)
+	end
+end
+Quick.SayCarry = SayCarry
+
+-- A spellbook flyout in hand: it goes into the button's crossbar slot, as the game's own Bind puts
+-- it, since only the game's bar button opens a flyout (Core/Press.lua). A button with no slot (the
+-- bare face buttons, the shoulders, the sticks) can't take it: the box says where it goes.
+local function LandFlyout(layer, spot, entry)
+	local slot = ns.CrossbarSlot(layer, spot)
+	if not slot or InCombatLockdown() then
+		SayCarry(entry, FLYOUT_WHERE)
+		return
+	end
+	local placed
+	ns.BindsTogether(function()
+		local bind = ns.GetBind(layer, spot)
+		if bind and bind.combat then
+			ns.SetBind(layer, spot, "combat", nil) -- (FamiliarPad's own In Combat action there goes off)
+		end
+		placed = ns.PlaceFlyout(slot, entry.flyout)
+	end)
+	if not placed then
+		SayCarry(entry, "The game didn't take it on that button")
+		return
+	end
+	ns.Log("ui", "quick bind: flyout %s on %s, from the spellbook", entry.text, ns.BindName(layer, spot))
+	UI.Sound("tab")
+	Quick.LeaveOnRelease()
+end
+
 local function LandCarry(layer, spot)
 	local entry = state.carry
 	if spot == "menu" or not ns.CanBind(layer, spot) then
+		return
+	end
+	if entry.flyout then
+		LandFlyout(layer, spot, entry)
 		return
 	end
 	local _, fixed = ns.ButtonOwn(layer, spot)
@@ -1186,7 +1226,7 @@ function EnterNow(how)
 	-- (Asked of the pad itself, as FamiliarPad's window does for a layer held: UI.HeldLayer.)
 	state.ticker = C_Timer.NewTicker(0.05, Quick.Update)
 	if state.carry then
-		SayHand(state.carry.text, nil, state.carry.action, "Hold {lt}, {rt}, {lb} or {rb} first for that set")
+		SayCarry(state.carry, state.carry.flyout and FLYOUT_WHERE or "Hold {lt}, {rt}, {lb} or {rb} first for that set")
 	else
 		SayPick()
 	end

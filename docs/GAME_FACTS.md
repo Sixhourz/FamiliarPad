@@ -857,6 +857,27 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   the width), as the game's StatusBar cuts it; without that info the whole atlas is stretched. **Unseen** in game: the cut,
   the pip's height (1.5 x the bar) and the shield's place on the picture.
 
+## The game's menus (More Actions) and spellbook flyouts
+
+- An add-on that adds an entry to the bag's More Actions menu (`Menu.ModifyMenu("MORE_CONTEXT_ACTIONS", ...)`,
+  menu.lua 5911606) taints that menu: when it closes, the game's own code calls `SetPreferredGamepadInteractTarget()`
+  blocked, blamed on the add-on. Proof: the author's log 12 Dec 12:59 AM CT (project files
+  ingame-11dec/FamiliarPad-saved-0059am.lua, 279.02 menu open, 282.04 and 291.11 FORBIDDEN); FamiliarPad
+  was never blamed before 78efa21 added the entry. verify.py fails on any write into the game's menus.
+- The bag's footer (containerframe.lua 5613773, `ContainerFrameCombinedBagsMixin:SetupGamepad`) uses every face
+  button on an item: Cross pick up, Square use / equip / open / read / sell, Triangle More Actions, Circle back.
+  No key is free to take as FamiliarPad takes the spellbook's Square, so a bag item's Bind stays the game's.
+- The game's own Bind of an item (`GamepadActionBarEditFrame:BindItem`, actionbareditframe.lua 7050698) places it
+  with `AssignActionToGamepadStandardSlot` on the slot pressed. On a bare face button that is the top bar's
+  reserved slot (nothing placed). Leaving it from add-on code (`ExitBindingMode`) runs `ShowUIPanel` /
+  `HideUIPanel` and `FrameControlsManager:UnsuspendFrame` tainted: never call it.
+- A spellbook flyout (a paladin's Blessings) is `Enum.SpellBookItemType.Flyout`, its id in `actionID`; the
+  spellbook's own Bind takes it when not passive (`IsSpellButtonButtonContextBindable`, `IsPassiveFlyout`). It
+  goes into an action slot as the game's Bind does it: `AssignActionToGamepadStandardSlot(slot,
+  C_SpellBook.PickupSpellBookItem, slotIndex, spellBank)`. It opens only from the game's own bar button (see the
+  crossbar notes): FamiliarPad's Quick Bind puts it only on a button with a crossbar slot (the D-pad, and every
+  button with LT or RT held).
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

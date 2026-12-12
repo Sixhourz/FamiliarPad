@@ -14,9 +14,11 @@
 -- move of its pointer). The rest of the footer (Cross, Circle, the D-pad) stays the game's.
 --
 -- A bag item: Bind to Action Bar is an entry of the bag's More Actions menu (containerframe.lua
--- 5613773, SetupGamepad), a menu tagged MORE_CONTEXT_ACTIONS (promptedbinding.lua 7419446). The
--- game lets add-ons add to a tagged menu (Menu.ModifyMenu, menu.lua 5911606): FamiliarPad adds
--- Quick Bind beside the game's entry, for the same items (one with a Use). The game's entry stays.
+-- 5613773, SetupGamepad). FamiliarPad adds nothing to it: an add-on's entry in that menu (Menu.ModifyMenu
+-- "MORE_CONTEXT_ACTIONS") taints it, and its close then calls SetPreferredGamepadInteractTarget
+-- blocked (the author's 12:59 AM log, 12 Dec; GAME_FACTS). Every face button of the bag's footer is the
+-- game's, so there is no free key to take as on the spellbook: a bag item's Bind stays the game's,
+-- and Quick Bind takes items from its own lists (Choose Action, Keybindings › All Actions › Items).
 
 local _, ns = ...
 local UI = ns.UI
@@ -44,14 +46,31 @@ local function Selected()
 		return nil
 	end
 	local item = button.GetParent and button:GetParent()
-	return item and item.spellBookItemInfo or nil
+	return item and item.spellBookItemInfo or nil, item
 end
 GameBind.Selected = Selected
 
+-- A spellbook flyout (a paladin's Blessings, a mage's Portals): the game's pop-up of spells.
+local function IsFlyout(info)
+	local kinds = Enum and Enum.SpellBookItemType
+	return info and kinds and kinds.Flyout ~= nil and info.itemType == kinds.Flyout or false
+end
+GameBind.IsFlyout = IsFlyout
+
 -- What the game's own Bind would take (IsSpellButtonButtonContextBindable): learned, this spec's,
--- not passive. FamiliarPad binds a spell (a flyout or a future spell stays the game's).
+-- not passive. FamiliarPad binds a spell, and a flyout too (the author, 12 Dec 12:56 AM: Blessings went
+-- to the game's Bind and couldn't be bound; players coming from the game's own flyouts need them).
+-- A future spell stays the game's.
 local function Bindable(info)
-	if not info or not info.spellID or info.isPassive or info.isOffSpec then
+	if not info or info.isPassive or info.isOffSpec then
+		return false
+	end
+	if IsFlyout(info) then
+		local passive = rawget(_G, "IsPassiveFlyout")
+		local ok, yes = pcall(function() return passive and passive(info) end)
+		return info.actionID ~= nil and not (ok and yes)
+	end
+	if not info.spellID then
 		return false
 	end
 	local kinds = Enum and Enum.SpellBookItemType
@@ -118,8 +137,21 @@ local function Pressed(key)
 		return
 	end
 	if key == SQUARE then
-		local info = Selected()
+		local info, item = Selected()
 		if not Bindable(info) then
+			return
+		end
+		if IsFlyout(info) then
+			-- (A flyout opens only from the game's own bar button, Core/Press.lua: Quick Bind puts it
+			-- in a crossbar slot, as the game's Bind does, from the spellbook's own place of it.)
+			local bank = item and item.spellBank
+			if bank == nil then
+				bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+			end
+			ns.Log("ui", "spellbook: Bind -> Quick Bind with the flyout %s", tostring(info.name))
+			UI.QuickBind.Enter({ carry = { text = info.name or "Flyout", icon = info.iconID,
+				flyout = { id = info.actionID, index = item and item.slotIndex, bank = bank } } })
+			GameBind.Refresh()
 			return
 		end
 		local action = { kind = "spell", id = info.spellID }
@@ -197,56 +229,15 @@ local function HookEdit()
 	editOpen = edit:IsShown() and true or false
 end
 
--- A bag item's More Actions: Quick Bind beside the game's Bind to Action Bar.
-local function BagItem(button)
-	if type(button) ~= "table" or type(button.GetBagID) ~= "function" or type(button.GetID) ~= "function" then
-		return nil
-	end
-	local ok, info = pcall(C_Container.GetContainerItemInfo, button:GetBagID(), button:GetID())
-	if not ok or type(info) ~= "table" or not info.itemID then
-		return nil
-	end
-	-- (The game's Bind is offered for an item with a Use; so is Quick Bind.)
-	local spell = C_Item and C_Item.GetItemSpell and C_Item.GetItemSpell(info.itemID)
-	if not spell then
-		return nil
-	end
-	return info
-end
-GameBind.BagItem = BagItem
-
-function GameBind.AddToMenu(menuOwner, root)
-	local info = BagItem(menuOwner)
-	if not info or not (ns.Active and ns.Active()) or type(root) ~= "table" or not root.CreateButton then
-		return false
-	end
-	root:CreateButton("Quick Bind", function()
-		local action = { kind = "item", id = info.itemID }
-		ns.Log("ui", "bag: More Actions -> Quick Bind with %s", tostring(info.itemName))
-		UI.QuickBind.Enter({ carry = { action = action, text = info.itemName or ns.ActionText(action) } })
-	end)
-	return true
-end
-local menuHooked = false
-local function HookMenu()
-	local menu = rawget(_G, "Menu")
-	if menuHooked or type(menu) ~= "table" or type(menu.ModifyMenu) ~= "function" then
-		return
-	end
-	menuHooked = true
-	menu.ModifyMenu("MORE_CONTEXT_ACTIONS", ns.Guarded(GameBind.AddToMenu, "bag More Actions"))
-end
-
 local function HookAll()
 	Make()
 	HookBook()
 	HookStack()
 	HookEdit()
-	HookMenu()
 end
 ns.On("PLAYER_LOGIN", HookAll)
 ns.On("ADDON_LOADED", function(_, name)
-	if name == "Blizzard_PlayerSpells" or name == "Blizzard_GamepadActionBars" or name == "Blizzard_Menu" then
+	if name == "Blizzard_PlayerSpells" or name == "Blizzard_GamepadActionBars" then
 		HookAll()
 		GameBind.Refresh()
 	end
