@@ -97,7 +97,8 @@ local function PromptRows()
 		return row
 	end
 	return {
-		{ label = "Interact Prompt", kind = "toggle", default = false,
+		{ label = "Interact Prompt", kind = "toggle", default = false, noTurns = true, -- (it moves a pick: UI/Live.lua)
+			livePart = "prompt",
 			get = PromptOn,
 			set = function(value) ns.SetPrompt(value) end,
 			about = function()
@@ -106,10 +107,15 @@ local function PromptRows()
 			end },
 		Setting("spot", "Button", "choice", "Which button is Interact while the prompt shows. Its own action is set in Keybindings, like any other button's.", {
 			choices = { { "bottom", "{bottom}" }, { "right", "{right}" }, { "left", "{left}" }, { "top", "{top}" } },
+			noTurns = true, -- (it moves a pick between buttons: never taking turns)
+			livePart = "spot",
 			set = function(value) ns.SetPromptSpot(value) end }),
-		Setting("name", "Show Name", "toggle", "The name of what you would use, after Interact or Loot, in the game's yellow."),
-		Setting("fadeIn", "Fade In", "choice", "How quickly the prompt appears.", { choices = FADES, advanced = true }),
-		Setting("fadeOut", "Fade Out", "choice", "How quickly the prompt goes, once the thing has been out of reach 0.25 s.", { choices = FADES, advanced = true }),
+		Setting("name", "Show Name", "toggle", "The name of what you would use, after Interact or Loot, in the game's yellow.",
+			{ livePart = "name" }),
+		Setting("fadeIn", "Fade In", "choice", "How quickly the prompt appears.",
+			{ choices = FADES, advanced = true, time = true, livePart = "in" }),
+		Setting("fadeOut", "Fade Out", "choice", "How quickly the prompt goes, once the thing has been out of reach 0.25 s.",
+			{ choices = FADES, advanced = true, time = true, livePart = "out" }),
 	}
 end
 
@@ -141,7 +147,7 @@ local function Rows()
 				.. (pick and ABOUT_WHEN or "Until something is chosen, {left} is the game's own Interact there.")
 				.. (own and (" {left} holds %s now, so this waits until that is unbound."):format(ns.ActionText(own)) or "")
 		end })
-	table.insert(list, { label = "Start Attack Too", kind = "toggle", default = true, about = ABOUT_SWING,
+	table.insert(list, { label = "Start Attack Too", kind = "toggle", default = true, about = ABOUT_SWING, noTurns = true,
 		get = function() return ns.Interact().swing end,
 		set = function(value) ns.SetInteractSwing(value) end,
 		shown = function() return not PromptOn() and ns.Interact().attack ~= nil end })
@@ -167,18 +173,60 @@ local function PromptLines()
 	return list
 end
 
--- Live Preview: the plate on the screen with a sample name, while the prompt is On.
+-- Live Preview: the plate on the screen with a sample name, while the prompt is On; each row
+-- shows its own change on it (the author, 12 Dec: "live preview doesn't really show what happens when I
+-- change a setting"). Interact Prompt: the plate comes the moment it is On. Button: the plate's
+-- picture changes, and the Watch mark rings that button's slot on the bar. Show Name: Before and
+-- Now take turns. Fade In / Fade Out: the fade plays every 1.5 s, slowed ×4 under half a second,
+-- Before and Now taking turns. The switch and Button never take turns: they move a pick.
+local LIVE_NOTES = {
+	prompt = "Live: the prompt shows above your bar with a sample name.",
+	spot = "Live: the prompt shows the button it takes over, ringed on your bar.",
+	name = "Live: the prompt with its name, or without. Change it and Before and Now take turns.",
+	["in"] = "Live: the prompt fades in again and again. Change it and Before and Now take turns.",
+	out = "Live: the prompt fades out again and again. Change it and Before and Now take turns.",
+}
+local function LiveRow()
+	local now = UI.Live.Current()
+	return now and now.row
+end
 page.live = {
 	side = "left",
 	note = function()
-		return PromptOn() and "Live: the prompt shows above your bar with a sample name while this page shows."
-			or "Live: turn Interact Prompt On to see the prompt."
+		if not PromptOn() then
+			return "Live: turn Interact Prompt On to see the prompt."
+		end
+		local row = LiveRow()
+		return LIVE_NOTES[row and row.livePart or "prompt"] or LIVE_NOTES.prompt
 	end,
-	Start = function() UI.InteractPrompt.Preview(PromptOn()) end,
+	Start = function() UI.InteractPrompt.Preview(true) end,
 	Stop = function() UI.InteractPrompt.Preview(false) end,
 	Target = function()
-		UI.InteractPrompt.Preview(PromptOn())
+		UI.InteractPrompt.Preview(true)
 		return PromptOn() and UI.InteractPrompt.Frame() or nil
+	end,
+	Focus = function(row)
+		UI.InteractPrompt.Play(nil)
+	end,
+	Play = function(row)
+		local part = row and row.livePart
+		UI.InteractPrompt.Play((part == "in" or part == "out") and part or nil)
+	end,
+	Watch = function(row)
+		local part = row and row.livePart
+		if not (part and PromptOn()) then
+			return nil
+		end
+		if part == "spot" then
+			local spot = ns.db.prompt.spot or "left"
+			local slot = UI.Bar and UI.Bar.SlotOf and UI.Bar.SlotOf("", spot)
+			if slot and slot:IsShown() then
+				return slot, ("{%s}: Interact while the prompt shows"):format(spot)
+			end
+		end
+		local words = { prompt = "the prompt", spot = "the button on the prompt", name = "the name",
+			["in"] = "the prompt fading in", out = "the prompt fading out" }
+		return UI.InteractPrompt.Frame(), words[part]
 	end,
 }
 

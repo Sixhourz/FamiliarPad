@@ -9,6 +9,9 @@ local _, ns = ...
 -- Every game picture (atlas) FamiliarPad draws. tests/verify.py keeps this list and its own
 -- KNOWN_ATLASES (with where each was seen) the same.
 ns.GAME_ATLASES = {
+	-- (Live Preview's test cast on the game's own cast bars, drawn the game's way: UI/CastBar.lua)
+	"ui-castingbar-textbox", "ui-castingbar-background", "ui-castingbar-filling-standard",
+	"ui-castingbar-frame", "ui-castingbar-pip",
 	-- (the look pass, UI/Look.lua: UI.LOOK_ATLASES)
 	"gamepad-uiframemetal-focus", "options_innerframe", "uiframe-activetab-left", "_uiframe-activetab-center",
 	"uiframe-activetab-right", "gamepad-smartnavcursor-panel-tab1-selected-glow",

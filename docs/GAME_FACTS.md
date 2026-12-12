@@ -606,6 +606,19 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - A wheel fill at 0.96 still let a bright nameplate's text show through on a bright sea (same
   screenshot): the Main Menu's fill is solid (1).
 
+## The game's cast bars (Live Preview's test cast)
+
+- **File.** `castingbarframe.xml` (file 5612742): `CastingBarFrameBaseTemplate` (your bar) and
+  `SmallCastingBarFrameTemplate` (the Target Frame's) draw from the atlases `ui-castingbar-textbox`,
+  `ui-castingbar-background`, `ui-castingbar-filling-standard`, `ui-castingbar-frame` and
+  `ui-castingbar-pip` (the spark). `castingbarframe.lua` (file 7197130) swaps the fill to
+  `-channel`, `-uninterruptable` or `-interrupted`.
+- The game draws its bars only on a real cast and runs their frames itself, so Live Preview draws
+  a sample of FamiliarPad's with the same atlases over them (`UI/CastBar.lua`, `Sample`); nothing is
+  cast on the game's frames. The target's sample sits on `TargetFrameSpellBar`, else under the
+  Target Frame.
+- **Unseen.** That the five atlases resolve in 1.60.1 (`/fpad check` lists them under Game pictures).
+
 ## Sizes on a real screen
 
 Seen 10 Dec on the author's 3440x1440 screen at UI scale 0.64 (UIParent about 2867 x 1200, about 1.2

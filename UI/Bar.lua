@@ -189,6 +189,9 @@ local function Fade(texture, from, to, time, after)
 		if after then after() end
 		return
 	end
+	-- (Live Preview plays a time under half a second four times slower: UI/Live.lua. Only the
+	-- preview: the setting stays as it is.)
+	time = time * (UI.Live and UI.Live.Stretch and UI.Live.Stretch() or 1)
 	texture:SetAlpha(from)
 	table.insert(fades, { texture = texture, from = from, to = to, time = time, at = 0, after = after })
 	Wake()
@@ -882,7 +885,8 @@ function Bar.Press(layer, spot, isDown)
 		Slot.Press(slot, true)
 		PlaceSlot(bar, slot, bar.state or "rest")
 	elseif entry then
-		local left = (Set("pressTime") or 0) - (GetTime() - entry.at)
+		local stretch = UI.Live and UI.Live.Stretch and UI.Live.Stretch() or 1
+		local left = (Set("pressTime") or 0) * stretch - (GetTime() - entry.at)
 		if left > 0 then
 			C_Timer.After(left, function() Release(spot, entry) end)
 		else
@@ -1078,6 +1082,9 @@ end
 local demo
 function Bar.Live(on, play)
 	Bar.live = on or nil
+	if not on then
+		livePart = nil
+	end
 	if demo then
 		demo:Cancel()
 		demo = nil
@@ -1092,6 +1099,79 @@ function Bar.Live(on, play)
 	end
 	Bar.Apply()
 	Bar.Update(true)
+end
+
+-- Live Preview before and after (UI/Live.lua; board LiveBeforeAfter, the author OK'd 11 Dec 10:41 PM):
+-- on Interface › Set change, only the part the row picked is about moves. The {lt} set stays
+-- held and that part plays again each time Live asks (every 1.5 s); nothing else flashes, grows
+-- or fades. part: "shadow", "flash", "glow", "glowOut", "press", or "held" (still: Before and Now
+-- show it); nil: the whole change plays by itself again, as before.
+local livePart
+function Bar.LivePart(part)
+	livePart = part
+	if not Bar.live then
+		return
+	end
+	if part then
+		if demo then
+			demo:Cancel()
+			demo = nil
+		end
+		Bar.demo = "LT"
+		Bar.Update(false)
+		Wake()
+	else
+		Bar.Live(true, true)
+	end
+end
+
+-- The part, played once from its start (its own fade, from the settings now).
+function Bar.LivePlay()
+	if not (root and Bar.live and livePart) then
+		return
+	end
+	local bar, trigger = bars.LT, triggers.lt
+	if livePart == "shadow" then
+		for _, slot in pairs(bar.slots) do
+			Fade(slot.focus, 1, Set("shadowTo"), Set("shadowTime"))
+		end
+	elseif livePart == "flash" then
+		Fade(trigger.top, 1, 0, Set("flashTime"))
+	elseif livePart == "glow" then
+		Fade(trigger.behind, Set("glowFrom"), Set("glowTo"), Set("glowIn"))
+	elseif livePart == "glowOut" then
+		Fade(trigger.behind, Set("glowTo"), 0, Set("glowOut"))
+	elseif livePart == "press" then
+		local slot = bar.slots.bottom
+		if slot then
+			Slot.Press(slot, true)
+			PlaceSlot(bar, slot, bar.state or "held")
+			local stretch = UI.Live and UI.Live.Stretch and UI.Live.Stretch() or 1
+			C_Timer.After(math.max(Set("pressTime") or 0, 0.2) * stretch, function()
+				Slot.Press(slot, false)
+				PlaceSlot(bar, slot, bar.state or "held")
+			end)
+		end
+	end
+	Wake()
+end
+
+-- What the Watch mark rings for a part: { region, words } (words name it, buttons as tokens).
+function Bar.LiveWatch(part)
+	if not root then
+		return nil
+	end
+	local bar, trigger = bars.LT, triggers.lt
+	if part == "shadow" or part == "held" then
+		return bar.back, part == "shadow" and "the slots' shadows" or "the held bar"
+	elseif part == "flash" then
+		return trigger, "the flash on {lt}"
+	elseif part == "glow" or part == "glowOut" then
+		return trigger.behind, "the glow behind {lt}"
+	elseif part == "press" then
+		return bar.slots.bottom, "a pressed slot"
+	end
+	return nil
 end
 
 function Bar.Make()

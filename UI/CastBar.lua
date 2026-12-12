@@ -329,32 +329,122 @@ function CastBar.Apply()
 	end
 end
 
--- Live preview with Show: Game's Cast Bar (the author, 9 Dec: "cast bar shows nothing in live
--- preview"). The game draws its bar only during a real cast, and its frame is the game's to
--- run, so no test cast goes on it: a box of FamiliarPad's shows where it sits (where Edit Mode put
--- it), for the live view's mark to stand on. With None nothing shows, and the page says so.
-local ghost
+-- Live preview with the game's own cast bars (the author, 9 Dec: "cast bar shows nothing in live
+-- preview"; 12 Dec, Target Cast Bar: "It would be nice to have it with the actual game's castbar").
+-- The game draws its bars only during a real cast, and their frames are the game's to run, so
+-- nothing is cast on them: a sample cast of FamiliarPad's, drawn with the game's own cast bar art
+-- (castingbarframe.xml, file 5612742: CastingBarFrameBaseTemplate and SmallCastingBarFrameTemplate)
+-- at the game's bar's place and size, fills over 2 seconds, again and again. Your Cast Bar: over
+-- the game's (where Edit Mode put it). Target Cast Bar: where the Target Frame draws its own, with
+-- the orange edge when Interruptible Spells says so. None or Off: nothing shows.
+local samples = {}
+local SAMPLE_TIME = 2
+local function SampleTick(sample, elapsed)
+	sample.at = (sample.at + elapsed) % SAMPLE_TIME
+	local share = sample.at / SAMPLE_TIME
+	sample.fill:SetWidth(math.max(1, (sample:GetWidth() or 0) * share))
+	sample.spark:ClearAllPoints()
+	sample.spark:SetPoint("CENTER", sample, "LEFT", (sample:GetWidth() or 0) * share, 0)
+end
+local function Sample(key)
+	local sample = samples[key]
+	if sample then
+		return sample
+	end
+	sample = CreateFrame("Frame", nil, UIParent)
+	UI.Name(sample, "castbar.sample", "overlay")
+	sample:SetFrameStrata("HIGH")
+	local function Art(layer, sub, atlas)
+		local texture = sample:CreateTexture(nil, layer, nil, sub)
+		texture:SetAtlas(atlas)
+		return texture
+	end
+	sample.textBox = Art("BACKGROUND", 0, "ui-castingbar-textbox")
+	sample.textBox:SetPoint("TOPLEFT")
+	sample.textBox:SetPoint("BOTTOMRIGHT", 0, -12)
+	sample.back = Art("BACKGROUND", 2, "ui-castingbar-background")
+	sample.back:SetPoint("TOPLEFT", -1, 1)
+	sample.back:SetPoint("BOTTOMRIGHT", 1, -1)
+	sample.fill = Art("ARTWORK", 0, "ui-castingbar-filling-standard")
+	sample.fill:SetPoint("TOPLEFT")
+	sample.fill:SetPoint("BOTTOMLEFT")
+	sample.border = Art("ARTWORK", 4, "ui-castingbar-frame")
+	sample.border:SetPoint("TOPLEFT", -2, 2)
+	sample.border:SetPoint("BOTTOMRIGHT", 2, -2)
+	sample.spark = Art("OVERLAY", 0, "ui-castingbar-pip")
+	sample.spark:SetSize(6, 16)
+	sample.text = sample:CreateFontString(nil, "OVERLAY", _G.SystemFont_Shadow_Small and "SystemFont_Shadow_Small" or "GameFontHighlightSmall")
+	sample.text:SetPoint("TOP", sample, "BOTTOM", 0, -1)
+	sample.text:SetText("Test Cast")
+	-- (Interruptible Spells, Orange edge: as CastBar.Target draws it on the game's own.)
+	sample.edge = CreateFrame("Frame", nil, sample)
+	sample.edge:SetPoint("TOPLEFT", -2, 2)
+	sample.edge:SetPoint("BOTTOMRIGHT", 2, -2)
+	for _, edge in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+		UI.Fill(UI.Line(sample.edge, edge), ORANGE)
+	end
+	sample.at = 0
+	sample:SetScript("OnUpdate", SampleTick)
+	sample:Hide()
+	UI.AddRoot(sample, true)
+	samples[key] = sample
+	return sample
+end
+
+-- Lays the sample over a game frame, its size; else at a fallback place. Returns it shown.
+local function SampleOn(key, game, fallback)
+	local sample = Sample(key)
+	sample:ClearAllPoints()
+	local width, height = game and game:GetWidth() or 0, game and game:GetHeight() or 0
+	if game and game:GetCenter() and width > 0 and height > 0 then
+		sample:SetScale((game:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
+		sample:SetPoint("CENTER", game, "CENTER")
+		sample:SetSize(width, height)
+	else
+		sample:SetScale(1)
+		fallback(sample)
+	end
+	sample.at = 0
+	sample:Show()
+	return sample
+end
+
 function CastBar.Ghost()
 	local game = _G.PlayerCastingBarFrame or _G.CastingBarFrame
 	if not (CastBar.testing and game and Set("show") == "game") then
-		if ghost then
-			ghost:Hide()
+		if samples.player then
+			samples.player:Hide()
 		end
 		return nil
 	end
-	if not ghost then
-		ghost = CreateFrame("Frame", nil, UIParent)
-		UI.Name(ghost, "castbar.ghost", "overlay")
-		ghost:SetFrameStrata("MEDIUM")
-		UI.Background(ghost, { 0, 0, 0, 0.45 })
-		UI.Outline(ghost, 1)
-		UI.AddRoot(ghost, true)
+	local sample = SampleOn("player", game, function(bar)
+		bar:SetSize(208, 11)
+		bar:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 220)
+	end)
+	sample.edge:Hide()
+	return sample
+end
+
+-- Target Cast Bar's sample: where the Target Frame draws its cast bar, whether or not something
+-- is targeted (with nothing targeted, under where the Target Frame sits).
+function CastBar.TargetSample(on)
+	if not (on and CastBar.testing and Set("target") ~= "off") then
+		if samples.target then
+			samples.target:Hide()
+		end
+		return nil
 	end
-	ghost:ClearAllPoints()
-	ghost:SetPoint("TOPLEFT", game, "TOPLEFT", -2, 2)
-	ghost:SetPoint("BOTTOMRIGHT", game, "BOTTOMRIGHT", 2, -2)
-	ghost:Show()
-	return ghost
+	local target = _G.TargetFrame
+	local sample = SampleOn("target", TargetBar(), function(bar)
+		bar:SetSize(150, 10)
+		if target and target:GetCenter() then
+			bar:SetPoint("TOPLEFT", target, "BOTTOMLEFT", 25, -10)
+		else
+			bar:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 270, -130)
+		end
+	end)
+	sample.edge:SetShown(Set("interrupt") == "edge")
+	return sample
 end
 
 -- Live preview (UI/Live.lua): a test cast of 2 seconds, over and over, while Interface › Cast
@@ -364,6 +454,9 @@ function CastBar.Test(on)
 	CastBar.Ghost()
 	if UI.CastRing then
 		UI.CastRing.Test(on) -- (the ring on the crosshair runs its own test cast beside it)
+	end
+	if not on then
+		CastBar.TargetSample(false)
 	end
 	if not on then
 		if cast and cast.test then

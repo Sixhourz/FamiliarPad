@@ -751,6 +751,10 @@ function Describe(page, row)
 	end
 	-- (Never empty, promise 6: a row with nothing to say shows what the page is for.)
 	page.about:SetText(row and UI.RowAbout(row) or page.sub or "")
+	if page.docking and UI.Live then
+		UI.Live.Label(page, row and (row.label .. ": " .. ValueText(row)) or nil)
+		UI.Live.Row(page, row) -- (before and after, one row at a time: UI/Live.lua)
+	end
 	if page.liveNote then
 		-- (A note may follow the settings: what a test shows depends on them.)
 		local note = page.live.note
@@ -758,9 +762,6 @@ function Describe(page, row)
 			note = note()
 		end
 		page.liveNote:SetText(note or "Live: the change shows on your screen at once.")
-	end
-	if page.docking and UI.Live then
-		UI.Live.Label(page, row and (row.label .. ": " .. ValueText(row)) or nil)
 	end
 	if row and row.default ~= nil then
 		local saved = row.get

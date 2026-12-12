@@ -35,10 +35,21 @@ UI.AddPage({
 	tab = "Cast Bar",
 	live = {
 		side = "left",
+		-- (the author, 12 Dec: Target Cast Bar's rows showed only an empty box over the bar. Each row's
+		-- preview is now the bar it is about: the target's for Target Cast Bar, yours for the rest.)
 		note = function()
+			local now = UI.Live and UI.Live.Current()
+			local row = now and now.row
+			if row and row.targetBar then
+				if ns.db.cast.target == "off" then
+					return "Live: Show is Off, so the target's cast bar doesn't show."
+				end
+				return "Live: a test cast runs on the target's cast bar, where the Target Frame draws it, drawn the game's way."
+					.. (ns.db.cast.interrupt == "edge" and " The orange edge marks a spell you can interrupt." or "")
+			end
 			local show = ns.db.cast.show
 			if show == "game" then
-				return "Live: the box marks where the game draws its cast bar. It fills on a real cast. Position, Width and the rows under them are for FamiliarPad's cast bar."
+				return "Live: a test cast runs where the game draws its cast bar, drawn the game's way. Position, Width and the rows under them are for FamiliarPad's cast bar."
 			elseif show == "none" then
 				return "Live: Show is None, so no cast bar shows; the cast ring on the crosshair runs a test cast if it is On."
 			end
@@ -46,12 +57,23 @@ UI.AddPage({
 		end,
 		Start = function() UI.CastBar.Test(true) end,
 		Stop = function() UI.CastBar.Test(false) end,
-		Target = function()
+		Target = function(row)
+			if row and row.targetBar then
+				return UI.CastBar.TargetSample(true)
+			end
+			UI.CastBar.TargetSample(false)
 			local show = ns.db.cast.show
 			if show == "game" then
 				return UI.CastBar.Ghost()
 			end
 			return show == "padline" and UI.CastBar.Frame() or nil
+		end,
+		-- (The part a row is about, ringed: the spell's name or the time left on FamiliarPad's bar.)
+		Watch = function(row)
+			local frame = ns.db.cast.show == "padline" and UI.CastBar.Frame()
+			if frame and row and row.watchPart then
+				return frame[row.watchPart], row.watchPart == "name" and "the spell's name" or "the time left"
+			end
 		end,
 	},
 	title = "Cast Bar",
@@ -77,17 +99,17 @@ UI.AddPage({
 						min = 150, max = 600, step = 10, format = function(value) return value and ("%d px"):format(value) or "" end }),
 					Row("slider", "Height", "height", "How tall FamiliarPad's cast bar is.", {
 						min = 12, max = 32, step = 2, format = function(value) return value and ("%d px"):format(value) or "" end }),
-					Row("toggle", "Show Spell Name", "name", "The spell's name above the bar."),
+					Row("toggle", "Show Spell Name", "name", "The spell's name above the bar.", { watchPart = "name" }),
 					Row("choice", "Show Time Left", "time", "The time left above the bar, with or without the cast's whole time.", {
-						choices = { { "left", "1.2 s" }, { "total", "1.2 / 3.0 s" }, { "off", "Off" } } }),
+						choices = { { "left", "1.2 s" }, { "total", "1.2 / 3.0 s" }, { "off", "Off" } }, watchPart = "time" }),
 				} },
 			},
 			{
 				{ "Target Cast Bar", {
 					Row("choice", "Show", "target", "The game's own cast bar on the Target Frame, or none.", {
-						choices = { { "game", "On target frame" }, { "off", "Off" } } }),
+						choices = { { "game", "On target frame" }, { "off", "Off" } }, targetBar = true }),
 					Row("choice", "Interruptible Spells", "interrupt", "An orange edge round the target's cast bar while its spell can be interrupted.", {
-						choices = { { "edge", "Orange edge" }, { "game", "Game's look" } } }),
+						choices = { { "edge", "Orange edge" }, { "game", "Game's look" } }, targetBar = true }),
 				} },
 				{ "Advanced", {
 					Row("toggle", "Hide Game Cast Bar", "hideGame", "The game's own cast bar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight."),

@@ -30,7 +30,25 @@ local BELOW_BAR = 24 -- (above the bar by default: this far over its top)
 local frame
 local want -- the words to show, or nil
 local gone = 0 -- how long nothing has been there
-local preview -- a sample shown by the page's Live Preview or Edit Mode: { label, name }
+local preview -- a sample shown for the layout check: { label, name }
+local wanted -- the page's Live Preview or Edit Mode wants the sample, whenever the prompt is On
+local playing -- "out": Live Preview plays Fade Out (the plate goes and stays gone till the next play)
+local SAMPLE_NAME = "Tithris"
+
+local function Sample()
+	if preview then
+		return preview
+	end
+	if wanted and ns.PromptOn() then
+		return { label = ns.GameText("INTERACT", "Interact"), name = SAMPLE_NAME }
+	end
+	return nil
+end
+
+-- Live Preview slows a fade under half a second four times (UI/Live.lua), only while it shows one.
+local function Stretch()
+	return wanted and UI.Live and UI.Live.Stretch and UI.Live.Stretch() or 1
+end
 
 local function Fade(key)
 	local value = ns.db.prompt[key]
@@ -156,13 +174,13 @@ function Prompt.Tick(elapsed)
 		return
 	end
 	local alpha = frame:GetAlpha() or 0
-	if want then
-		local time = Fade("fadeIn")
+	if want and playing ~= "out" then
+		local time = Fade("fadeIn") * Stretch()
 		alpha = time > 0 and math.min(1, alpha + elapsed / time) or 1
 	else
 		gone = gone + elapsed
 		if gone >= LINGER then
-			local time = Fade("fadeOut")
+			local time = Fade("fadeOut") * Stretch()
 			alpha = time > 0 and math.max(0, alpha - elapsed / time) or 0
 		end
 	end
@@ -172,14 +190,48 @@ function Prompt.Tick(elapsed)
 	end
 end
 
+-- The recorder (overseer, 12 Dec): a line each time the plate shows, changes or goes, with the
+-- name, whether the thing is a unit or an object, and fight y/n, so a run proves the mailbox and
+-- in-fight cases from the log. Samples are not logged.
+local said
+local function Ask(name, unit)
+	local fn = _G[name]
+	if type(fn) ~= "function" then
+		return nil
+	end
+	local ok, value = pcall(fn, unit)
+	return ok and value or nil
+end
+local function Record(now)
+	local text = "gone"
+	if now then
+		local kind = not now.unit and "pet" or (Ask("UnitIsGameObject", now.unit) and "object") or "unit"
+		text = ("shows: %s%s · %s%s"):format(now.label or "?", now.name and (": " .. now.name) or " (no name)", kind,
+			now.unit and (" " .. now.unit) or "")
+	end
+	if text == said then
+		return
+	end
+	said = text
+	local fight = InCombatLockdown() or Ask("UnitAffectingCombat", "player")
+	ns.Log("press", "prompt %s · fight %s", text, fight and "y" or "n")
+end
+
 -- Reads the game again (each tick of Core/Interact.lua's watch, and on the events it hears).
 function Prompt.Update()
-	local now = preview or Prompt.Now()
+	local sample = Sample()
+	local now = sample or Prompt.Now()
+	if not sample then
+		Record(now)
+	end
 	if now then
 		if not frame then
 			Make()
 		end
-		want, gone = now, 0
+		want = now
+		if playing ~= "out" then
+			gone = 0
+		end
 		frame.text:SetText(Prompt.Line(now))
 		Fit()
 		if not frame:IsShown() then
@@ -196,20 +248,41 @@ function Prompt.Update()
 	end
 end
 
--- A sample on the screen, for the page's Live Preview and Edit Mode: shown at once, full.
+-- A sample on the screen, for the page's Live Preview and Edit Mode: shown at once, full, and
+-- again whenever the prompt is turned On while it is wanted (so the switch is seen working).
 function Prompt.Preview(on)
-	preview = on and { label = ns.GameText("INTERACT", "Interact"), name = "Tithris" } or nil
+	wanted, preview, playing = on or nil, nil, nil
 	Prompt.Update()
-	if on then
+	if frame and Sample() then
 		frame:SetAlpha(1)
 	elseif frame and not want then
 		frame:SetAlpha(0)
 		frame:Hide()
 	end
-	return frame
+	return Sample() and frame or nil
 end
 function Prompt.Previewing()
-	return preview ~= nil
+	return Sample() ~= nil
+end
+
+-- Live Preview plays a fade (UI/Pages/Interact.lua, each 1.5 s, slowed ×4 under 0.5 s): "in"
+-- from nothing to full over Fade In; "out" from full, 0.25 s, then to nothing over Fade Out. nil:
+-- the plate full and still.
+function Prompt.Play(part)
+	if not (frame and Sample()) then
+		return
+	end
+	frame:Show()
+	if part == "in" then
+		playing, want = nil, Sample()
+		frame:SetAlpha(0)
+	elseif part == "out" then
+		playing, gone = "out", 0
+		frame:SetAlpha(1)
+	else
+		playing = nil
+		frame:SetAlpha(1)
+	end
 end
 
 function Prompt.Frame()
@@ -219,6 +292,7 @@ end
 -- The longest name a player could meet, for the layout check: the plate grows to fit it.
 function Prompt.Sample(name)
 	preview = { label = ns.GameText("INTERACT", "Interact"), name = name }
+	wanted = true
 	Prompt.Update()
 	frame:SetAlpha(1)
 	return frame

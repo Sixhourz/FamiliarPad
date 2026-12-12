@@ -285,6 +285,28 @@ function Run(ns)
 	check(plate.Now() ~= nil, "closed: the plate again")
 	Clear()
 
+	-- The recorder: a line when the plate shows and when it goes, with unit or object and fight.
+	local function LastPrompt()
+		local found
+		for _, line in ipairs(ns.db.debug.lines) do
+			if type(line) == "string" and line:find("prompt ", 1, true) and line:find("fight", 1, true) then
+				found = line
+			end
+		end
+		return found
+	end
+	ns.db.debug.on = true
+	MOCK.units.softinteract, MOCK.unitNames.softinteract = "Creature-0-9", "Tithris"
+	reach.softinteract = true
+	plate.Update()
+	local said = LastPrompt()
+	check(said and said:find("shows: Interact: Tithris · unit softinteract · fight n", 1, true), "the log: what shows, a unit, no fight")
+	Clear()
+	plate.Update()
+	said = LastPrompt()
+	check(said and said:find("prompt gone · fight n", 1, true), "and when it goes")
+	ns.db.debug.on = false
+
 	-- The layout at three sizes with the longest name (promise 10).
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
@@ -371,6 +393,89 @@ function Run(ns)
 	end
 	MOCK.uiParentSize = { 1920, 1080 }
 	UI.FitToScreen()
+	UI.ShowPage(view)
+	-- Each row shows its own change on the plate (the author, 12 Dec: "live preview doesn't really show
+	-- what happens when I change a setting for Interact Prompt").
+	local function ViewRow(label)
+		for index, row in ipairs(view.rows) do
+			if row.label == label then
+				return index, row
+			end
+		end
+	end
+	local Live = UI.Live
+	-- The switch: Off, the plate goes; On again, it comes back at once.
+	UI.Select(view, (ViewRow("Interact Prompt")))
+	MOCK.Pad("PADDRIGHT")
+	equal(ns.PromptOn(), false, "the switch Off in the live view")
+	check(not frame:IsShown() or frame:GetAlpha() == 0, "Off: the plate goes")
+	contains(view.liveNote:GetText(), "turn Interact Prompt On", "and the gold line says how to see it")
+	MOCK.Pad("PADDRIGHT")
+	equal(ns.PromptOn(), true, "On again")
+	check(frame:IsShown() and frame:GetAlpha() == 1, "On: the plate comes back at once, with no need to leave the page")
+	-- Button: the plate's picture follows the row; the Watch mark rings that slot on the bar.
+	local spotIndex = ViewRow("Button")
+	UI.Select(view, spotIndex)
+	local spot = ns.db.prompt.spot
+	local shown = frame.text:GetText()
+	contains(shown, "Tithris", "the plate with its sample")
+	MOCK.Pad("PADDRIGHT")
+	local moved = ns.db.prompt.spot
+	check(moved ~= spot, "Right: another button")
+	check(frame.text:GetText() ~= shown, "the plate's picture changes with it")
+	local watch = Live.WatchFrame()
+	check(watch and watch:IsShown(), "the Watch mark shows")
+	local slot = UI.Bar.SlotOf("", moved)
+	check(slot and watch:GetParent() == slot, "round that button's slot on the bar")
+	contains(watch.text:GetText(), "Interact while the prompt shows", "saying what it becomes")
+	MOCK.Advance(1.5)
+	equal(ns.db.prompt.spot, moved, "Button never takes turns: it moves a pick")
+	MOCK.Pad("PADDLEFT")
+	equal(ns.db.prompt.spot, spot, "(back as it was)")
+	-- Show Name: Before and Now take turns on the plate.
+	UI.Select(view, (ViewRow("Show Name")))
+	contains(frame.text:GetText(), "Tithris", "Show Name On: the sample name")
+	MOCK.Pad("PADDRIGHT")
+	equal(ns.db.prompt.name, false, "Off")
+	check(not frame.text:GetText():find("Tithris", 1, true), "the plate without the name")
+	MOCK.Advance(1.5)
+	contains(frame.text:GetText(), "Tithris", "1.5 s on: Before, with the name")
+	contains(Live.MarkFrame().text:GetText(), "Before", "the tag says Before")
+	MOCK.Advance(1.5)
+	check(not frame.text:GetText():find("Tithris", 1, true), "then Now again")
+	MOCK.Pad("PADDLEFT")
+	equal(ns.db.prompt.name, true, "(back On)")
+	-- Fade In: the plate fades in again every 1.5 s, slowed ×4 under half a second.
+	ns.db.advanced = true
+	UI.ShowPage(view)
+	UI.Select(view, (ViewRow("Fade In")))
+	equal(ns.db.prompt.fadeIn, 0.2, "Fade In 0.2 s")
+	equal(Live.Stretch(), 4, "under half a second: Slow ×4")
+	contains(Live.MarkFrame().text:GetText(), "Slow ×4", "and the tag says so")
+	MOCK.Advance(1.5)
+	local alpha = frame:GetAlpha()
+	check(alpha < 0.2, "each turn the plate starts again from nothing")
+	frame.scripts.OnUpdate(frame, 0.4)
+	near(frame:GetAlpha(), alpha + 0.5, 0.05, "and fades in over 0.8 s (0.2 s ×4)")
+	contains(view.liveNote:GetText(), "fades in", "the gold line says what plays")
+	-- Fade Out: the plate goes again every 1.5 s, after the 0.25 s linger.
+	UI.Select(view, (ViewRow("Fade Out")))
+	MOCK.Advance(1.5)
+	check(frame:GetAlpha() > 0.95, "Fade Out: the plate full first")
+	frame.scripts.OnUpdate(frame, 0.2)
+	equal(frame:GetAlpha(), 1, "the 0.25 s linger first")
+	frame.scripts.OnUpdate(frame, 0.6)
+	near(frame:GetAlpha(), 0.5, 0.05, "then fades over 1.2 s (0.3 s ×4) after the linger")
+	frame.scripts.OnUpdate(frame, 1)
+	equal(frame:GetAlpha(), 0, "and is gone till the next turn")
+	check(frame:IsShown(), "(still on the screen for the next turn)")
+	MOCK.Advance(1.5)
+	check(frame:GetAlpha() > 0.95, "next turn: full again")
+	UI.Select(view, 1)
+	frame.scripts.OnUpdate(frame, 2)
+	equal(frame:GetAlpha(), 1, "a row with no fade: the plate full and still")
+	ns.db.advanced = false
+	UI.ShowPage(view)
 	MOCK.Pad("PAD2")
 	equal(UI.CurrentPage(), page, "Back: the page again")
 	check(not frame:IsShown(), "and the sample is gone")

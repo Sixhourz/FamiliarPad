@@ -108,13 +108,54 @@ function Run(ns)
 	-- Interface › Set change: the bar plays the change by itself.
 	page = OpenLive("Interface", "Set change")
 	check(Live.Showing() == page, "Set change: live")
-	equal(UI.Bar.HeldLayer(), "", "nothing held to begin with")
+	-- (Before and after, board LiveBeforeAfter: only the picked row's part moves; the {lt} set
+	-- stays held, so the part is seen against it.)
+	equal(page.rows[page.selected].part, "held", "the first row is about the held bar")
+	equal(UI.Bar.HeldLayer(), "LT", "the bar holds {lt} for it")
 	MOCK.Advance(1)
-	equal(UI.Bar.HeldLayer(), "LT", "a second on: the bar shows a trigger held")
-	MOCK.Advance(1)
-	equal(UI.Bar.HeldLayer(), "", "a second more: let go again")
-	MOCK.Advance(1)
-	equal(UI.Bar.HeldLayer(), "LT", "and so on")
+	equal(UI.Bar.HeldLayer(), "LT", "and keeps holding it: nothing else plays")
+	local watch = Live.WatchFrame()
+	check(watch and watch:IsShown(), "the Watch mark rings the part")
+	contains(watch.text:GetText(), "Watch: the held bar", "and names it")
+	contains(page.liveNote:GetText(), "only Grow plays", "the gold line says only that row plays")
+	-- Before and Now take turns once the value is changed; Now is what is saved.
+	local grow = page.rows[page.selected]
+	local was = grow.get()
+	MOCK.Pad("PADDRIGHT")
+	equal(grow.get(), not was, "Right: the row holds the new value")
+	equal(ns.db.bar.expand, not was, "saved")
+	contains(mark.text:GetText(), "Now · Grow", "the tag says Now")
+	MOCK.Advance(1.5)
+	contains(mark.text:GetText(), "Before · Grow", "1.5 s on: Before")
+	equal(ns.db.bar.expand, was, "the bar shows the old value meanwhile")
+	equal(grow.get(), not was, "while the row still reads Now")
+	MOCK.Advance(1.5)
+	contains(mark.text:GetText(), "Now · Grow", "and Now again")
+	equal(ns.db.bar.expand, not was, "the new value back")
+	MOCK.Advance(1.5)
+	equal(ns.db.bar.expand, was, "(Before again)")
+	MOCK.Pad("PADDDOWN")
+	equal(ns.db.bar.expand, not was, "leaving the row mid-turn: Now is put back")
+	MOCK.Pad("PADDUP")
+	MOCK.Pad("PADDLEFT")
+	equal(ns.db.bar.expand, was, "(the row back as it was)")
+	-- A time under half a second plays four times slower, and says so.
+	local flash
+	for index, row in ipairs(page.rows) do
+		if row.part == "flash" then
+			flash = index
+		end
+	end
+	UI.Select(page, flash)
+	contains(mark.text:GetText(), "Slow ×4", "Flash, 0.3 s: Slow ×4 on the tag")
+	equal(Live.Stretch(), 4, "and the bar's fades take four times as long")
+	contains(Live.WatchFrame().text:GetText(), "the flash on", "Watch: the flash")
+	for index, row in ipairs(page.rows) do
+		if row.part == "held" and row.kind == "slider" then
+			UI.Select(page, index)
+		end
+	end
+	equal(Live.Stretch(), 1, "a row that isn't a time: no slowing")
 
 	-- Interface › Cast Bar: a test cast, over and over.
 	page = OpenLive("Interface", "Cast Bar")
@@ -140,12 +181,62 @@ function Run(ns)
 	UI.CastBar.Apply()
 	UI.Select(page, page.selected)
 	local ghost = UI.CastBar.Ghost()
-	check(ghost and ghost:IsShown(), "the game's cast bar: a box shows where the game draws it")
+	check(ghost and ghost:IsShown(), "the game's cast bar: a test cast shows where the game draws it")
 	check(mark:IsShown() and mark:GetParent() == ghost, "marked Live")
-	contains(page.liveNote:GetText(), "where the game draws its cast bar", "and the gold line says what the box is")
+	contains(page.liveNote:GetText(), "where the game draws its cast bar", "and the gold line says what runs")
+	equal(ghost.fill:GetAtlas(), "ui-castingbar-filling-standard", "drawn with the game's own cast bar art")
+	equal(ghost.text:GetText(), "Test Cast", "named Test Cast")
 	MOCK.Flush()
 	MOCK.ResolveLayout()
-	near(ghost:GetBottom(), PlayerCastingBarFrame:GetBottom() - 2, 1, "it sits on the game's cast bar")
+	near(ghost:GetBottom(), PlayerCastingBarFrame:GetBottom(), 1, "it sits on the game's cast bar")
+	near(ghost:GetWidth(), 208, 1, "at its size")
+	local before = ghost.fill:GetWidth()
+	ghost.scripts.OnUpdate(ghost, 1)
+	check(ghost.fill:GetWidth() > before, "and it fills")
+	-- Target Cast Bar (the author, 12 Dec: "Target castbar doesn't look like there's any preview really
+	-- here"): a test cast where the Target Frame draws its cast bar, never over your bar.
+	TargetFrame = CreateFrame("Frame", nil, UIParent)
+	TargetFrame:SetSize(232, 100)
+	TargetFrame:SetPoint("TOPLEFT", 250, -20)
+	local targetRow
+	for index, row in ipairs(page.rows) do
+		if row.targetBar and row.label == "Show" then
+			targetRow = index
+		end
+	end
+	ns.db.cast.target, ns.db.cast.interrupt = "game", "edge"
+	UI.Select(page, targetRow)
+	local sample = UI.CastBar.TargetSample(true)
+	check(sample and sample:IsShown() and sample ~= ghost, "Target Cast Bar: a test cast of its own")
+	check(mark:GetParent() == sample, "marked Live")
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	check(sample:GetTop() <= TargetFrame:GetBottom() and sample:GetLeft() >= TargetFrame:GetLeft(),
+		"under the Target Frame, where the game draws the target's")
+	check(sample:GetBottom() > 400, "nowhere near your bar")
+	check(sample.edge:IsShown(), "Interruptible Spells, Orange edge: the edge shows")
+	contains(page.liveNote:GetText(), "target's cast bar", "the gold line says which bar")
+	ns.db.cast.interrupt = "game"
+	UI.Select(page, targetRow)
+	check(not sample.edge:IsShown(), "Game's look: no edge")
+	for _, size in ipairs(SIZES) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		UI.Select(page, targetRow)
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckOnScreen({ sample }))) do
+			check(false, ("the target's test cast at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	ns.db.cast.target = "off"
+	UI.Select(page, targetRow)
+	check(not sample:IsShown(), "Show Off: no test cast")
+	contains(page.liveNote:GetText(), "Off", "and the gold line says why")
+	ns.db.cast.target, ns.db.cast.interrupt = "game", "edge"
+	UI.Select(page, 1)
+	check(not sample:IsShown(), "your cast bar's rows: the target's goes")
+	TargetFrame = nil
 	ns.db.cast.show = "none"
 	UI.CastBar.Apply()
 	UI.Select(page, page.selected)

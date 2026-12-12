@@ -59,8 +59,18 @@ local function Times(value)
 	return value and ("%.2fx"):format(value) or ""
 end
 
-local TIME = { min = 0, max = 1, step = 0.01, format = Seconds }
+local TIME = { min = 0, max = 1, step = 0.01, format = Seconds, time = true } -- (time: Live may slow it, UI/Live.lua)
 local ALPHA = { min = 0, max = 1, step = 0.05, format = Share }
+
+-- The part of the bar a Set change row is about (UI/Bar.lua's Bar.LivePart): only it moves in Live
+-- Preview, ringed by the Watch mark (board LiveBeforeAfter).
+local function Part(part, extra)
+	local row = { part = part }
+	for name, value in pairs(extra or {}) do
+		row[name] = value
+	end
+	return row
+end
 
 UI.AddPage({
 	section = "Interface",
@@ -116,35 +126,46 @@ UI.AddPage({
 	sub = "How the bar changes when {lt} or {rt} is held. The start values are Forever's own.",
 	live = {
 		side = "left",
-		note = "Live: the bar plays the change by itself every 2 seconds, so you see it without holding anything.",
+		note = function()
+			local now = UI.Live.Current()
+			local row = now and now.row
+			if row and row.part then
+				return ("Live: only %s plays. Change it and Before and Now take turns."):format(row.label)
+			end
+			return "Live: the bar plays the change by itself every 2 seconds, so you see it without holding anything."
+		end,
 		Start = function() UI.Bar.Live(true, true) end,
 		Stop = function() UI.Bar.Live(false) end,
 		Target = function() return UI.Bar.Box() end,
+		-- (Before and after, one row at a time: UI/Live.lua.)
+		Focus = function(row) UI.Bar.LivePart(row and row.part or nil) end,
+		Play = function() UI.Bar.LivePlay() end,
+		Watch = function(row) return UI.Bar.LiveWatch(row and row.part) end,
 	},
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
 				{ "Held bar", {
-					Row("toggle", "Grow", "expand", "The held bar grows from 208 x 68 to 266 x 86 and its slots from 32 to 40, as Forever's."),
-					Row("toggle", "Highlight", "highlight", "The glow behind the held bar and its trigger. Off: no glow, no fades."),
-					Row("slider", "Glow Behind the Bar", "focusAlpha", "How bright the glow behind the held bar is. Forever: 37.5%.", ALPHA),
-					Row("slider", "Slot Shadow", "shadowTo", "How dark the held slots' shadows end. Forever: 40%.", ALPHA),
-					Row("slider", "Shadow Fade", "shadowTime", "How long the shadows take to fade. Forever: 0.33 s.", TIME),
+					Row("toggle", "Grow", "expand", "The held bar grows from 208 x 68 to 266 x 86 and its slots from 32 to 40, as Forever's.", Part("held")),
+					Row("toggle", "Highlight", "highlight", "The glow behind the held bar and its trigger. Off: no glow, no fades.", Part("held")),
+					Row("slider", "Glow Behind the Bar", "focusAlpha", "How bright the glow behind the held bar is. Forever: 37.5%.", Part("held", ALPHA)),
+					Row("slider", "Slot Shadow", "shadowTo", "How dark the held slots' shadows end. Forever: 40%.", Part("shadow", ALPHA)),
+					Row("slider", "Shadow Fade", "shadowTime", "How long the shadows take to fade. Forever: 0.33 s.", Part("shadow", TIME)),
 				} },
 			},
 			{
 				{ "Trigger glow", {
-					Row("slider", "Flash", "flashTime", "The trigger's glyph flashes and fades in this time. Forever: 0.3 s.", TIME),
-					Row("slider", "Glow Start", "glowFrom", "The glow behind the trigger starts this bright. Forever: 70%.", ALPHA),
-					Row("slider", "Glow While Held", "glowTo", "And settles this bright while held. Forever: 20%.", ALPHA),
-					Row("slider", "Glow In", "glowIn", "How long it takes to settle. Forever: 0.5 s.", TIME),
-					Row("slider", "Glow Out", "glowOut", "How long it takes to go once let go. Forever: 0.33 s.", TIME),
+					Row("slider", "Flash", "flashTime", "The trigger's glyph flashes and fades in this time. Forever: 0.3 s.", Part("flash", TIME)),
+					Row("slider", "Glow Start", "glowFrom", "The glow behind the trigger starts this bright. Forever: 70%.", Part("glow", ALPHA)),
+					Row("slider", "Glow While Held", "glowTo", "And settles this bright while held. Forever: 20%.", Part("glow", ALPHA)),
+					Row("slider", "Glow In", "glowIn", "How long it takes to settle. Forever: 0.5 s.", Part("glow", TIME)),
+					Row("slider", "Glow Out", "glowOut", "How long it takes to go once let go. Forever: 0.33 s.", Part("glowOut", TIME)),
 				} },
 				{ "Press", {
 					Row("slider", "Shortest Press", "pressTime",
-						"A slot shows pressed for as long as its button is down, and at least this long. Forever: 0 s.", TIME),
+						"A slot shows pressed for as long as its button is down, and at least this long. Forever: 0 s.", Part("press", TIME)),
 					Row("slider", "Press Shrink", "pressShrink", "How much smaller a pressed slot gets.",
-						{ min = 0, max = 8, step = 1, format = Pixels }),
+						Part("press", { min = 0, max = 8, step = 1, format = Pixels })),
 				} },
 			},
 		})

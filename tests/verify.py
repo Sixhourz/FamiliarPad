@@ -128,6 +128,11 @@ def bad_escape(line):
 # Built-in atlases known to exist in WoW Forever 1.60.1. SetAtlas with a name it lacks quietly
 # keeps the old picture, so every atlas FamiliarPad uses is listed here with where it was found.
 KNOWN_ATLASES = {
+    # The game's cast bar art, for Live Preview's test cast drawn the game's way (UI/CastBar.lua, 12 Dec):
+    # castingbarframe.xml (file 5612742, 1.60.1.71309), CastingBarFrameBaseTemplate and
+    # SmallCastingBarFrameTemplate (the Target Frame's). Not yet seen drawn from FamiliarPad.
+    "ui-castingbar-textbox", "ui-castingbar-background", "ui-castingbar-filling-standard",
+    "ui-castingbar-frame", "ui-castingbar-pip",
     "common-search-clearbutton",  # seen drawing in Hitlist's search box
     # The look pass (UI/Look.lua, 11 Dec): in the game's atlas tables at 1.60.1.71309 (UiTextureAtlasMember),
     # not yet seen drawn from FamiliarPad (the author's screenshot settles each). File: the FileDataID it is on.

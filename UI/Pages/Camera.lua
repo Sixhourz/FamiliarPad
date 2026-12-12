@@ -57,6 +57,7 @@ UI.AddPage({
 	section = "Camera and feel",
 	tab = "Camera",
 	live = {
+		beforeAfter = false, -- (you feel the camera: two values taking turns would fight your hands; board LiveBeforeAfter)
 		side = "left",
 		note = "Live: nothing to draw, you feel it. Turn the camera and walk about while you change a row.",
 	},

@@ -16,6 +16,20 @@
 -- follows the row picked. It is the text colour, never gold (redesign group 1: gold is only
 -- where you are, so two gold edges would read as two focuses). It belongs to the thing it marks, so it hides and moves with it.
 -- Nothing here runs in a fight: the window closes when one starts.
+--
+-- Before and after, one setting at a time (board LiveBeforeAfter, the author OK'd 11 Dec 10:41 PM; his
+-- words, 5:16 PM: "when you toggle something, you need a before and after"):
+--   1. Only the row picked moves: page.live.Focus(row) narrows the preview to its part, and
+--      page.live.Play(row) plays that part again every 1.5 s.
+--   2. A Watch mark rings that part and names it: page.live.Watch(row) gives { region, words }.
+--   3. Once the value is changed, Before (the value when the row was picked) and Now take turns,
+--      1.5 s each, and the tag says which. Leaving the row, the page or the window, logging out,
+--      always puts Now back: nothing swapped is ever saved.
+--   4. A time under half a second (row.time) plays four times slower and the tag says Slow ×4
+--      (Live.Stretch, read by what plays it). Only the preview is slowed.
+--   page.live.beforeAfter = false: a page whose rows can't take turns (Camera: you can't feel two
+--   values at once; Interact: its switch moves a pick onto a button).
+--   Target(row) is told the row picked, so the mark can follow the part of the screen it changes.
 
 local _, ns = ...
 local UI = ns.UI
@@ -85,13 +99,16 @@ function Live.Mark(target, text)
 	end
 end
 
+local Watch -- (below)
+
 -- What the tag says: "Live", then the row picked and its value.
 function Live.Label(page, text)
 	if page ~= showing then
 		return
 	end
 	-- (A change may have made the thing to mark, or swapped it: ask again.)
-	local target = page.live.Target and page.live.Target() or nil
+	local row = page.rows and page.rows[page.selected or 1]
+	local target = page.live.Target and page.live.Target(row) or nil
 	if target ~= (mark and mark.target) then
 		Live.Mark(target)
 	end
@@ -117,6 +134,7 @@ function Live.Start(page)
 	end
 	local row = page.rows and page.rows[page.selected or 1]
 	Live.Label(page, row and (row.label .. ": " .. UI.RowValue(row)) or nil)
+	Live.Row(page, row)
 	ns.Log("ui", "live: %s%s", page.section, page.tab and (" › " .. page.tab) or "")
 end
 
@@ -125,6 +143,7 @@ function Live.Stop()
 	if not page then
 		return
 	end
+	Live.Leave()
 	showing = nil
 	Live.Mark(nil)
 	if page.live.Stop then
@@ -139,3 +158,225 @@ end
 function Live.MarkFrame()
 	return mark
 end
+
+-- Before and after ------------------------------------------------------------------------------
+
+local SWAP = 1.5 -- seconds each of Before and Now
+local SLOW, SHORT = 4, 0.5 -- a time under SHORT plays SLOW times slower
+local TAKES_TURNS = { toggle = true, choice = true, slider = true }
+local current -- { page, row, before, now, phase = "now" or "before", get / set = the row's own while Before shows }
+local Unshadow
+local ticker
+
+local function Same(a, b)
+	if type(a) == "number" and type(b) == "number" then
+		return math.abs(a - b) < 1e-6
+	end
+	return a == b
+end
+
+-- The row's value as words, for a value it may not hold now.
+local function ValueOf(row, value)
+	local get = row.get
+	row.get = function() return value end
+	local ok, text = pcall(UI.RowValue, row)
+	row.get = get
+	return ok and text or tostring(value)
+end
+
+local function TurnsOn(page, row)
+	return row and page.live.beforeAfter ~= false and TAKES_TURNS[row.kind] and row.set and row.get and not row.noTurns
+end
+
+-- The row's own get and set back.
+Unshadow = function(row, which)
+	which = which or current
+	if which and which.get then
+		row.get, row.set = which.get, which.set
+		which.get, which.set = nil, nil
+	end
+end
+
+-- Puts a value on the screen without it being the row's: the row still reads Now meanwhile.
+local function Show(value)
+	local row = current.row
+	if value == nil or Same(value, current.now) then
+		local set = current.set or row.set
+		Unshadow(row)
+		Try("now", set, current.now)
+		current.phase = "now"
+	else
+		local set = current.set or row.set
+		if not current.get then
+			-- (While Before shows, the row reads Now, and a change made meanwhile is a change from
+			-- Now: its set first puts the row back as it was.)
+			current.get, current.set = row.get, row.set
+			local now, own = current.now, current
+			row.get = function() return now end
+			row.set = function(changed)
+				Unshadow(row, own)
+				own.phase = "now"
+				return own.realSet(changed)
+			end
+			current.realSet = set
+		end
+		Try("before", set, value)
+		current.phase = "before"
+	end
+end
+
+-- Whether the preview is slowed now: the row picked is a time under half a second.
+function Live.Stretch()
+	if not (showing and current and current.row and current.row.time) then
+		return 1
+	end
+	local value = current.phase == "before" and current.before or current.now
+	return type(value) == "number" and value > 0 and value < SHORT and SLOW or 1
+end
+
+local function Tag()
+	local row = current.row
+	local changed = not Same(current.before, current.now) and TurnsOn(current.page, row)
+	local value = current.phase == "before" and current.before or current.now
+	local head = not changed and "Live" or (current.phase == "before" and "Before" or "Now")
+	local text = head .. " · " .. row.label .. ": " .. ValueOf(row, value)
+	if Live.Stretch() > 1 then
+		text = text .. " · Slow ×" .. SLOW
+	end
+	if mark and mark.target then
+		mark.text:SetText(text)
+		mark.tag:SetWidth(math.floor((mark.text:GetStringWidth() or 60) + 16))
+	end
+	return text
+end
+Live.Tag = function() return current and Tag() or nil end
+
+local function Play()
+	if current and current.page.live.Play then
+		Try("play", current.page.live.Play, current.row)
+	end
+end
+
+-- Every 1.5 s: Before and Now change places (once the value has changed), then the part plays.
+local function Turn()
+	if not (showing and current) then
+		return
+	end
+	if not Same(current.before, current.now) and TurnsOn(current.page, current.row) then
+		Show(current.phase == "now" and current.before or nil)
+	end
+	Tag()
+	Play()
+end
+
+-- Back to Now, the row's own get again, the part let go.
+function Live.Leave()
+	if ticker then
+		ticker:Cancel()
+		ticker = nil
+	end
+	if not current then
+		return
+	end
+	if current.phase == "before" or current.get then
+		Show(nil)
+	end
+	local page = current.page
+	current = nil
+	if page.live.Focus then
+		Try("focus", page.live.Focus, nil)
+	end
+	Watch(nil)
+end
+
+-- The row picked, or its value changed (UI/Rows.lua's Describe on a live view).
+function Live.Row(page, row)
+	if page ~= showing then
+		return
+	end
+	if not current or current.row ~= row then
+		Live.Leave()
+		if not row then
+			return
+		end
+		local value = row.get and row.get()
+		current = { page = page, row = row, before = value, now = value, phase = "now" }
+		if page.live.Focus then
+			Try("focus", page.live.Focus, row)
+		end
+		ticker = C_Timer.NewTicker(SWAP, Turn)
+		Play()
+	else
+		-- (A change: Now is what the row holds; the screen shows Now first.)
+		local get = current.get or row.get
+		local value = get and get()
+		if not Same(value, current.now) then
+			Unshadow(row)
+			current.now = value
+			current.phase = "now"
+			Play()
+		end
+	end
+	local region, words
+	if page.live.Watch then
+		local ok, a, b = pcall(page.live.Watch, row)
+		if ok then
+			region, words = a, b
+		end
+	end
+	Watch(region, words)
+	Tag()
+	-- (The gold line may follow the row picked: Live.Start comes after the page drew it.)
+	if page.liveNote then
+		local note = page.live.note
+		if type(note) == "function" then
+			local ok, text = pcall(note)
+			note = ok and text or nil
+		end
+		if note then
+			page.liveNote:SetText(note)
+		end
+	end
+end
+
+function Live.Current()
+	return current
+end
+
+-- The Watch mark: a thin ring round the one part that moves, and its name above it.
+local watch
+Watch = function(region, words)
+	if not region then
+		if watch then
+			watch:Hide()
+		end
+		return
+	end
+	if not watch then
+		watch = CreateFrame("Frame", nil, UIParent)
+		UI.Name(watch, "live.watch", "overhang")
+		watch.lines = { UI.Line(watch, "TOP"), UI.Line(watch, "BOTTOM"), UI.Line(watch, "LEFT"), UI.Line(watch, "RIGHT") }
+		for _, line in ipairs(watch.lines) do
+			UI.Fill(line, C.text)
+		end
+		watch.text = UI.Text(watch, "GameFontNormalSmall", C.text)
+		watch.text.keySize = 16
+		watch.text:SetPoint("TOPLEFT", watch, "BOTTOMLEFT", 0, -4)
+		watch.text:SetWordWrap(false)
+	end
+	-- (A texture or a text can't hold the ring: its frame does.)
+	local parent = region.CreateTexture and region or region:GetParent()
+	watch:SetParent(parent)
+	watch:SetFrameStrata("FULLSCREEN")
+	watch:ClearAllPoints()
+	watch:SetPoint("TOPLEFT", region, "TOPLEFT", -4, 4)
+	watch:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", 4, -4)
+	watch.text:SetText("Watch: " .. (words or ""))
+	watch:Show()
+end
+function Live.WatchFrame()
+	return watch
+end
+
+-- (A /reload or log out mid-turn: Now goes back before the game saves.)
+ns.On("PLAYER_LOGOUT", function() Live.Leave() end)
