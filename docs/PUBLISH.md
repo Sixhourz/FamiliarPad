@@ -28,39 +28,23 @@ Testpal, the surname goes, and every commit made with the no-reply email is sign
 Claude's own commits keep their name. Every commit id changes, so every hash quoted in docs and
 the CHANGELOG (for example "(613ef76)") stops pointing at anything; they are notes, not links.
 
-## 3. The day it goes public: one move does the scrub and the rename
+## 3. The scrub and the rename (done 12 Dec, the author's go; the repo stays private)
 
-The rewritten history goes to a **new** private repo, `Sixhourz/FamiliarPad`, rather than being
-force-pushed over the old one and the old one renamed. Why: GitHub keeps old commits reachable
-by their id after a force-push, and the docs quote old ids, so a renamed old repo could still show
-the name to anyone who opens one of them. A new repo has never held them. The old repo stays,
-private, as the backup of the old history until the author deletes it.
+New repos can't be made from a thread, so the author chose (12 Dec, 12:55 PM CT) to force-push the
+rewritten history over the old repo and rename it `Sixhourz/FamiliarPad`; the `CF_API_TOKEN` secret
+stayed with it. Run with `tools/scrub_history.py --push` after every other thread was paused and
+with no `v*` tag. Every clone made before was thrown away: the PC's `C:\_git\Addons\Padline` (OLD_NAME_OK)
+is cloned again from the new repo and the AddOns link `FamiliarPad` re-made to point at it. An old
+clone that pushes puts the whole old history back.
 
-1. The author says go. The coordinator stops every thread that pushes to the repo; nothing may
-   push during the move.
-2. No `v*` tag exists yet (`git ls-remote --tags origin` is empty). A tag would be moved by the
-   rewrite and its push would start `.github/workflows/release.yml`, a second CurseForge upload.
-3. A thread creates the empty private repo `Sixhourz/FamiliarPad` and runs, dry run first:
+## 4. The day it goes public
 
-   ```
-   pip install git-filter-repo
-   python tools/scrub_history.py --name <First> --surname <Last>
-   python tools/scrub_history.py --name <First> --surname <Last> --push --to https://github.com/Sixhourz/FamiliarPad.git
-   ```
-
-   The names are typed on the command line only; no file in the repo spells them. It refuses to
-   push if any trace is left.
-4. The same thread points `SOURCE` in `tools/scrub_history.py` and every link to the old repo at
-   the new one, and pushes that to the new repo's `main`.
-5. The author, on GitHub:
-   - renames the old repo to `Padline-old` (Settings › General), so its name can't be mistaken (OLD_NAME_OK);
-   - adds the `CF_API_TOKEN` secret to the new repo (Settings › Secrets and variables › Actions);
-     secrets don't move with the history;
-   - in Claude, Project settings › Resources: removes the old repo, adds `Sixhourz/FamiliarPad`.
-6. Every clone made before is thrown away and cloned again, from the new repo: the PC's
-   `C:\_git\Addons\Padline` (OLD_NAME_OK) becomes `C:\_git\Addons\FamiliarPad`, and the AddOns link
-   `FamiliarPad` is re-made to point at it. An old clone that pushes puts the whole old history back.
-7. Make the new repo public, then check on a fresh clone:
+1. GitHub keeps the old commits reachable by their id for a while after a force-push, and the docs
+   quote old ids. Before making it public, ask GitHub Support to remove the cached views and run a
+   garbage collection on `Sixhourz/FamiliarPad` (support.github.com, "Remove sensitive data"), and
+   wait for their answer.
+2. Make the repo public, then check on a fresh clone:
    `git log --all --format='%an %cn %B' | grep -ic <name>` gives 0, and so does
-   `git log --all -p | grep -ic <name>`.
-8. Later, once all is well: the author deletes `Padline-old` (OLD_NAME_OK).
+   `git log --all -p | grep -ic <name>`. Open one old id quoted in the CHANGELOG on GitHub: it
+   should not be found.
+3. Fill in Source and Issues on the CurseForge project.

@@ -25,7 +25,7 @@ import subprocess
 import sys
 import tempfile
 
-SOURCE = "https://github.com/Sixhourz/Padline.git"  # the repo's name until it is renamed: OLD_NAME_OK
+SOURCE = "https://github.com/Sixhourz/FamiliarPad.git"
 NAME = SURNAME = ""  # set from --name and --surname
 EMAIL = "50267605+Sixhourz@users.noreply.github.com"
 
