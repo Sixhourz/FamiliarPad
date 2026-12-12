@@ -165,7 +165,9 @@ end
 ns.Command("minimap", function(rest)
 	if rest == "page" or not UI.MinimapMenu then
 		UI.OpenMinimapPage()
+	elseif rest == "point" then
+		UI.MinimapMenu.Point()
 	else
 		UI.MinimapMenu.Open()
 	end
-end, "opens Minimap Settings by the minimap: the game's tracking and zoom; /fpad minimap page: the page")
+end, "opens Minimap Settings by the minimap: the game's tracking and zoom; /fpad minimap page: the page; /fpad minimap point: Point at Minimap")

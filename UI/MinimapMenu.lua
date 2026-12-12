@@ -100,7 +100,7 @@ local function Draw()
 	frame:SetHeight(frame.base)
 	if UI.MinimapPoint.IsOn() then
 		UI.PieceHints(frame.hintBar, frame.hintTexts,
-			{ { "dpad", "Move" }, { "lstick", "Move" }, { "bottom", "Point" }, { "right", Word("BACK", "Back") } })
+			{ { "dpad", "Move" }, { "rstick", "Move" }, { "bottom", "Point" }, { "right", Word("BACK", "Back") } })
 	else
 		UI.PieceHints(frame.hintBar, frame.hintTexts,
 			{ { "bottom", Word("SELECT", "Select") }, { "rs", Word("FRAME_ACTION_ZOOM", "Zoom") }, { "right", Word("BACK", "Back") } })
@@ -206,6 +206,10 @@ local function Pad(spot)
 	if UI.MinimapPoint.Pad(spot) then
 		if not UI.MinimapPoint.IsOn() then
 			UI.Sound("close")
+			if state.pointOnly then
+				Menu.Close("Back") -- (started from the bound action: Circle ends it all)
+				return
+			end
 		end
 		Draw()
 		return
@@ -227,6 +231,9 @@ Menu.Pad = Pad
 local wait = 0
 local function Stick(_, elapsed)
 	wait = math.max(0, wait - (elapsed or 0))
+	if UI.MinimapPoint.IsOn() then
+		return -- (pointing: the right stick moves the pointer, UI/MinimapPoint.lua)
+	end
 	local pad = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 	local stick = pad and pad.sticks and pad.sticks[ns.RingStick("Right")]
 	local y = stick and stick.y or 0
@@ -351,6 +358,22 @@ function Menu.Open()
 	Draw()
 	UI.Sound("open")
 	ns.Log("ui", "minimap menu: open (%d rows)", #state.rows)
+	return true
+end
+
+-- The bound special action Point at Minimap (the author, 12 Dec 5:26 PM CT): the menu opens already
+-- pointing, from its last row, and Circle closes it all.
+function Menu.Point()
+	if not Menu.IsOpen() and not Menu.Open() then
+		return false
+	end
+	for index, row in ipairs(state.rows) do
+		if row.kind == "point" then
+			state.at = index
+		end
+	end
+	state.pointOnly = not UI.MinimapPoint.IsOn()
+	Run()
 	return true
 end
 

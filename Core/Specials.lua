@@ -114,6 +114,13 @@ ns.SPECIALS = {
 		icon = "Interface\\Icons\\Spell_Holy_WordFortitude",
 		Macro = function() return ns.MainMenu and ns.MainMenu.Macro(ns.MainMenu.ENTRIES.buffs) end,
 	},
+	-- (the author, 12 Dec 5:26 PM CT: one press while running, one generic action for any dot.)
+	MINIMAPPOINT = {
+		text = "Point at Minimap",
+		atlas = "gamepad-mapquestlog-cursor-diamond-gold",
+		icon = "Interface\\Icons\\INV_Misc_Map_01",
+		Macro = function() return "/fpad minimap point" end,
+	},
 	OPENPADLINE = {
 		text = "Open FamiliarPad",
 		icon = "Interface\\Icons\\INV_Gizmo_01",
@@ -389,6 +396,8 @@ ns.SPECIAL_ACTIONS = {
 		about = "Opens Quick Bind: FamiliarPad's window closes and your bar lights up where it sits. Press a button to select it, then another to move what is on it there. Out of a fight only." },
 	-- (the author, 10 Dec: "Where is the bind to open FamiliarPad?" Its built-in way, holding L3 + R3, shows
 	-- on its row; Help keeps the switch for that.)
+	{ action = { kind = "special", name = "MINIMAPPOINT" }, group = "Everyday", which = "idle",
+		about = "Point at Minimap (Test): puts the pointer on the minimap; move it with {dpad} or {rstick} and the game names the dot under it, and it sticks there. {right} ends it. Out of a fight only." },
 	{ action = { kind = "special", name = "OPENPADLINE" }, group = "Everyday", which = "idle",
 		builtin = function() return ns.db and ns.db.holdToOpen and "{l3} + {r3} held" or nil end,
 		about = "Opens FamiliarPad's window, or closes it. Out of a fight only, as the window is." },

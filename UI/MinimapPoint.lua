@@ -12,9 +12,10 @@
 --  1. The menu's last row, Point at Minimap (Test), starts it, out of a fight: the crosshair at the
 --     minimap's middle, and the real pointer put there.
 --  2. Each D-pad press moves the crosshair a step that way (never past the minimap's round edge) and puts
---     the real pointer under it; {bottom} puts it there again. The left stick does the same while the game
+--     the real pointer under it; {bottom} puts it there again. Either stick does the same while the game
 --     lets a stick move the pointer (C_LimitedInput); the character doesn't walk and the camera doesn't
---     turn meanwhile (ns.StickHold).
+--     turn meanwhile (ns.StickHold). While the game's tooltip names a dot, the pointer stays put until
+--     the stick is pushed nearly all the way (STICK_PAST): it sticks to dots.
 --  3. {right} goes back to the menu's list; closing the menu or a fight ends it. The game's camera mode
 --     (SetGamePadFreeLook) is turned off while it runs, as the pointer needs, and put back as it was.
 --  4. The log ("minimap point", kept with Debug off as the check's lines are) says, for each press: allowed or refused, where the pointer was asked to go
@@ -22,7 +23,7 @@
 --     answer, read from the saved file.
 --
 -- UNSEEN. The test in the game: Minimap Settings, Point at Minimap (Test), D-pad onto a node dot: does the
--- game's tooltip name it? Then the left stick: does the crosshair follow it?
+-- game's tooltip name it? Then the right stick: does the crosshair follow it, and stick on a named dot?
 
 local _, ns = ...
 local UI = ns.UI
@@ -34,6 +35,9 @@ local CROSS = "gamepad-mapquestlog-cursor-diamond-gold"
 Point.CROSS = CROSS
 local STEP, CROSS_SIZE = 4, 22 -- (a step in the minimap's own units: about a node dot's half width)
 local STICK_OUT, STICK_WAIT = 0.5, 0.06
+-- (the author, 12 Dec 5:35 PM CT: "it snaps to the points". Add-ons can't know where the dots are, so the
+-- pointer sticks once the game names one: it stays until the stick is pushed nearly all the way.)
+local STICK_PAST = 0.9
 
 local mark, on, freeLookWas, stickWait
 local x, y = 0, 0
@@ -73,12 +77,15 @@ local function Show()
 	mark:Show()
 end
 
--- Where the crosshair is, in UIParent's units (SetCursorPosition's).
+-- Where the crosshair is, in the pointer's own units (GetCursorPosition's): a frame's point times its
+-- effective scale. SetCursorPosition takes these, not UIParent's: the author's log of 12 Dec 5:31 PM CT
+-- read the pointer back at the very numbers asked (asked 2736,1043; pointer raw 2732,1043), and the first
+-- build, which sent UIParent's units, put it off the minimap (docs/facts/minimap.md).
 local function Spot()
 	local map = Map()
 	local cx, cy = map:GetCenter()
-	local ratio = (map:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
-	return (cx + x) * ratio, (cy + y) * ratio
+	local scale = map:GetEffectiveScale() or 1
+	return (cx + x) * scale, (cy + y) * scale
 end
 
 -- After a frame: where the real pointer is, and what the game did with it (promise 4).
@@ -86,14 +93,21 @@ local function Report(how, wantX, wantY, done)
 	C_Timer.After(0.1, function()
 		local map = Map()
 		local px, py = GetCursorPosition()
-		local scale = UIParent:GetEffectiveScale() or 1
 		local over = map and map.IsMouseOver and map:IsMouseOver()
 		local tip = rawget(_G, "GameTooltip")
 		local shown = tip and tip:IsShown() and true or false
 		local lines = shown and tip.NumLines and tip:NumLines() or 0
-		ns.Log("check", "minimap point: %s %s; asked %.0f,%.0f; pointer %.0f,%.0f (raw %.0f,%.0f); over minimap %s; game tooltip %s (%d lines)",
-			how, done, wantX, wantY, (px or 0) / scale, (py or 0) / scale, px or 0, py or 0, tostring(over),
-			shown and "shown" or "not shown", lines)
+		local first = shown and rawget(_G, "GameTooltipTextLeft1")
+		local text = first and first.GetText and first:GetText() or ""
+		local left, bottom, width, height = 0, 0, 0, 0
+		if map and map.GetRect then
+			left, bottom, width, height = map:GetRect()
+			local s = map:GetEffectiveScale() or 1
+			left, bottom, width, height = (left or 0) * s, (bottom or 0) * s, (width or 0) * s, (height or 0) * s
+		end
+		ns.Log("check", "minimap point: %s %s; asked %.0f,%.0f; pointer %.0f,%.0f; minimap %.0f-%.0f, %.0f-%.0f; over minimap %s; game tooltip %s (%d lines) %s",
+			how, done, wantX, wantY, px or 0, py or 0, left, left + width, bottom, bottom + height,
+			tostring(over), shown and "shown" or "not shown", lines, text)
 	end)
 end
 
@@ -133,9 +147,18 @@ end
 local MOVES = { up = { 0, 1 }, down = { 0, -1 }, dleft = { -1, 0 }, dright = { 1, 0 } }
 
 -- The held left stick (ns.heldStickTo): a step its way at most every 0.06 s, if the game lets it move.
+local function Named()
+	local tip = rawget(_G, "GameTooltip")
+	return tip and tip:IsShown() and (not tip.NumLines or tip:NumLines() > 0) or false
+end
+Point.Named = Named
+
 local function Stick(stick, sx, sy, len)
-	if not on or stick ~= "Left" or (len or 0) < STICK_OUT then
+	if not on or (stick ~= "Left" and stick ~= "Right") or (len or 0) < STICK_OUT then
 		return
+	end
+	if Named() and len < STICK_PAST then
+		return -- (stuck on a named dot)
 	end
 	local now = GetTime()
 	if stickWait and now < stickWait then

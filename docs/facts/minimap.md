@@ -30,10 +30,14 @@ Minimap Settings, UI/MinimapMenu.lua). Research 12 Dec (board MinimapNodeNames o
 - **CF.** Its Tracking List and Gathering Pins name things from other lists (vignettes, flight masters, GatherLite's
   spawn spots, GatherMate2's own calls, the soft interact pick's `GameObject-` GUID); its owner declined moving the
   minimap under the pointer. ConsolePort has nothing for the minimap.
-- **Unseen.** Whether the game names a dot for a pointer FamiliarPad placed, whether a press that reaches
-  FamiliarPad as an override binding's click counts as the pad press, whether a held stick's event does, and
-  whether `SetCursorPosition` takes UIParent's units. Point at Minimap (Test) logs each (`minimap point:` lines,
-  kept with Debug off).
+- **Seen** (the author's saved file, 12 Dec 5:31 PM CT, `minimap point:` lines). A press that reaches
+  FamiliarPad as an override binding's click counts as the pad press, and so does the held stick's event
+  (`ns.heldStickTo`): every call "moved (game says true)", out of a fight with the camera mode off.
+  `SetCursorPosition` takes the pointer's own units (`GetCursorPosition`'s: a frame's point times its effective
+  scale), not UIParent's: asked 2736,1043, the pointer read back raw 2732,1043; the first build sent UIParent's
+  units at UI scale 0.64 and put the pointer off the minimap ("over minimap false").
+  Twin: tests/test_minimapmenu.lua "at the minimap's middle (across)".
+- **Unseen.** Whether the game names a dot for a pointer FamiliarPad placed on it (the retest).
 
 ## The game's art
 

@@ -62,7 +62,7 @@ function BeforeLoad()
 			error("refused")
 		end
 		table.insert(MOCK.pointerMoves, { px, py })
-		MOCK.cursorX, MOCK.cursorY = px * UIParent:GetEffectiveScale(), py * UIParent:GetEffectiveScale()
+		MOCK.cursorX, MOCK.cursorY = px, py
 	end
 	function C_Minimap.ClearAllTracking()
 		for _, t in ipairs(MOCK.tracking) do
@@ -165,13 +165,17 @@ function Run(ns)
 	end
 	MOCK.uiParentSize = { 1920, 1080 }
 
-	-- 6.
+	-- 6. At the author's UI scale (0.64 in his 12 Dec log): the pointer's units are a frame's point times
+	-- its effective scale, so a build that sends UIParent's units puts the pointer off the minimap.
 	local Point = UI.MinimapPoint
+	local oldScale = MOCK.uiScale
+	MOCK.uiScale = 0.64
 	Menu.State().at = #Menu.State().rows
 	MOCK.Pad("PAD1")
 	check(Point.IsOn(), "Point at Minimap (Test): Cross on the last row starts it")
 	check(Point.Mark():IsShown(), "the game's map crosshair on the minimap")
 	local cx, cy = Minimap:GetCenter()
+	cx, cy = cx * Minimap:GetEffectiveScale(), cy * Minimap:GetEffectiveScale()
 	equal(#MOCK.pointerMoves, 1, "the real pointer put under it at once")
 	near(MOCK.pointerMoves[1][1], cx, 0.5, "at the minimap's middle (across)")
 	near(MOCK.pointerMoves[1][2], cy, 0.5, "and (up)")
@@ -182,7 +186,7 @@ function Run(ns)
 	local px, py = Point.Where()
 	check(px > 0 and py > 0, "D-pad Right then Up: a step each way")
 	equal(#MOCK.pointerMoves, 3, "each press puts the real pointer there")
-	near(MOCK.pointerMoves[3][1], cx + px, 0.5, "under the crosshair")
+	near(MOCK.pointerMoves[3][1], cx + px * Minimap:GetEffectiveScale(), 0.5, "under the crosshair")
 	equal(Menu.State().at, #Menu.State().rows, "the D-pad moves the pointer, not the list")
 	for _ = 1, 60 do
 		MOCK.Pad("PADDRIGHT")
@@ -206,15 +210,47 @@ function Run(ns)
 	equal(Point.Tally().stickRefused, 1, "counted as refused")
 	MOCK.pointerAllowed = true
 	MOCK.StickFrame(nil, nil)
+	-- The right stick moves it too, and sticks on a dot the game names (the author, 12 Dec 5:35 PM CT).
+	MOCK.Advance(0.1)
+	before = #MOCK.pointerMoves
+	MOCK.StickFrame(nil, { 0.7, 0 })
+	check(#MOCK.pointerMoves == before + 1, "the right stick moves the pointer while pointing")
+	MOCK.StickFrame(nil, nil)
+	GameTooltip:SetOwner(UIParent, "ANCHOR_CURSOR")
+	GameTooltip:SetText("Copper Vein")
+	GameTooltip:Show()
+	MOCK.Advance(0.1)
+	MOCK.StickFrame(nil, { 0.7, 0 })
+	equal(#MOCK.pointerMoves, before + 1, "a dot named: a part push leaves the pointer on it")
+	MOCK.StickFrame(nil, nil)
+	MOCK.Advance(0.1)
+	MOCK.StickFrame(nil, { 1, 0 })
+	equal(#MOCK.pointerMoves, before + 2, "pushed nearly all the way: it moves on")
+	MOCK.StickFrame(nil, nil)
+	GameTooltip:Hide()
 	MOCK.Pad("PAD2")
 	check(not Point.IsOn() and Menu.IsOpen(), "Circle: back to the list")
 	check(not Point.Mark():IsShown(), "the crosshair gone")
+	MOCK.uiScale = oldScale
 	equal(MOCK.freeLook, true, "the camera mode back as it was")
 	MOCK.Pad("PAD1")
 	check(Point.IsOn(), "on again")
 	MOCK.EnterCombat()
 	check(not Point.IsOn() and MOCK.freeLook == true, "a fight ends it and puts the camera mode back")
 	MOCK.LeaveCombat()
+	-- The bound special action (the author, 12 Dec 5:26 PM CT): one press, already pointing; Circle ends all.
+	Menu.Close("test")
+	equal(ns.SpecialMacro("MINIMAPPOINT"), "/fpad minimap point", "Point at Minimap's press runs its command")
+	local listed = false
+	for _, entry in ipairs(ns.SPECIAL_ACTIONS) do
+		listed = listed or entry.action.name == "MINIMAPPOINT"
+	end
+	check(listed, "Point at Minimap is in Special actions, so Choose Action offers it")
+	SlashCmdList.FAMILIARPAD("minimap point")
+	check(Menu.IsOpen() and Point.IsOn(), "/fpad minimap point: the menu open and pointing at once")
+	equal(Menu.State().rows[Menu.State().at].kind, "point", "on its row")
+	MOCK.Pad("PAD2")
+	check(not Point.IsOn() and not Menu.IsOpen(), "Circle from the bound action: all closed")
 	SlashCmdList.FAMILIARPAD("minimap")
 
 	-- 4.
