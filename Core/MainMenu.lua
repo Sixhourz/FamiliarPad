@@ -103,7 +103,7 @@ E.quickbind = { label = { nil, "Quick Bind" }, icon = ns.MENU_ICONS.keybindings,
 	about = "Opens Quick Bind. Out of a fight only." }
 E.editmode = { label = { nil, "FamiliarPad Edit Mode" }, icon = ns.MENU_ICONS.editmode, slash = "/fpad edit", own = true,
 	about = "Opens FamiliarPad Edit Mode. Out of a fight only." }
-E.reload = { label = { "RELOADUI", "Reload UI" }, icon = "gamepad-radial-icon-gamemenu2", slash = "/reload", own = true,
+E.reload = { label = { "RELOADUI", "Reload UI" }, icon = ns.MENU_ICONS.reload, slash = "/reload", own = true,
 	about = "Reloads the interface." }
 -- The Emotes page: the game's eight target emotes, in its order, drawn as words (no icons).
 local EMOTES = {

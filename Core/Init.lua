@@ -249,4 +249,5 @@ ns.MENU_ICONS = {
 	camera = "gamepad-radial-icon-inspecthud-up", -- Camera and feel: the spyglass
 	profiles = "gamepad-radial-icon-questlog-up", -- the book
 	help = "gamepad-radial-icon-gamemenu", -- the question mark (the game's own Game Menu too)
+	reload = "UI-RefreshButton", -- Reload UI: the game's gold round arrow (its own, the gear is Interface's)
 }

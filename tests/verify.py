@@ -225,6 +225,7 @@ KNOWN_ATLASES = {
     "gamepad-radial-icon-targeting-up",
     "gamepad-radial-icon-inspecthud-up",
     "gamepad-radial-icon-questlog-up",
+    "UI-RefreshButton",  # atlas tables (UiTextureAtlasMember 9792, 32x32): Reload UI's picture
     "gamepad-radial-menu-toptext",  # gamepadradial.xml: the banner over the game's wheel
     "gamepad-radial-menu-bottomtext",  # gamepadradial.xml: the D-pad strip under it
     "gamepad-radialgamemenu-cursorbg-neutral",  # gamepadradial.xml: its page dots, the page showing
@@ -736,6 +737,13 @@ def menu_icon_problems():
         block = text[at:text.find("}", at)]
         if "Icons\\\\" in block or "Icons\\" in block:
             problems.append(f"{name}: {start.split(' ')[0]} uses an Interface\\Icons picture (a painting on a black square)")
+        # (One picture means one thing: the overseer, 12 Dec. ns.MENU_ICONS only; the rail reads it.)
+        if start.startswith("ns.MENU_ICONS"):
+            seen = {}
+            for key, picture in re.findall(r'^\s*(\w+)\s*=\s*"([^"]+)"', block, re.M):
+                if picture.lower() in seen:
+                    problems.append(f"{name}: ns.MENU_ICONS.{key} and .{seen[picture.lower()]} share the picture {picture}")
+                seen.setdefault(picture.lower(), key)
     return problems
 
 
