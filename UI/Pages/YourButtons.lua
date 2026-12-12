@@ -274,6 +274,9 @@ function page:Build(frame)
 	local holder = CreateFrame("Frame", nil, UI.window)
 	UI.Name(holder, "yourbuttons.flyout")
 	holder:SetSize(UI.FlyoutSize())
+	-- (Over the page in a stratum of its own: the page's callouts showed through it, the author's run
+	-- 11 Dec 9:30 PM.)
+	holder:SetFrameStrata("FULLSCREEN")
 	holder:SetFrameLevel((UI.window:GetFrameLevel() or 1) + 60)
 	holder:Hide()
 	self.holder = holder

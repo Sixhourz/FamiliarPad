@@ -77,6 +77,36 @@ function Run(ns)
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 		check(false, "Choose Action open: " .. problem.text)
 	end
+	-- (the author's run, 11 Dec 9:30 PM: the page showed through, R1 stood past the edge, badges hid the
+	-- pictures, the current action and the cursor were both edged in gold.)
+	local strata = { MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+	check((strata[page.holder:GetFrameStrata()] or 0) > (strata[UI.window:GetFrameStrata()] or 0), "it stands over the page, in a stratum above the window's")
+	local fill
+	for _, region in ipairs({ page.fly.frame:GetRegions() }) do
+		if region.colorTexture and not fill then -- (the first: UI.Background, made first)
+			fill = region
+		end
+	end
+	check(fill and fill.colorTexture[4] == 1, "on a solid fill")
+	local frame, row, grid = MOCK.Rect(page.fly.frame), MOCK.Rect(page.fly.chipRow), MOCK.Rect(page.fly.grid)
+	check(row.left >= grid.left - 0.5 and row.left + row.width <= frame.left + frame.width - 8, "L1, the three tabs and R1 all inside")
+	local next = MOCK.Rect(page.fly.chipNext)
+	check(next.left + next.width <= frame.left + frame.width - 8, "R1 inside the edge")
+	ns.SetBind("", "down", "combat", { kind = "spell", id = page.fly.list[1].action.id })
+	page.fly:Show()
+	MOCK.ResolveLayout()
+	for index, cell in ipairs(page.fly.cells) do
+		if cell:IsShown() and cell.badge:IsShown() then
+			local badge, icon = MOCK.Rect(cell.badge), MOCK.Rect(cell.icon)
+			check(badge.width <= icon.width + 0.5, "a cell's badge is never wider than its icon (" .. index .. ")")
+			check(badge.bottom + badge.height <= icon.bottom + 0.5, "under its icon, never over it (" .. index .. ")")
+		end
+		if cell:IsShown() and cell.mine then
+			check(not cell.mine:IsShown(), "no gold edge on the action the button does now (" .. index .. ")")
+		end
+	end
+	ns.SetBind("", "down", "combat", nil)
+	page.fly:Show()
 	local entry = page.fly.list[page.fly.at]
 	check(entry ~= nil, "an action to pick")
 	MOCK.Pad("PAD1")

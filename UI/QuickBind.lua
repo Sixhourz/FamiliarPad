@@ -166,9 +166,8 @@ local function PartRow(index)
 	row.name:SetWidth(BANNER_WIDTH - 32 - PART_ICON - 10 - PART_LABEL - 60)
 	row.name:SetJustifyH("LEFT")
 	row.name:SetWordWrap(false)
-	row.now = UI.Text(row, "GameFontNormalSmall", C.title)
+	row.now = UI.NowTag(row)
 	row.now:SetPoint("RIGHT", 0, 0)
-	row.now:SetText("Now")
 	rows[index] = row
 	return row
 end

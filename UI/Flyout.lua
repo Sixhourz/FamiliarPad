@@ -32,8 +32,13 @@ local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
 local PAD, GAP = 14, 12
-local COLUMNS, ROWS = 6, 4
-local CELL_W, CELL_H, ICON = 70, 56, 48
+-- (Three rows, each with a line under the icon for where it sits: the author's run, 11 Dec 9:30 PM, the
+-- badge in the corner hid the picture and its widest stuck out of the cell. Three rows of 76 keep about
+-- the flyout as tall as the column of tabs; 78 wide gives the tabs over the grid room for L1 and
+-- R1 inside.)
+local COLUMNS, ROWS = 6, 3
+local CELL_W, CELL_H, ICON = 78, 76, 48
+local ICON_TOP = 2 -- (the icon's top in its cell; the line of where it sits under it)
 local GRID_W = COLUMNS * CELL_W
 local WIDTH = PAD + UI.ACTION_SIDE + GAP + GRID_W + PAD
 local TOP = UI.FRAME.top + 6 -- (under the title band)
@@ -56,7 +61,7 @@ local CHIP_W = { combat = 86, idle = 110, hold = 56 }
 local CHIP_ICON = 22 -- (a tab's picture and the gap after it: UI.TabShow's 18 + 4)
 local QUESTION_ICON = 134400 -- (TabShow's picture until UI.ShowIcon puts the action's own on it)
 local SLOT_CHIP_W = 150 -- (a slot's one chip: "In Place of Attack")
-local BADGE_H, BADGE_KEY = 18, 14
+local BADGE_H, BADGE_KEY, BADGE_SMALLEST = 20, 14, 10
 local NOTICE_ICON, NOTICE_KEYS_W = 28, 196
 
 local CHOOSE_TITLE = "Choose Action"
@@ -159,6 +164,31 @@ function UI.ActionCellShow(cell, entry, picked, mine)
 	cell.focus:SetShown(picked)
 end
 
+-- (The icon at the top of its cell, the line under it; the slot art follows the icon.)
+local function MoveIcon(cell)
+	for _, part in ipairs({ "icon", "focus", "shadow", "socket", "edge", "mine", "picked", "pick", "now" }) do
+		local region = cell[part]
+		if region and region.ClearAllPoints then
+			local w, h = region:GetSize()
+			region:ClearAllPoints()
+			if part == "icon" then
+				region:SetPoint("TOP", cell, "TOP", 0, -ICON_TOP)
+			elseif part == "shadow" then
+				region:SetPoint("CENTER", cell.icon, "CENTER", 0, -2)
+			elseif part == "pick" or part == "now" then
+				local out = part == "pick" and 3 or 2
+				region:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -out, out)
+				region:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", out, -out)
+			else
+				region:SetPoint("CENTER", cell.icon, "CENTER")
+			end
+			if part ~= "pick" and part ~= "now" and w and w > 0 then
+				region:SetSize(w, h)
+			end
+		end
+	end
+end
+
 local function MakeCell(fly, parent, index)
 	local cell = UI.ActionCell(parent, "flyout.cell", CELL_W - 8, CELL_H - 4, fly.dressed, function()
 		local at = (fly.topRow - 1) * COLUMNS + index
@@ -169,17 +199,23 @@ local function MakeCell(fly, parent, index)
 	end)
 	local column, row = (index - 1) % COLUMNS, math.floor((index - 1) / COLUMNS)
 	cell:SetPoint("TOPLEFT", column * CELL_W + 4, -row * CELL_H - 2)
-	-- Where it sits already: the first button's pictures, small, in the corner (spec E, promise 3).
+	MoveIcon(cell)
+	-- Where it sits already: the first button's pictures under the icon, never wider than it and
+	-- never over it (spec E, promise 3; All Actions' line under its icons). On the action the
+	-- button does now, Now, as Quick Bind's box marks it (UI.NowTag).
 	cell.badge = CreateFrame("Frame", nil, cell)
-	UI.Name(cell.badge, "flyout.badge", "overlay")
-	cell.badge:SetFrameLevel(cell:GetFrameLevel() + 4)
-	cell.badge:SetPoint("BOTTOMRIGHT", cell, "BOTTOMRIGHT", 0, 0)
-	cell.badge:SetSize(20, BADGE_H)
-	UI.Background(cell.badge, { 0.106, 0.090, 0.075, 0.92 })
+	UI.Name(cell.badge, "flyout.badge")
+	cell.badge:SetPoint("TOP", cell.icon, "BOTTOM", 0, -1)
+	cell.badge:SetSize(ICON, BADGE_H)
 	cell.badge.text = UI.Text(cell.badge, "GameFontHighlightSmall", C.text)
 	cell.badge.text.keySize = BADGE_KEY
 	cell.badge.text:SetPoint("CENTER", 0, 0)
+	cell.badge.text:SetWordWrap(false)
+	cell.badge.text.padlineMayCut = true -- (four buttons at the smallest end "…"; the tooltip has them)
 	cell.badge:Hide()
+	cell.nowTag = UI.NowTag(cell)
+	cell.nowTag:SetPoint("TOP", cell.icon, "BOTTOM", 0, -2)
+	cell.nowTag:Hide()
 	return cell
 end
 
@@ -228,7 +264,8 @@ function UI.Flyout(host, parent)
 	UI.Name(frame, "flyout")
 	frame:SetAllPoints()
 	fly.frame = frame
-	UI.Background(frame, C.window)
+	-- (Solid: over Your Buttons the page showed through, the author's run 11 Dec 9:30 PM.)
+	UI.Background(frame, { C.window[1], C.window[2], C.window[3], 1 })
 	-- (The window's own dress, as the Quick Bind box: the game's metal frame, its gold glow close
 	-- round it, the title in the band. The slot art when the game has it all, else the plain look.)
 	UI.GameFrame(frame)
@@ -494,7 +531,7 @@ function Fly:ShowWhich()
 		if shown then
 			-- (Each tab carries a small picture of what is on it now, so the three can be told
 			-- apart before one is picked: held list item 11, the author 11 Dec. Nothing on it: no picture.)
-			local current = self:Current(which)
+			local current = not self.chipsTight and self:Current(which) or nil
 			UI.TabShow(chip, WHICH_SAID[which], which == self.which, current and QUESTION_ICON or nil)
 			if current and not UI.ShowIcon(chip.icon, current) then
 				chip.icon:Hide()
@@ -509,6 +546,14 @@ function Fly:ShowWhich()
 		end
 	end
 	x = x + S.gap
+	-- (L1, the tabs and R1 inside the grid's width: the author's run, 11 Dec 9:30 PM, R1 stood past the
+	-- flyout's edge. Too wide, the tabs' pictures go first, then their room each side.)
+	if KEY_W - x > GRID_W and not self.chipsTight then
+		self.chipsTight = (self.chipsTight or 0) + 1
+		self:ShowWhich()
+		self.chipsTight = nil
+		return
+	end
 	self.chipPrev:ClearAllPoints()
 	self.chipPrev:SetPoint("RIGHT", self.chipRow, "RIGHT", x - 4, 0)
 	self.chipRow:SetWidth(KEY_W - x)
@@ -634,14 +679,22 @@ function Fly:Show()
 		local entry = self.list[at]
 		-- (The badge: where it sits now, this button too.)
 		local keys = entry and not self.slot and UI.PlaceKeys(ns.Places(entry.action, map), entry.game)
-		cell.badge:SetShown(keys and true or false)
-		if keys then
+		local isNow = entry ~= nil and now ~= nil and ns.ActionKey(entry.action) == now
+		cell.nowTag:SetShown(isNow)
+		cell.badge:SetShown(keys and not isNow and true or false)
+		if keys and not isNow then
 			local first = keys:match("^(.-)  |c") or keys
-			cell.badge.text:SetText(Compact(first))
-			cell.badge:SetWidth(math.min(CELL_W - 8, cell.badge.text:GetStringWidth() + 6))
+			-- (As big as fits under the icon: smaller pictures for three buttons, never wider.)
+			local size = BADGE_KEY
+			repeat
+				cell.badge.text.keySize = size
+				cell.badge.text:SetText(Compact(first))
+				size = size - 1
+			until cell.badge.text:GetStringWidth() <= ICON or size < BADGE_SMALLEST
+			cell.badge.text:SetWidth(ICON)
 		end
-		UI.ActionCellShow(cell, entry, entry ~= nil and at == self.at and not self.strip.focused,
-			entry ~= nil and at ~= self.at and now ~= nil and ns.ActionKey(entry.action) == now)
+		-- (Gold is the cursor's alone: the action the button does now is marked Now, not edged.)
+		UI.ActionCellShow(cell, entry, entry ~= nil and at == self.at and not self.strip.focused, false)
 	end
 	self.scroll:Set(self.topRow, ROWS, math.ceil(#self.list / COLUMNS))
 	self.empty:SetShown(#self.list == 0)
@@ -694,21 +747,24 @@ function Fly:Show()
 	end
 	self.notice:SetShown(asked ~= nil)
 	if asked then
-		local onKeys = ns.BindKeys(self.layer, self.spot)
 		local new = asked.entry
 		UI.ShowIcon(self.notice.new, new.action)
 		self.notice.old:SetShown(asked.old ~= nil)
 		if asked.old then
 			UI.ShowIcon(self.notice.old, asked.old)
-			self.notice.old:SetDesaturated(true)
-			self.notice.old:SetAlpha(0.6)
-			self.notice.ask:SetText(("Replace %s on %s?"):format(ns.ActionText(asked.old), onKeys))
+			-- (Dimmed, not greyed: desaturated at part alpha it read almost white in the game.)
+			self.notice.old:SetDesaturated(false)
+			self.notice.old:SetVertexColor(0.45, 0.45, 0.45)
+			self.notice.old:SetAlpha(1)
+			-- (No mark right after a button's picture: the picture's own room for its shadow left
+			-- "on (O) ?" in the game, the author's run 11 Dec 9:30 PM. The title names the button.)
+			self.notice.ask:SetText(("Replace %s here?"):format(ns.ActionText(asked.old)))
 		else
 			self.notice.ask:SetText(("Move %s here?"):format(new.text or ns.ActionText(new.action)))
 		end
 		self.notice.arrow:SetShown(asked.old ~= nil)
-		self.notice.also:SetText(#asked.leaves > 0 and ("%s also leaves %s."):format(new.text or ns.ActionText(new.action),
-			table.concat(asked.leaves, ", ")) or "")
+		self.notice.also:SetText(#asked.leaves > 0 and ("%s comes off %s too"):format(new.text or ns.ActionText(new.action),
+			table.concat(asked.leaves, "  \194\183  ")) or "")
 	end
 
 	self.hints = { { "bottom", "Choose" }, { "right", "Back" }, { "left", UNBIND }, { "dpad", "Move" }, { "ltrt", "Tab" },

@@ -143,6 +143,14 @@ function UI.Background(frame, color)
 	return UI.Fill(texture, color)
 end
 
+-- Now: the mark of what a button does now, in Quick Bind's box and on Choose Action's cells (one
+-- mark for one thing, rule 9). Not gold-edged: gold is the cursor's alone.
+function UI.NowTag(parent)
+	local tag = UI.Text(parent, "GameFontNormalSmall", UI.COLOR.title)
+	tag:SetText("Now")
+	return tag
+end
+
 -- A one-pixel line along an edge of frame ("TOP", "BOTTOM", "LEFT", "RIGHT").
 function UI.Line(frame, edge)
 	local line = frame:CreateTexture(nil, "BORDER")

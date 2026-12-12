@@ -1,7 +1,7 @@
 -- The Replace notice in Choose Action (spec "Home, Your Buttons, All Actions, Reset", part E;
 -- UI/Flyout.lua). Here:
 --  1. on a button with an action, the first A on another binds nothing: the line under the grid
---     turns amber, old picture to new, "Replace <old> on <button>?"; the prompt says Replace / Keep;
+--     turns amber, old picture to new, "Replace <old> here?" (the title names the button); the prompt says Replace / Keep;
 --  2. B keeps: the notice goes, the flyout stays, nothing changed; A twice replaces;
 --  3. moving to another action clears it;
 --  4. an action on another button: the notice says where it also leaves; A again moves it;
@@ -67,8 +67,9 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(Slot("LT", "left"), 20154, "the first A binds nothing")
 	check(fly.notice:IsShown() and fly.frame:IsVisible(), "the amber line shows, the flyout stays")
-	contains(fly.notice.ask:GetText(), "Replace Seal of Righteousness on", "it asks to replace the old")
-	contains(fly.notice.ask:GetText(), "trigger-lt", "on the button, by its pictures")
+	contains(fly.notice.ask:GetText(), "Replace Seal of Righteousness here?", "it asks to replace the old")
+	check(not fly.notice.ask:GetText():find("|a[ ]*[%?%.,]") and not fly.notice.also:GetText():find("|a[ ]*[%?%.,]"), "no mark straight after a button's picture")
+	contains(fly.heading:GetText(), "trigger-lt", "the title names the button, by its pictures")
 	check(fly.notice.old:IsShown() and fly.notice.new:IsShown(), "old picture, then new")
 	equal(fly.notice.also:GetText(), "", "Judgement is on no other button: no second line")
 	equal(Hints(), "Replace, Keep, Move, Tab", "the prompt says Replace and Keep")
@@ -106,7 +107,7 @@ function Run(ns)
 	check(fly.notice:IsShown(), "the notice shows")
 	contains(fly.notice.ask:GetText(), "Move Seal of Righteousness here?", "it asks to move it")
 	check(not fly.notice.old:IsShown(), "no old picture: the button is empty")
-	contains(fly.notice.also:GetText(), "also leaves", "and says where it leaves")
+	contains(fly.notice.also:GetText(), "comes off", "and says where it leaves")
 	contains(fly.notice.also:GetText(), "trigger-lt", "by that button's pictures")
 	MOCK.Pad("PAD1")
 	equal(Slot("RT", "down"), 20154, "A again: on the new button")
