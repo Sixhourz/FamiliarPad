@@ -109,6 +109,11 @@ E.editmode = { label = { nil, "FamiliarPad Edit Mode" }, icon = ns.MENU_ICONS.ed
 E.hidechat = { label = { nil, "Hide Chat" }, icon = ns.MENU_ICONS.hidechat, special = "TOGGLECHAT", own = true,
 	Text = function() return ns.ChatHide and ns.ChatHide.NextPress and ns.ChatHide.NextPress() == "show" and "Show Chat" or "Hide Chat" end,
 	about = "Hides the game's chat, or shows it, in a fight too. Its name says what the press will do." }
+-- Immersion Mode (Core/Immersion.lua; the author, 12 Dec 9:06 AM CT: the Right page, after Hide Chat). Its
+-- name says what the press will do: Start Immersion while off, End Immersion while on.
+E.immersion = { label = { nil, "Start Immersion" }, icon = ns.MENU_ICONS.immersion, special = "TOGGLEIMMERSION", own = true,
+	Text = function() return ns.Immersion and ns.Immersion.NextPress() == "end" and "End Immersion" or "Start Immersion" end,
+	about = "Fades chat, damage meters and the other parts set On in Interface › Immersion; the same press brings them back." }
 E.reload = { label = { "RELOADUI", "Reload UI" }, icon = ns.MENU_ICONS.reload, slash = "/reload", own = true,
 	about = "Reloads the interface." }
 -- The Emotes page: the game's eight target emotes, in its order, drawn as words (no icons).
@@ -134,7 +139,7 @@ MainMenu.ENTRIES = E
 MainMenu.PAGE_KEYS = {
 	{ "shop", "legacy", "groupfinder", "collections", "buffs", "social", "communities" },
 	{ "character", "professions", "padline", "bags", "spellbook", "gamemenu", "chat", "quests", "reload", "talents" },
-	{ "calendar", "clock", "pvp", "quickbind", "editmode", "hidechat" },
+	{ "calendar", "clock", "pvp", "quickbind", "editmode", "hidechat", "immersion" },
 	{ "emote_wave", "emote_point", "emote_dance", "emote_cheer", "emote_angry", "emote_chicken", "emote_train", "emote_kneel" },
 }
 

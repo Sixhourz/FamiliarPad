@@ -52,6 +52,7 @@ Core\ChatHide\Sources\Skills.lua
 Core\ChatHide\Sources\Quests.lua
 Core\ChatHide\Toast.lua
 Core\ChatHide\Engine.lua
+Core\Immersion.lua
 Core\Check.lua
 Core\Record.lua
 Core\FirstSteps.lua
@@ -105,6 +106,7 @@ UI\Pages\Nameplates.lua
 UI\Pages\Bags.lua
 UI\Pages\Chat.lua
 UI\Pages\ChatHide.lua
+UI\Pages\Immersion.lua
 UI\Pages\RingsLook.lua
 UI\Pages\CastBar.lua
 UI\Pages\GameExtras.lua

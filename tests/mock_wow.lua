@@ -1843,6 +1843,13 @@ function UnitChannelInfo(unit)
 end
 function GetNetStats() return 0, 0, M.latency, M.latency end
 function SetRaidTarget(unit, index) M.raidTargets[unit] = index ~= 0 and index or nil end
+-- Which add-on set a global (MOCK.globalOwners[name] = add-on): the game's issecurevariable.
+M.globalOwners = {}
+function issecurevariable(t, name)
+	if name == nil then name = t end
+	local owner = M.globalOwners[name]
+	return owner == nil, owner
+end
 function IsInInstance()
 	return M.instance ~= nil, M.instance and (M.instance.type or "party") or "none"
 end

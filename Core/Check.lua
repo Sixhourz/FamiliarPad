@@ -52,6 +52,7 @@ ns.GAME_ATLASES = {
 	"gamepad-radial-icon-groupfinder", "gamepad-radial-icon-legacy", "gamepad-radial-icon-shop", "gamepad-radial-icon-communities", "gamepad-radial-icon-social", "gamepad-radial-icon-collections", "gamepad-radial-icon-character", "gamepad-radial-icon-professions", "gamepad-radial-icon-talents", "gamepad-radial-icon-chat", "gamepad-radial-icon-gamemenu", "gamepad-radial-icon-spellbook", "gamepad-radial-icon-stopwatch", "gamepad-radial-icon-calendar", "gamepad-radial-icon-controllermap", "gamepad-radial-icon-editcrossbars-up", "gamepad-radial-icon-editradials-up", "gamepad-radial-icon-gamemenu2", "gamepad-radial-icon-targeting-up", "gamepad-radial-icon-inspecthud-up", "gamepad-radial-icon-questlog-up", "UI-RefreshButton",
 	-- (Hide Chat: its Main Menu slice, and the Activity Feed's quest rows: Core/ChatHide)
 	"voicechat-icon-textchat-silenced", "questturnin", "questnormal",
+	"socialqueuing-icon-eye", -- (Immersion Mode's slice)
 	"Crosshair_PVP_128", "gamepad-radial-menu-toptext", "gamepad-radial-menu-bottomtext",
 	"gamepad-radialgamemenu-cursorbg-neutral", "gamepad-radialgamemenu-cursorbg-inactive",
 	-- The button pictures in hints (Core/Devices.lua GLYPH_SETS)
@@ -539,6 +540,14 @@ function ns.CheckGame()
 		local tip = ns.UI and ns.UI.TargetTooltip
 		Add(nil, "Target Tooltip: %s, Show For %s; the game's SoftTargetTooltip %s", tip and tip.On() and "On" or "Off",
 			tip and tostring(tip.ShowFor()) or "?", table.concat(parts, " "))
+	end)
+
+	Try("immersion", function()
+		-- (Core/Immersion.lua: each part, faded or not; each other add-on found; whether the game's
+		-- issecurevariable answers, which is how an add-on's window is found.)
+		for _, line in ipairs(ns.Immersion.CheckLines()) do
+			Add(nil, "%s", line)
+		end
 	end)
 
 	Try("quest items", function()

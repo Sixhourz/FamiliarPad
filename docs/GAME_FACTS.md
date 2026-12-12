@@ -1064,6 +1064,22 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
 - **Gamepad mode off.** Hide Chat keeps running (FamiliarPad's call, 12 Dec): Forever Chat Toggle works
   without a pad, and stopping it would leave chat hidden with no button to bring it back.
 
+## Fading the game's parts (Immersion Mode, Core/Immersion.lua)
+
+- Controller Forever 3.9.68 "Safer Fades" (ControllerForever_Skins.lua, skins.fadeMaker; facts only): an Alpha animation
+  in a group owned by the add-on's own frame, SetTarget(the game's region), duration 3600 s, looping, from = to = the
+  alpha. Nothing is set on the game's frame; stopping the group puts it back. FamiliarPad steps from / to over 0.3 s out
+  and 0.2 s in. UNSEEN: whether a changed from / to takes effect on a playing group, and an add-on's animation on a
+  protected game frame in a fight (FamiliarPad waits for the fight's end there).
+- CF's "Hide / Show the UI" is the game's SetUIVisibility(not UIParent:IsShown()) (ControllerForever_Command.lua): the
+  whole UI, FamiliarPad's bar too, so not used.
+- The game's damage meter: Blizzard_DamageMeter (fdid 7419026), frame DamageMeter on UIParent, shown or hidden by
+  itself on PLAYER_IN_COMBAT_CHANGED from its Edit Mode Visibility (Always, In Combat, In Group, Hidden).
+- Other add-ons' windows are found as named children of UIParent whose global issecurevariable(name) says an add-on
+  set (false, the add-on's folder name). UNSEEN in Forever: /fpad check's second Immersion line says what it answers.
+- Floating Combat Text over targets = CVar floatingCombatTextCombatDamage; friendly players' names =
+  UnitNameFriendlyPlayerName. Saved per character before Immersion turns them off, put back when it ends.
+
 ## Quest items (Quest Item Prompt; probe in Core/QuestItems.lua)
 
 - Controller Forever 3.9.68 (ControllerForever_QuestItem.lua, facts only): scans the bags for usable quest items

@@ -184,6 +184,7 @@ function Run(ns)
 	ns.db.crosshair.look = "game"
 
 	EveryRow("Interface", "Rings look")
+	EveryRow("Interface", "Immersion")
 	EveryRow("Interface", "Nameplates")
 	EveryRow("Interface", "Nameplate details")
 	EveryRow("Camera and feel", "Camera")
@@ -202,7 +203,7 @@ function Run(ns)
 	-- Every page with a Live Preview is checked above (a new one must be added here).
 	local checked = { ["Bar"] = true, ["Set change"] = true, ["Cast Bar"] = true, ["Crosshair"] = true,
 		["Rings look"] = true, ["Nameplates"] = true, ["Nameplate details"] = true, ["Camera"] = true,
-		["Target Tooltip"] = true, ["Interact"] = true }
+		["Target Tooltip"] = true, ["Interact"] = true, ["Immersion"] = true }
 	for _, page in ipairs(UI.pages) do
 		if page.live and not page.docking then
 			check(checked[page.tab or page.title], ("%s › %s has a Live Preview: add it to this test"):format(page.section,

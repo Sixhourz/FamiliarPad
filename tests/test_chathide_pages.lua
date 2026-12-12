@@ -78,7 +78,7 @@ function Run(ns)
 	for _, each in ipairs(UI.pages) do
 		if each.section == "Interface" and not each.hidden then interfaceTabs = interfaceTabs + 1 end
 	end
-	equal(interfaceTabs, 10, "Interface keeps ten tabs: twelve overflow the tab row at 1280 wide")
+	check(interfaceTabs <= 11, "Interface has at most eleven tabs (with Immersion): twelve overflow the tab row at 1280 wide")
 	check(rows["Chat Rules"] and rows["Activity Feed"], "Chat Rules and Activity Feed open from rows on Chat")
 
 	-- Interface › Chat › Chat Rules

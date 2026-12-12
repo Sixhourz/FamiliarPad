@@ -383,6 +383,8 @@ ns.SPECIAL_ACTIONS = {
 		about = "Opens FamiliarPad's chat keyboard in the middle of the screen. It works in a fight too." },
 	{ action = { kind = "special", name = "TOGGLECHAT" }, group = "Everyday", which = "combat",
 		about = "Hides the game's chat, or shows it. Hidden: typing, toasts and the Activity Feed still work. Interface › Chat › Hide Chat." },
+	{ action = { kind = "special", name = "TOGGLEIMMERSION" }, group = "Everyday", which = "combat",
+		about = "Immersion Mode: fades chat, damage meters and the other parts set On, for questing; the same press brings them back. Interface › Immersion." },
 	{ action = { kind = "special", name = "QUICKBIND" }, group = "Everyday", which = "idle",
 		about = "Opens Quick Bind: FamiliarPad's window closes and your bar lights up where it sits. Press a button to select it, then another to move what is on it there. Out of a fight only." },
 	-- (the author, 10 Dec: "Where is the bind to open FamiliarPad?" Its built-in way, holding L3 + R3, shows

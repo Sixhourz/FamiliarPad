@@ -253,4 +253,5 @@ ns.MENU_ICONS = {
 	help = "gamepad-radial-icon-gamemenu", -- the question mark
 	reload = "UI-RefreshButton", -- Reload UI: the game's gold round arrow (its own, the gear is Interface's)
 	hidechat = "voicechat-icon-textchat-silenced", -- Hide Chat: the game's text chat bubble, crossed out
+	immersion = "socialqueuing-icon-eye", -- Immersion Mode: the game's eye (the world, not the screen's parts)
 }

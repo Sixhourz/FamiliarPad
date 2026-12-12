@@ -245,6 +245,7 @@ KNOWN_ATLASES = {
     # Hide Chat (Core/ChatHide, 12 Dec): the Main Menu slice's picture, and the Activity Feed's quest rows (Forever
     # Chat Toggle 0.13.1's Sources/Quests.lua, seen by the author in play). Atlas tables at 1.60.1.71346 (UiTextureAtlasMember).
     "voicechat-icon-textchat-silenced", "questturnin", "questnormal",
+    "socialqueuing-icon-eye",  # atlas tables at 1.60.1.71346 (UiTextureAtlasMember): Immersion Mode's slice
     "gamepad-radial-menu-toptext",  # gamepadradial.xml: the banner over the game's wheel
     "gamepad-radial-menu-bottomtext",  # gamepadradial.xml: the D-pad strip under it
     "gamepad-radialgamemenu-cursorbg-neutral",  # gamepadradial.xml: its page dots, the page showing
@@ -847,6 +848,12 @@ def source_problems():
                     problems.append(f"{name}:{number}: Hide Chat calls SmartNavigation beyond GetCurrentButton / IsShown")
                 if re.search(r'\bSetItemRef\s*\(', code) and not name.replace("\\", "/").endswith("Core/ChatHide/Feed.lua"):
                     problems.append(f"{name}:{number}: Hide Chat calls SetItemRef outside the feed's mouse click")
+            # (Immersion Mode fades the game's parts by an Alpha animation on FamiliarPad's own frame, CF's
+            # Safer Fades, and so needs no exception to the windows rule: nothing in its file may show, hide,
+            # set the alpha of or open a frame, or call the focus manager. Spec "Immersion Mode", promise 2.)
+            if name.replace("\\", "/") == "Core/Immersion.lua":
+                if re.search(r'[:.](Hide|Show|SetAlpha|SetShown)\s*\(|\bShowUIPanel\s*\(|\bHideUIPanel\s*\(|FrameControlsManager\s*[:.]\s*\w+\s*\(', code):
+                    problems.append(f"{name}:{number}: Immersion Mode only fades by an animation of its own: no Hide, Show, SetAlpha, SetShown, game window or focus manager call")
             if re.search(r'\bModifyMenu\s*\(|\bCreateContextMenu\s*\(|\bAddMoreActions\w*\s*\(|moreActionsMenuEntries', code):
                 problems.append(f"{name}:{number}: writes into the game's menus, which taints them: never")
             # (Overseer, 12 Dec: the bag's footer and its hint row are the game's tables; FamiliarPad fades
