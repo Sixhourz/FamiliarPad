@@ -204,6 +204,7 @@ ns.CHECK_STEPS = {
 	"Healer {dpad} in a fight: move the pick with {up} / {down} and heal again; the edge follows. Put Healer {dpad} (Special actions, Party and Combat) on a button and switch it off and on in the fight. Target a friend: heals go to them and the bar names them (Target); {up}: the pick takes over and the friend is let go. Leave the party: {dpad} does its own binds again.",
 	"Double Tap {lt} {lt}: in Quick Bind, tap {lt}, then hold it: the box says Set: {lt} {lt} + Button; press {bottom}, choose a spell. Leave. Tap {lt}, then hold it: the left bar shows the {lt} {lt} set with {lt} twice under it; {bottom} casts that spell, and an empty slot does nothing. Let go: the bar is back. Hold {lt}, press {bottom} (its own set), let go and press {lt} again at once: its own set, never {lt} {lt}. Say whether Fast is too quick or too slow for you; try Normal and Slow.",
 	"Interact Prompt: Targeting › Interact, Interact Prompt On, Button {left}; put a spell on {left} in Keybindings. Walk to an NPC: the prompt fades in over your bar with its name and the bar's slot doesn't change; {left} talks to it. At a vendor, a trainer and a quest giver: is the badge at the right end their bag, book and quest mark? Walk away: the prompt fades out and {left} casts the spell. Do the same at a mailbox and at ore: does a name show? Target a living enemy at the NPC: no prompt. In a fight with nothing targeted, stand at a corpse: Loot shows and {left} loots. Type /fpad check beside ore or a chest in a fight and say what the Interact Prompt line says.",
+	"Forms and stances (a druid or warrior, Targeting On): a druid's {lt} + {lb}, a warrior's {rt} + {rb}: the Forms and Stances ring opens, the form you are in glowing; pick one: you shift. Interface › Bar, Stance Bar Override = Page 1 Left Bar; take a form: the {lt} set shows its bar and {lt} + a face button uses it. /fpad check in the form: say what the Forms line says. Then Next Action Bar to page 2: what does FamiliarPad's bar show, and what does a press cast?",
 }
 
 local function Find(path)
@@ -529,6 +530,24 @@ function ns.CheckGame()
 		local tip = ns.UI and ns.UI.TargetTooltip
 		Add(nil, "Target Tooltip: %s, Show For %s; the game's SoftTargetTooltip %s", tip and tip.On() and "On" or "Off",
 			tip and tostring(tip.ShowFor()) or "?", table.concat(parts, " "))
+	end)
+
+	Try("forms", function()
+		-- (Spec "Forms and stances in v1": the game's form bar, its stance bar and the bar page.)
+		local names, now = {}, GetShapeshiftForm and GetShapeshiftForm() or 0
+		for index = 1, GetNumShapeshiftForms and GetNumShapeshiftForms() or 0 do
+			local _, _, _, spell = GetShapeshiftFormInfo(index)
+			local name = spell and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spell) or tostring(spell)
+			table.insert(names, (index == now and "*" or "") .. tostring(name))
+		end
+		local bonus = C_ActionBar and C_ActionBar.HasBonusActionBar and C_ActionBar.HasBonusActionBar()
+		local first = C_GamepadUI and C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance
+		local slot = bonus and first and first() or nil
+		local page = GetActionBarPage and GetActionBarPage() or "?"
+		Add(nil, "Forms: %s (form now %s); stance bar %s%s; Stance Bar Override %s, Possess Bar Override %s; action bar page %s",
+			#names > 0 and table.concat(names, ", ") or "none", tostring(now), bonus and "on" or "off",
+			slot and (" from slot " .. slot) or "", tostring(GetCVar("GamepadStanceBarOverride")),
+			tostring(GetCVar("GamepadPossessBarOverride")), tostring(page))
 	end)
 
 	Try("walk group frames", function()

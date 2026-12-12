@@ -260,6 +260,25 @@ function Run(ns)
 		equal(ringDefault and ringDefault.kind, "ring", "a paladin's LT + LB: a ring")
 		equal(ringDefault and ringDefault.name, "auras", "the Auras ring")
 	end
+	-- A druid's forms on LT + LB, a warrior's stances on RT + RB (the game's class button's sides,
+	-- classspellflyout.lua): the Forms and Stances ring, made from the game's form bar.
+	equal(ns.rings.forms and ns.rings.forms.name, "Forms and Stances", "a Forms and Stances ring")
+	MOCK.class = "DRUID"
+	local druid = ns.DefaultAction("LT", "lb")
+	equal(druid and druid.name, "forms", "a druid's LT + LB: the Forms and Stances ring")
+	equal(ns.DefaultAction("RT", "rb"), nil, "(and RT + RB stays free)")
+	MOCK.class = "WARRIOR"
+	local warrior = ns.DefaultAction("RT", "rb")
+	equal(warrior and warrior.name, "forms", "a warrior's RT + RB: the Forms and Stances ring")
+	equal(ns.DefaultAction("LT", "lb"), nil, "(and LT + LB stays free)")
+	local forms = MOCK.forms
+	MOCK.forms = { 5487, 768 }
+	local slices = ns.FormSlices()
+	equal(#slices, 2, "one slice for each form on the game's form bar")
+	equal(slices[2].id, 768, "in its order, by spell")
+	equal(slices[2].form, 2, "knowing which form it is")
+	MOCK.forms = forms
+	MOCK.class = "PALADIN"
 
 	-- 10. The bar and Keybindings show them.
 	local Bar = UI.Bar

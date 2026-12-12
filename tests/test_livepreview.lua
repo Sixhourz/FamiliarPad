@@ -53,8 +53,53 @@ function Run(ns)
 		return view
 	end
 
+	-- (The game's Stance Bar Override and Possess Bar Override, shown where the game has them.)
+	SetCVar("GamepadStanceBarOverride", "1")
+	SetCVar("GamepadPossessBarOverride", "1")
+
 	-- Interface › Bar: the slot samples play, each as its setting says.
 	EveryRow("Interface", "Bar")
+	-- Stance Bar Override and Possess Bar Override: the game's settings, its words, its values.
+	UI.Open("Interface", "Bar")
+	local barPage = UI.CurrentPage()
+	local stance, possess
+	for _, row in ipairs(barPage.rows) do
+		if row.label == "Stance Bar Override" then
+			stance = row
+		elseif row.label == "Possess Bar Override" then
+			possess = row
+		end
+	end
+	check(stance and possess, "Interface › Bar has Stance Bar Override and Possess Bar Override")
+	equal(stance.frame.value:GetText(), "None", "None, in the game's word")
+	equal(possess.frame.value:GetText(), "Special Page", "Special Page, in the game's word")
+	stance.set(2)
+	equal(GetCVar("GamepadStanceBarOverride"), "2", "Page 1 Left Bar writes the game's own value")
+	UI.RefreshRow(stance)
+	equal(stance.frame.value:GetText(), "Page 1 Left Bar", "and reads it back")
+	MOCK.EnterCombat()
+	stance.set(4)
+	equal(GetCVar("GamepadStanceBarOverride"), "2", "never in a fight")
+	MOCK.LeaveCombat()
+	stance.set(1)
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		UI.FitToScreen()
+		for index = 1, #barPage.rows do
+			if barPage.rows[index].frame and barPage.rows[index].frame:IsShown() then
+				UI.ShowPage(barPage)
+				UI.Select(barPage, index)
+				MOCK.Flush()
+				MOCK.ResolveLayout()
+				for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+					check(false, ("Interface › Bar at %dx%d, row %d: %s"):format(size[1], size[2], index, problem.text))
+				end
+			end
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	UI.FitToScreen()
+	UI.window:Hide()
 	local view = OpenLive("Interface", "Bar")
 	local function Pick(label)
 		for index, row in ipairs(view.rows) do

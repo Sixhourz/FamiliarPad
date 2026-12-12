@@ -24,6 +24,8 @@ function Run(ns)
 		"the parts of the game's bag FamiliarPad dresses are checked")
 	check(not ns.CheckReport():find("{%l+}"), "and the report leaves no token")
 	contains(text, "Blocked actions since login or /reload: 0", "a clean log: none")
+	contains(text, "Forms: ", "a Forms line: the form bar, the stance bar, both override settings and the bar page")
+	contains(text, "Stance Bar Override ", "(with the game's Stance Bar Override)")
 	-- (the author's run, 11 Dec 9:28 PM: 22 FORBIDDEN lines and the check said 0.)
 	local kept = ns.db.debug.lines
 	ns.db.debug.lines = { " 125.097 taint   FORBIDDEN SetPreferredGamepadInteractTarget() (Goldwright)",

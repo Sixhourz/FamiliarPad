@@ -72,9 +72,11 @@ local DEFAULTS = {
 	},
 }
 
--- The game's class button on LT + LB (classspellflyout.lua, petactionflyout.lua), as a ring of
--- FamiliarPad's: a paladin's auras, a hunter's or warlock's pet actions.
-local CLASS_RING = { PALADIN = "auras", HUNTER = "pet", WARLOCK = "pet" }
+-- The game's class button (classspellflyout.lua, file 8484043; petactionflyout.lua), as a ring of
+-- FamiliarPad's on the same button: a paladin's auras, a hunter's or warlock's pet actions and a
+-- druid's forms on LT + LB (the left class slot), a warrior's stances on RT + RB (the right one).
+local CLASS_RING = { PALADIN = "auras", HUNTER = "pet", WARLOCK = "pet", DRUID = "forms",
+	WARRIOR = { ring = "forms", layer = "RT", spot = "rb" } }
 
 -- What a button does until it is changed, with FamiliarPad's targeting on: nil on every other
 -- layer and spot.
@@ -92,12 +94,13 @@ function ns.DefaultAction(layer, spot)
 		return list[spot]
 	end
 	-- (LT + LB was the game's class button, switched off below: FamiliarPad's ring of the same.)
-	if layer == "LT" and spot == "lb" then
-		local _, class = UnitClass("player")
-		local ring = CLASS_RING[class or ""]
-		if ring and ns.rings and ns.rings[ring] then
-			return { kind = "ring", name = ring, default = true }
-		end
+	local _, class = UnitClass("player")
+	local entry = CLASS_RING[class or ""]
+	local ring = type(entry) == "table" and entry.ring or entry
+	local onLayer = type(entry) == "table" and entry.layer or "LT"
+	local onSpot = type(entry) == "table" and entry.spot or "lb"
+	if ring and layer == onLayer and spot == onSpot and ns.rings and ns.rings[ring] then
+		return { kind = "ring", name = ring, default = true }
 	end
 	return nil
 end

@@ -47,6 +47,49 @@ local function CooldownNumbers()
 	}
 end
 
+-- The game's own Stance Bar Override and Possess Bar Override (Options › Gamepad › Action Bars,
+-- blizzard_settingsdefinitions_shared/gamepad.lua, file 6225885): which of its bars a form's or
+-- stance's bar, or a pet's possess bar, stands in for. The same values and words as the game's
+-- list (1 = None or Special Page, then the pages' bars); FamiliarPad's bar and presses follow them
+-- (Core/Press.lua). Not in a fight: the game's bars move, and FamiliarPad re-binds after.
+local function GameWord(global, fallback)
+	local text = rawget(_G, global)
+	return type(text) == "string" and text or fallback
+end
+local PAGE_BARS = {
+	{ "GAMEPAD_BAR_PAGE1_LEFT", "Page 1 Left Bar" }, { "GAMEPAD_BAR_PAGE1_RIGHT", "Page 1 Right Bar" },
+	{ "GAMEPAD_BAR_PAGE1_BOTTOM", "Page 1 Bottom Bar" }, { "GAMEPAD_BAR_PAGE2_TOP", "Page 2 Top Bar" },
+	{ "GAMEPAD_BAR_PAGE2_LEFT", "Page 2 Left Bar" }, { "GAMEPAD_BAR_PAGE2_RIGHT", "Page 2 Right Bar" },
+	{ "GAMEPAD_BAR_PAGE2_BOTTOM", "Page 2 Bottom Bar" }, { "GAMEPAD_BAR_PAGE3_TOP", "Page 3 Top Bar" },
+	{ "GAMEPAD_BAR_PAGE3_LEFT", "Page 3 Left Bar" }, { "GAMEPAD_BAR_PAGE3_RIGHT", "Page 3 Right Bar" },
+	{ "GAMEPAD_BAR_PAGE3_BOTTOM", "Page 3 Bottom Bar" },
+}
+local function OverrideRow(cvar, label, first, about, noPreview)
+	if GetCVar(cvar) == nil then
+		return nil
+	end
+	local choices = { { 1, GameWord(first[1], first[2]) } }
+	for index, bar in ipairs(PAGE_BARS) do
+		table.insert(choices, { index + 1, GameWord(bar[1], bar[2]) })
+	end
+	local default = C_CVar and C_CVar.GetCVarDefault and tonumber(C_CVar.GetCVarDefault(cvar))
+	return {
+		label = GameWord(label[1], label[2]), kind = "choice", width = 200, choices = choices, default = default,
+		get = function() return tonumber(GetCVar(cvar)) end,
+		set = function(value)
+			if InCombatLockdown() then
+				ns.Log("ui", "%s not changed in a fight", cvar)
+				return
+			end
+			SetCVar(cvar, tostring(value))
+			ns.Log("ui", "%s = %s", cvar, tostring(value))
+		end,
+		dim = function() return InCombatLockdown() end,
+		about = GameWord(about[1], about[2]) .. " The game's own setting. Out of Combat only.",
+		noPreview = noPreview,
+	}
+end
+
 local function Seconds(value)
 	return value and ("%.2f s"):format(value) or ""
 end
@@ -157,6 +200,15 @@ UI.AddPage({
 					Row("toggle", "Bind from the Spellbook Here", "bindHere",
 						"When the spellbook's Bind waits for a button, FamiliarPad's bar lights up in place of the game's.",
 						{ noPreview = "this shows only while the spellbook's Bind waits for a button. Open the spellbook and press Bind on a spell to see it." }),
+					-- (Spec "Forms and stances in v1": the game's two settings, in its words.)
+					OverrideRow("GamepadStanceBarOverride", { "GAMEPAD_STANCE_BAR_OVERRIDE", "Stance Bar Override" },
+						{ "GAMEPAD_STANCE_BAR_NONE", "None" }, { "OPTIONS_TOOLTIP_GAMEPAD_STANCE_BAR_OVERRIDE",
+						"When the stance action bar is displayed, the selected action bar will be temporarily replaced with it." },
+						"the stance bar shows only in a form or stance; take one and the bar you picked shows it."),
+					OverrideRow("GamepadPossessBarOverride", { "GAMEPAD_POSSESS_BAR_OVERRIDE", "Possess Bar Override" },
+						{ "GAMEPAD_POSSESS_BAR_SPECIAL_PAGE", "Special Page" }, { "OPTIONS_TOOLTIP_GAMEPAD_POSSESS_BAR_OVERRIDE",
+						"When the possess action bar is displayed, the selected action bar will be temporarily replaced with it." },
+						"the possess bar shows only while you control a pet or a vehicle that has one."),
 				} },
 			},
 		})

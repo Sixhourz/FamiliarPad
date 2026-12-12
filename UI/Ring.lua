@@ -566,6 +566,17 @@ function UI.RingLayout(ring)
 		slot.icon:SetAlpha(missing and 0.5 or 1)
 		local items = action.kind == "item" and C_Item.GetItemCount(action.id) or 0
 		slot.count:SetText(items > 1 and items or "")
+		-- (The form or stance you are in now: the game's round glow behind it, Core/RingSources.lua.)
+		local current = action.form and GetShapeshiftForm and GetShapeshiftForm() == action.form
+		if current and not slot.current then
+			slot.current = slot:CreateTexture(nil, "BACKGROUND")
+			slot.current:SetAtlas("gamepad-actionbar-fx-circglw")
+			slot.current:SetPoint("CENTER")
+		end
+		if slot.current then
+			slot.current:SetSize(SLOT * 1.5, SLOT * 1.5)
+			slot.current:SetShown(current and true or false)
+		end
 		slot:Show()
 	end
 	for index = count + 1, #display.slots do

@@ -86,6 +86,23 @@ local function ForClass(wanted, spells)
 	end
 end
 
+-- Druid forms and warrior stances (spec "Forms and stances in v1"): the game's own form bar, in its
+-- order, the form you are in marked (UI/Ring.lua). It stands in for the game's class button on
+-- {lt} + {lb} (druid) or {rt} + {rb} (warrior), classspellflyout.lua, which FamiliarPad's
+-- Targeting switches off (Core/Targeting.lua CLASS_RING).
+function ns.FormSlices()
+	local slices = {}
+	for index = 1, GetNumShapeshiftForms and GetNumShapeshiftForms() or 0 do
+		local _, _, _, spell = GetShapeshiftFormInfo(index)
+		if spell then
+			table.insert(slices, { kind = "spell", id = spell, form = index })
+		end
+	end
+	return slices
+end
+ns.AddRingSource("forms", "Forms and Stances", ns.FormSlices,
+	"A druid's forms or a warrior's stances, as the game's form bar has them; the one you are in glows.")
+
 -- Paladin.
 ns.AddRingSource("auras", "Auras", ForClass("PALADIN", Spells({ "Devotion Aura", "Retribution Aura",
 	"Concentration Aura", "Sanctity Aura", "Shadow Resistance Aura", "Frost Resistance Aura", "Fire Resistance Aura" })),

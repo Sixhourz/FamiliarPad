@@ -630,6 +630,24 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - A wheel fill at 0.96 still let a bright nameplate's text show through on a bright sea (same
   screenshot): the Main Menu's fill is solid (1).
 
+## Forms, stances and the game's override bars
+
+- **File.** The game's class button is the forms flyout for a druid (flyout 262, left class slot,
+  {lt} + {lb}) and the stances flyout for a warrior (269, right class slot, {rt} + {rb})
+  (`classspellflyout.lua`, file 8484043). FamiliarPad switches both slots off with its own
+  targeting, so its Forms and Stances ring takes their place (`Core/Targeting.lua` CLASS_RING).
+- **File.** In a form or stance (`C_ActionBar.HasBonusActionBar`) the game's stance bar shows 8
+  slots from `C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance` in place of the
+  bar picked by the CVar `GamepadStanceBarOverride` (`stancebar.lua`, file 7050700); the pet's
+  possess bar by `GamepadPossessBarOverride` (`possessbar.lua`, 7050713). The game's Options list
+  both (`blizzard_settingsdefinitions_shared/gamepad.lua`, 6225885) with values 1 to 12: None or
+  Special Page, then Page 1 Left, Right, Bottom, Page 2 Top, Left, Right, Bottom, Page 3 Top,
+  Left, Right, Bottom Bar. Words: GlobalStrings (wago db2) GAMEPAD_STANCE_BAR_OVERRIDE "Stance Bar
+  Override", GAMEPAD_POSSESS_BAR_OVERRIDE "Possess Bar Override", GAMEPAD_BAR_PAGE1_LEFT "Page 1
+  Left Bar", and so on.
+- **Unseen.** Which side the warrior's stances sit on in the game, and what FamiliarPad's bar and
+  presses do after Next Action Bar (pages 2, 3): `/fpad check`'s Forms line and step 22.
+
 ## The Interact Prompt's badge (UI/InteractPrompt.lua)
 
 - **File.** The game's own Interact button draws what the thing is with
