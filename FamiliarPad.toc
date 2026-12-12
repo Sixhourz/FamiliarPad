@@ -48,6 +48,7 @@ UI\Live.lua
 UI\Icons.lua
 UI\TextBox.lua
 UI\Confirm.lua
+UI\Reset.lua
 UI\Keyboard.lua
 UI\BarSlot.lua
 UI\Bar.lua

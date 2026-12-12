@@ -59,13 +59,26 @@ UI.AddPage({
 				return pick
 			end,
 			set = function(value) pick = value end,
+			-- (The box lists the buttons that change, from and to, before anything does: spec part F.)
 			open = function()
-				if pick and ns.db.profiles[pick] and ns.CopyProfile(pick) then
+				local name = pick
+				local snapshot = name and ns.db.profiles[name]
+				if not snapshot then
 					RefreshAll(page)
-					UI.ShowResult(page, ("Copied %s into %s. Undo puts back what was there."):format(pick, ns.ProfileName()))
 					return
 				end
-				RefreshAll(page)
+				local changes = UI.BindChanges(snapshot.binds or {})
+				UI.Confirm(("Copy %s?"):format(name),
+					#changes > 0 and "These buttons change:" or "No button changes.", "Copy", function()
+						if ns.CopyProfile(name) then
+							RefreshAll(page)
+							UI.ShowResult(page, ("Copied %s into %s. Undo puts back what was there."):format(name, ns.ProfileName()))
+							return
+						end
+						RefreshAll(page)
+					end, { changes = changes, yesFirst = true,
+						after = name == ns.BEFORE_RESET and "Its settings, rings, bar and layout come back too, and the binds of every spec."
+							or "Its rings, bar and layout come in too. Undo puts back what was there, for 10 minutes." })
 			end,
 			-- (Deleting a saved profile can't be undone, so it asks first in FamiliarPad's one dialog,
 			-- Cancel first; redesign group 6. What happened shows in the result line.)
@@ -106,6 +119,27 @@ UI.AddPage({
 							end
 						end,
 						about = "Puts back the profile as it was before the last Copy (Saved Profile), or the last Copy From Another Spec or Reset Keybindings under Keybindings › Config." },
+				} },
+				{ "Start over", {
+					-- (Spec part F: held, not pressed, since it changes everything; saved first as
+					-- Before Reset, so it can be brought back.)
+					{ label = "Reset Everything", kind = "text", get = function() return "Settings, binds, rings" end,
+						openLabel = "Reset",
+						open = function()
+							UI.Confirm("Reset Everything?",
+								"Every setting, this character's binds in every spec, its rings, and where the bar and rings sit go back to how FamiliarPad came.\n\nFirst they are saved as the profile " .. ns.BEFORE_RESET .. ": Saved Profile, then Copy, brings them back.",
+								"Reset Everything", function()
+									local done, why = UI.ResetEverything()
+									if not done then
+										UI.ShowResult(page, why or "Nothing changed.")
+										return
+									end
+									pick = ns.BEFORE_RESET
+									RefreshAll(page)
+									UI.ShowResult(page, "Everything is as FamiliarPad came. Saved Profile " .. ns.BEFORE_RESET .. ", then Copy, brings it back.")
+								end, { hold = true, after = "My Account rings stay: every character shares them." })
+						end,
+						about = "Puts every setting, this character's binds in every spec, its rings and the layout back to how FamiliarPad came. Hold {bottom} until the ring fills. It saves the profile " .. ns.BEFORE_RESET .. " first, so nothing is lost. My Account rings stay." },
 				} },
 			},
 			{

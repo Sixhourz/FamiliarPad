@@ -48,6 +48,14 @@ local function Refresh(row)
 	local frame = row.frame
 	frame:SetAlpha(Dimmed(row) and DIM_ALPHA or 1)
 	frame.value:SetText(ValueText(row))
+	if frame.changed then
+		frame.changed:SetShown(UI.RowChanged and UI.RowChanged(row) or false)
+	end
+	-- (The tab's Reset row counts the changed ones: it says so again.)
+	local reset = row.page and row.page.resetRow
+	if reset and reset ~= row and reset.frame then
+		reset.frame.value:SetText(ValueText(reset))
+	end
 	if frame.icon then
 		-- (A row whose value is an action shows its picture before the name: Interact's On an Enemy.)
 		local icon = row.icon()
@@ -294,6 +302,13 @@ local function MakeRow(parent, row, index)
 	frame.label:SetPoint("LEFT", row.indent and LABEL_INDENT or 12, 0)
 	frame.label:SetText(row.label)
 	frame.label.padlineLabel = true -- (the layout check: no control over it)
+	-- (A setting changed from its default: a small gold dot before its name. Spec part F.)
+	frame.changed = frame:CreateTexture(nil, "OVERLAY")
+	frame.changed:SetSize(6, 6)
+	frame.changed:SetPoint("RIGHT", frame.label, "LEFT", -3, 0)
+	UI.Fill(frame.changed, C.gold)
+	UI.Round(frame, frame.changed)
+	frame.changed:Hide()
 	frame.row = row
 	frame.value = UI.Text(frame, "GameFontHighlight", C.text)
 	frame.value:SetJustifyH("RIGHT")
@@ -505,6 +520,15 @@ local function ColumnRows(page, frame, body, columns)
 				table.insert(page.items, { frame = MakeRow(body, row, index), height = S.row, row = row, advanced = group.advanced })
 			end
 		end
+	end
+	-- Every settings tab ends with Reset <Tab> (spec part F), when it has a setting with a default.
+	local reset = not page.docking and UI.ResetRow and UI.ResetRow(page)
+	if reset then
+		reset.page = page
+		table.insert(page.rows, reset)
+		reset.index = #page.rows
+		page.resetRow = reset
+		table.insert(page.items, { frame = MakeRow(body, reset, 1), height = S.row, row = reset, space = 16 })
 	end
 	-- (The scroll bar sits in the margin right of the rows, between two marks Arrange moves.)
 	-- (They are the page's, not the body's: the margin is outside the body.)

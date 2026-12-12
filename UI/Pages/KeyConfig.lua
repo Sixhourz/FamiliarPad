@@ -152,13 +152,26 @@ UI.AddPage({
 						end,
 						set = function(value) pick = value end,
 						openLabel = "Copy",
+						-- (The box lists each button that changes, from and to, before anything does: spec
+						-- part F, the from-to box of the Reset mockup.)
 						open = function()
-							if pick and pick ~= 0 and ns.CopySpec(pick) then
-								RefreshAll(page)
-								UI.ShowResult(page, ("This spec has the buttons of %s now. Undo is under Reset Keybindings, for 10 minutes."):format(ns.SpecName(pick)))
+							local from = pick
+							if not (from and from ~= 0 and ns.char.binds[from]) then
+								return
 							end
+							local changes = UI.BindChanges(ns.char.binds[from])
+							if #changes == 0 then
+								UI.ShowResult(page, ("%s has the same buttons as this spec: nothing changes."):format(ns.SpecName(from)))
+								return
+							end
+							UI.Confirm(("Copy From %s?"):format(ns.SpecName(from)), "These buttons change on this spec:", "Copy", function()
+								if ns.CopySpec(from) then
+									RefreshAll(page)
+									UI.ShowResult(page, ("This spec has the buttons of %s now. Undo is under Reset Keybindings, for 10 minutes."):format(ns.SpecName(from)))
+								end
+							end, { changes = changes, after = "Nothing else changes. Undo puts them back, for 10 minutes.", yesFirst = true })
 						end,
-						about = "Each spec keeps its own buttons. {dpadlr} picks another spec; {bottom} puts its buttons on this one, in place of what is here. It happens at once, with no question: an Undo row shows under Reset Keybindings for 10 minutes. Only what FamiliarPad saved is copied: a spell put on a button there with the spellbook's own Bind isn't known here." },
+						about = "Each spec keeps its own buttons. {dpadlr} picks another spec; {bottom} lists the buttons that would change, from and to; {bottom} again puts its buttons on this one, in place of what is here. An Undo row shows under Reset Keybindings for 10 minutes. Only what FamiliarPad saved is copied: a spell put on a button there with the spellbook's own Bind isn't known here." },
 					{ label = "Reset Keybindings", kind = "text", get = function() return "As FamiliarPad starts" end,
 						openLabel = "Reset",
 						open = function()

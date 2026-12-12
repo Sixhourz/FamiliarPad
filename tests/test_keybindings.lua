@@ -39,7 +39,7 @@ function Run(ns)
 		rows[index] = row.label
 		at[row.label] = index
 	end
-	equal(table.concat(rows, ", "), "Hold Time, Hold Timer, Hold Timer Delay, Crosshair Hold Ring Size, Out of Combat Buttons, {menu} Opens FamiliarPad's Main Menu, {menu} Goes Back First, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Copy From Another Spec, Reset Keybindings, Undo", "its eleven settings, and the Undo row")
+	equal(table.concat(rows, ", "), "Hold Time, Hold Timer, Hold Timer Delay, Crosshair Hold Ring Size, Out of Combat Buttons, {menu} Opens FamiliarPad's Main Menu, {menu} Goes Back First, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Copy From Another Spec, Reset Keybindings, Undo, Reset Config", "its eleven settings, the Undo row, and Reset Config")
 	-- Double Tap (Core/DoubleTap.lua, tests/test_doubletap.lua): both Off, Fast.
 	equal(UI.RowValue(rows["Double Tap Speed"]), "Fast", "Double Tap Speed starts Fast")
 	check(not rows["Double Tap {lt}"].get() and not rows["Double Tap {rt}"].get(), "both Double Tap switches start Off")
@@ -72,6 +72,9 @@ function Run(ns)
 	UI.ShowPage(config)
 	equal(UI.RowValue(copy), ns.SpecName(2), "another spec with buttons is offered by its name")
 	copy.open()
+	check(UI.ConfirmShown(), "A first lists the buttons that change (spec part F)")
+	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")][2], 20154, "nothing changed yet")
+	MOCK.Pad("PAD1")
 	equal(MOCK.actions[ns.CrossbarSlot("LT", "top")] and MOCK.actions[ns.CrossbarSlot("LT", "top")][2], 20271, "A: this spec has that spec's buttons")
 	equal(MOCK.actions[ns.CrossbarSlot("LT", "left")], nil, "in place of what was here")
 	equal(ns.GetBind("", "l3").combat.name, "JUMP", "the buttons off the bar too")

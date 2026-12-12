@@ -15,6 +15,13 @@ ns.defaults.profiles = {} -- name -> snapshot
 ns.charDefaults.undo = nil -- { at = time, snapshot } before the last copy or reset
 
 local UNDO_SECONDS = 600
+ns.BEFORE_RESET = "Before Reset" -- (the profile Reset Everything saves first: UI/Reset.lua)
+
+-- This character, for a profile that holds every spec's binds (Before Reset): only this
+-- character takes those back.
+function ns.CharacterKey()
+	return (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+end
 local PREFIX = "FamiliarPad1:"
 
 local function Copy(value)
@@ -139,8 +146,43 @@ function ns.ApplyProfile(snapshot, why)
 		ns.db.layout.locked = type(snapshot.layout.locked) == "table" and Copy(snapshot.layout.locked) or {}
 		if ns.PlaceRings then ns.PlaceRings() end
 	end
+	-- (Before Reset, on the character that saved it: every spec's binds and the settings too.)
+	if type(snapshot.allBinds) == "table" and snapshot.owner == ns.CharacterKey() then
+		local current = ns.TalentGroup()
+		for group, binds in pairs(snapshot.allBinds) do
+			if group ~= current and type(binds) == "table" then
+				ns.char.binds[group] = Copy(binds)
+			end
+		end
+	end
+	if type(snapshot.settings) == "table" and ns.ApplySettings then
+		ns.ApplySettings(snapshot.settings)
+	end
 	ns.Log("bind", "profile: %s", why or "applied")
 	return true
+end
+
+-- Reset Everything's own part (the settings are UI/Reset.lua's): this character's binds in every
+-- spec, its rings and their options, and the layout (where rings, the Main Menu and the bar
+-- sit), as FamiliarPad came. My Account rings stay: every character of the account has them.
+function ns.ResetSetup()
+	local current = ns.TalentGroup()
+	for group in pairs(ns.char.binds) do
+		if group ~= current then
+			ns.char.binds[group] = nil
+		end
+	end
+	-- (This spec's binds, rings and layout the way a copied profile goes in: one way for both.)
+	local done = ns.ApplyProfile({ binds = {}, rings = Copy(ns.charDefaults.rings), ringOptions = {},
+		layout = Copy(ns.defaults.layout) }, "reset everything")
+	ns.char.undo = nil -- (the way back is the profile Before Reset: an Undo would bring back only part)
+	for key, value in pairs(ns.defaults.layout) do
+		ns.db.layout[key] = Copy(value)
+	end
+	ns.db.bar.at = nil
+	if ns.PlaceRings then ns.PlaceRings() end
+	if ns.UI.Bar and ns.UI.Bar.Place then ns.UI.Bar.Place() end
+	return done
 end
 
 function ns.SaveProfile(name)

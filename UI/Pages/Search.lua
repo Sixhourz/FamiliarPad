@@ -44,6 +44,7 @@ local function Built(other)
 	end
 	return other
 end
+UI.BuildPage = Built -- (Reset Everything resets every page's settings: UI/Reset.lua)
 
 function Search.Find(query)
 	local words = {}
