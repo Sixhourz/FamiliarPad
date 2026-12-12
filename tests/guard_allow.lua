@@ -33,9 +33,4 @@ for _, method in ipairs({ "Show", "Hide" }) do
 		"GameTooltip is the game's shared tooltip, drawn into by its owner; only while FamiliarPad's control owns it. Unseen")
 end
 
--- Caught, undecided (reported to the overseer, 12 Dec). Ruled NOT allowed: stays here until the Fixes lane's fix
--- (a side table keyed by the plate) lands, then comes out in the next commit.
-Undecided("Core/QuestMarks.lua", "write", "padlineMarks", "UIParent%.<child>",
-	"writes a field onto the game's nameplate frame")
-Undecided("Core/QuestMarks.lua", "write", "padlineUnit", "UIParent%.<child>",
-	"writes a field onto the game's nameplate frame")
+-- Caught, undecided (reported to the overseer): none now. (The nameplate fields went with main 35edc2c.)
