@@ -192,6 +192,27 @@ function Run(ns)
 	ns.db.cast.ring = false
 	check(UI.RowDimmed(page.rows[2]), "Ring Size greyed while the ring is Off")
 	ns.db.cast.ring = true
+	-- (the author, 12 Dec in game: with Show on the game's cast bar, Width and the rows like it did
+	-- nothing. They grey, and come back with FamiliarPad's bar; Width then changes the bar.)
+	local rows = {}
+	for _, row in ipairs(page.rows) do
+		rows[row.label] = rows[row.label] or row
+	end
+	rows.Show.set("game")
+	for _, label in ipairs({ "Position", "Width", "Height", "Show Spell Name", "Hide Game Cast Bar" }) do
+		check(UI.RowDimmed(rows[label]), "Show: Game's Cast Bar: " .. label .. " greyed")
+		contains(UI.RowAbout(rows[label]), "Only for FamiliarPad's cast bar", label .. " says why")
+	end
+	check(not UI.RowDimmed(rows["Show Time Left"]) and not UI.RowDimmed(rows["Latency Shading"]),
+		"Show Time Left and Latency Shading stay: the cast ring uses them")
+	rows["Crosshair Cast Ring"].set(false)
+	check(UI.RowDimmed(rows["Show Time Left"]) and UI.RowDimmed(rows["Latency Shading"]), "with the ring Off too, they grey")
+	rows["Crosshair Cast Ring"].set(true)
+	rows.Show.set("padline")
+	check(not UI.RowDimmed(rows.Width), "FamiliarPad Cast Bar: Width is back")
+	rows.Width.set(400)
+	equal(math.floor(UI.CastBar.Frame():GetWidth() + 0.5), 400, "and Width changes the bar")
+	rows.Width.set(300)
 	for _, size in ipairs(SIZES) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.FitToScreen()

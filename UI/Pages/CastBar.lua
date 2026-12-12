@@ -82,6 +82,16 @@ UI.AddPage({
 		local function RingOff()
 			return not ns.db.cast.ring
 		end
+		-- (the author, 12 Dec, in game: "almost none of these change anything". With Show on the game's
+		-- cast bar or None, the rows that only shape FamiliarPad's bar did nothing yet looked live:
+		-- they grey now, and say why. Show Time Left and Latency Shading also drive the cast ring.)
+		local function NotOurs()
+			return ns.db.cast.show ~= "padline"
+		end
+		local function NeitherOurs()
+			return NotOurs() and not ns.db.cast.ring
+		end
+		local ONLY = " Only for FamiliarPad's cast bar: greyed while Show is the game's or None."
 		UI.StandardPage(page, frame, {
 			{
 				-- (the author, 12 Dec: the CastRing board, built as drawn; On at first, 11 Dec 10:53 PM.)
@@ -93,14 +103,17 @@ UI.AddPage({
 				{ "Your Cast Bar", {
 					Row("choice", "Show", "show", "FamiliarPad's cast bar, the game's own, or none. FamiliarPad's follows where you put it below.", {
 						choices = { { "padline", "FamiliarPad Cast Bar" }, { "game", "Game's Cast Bar" }, { "none", "None" } } }),
-					Row("choice", "Position", "where", "Above FamiliarPad's bar; where the game's Cast Bar is (Edit Mode moves it there); or below the middle of the screen.", {
-						width = 160, choices = { { "bar", "Above the bar" }, { "game", "Where Edit Mode puts it" }, { "centre", "Screen centre" } } }),
-					Row("slider", "Width", "width", "How wide FamiliarPad's cast bar is.", {
+					Row("choice", "Position", "where", "Above FamiliarPad's bar; where the game's Cast Bar is (Edit Mode moves it there); or below the middle of the screen." .. ONLY, {
+						dim = NotOurs, width = 160, choices = { { "bar", "Above the bar" }, { "game", "Where Edit Mode puts it" }, { "centre", "Screen centre" } } }),
+					Row("slider", "Width", "width", "How wide FamiliarPad's cast bar is." .. ONLY, {
+						dim = NotOurs,
 						min = 150, max = 600, step = 10, format = function(value) return value and ("%d px"):format(value) or "" end }),
-					Row("slider", "Height", "height", "How tall FamiliarPad's cast bar is.", {
+					Row("slider", "Height", "height", "How tall FamiliarPad's cast bar is." .. ONLY, {
+						dim = NotOurs,
 						min = 12, max = 32, step = 2, format = function(value) return value and ("%d px"):format(value) or "" end }),
-					Row("toggle", "Show Spell Name", "name", "The spell's name above the bar.", { watchPart = "name" }),
-					Row("choice", "Show Time Left", "time", "The time left above the bar, with or without the cast's whole time.", {
+					Row("toggle", "Show Spell Name", "name", "The spell's name above the bar." .. ONLY, { watchPart = "name", dim = NotOurs }),
+					Row("choice", "Show Time Left", "time", "The time left above FamiliarPad's bar and under the cast ring, with or without the cast's whole time. Greyed while neither shows.", {
+						dim = NeitherOurs,
 						choices = { { "left", "1.2 s" }, { "total", "1.2 / 3.0 s" }, { "off", "Off" } }, watchPart = "time" }),
 				} },
 			},
@@ -112,8 +125,8 @@ UI.AddPage({
 						choices = { { "edge", "Orange edge" }, { "game", "Game's look" } }, targetBar = true }),
 				} },
 				{ "Advanced", {
-					Row("toggle", "Hide Game Cast Bar", "hideGame", "The game's own cast bar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight."),
-					Row("toggle", "Latency Shading", "latency", "The end of the bar is shaded by your latency: a button pressed in the shade still starts the next spell in time."),
+					Row("toggle", "Hide Game Cast Bar", "hideGame", "The game's own cast bar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight." .. ONLY, { dim = NotOurs }),
+					Row("toggle", "Latency Shading", "latency", "The end of FamiliarPad's bar and of the cast ring is shaded by your latency: a button pressed in the shade still starts the next spell in time. Greyed while neither shows.", { dim = NeitherOurs }),
 				}, advanced = true },
 			},
 		})
