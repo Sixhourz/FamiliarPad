@@ -20,7 +20,6 @@ UI.InteractPrompt = Prompt
 local PLATE = "Interface\\AddOns\\FamiliarPad\\Media\\Prompt\\Plate"
 local PLATE_W, PLATE_H, PLATE_CAP = 256, 64, 32 -- (tools/draw_plate.py)
 local HEIGHT = 34 -- (text 16, the button's picture 24)
-local CAP = math.floor(PLATE_CAP * HEIGHT / PLATE_H + 0.5)
 local PAD_LEFT, PAD_RIGHT = 20, 26 -- (the words sit a little left of the middle, as the board)
 local KEY = 24
 local LINGER = 0.25
@@ -126,14 +125,12 @@ function Prompt.Badge(now)
 	return from
 end
 
-local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
-	UI.Name(frame, "prompt")
-	frame:SetHeight(HEIGHT)
-	frame:SetFrameStrata("MEDIUM")
-	frame:EnableMouse(false)
+-- The plate's art on any frame (First Steps' plate uses it too, rule 9): the pointed ends, the
+-- middle stretched between them, for a plate this tall.
+function Prompt.DressPlate(plate, height)
+	local cap = math.floor(PLATE_CAP * height / PLATE_H + 0.5)
 	local function Part(left, right, u1, u2)
-		local texture = frame:CreateTexture(nil, "BACKGROUND")
+		local texture = plate:CreateTexture(nil, "BACKGROUND")
 		texture:SetTexture(PLATE)
 		texture:SetTexCoord(u1 / PLATE_W, u2 / PLATE_W, 0, 1)
 		texture:SetPoint("TOP")
@@ -146,16 +143,26 @@ local function Make()
 		end
 		return texture
 	end
-	frame.left = Part({ frame, "LEFT", 0 }, nil, 0, PLATE_CAP)
-	frame.left:SetWidth(CAP)
-	frame.right = Part(nil, { frame, "RIGHT", 0 }, PLATE_W - PLATE_CAP, PLATE_W)
-	frame.right:SetWidth(CAP)
-	frame.middle = Part({ frame.left, "RIGHT", 0 }, { frame.right, "LEFT", 0 }, PLATE_CAP, PLATE_W - PLATE_CAP)
+	plate.left = Part({ plate, "LEFT", 0 }, nil, 0, PLATE_CAP)
+	plate.left:SetWidth(cap)
+	plate.right = Part(nil, { plate, "RIGHT", 0 }, PLATE_W - PLATE_CAP, PLATE_W)
+	plate.right:SetWidth(cap)
+	plate.middle = Part({ plate.left, "RIGHT", 0 }, { plate.right, "LEFT", 0 }, PLATE_CAP, PLATE_W - PLATE_CAP)
 	-- (A small shadow under it: one soft dark band, nothing more.)
-	frame.shadow = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
-	UI.Fill(frame.shadow, { 0, 0, 0, 0.35 })
-	frame.shadow:SetPoint("TOPLEFT", CAP, -3)
-	frame.shadow:SetPoint("BOTTOMRIGHT", -CAP, -3)
+	plate.shadow = plate:CreateTexture(nil, "BACKGROUND", nil, -1)
+	UI.Fill(plate.shadow, { 0, 0, 0, 0.35 })
+	plate.shadow:SetPoint("TOPLEFT", cap, -3)
+	plate.shadow:SetPoint("BOTTOMRIGHT", -cap, -3)
+	return cap
+end
+
+local function Make()
+	frame = CreateFrame("Frame", nil, UIParent)
+	UI.Name(frame, "prompt")
+	frame:SetHeight(HEIGHT)
+	frame:SetFrameStrata("MEDIUM")
+	frame:EnableMouse(false)
+	Prompt.DressPlate(frame, HEIGHT)
 	frame.text = UI.Text(frame, "GameFontHighlight", C.text)
 	frame.text.keySize = KEY
 	local file, _, flags = frame.text:GetFont()
@@ -198,6 +205,8 @@ local function Covered()
 	end
 	return false
 end
+
+Prompt.Covered = Covered -- (First Steps' plate hides under the same things)
 
 -- What the plate shows now, or nil (the tests read it): ns.PromptNow, unless covered or off.
 function Prompt.Now()

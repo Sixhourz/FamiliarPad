@@ -473,6 +473,7 @@ function UI.RingLayout(ring)
 			display:SetScript("OnUpdate", Point)
 			if ns.RingCamera and ring.id then ns.RingCamera(true, ring) end
 			ns.Log("ring", "open %s", ring.name)
+			ns.Send("RING_OPENED", ring.id) -- (First Steps 5 watches for the Main Menu: Core/FirstSteps.lua)
 			-- (the author, 9 Dec: the character stops while a ring is open. With Cast On: Stick
 			-- Release nothing of FamiliarPad's takes the walking stick, so what the game has is
 			-- written down: the next log shows what holds it.)

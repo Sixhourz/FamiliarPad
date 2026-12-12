@@ -38,6 +38,7 @@ Core\Bags.lua
 Core\Chat.lua
 Core\Check.lua
 Core\Record.lua
+Core\FirstSteps.lua
 UI\Layout.lua
 UI\Theme.lua
 UI\Look.lua
@@ -61,6 +62,7 @@ UI\TargetTooltip.lua
 UI\CastBar.lua
 UI\Crosshair.lua
 UI\InteractPrompt.lua
+UI\FirstSteps.lua
 UI\CastRing.lua
 UI\StartMenu.lua
 UI\GameMenu.lua

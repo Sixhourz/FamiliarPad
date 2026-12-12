@@ -940,6 +940,19 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   `!Shoot` after an instant starting the wand (the global cooldown may hold it back; the next press tries again).
   The recorder notes "auto attack on" (PLAYER_ENTER_COMBAT) and "wand or Auto Shot on" (START_AUTOREPEAT_SPELL).
 
+## The left stick while a FamiliarPad frame holds the pad (setup guide, Moving page)
+
+- A frame takes the sticks only with `EnableGamePadStick(true)`; `EnableGamePadButton(true)` takes the buttons alone
+  (warcraft.wiki.gg, Frame:EnableGamePadStick; unproven on Forever). The setup guide's frame turns
+  on only buttons and the keyboard, so walking with {lstick} should reach the game. With `GamePadStickAxisButtons` 1
+  (the author has it), each stick also arrives as presses (`PADLSTICKUP` / `DOWN` / `LEFT` / `RIGHT`); on the Moving page those
+  four are passed on (`SetPropagateKeyboardInput`), and the recorder notes "setup moving: <key> to the game".
+  **Unproven** in game: that the character walks while the Moving page is open.
+- How the character turns when walking: `GamePadFaceMovementMaxAngle` (travel) and `GamePadFaceMovementMaxAngleCombat`
+  (in a fight), in degrees from forward; 0 turns at once, 180 never turns. The game's own values are 0 and 105.
+  ConsolePort's Movement cards (ConsolePort_Config/View/Guide/ControlsMain.lua, 3.3.22, facts only): Tank 0/180, Balance
+  115/115, Follow 0/0. The guide's Moving page writes only these two.
+
 ## Not yet known
 
 - Whether `GameTooltip:SetSpellByID` is there in Forever (Choose Action's tooltip; guarded, a plain

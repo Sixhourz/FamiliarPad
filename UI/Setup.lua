@@ -8,8 +8,13 @@
 --   Custom: Your controller, Targeting, FamiliarPad's screens. The guide docks to the side like Live
 --     Preview and the real game is the preview: the card with focus is put on for trying, Cross
 --     keeps it, Circle goes back and puts back what was there, closing puts back what wasn't kept.
---   The end: the guide closes onto the real bar, lit as Quick Bind lights it, with a strip above
---     it: hold L2 / R2 to see a set, what the bar doesn't show, what changed, three tiles.
+--   Custom page 4, Moving (12 Dec, board SetupFlow screen 5): the game's two Movement Face Angle
+--     settings as four cards (The game's, Tank, Balanced, Follow), each with a picture of the left
+--     stick and two rings drawn from its numbers. Default never changes them.
+--   The end: First Steps (Core/FirstSteps.lua; the author, 12 Dec 1:08 AM CT "build it as drawn"). The
+--     guide closes onto the real bar, lit as Quick Bind lights it, with a strip above it: the row of
+--     six, then step 1 Sets (hold L2 / R2 to see a set) and step 2 Bind (Quick Bind), and what
+--     changed. Steps 3 to 6 come on a plate while playing (UI/FirstSteps.lua).
 -- No drawn pictures of the game (the author, 10 Dec): the game itself shows. A fight closes the guide
 -- and puts back what was only being tried. The guide takes the pad, so nothing is cast.
 
@@ -24,8 +29,11 @@ local WELCOME_W, WELCOME_H = 1000, 560
 local STRIP_W = 780
 local CARD_W, CARD_H = 430, 92
 local PICTURE_W, PICTURE_H = 420, 294 -- (the controller's part of the 1024 picture: 960 x 672)
-local CUSTOM = { "controller", "targeting", "screens" }
-local CUSTOM_NAME = { controller = "Your controller", targeting = "Targeting", screens = "FamiliarPad's screens" }
+local CUSTOM = { "controller", "targeting", "screens", "moving" }
+local CUSTOM_NAME = { controller = "Your controller", targeting = "Targeting", screens = "FamiliarPad's screens", moving = "Moving" }
+local DIAL = 72 -- (a Moving card's picture)
+local ARCS = "Interface\\AddOns\\FamiliarPad\\Media\\Setup\\"
+local DIAL_GREY, DIAL_COMBAT, DIAL_TRAVEL = { 0.42, 0.38, 0.34 }, { 0.898, 0.282, 0.302 }, { 0.275, 0.788, 0.353 }
 
 local frame, side
 -- page: welcome, controller, targeting, screens, pick, bar. at: the card (or row) with focus.
@@ -97,12 +105,50 @@ local function SetDevice(device)
 	end
 end
 
+-- Moving: the game's own two settings, Movement Face Angle (travel) and Movement Face Angle Combat,
+-- as Camera and feel › Moving has them (UI/Pages/Camera.lua). Facts from ConsolePort 3.3.22 (ideas
+-- only): its Movement cards set only these two. Values { travel, combat } in degrees.
+local MOVE_CVARS = { "GamePadFaceMovementMaxAngle", "GamePadFaceMovementMaxAngleCombat" }
+local function MovingNow()
+	return { tonumber(GetCVar(MOVE_CVARS[1])) or 0, tonumber(GetCVar(MOVE_CVARS[2])) or 105 }
+end
+local function SetMoving(value)
+	local now = MovingNow()
+	for index, cvar in ipairs(MOVE_CVARS) do
+		if now[index] ~= value[index] then
+			SetCVar(cvar, tostring(value[index]))
+		end
+	end
+end
+local function Same(a, b)
+	if type(a) == "table" and type(b) == "table" then
+		return a[1] == b[1] and a[2] == b[2]
+	end
+	return a == b
+end
+
+-- What a Moving card says, from its numbers.
+local function MovingWords(travel, combat)
+	local function Part(angle)
+		if angle >= 180 then return "sidesteps and backs up" end
+		if angle >= 90 then return "sidesteps" end
+		if angle > 0 then return "turns, a little sideways" end
+		return "turns"
+	end
+	return ("In Combat: %s. Travel: %s."):format(Part(combat), Part(travel))
+end
+Setup.MOVING = {
+	{ "Tank", "In Combat: sidesteps and backs up. Travel: turns.", { 0, 180 } },
+	{ "Balanced", "Always sidesteps, turns only when pushed back.", { 115, 115 } },
+	{ "Follow", "Always turns. Never backs up.", { 0, 0 } },
+}
+
 -- Each page's cards: { title, lines, value, recommended }.
 local function Cards(page)
 	if page == "welcome" then
 		return {
 			{ "Default", "One press: FamiliarPad's screens and targeting. Every other button stays the game's.", "default", true },
-			{ "Custom", "Controller, targeting, screens: three short pages.", "custom" },
+			{ "Custom", "Controller, targeting, screens, moving: four short pages.", "custom" },
 		}
 	elseif page == "controller" then
 		local other = state.other or ns.DEVICE_TYPES[1]
@@ -121,6 +167,13 @@ local function Cards(page)
 			{ "Pick each", "Each of FamiliarPad's screens On or Off.", "pick" },
 			{ "The game's", "None of FamiliarPad's: the game's own bags and nameplates.", "none" },
 		}
+	elseif page == "moving" then
+		local before = state.before and state.before.moving or MovingNow()
+		local list = { { "The game's", MovingWords(before[1], before[2]), before } }
+		for _, entry in ipairs(Setup.MOVING) do
+			table.insert(list, { entry[1], entry[2], entry[3] })
+		end
+		return list
 	end
 	return {}
 end
@@ -141,6 +194,8 @@ local function Apply(page, value)
 		elseif type(value) == "table" then
 			SetScreens(value)
 		end
+	elseif page == "moving" then
+		SetMoving(value)
 	end
 end
 
@@ -159,6 +214,8 @@ local function PutBack(page)
 		Apply(page, before.targeting)
 	elseif page == "screens" then
 		SetScreens(before.screens)
+	elseif page == "moving" then
+		SetMoving(before.moving)
 	end
 end
 
@@ -184,7 +241,40 @@ local function Card(parent)
 	card.lines = UI.Text(card, "GameFontHighlight", C.text)
 	card.lines:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -8)
 	card.lines:SetJustifyH("LEFT")
+	-- Moving's picture: the stick from above, two rings (tools/draw_moving.py): outer In Combat,
+	-- inner Travel; the tinted part keeps facing forward, the grey part turns.
+	card.dial = CreateFrame("Frame", nil, card)
+	UI.Name(card.dial, "setup.dial")
+	card.dial:SetSize(DIAL, DIAL)
+	card.dial:SetPoint("LEFT", 12, 0)
+	local function Ring(size, sub)
+		local texture = card.dial:CreateTexture(nil, "ARTWORK", nil, sub)
+		texture:SetSize(size, size)
+		texture:SetPoint("CENTER")
+		return texture
+	end
+	card.dial.outerGrey, card.dial.outer = Ring(DIAL, 0), Ring(DIAL, 1)
+	card.dial.innerGrey, card.dial.inner = Ring(math.floor(DIAL * 0.73), 0), Ring(math.floor(DIAL * 0.73), 1)
+	card.dial.stick = Ring(DIAL, 2)
+	card.dial.stick:SetTexture(ARCS .. "Stick")
+	card.dial:Hide()
 	return card
+end
+
+-- A Moving card's picture, from its two numbers (to the nearest 5 degrees: Arc000 to Arc180).
+local function Arc(texture, degrees, colour)
+	local step = math.max(0, math.min(180, math.floor((degrees or 0) / 5 + 0.5) * 5))
+	texture:SetTexture(ARCS .. ("Arc%03d"):format(step))
+	texture:SetVertexColor(colour[1], colour[2], colour[3], 1)
+	texture:SetShown(step > 0)
+	texture.degrees = step
+end
+local function Dial(dial, value)
+	Arc(dial.outerGrey, 180, DIAL_GREY)
+	Arc(dial.innerGrey, 180, DIAL_GREY)
+	Arc(dial.outer, value[2], DIAL_COMBAT)
+	Arc(dial.inner, value[1], DIAL_TRAVEL)
+	dial:Show()
 end
 
 local function Make()
@@ -211,14 +301,14 @@ local function Make()
 	frame.progress.label:SetPoint("LEFT", S.pad, 0)
 	frame.progress.label:SetText("Custom")
 	frame.progress.dots = {}
-	for index = 1, 3 do
+	for index = 1, #CUSTOM do
 		local dot = frame.progress:CreateTexture(nil, "ARTWORK")
 		dot:SetSize(10, 10)
 		dot:SetPoint("LEFT", frame.progress.label, "RIGHT", 10 + (index - 1) * 16, 0)
 		frame.progress.dots[index] = dot
 	end
 	frame.progress.step = UI.Text(frame.progress, "GameFontHighlightSmall", C.text)
-	frame.progress.step:SetPoint("LEFT", frame.progress.dots[3], "RIGHT", 10, 0)
+	frame.progress.step:SetPoint("LEFT", frame.progress.dots[#CUSTOM], "RIGHT", 10, 0)
 
 	frame.title = UI.Text(frame, "GameFontNormalHuge", C.text)
 	frame.title:SetJustifyH("LEFT")
@@ -228,13 +318,37 @@ local function Make()
 
 	frame.footer = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	frame.footer:SetText("Close and nothing changes.")
+	frame.thenLine = UI.Text(frame, "GameFontHighlight", C.text)
+	frame.thenLine:SetJustifyH("LEFT")
+	frame.thenLine:SetText("Then: First Steps. Six things to try, in the game.")
+
+	-- Moving's key, above its cards: what the two rings and the colours mean.
+	frame.key = CreateFrame("Frame", nil, frame)
+	UI.Name(frame.key, "setup.key")
+	frame.key:SetHeight(40)
+	local function Swatch(colour, words, x)
+		local swatch = frame.key:CreateTexture(nil, "ARTWORK")
+		UI.Fill(swatch, colour)
+		swatch:SetSize(14, 7)
+		swatch:SetPoint("TOPLEFT", x, -5)
+		local text = UI.Text(frame.key, "GameFontHighlightSmall", C.text)
+		text:SetPoint("LEFT", swatch, "RIGHT", 5, 0)
+		text:SetText(words)
+		return text
+	end
+	local outer = Swatch(DIAL_COMBAT, "Outer: In Combat", 0)
+	Swatch(DIAL_TRAVEL, "Inner: Travel", math.floor(outer:GetStringWidth() + 40))
+	frame.key.text = UI.Text(frame.key, "GameFontHighlightSmall", C.muted)
+	frame.key.text:SetPoint("TOPLEFT", 0, -22)
+	frame.key.text:SetJustifyH("LEFT")
+	frame.key.text:SetText("Colour: push that way and it keeps facing forward. Grey: it turns.")
 
 	frame.picture = frame:CreateTexture(nil, "ARTWORK")
 	frame.picture:SetSize(PICTURE_W, PICTURE_H)
 	frame.picture:SetTexCoord(32 / 1024, 992 / 1024, 224 / 1024, 896 / 1024)
 
 	frame.cards = {}
-	for index = 1, 3 do
+	for index = 1, 4 do
 		frame.cards[index] = Card(frame)
 	end
 	-- Pick each: a row for each screen, then Keep These.
@@ -263,8 +377,13 @@ local function Make()
 	frame.trying.text:SetPoint("TOPLEFT", frame.trying.title, "BOTTOMLEFT", 0, -6)
 	frame.trying.text:SetJustifyH("LEFT")
 
-	-- The end, on the real bar: hold a trigger (boxed until a set has been held once), what the
-	-- bar doesn't show, what changed (the shared result line), three tiles.
+	-- The end, on the real bar: First Steps. The row of six, then step 1 Sets (the line boxed until a
+	-- trigger has been held) or step 2 Bind, then what changed (the shared result line).
+	frame.chips = UI.FirstSteps.Chips(frame, "setup.chips")
+	frame.count = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	frame.count:SetPoint("LEFT", frame.chips, "RIGHT", 12, 0)
+	frame.stepName = UI.Text(frame, "GameFontNormalLarge", C.gold)
+	frame.stepName:SetJustifyH("LEFT")
 	frame.how = CreateFrame("Frame", nil, frame)
 	UI.Name(frame.how, "setup.how")
 	frame.how:SetHeight(30)
@@ -272,18 +391,24 @@ local function Make()
 	frame.how.text = UI.Text(frame.how, "GameFontHighlight", C.text)
 	frame.how.text:SetPoint("LEFT", 8, 0)
 	frame.how.text:SetWordWrap(false)
-	frame.notOnBar = UI.Text(frame, "GameFontHighlightSmall", C.muted)
-	frame.notOnBar:SetJustifyH("LEFT")
-	frame.result = UI.ResultLine(frame, STRIP_W - 2 * S.pad)
-	frame.tiles = {}
-	for index = 1, 3 do
-		local tile = UI.ListRow(frame, "setup.tile", 44)
-		UI.Background(tile, C.box):SetDrawLayer("BACKGROUND", -8)
-		tile.text = UI.Text(tile, "GameFontHighlight", C.text)
-		tile.text:SetPoint("CENTER")
-		tile.text:SetWordWrap(false)
-		frame.tiles[index] = tile
+	-- (Sets: each trigger, held or not yet.)
+	frame.held = {}
+	for index, spot in ipairs({ "lt", "rt" }) do
+		local part = CreateFrame("Frame", nil, frame)
+		UI.Name(part, "setup.held")
+		part:SetSize(150, 20)
+		part.tick = part:CreateTexture(nil, "ARTWORK")
+		part.tick:SetSize(16, 16)
+		part.tick:SetAtlas("common-icon-checkmark")
+		part.tick:SetPoint("LEFT")
+		part.text = UI.Text(part, "GameFontHighlightSmall", C.text)
+		part.text:SetPoint("LEFT", 22, 0)
+		part.spot = spot
+		frame.held[index] = part
 	end
+	frame.later = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	frame.later:SetJustifyH("LEFT")
+	frame.result = UI.ResultLine(frame, STRIP_W - 2 * S.pad)
 
 	frame.hints = CreateFrame("Frame", nil, frame)
 	UI.Name(frame.hints, "setup.hints")
@@ -315,14 +440,16 @@ local function Make()
 
 	frame:SetScript("OnGamePadButtonDown", function(self, key)
 		-- (On Targeting, L1 and R1 go through to the game: the choice being tried works there.)
-		local through = state.page == "targeting" and (key == "PADLSHOULDER" or key == "PADRSHOULDER")
+		local through = Setup.Through(key)
 		self:SetPropagateKeyboardInput(through and true or false)
 		if not through then
 			Setup.Pad(UI.KeySpot(key))
+		elseif state.page == "moving" then
+			ns.Log("input", "setup moving: %s to the game", key) -- (the proof the stick reaches it)
 		end
 	end)
 	frame:SetScript("OnGamePadButtonUp", function(self, key)
-		self:SetPropagateKeyboardInput(state.page == "targeting" and (key == "PADLSHOULDER" or key == "PADRSHOULDER"))
+		self:SetPropagateKeyboardInput(Setup.Through(key))
 		if state.page == "bar" and (key == "PADLTRIGGER" or key == "PADRTRIGGER") then
 			Setup.Refresh()
 		end
@@ -335,6 +462,18 @@ local function Make()
 			Setup.Finish()
 		end
 	end)
+end
+
+-- The presses the guide lets through to the game. Targeting: {lb} and {rb}, to try them. Moving:
+-- the left stick's four directions (with the game's Stick Axis Buttons on, the stick arrives as
+-- presses too). The guide never takes the sticks themselves (no EnableGamePadStick), so the walking
+-- stick reaches the game as it does with any window (GAME_FACTS, "Sticks reach frames").
+local LEFT_STICK = { PADLSTICKUP = true, PADLSTICKDOWN = true, PADLSTICKLEFT = true, PADLSTICKRIGHT = true }
+function Setup.Through(key)
+	if state.page == "targeting" then
+		return key == "PADLSHOULDER" or key == "PADRSHOULDER"
+	end
+	return state.page == "moving" and LEFT_STICK[key] or false
 end
 
 local function Hints(list)
@@ -375,18 +514,26 @@ local function Place(page)
 	end
 end
 
-local function ShowCard(card, entry, focus, width)
+-- dial: a Moving card's { travel, combat }, drawn as its picture left of the words.
+local function ShowCard(card, entry, focus, width, dial)
 	card:SetShown(entry ~= nil)
+	card.dial:Hide()
 	if not entry then
 		return
 	end
+	local left = dial and (12 + DIAL + 14) or 14
+	card.title:ClearAllPoints()
+	card.title:SetPoint("TOPLEFT", left, -12)
 	card:SetWidth(width)
 	card.title:SetText(entry[1])
 	card.tag:SetShown(entry[4] and true or false)
-	card.title:SetWidth(math.min(width - 28 - (entry[4] and card.tag:GetWidth() + 10 or 0), card.title:GetStringWidth() + 4))
-	card.lines:SetWidth(width - 28)
+	card.title:SetWidth(math.min(width - left - 14 - (entry[4] and card.tag:GetWidth() + 10 or 0), card.title:GetStringWidth() + 4))
+	card.lines:SetWidth(width - left - 14)
 	card.lines:SetText(entry[2])
-	card:SetHeight(math.max(CARD_H, math.floor(card.lines:GetStringHeight() + 52)))
+	card:SetHeight(math.max(dial and DIAL + 16 or CARD_H, math.floor(card.lines:GetStringHeight() + 52)))
+	if dial then
+		Dial(card.dial, dial)
+	end
 	UI.ListRowOn(card, focus)
 end
 
@@ -399,6 +546,13 @@ local function Changed()
 	local kept = state.kept
 	if kept.targeting ~= nil then
 		table.insert(parts, kept.targeting and "FamiliarPad's targeting on {lb} {rb}" or "the game's targeting on {lb} {rb}")
+	end
+	if kept.moving ~= nil and not Same(kept.moving, state.before.moving) then
+		for _, entry in ipairs(Setup.MOVING) do
+			if Same(entry[3], kept.moving) then
+				table.insert(parts, "moving: " .. entry[1])
+			end
+		end
 	end
 	if kept.controller ~= nil then
 		table.insert(parts, "pictures for " .. (ns.DEVICE_LABEL[ns.DeviceType()] or "your controller"))
@@ -420,20 +574,24 @@ function Setup.Refresh()
 		return
 	end
 	local page = state.page
-	local docked = page == "controller" or page == "targeting" or page == "screens" or page == "pick"
+	local docked = page == "controller" or page == "targeting" or page == "screens" or page == "pick" or page == "moving"
 	Place(page)
 	for _, card in ipairs(frame.cards) do card:Hide() end
 	for _, row in ipairs(frame.rows) do row:Hide() end
-	for _, tile in ipairs(frame.tiles) do tile:Hide() end
+	for _, part in ipairs(frame.held) do part:Hide() end
 	frame.picture:Hide()
 	frame.footer:Hide()
+	frame.thenLine:Hide()
+	frame.key:Hide()
 	frame.trying:Hide()
 	frame.how:Hide()
-	frame.notOnBar:Hide()
+	frame.chips:Hide()
+	frame.count:Hide()
+	frame.stepName:Hide()
+	frame.later:Hide()
 	frame.result:Hide()
 	frame.progress:SetShown(docked)
-	frame.heading:SetShown(page ~= "bar")
-	frame.art:SetShown(page ~= "bar")
+	frame.heading:SetText(page == "bar" and "First Steps" or "FamiliarPad")
 	side:Hide()
 	frame.title:ClearAllPoints()
 	frame.sub:ClearAllPoints()
@@ -460,22 +618,29 @@ function Setup.Refresh()
 			y = y - card:GetHeight() - 16
 		end
 		frame.sub:SetTextColor(C.text[1], C.text[2], C.text[3], 1)
+		frame.thenLine:ClearAllPoints()
+		frame.thenLine:SetPoint("TOPLEFT", x, y - 2)
+		frame.thenLine:SetWidth(width)
+		frame.thenLine:Show()
 		frame.footer:ClearAllPoints()
-		frame.footer:SetPoint("TOPLEFT", x, y - 4)
+		frame.footer:SetPoint("TOPLEFT", frame.thenLine, "BOTTOMLEFT", 0, -10)
 		frame.footer:Show()
 		Hints({ { "dpadud", "Move" }, { "bottom", "Choose" }, { "menu", "Close" } })
 		return
 	end
 
 	if docked then
-		local step = page == "pick" and 3 or (page == "controller" and 1 or page == "targeting" and 2 or 3)
+		local step = 3
+		for index, name in ipairs(CUSTOM) do
+			if name == page then step = index end
+		end
 		frame.progress:ClearAllPoints()
 		frame.progress:SetPoint("TOPLEFT", 0, -36)
 		frame.progress:SetPoint("TOPRIGHT", 0, -36)
 		for index, dot in ipairs(frame.progress.dots) do
 			Dot(dot, index <= step)
 		end
-		frame.progress.step:SetText(("Step %d of 3"):format(step))
+		frame.progress.step:SetText(("Step %d of %d"):format(step, #CUSTOM))
 		local width = UI.DOCK.width - 2 * S.pad
 		frame.title:SetPoint("TOPLEFT", S.pad, -92)
 		frame.title:SetWidth(width)
@@ -502,6 +667,24 @@ function Setup.Refresh()
 			local screen = SCREENS[state.at]
 			trying = screen and screen[3] or "{bottom} keeps these and goes on."
 			Hints({ { "dpadud", "Move" }, { "bottom", screen and "Change" or "Choose" }, { "right", "Back" }, { "menu", "Close" } })
+		elseif page == "moving" then
+			frame.title:SetText("Moving")
+			frame.sub:SetText("Highlight one and push {lstick} to try it.")
+			frame.key:ClearAllPoints()
+			frame.key:SetPoint("TOPLEFT", S.pad, -150)
+			frame.key:SetWidth(width)
+			frame.key.text:SetWidth(width)
+			frame.key:Show()
+			local y = -196
+			for index, entry in ipairs(Cards(page)) do
+				local card = frame.cards[index]
+				card:ClearAllPoints()
+				card:SetPoint("TOPLEFT", S.pad, y)
+				ShowCard(card, entry, index == state.at, width, entry[3])
+				y = y - card:GetHeight() - 10
+			end
+			trying = "{lstick} moves the character this way now."
+			Hints({ { "lstick", "Try" }, { "dpadud", "Move" }, { "bottom", "Choose" }, { "right", "Back" }, { "menu", "Close" } })
 		else
 			frame.title:SetText(CUSTOM_NAME[page] .. (page == "targeting" and " on {lb} / {rb}" or ""))
 			frame.sub:SetText(page == "controller" and "Button pictures everywhere follow it." or "Highlight one and try it in the game.")
@@ -559,24 +742,59 @@ function Setup.Refresh()
 		return
 	end
 
-	-- The end: a strip above the real bar.
+	-- The end, a strip above the real bar: First Steps 1 and 2.
+	local FS = ns.FirstSteps
+	local key = Setup.StripStep()
+	local step = FS.Step(key)
 	local width = STRIP_W - 2 * S.pad
-	frame.title:SetPoint("TOPLEFT", S.pad, -14)
-	frame.title:SetWidth(width)
-	frame.title:SetText("This is your bar")
-	frame.how:ClearAllPoints()
-	frame.how:SetPoint("TOPLEFT", S.pad - 8, -48)
-	frame.how.text:SetText("Hold {lt}, {rt} or both: the bar shows that set.")
-	frame.how:SetWidth(math.floor(frame.how.text:GetStringWidth() + 16))
-	frame.how.box:SetShown(not ns.db.setsTried)
-	frame.how:Show()
-	frame.notOnBar:ClearAllPoints()
-	frame.notOnBar:SetPoint("TOPLEFT", S.pad, -86)
-	frame.notOnBar:SetWidth(width)
-	frame.notOnBar:SetText("Not on the bar: {lb} {rb} " .. (ns.OwnTargeting() and "target" or "the game's targeting")
-		.. " · {menu} Game Menu · hold {l3} + {r3}: FamiliarPad.")
-	frame.notOnBar:Show()
-	local y = -86 - math.floor(frame.notOnBar:GetStringHeight()) - 12
+	frame.chips:ClearAllPoints()
+	frame.chips:SetPoint("TOPLEFT", S.pad, -44)
+	UI.FirstSteps.ShowChips(frame.chips, key)
+	frame.chips:Show()
+	frame.count:SetText(("%d of 6"):format(step.index))
+	frame.count:Show()
+	frame.stepName:ClearAllPoints()
+	frame.stepName:SetPoint("TOPLEFT", S.pad, -92)
+	frame.stepName:SetText(step.name)
+	frame.stepName:Show()
+	local y = -124
+	local saved = FS.Saved()
+	if key == "sets" then
+		frame.how:ClearAllPoints()
+		frame.how:SetPoint("TOPLEFT", S.pad - 8, y)
+		frame.how.text:SetText(step.line())
+		frame.how:SetWidth(math.floor(frame.how.text:GetStringWidth() + 16))
+		frame.how.box:SetShown(not (saved.lt or saved.rt))
+		frame.how:Show()
+		y = y - 30 - 8
+		for index, part in ipairs(frame.held) do
+			local held = saved[part.spot]
+			part:ClearAllPoints()
+			part:SetPoint("TOPLEFT", S.pad + (index - 1) * 160, y)
+			part.tick:SetShown(held and true or false)
+			part.text:ClearAllPoints()
+			part.text:SetPoint("LEFT", held and 22 or 0, 0)
+			part.text:SetText("{" .. part.spot .. "} " .. (held and "Held" or "Not Yet"))
+			local color = held and C.text or C.muted
+			part.text:SetTextColor(color[1], color[2], color[3], 1)
+			part:Show()
+		end
+		y = y - 20 - 12
+	else
+		frame.how:ClearAllPoints()
+		frame.how:SetPoint("TOPLEFT", S.pad - 8, y)
+		frame.how.text:SetText(step.line())
+		frame.how:SetWidth(math.floor(frame.how.text:GetStringWidth() + 16))
+		frame.how.box:SetShown(false)
+		frame.how:Show()
+		y = y - 30 - 4
+		frame.later:ClearAllPoints()
+		frame.later:SetPoint("TOPLEFT", S.pad, y)
+		frame.later:SetWidth(width)
+		frame.later:SetText("Later, in the spellbook: {left} on a spell does the same.")
+		frame.later:Show()
+		y = y - math.floor(frame.later:GetStringHeight()) - 12
+	end
 	if state.showResult or state.note then
 		frame.result:ClearAllPoints()
 		frame.result:SetPoint("TOPLEFT", S.pad, y)
@@ -585,20 +803,12 @@ function Setup.Refresh()
 		frame.result:Show()
 		y = y - frame.result:GetHeight() - 12
 	end
-	local names = { "Put a Spell on a Button", state.ring and "Close the Ring" or "Try a Ring", "Change Setup" }
-	local tileWidth = math.floor((width - 2 * 16) / 3)
-	for index, tile in ipairs(frame.tiles) do
-		tile:ClearAllPoints()
-		tile:SetPoint("TOPLEFT", S.pad + (index - 1) * (tileWidth + 16), y)
-		tile:SetWidth(tileWidth)
-		tile.text:SetWidth(tileWidth - 12)
-		tile.text:SetText(names[index])
-		UI.ListRowOn(tile, index == state.at)
-		tile:Show()
-	end
-	y = y - 44 - 12
 	frame:SetSize(STRIP_W, -y + S.hints)
-	Hints({ { "ltrt", "Hold: Show Set" }, { "dpadlr", "Move" }, { "bottom", "Choose" }, { "right", "Back" }, { "menu", "Close" } })
+	if key == "sets" then
+		Hints({ { "ltrt", "Hold: Show Set" }, { "bottom", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
+	else
+		Hints({ { "bottom", "Quick Bind" }, { "top", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
+	end
 	-- (The bar shows the set held, lit as for Quick Bind.)
 	if UI.Bar and UI.Bar.Quick then
 		local held = UI.HeldLayer()
@@ -606,23 +816,30 @@ function Setup.Refresh()
 	end
 end
 
+-- Which of the strip's two steps shows: Bind once Sets is done or skipped, else Sets.
+function Setup.StripStep()
+	local FS = ns.FirstSteps
+	local now = FS.Current()
+	if now == "sets" or now == "bind" then
+		return now
+	end
+	return FS.Saved().done.sets and "bind" or "sets"
+end
+
 -- Leaves a page of Custom: what was only being tried goes back.
 local function Leave(page)
 	if page == "pick" then
 		page = "screens"
 	end
-	if page == "controller" or page == "targeting" or page == "screens" then
+	if page == "controller" or page == "targeting" or page == "screens" or page == "moving" then
 		PutBack(page)
 	end
 end
 
+
 local function Go(page, at)
 	if UI.Bar and UI.Bar.Quick and state.page == "bar" and page ~= "bar" then
 		UI.Bar.Quick(nil)
-	end
-	if state.page == "bar" and state.ring then
-		UI.RingDemo(false)
-		state.ring = nil
 	end
 	state.page = page
 	local cards = Cards(page)
@@ -630,7 +847,7 @@ local function Go(page, at)
 	state.at = at or 1
 	if not at and state.kept[page] ~= nil then
 		for index, entry in ipairs(cards) do
-			if entry[3] == state.kept[page] or (page == "screens" and type(state.kept[page]) == "table" and entry[3] == "pick") then
+			if Same(entry[3], state.kept[page]) or (page == "screens" and type(state.kept[page]) == "table" and entry[3] == "pick") then
 				state.at = index
 			end
 		end
@@ -638,8 +855,12 @@ local function Go(page, at)
 	if cards[state.at] and page ~= "welcome" then
 		Apply(page, page == "screens" and cards[state.at][3] == "pick" and state.pick or cards[state.at][3])
 	end
-	if page == "bar" and not ns.db.setsTried then
-		state.at = 1
+	if page == "bar" then
+		-- (The guide's end starts First Steps: from Sets, or the first not done.)
+		local now = ns.FirstSteps.Current()
+		if now ~= "sets" and now ~= "bind" then
+			ns.FirstSteps.Start()
+		end
 	end
 	ns.Log("ui", "setup %s", page)
 	Setup.Refresh()
@@ -668,33 +889,26 @@ function Setup.Pad(spot)
 		return
 	end
 	if page == "bar" then
+		local FS, key = ns.FirstSteps, Setup.StripStep()
 		if spot == "lt" or spot == "rt" then
 			ns.db.setsTried = true
-		elseif spot == "dleft" or spot == "dright" then
-			state.at = math.max(1, math.min(3, state.at + (spot == "dleft" and -1 or 1)))
+			FS.Trigger(spot)
 		elseif spot == "right" then
+			Go("welcome") -- (Change Setup: Circle goes back to the start, First Steps kept)
+			return
+		elseif spot == "bottom" and key == "sets" then
+			FS.Skip("sets")
+		elseif spot == "bottom" and key == "bind" then
+			-- (Quick Bind as built; a bind made there ticks Bind, closing it with none skips it.)
+			Setup.Finish(true)
+			if UI.QuickBind and UI.QuickBind.Enter then
+				UI.QuickBind.Enter()
+			end
+			return
+		elseif spot == "top" and key == "bind" then
+			FS.Skip("bind")
 			Setup.Finish()
 			return
-		elseif spot == "bottom" then
-			if state.at == 1 then
-				Setup.Finish()
-				if UI.QuickBind and UI.QuickBind.Enter then
-					UI.QuickBind.Enter()
-				end
-				return
-			elseif state.at == 2 then
-				if state.ring then
-					state.ring = nil
-					UI.RingDemo(false)
-				elseif UI.RingDemo(true) then
-					state.ring = true
-				else
-					state.note = "No ring has anything in it yet: FamiliarPad › Rings makes one."
-				end
-			else
-				Go("welcome")
-				return
-			end
 		end
 		Setup.Refresh()
 		return
@@ -716,8 +930,7 @@ function Setup.Pad(spot)
 				local wanted = {}
 				for key, on in pairs(state.pick) do wanted[key] = on end
 				Keep("screens", wanted)
-				state.showResult = true
-				Go("bar")
+				Go("moving")
 				return
 			end
 		end
@@ -766,7 +979,7 @@ function Setup.Pad(spot)
 			return
 		end
 		Keep(page, value)
-		if page == "screens" then
+		if page == "moving" then
 			state.showResult = true
 			Go("bar")
 		else
@@ -797,7 +1010,7 @@ function Setup.Open()
 	if UI.window and UI.window:IsShown() then
 		UI.window:Hide()
 	end
-	state.before = { device = ns.db.device, targeting = ns.OwnTargeting(), screens = ScreensNow() }
+	state.before = { device = ns.db.device, targeting = ns.OwnTargeting(), screens = ScreensNow(), moving = MovingNow() }
 	state.kept, state.result, state.showResult, state.other, state.note = {}, nil, false, nil, nil
 	state.pick = ScreensNow()
 	state.page = nil
@@ -805,8 +1018,29 @@ function Setup.Open()
 	Go("welcome")
 end
 
--- Closes it: whatever was only being tried goes back; what was kept stays.
-function Setup.Finish()
+-- Opens the guide's end strip by itself (Home's Try It on Sets or Bind): what was set stays.
+function Setup.OpenStrip()
+	if ns.Asleep() or InCombatLockdown() then
+		return
+	end
+	if not frame then
+		Make()
+	end
+	if UI.window and UI.window:IsShown() then
+		UI.window:Hide()
+	end
+	state.before = { device = ns.db.device, targeting = ns.OwnTargeting(), screens = ScreensNow(), moving = MovingNow() }
+	state.kept, state.result, state.showResult, state.other, state.note = {}, nil, false, nil, nil
+	state.pick = ScreensNow()
+	state.page = nil
+	frame:Show()
+	Go("bar")
+end
+
+-- Closes it: whatever was only being tried goes back; what was kept stays. Closing the end strip
+-- moves First Steps on to the plate (Sets or Bind not done stay unticked on Home), unless it closes
+-- for Quick Bind (toQuick), where Bind is done.
+function Setup.Finish(toQuick)
 	ns.db.setupSeen = true
 	if not (frame and frame:IsShown()) then
 		return
@@ -818,7 +1052,9 @@ function Setup.Finish()
 	end
 	if state.page == "bar" then
 		if UI.Bar and UI.Bar.Quick then UI.Bar.Quick(nil) end
-		if state.ring then UI.RingDemo(false) state.ring = nil end
+		local FS = ns.FirstSteps
+		if not toQuick and FS.Current() == "sets" then FS.Skip("sets") end
+		if not toQuick and FS.Current() == "bind" then FS.Skip("bind") end
 	end
 	frame:Hide()
 	side:Hide()

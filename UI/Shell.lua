@@ -1036,6 +1036,9 @@ function UI.CheckHold()
 		fired = true
 		ns.Log("input", "L3 + R3 held: open FamiliarPad")
 		UI.Toggle()
+		if UI.window and UI.window:IsShown() then
+			ns.Send("OPENED_BY_HOLD") -- (First Steps 6: Core/FirstSteps.lua)
+		end
 	end
 end
 

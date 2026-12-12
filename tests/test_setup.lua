@@ -3,7 +3,7 @@
 -- screens, every other button exactly as it was. Custom is three docked pages where the card with
 -- focus is put on for trying: Cross keeps it, Circle goes back and puts it back, closing puts back
 -- what wasn't kept, a fight closes it and puts back. It ends on the real bar, lit as Quick Bind
--- lights it, with three tiles. Options closes; Help › Run Setup Again opens Welcome; it fits every
+-- lights it, with First Steps 1 and 2 (Core/FirstSteps.lua). Custom has a fourth page, Moving. Options closes; Help › Run Setup Again opens Welcome; it fits every
 -- screen size.
 
 function BeforeLoad()
@@ -105,9 +105,19 @@ function Run(ns)
 	local view = ns.GetBind("", "view")
 	local viewBefore = Serial(view)
 	buttons = Buttons()
+	SetCVar("GamePadFaceMovementMaxAngle", "0")
+	SetCVar("GamePadFaceMovementMaxAngleCombat", "105")
+	check(not ns.FirstSteps.Current(), "First Steps don't run before the guide's end (promise 6)")
 	Setup.Open()
 	Pad("PAD1")
 	equal(state.page, "bar", "Default goes straight to the bar")
+	equal(GetCVar("GamePadFaceMovementMaxAngle") .. "/" .. GetCVar("GamePadFaceMovementMaxAngleCombat"), "0/105",
+		"Default leaves the two Moving settings alone")
+	equal(ns.FirstSteps.Current(), "sets", "the end starts First Steps on Sets")
+	equal(frame.heading:GetText(), "First Steps", "the strip is titled First Steps")
+	check(frame.chips:IsShown(), "with the row of six")
+	equal(frame.count:GetText(), "1 of 6", "1 of 6")
+	equal(frame.stepName:GetText(), "Sets", "step 1: Sets")
 	equal(Buttons(), buttons, "Default changes no other button: every bind, every button of the four sets and every other pad key is as it was")
 	equal(Serial(ns.GetBind("", "view")), viewBefore, "the chat keyboard isn't put on View: View keeps the game's pop-up focus (the author, 9 Dec)")
 	check(ns.OwnTargeting(), "FamiliarPad's targeting on")
@@ -128,29 +138,32 @@ function Run(ns)
 	MOCK.Triggers(false, false)
 	Setup.Refresh()
 	check(not frame.how.box:IsShown(), "the box goes once tried")
-	check(frame.tiles[1]:IsShown() and frame.tiles[2]:IsShown() and frame.tiles[3]:IsShown(), "three tiles")
-	equal(state.at, 1, "Put a Spell on a Button has focus")
-	-- Try a Ring: the ring held open on the game, nothing cast.
-	Pad("PADDRIGHT")
-	equal(state.at, 2, "D-pad right: Try a Ring")
-	Pad("PAD1")
-	check(UI.RingDemoFrame() ~= nil or frame.result.text:GetText():find("No ring", 1, true), "Try a Ring opens a ring, or says there is none")
-	-- Change Setup: back to Welcome; the bar lets go.
-	Pad("PADDRIGHT")
-	Pad("PAD1")
-	equal(state.page, "welcome", "Change Setup: Welcome")
+	check(frame.held[1].tick:IsShown() and not frame.held[2].tick:IsShown(), "L2 held ticked, R2 not yet")
+	equal(ns.FirstSteps.Current(), "sets", "one trigger: Sets not done yet")
+	Pad("PADRTRIGGER", true, false)
+	check(ns.FirstSteps.Saved().done.sets, "both triggers held: Sets ticks")
+	equal(frame.stepName:GetText(), "Bind", "and the strip shows Bind")
+	equal(frame.count:GetText(), "2 of 6", "2 of 6")
+	contains(frame.later:GetText(), "spellbook", "Bind names the spellbook's way too")
+	check(frame.chips.chips[1].tick:IsShown(), "the Sets chip has its tick")
+	-- Change Setup is Circle: back to Welcome; the bar lets go; First Steps stay.
+	Pad("PAD2")
+	equal(state.page, "welcome", "Circle: back to Welcome")
 	equal(UI.Bar.quick, nil, "the bar is the game's again")
-	check(UI.RingDemoFrame() == nil, "the ring closes")
 	Pad("PADFORWARD")
 	check(ns.OwnTargeting() and ns.db.bags.look, "what Default set stays after closing")
 
-	-- Put a Spell on a Button: the guide closes into Quick Bind.
+	-- Bind: Cross opens Quick Bind; closing it with nothing bound moves on, Bind unticked.
 	Setup.Open()
 	Pad("PAD1")
+	equal(frame.stepName:GetText(), "Bind", "Default again: the strip is on Bind")
 	Pad("PAD1")
-	check(not frame:IsShown(), "Put a Spell on a Button closes the guide")
+	check(not frame:IsShown(), "Quick Bind closes the guide")
 	check(UI.QuickBind.IsOpen(), "and opens Quick Bind on the bar")
+	equal(ns.FirstSteps.Current(), "bind", "Bind is the step while Quick Bind is open")
 	UI.QuickBind.Leave(true)
+	equal(ns.FirstSteps.Current(), "target", "closed with nothing bound: Target is next")
+	check(not ns.FirstSteps.Saved().done.bind, "and Bind stays unticked")
 
 	-- Custom: three docked pages; the card with focus is put on, for trying.
 	ns.SetOwnTargeting(false)
@@ -163,7 +176,7 @@ function Run(ns)
 	Pad("PAD1")
 	equal(state.page, "controller", "Custom: Your controller")
 	check(frame.progress:IsShown(), "with Custom's progress")
-	equal(frame.progress.step:GetText(), "Step 1 of 3", "Step 1 of 3")
+	equal(frame.progress.step:GetText(), "Step 1 of 4", "Step 1 of 4")
 	MOCK.ResolveLayout()
 	check(math.abs(frame:GetLeft() * frame:GetEffectiveScale() - UI.SCREEN_MARGIN) < 1 and frame:GetBottom() * frame:GetEffectiveScale() >= UI.SCREEN_MARGIN - 1, "docked to the left of the game, 16 clear of the screen's edges")
 	check(Setup.Side():IsShown(), "the Live tag on the game beside it")
@@ -209,7 +222,7 @@ function Run(ns)
 	equal(state.at, 2, "Pick each")
 	Pad("PAD1")
 	equal(state.page, "pick", "Pick each: a row for each screen")
-	equal(frame.progress.step:GetText(), "Step 3 of 3", "still Step 3 of 3")
+	equal(frame.progress.step:GetText(), "Step 3 of 4", "still Step 3 of 4")
 	Pad("PADDDOWN")
 	Pad("PADDDOWN")
 	Pad("PADDDOWN")
@@ -229,11 +242,54 @@ function Run(ns)
 	Pad("PADDDOWN")
 	Pad("PADDDOWN")
 	Pad("PAD1")
-	equal(state.page, "bar", "Keep These: the bar")
+	equal(state.page, "moving", "Keep These: Moving")
+	equal(frame.progress.step:GetText(), "Step 4 of 4", "Step 4 of 4")
+	-- Moving: four cards, The game's in focus; the card with focus is put on; the left stick goes
+	-- through to the game; Circle puts the game's values back; Cross keeps.
+	local function Angles()
+		return GetCVar("GamePadFaceMovementMaxAngle") .. "/" .. GetCVar("GamePadFaceMovementMaxAngleCombat")
+	end
+	check(frame.cards[4]:IsShown(), "four cards")
+	equal(frame.cards[1].title:GetText(), "The game's", "The game's first")
+	equal(state.at, 1, "in focus")
+	check(frame.cards[1].dial:IsShown() and frame.key:IsShown(), "each card has its picture, the key above them")
+	equal(frame.cards[1].dial.outer.degrees, 105, "The game's picture: In Combat 105")
+	equal(Angles(), "0/105", "The game's: nothing changed")
+	Pad("PADDDOWN")
+	equal(Angles(), "0/180", "Tank highlighted: Tank is on, for trying")
+	equal(frame.cards[2].dial.outer.degrees, 180, "Tank's picture: the whole outer ring")
+	check(not frame.cards[2].dial.inner:IsShown(), "and no inner arc")
+	Pad("PADDDOWN")
+	equal(Angles(), "115/115", "Balanced: 115 and 115")
+	Pad("PADDDOWN")
+	equal(Angles(), "0/0", "Follow: 0 and 0")
+	frame:GetScript("OnGamePadButtonDown")(frame, "PADLSTICKDOWN")
+	check(frame.propagate, "the left stick goes through to the game on Moving")
+	frame:GetScript("OnGamePadButtonDown")(frame, "PADDUP")
+	check(not frame.propagate, "the D-pad is the guide's")
+	equal(Angles(), "115/115", "Up: Balanced on")
+	Pad("PAD2")
+	equal(state.page, "screens", "Circle: back")
+	equal(Angles(), "0/105", "and the game's values are back")
+	equal(state.at, 2, "focus on what was kept: Pick each")
+	Pad("PAD1")
+	Pad("PADDDOWN")
+	Pad("PADDDOWN")
+	Pad("PADDDOWN")
+	Pad("PADDDOWN")
+	Pad("PAD1")
+	equal(state.page, "moving", "Pick each again, Keep These: Moving")
+	Pad("PADDDOWN")
+	Pad("PAD1")
+	equal(state.page, "bar", "Cross keeps Tank: the bar")
+	equal(Angles(), "0/180", "Tank kept")
 	check(ns.db.bags.look and not ns.db.nameplates.started, "what was picked stays")
 	check(frame.result:IsShown(), "the result line says what was set")
+	contains(frame.result.text:GetText(), "moving: Tank", "the result line names it")
 	Pad("PADFORWARD")
 	check(ns.db.bags.look and not ns.OwnTargeting(), "kept after closing")
+	equal(Angles(), "0/180", "Tank stays after closing")
+	SetCVar("GamePadFaceMovementMaxAngleCombat", "105")
 
 	-- Closing in the middle puts back what was only being tried.
 	ns.db.bags.look = false
@@ -278,7 +334,8 @@ function Run(ns)
 
 	-- Layout: every page at every screen size, with the longest controller name.
 	local pages = {
-		{ "welcome" }, { "controller" }, { "controller", 2 }, { "targeting" }, { "screens" }, { "pick" }, { "bar" },
+		{ "welcome" }, { "controller" }, { "controller", 2 }, { "targeting" }, { "screens" }, { "pick" },
+		{ "moving" }, { "moving", 4 }, { "bar", 1, "sets" }, { "bar", 1, "bind" },
 	}
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = size
@@ -287,6 +344,10 @@ function Run(ns)
 			state.other = "steam"
 			state.page = entry[1]
 			state.at = entry[2] or 1
+			if entry[3] then
+				ns.FirstSteps.Start(entry[3])
+				ns.FirstSteps.Saved().at = entry[3]
+			end
 			state.showResult = entry[1] == "bar"
 			state.result = entry[1] == "bar" and "Default set: FamiliarPad's targeting on {lb} {rb}, and the bags' look, nameplates and quest marks. Every other button is the game's." or nil
 			Setup.Refresh()

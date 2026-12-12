@@ -38,7 +38,20 @@ local helpPage = UI.AddPage({
 						about = "What FamiliarPad costs each frame, from the game's own add-on profiler." },
 					{ label = "Run Setup Again", kind = "text", get = function() return "/fpad setup" end,
 						open = function() UI.Setup.Open() end,
-						about = "The setup guide: Default in one press, or Custom: your controller, targeting and FamiliarPad's screens. Closing it changes nothing you didn't keep." },
+						about = "The setup guide: Default in one press, or Custom: your controller, targeting, FamiliarPad's screens and moving. Closing it changes nothing you didn't keep." },
+					{ label = "First Steps", kind = "text", openLabel = "Show Again",
+						get = function() return ("%d of %d done"):format(ns.FirstSteps.Count(), #ns.FIRST_STEPS) end,
+						open = function()
+							ns.FirstSteps.Start()
+							local at = ns.FirstSteps.Current()
+							local step = at and ns.FirstSteps.Step(at)
+							if step and not step.plate then
+								UI.Setup.OpenStrip()
+							elseif step and UI.window then
+								UI.window:Hide()
+							end
+						end,
+						about = function() return ns.FirstSteps.About() end },
 					{ label = "Check In Game", kind = "text", get = function() return "/fpad check" end,
 						open = function() UI.ShowLines("FamiliarPad check", ns.CheckReport(), "To send it: the saved file has it, in the debug log.", ns.CheckSwatches()) end,
 						about = "Checks what FamiliarPad needs from the game, and lists a few things to try with the pad." },
