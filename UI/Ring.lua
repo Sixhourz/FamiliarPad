@@ -17,6 +17,7 @@ ns.defaults.ringLook = {
 	sound = false, -- a click when a slice is cast
 	open = 0.1, -- the fade in, in seconds (0: none)
 	tips = true, -- the lit slice's tooltip beside the wheel (UI/TargetTooltip.lua)
+	tipDelay = 0.05, -- seconds before it shows (the author, 12 Dec: "a very small delay, smaller than now"; was 0.25)
 }
 local RUMBLE = { light = 0.25, strong = 0.6 }
 

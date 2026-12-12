@@ -888,6 +888,13 @@ local function Change(row, delta, to)
 		ns.Log("ui", "live: %s = %s (game now %s)", row.label, ValueText(row), now ~= nil and tostring(now) or ValueText(row))
 	end
 	Refresh(row)
+	-- (A row greyed by another row's value follows at once, not on the page's next visit: Show All
+	-- Bars under Layout Compact, the author 12 Dec.)
+	for _, other in ipairs(row.page and row.page.rows or {}) do
+		if other ~= row and other.dim and other.frame then
+			Refresh(other)
+		end
+	end
 	return true
 end
 UI.RowValue, UI.ChangeRow = ValueText, Change

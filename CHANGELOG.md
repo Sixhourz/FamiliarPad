@@ -44,6 +44,8 @@ Plain words: what a player notices, not what the code does.
 
 ### Fixed
 - Interface › Cast Bar: with Show on the game's cast bar or None, Position, Width, Height, Show Spell Name and Hide Game Cast Bar did nothing yet looked live. They are greyed now and say why; Show Time Left and Latency Shading grey only when the cast ring is Off too.
+- Interface › Bar: Show All Bars is greyed while Layout is Compact, which is always one bar (the set held); it did nothing there. A row greyed by another row now greys the moment that row changes.
+- Ring slice tooltips show sooner: Interface › Rings look › Tooltip Delay (0.05 s at first; 0.1, 0.25 or 0.5 s), under Slice Tooltips. It was 0.25 s.
 - Interface › Cast Bar's Live Preview: with the game's cast bar, and on Target Cast Bar's rows, a test cast now fills drawn with the game's own cast bar art, on the bar the row is about (the target's where the Target Frame draws it), instead of an empty box over your bar. The orange edge shows on it when Interruptible Spells says so.
 - A Hold let go early no longer casts the button's tap: once the hold timer's ring has shown, letting go before it fills does nothing. Before the ring shows it is a tap as ever, and with Hold Timer Off a short press stays a tap.
 - Targeting › Game's Targeting: the game's Swap Target Modifier Sides, Swap Friendly Targeting Action Sides and Swap Hostile Targeting Action Sides show only while FamiliarPad's Targeting is Off; with it On the shoulders are FamiliarPad's, so they did nothing. Your settings for them are kept.
