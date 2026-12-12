@@ -107,24 +107,20 @@ UI.HOME_CARDS = CARDS
 local page = { section = "Home", tab = "Home", title = "Home", sub = "", at = 1 }
 local TIP = "Hold {l3} + {r3} anywhere to open FamiliarPad.   {menu} opens the Main Menu."
 
--- A Next chip: its name, then why it fits this character (muted).
+-- A Next chip: its name, then why it fits this character (muted), as the First Steps chips (the
+-- rail's look: the focus is the lit pill).
 local function NextChip(self, index)
 	local chip = self.nextChips[index]
 	if not chip then
-		chip = UI.ListRow(self.row, "home.next", 34)
-		UI.Background(chip, C.box):SetDrawLayer("BACKGROUND", -8)
-		UI.Outline(chip, 1, C.edge)
-		chip.text = UI.Text(chip, "GameFontHighlight", C.text)
-		chip.text:SetPoint("LEFT", 12, 0)
-		chip.text:SetWordWrap(false)
-		chip.why = UI.Text(chip, "GameFontHighlightSmall", C.muted)
-		chip.why:SetPoint("LEFT", chip.text, "RIGHT", 10, 0)
-		chip.why:SetWordWrap(false)
-		self.nextChips[index] = chip
-		UI.Mouse.Click(chip, function()
+		chip = UI.Tab(self.row, function()
 			self.zone, self.rowAt = "row", index
 			self:OnPad("bottom")
-		end)
+		end, "home.next", true)
+		chip:SetHeight(34)
+		UI.DressTab(chip, "rail")
+		chip.why = UI.Text(chip, "GameFontHighlightSmall", C.muted)
+		chip.why:SetWordWrap(false)
+		self.nextChips[index] = chip
 	end
 	return chip
 end
@@ -345,16 +341,22 @@ local function ShowRow(self)
 		for index, entry in ipairs(self.next) do
 			local chip = NextChip(self, index)
 			chip.entry = entry
-			chip.text:SetText(entry.step.name)
+			local lit = onRow and index == self.rowAt
+			UI.TabShow(chip, entry.step.name, lit)
+			chip.label:ClearAllPoints()
+			chip.label:SetPoint("LEFT", 14, 0)
+			chip.why:ClearAllPoints()
+			chip.why:SetPoint("LEFT", chip.label, "RIGHT", 10, 0)
 			chip.why:SetText(entry.why)
-			local width = math.floor((chip.text:GetStringWidth() or 60) + (chip.why:GetStringWidth() or 60) + 36)
+			local color = lit and C.gold or C.text
+			chip.label:SetTextColor(color[1], color[2], color[3], 1)
+			chip.text = chip.label
+			chip.lit = lit
+			local width = math.floor((chip.label:GetStringWidth() or 60) + (chip.why:GetStringWidth() or 60) + 38)
 			chip:ClearAllPoints()
 			chip:SetPoint("TOPLEFT", self.row, "TOPLEFT", 14 + x, -40)
 			chip:SetWidth(width)
 			chip:Show()
-			UI.ListRowOn(chip, onRow and index == self.rowAt)
-			local color = onRow and index == self.rowAt and C.gold or C.text
-			chip.text:SetTextColor(color[1], color[2], color[3], 1)
 			x = x + width + 8
 		end
 		for index = #self.next + 1, #self.nextChips do

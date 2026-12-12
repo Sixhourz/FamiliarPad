@@ -151,51 +151,51 @@ function Plate.Frame()
 	return frame
 end
 
--- The row of six chips (the guide's strip and Home, one helper: rule 9). A done step has the tick,
--- the rest their number; the step now is gold; focus (Home's D-pad) is the list's focus.
-local CHIP_H, CHIP_GAP = 34, 8
+-- The row of six (the guide's strip and Home, one helper: rule 9), as the rail's sections
+-- (FamiliarPad's look, spec A; the author, 12 Dec: the boxed chips didn't match): names on the frame, the
+-- step now (or Home's focus) the lit pill in the game's gold focus glow; a done step has the tick,
+-- the rest their number.
+local CHIP_H, CHIP_GAP = 34, 4
 function Plate.Chips(parent, name)
 	local row = CreateFrame("Frame", nil, parent)
 	UI.Name(row, name or "firststeps.chips")
 	row:SetHeight(CHIP_H)
 	row.chips = {}
-	local x = 0
+	local previous
 	for index, step in ipairs(ns.FIRST_STEPS) do
-		local chip = UI.ListRow(row, "firststeps.chip", CHIP_H)
-		UI.Background(chip, C.box):SetDrawLayer("BACKGROUND", -8)
-		UI.Outline(chip, 1, C.edge)
-		chip.tick = chip:CreateTexture(nil, "ARTWORK")
-		chip.tick:SetSize(16, 16)
-		chip.tick:SetAtlas("common-icon-checkmark")
-		chip.tick:SetPoint("LEFT", 10, 0)
-		chip.number = UI.Text(chip, "GameFontHighlightSmall", C.muted)
-		chip.number:SetPoint("CENTER", chip.tick, "CENTER")
-		chip.number:SetText(tostring(index))
-		chip.text = UI.Text(chip, "GameFontHighlight", C.text)
-		chip.text:SetPoint("LEFT", 32, 0)
-		chip.text:SetWordWrap(false)
-		chip.text:SetText(step.name)
-		local width = math.floor((chip.text:GetStringWidth() or 60) + 46)
-		chip:SetWidth(width)
-		chip:SetPoint("LEFT", x, 0)
+		local chip = UI.Tab(row, function() end, "firststeps.chip", true)
+		chip:SetHeight(CHIP_H)
+		UI.DressTab(chip, "rail")
 		chip.step = step
-		x = x + width + CHIP_GAP
+		chip.number = index
+		UI.TabShow(chip, index .. "  " .. step.name, false, "common-icon-checkmark")
+		chip:SetWidth(math.floor(chip.label:GetStringWidth() + 46))
+		if previous then
+			chip:SetPoint("LEFT", previous, "RIGHT", CHIP_GAP, 0)
+		else
+			chip:SetPoint("LEFT", 0, 0)
+		end
+		previous = chip
 		row.chips[index] = chip
 	end
-	row:SetWidth(x - CHIP_GAP)
 	return row
 end
-
+-- Plate.ShowChips(row, at, focus): at, the step now (its key); focus, Home's focus (its number):
+-- the lit one is the focus when given, else the step now.
 function Plate.ShowChips(row, at, focus)
 	local done = ns.FirstSteps.Saved().done
+	local width = 0
 	for index, chip in ipairs(row.chips) do
 		local key = chip.step.key
-		chip.tick:SetShown(done[key] and true or false)
-		chip.number:SetShown(not done[key])
-		local color = key == at and C.gold or (done[key] and C.text or C.muted)
-		chip.text:SetTextColor(color[1], color[2], color[3], 1)
-		UI.ListRowOn(chip, index == focus)
+		local lit = focus ~= nil and index == focus or (focus == nil and key == at)
+		UI.TabShow(chip, done[key] and chip.step.name or (index .. "  " .. chip.step.name), lit, done[key] and "common-icon-checkmark" or nil)
+		local color = lit and C.gold or (done[key] and C.text or C.muted)
+		chip.label:SetTextColor(color[1], color[2], color[3], 1)
+		chip:SetWidth(math.floor(chip.label:GetStringWidth() + (done[key] and 46 or 24)))
+		chip.lit = lit
+		width = width + chip:GetWidth() + CHIP_GAP
 	end
+	row:SetWidth(math.max(1, width - CHIP_GAP))
 end
 
 -- The driver: a frame of its own that is always shown, so the plate can come back by itself.

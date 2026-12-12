@@ -32,6 +32,7 @@ local PICTURE_W, PICTURE_H = 420, 294 -- (the controller's part of the 1024 pict
 local CUSTOM = { "controller", "targeting", "screens", "moving" }
 local CUSTOM_NAME = { controller = "Your controller", targeting = "Targeting", screens = "FamiliarPad's screens", moving = "Moving" }
 local DIAL = 72 -- (a Moving card's picture)
+local HOW_H = 44 -- (the strip's how line: Home's tip line height)
 local ARCS = "Interface\\AddOns\\FamiliarPad\\Media\\Setup\\"
 local DIAL_GREY, DIAL_COMBAT, DIAL_TRAVEL = { 0.42, 0.38, 0.34 }, { 0.898, 0.282, 0.302 }, { 0.275, 0.788, 0.353 }
 
@@ -284,9 +285,33 @@ local function Make()
 	frame:Hide()
 	UI.AddRoot(frame, true)
 
-	frame.heading = UI.Text(frame, "GameFontNormal", C.gold)
-	frame.heading:SetPoint("TOP", 0, -10)
+	-- (The game's gold glow close round the frame, as Quick Bind's and Choose Action's boxes: the guide
+	-- holds the controller. The title in the band.)
+	if UI.HasArt("gamepad-uiframemetal-focus") then
+		frame.glow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+		frame.glow:SetAtlas("gamepad-uiframemetal-focus")
+		frame.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+		frame.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
+	end
+	local band = CreateFrame("Frame", nil, frame)
+	band:SetAllPoints()
+	band:SetFrameLevel(frame:GetFrameLevel() + 25)
+	frame.heading = UI.BandTitle(UI.Text(band, "GameFontNormalLarge", C.title))
+	frame.heading:SetPoint("CENTER", frame, "TOP", 0, -UI.FRAME.top / 2)
 	frame.heading:SetText("FamiliarPad")
+
+	-- While the strip holds the controller on the real bar, the world behind goes dark (the author, 12 Dec:
+	-- make it clear the guide is front and centre and other presses do nothing). Under every
+	-- frame of the interface: the bar, the strip and the game's own frames stay bright.
+	frame.dim = CreateFrame("Frame", nil, UIParent)
+	UI.Name(frame.dim, "setup.dim", "overlay")
+	frame.dim:SetFrameStrata("BACKGROUND")
+	frame.dim:SetFrameLevel(0)
+	frame.dim:SetAllPoints(UIParent)
+	frame.dim:EnableMouse(false)
+	UI.Fill(frame.dim:CreateTexture(nil, "BACKGROUND"), { 0, 0, 0, 0.55 }):SetAllPoints()
+	frame.dim:Hide()
+	ns.HookScript(frame, "OnHide", function() frame.dim:Hide() end, "setup dim")
 
 	-- Custom's progress (not tabs: L1 / R1 don't move it): Custom, a dot for each page, Step 2 of 3.
 	frame.progress = CreateFrame("Frame", nil, frame)
@@ -382,10 +407,12 @@ local function Make()
 	frame.stepName:SetJustifyH("LEFT")
 	frame.how = CreateFrame("Frame", nil, frame)
 	UI.Name(frame.how, "setup.how")
-	frame.how:SetHeight(30)
-	frame.how.box = UI.Outline(frame.how, 1, C.text)
+	frame.how:SetHeight(HOW_H)
+	-- (Home's tip line look: a filled line, no outline, the buttons' pictures at 22.)
+	frame.how.box = UI.Background(frame.how, C.box)
 	frame.how.text = UI.Text(frame.how, "GameFontHighlight", C.text)
-	frame.how.text:SetPoint("LEFT", 8, 0)
+	frame.how.text.keySize = 22
+	frame.how.text:SetPoint("LEFT", 14, 0)
 	frame.how.text:SetWordWrap(false)
 	-- (Sets: each trigger, held or not yet.)
 	frame.held = {}
@@ -404,6 +431,9 @@ local function Make()
 	end
 	frame.later = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	frame.later:SetJustifyH("LEFT")
+	frame.holds = UI.Text(frame, "GameFontHighlightSmall", C.muted)
+	frame.holds:SetJustifyH("LEFT")
+	frame.holds:SetText("Only the buttons below work now: the guide has the controller.")
 	frame.result = UI.ResultLine(frame, STRIP_W - 2 * S.pad)
 
 	frame.hints = CreateFrame("Frame", nil, frame)
@@ -585,6 +615,8 @@ function Setup.Refresh()
 	frame.count:Hide()
 	frame.stepName:Hide()
 	frame.later:Hide()
+	frame.holds:Hide()
+	frame.dim:SetShown(page == "bar")
 	frame.result:Hide()
 	frame.progress:SetShown(docked)
 	frame.heading:SetText(page == "bar" and "First Steps" or "FamiliarPad")
@@ -748,7 +780,7 @@ function Setup.Refresh()
 	local step = FS.Step(key)
 	local width = STRIP_W - 2 * S.pad
 	frame.chips:ClearAllPoints()
-	frame.chips:SetPoint("TOPLEFT", S.pad, -44)
+	frame.chips:SetPoint("TOPLEFT", S.pad - 6, -46)
 	UI.FirstSteps.ShowChips(frame.chips, key)
 	frame.chips:Show()
 	frame.count:SetText(("%d of 6"):format(step.index))
@@ -761,12 +793,11 @@ function Setup.Refresh()
 	local saved = FS.Saved()
 	if key == "sets" then
 		frame.how:ClearAllPoints()
-		frame.how:SetPoint("TOPLEFT", S.pad - 8, y)
+		frame.how:SetPoint("TOPLEFT", S.pad, y)
+		frame.how:SetPoint("RIGHT", -S.pad, 0)
 		frame.how.text:SetText(step.line())
-		frame.how:SetWidth(math.floor(frame.how.text:GetStringWidth() + 16))
-		frame.how.box:SetShown(not (saved.lt or saved.rt))
 		frame.how:Show()
-		y = y - 30 - 8
+		y = y - HOW_H - 10
 		for index, part in ipairs(frame.held) do
 			local held = saved[part.spot]
 			part:ClearAllPoints()
@@ -782,12 +813,11 @@ function Setup.Refresh()
 		y = y - 20 - 12
 	else
 		frame.how:ClearAllPoints()
-		frame.how:SetPoint("TOPLEFT", S.pad - 8, y)
+		frame.how:SetPoint("TOPLEFT", S.pad, y)
+		frame.how:SetPoint("RIGHT", -S.pad, 0)
 		frame.how.text:SetText(step.line())
-		frame.how:SetWidth(math.floor(frame.how.text:GetStringWidth() + 16))
-		frame.how.box:SetShown(false)
 		frame.how:Show()
-		y = y - 30 - 4
+		y = y - HOW_H - 8
 		frame.later:ClearAllPoints()
 		frame.later:SetPoint("TOPLEFT", S.pad, y)
 		frame.later:SetWidth(width)
@@ -795,6 +825,11 @@ function Setup.Refresh()
 		frame.later:Show()
 		y = y - math.floor(frame.later:GetStringHeight()) - 12
 	end
+	frame.holds:ClearAllPoints()
+	frame.holds:SetPoint("TOPLEFT", S.pad, y)
+	frame.holds:SetWidth(width)
+	frame.holds:Show()
+	y = y - math.floor(frame.holds:GetStringHeight()) - 12
 	if state.showResult or state.note then
 		frame.result:ClearAllPoints()
 		frame.result:SetPoint("TOPLEFT", S.pad, y)
