@@ -154,7 +154,7 @@ function Run(ns)
 		UI.Bar.LiveSample("numbers")
 		equal(slot.cooldown.cooldownDuration, 9, "Show Numbers for Cooldowns: a 9 s cooldown to count down")
 	end
-	Pick("Show Bar")
+	Pick("Size")
 	check(not slot.alerting and not slot.casting, "another row: the samples go")
 	MOCK.Pad("PAD2")
 	UI.window:Hide()

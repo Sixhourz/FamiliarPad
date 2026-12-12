@@ -10,9 +10,6 @@ local function Signed(value)
 end
 
 local function Where(piece)
-	if piece.show and piece.show.get() == "never" then
-		return "Hidden"
-	end
 	local x, y = piece:Get()
 	local text = ("X %s, Y %s"):format(Signed(x), Signed(y))
 	if ns.db.layout.locked[piece.id] then

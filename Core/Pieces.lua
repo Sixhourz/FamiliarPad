@@ -78,7 +78,7 @@ Own({
 	Reset = function()
 		ns.db.bar.at = nil
 		ns.db.bar.scale = ns.defaults.bar.scale
-		ns.db.bar.show, ns.db.bar.when = true, "always"
+		ns.db.bar.when = "always"
 		ns.UI.Bar.Place()
 	end,
 	scale = {
@@ -86,9 +86,9 @@ Own({
 		set = function(value) ns.db.bar.scale = value ns.UI.Bar.Place() end,
 	},
 	show = {
-		get = function() return ns.db.bar.show and (ns.db.bar.when or "always") or "never" end,
+		-- (Always, In Combat or Out of Combat; never hidden: Bar.Wanted.)
+		get = function() return ns.db.bar.when or "always" end,
 		set = function(value)
-			ns.db.bar.show = value ~= "never"
 			if value ~= "never" then
 				ns.db.bar.when = value
 			end

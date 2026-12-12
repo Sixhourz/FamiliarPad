@@ -1,7 +1,7 @@
 -- Edit Mode, made for the pad: every piece that can move (Core/Pieces.lua) gets a blue box and
 -- its name over the screen.
---   Picking:  D-pad or right stick jumps to the nearest piece that way · A Pick Up · X Hide
---             (FamiliarPad's pieces) · Y Reset To Default (FamiliarPad's) or Undo (the game's) ·
+--   Picking:  D-pad or right stick jumps to the nearest piece that way · A Pick Up ·
+--             Y Reset To Default (FamiliarPad's) or Undo (the game's) ·
 --             Create Each Piece in Turn · B Back, Menu Close (both leave)
 --   Holding:  left stick slides · D-pad nudges 1 · LT / RT size (FamiliarPad's) · L3 Snap ·
 --             A Put Down · B Put Back · Y Options
@@ -40,7 +40,7 @@ local UNSAVED = { { Game("HUD_EDIT_MODE_SAVE_AND_EXIT", "Save and Exit"), "save"
 local overlay
 local state -- while open: { pieces, boxes, at, held, start, changes, saved = { piece -> before } ... }
 
-local SHOW_TEXT = { always = "Always", combat = "In Combat", idle = "Out of Combat", never = "Hidden" }
+local SHOW_TEXT = { always = "Always", combat = "In Combat", idle = "Out of Combat" }
 local SHOW_ORDER = { "always", "combat", "idle" }
 
 local function Signed(value)
@@ -109,10 +109,6 @@ local function Size(piece)
 	return piece.size[1] * scale, piece.size[2] * scale
 end
 
-local function Hidden(piece)
-	return piece.show and piece.show.get() == "never"
-end
-
 local function Locked(piece)
 	return ns.db.layout.locked[piece.id]
 end
@@ -134,7 +130,7 @@ local function Paint(box)
 	-- (the author, 8 Dec: the box picked must stand out. Picked or held: a gold edge three times as
 	-- thick and a gold wash; the others: a thin blue edge and a faint fill.)
 	local on = state.held == piece or state.at == piece
-	local color = Hidden(piece) and C.red or (on and C.gold) or C.blue
+	local color = on and C.gold or C.blue
 	for edge, line in pairs(box.edges) do
 		UI.Fill(line, color)
 		local thick = on and 4 or 1
@@ -167,15 +163,12 @@ local function Paint(box)
 		box.named = "middle"
 	end
 	local name = piece.name
-	if Hidden(piece) then
-		name = name .. " · Hidden"
-	elseif Locked(piece) then
+	if Locked(piece) then
 		name = name .. " · Locked"
 	end
 	box.name:SetText(name)
 	local nameColor = state.at == piece and C.gold or C.text
 	box.name:SetTextColor(nameColor[1], nameColor[2], nameColor[3], 1)
-	box:SetAlpha(Hidden(piece) and 0.7 or 1)
 end
 
 -- Two names never sit on each other (the author, 11 Dec: "Main Menu" and "Ring" in one spot): where
@@ -270,9 +263,6 @@ local function Hints()
 		-- so it reaches pieces on top of each other the D-pad can't. Options closes, Circle is
 		-- Back, both through the game's unsaved box; Save lives there. Group 4 review.)
 		list = { { "dpad", "Piece That Way" }, { "bottom", "Pick Up" } }
-		if piece and piece.show then
-			table.insert(list, { "left", Hidden(piece) and "Show" or "Hide" })
-		end
 		if piece then
 			table.insert(list, { "top", piece.own and "Reset To Default" or "Undo" })
 		end
@@ -1077,11 +1067,6 @@ function EditMode.Pad(spot)
 		Jump(DIRECTION[spot][1], DIRECTION[spot][2])
 	elseif spot == "bottom" then
 		PickUp()
-	elseif spot == "left" and piece and piece.show then
-		piece.show.set(Hidden(piece) and "always" or "never")
-		state.changes = state.changes + 1
-		PaintAll()
-		Hints()
 	elseif spot == "top" and piece then
 		if piece.own then
 			piece:Reset()

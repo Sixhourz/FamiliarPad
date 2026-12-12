@@ -233,6 +233,7 @@ Plain words: what a player notices, not what the code does.
 - Rings: {top} on the Rings tab is Bind, for the ring picked: Quick Bind opens with it in hand.
 
 ### Removed
+- Show Bar (Interface › Bar) and Edit Mode's Hide for the bar: FamiliarPad's bar always shows while FamiliarPad is on. One press of the D-pad on that row hid it and left the game's own bar showing over FamiliarPad's buttons. A bar switched off before shows again. Edit Mode's Show (Always, In Combat, Out of Combat) stays; turning the add-on off gives the game's bar back.
 - FamiliarPad's own bag window (its tabs, Sell / Buy / Buyback tabs, Mark as Junk, Item Menu, Sort and /fpad bags): the game's own bag does all of it, in FamiliarPad's look. Items marked as junk there are still sold by Sell Junk on Its Own.
 - Keybindings' controller picture, its List and the button editor in the window. Quick Bind and the Binds list do their job.
 

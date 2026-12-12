@@ -165,7 +165,6 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Bar", {
-					Row("toggle", "Show Bar", "show", "FamiliarPad's bar at the bottom of the screen. Off: no bar; the buttons still work."),
 					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times }),
 					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's, Button above, {lt} left, {rt} right, {lt} + {rt} below. Row: side by side. Compact: one bar, the set held.",

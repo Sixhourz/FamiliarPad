@@ -219,9 +219,19 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PADDLEFT")
 	MOCK.Pad("PAD1")
+	local moved = state.changes
+	check(moved > 0, "a nudge is a change")
+	-- (The bar can't be hidden: Show Bar is gone, the author, 12 Dec 10:09 AM. X does nothing on a piece.)
 	MOCK.Pad("PAD3")
-	equal(ns.db.bar.show, false, "X hides the bar")
-	contains(state.boxes[bar].name:GetText(), "Hidden", "its box says Hidden and stays")
+	equal(ns.db.bar.show, nil, "X hides nothing")
+	equal(state.changes, moved, "and is no change")
+	local hintWords = {}
+	for _, text in ipairs(EM.Overlay().hints) do
+		if text:IsShown() then
+			hintWords[#hintWords + 1] = text:GetText() or ""
+		end
+	end
+	check(not table.concat(hintWords, " "):find("Hide", 1, true), "no Hide on the prompt line")
 	-- Leaving with changes made asks, in the game's own words (the author, 9 Dec: "it's easy to quit
 	-- without saving ... options to save or not").
 	local ask = EM.Overlay().unsaved
@@ -233,23 +243,17 @@ function Run(ns)
 	check(ask.rows[1].bg:IsShown() and not ask.rows[2].bg:IsShown(), "Save and Exit is picked first")
 	MOCK.Pad("PAD2")
 	check(EM.IsOpen() and not ask:IsShown(), "B again: Cancel, still in Edit Mode")
-	equal(ns.db.bar.show, false, "and the change is still there")
+	equal(state.changes, moved, "and the change is still there")
 	MOCK.Pad("PAD2")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PAD1")
 	check(EM.IsOpen() and not ask:IsShown(), "Cancel chosen: the same")
-	MOCK.Pad("PAD3") -- (X still shows and hides: the box is gone)
-	equal(ns.db.bar.show, true, "the pad is Edit Mode's again")
-	MOCK.Pad("PAD3")
 	MOCK.Pad("PAD2")
-	MOCK.Pad("PAD3")
-	equal(ns.db.bar.show, false, "while the box is up X does nothing")
 	MOCK.Pad("PADDDOWN")
 	check(ask.rows[2].bg:IsShown(), "D-pad down: Exit")
 	MOCK.Pad("PAD1")
 	check(not EM.IsOpen(), "Exit leaves without saving")
-	equal(ns.db.bar.show, true, "the bar is back")
 	equal(ns.db.bar.scale, 1.15, "with its saved size")
 	local point, _, _, px = PlayerFrame:GetPoint(1)
 	equal(point .. " " .. px, "CENTER -300", "Player Frame's own anchor is back")
@@ -307,8 +311,10 @@ function Run(ns)
 		for _, problem in ipairs(UI.CheckOnScreen({ overlay.hintBar, overlay.statusBar })) do
 			check(false, ("edit mode's legend at %dx%d: %s"):format(size[1], size[2], problem.text))
 		end
-		-- The unsaved changes box, in the middle and whole.
-		MOCK.Pad("PAD3")
+		-- The unsaved changes box, in the middle and whole (a nudge is the change).
+		MOCK.Pad("PAD1")
+		MOCK.Pad("PADDLEFT")
+		MOCK.Pad("PAD1")
 		MOCK.Pad("PAD2")
 		MOCK.Flush()
 		MOCK.ResolveLayout()

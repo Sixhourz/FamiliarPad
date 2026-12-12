@@ -10,6 +10,8 @@
 
 function BeforeLoad()
 	MOCK.geometry = true
+	-- (A saved file from before Show Bar was taken out, with it Off: the author's, 12 Dec.)
+	FamiliarPadDB = { bar = { show = false } }
 	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
 	MOCK.spells[20271] = { "Judgement", 135959 }
 	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
@@ -425,9 +427,18 @@ function Run(ns)
 	ns.db.bar.layout = "cross"
 	Bar.Apply()
 
-	ns.db.bar.show = false
+	-- (Show Bar is gone, the author 12 Dec 10:09 AM: an Off saved before is dropped at load, and nothing
+	-- else hides the bar while FamiliarPad is on.)
+	equal(ns.db.bar.show, nil, "a saved Show Bar Off is dropped at load")
 	Bar.Apply()
-	check(not Bar.root:IsShown(), "Show Bar off: no bar")
-	equal(GamepadMainActionBarFrame:GetAlpha(), 1, "and the game's bar is back")
+	check(Bar.root:IsShown(), "and the bar shows")
+	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "over the game's, see-through")
+	local labels = {}
+	UI.Open("Interface", "Bar")
+	for _, row in ipairs(UI.CurrentPage().rows or {}) do
+		labels[#labels + 1] = row.label
+	end
+	check(not table.concat(labels, ","):find("Show Bar", 1, true), "Interface › Bar has no Show Bar row")
+	UI.window:Hide()
 	GamepadMainActionBarFrame, GamepadActionBarEditFrame = nil, nil
 end

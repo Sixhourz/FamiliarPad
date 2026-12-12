@@ -39,7 +39,7 @@ local Slot = UI.Slot
 
 ns.defaults.bar = {
 	-- (It sits where the game's bar is; x and y place it only when there's no game bar.)
-	show = true, when = "always", scale = 1, x = 0, y = 130, -- at = { x, y } once Edit Mode moves it
+	when = "always", scale = 1, x = 0, y = 130, -- at = { x, y } once Edit Mode moves it
 	all = true, -- all four bars; off: only the held layer's (Forever's compact look)
 	-- How the four bars sit (the author, 8 Dec: compact and other layouts are in v1): "cross" as
 	-- Forever's (Button above, LT left, RT right, LT + RT below); "row" side by side; "compact"
@@ -112,6 +112,14 @@ end
 local function Set(key)
 	return ns.db.bar[key]
 end
+
+-- (Show Bar is gone, 12 Dec: a saved Off from before is dropped, so the bar shows again.)
+ns.AfterLoad(function()
+	if ns.db.bar and ns.db.bar.show ~= nil then
+		ns.Log("bar", "Show Bar was %s: the setting is gone, the bar shows", tostring(ns.db.bar.show))
+		ns.db.bar.show = nil
+	end
+end)
 
 -- The layer the triggers make now: Forever's own crossbar modifiers (GamepadMode, in
 -- blizzard_gamepad/utility/bindings/holdbindings.lua).
@@ -599,9 +607,12 @@ function Bar.Place()
 	root:SetShown(Bar.Wanted())
 end
 
--- Whether the bar shows now: Show Bar, and Edit Mode's Show (Always, In Combat, Out of Combat).
+-- Whether the bar shows now: Edit Mode's Show (Always, In Combat, Out of Combat). There is no way
+-- to switch it off while FamiliarPad is on (the author, 12 Dec 10:09 AM: the bar is "the meat and
+-- potatoes" of FamiliarPad; Show Bar Off, flipped by one D-pad press, left his buttons FamiliarPad's under
+-- the game's own bar). Turning the add-on off is the way to have the game's bar.
 function Bar.Wanted()
-	if not Set("show") or not ns.Active() then
+	if not ns.Active() then
 		return false
 	end
 	local when = Set("when") or "always"
@@ -651,7 +662,7 @@ function Bar.GameBar()
 		return
 	end
 	-- (With the game's Gamepad mode off, the game's bar is the game's again.)
-	local alpha = (Set("show") and Set("hideGame") and ns.Active()) and 0 or 1
+	local alpha = (Set("hideGame") and ns.Active()) and 0 or 1
 	if game:GetAlpha() ~= alpha then
 		Try("game bar alpha", function() game:SetAlpha(alpha) end)
 		ns.Log("bar", "game's bar alpha %d", alpha)
