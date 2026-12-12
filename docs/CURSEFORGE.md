@@ -32,7 +32,7 @@ page would show players something the game doesn't draw.
 | 1 | Out in the world, the bar and the cast ring on the crosshair, mid-cast | Hud, CastRing | Forever's own bar and pad, with a cast ring on the crosshair |
 | 2 | Quick Bind open on the bar, a spell in hand, the prompt tab under the box | QuickBindTab | Change any button on your real bar, the face buttons too |
 | 3 | A ring open, the stick on a slice | OnScreenRings | Rings: hold a button, point the stick, let go |
-| 4 | The bag open on a tab (Gear or Use), the Item Menu beside an item | BagTabs, BagItemMenu | Bags with tabs and an item menu made for the pad |
+| 4 | The bag open, the Item Menu beside an item | BagItemMenu | The game's bag with an item menu made for the pad |
 | 5 | The FamiliarPad window on Keybindings › Your Buttons | KeysPages | One window for everything, driven with the pad |
 
 A sixth, if the page wants one: chat hidden with a whisper toast and the Activity Feed (board
@@ -71,7 +71,7 @@ button you change; turning it off gives the game's binds back.
   a cast bar in the game's art, crosshair looks, and experience and reputation bars made for
   the pad.
 - **Targeting** on the shoulders, and **Start Attack** per spell.
-- **Bags**: the game's own bag with Item Tabs (All, Gear, Use, Trade, Quest, Junk), an Item
+- **Bags**: the game's own bag in FamiliarPad's look, with an Item
   Menu (Quick Bind, Split Stack, Feed Pet, Destroy...), one press To Bank and Attach to mail,
   and Clean Up on a hold.
 - **Chat**: a keyboard in the middle of the screen, quick phrases you can send in a fight, and

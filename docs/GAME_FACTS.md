@@ -976,7 +976,8 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   them carried the grid's anchor. So not every picture `GamepadBagBar:GetBagButton` gives is in the bag's grid;
   whoever moves cells next takes only the things on the anchor most cells have. Still unseen in the game: cells
   dealt out to other places with the pointer working, and whether cells are protected in a fight.
-- Item Tabs (UI/BagTabs.lua, 12 Dec; board BagTabs): a tab shows one kind by leaving every other cell and the bag
+- Item Tabs (TAKEN OUT 12 Dec 2:26 PM on the author's call, until there is a reliable way; the code is in the
+  history, UI/BagTabs.lua at 063e2d0; board BagTabs archived). What it was and what it taught: a tab showed one kind by leaving every other cell and the bag
   pictures with no anchor, and dealing its own cells onto the game's places from the top left. No anchor is the
   game's own state for the slots of a bag folded on the bag bar (`UpdateItemLayout` lays out only the others), and
   BagPad Forever 1.5.4 (UI/Layout.lua) leaves a hidden keyring's slots that way: "a shown button without a position
@@ -996,16 +997,21 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   `EnsureIsSecure` or `SecureHelper:WrapFunction`, so add-on code can neither call it nor select a button. The
   bag's `Update` runs on `BAG_UPDATE` (a frame later), `BAG_NEW_ITEMS_UPDATED`, `QUEST_ACCEPTED`,
   `UNIT_QUEST_LOG_CHANGED` for the player, and from `OpenBag` / `OpenAllBags` with force. So tabs that move cells
-  need one of those events from a harmless call; `/fpad probe bag` tries the candidates and logs, for each, the
-  events and whether the bag's Update ran. Item Tabs are Off at first until one is found. An add-on cannot put
-  the pointer on a tab's first item either: only the game's own code selects a button.
-  Unproven until seen in the game: (1) that the pointer walks a tab's items cleanly; (2) that the pointer's grid
-  follows a step. The grid is built again only in the game's own `Update` (`UpdateSearchBox`), which add-on code must
-  not call; BagPad's own note: after its change "the navigation grid is out of date until its next refresh (any bag
-  update, or reopening the bags)". FamiliarPad asks for that Update by `C_NewItems.RemoveNewItem` on a slot that is
-  not new (the game's own call, containerframe.lua l.395, l.1738), hoping for `BAG_NEW_ITEMS_UPDATED` (l.612:
-  `self:Update()`). Whether the game sends it for a slot that isn't new is not known: the log line "bag tabs: the
-  game drew its bag again after the step" or "did not draw" and `/fpad check`'s Bag tabs line say which.
+  need one of those events from a harmless call. PROBED in the game (the author's log, 12 Dec 2:16 PM, bag open):
+  `C_Container.SetItemSearch("")`, `SetInsertItemsLeftToRight` and `SetSortBagsRightToLeft` with the value they
+  had, `SetBagSlotFlag` with the same value and flipped and put back, `C_NewItems.ClearAll()`: each ran, none sent
+  a bag event, the bag's Update ran 0 times. So no clean way is known, and a part of the bag that MOVES or takes
+  away cells while it is open cannot keep the game's pointer. An add-on cannot put the pointer on a tab's first
+  item either: only the game's own code selects a button.
+  Why BagPad Forever can move things and tabs could not (the author asked, 12 Dec 2:18 PM; BagPad 1.5.4
+  Core/NativeBags.lua, UI/Layout.lua): BagPad places cells only in post-hooks of the game's own passes
+  (`UpdateItemLayout`, `UpdateFrameSize`, `UpdateFilterIcon`, which `Update` runs just before `UpdateSearchBox`
+  builds the pointer's grid), so the grid is always built from BagPad's places. Its arrangement never changes on a
+  press while the bag is open: columns, spacing and groups are settings, and its own note says that after a
+  settings change "the navigation grid is out of date until its next refresh (any bag update, or reopening the
+  bags)". Its {lb} / {rb} (Input/Shoulders.lua) turn its detail panel, they move no cell. A tab is a change on a
+  press, between two of the game's passes, and nothing an add-on may call starts a pass. Left untried: a tab step
+  that waits for the next real bag update, or tabs chosen only before the bag opens.
 - A bag item's tooltip (containerframe.lua 5613773): while the pointer or mouse is on a cell its `OnUpdate` runs each
   frame `GameTooltip:SetOwner(self, "ANCHOR_NONE")`, then the global
   `ContainerFrameItemButton_CalculateItemTooltipAnchors(self, GameTooltip)` (l.1624: the tooltip's bottom corner on

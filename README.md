@@ -35,7 +35,7 @@ button you change; turning it off gives the game's binds back.
   a cast bar in the game's art, crosshair looks, and experience and reputation bars made for
   the pad.
 - **Targeting** on the shoulders, and **Start Attack** per spell.
-- **Bags**: the game's own bag with Item Tabs (All, Gear, Use, Trade, Quest, Junk), an Item
+- **Bags**: the game's own bag in FamiliarPad's look, with an Item
   Menu (Quick Bind, Split Stack, Feed Pet, Destroy...), one press To Bank and Attach to mail,
   and Clean Up on a hold.
 - **Chat**: a keyboard in the middle of the screen, quick phrases you can send in a fight, and
