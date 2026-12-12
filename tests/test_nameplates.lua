@@ -137,7 +137,10 @@ function Run(ns)
 		{ type = 8, leftText = " - Something else: 1/3", completed = false },
 	}
 	MOCK.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
-	local holder = plate.padlineMarks
+	local holder = ns.QuestMarksHolder(plate)
+	for key in pairs(plate) do
+		check(not (type(key) == "string" and key:lower():find("padline")), "nothing of FamiliarPad's written on the game's plate: " .. tostring(key))
+	end
 	check(holder and holder:IsShown(), "an enemy with quest objectives gets marks")
 	equal(holder.marks[1].kind, "kill", "first: a skull for the kill objective")
 	equal(holder.marks[1].text:GetText(), "5/12", "with its count")
@@ -159,7 +162,7 @@ function Run(ns)
 	MOCK.unitTips.nameplate2 = MOCK.unitTips.nameplate1
 	MOCK.unitTips.nameplate1[4].completed = false
 	MOCK.Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
-	check(not friend.padlineMarks, "a friendly unit gets no marks")
+	check(not ns.QuestMarksHolder(friend), "a friendly unit gets no marks")
 	MOCK.Fire("QUEST_LOG_UPDATE")
 	check(holder:IsShown(), "back when an objective isn't done")
 	ns.db.questMarks.show = false
