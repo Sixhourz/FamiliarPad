@@ -918,6 +918,15 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   own Delete dialog asks), Feed Pet as a secure spell button (spell 6991, `target-bag` / `target-slot`), Inspect
   in FamiliarPad's own model (`DressUpModel:TryOn(link)`), never the game's Dressing Room. Unproven until seen in
   the game: the key-on-top while the footer shows Triangle; Feed Pet by secure attributes on Forever.
+- A bag item's cooldown is drawn by the game's own cell (`ContainerFrameItemButtonMixin:UpdateCooldown`,
+  containerframe.lua 5613773 l.1990: `C_Container.GetContainerItemCooldown(bag, slot)` into
+  `CooldownFrame_Set(self.Cooldown, start, duration, enable)`, on every bag update and `BAG_UPDATE_COOLDOWN`).
+  FamiliarPad's look draws nothing over `cell.Cooldown` and never writes to it. the author, 12 Dec 8:45 AM: his Kodo
+  Kombobulator (spell 18153) answered "Item is not ready yet" on every press with no swipe on its cell. Cause
+  unproven: the 8:47 AM log holds only refused presses, no use before them. `/fpad check`'s Bag cooldowns line and
+  the recorder's "bag cooldown:" line (on that red text, for the item under the pointer) say what the game's
+  call gives and whether the cell's Cooldown shows; the next log decides whether the game gives no cooldown for
+  that item (then its own bag shows none either) or gives one that isn't drawn.
 - The character panel (camelot paperdollframe.lua 7300285, `PaperDollFrameMixin:CreateGamepadPromptedBindings`): on a
   worn item's slot (`buttonContext == "ButtonContext_PaperDollItemSlotButton"`, its `GetID()` the inventory slot)
   Cross is Select (the equipment flyout; Repair, Apply), Square is the character view, Triangle is More Actions:

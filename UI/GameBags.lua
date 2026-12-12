@@ -398,6 +398,64 @@ local function Cells(bag)
 end
 GameBags.Cells = function() local bag = Bag() return bag and Cells(bag) or {} end
 
+-- Item cooldowns: the game draws them (ContainerFrameItemButtonMixin:UpdateCooldown, containerframe.lua
+-- 5613773 l.1990: C_Container.GetContainerItemCooldown into the cell's own Cooldown frame); FamiliarPad
+-- draws nothing over a cell's Cooldown and never writes to it. the author, 12 Dec 8:45 AM: an item answered
+-- "Item is not ready yet" and its cell showed no cooldown. So what the game says, written down
+-- (/fpad check, and the recorder on that red text): for a cell, what the game's call gives and
+-- whether the cell's Cooldown frame shows. Read only; a number the game keeps secret prints as "secret".
+local function Plain(value)
+	local ok, text = pcall(function() return ("%.1f"):format(value) end)
+	return ok and text or (value == nil and "none" or "secret")
+end
+
+function GameBags.CooldownFacts(cell)
+	local bag, slot = cell.GetBagID and cell:GetBagID(), cell.GetID and cell:GetID()
+	local info = bag and slot and C_Container.GetContainerItemInfo(bag, slot)
+	if not info then
+		return nil
+	end
+	local start, duration, enable
+	if C_Container.GetContainerItemCooldown then
+		local ok, a, b, c = pcall(C_Container.GetContainerItemCooldown, bag, slot)
+		if ok then
+			start, duration, enable = a, b, c
+		end
+	end
+	local frame = cell.Cooldown
+	local shown = type(frame) == "table" and frame.IsShown and frame:IsShown() or false
+	local running = false
+	pcall(function() running = (duration or 0) > 0 end)
+	local name = info.itemName or (info.hyperlink and info.hyperlink:match("%[(.-)%]")) or tostring(info.itemID)
+	local text = ("%s: the game's cooldown start %s, length %s, enable %s; the cell's Cooldown %s, alpha %s"):format(name,
+		Plain(start), Plain(duration), tostring(enable), frame and (shown and "shown" or "hidden") or "missing",
+		frame and frame.GetAlpha and Plain(frame:GetAlpha()) or "none")
+	return text, running, shown
+end
+
+-- The cells with a cooldown running or showing, for /fpad check: at most six.
+function GameBags.CooldownLines()
+	local lines = {}
+	for _, cell in ipairs(GameBags.Cells()) do
+		local text, running, shown = GameBags.CooldownFacts(cell)
+		if text and (running or shown) and #lines < 6 then
+			table.insert(lines, text)
+		end
+	end
+	return lines
+end
+
+ns.On("UI_ERROR_MESSAGE", function(_, _, text)
+	if text ~= rawget(_G, "ERR_ITEM_COOLDOWN") or not GameBags.HasPad() then
+		return
+	end
+	local cell = UI.BagMenu and UI.BagMenu.Pointed and UI.BagMenu.Pointed()
+	local facts = cell and cell.GetBagID and GameBags.CooldownFacts(cell)
+	if facts then
+		ns.Log("game", "bag cooldown: %s", facts)
+	end
+end)
+
 ---------------------------------------------------------------------------
 -- Drawing.
 

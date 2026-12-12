@@ -328,6 +328,9 @@ function ns.CheckGame()
 			"The game's bag: %s; %s; its placing (UpdateContainerFrameAnchors) %s; FamiliarPad's Look %s",
 			bag and "ContainerFrameCombinedBags" or "missing", table.concat(parts, ", "),
 			rawget(_G, "UpdateContainerFrameAnchors") and "yes" or "no", ns.db.bags.look ~= false and "On" or "Off")
+		-- (Item cooldowns in the bag are the game's own drawing: what it says for each one running.)
+		local lines = ns.UI.GameBags and ns.UI.GameBags.CooldownLines and ns.UI.GameBags.CooldownLines() or {}
+		Add(nil, "Bag cooldowns: %s", #lines > 0 and table.concat(lines, " | ") or "none running in the open bag (open the bag first)")
 	end)
 
 	Try("game functions", function()

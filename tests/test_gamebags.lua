@@ -56,6 +56,40 @@ function Run(ns)
 	bag:UnfocusGamepad()
 	check(not dress.glow:IsShown(), "and gone when L2 / R2 take the controller to another window")
 	bag:FocusGamepad()
+	-- Item cooldowns are the game's own drawing (the author, 12 Dec 8:45 AM): the look never touches a cell's
+	-- Cooldown, and /fpad check and the recorder say what the game gives for it.
+	do
+		local Bags = ns.UI.GameBags
+		local cell
+		for _, button in ipairs(Bags.Cells()) do
+			if button.GetBagID and button:GetBagID() == 0 and button:GetID() == 1 then cell = button end
+		end
+		check(cell ~= nil, "the bread's cell")
+		local cooldown = cell.Cooldown or CreateFrame("Frame", nil, cell)
+		cell.Cooldown = cooldown
+		cooldown:Show()
+		local was = C_Container.GetContainerItemCooldown
+		C_Container.GetContainerItemCooldown = function(b, s) if b == 0 and s == 1 then return 100, 60, 1 end return 0, 0, 1 end
+		Bags.Refresh()
+		check(cooldown:IsShown() and cooldown:GetAlpha() == 1, "FamiliarPad's look leaves the cell's Cooldown as the game set it")
+		local lines = Bags.CooldownLines()
+		equal(#lines, 1, "one item on cooldown")
+		contains(lines[1], "Conjured Sourdough: the game's cooldown start 100.0, length 60.0, enable 1; the cell's Cooldown shown", "what the game says, and that it shows")
+		cooldown:Hide()
+		contains(Bags.CooldownLines()[1], "the cell's Cooldown hidden", "a cooldown the game gives but doesn't draw is said so")
+		local hadWord, hadNav = rawget(_G, "ERR_ITEM_COOLDOWN"), rawget(_G, "SmartNavigation")
+		ERR_ITEM_COOLDOWN = "Item is not ready yet."
+		cell.buttonContext = "ButtonContext_ContainerFrameItemButton"
+		SmartNavigation = { GetCurrentButton = function() return cell end }
+		local wasOn = ns.DebugOn()
+		if not wasOn then SlashCmdList.FAMILIARPAD("debug") end
+		MOCK.Fire("UI_ERROR_MESSAGE", 0, ERR_ITEM_COOLDOWN)
+		contains(ns.LogText(), "bag cooldown: Conjured Sourdough: the game's cooldown start 100.0, length 60.0", "the recorder writes it on Item is not ready yet")
+		if not wasOn then SlashCmdList.FAMILIARPAD("debug") end
+		ERR_ITEM_COOLDOWN, SmartNavigation = hadWord, hadNav
+		C_Container.GetContainerItemCooldown = was
+		if cooldown ~= nil then cooldown:Hide() end
+	end
 	check(dress.glow:IsShown(), "back when it comes back")
 
 	-- The cells.
