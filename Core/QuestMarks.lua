@@ -71,8 +71,14 @@ function ns.QuestMarks(unit)
 	return marks
 end
 
+-- Each nameplate's marks, kept here by the plate (weak keys), never written on the game's frame.
+local holders = setmetatable({}, { __mode = "k" })
+function ns.QuestMarksHolder(plate)
+	return holders[plate]
+end
+
 local function Holder(plate)
-	local holder = plate.padlineMarks
+	local holder = holders[plate]
 	if not holder then
 		holder = CreateFrame("Frame", nil, plate)
 		holder:SetSize(110, 18)
@@ -87,7 +93,7 @@ local function Holder(plate)
 			mark.text:SetPoint("LEFT", mark.icon, "RIGHT", 2, 0)
 			holder.marks[index] = mark
 		end
-		plate.padlineMarks = holder
+		holders[plate] = holder
 	end
 	return holder
 end
@@ -100,8 +106,8 @@ local function Draw(unit)
 	local settings = ns.db.questMarks
 	local marks = (settings.show and ns.Active() and UnitCanAttack("player", unit)) and ns.QuestMarks(unit) or {}
 	if #marks == 0 then
-		if plate.padlineMarks then
-			plate.padlineMarks:Hide()
+		if holders[plate] then
+			holders[plate]:Hide()
 		end
 		return
 	end
@@ -129,7 +135,6 @@ local function Draw(unit)
 		end
 	end
 	holder:Show()
-	plate.padlineUnit = unit
 end
 ns.DrawQuestMarks = Draw
 
@@ -147,8 +152,8 @@ end)
 ns.On("NAME_PLATE_UNIT_REMOVED", function(_, unit)
 	shown[unit] = nil
 	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
-	if plate and plate.padlineMarks then
-		plate.padlineMarks:Hide()
+	if plate and holders[plate] then
+		holders[plate]:Hide()
 	end
 end)
 ns.On("QUEST_LOG_UPDATE", ns.RedrawQuestMarks)
