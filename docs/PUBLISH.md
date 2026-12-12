@@ -13,13 +13,13 @@ commits are signed Sixhourz with the GitHub no-reply email (CLAUDE.md rule 6).
 
 Older commits still carry the name: in file contents, in commit messages and as the author name
 on most commits. `tools/scrub_history.py` rewrites all of it on a fresh mirror copy with
-git filter-repo. Its dry run on 12 Dec (258 commits, branches `main` and one thread branch, no tags):
+git filter-repo. Its dry run on 12 Dec (263 commits, branches `main` and one thread branch, no tags):
 
 | Where | Before | After |
 | --- | --- | --- |
-| Lines of changes that carry the name | 1429 | 0 |
-| Commit message lines | 113 | 0 |
-| Author and committer entries | 472 | 0 |
+| Lines of changes that carry the name | 2153 | 0 |
+| Commit message lines | 114 | 0 |
+| Author and committer entries | 475 | 0 |
 
 What it changes: the name becomes "the author" / "the author's", the test character becomes
 Testpal, the surname goes, and every commit made with the no-reply email is signed Sixhourz.
@@ -37,11 +37,12 @@ Steps, on the day the repo goes public:
 
    ```
    pip install git-filter-repo
-   python tools/scrub_history.py            # prints before/after counts, pushes nothing
-   python tools/scrub_history.py --push     # force-pushes every branch and tag
+   python tools/scrub_history.py --name <First> --surname <Last>          # dry run, pushes nothing
+   python tools/scrub_history.py --name <First> --surname <Last> --push   # force-pushes it all
    ```
 
-   It refuses to push if any trace is left. If the repo is renamed or moved to a new empty repo
+   The names are typed on the command line only; no file in the repo spells them (verify.py keeps
+   only their SHA-256). It refuses to push if any trace is left. If the repo is renamed or moved to a new empty repo
    at the same time, add `--to https://github.com/Sixhourz/FamiliarPad.git`; a new repo also
    leaves no old commit reachable on GitHub by its id (see 5).
 4. Every clone made before is thrown away and cloned again: the PC's `C:\_git\Addons\Padline` (OLD_NAME_OK)
