@@ -4,6 +4,7 @@ FamiliarPad extends WoW Forever's gamepad where Blizzard doesn't let you, while 
 
 The full spec is a shared doc: https://claude.ai/artifact/YEmgHhpTinkkMK1rNe65R8
 The screen mockups: https://claude.ai/artifact/Xhhiaf1vQmJ8CsaH44nVQL (one page per part of the add-on; see CLAUDE.md)
+What is known to be true of the game, with its proof: [docs/facts/INDEX.md](facts/INDEX.md) (one file per subject)
 
 Build order (from the spec, 8 Dec 2026):
 

@@ -1,0 +1,55 @@
+## Forms, stances and the game's override bars
+
+- **File.** The game's class button is the forms flyout for a druid (flyout 262, left class slot,
+  {lt} + {lb}) and the stances flyout for a warrior (269, right class slot, {rt} + {rb})
+  (`classspellflyout.lua`, file 8484043). FamiliarPad switches both slots off with its own
+  targeting, so its Forms and Stances ring takes their place (`Core/Targeting.lua` CLASS_RING).
+- **File.** In a form or stance (`C_ActionBar.HasBonusActionBar`) the game's stance bar shows 8
+  slots from `C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance` in place of the
+  bar picked by the CVar `GamepadStanceBarOverride` (`stancebar.lua`, file 7050700); the pet's
+  possess bar by `GamepadPossessBarOverride` (`possessbar.lua`, 7050713). The game's Options list
+  both (`blizzard_settingsdefinitions_shared/gamepad.lua`, 6225885) with values 1 to 12: None or
+  Special Page, then Page 1 Left, Right, Bottom, Page 2 Top, Left, Right, Bottom, Page 3 Top,
+  Left, Right, Bottom Bar. Words: GlobalStrings (wago db2) GAMEPAD_STANCE_BAR_OVERRIDE "Stance Bar
+  Override", GAMEPAD_POSSESS_BAR_OVERRIDE "Possess Bar Override", GAMEPAD_BAR_PAGE1_LEFT "Page 1
+  Left Bar", and so on.
+- **Unseen.** Which side the warrior's stances sit on in the game, and what FamiliarPad's bar and
+  presses do after Next Action Bar (pages 2, 3): `/fpad check`'s Forms line and step 22.
+
+## Target Tooltip (UI/TargetTooltip.lua)
+
+- Gamepad mode turns the game's own soft-target tooltip off for enemies and friends: blizzard_gamepad/core.lua
+  (1.60.1.71346) sets the temp CVars `SoftTargetTooltipEnemy` and `SoftTargetTooltipFriend` to 0. The tooltip
+  on the enemy under the crosshair is the mouse-over tooltip: GameTooltip at its default anchor.
+- No Lua file of 71346 names `SoftTargetTooltipDurationMs`. Show For's "As the Game's Soft Target" shows only
+  where `GetCVar` returns a time for it; otherwise the default is 5 s. `/fpad check` prints all four
+  SoftTargetTooltip* values. Not yet seen in the game.
+- Controller Forever (ControllerForever_TargetTooltip.lua, read for facts) uses its own GameTooltipTemplate
+  frame, never GameTooltip, shown on PLAYER_TARGET_CHANGED at the default anchor or above GameTooltip. Its
+  health bar is hidden and its watch steps do nothing: in a fight the unit's health is a secret number.
+- GameTooltipTemplate finds its lines by the tooltip's name, so the frame is named (FamiliarPadTargetTooltip).
+- SetOwner empties a tooltip, and GameTooltip_SetDefaultAnchor calls SetOwner: moving it means filling it again.
+
+## The game's experience and reputation bars (Progress Bars, UI/ProgressBars.lua)
+
+- Blizzard_StatusTrackingBar, 1.60.1: two holders, MainStatusTrackingBarContainer and
+  SecondaryStatusTrackingBarContainer, each an Edit Mode piece (Status Bar 1 and 2). Forever loads the Experience,
+  Pet Experience (camelot files) and Reputation bars; honor, artifact, azerite and house bars are mainline only.
+- Gamepad interface: STATUS_BAR_CONTAINER_WIDTH_GAMEPAD = 1192 / 2 = 596, STATUS_BAR_NUM_SEGMENTS_GAMEPAD = 10
+  (statustrackingbarconstants.lua, camelot, fdid 7930357); placed bottom middle under the gamepad bar
+  (editmodepresetlayouts.lua, fdid 7406652).
+- The holders replay their own 0.5 s fade-in whenever the bar they hold changes, at login, reload and a newly
+  watched reputation (statustrackingbar.xml, fdid 7295559). Controller Forever 3.9.68's XP Ring re-applies its alpha
+  after each of those (its 11-10 fix). FamiliarPad holds them with Immersion's fade (Im.Hold) and plays the hold
+  again 0.6 s after PLAYER_ENTERING_WORLD and after a new watched faction (Im.Reassert). UNSEEN: whether a held
+  Alpha animation on FamiliarPad's frame wins over the holders' own fade-in; /fpad check's Progress Bars line gives
+  the holders' alpha.
+- The art: ui-hud-experiencebar-*-camelot (atlas 3773, file 7734493; -2x atlas 3774, file 7734494). A c60 set also
+  exists (8141489 / 8143695). UNSEEN which set Forever draws; FamiliarPad draws the camelot one and falls back to
+  flat colour (named on /fpad check) if a picture is missing.
+- The watched faction is read with C_Reputation.GetWatchedFactionData (GetWatchedFactionInfo as a fallback);
+  FamiliarPad never sets it. Reaction colours as the game's: 1-2 red, 3 orange, 4 yellow, 5-8 green.
+- A hunter's pet: HasPetUI() (second value: a hunter pet), GetPetExperience() (current, next; next 0 at its top).
+  UNSEEN: its numbers with the pet window closed.
+- Full numbers while the pointer is up: SmartNavigation shown, IsGamePadCursorControlEnabled(), or CharacterFrame
+  shown, read on post-hooked OnShow / OnHide (no polling). UNSEEN that SmartNavigation shows with View.

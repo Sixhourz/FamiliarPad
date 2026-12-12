@@ -7,9 +7,9 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 ## Read first
 
 - `docs/SPEC.md`: links to the spec doc and mockups, and the build order.
-- `docs/GAME_FACTS.md`: what is known to be true of the game for a controller addon, each fact
-  with its proof, and where to look things up. Read it before building or fixing; add what a
-  fix taught in the same commit.
+- `docs/facts/INDEX.md`: what is known to be true of the game for a controller addon, one file per
+  subject, each fact with its proof, and where to look things up. Read the subject's file before building
+  or fixing; add what a fix taught to it in the same commit (each file under 10 KB: split it past that).
 - `README.md`: what it is and how to test.
 
 ## Working with the author
@@ -19,6 +19,8 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 - Wording: Blizzard's exact strings in Title Case (Keybindings, Unbind Key, Not Bound,
   In Combat, Out of Combat, Edit Mode).
 - Nothing counts as working until it is seen in the game. Say exactly what was tested where.
+- An in-game failure is closed only when the twin shows it: a test that fails with the fix taken out, named
+  on its fact in `docs/facts/` as `Twin: tests/<file> "<check message>"` (restructure plan, 12 Dec).
 - When something doesn't work in the game, find out how Controller Forever does it before the
   next attempt, and do it that way (the author, 9 Dec). Check it first too when building something it
   already has. Rule 1 still holds: facts only, own code.
@@ -64,7 +66,7 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    One exception (the author, 11 Dec 4:54 PM, mockup OK'd 4:51 PM): Keybindings › All Actions, whose L2 / R2 stay the window's page tabs, so its column is
    reached by the D-pad only and its head row says so in words (`UI.ActionColumn`'s `head`). verify.py allows that on `UI/Pages/AllActions.lua` alone.
 11. The game's windows are never opened, closed, hidden or marked from FamiliarPad's code (the author, 10 Dec;
-   docs/GAME_FACTS.md, "The game's controller mode"). One written exception (the author, 12 Dec 1:23 AM CT): Hide Chat
+   docs/facts/controller-interact.md, "The game's controller mode"). One written exception (the author, 12 Dec 1:23 AM CT): Hide Chat
    (`Core/ChatHide`, Forever Chat Toggle's engine, copied) hides and shows the game's chat frames with Hide() / Show(),
    with all of its guards: no hide while a chat edit box has focus, a chat frame is in the focus manager's
    `shownFrames`, or Blizzard's Settings is open (retried every 0.05 s); protected frames untouched in a fight;

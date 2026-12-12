@@ -1,0 +1,23 @@
+# Facts about the game: index
+
+What is known to be true in WoW Forever for a controller add-on, each fact with its proof, one file per subject.
+Read the file for what you are building or fixing first; add what a fix taught to its file in the same commit.
+Each file stays under 10 KB: past that, split it and add its line here (tests/test_facts.py checks both).
+
+- [sources.md](sources.md): Where facts come from, how sure each is (Seen / File / CF / Unseen), where to look things up, what is not yet known
+- [taint.md](taint.md): Before anything that touches the game's code or runs in a fight: taint, secret values, missing functions
+- [secure.md](secure.md): Secure buttons, snippets, override bindings and what a secure button may run
+- [press-features.md](press-features.md): Ground spells, Double Tap and the Healer D-pad
+- [other-features.md](other-features.md): Walk Group Frames, Start Attack, the left stick in FamiliarPad's frames, quest items, targeting reach and the swing timer
+- [controller-interact.md](controller-interact.md): The game's controller mode: its core bindings, X and soft interact, the shoulders and the class button
+- [controller-binds.md](controller-binds.md): The game's controller mode: the spellbook's Bind and Edit Action Bars, the bag's Bind, binding lists
+- [controller-wheel.md](controller-wheel.md): The game's controller mode: shoulder targeting, the Start wheel, View Buffs, sticks reaching frames
+- [controller-sticks.md](controller-sticks.md): The game's controller mode: windows taking the pad's keys, the camera and sticks, atlases by element, the Game Menu button, the ring's pick, Inspect, compare tooltips
+- [look.md](look.md): Drawing in the game's look: the bar, the spellbook item, the Interact badge, cast bars, sizes on a real screen
+- [game-bars.md](game-bars.md): Forms and override bars, the Target Tooltip, the experience and reputation bars
+- [escape.md](escape.md): The Escape order and Start, and the Start wheel's Minimap Settings and View Objectives
+- [keys-stack.md](keys-stack.md): The game's controls stack taking the pad keys back, the game's own L3 / R3, View and the back buttons
+- [menus-bags.md](menus-bags.md): The game's menus (More Actions), the bag's footer, the bag item menu, where the bag's cells sit
+- [menus-flyouts.md](menus-flyouts.md): Bag tooltips and cooldowns, the character panel, an item's Bind, spellbook flyouts, Square at the bank and mailbox
+- [chat.md](chat.md): Hiding the game's chat (Hide Chat) and fading the game's parts (Immersion Mode)
+- [bags.md](bags.md): The game's bags

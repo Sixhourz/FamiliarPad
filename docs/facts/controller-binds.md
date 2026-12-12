@@ -1,0 +1,47 @@
+## The game's controller mode (continued)
+
+- **File.** The spellbook's Bind (actionbareditframe.lua 7050698) takes the pad with a binding
+  group: `GamepadMode.CreateBindingGroup`, then `BlockDpadAndFaceButtons`, `BlockKeys` and
+  `AddFunctionBinding`. It is the game's own; an addon's frame takes the pad with
+  `EnableGamePadButton(true)` and `EnableGamePadStick(true)` instead.
+- **File.** The spellbook's Edit Action Bars (the same file; Triangle from its Bind): press a
+  button with its trigger held and its action is picked up, the slot shown empty; press
+  another and it is placed, and what was there comes into hand; Cancel puts what is in hand
+  into the slot first picked. Its strings: `FRAME_ACTION_UNBIND` "Unbind", `FRAME_ACTION_CANCEL`
+  "Cancel", `GAMEPAD_EDIT_FRAME_EDIT_ACTION_BARS_INFO_FRAME_PICKUP_INSTRUCTION` "Press the
+  button combination you want to change."; an empty slot only gets "Selected slot did not
+  contain an action to move". Bind (a spell in hand from the spellbook) replaces what is on the
+  slot. It reaches only the game's action slots (the four trigger sets): not the shoulder
+  sets, the buttons off the bar, special actions, rings, Out of Combat or Hold. FamiliarPad's Quick
+  Bind keeps those presses and adds the rest.
+- **File (blizzard_playerspellsframe.lua 5408600, `SetUpSpellBookGamepad`).** The spellbook's
+  footer (`PlayerSpellsFrame.spellsFrameFooter`): {left} Bind = `BindToGamepadActionBar` ->
+  `GamepadActionBarEditFrame:BindSpellBookItem`, only on a learned, this-spec, non-passive spell
+  (`IsCurrentButtonBindable`) or an outfit; {top} Edit Action Bar = a closure over the edit frame's
+  `EnterEditMode` made at setup. The selected spell is
+  `SmartNavigation:GetCurrentButton():GetParent().spellBookItemInfo`. The footer binds itself again
+  (`AddBindingSet`) on each move of its pointer.
+- **File (containerframe.lua 5613773, `SetupGamepad`).** A bag item's Bind to Action Bar is an entry
+  of More Actions ({top}), for an item with a Use. That menu is tagged `MORE_CONTEXT_ACTIONS`
+  (promptedbinding.lua 7419446), and `Menu.ModifyMenu(tag, fn)` (menu.lua 5911606) lets an add-on
+  add to it; the game's own entries can't be taken out.
+- **File (actionbindingutil.lua 7050708).** Page-unit slots 5 to 8 (the top bar's right face
+  buttons) are reserved, never bindable: the game's Bind on a bare face button lands on slot 0.
+- **File (actionbareditframe.lua 7050698).** In Bind and Edit Action Bar the edit frame takes the
+  pad itself (`OnGamePadButtonDown` = `AttemptBindDown`, keys = what `GAMEPADACTIONBUTTON1-8` are
+  bound to); the press still reaches the bindings, so a FamiliarPad button under it cast too
+  (the author's 4:32 PM log, 11 Dec: a spell cast right after `BindSpellBookItem`).
+- **FamiliarPad (UI/GameBind.lua).** While the spellbook shows, out of a fight, {left} on a spell the
+  game would bind and {top} are bound to `FamiliarPadSpellbookKeys`, put on top again after every
+  `AddBindingSet` / `RemoveSet`, and open Quick Bind (with that spell in hand / empty), as
+  Controller Forever's bank keys own one key only while it means something. Off with Spellbook
+  Opens Quick Bind, in a fight, on the talents, or once the spellbook closes. More Actions on a bag
+  item gets Quick Bind. While `GamepadActionBarEditFrame` shows, `ns.ApplyBinds` takes no button.
+  Unseen in the game.
+- **File.** ConsolePort (Artistic 2.0, facts only) lists every binding under headers that open
+  and close, each row its picture, name and button or Not Bound (ConsolePort_Config,
+  Model/Loadout.lua, View/Settings/DataProvider.lua); spells are picked per slot elsewhere.
+  FamiliarPad's Keybindings › All Actions is one place for both (until 12 Dec the Binds list).
+- **CF.** Controller Forever has no binding mode on the game screen (its Quick Binds is a menu
+  tab of fixed actions). Its Edit Layout takes the sticks with a full-screen frame and
+  `EnableGamePadStick`. FamiliarPad's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.

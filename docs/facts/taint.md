@@ -1,0 +1,54 @@
+## Taint and what a button may run
+
+- **Seen.** A script line in a button's macro (`/run ...`) makes the game ask the player to allow
+  scripts, and after it has run the game distrusts its own buttons: in the author's log the game then
+  blocked its own `SetPreferredGamepadInteractTarget`, `SpellStopCasting`, `SpellStopTargeting`,
+  `ClearTarget` and `RunBinding`, so Interact, Back and the button itself all broke at once.
+  **Never put `/run` on a button.**
+- **CF.** A game window is opened by clicking the game's own menu button from the macro:
+  `/click QuestLogMicroButton` (Forever's map and quest log are one window; retail's name is
+  `WorldMapMicroButton`), `/click MainMenuBarBackpackButton`, `CharacterMicroButton`,
+  `SpellbookMicroButton` / `PlayerSpellsMicroButton`, `TalentMicroButton`, `MainMenuMicroButton`.
+  A click on a game button counts as the player's own press. FamiliarPad: `ns.COMMAND_CLICK`.
+  (Unseen in FamiliarPad until the author presses it.)
+- **CF.** A mount is cast by name: `/cast [nomounted] <name>` then `/dismount [mounted]`. The Mount
+  Journal's "random favourite" is script only.
+- **File.** `ERR_NOT_IN_COMBAT` is "You can't do that while in combat" (GlobalStrings, 1.60.1.71309);
+  `UIErrorsFrame:AddMessage(text, 1, 0.1, 0.1)` puts it in the game's red error line. FamiliarPad
+  says it when asked to open in a fight. (Unseen in FamiliarPad.)
+- **CF.** Controller Forever's menu closes on `PLAYER_REGEN_DISABLED` and doesn't open in a fight.
+  FamiliarPad's window does the same since the redesign of 10 Dec.
+- **Unseen.** The game's metal window frame is the layout `ButtonFrameTemplateNoPortrait` of
+  `NineSliceLayouts`, drawn with `NineSliceUtil.ApplyLayoutByName(frame, name)` (atlases
+  `UI-Frame-Metal-Corner*`, `_UI-Frame-Metal-Edge*`, `!UI-Frame-Metal-Edge*`; CF draws its Game's
+  border from the same pieces). FamiliarPad's window uses it; how much of the edge it covers
+  (`UI.FRAME`) is a guess until measured in the game.
+- **CF.** Adding a button to the Game Menu's own list taints Log Out; hiding `GameMenuFrame` from
+  addon code taints the bars. FamiliarPad's Game Menu button is its own secure child of the menu and
+  closes the menu with a `/click` of the game's B button.
+- **File.** The game's mixins for bar buttons (`ActionBarActionButtonMixin` and its Update, OnLoad,
+  spell alerts) register the frame into the game's shared lists. Never mix them into an addon
+  frame; build own frames and drive them with the game's pure helper functions.
+- **Seen.** Covering a game button with an addon button of the same place (Edit Mode in the Game
+  Menu) was buggy. Never cover the game's buttons.
+- **Seen.** `SetPropagateKeyboardInput` is blocked in a fight. There is no
+  `SetPropagateGamePadInput`.
+
+## Values the game keeps secret in a fight
+
+- **Seen.** In a fight `UnitCastingInfo("target")` and `UnitChannelInfo("target")` return
+  `notInterruptible` as a secret boolean: testing it (`if x`, `not x`) is an error. Pass it on
+  untested (`region:SetAlphaFromBoolean(value, ifTrue, ifFalse)`), and check with
+  `issecretvalue(value)` first.
+- **File.** Cooldown numbers, counts and range can be secret; they may go straight into
+  `SetCooldown`. `isActive` on a cooldown is never secret.
+
+## Functions that are missing or different
+
+- No global `PickupSpell` / `PickupItem` (use `C_Spell`, `C_Item`); no `GetActiveTalentGroup`
+  (`C_SpecializationInfo.GetActiveSpecGroup`); no `LEARNED_SPELL_IN_TAB` event.
+- `ACTIONBAR_UPDATE_USABLE` is replaced by `ACTION_USABLE_CHANGED` (a list of slot, usable, noMana).
+- Nameplate settings that are bit fields: box n is Enum value n (`C_CVar.GetCVarBitfield`).
+- `SECURE_ACTIONS` has `toy`.
+- The spellbook: every skill line not `shouldHide`, and `C_SpellBook.IsSpellBookItemLowRank` hides
+  lower ranks as the game's own book does.
