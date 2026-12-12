@@ -1,4 +1,5 @@
--- Hide Chat with Forever Chat Toggle itself loaded (spec promise 14): FamiliarPad's engine never
+-- Hide Chat with an older Forever Chat Toggle (before 0.14) loaded and running its own engine, its
+-- button made (spec promise 14): FamiliarPad's engine never
 -- starts (no frame, no hook, no feed, no toast, no Chat Button, no popup guard), and Toggle Chat,
 -- the ring slice and /fpad chat toggle drive Forever Chat Toggle's own toggle.
 
@@ -7,6 +8,7 @@ local activate, popup
 
 function BeforeLoad()
 	MOCK.loadedAddOns.ForeverChatToggle = true
+	ForeverChatToggleButton = CreateFrame("Button", nil, UIParent) -- (0.13 makes it at its ADDON_LOADED)
 	CHAT_FRAMES = { "ChatFrame1" }
 	ChatFrame1 = CreateFrame("Frame", nil, UIParent)
 	activate = function(edit) edit:Show() end
@@ -74,5 +76,6 @@ function Run(ns)
 	ForeverChatToggleDB = nil
 
 	CHAT_FRAMES, ChatFrame1, ChatEdit_ActivateChat, GameEvent, ForeverChatToggle_Toggle = nil, nil, nil, nil, nil
+	ForeverChatToggleButton = nil
 	SlashCmdList.FOREVERCHATTOGGLE = nil
 end

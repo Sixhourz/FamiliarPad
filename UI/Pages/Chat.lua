@@ -1,8 +1,8 @@
 -- Interface › Chat: the keyboard, quick chat, and Hide Chat (Forever Chat Toggle's engine,
 -- Core/ChatHide; spec doc "Hide Chat: Forever Chat Toggle inside FamiliarPad", board HideChat).
 -- Its message and group rules are on Interface › Chat › Chat Rules, the feed on › Activity Feed
--- (UI/Pages/ChatHide.lua). With Forever Chat Toggle itself loaded, the Hide Chat rows give way to
--- two lines that say so and Copy From Forever Chat Toggle.
+-- (UI/Pages/ChatHide.lua). With an older Forever Chat Toggle running its own engine, the Hide Chat rows
+-- give way to two lines that say so; Copy From Forever Chat Toggle shows whenever it is loaded.
 
 local _, ns = ...
 local UI = ns.UI
@@ -55,7 +55,7 @@ function UI.OpenChatPage(page)
 end
 
 local function CopyRow()
-	return { label = "Copy From Forever Chat Toggle", kind = "text", openLabel = "Copy", shown = Other,
+	return { label = "Copy From Forever Chat Toggle", kind = "text", openLabel = "Copy", shown = CH.OtherLoaded,
 		get = function() return "Copy \226\128\186" end,
 		open = function()
 			UI.Confirm("Copy From Forever Chat Toggle?",
@@ -69,12 +69,12 @@ local function CopyRow()
 								UI.RefreshRow(row)
 							end
 						end
-						UI.ShowResult(page, count > 0 and "Copied. To switch over: turn Forever Chat Toggle off in AddOns, then reload."
+						UI.ShowResult(page, count > 0 and (CH.StandsDown() and "Copied. To switch over: update Forever Chat Toggle to 0.14 or turn it off, then reload." or "Copied.")
 							or "Nothing to copy: Forever Chat Toggle has no saved settings on this character.")
 					end
 				end)
 		end,
-		about = "Copies this character's rules, times, Activity Feed and toast settings from Forever Chat Toggle into this profile. To switch over: copy, turn Forever Chat Toggle off in AddOns, reload. Toggle Chat keeps working either way." }
+		about = "Copies this character's rules, times, Activity Feed and toast settings from Forever Chat Toggle into this profile. Forever Chat Toggle 0.14 steps aside for FamiliarPad, so its own settings no longer do anything." }
 end
 
 UI.ChatPage = UI.AddPage({
@@ -96,9 +96,9 @@ UI.ChatPage = UI.AddPage({
 				} },
 				{ "Hide Chat", {
 					{ label = "Forever Chat Toggle", kind = "text", shown = Other, get = function() return "On" end,
-						about = "Forever Chat Toggle is loaded, so it hides chat and FamiliarPad's Hide Chat stays off: two would fight over the same frames. Toggle Chat and the Main Menu's Hide Chat press Forever Chat Toggle's own switch." },
+						about = "An older Forever Chat Toggle (before 0.14) is loaded and hides chat itself, so FamiliarPad's Hide Chat stays off: two would fight over the same frames. Forever Chat Toggle 0.14 steps aside for FamiliarPad. Toggle Chat and the Main Menu's Hide Chat press Forever Chat Toggle's own switch until then." },
 					{ label = "Hide Chat", kind = "text", shown = Other, get = function() return "Off while it is on" end,
-						about = "Turn Forever Chat Toggle off in AddOns and reload, and FamiliarPad's Hide Chat takes over with the settings on these tabs. Copy From Forever Chat Toggle first to keep yours." },
+						about = "Update Forever Chat Toggle to 0.14 (or turn it off in AddOns) and reload, and FamiliarPad's Hide Chat takes over with the settings on these tabs. Copy From Forever Chat Toggle first to keep yours." },
 					CopyRow(),
 					{ label = "Chat Manually Hidden", kind = "toggle", default = false, shown = Own,
 						get = function() return CH.ManualHidden() end,

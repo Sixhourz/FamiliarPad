@@ -169,7 +169,7 @@ local function Sample(label, test, about)
 		about = about }
 end
 
-local FOR_NOW = "Forever Chat Toggle is loaded, so these wait: they take over when it is off (Interface › Chat)."
+local FOR_NOW = "An older Forever Chat Toggle is loaded, so these wait: they take over once it is 0.14 or off (Interface › Chat)."
 local function Sub(text)
 	return function()
 		return CH.StandsDown() and FOR_NOW or text

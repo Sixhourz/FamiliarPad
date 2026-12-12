@@ -13,7 +13,8 @@ local _, ns = ...; ns.ChatHide = ns.ChatHide or {}; local NS = ns.ChatHide
 --   Added: FamiliarPad's Chat Keyboard counts as typing (Typing, and UI/Chat.lua's Chat.Open).
 -- It hides the game's chat with Hide() / Show(): a written exception to the rule on the game's
 -- windows, with every guard Forever Chat Toggle has (CLAUDE.md, docs/GAME_FACTS.md).
--- With Forever Chat Toggle itself loaded, none of this starts: no frame, no hook (NS.StandsDown).
+-- With an older Forever Chat Toggle running its own engine, none of this starts: no frame, no hook
+-- (NS.StandsDown). Forever Chat Toggle 0.14 steps aside for FamiliarPad instead.
 
 local DEFAULT_X, DEFAULT_Y = -280, -180
 local BUTTON_SIZE = 36
@@ -616,10 +617,17 @@ end
 ---------------------------------------------------------------------------
 -- FamiliarPad's side: starting, standing down, the switch and /fpad chat.
 
--- Forever Chat Toggle itself is on: two engines would fight over the same frames, so this one
--- never starts and Toggle Chat drives Forever Chat Toggle's own toggle.
-function NS.StandsDown()
+-- FamiliarPad comes first (the author, 12 Dec 5:09 PM CT: "Familiar pad takes precedence ... as if it's
+-- basically using native"). Forever Chat Toggle 0.14 and later steps aside when FamiliarPad is loaded
+-- (it loads after FamiliarPad: OptionalDeps), making no button, hook, feed or toast, so this engine runs
+-- as if it were alone. An older Forever Chat Toggle can't step aside: it has made its own button
+-- (ForeverChatToggleButton) by PLAYER_LOGIN, and two engines would fight over the same frames, so only
+-- then does this one stand down, and Toggle Chat drives Forever Chat Toggle's own toggle.
+function NS.OtherLoaded()
     return C_AddOns ~= nil and C_AddOns.IsAddOnLoaded ~= nil and C_AddOns.IsAddOnLoaded("ForeverChatToggle") == true
+end
+function NS.StandsDown()
+    return NS.OtherLoaded() and rawget(_G, "ForeverChatToggleButton") ~= nil
 end
 function NS.Running() return model ~= nil end
 function NS.Hidden() return concealed end
@@ -688,7 +696,7 @@ ns.SPECIALS.TOGGLECHAT = {
 ns.On("PLAYER_LOGIN", function()
 	if model or driver then return end
 	if NS.StandsDown() then
-		ns.Log("ui", "chat hide: Forever Chat Toggle is on; Hide Chat stands down")
+		ns.Log("ui", "chat hide: an older Forever Chat Toggle runs its own engine; Hide Chat stands down")
 		return
 	end
 	driver = CreateFrame("Frame")
