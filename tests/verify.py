@@ -130,6 +130,11 @@ def bad_escape(line):
 # Built-in atlases known to exist in WoW Forever 1.60.1. SetAtlas with a name it lacks quietly
 # keeps the old picture, so every atlas FamiliarPad uses is listed here with where it was found.
 KNOWN_ATLASES = {
+    # Moving Style's dials (UI/MovingDials.lua, 12 Dec, board MovingStyle): the game's controller targeting radial
+    # (its blue section, its white and red rings, its disc and soft indicator) and the minimap's player arrow, in the
+    # atlas tables at 1.60.1.71346 (UiTextureAtlasElement / Member), not yet seen drawn from FamiliarPad.
+    "gamepad-targetingradial-section-focused", "gamepad-targetingradial-radial-circle", "gamepad-targetingradial-active",
+    "gamepad-targetingradial-incombat", "gamepad-targetingradial-softindicator", "UI-HUD-Minimap-Arrow-Player",
     # FamiliarPad's progress bars (UI/ProgressBars.lua, 12 Dec, board ProgressBars): the game's Forever status
     # bar art, the camelot set (atlas 3773, file 7734493; -2x copy atlas 3774, file 7734494; atlas tables
     # 1.60.1.71346), as Blizzard_StatusTrackingBar draws it in Forever. Not yet seen drawn from FamiliarPad.

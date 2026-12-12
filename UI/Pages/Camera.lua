@@ -92,14 +92,53 @@ for _, entry in ipairs(ns.MOVING_STYLES) do
 	table.insert(MOVING_CHOICES, { entry[1], entry[1] })
 end
 
+-- The style's name as the row shows it (UI/MovingDials.lua's title).
+function UI.MovingStyleName(value)
+	value = value or MovingStyle()
+	for _, choice in ipairs(MOVING_CHOICES) do
+		if choice[1] == value then return choice[2] end
+	end
+	return "Your Own"
+end
+
+local Dials = UI.MovingDials
+local picked -- (the row the live view is on: the moving rows draw the dials, the rest are felt)
+local function Moving(row)
+	return row and Dials.ROWS[row.label]
+end
+
 UI.AddPage({
 	section = "Camera and feel",
 	tab = "Camera",
 	live = {
-		noPreview = "camera settings are felt, not drawn. Turn the camera and walk about while you change a row.",
+		noPreview = function(row)
+			if Moving(row) then
+				return nil
+			end
+			return "camera settings are felt, not drawn. Turn the camera and walk about while you change a row."
+		end,
 		beforeAfter = false, -- (you feel the camera: two values taking turns would fight your hands; board LiveBeforeAfter)
 		side = "left",
-		note = "Live: nothing to draw, you feel it. Turn the camera and walk about while you change a row.",
+		note = function()
+			if Moving(picked) then
+				return "Live: the dials in the middle of the screen show where {lstick} sidesteps and where it turns."
+			end
+			return "Live: nothing to draw, you feel it. Turn the camera and walk about while you change a row."
+		end,
+		-- (Moving Style and the rows under it: the dials, board MovingStyle; the author OK'd 12 Dec.)
+		Focus = function(row)
+			picked = row
+			Dials.Show(row)
+		end,
+		Stop = function()
+			picked = nil
+			Dials.Show(nil)
+		end,
+		Watch = function(row)
+			if Moving(row) then
+				return Dials.Frame(), "the Moving Style dials"
+			end
+		end,
 	},
 	title = "Camera",
 	sub = "WoW Forever's own controller camera and movement settings, the same as in its Options.",
@@ -144,12 +183,7 @@ UI.AddPage({
 				{ "Moving", {
 					{ label = "Moving Style", kind = "choice", choices = MOVING_CHOICES, default = "game",
 						get = MovingStyle, set = SetMovingStyle,
-						format = function(value)
-							for _, choice in ipairs(MOVING_CHOICES) do
-								if choice[1] == value then return choice[2] end
-							end
-							return "Your Own"
-						end,
+						format = function(value) return UI.MovingStyleName(value) end,
 						about = function()
 							-- (Short, one style a line: the docked About is 230 tall at most, and the long
 							-- version ran under the window's prompts. The author's screenshot, 12 Dec.)

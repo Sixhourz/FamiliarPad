@@ -9,6 +9,9 @@ local _, ns = ...
 -- Every game picture (atlas) FamiliarPad draws. tests/verify.py keeps this list and its own
 -- KNOWN_ATLASES (with where each was seen) the same.
 ns.GAME_ATLASES = {
+	-- (Moving Style's dials, UI/MovingDials.lua: the game's targeting radial and the minimap's player arrow)
+	"gamepad-targetingradial-section-focused", "gamepad-targetingradial-radial-circle", "gamepad-targetingradial-active",
+	"gamepad-targetingradial-incombat", "gamepad-targetingradial-softindicator", "UI-HUD-Minimap-Arrow-Player",
 	-- (Live Preview's test cast on the game's own cast bars, drawn the game's way: UI/CastBar.lua)
 	"ui-castingbar-textbox", "ui-castingbar-background", "ui-castingbar-filling-standard",
 	"ui-castingbar-frame", "ui-castingbar-pip",

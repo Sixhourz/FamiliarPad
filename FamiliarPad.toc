@@ -74,6 +74,7 @@ UI\Shell.lua
 UI\HintRow.lua
 UI\Rows.lua
 UI\Live.lua
+UI\MovingDials.lua
 UI\Icons.lua
 UI\TextBox.lua
 UI\Confirm.lua
