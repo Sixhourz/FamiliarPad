@@ -167,6 +167,16 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **File.** `merchantframe.lua` (vanilla, 5613337): the window's OnShow calls `OpenAllBags(self)`,
   its OnHide `CloseMerchant()` and `CloseAllBags(self)`; the window is a `ButtonFrameTemplate`, so
   its close button is `MerchantFrameCloseButton` (merchantframe.xml 5613830).
+- **Seen.** Other add-ons do the same to the game's controller code, with FamiliarPad clean (the author's log
+  12 Dec, 1045-1058 s): the world map closed and from that frame the game's own
+  `SetPreferredGamepadInteractTarget()` (on soft-target changes, no press), `RunBinding`, `DescendStop` and
+  the Back calls were FORBIDDEN, blamed on GatherMate2. GatherMate2 1.52.8 puts its own world map pins
+  (`map:AcquirePin("GatherMate2WorldMapPinTemplate")`, mouse-enabled when "World Map Icons Clickable" is on, the
+  default) into the map the game's pad cursor walks. TradeSkillMaster at a vendor (above) moves the game's
+  `MerchantFrame` off screen, calls `MerchantFrame_Update()` and `CloseMerchant()` from its own code
+  (LibTSMWoW Service/Move.lua, API/Merchant.lua), the calls the CF rule above forbids. The game names whoever
+  tainted the run: FamiliarPad was named on 9 Dec (its own bug, fixed) and is not since. Not proven: the same with
+  FamiliarPad off, and whether "World Map Icons Clickable" off stops GatherMate2's.
 - **Unseen.** Once the game blocks its own Back (any of `SpellStopCasting`, `SpellStopTargeting`,
   `ClearTarget`, whoever is blamed), FamiliarPad puts its own Back on Circle until a reload:
   `/stopspelltarget`, `/stopcasting`, `/cleartarget` from its secure button (`ns.OWN_BACK`).
