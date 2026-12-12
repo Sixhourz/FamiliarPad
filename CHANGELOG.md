@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Setup guide: each page now leads on to the next. Running the guide again walks Sets, Interact and Bind from the start, done ones too, instead of jumping to the first one not done. {bottom} moves on, Skip skips that one step only, and {right} goes back one page. Try It on Bind opens Quick Bind; {menu} there, with nothing in hand, says Back to Setup and brings the guide back. A last page says what comes while you play (Target, Main Menu, FamiliarPad on the plate at the top), and {bottom} Done ends it.
 - Lists of actions (Choose Action, All Actions, Add To Ring, Your Buttons' callouts): a spell's picture no longer pokes out under its frame; it is cut by the game's own spellbook mask, rounded corners and all, as in the spellbook.
 - Setup guide, First Steps: Interact is now step 2 on the guide, after Sets. The Interact Prompt (or, with it off, Interact's button) is shown lit above your bar with the rest dimmed, and Next ticks it: no NPC to find. Order: Sets, Interact, Bind, Target, Main Menu, FamiliarPad.
 - Bags: Item Tabs are taken out. On a tab the game's pointer lost its place, and there is no reliable way yet to keep it. The game's bag keeps FamiliarPad's look, the Item Menu, To Bank and Attach, Clean Up, and the tooltip beside the bag.

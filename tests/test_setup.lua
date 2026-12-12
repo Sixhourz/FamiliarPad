@@ -189,22 +189,76 @@ function Run(ns)
 	MOCK.ResolveLayout()
 	check(frame:GetBottom() * frame:GetEffectiveScale() >= UI.Bar.Box():GetTop() * UI.Bar.Box():GetEffectiveScale() - 0.5, "the strip is clear of the bar")
 	check(frame.chips.chips[1].icon:IsShown(), "the Sets chip has its tick")
-	-- Change Setup is Circle: back to Welcome; the bar lets go; First Steps stay.
+	local function HintLine()
+		local hints = {}
+		for _, text in ipairs(frame.hintTexts) do
+			if text:IsShown() then table.insert(hints, text:GetText() or "") end
+		end
+		return table.concat(hints, " ")
+	end
+	-- Each page leads to the next, and Circle goes back one page (the author, 12 Dec 4:25 PM CT:
+	-- "there's no flow to continue"): Bind, Interact, Sets, then Welcome.
 	Pad("PAD2")
-	equal(state.page, "welcome", "Circle: back to Welcome")
+	equal(Setup.StripStep(), "interact", "Circle on Bind: back to Interact")
+	check(frame:IsShown(), "(the guide stays open)")
+	Pad("PAD2")
+	equal(Setup.StripStep(), "sets", "Circle on Interact: back to Sets")
+	contains(HintLine(), "Next", "Sets done: Cross says Next")
+	Pad("PAD2")
+	equal(state.page, "welcome", "Circle on Sets: back to Welcome")
 	equal(UI.Bar.quick, nil, "the bar is the game's again")
 	Pad("PADFORWARD")
+	check(not frame:IsShown(), "Options closes the guide")
 	check(ns.OwnTargeting() and ns.db.bags.look, "what Default set stays after closing")
 
-	-- Bind: Cross opens Quick Bind; closing it with nothing bound moves on, Bind unticked.
+	-- Running the guide again walks it from Sets, done steps too ("it took me straight to bind").
 	Setup.Open()
 	Pad("PAD1")
-	equal(ns.FirstSteps.Current(), "bind", "Default again: the strip is on Bind")
+	equal(state.page, "bar", "Default again: the strip")
+	equal(Setup.StripStep(), "sets", "on Sets, not on the first step not done")
+	equal(ns.FirstSteps.Current(), "sets", "Sets is the step now")
+	Pad("PAD1")
+	equal(Setup.StripStep(), "interact", "Cross: on to Interact")
+	Pad("PAD1")
+	equal(Setup.StripStep(), "bind", "Cross: on to Bind")
+	contains(HintLine(), "Skip", "Bind has Skip")
+	-- Skip skips that one step ("Skip also skips the entire tutorial"): the end page comes.
+	Pad("PAD4")
+	check(frame:IsShown(), "Skip on Bind: the guide stays open")
+	equal(Setup.StripStep(), "end", "on the end page")
+	equal(frame.stepName:GetText(), Setup.END_HEAD, "titled " .. Setup.END_HEAD)
+	contains(frame.face:GetText(), "Target, Main Menu and FamiliarPad come while you play", "it says what comes while playing")
+	check(not ns.FirstSteps.Saved().done.bind and ns.FirstSteps.Saved().skipped.bind, "Bind skipped, unticked")
+	contains(HintLine(), "Done", "Cross: Done")
+	check(not UI.Bar.SlotOf("", "top").walkRing:IsShown() and UI.Bar.SlotOf("", "up"):GetAlpha() == 1, "the end page lights and dims nothing")
+	MOCK.ResolveLayout()
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = size
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
+			check(false, ("the end page at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+	end
+	MOCK.uiParentSize = MOCK.SCREENS[1]
+	MOCK.ResolveLayout()
+	Pad("PAD2")
+	equal(Setup.StripStep(), "bind", "Circle on the end page: back to Bind")
+	equal(ns.FirstSteps.Current(), "bind", "Bind the step again")
+
+	-- Try It: Quick Bind with the walk; {menu} with nothing in hand brings the guide back on Bind.
 	Pad("PAD1")
 	check(not frame:IsShown(), "Quick Bind closes the guide")
 	check(UI.QuickBind.IsOpen(), "and opens Quick Bind on the bar")
 	equal(ns.FirstSteps.Current(), "bind", "Bind is the step while Quick Bind is open")
+	MOCK.Pad("PADFORWARD")
+	check(not UI.QuickBind.IsOpen(), "{menu} with nothing in hand: Back to Setup")
+	check(frame:IsShown(), "the guide comes back")
+	equal(Setup.StripStep(), "bind", "on Bind, nothing bound")
+	equal(ns.FirstSteps.Current(), "bind", "Bind still the step")
+	-- A fight (Quick Bind closed quietly): no guide; Bind unticked, Target is next.
+	Pad("PAD1")
 	UI.QuickBind.Leave(true)
+	check(not frame:IsShown(), "closed by a fight: the guide doesn't come back")
 	equal(ns.FirstSteps.Current(), "target", "closed with nothing bound: Target is next")
 	check(not ns.FirstSteps.Saved().done.bind, "and Bind stays unticked")
 	check(not UI.Bar.SlotOf("", "top").walkRing:IsShown(), "the lit face buttons go with the strip")
@@ -249,8 +303,23 @@ function Run(ns)
 	check(walk.line.tick:IsShown(), "with its tick")
 	check(ns.FirstSteps.Saved().done.bind, "Bind ticks")
 	equal(Buttons(), before, "picked up and put back: no button changed")
-	UI.QuickBind.Leave(true)
+	contains(walk.line.text:GetText(), "Back to Setup", "3 of 3 says how to go on")
+	MOCK.Pad("PADFORWARD")
+	check(not UI.QuickBind.IsOpen(), "{menu}: Back to Setup")
 	check(not walk.on and not walk.line:IsShown(), "the walk ends with Quick Bind")
+	check(frame:IsShown(), "the guide comes back")
+	equal(Setup.StripStep(), "end", "Bind done: on the end page")
+	equal(frame.count:GetText(), ("%d of 6 done"):format(ns.FirstSteps.Count()), "with the count done")
+	Pad("PAD1")
+	check(not frame:IsShown(), "Cross Done: the guide ends")
+	equal(ns.FirstSteps.Current(), "target", "First Steps go on to Target on the plate")
+	-- Home's Try It on a strip step opens on that step; Options there ends the guide, on to the plate.
+	ns.FirstSteps.Try("interact")
+	Setup.OpenStrip()
+	equal(Setup.StripStep(), "interact", "Home's Try It on Interact: the strip opens on Interact")
+	Pad("PADFORWARD")
+	check(not frame:IsShown(), "Options closes it")
+	equal(ns.FirstSteps.Current(), "target", "and First Steps go on to the plate")
 	UI.QuickBind.Enter()
 	check(not walk.line:IsShown() and not UI.Bar.SlotOf("", "top").walkRing:IsShown(), "Quick Bind from anywhere else: no walk")
 	UI.QuickBind.Leave(true)

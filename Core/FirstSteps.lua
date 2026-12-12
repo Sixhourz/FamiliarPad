@@ -223,6 +223,23 @@ function FirstSteps.Done(key)
 	return true
 end
 
+-- The setup guide ends: First Steps go on with the first plate step neither done nor skipped
+-- (the guide's own steps were each shown, ticked or skipped there).
+function FirstSteps.ToPlate()
+	local saved = Saved()
+	saved.started, saved.hidden = true, false
+	saved.at = nil
+	for _, step in ipairs(ns.FIRST_STEPS) do
+		if step.plate and not saved.done[step.key] and not saved.skipped[step.key] then
+			saved.at = step.key
+			break
+		end
+	end
+	saved.shown = 0
+	FirstSteps.justDone = nil
+	Changed("to the plate")
+end
+
 -- Skipped: it stays unticked (Home still shows it) and the next comes.
 function FirstSteps.Skip(key, why)
 	local saved = Saved()
@@ -406,12 +423,14 @@ ns.AfterLoad(function()
 	end, "first steps bind")
 end)
 
--- Quick Bind closed from step 2 with nothing bound: Bind stays unticked and the next step comes.
+-- Quick Bind closed from the Bind step with nothing bound: Bind stays unticked and the next step
+-- comes, unless the setup guide came back over it (Back to Setup: the guide shows Bind again).
 ns.AfterLoad(function()
 	local quick = ns.UI and ns.UI.QuickBind
 	if quick and quick.Leave then
 		ns.Hook(quick, "Leave", function()
-			if FirstSteps.Current() == "bind" then
+			local guide = ns.UI.Setup and ns.UI.Setup.Frame and ns.UI.Setup.Frame()
+			if FirstSteps.Current() == "bind" and not (guide and guide:IsShown()) then
 				FirstSteps.Skip("bind")
 			end
 		end, "first steps quick bind")

@@ -214,7 +214,7 @@ function Walk.Draw(state, overlay)
 	local line = Line(overlay.banner)
 	local count, text
 	if Walk.done and not inHand then
-		count, text = "Try It · 3 of 3", "Bind done. Any button takes any action, the face buttons too."
+		count, text = "Try It · 3 of 3", "Bind done: any button takes any action.   {menu} Back to Setup"
 	elseif inHand then
 		local keys = ns.BindKeys(sel.layer, sel.spot)
 		count = "Try It · 2 of 3"

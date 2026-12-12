@@ -43,7 +43,7 @@ local DIAL_GREY, DIAL_COMBAT, DIAL_TRAVEL = { 0.42, 0.38, 0.34 }, { 0.898, 0.282
 local frame, side
 -- page: welcome, controller, targeting, screens, pick, bar. at: the card (or row) with focus.
 -- before: each choice as it was when the guide opened; kept: the choices kept with Cross.
-local state = { page = "welcome", at = 1 }
+local state = { page = "welcome", at = 1, tried = {} }
 
 ---------------------------------------------------------------------------
 -- What the choices change
@@ -797,20 +797,21 @@ function Setup.Refresh()
 	-- The end, a strip above the real bar: First Steps 1 and 2.
 	local FS = ns.FirstSteps
 	local key = Setup.StripStep()
+	local ending = key == "end"
 	local step = FS.Step(key)
 	local width = STRIP_W - 2 * S.pad
 	frame.chips:ClearAllPoints()
 	frame.chips:SetPoint("TOPLEFT", S.pad - 6, -46)
-	UI.FirstSteps.ShowChips(frame.chips, key)
+	UI.FirstSteps.ShowChips(frame.chips, ending and Setup.PlateNext() or key)
 	frame.chips:Show()
-	frame.count:SetText(("%d of 6"):format(step.index))
+	frame.count:SetText(ending and ("%d of 6 done"):format(FS.Count()) or ("%d of 6"):format(step.index))
 	frame.count:Show()
 	frame.stepName:ClearAllPoints()
 	frame.stepName:SetPoint("TOPLEFT", S.pad, -92)
 	-- (Bind's heading is its point, the four face buttons big; Sets keeps its name.)
 	frame.stepName.keySize = key == "bind" and FACE_KEYS or nil
-	frame.stepName:SetText(key == "bind" and Setup.FACE_HEAD or step.name)
-	frame.face:SetText(key == "interact" and Setup.InteractText() or Setup.FACE_TEXT)
+	frame.stepName:SetText(key == "bind" and Setup.FACE_HEAD or ending and Setup.END_HEAD or step.name)
+	frame.face:SetText(key == "interact" and Setup.InteractText() or ending and Setup.EndText() or Setup.FACE_TEXT)
 	frame.stepName:Show()
 	local y = key == "bind" and -(92 + math.max(FACE_KEYS, math.ceil(frame.stepName:GetStringHeight())) + 12) or -124
 	local saved = FS.Saved()
@@ -822,7 +823,7 @@ function Setup.Refresh()
 		frame.how:Show()
 		y = y - HOW_H - 10
 		for index, part in ipairs(frame.held) do
-			local held = saved[part.spot]
+			local held = state.tried[part.spot] -- (held this time on the guide: each run walks Sets again)
 			part:ClearAllPoints()
 			part:SetPoint("TOPLEFT", S.pad + (index - 1) * 160, y)
 			part.tick:SetShown(held and true or false)
@@ -846,7 +847,7 @@ function Setup.Refresh()
 		frame.how:ClearAllPoints()
 		frame.how:SetPoint("TOPLEFT", S.pad, y)
 		frame.how:SetPoint("RIGHT", -S.pad, 0)
-		frame.how.text:SetText(key == "interact" and "{bottom} Next" or step.line())
+		frame.how.text:SetText(key == "interact" and "{bottom} Next" or ending and "{bottom} Done: Back to the Game" or step.line())
 		frame.how:Show()
 		y = y - HOW_H - 14
 	end
@@ -870,9 +871,11 @@ function Setup.Refresh()
 	end
 	frame:SetSize(STRIP_W, -y + S.hints)
 	if key == "sets" then
-		Hints({ { "ltrt", "Hold: Show Set" }, { "bottom", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
+		Hints({ { "ltrt", "Hold: Show Set" }, { "bottom", saved.done.sets and "Next" or "Skip" }, { "right", "Back" }, { "menu", "Close" } })
 	elseif key == "interact" then
 		Hints({ { "bottom", "Next" }, { "right", "Back" }, { "menu", "Close" } })
+	elseif ending then
+		Hints({ { "bottom", "Done" }, { "right", "Back" }, { "menu", "Close" } })
 	else
 		Hints({ { "bottom", "Try It" }, { "top", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
 	end
@@ -892,20 +895,56 @@ end
 -- The strip's steps, in order (Interact since 12 Dec, board InteractStep).
 Setup.STRIP = { "sets", "interact", "bind" }
 local ON_STRIP = { sets = true, interact = true, bind = true }
--- Which of the strip's steps shows: the step now if it is one of them, else the first not done.
+-- Which page of the strip shows: one of its three steps, or "end" (what comes while playing).
+-- The guide walks them in order every time it runs, done ones too (the author, 12 Dec 4:25 PM CT:
+-- Default "took me straight to bind"); Home's Try It opens on its step.
 function Setup.StripStep()
-	local FS = ns.FirstSteps
-	local now = FS.Current()
-	if ON_STRIP[now] then
-		return now
-	end
-	local done = FS.Saved().done
-	for _, key in ipairs(Setup.STRIP) do
-		if not done[key] then
-			return key
+	return state.strip or "sets"
+end
+-- The first plate step neither done nor skipped (lit on the end page's row), else the last.
+function Setup.PlateNext()
+	local saved = ns.FirstSteps.Saved()
+	for _, step in ipairs(ns.FIRST_STEPS) do
+		if step.plate and not saved.done[step.key] and not saved.skipped[step.key] then
+			return step.key
 		end
 	end
-	return "bind"
+	return ns.FIRST_STEPS[#ns.FIRST_STEPS].key
+end
+-- The end page: the three steps that come while playing, on the plate at the top.
+Setup.END_HEAD = "Next, While You Play"
+function Setup.EndText()
+	local saved, left = ns.FirstSteps.Saved(), {}
+	for _, step in ipairs(ns.FIRST_STEPS) do
+		if step.plate and not saved.done[step.key] then
+			table.insert(left, step.name)
+		end
+	end
+	if #left == 0 then
+		return "Setup is done, and so are First Steps.\nHome keeps the list: open FamiliarPad any time."
+	end
+	local names = #left == 1 and left[1] or (table.concat(left, ", ", 1, #left - 1) .. " and " .. left[#left])
+	return names .. " come while you play.\nA plate at the top of the screen shows one at a time, until it's done."
+end
+-- Shows one page of the strip; a step shown is First Steps' step now, so what it asks ticks it.
+local function ShowStep(key)
+	state.strip = key
+	state.tried = {}
+	if key ~= "end" then
+		ns.FirstSteps.Try(key)
+	end
+	ns.Log("ui", "setup strip %s", key)
+end
+Setup.ShowStep = ShowStep
+-- The strip's next page (after Bind: the end page) and its last (before Sets: nil, Welcome).
+local function StripNext(key, by)
+	local list = { "sets", "interact", "bind", "end" }
+	for index, name in ipairs(list) do
+		if name == key then
+			return list[index + by]
+		end
+	end
+	return nil
 end
 -- Interact's two lines: with the Interact Prompt On, the prompt is shown above the bar; else its button.
 function Setup.InteractText()
@@ -980,11 +1019,8 @@ local function Go(page, at)
 	end
 	if page == "bar" then
 		state.resultSeen = false
-		-- (The guide's end starts First Steps: from Sets, or the first not done.)
-		local now = ns.FirstSteps.Current()
-		if not ON_STRIP[now] then
-			ns.FirstSteps.Start()
-		end
+		-- (The guide's end walks First Steps 1 to 3 from Sets; Home's Try It set its own step first.)
+		ShowStep(state.strip or "sets")
 	end
 	ns.Log("ui", "setup %s", page)
 	Setup.Refresh()
@@ -1013,26 +1049,45 @@ function Setup.Pad(spot)
 		return
 	end
 	if page == "bar" then
+		-- (Each page leads to the next: Sets, Interact, Bind, then the end page; Skip skips that step
+		-- only; Circle goes back one page, from Sets to Welcome. The author, 12 Dec 4:25 PM CT.)
 		local FS, key = ns.FirstSteps, Setup.StripStep()
-		if spot == "lt" or spot == "rt" then
+		if (spot == "lt" or spot == "rt") and key == "sets" then
 			ns.db.setsTried = true
+			state.tried[spot] = true
+			FS.Trigger(spot)
+			if state.tried.lt and state.tried.rt then
+				ShowStep("interact") -- (both held: Sets is done, on to the next)
+			end
+		elseif spot == "lt" or spot == "rt" then
 			FS.Trigger(spot)
 		elseif spot == "right" then
-			Go("welcome") -- (Change Setup: Circle goes back to the start, First Steps kept)
-			return
+			local back = StripNext(key, -1)
+			if not back then
+				Go("welcome") -- (Change Setup: back to the start, First Steps kept)
+				return
+			end
+			ShowStep(back)
 		elseif spot == "bottom" and key == "sets" then
-			FS.Skip("sets")
+			if not FS.Saved().done.sets then
+				FS.Skip("sets")
+			end
+			ShowStep("interact")
 		elseif spot == "bottom" and key == "interact" then
 			FS.Done("interact") -- (Next: seen here, no NPC to find)
+			ShowStep("bind")
 		elseif spot == "bottom" and key == "bind" then
-			-- (Quick Bind as built; a bind made there ticks Bind, closing it with none skips it.)
+			-- (Quick Bind as built, with the walk: pick one up, put it back, UI/BindWalk.lua. Leaving it,
+			-- {menu} Back to Setup, brings the guide back: on the end page once Bind is done.)
 			Setup.Finish(true)
-			if UI.QuickBind and UI.QuickBind.Enter then
-				UI.QuickBind.Enter({ walk = true }) -- (with the walk: pick one up, put it back, UI/BindWalk.lua)
+			if not (UI.QuickBind and UI.QuickBind.Enter and UI.QuickBind.Enter({ walk = true, after = Setup.BackFromBind })) then
+				Setup.BackFromBind()
 			end
 			return
 		elseif spot == "top" and key == "bind" then
 			FS.Skip("bind")
+			ShowStep("end")
+		elseif spot == "bottom" and key == "end" then
 			Setup.Finish()
 			return
 		end
@@ -1139,7 +1194,7 @@ function Setup.Open()
 	state.before = { device = ns.db.device, targeting = ns.OwnTargeting(), screens = ScreensNow(), moving = MovingNow() }
 	state.kept, state.result, state.showResult, state.other, state.note = {}, nil, false, nil, nil
 	state.pick = ScreensNow()
-	state.page = nil
+	state.page, state.strip = nil, nil
 	frame:Show()
 	Go("welcome")
 end
@@ -1158,6 +1213,21 @@ function Setup.OpenStrip()
 	state.before = { device = ns.db.device, targeting = ns.OwnTargeting(), screens = ScreensNow(), moving = MovingNow() }
 	state.kept, state.result, state.showResult, state.other, state.note = {}, nil, false, nil, nil
 	state.pick = ScreensNow()
+	state.page = nil
+	-- (On the step Home's Try It or Help's Show Again made the step now; else from Sets.)
+	local now = ns.FirstSteps.Current()
+	state.strip = ON_STRIP[now] and now or "sets"
+	frame:Show()
+	Go("bar")
+end
+
+-- Quick Bind opened from the Bind step closed ({menu} Back to Setup): the guide comes back where it
+-- was, on the end page once Bind is done, else on Bind again (Skip is there).
+function Setup.BackFromBind()
+	if not frame or InCombatLockdown() then
+		return
+	end
+	state.strip = ns.FirstSteps.Saved().done.bind and "end" or "bind"
 	state.page = nil
 	frame:Show()
 	Go("bar")
@@ -1180,10 +1250,19 @@ function Setup.Finish(toQuick)
 		if UI.Bar and UI.Bar.Quick then UI.Bar.Quick(nil) end
 		if UI.BindWalk then UI.BindWalk.Light(false) end
 		ShowPrompt(false)
+		-- (Closed on the strip: the step shown and those after it not done stay unticked on Home, and
+		-- First Steps go on to the plate while playing.)
 		local FS = ns.FirstSteps
-		if not toQuick and FS.Current() == "sets" then FS.Skip("sets") end
-		if not toQuick and FS.Current() == "interact" then FS.Skip("interact") end
-		if not toQuick and FS.Current() == "bind" then FS.Skip("bind") end
+		if not toQuick then
+			local key = state.strip
+			while key and key ~= "end" do
+				if not FS.Saved().done[key] then
+					FS.Skip(key)
+				end
+				key = StripNext(key, 1)
+			end
+			FS.ToPlate()
+		end
 	end
 	frame:Hide()
 	side:Hide()
