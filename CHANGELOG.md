@@ -5,7 +5,7 @@ Plain words: what a player notices, not what the code does.
 
 ## Unreleased
 - Cast bar: no dark square behind the spell's picture (the game's own cast bar has none).
-- Setup guide, Bind step: points out that FamiliarPad changes the face buttons on their own (the game never lets you), lights them on the bar, and Try It walks you through picking one up and putting it back in Quick Bind; that ticks Bind.
+- Setup guide, Bind step: leads with the face buttons ("Change Any Button, Even These": the game keeps them fixed, FamiliarPad doesn't), lights only those four on the bar and dims the rest, and Try It walks you through picking one up and putting it back in Quick Bind; that ticks Bind. The spellbook tip moved to Home's tip line.
 
 ### Added
 - Immersion Mode: one press of Start Immersion (Main Menu, Right page, after Hide Chat; or Toggle Immersion Mode on a button) fades chat, the game's Damage Meter and damage meter add-ons (Details!, Recount, Skada) for questing; End Immersion brings them back as they were. Interface › Immersion lists every part it can fade: the game's Edit Mode pieces (Minimap, Objective Tracker, Experience Bar...), each other add-on with a window on the screen, Floating Combat Text and Friendly Player Names, each a switch. A fight changes nothing; while the game's pointer is up or one of its windows is open everything shows; in dungeons and raids it pauses. It stays on through /reload, per character. Nothing of the game's is hidden: parts are only made see-through.

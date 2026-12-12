@@ -5,9 +5,9 @@
 --
 -- Scope. Two parts, both only watching:
 --   Light   the four face buttons on their own (the game's fixed Jump, Back, Interact and Inspect)
---           lit on the real bar with Quick Bind's own selected ring and glow: on the guide's Bind
---           strip, and in Quick Bind opened from it until something is picked up. One of them
---           (EXAMPLE) carries a Press tag in Quick Bind.
+--           lit on the real bar with Quick Bind's own selected ring and glow, everything else on the
+--           bar dimmed: on the guide's Bind strip, and in Quick Bind opened from it until something
+--           is picked up. One of them (EXAMPLE) carries a Press tag in Quick Bind.
 --   Walk    one filled line at the foot of Quick Bind's box, opened from the Bind strip's Try It:
 --             1 of 3  nothing in hand yet: press {top} alone, what is on it comes into your hand;
 --             2 of 3  something in hand: press the button it came from again, it goes back;
@@ -19,7 +19,7 @@
 --  2. Any button may be pressed: whatever is in hand, the line names the button it came from.
 --  3. Picking up and putting back on the same button changes no bind (Quick Bind's own put back).
 --  4. Bind ticks once something has been picked up and put down, wherever it went.
---  5. The lit rings go when the strip or Quick Bind closes, or once something is picked up.
+--  5. The lit rings and the dimming go when the strip or Quick Bind closes, or once something is picked up.
 --  6. Nothing here outside Quick Bind opened from the Bind strip: Quick Bind from anywhere else shows
 --     no walk line and no lit set.
 
@@ -64,8 +64,61 @@ local function Dress(slot)
 	slot.walkTag:Hide()
 end
 
--- The four face buttons lit (on), one of them tagged Press (tag: a spot), or none.
+-- Everything else the bar shows: every other slot of every set, the shoulders' row and the class actions.
+Walk.DIM = 0.25 -- (the author, 12 Dec 10:11 AM CT: "dim the other sets and just have" the four "lit up")
+local function Others()
+	local list, seen = {}, {}
+	local face = {}
+	for _, spot in ipairs(Walk.FACES) do
+		local slot = Slot(spot)
+		if slot then
+			face[slot] = true
+		end
+	end
+	for _, layer in ipairs(ns.LAYERS_ORDER or { "" }) do
+		for _, entry in ipairs(ns.SPOTS or {}) do
+			local slot = UI.Bar.SlotOf(layer, entry.spot)
+			if slot and not face[slot] and not seen[slot] then
+				seen[slot] = true
+				table.insert(list, slot)
+			end
+		end
+	end
+	local extras = UI.Bar.extras
+	for _, shoulder in ipairs(extras and extras.shoulders or {}) do
+		for _, part in ipairs({ shoulder.bg, shoulder.icon, shoulder.own, shoulder.lit }) do
+			table.insert(list, part)
+		end
+	end
+	for _, action in ipairs(extras and extras.actions or {}) do
+		table.insert(list, action.holder or action)
+	end
+	return list
+end
+
+-- The four face buttons lit (on), one of them tagged Press (tag: a spot), or none. While they are
+-- lit, the rest of the bar is dimmed; off puts it back.
+local function Dim(on)
+	for _, part in ipairs(Others()) do
+		part:SetAlpha(on and Walk.DIM or 1)
+	end
+end
 function Walk.Light(on, tag)
+	if UI.Bar and UI.Bar.SlotOf and (on or Walk.lit) then
+		Dim(on)
+	end
+	-- (A slot drawn again sets its own alpha back to 1, BarSlot.lua's Fill and its mirror of a game
+	-- button: while lit, the dimming is put on again every 0.1 s. Only while the guide shows it.)
+	if on and not Walk.ticker then
+		Walk.ticker = C_Timer.NewTicker(0.1, function()
+			if Walk.lit then
+				Dim(true)
+			end
+		end)
+	elseif not on and Walk.ticker then
+		Walk.ticker:Cancel()
+		Walk.ticker = nil
+	end
 	for _, spot in ipairs(Walk.FACES) do
 		local slot = Slot(spot)
 		if slot and on and not slot.walkRing then

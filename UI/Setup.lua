@@ -34,8 +34,9 @@ local CUSTOM_NAME = { controller = "Your controller", targeting = "Targeting", s
 local DIAL = 72 -- (a Moving card's picture)
 local HOW_H = 44 -- (the strip's how line: Home's tip line height)
 -- (Bind's box beside the four face buttons. Board BindFaceButtons.)
-Setup.FACE_TEXT = "On their own these are the game's, and it never lets you change them (Inspect, Back, Interact, "
-	.. "Jump). With FamiliarPad any of them takes any action. They are lit on your bar."
+Setup.FACE_HEAD = "{top} {right} {left} {bottom}   Change Any Button, Even These"
+Setup.FACE_TEXT = "In the game these four are fixed: Inspect, Back, Interact, Jump.\nIn FamiliarPad any action can go on them."
+local FACE_KEYS = 30 -- (the heading's four buttons)
 local ARCS = "Interface\\AddOns\\FamiliarPad\\Media\\Setup\\"
 local DIAL_GREY, DIAL_COMBAT, DIAL_TRAVEL = { 0.42, 0.38, 0.34 }, { 0.898, 0.282, 0.302 }, { 0.275, 0.788, 0.353 }
 
@@ -432,21 +433,11 @@ local function Make()
 		part.spot = spot
 		frame.held[index] = part
 	end
-	frame.later = UI.Text(frame, "GameFontHighlightSmall", C.muted)
-	frame.later:SetJustifyH("LEFT")
-	-- (Bind: the face buttons on their own, which the game never lets a player change; the author, 12 Dec
-	-- 9:27 AM CT, board BindFaceButtons. The Replace notice's amber edge: gold is the cursor's alone.)
-	frame.face = CreateFrame("Frame", nil, frame)
-	UI.Name(frame.face, "setup.face")
-	frame.face.box = UI.Background(frame.face, C.box)
-	frame.face.edge = UI.Outline(frame.face, 1, C.amber)
-	frame.face.keys = UI.Text(frame.face, "GameFontHighlight", C.text)
-	frame.face.keys.keySize = 22
-	frame.face.keys:SetPoint("LEFT", 14, 0)
-	frame.face.keys:SetText("{top} {right} {left} {bottom}")
-	frame.face.text = UI.Text(frame.face, "GameFontHighlightSmall", C.text)
-	frame.face.text:SetJustifyH("LEFT")
-	frame.face.text:SetText(Setup.FACE_TEXT)
+	-- (Bind leads with its point: the face buttons on their own, which the game never lets a player
+	-- change; the author, 12 Dec 9:27 and 10:11 AM CT, board BindFaceButtons. Two plain lines under the heading.)
+	frame.face = UI.Text(frame, "GameFontHighlight", C.text)
+	frame.face:SetJustifyH("LEFT")
+	frame.face:SetText(Setup.FACE_TEXT)
 	frame.holds = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	frame.holds:SetJustifyH("LEFT")
 	frame.holds:SetText("Only the buttons below work now: the guide has the controller.")
@@ -542,7 +533,20 @@ local function Place(page)
 		frame:SetScale(scale)
 		local box = UI.Bar and UI.Bar.Box and UI.Bar.Box()
 		if box and box:IsShown() and box:GetTop() then
-			local lift = box:GetTop() * box:GetEffectiveScale() / frame:GetEffectiveScale()
+			-- (Clear of everything the bar shows above its box too: the shoulders' row and the class
+			-- actions. The author's screenshot, 12 Dec 10:11 AM CT: the strip covered the bar's top.)
+			local top = box:GetTop() * box:GetEffectiveScale()
+			for _, part in ipairs({ box:GetChildren() }) do
+				if part:IsShown() and part:GetTop() then
+					top = math.max(top, part:GetTop() * part:GetEffectiveScale())
+				end
+			end
+			for _, part in ipairs({ box:GetRegions() }) do
+				if part:IsShown() and part:GetTop() then
+					top = math.max(top, part:GetTop() * box:GetEffectiveScale())
+				end
+			end
+			local lift = top / frame:GetEffectiveScale()
 			frame:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", width / 2 / scale, lift + 16)
 		else
 			frame:SetPoint("BOTTOM", 0, 200)
@@ -630,7 +634,6 @@ function Setup.Refresh()
 	frame.chips:Hide()
 	frame.count:Hide()
 	frame.stepName:Hide()
-	frame.later:Hide()
 	frame.face:Hide()
 	frame.holds:Hide()
 	frame.dim:SetShown(page == "bar")
@@ -804,9 +807,11 @@ function Setup.Refresh()
 	frame.count:Show()
 	frame.stepName:ClearAllPoints()
 	frame.stepName:SetPoint("TOPLEFT", S.pad, -92)
-	frame.stepName:SetText(step.name)
+	-- (Bind's heading is its point, the four face buttons big; Sets keeps its name.)
+	frame.stepName.keySize = key == "bind" and FACE_KEYS or nil
+	frame.stepName:SetText(key == "bind" and Setup.FACE_HEAD or step.name)
 	frame.stepName:Show()
-	local y = -124
+	local y = key == "bind" and -(92 + math.max(FACE_KEYS, math.ceil(frame.stepName:GetStringHeight())) + 12) or -124
 	local saved = FS.Saved()
 	if key == "sets" then
 		frame.how:ClearAllPoints()
@@ -829,35 +834,32 @@ function Setup.Refresh()
 		end
 		y = y - 20 - 12
 	else
+		-- (Bind: the two lines, then one action. No spellbook line, no "only these buttons" line and no
+		-- result line here: the dark world says the guide has the controller, Sets showed the result,
+		-- and the spellbook's way is on Home's tip line.)
+		frame.face:ClearAllPoints()
+		frame.face:SetPoint("TOPLEFT", S.pad, y)
+		frame.face:SetWidth(width)
+		frame.face:Show()
+		y = y - math.ceil(frame.face:GetStringHeight()) - 12
 		frame.how:ClearAllPoints()
 		frame.how:SetPoint("TOPLEFT", S.pad, y)
 		frame.how:SetPoint("RIGHT", -S.pad, 0)
 		frame.how.text:SetText(step.line())
 		frame.how:Show()
-		y = y - HOW_H - 8
-		frame.face:ClearAllPoints()
-		frame.face:SetPoint("TOPLEFT", S.pad, y)
-		frame.face:SetPoint("RIGHT", -S.pad, 0)
-		local keysW = math.ceil(frame.face.keys:GetStringWidth())
-		frame.face.text:ClearAllPoints()
-		frame.face.text:SetPoint("TOPLEFT", 14 + keysW + 12, -10)
-		frame.face.text:SetWidth(width - 28 - keysW - 12)
-		frame.face:SetHeight(math.max(HOW_H, math.ceil(frame.face.text:GetStringHeight()) + 20))
-		frame.face:Show()
-		y = y - frame.face:GetHeight() - 8
-		frame.later:ClearAllPoints()
-		frame.later:SetPoint("TOPLEFT", S.pad, y)
-		frame.later:SetWidth(width)
-		frame.later:SetText("Later, in the spellbook: {left} on a spell does the same.")
-		frame.later:Show()
-		y = y - math.floor(frame.later:GetStringHeight()) - 12
+		y = y - HOW_H - 14
 	end
-	frame.holds:ClearAllPoints()
-	frame.holds:SetPoint("TOPLEFT", S.pad, y)
-	frame.holds:SetWidth(width)
-	frame.holds:Show()
-	y = y - math.floor(frame.holds:GetStringHeight()) - 12
-	if state.showResult or state.note then
+	if key == "sets" then
+		frame.holds:ClearAllPoints()
+		frame.holds:SetPoint("TOPLEFT", S.pad, y)
+		frame.holds:SetWidth(width)
+		frame.holds:Show()
+		y = y - math.floor(frame.holds:GetStringHeight()) - 12
+	end
+	-- (The result line: on Sets; on Bind only when Sets didn't show it this time, as when the
+	-- guide's end opens straight on Bind.)
+	if (key == "sets" or not state.resultSeen) and (state.showResult or state.note) then
+		state.resultSeen = key == "sets" or state.resultSeen
 		frame.result:ClearAllPoints()
 		frame.result:SetPoint("TOPLEFT", S.pad, y)
 		frame.result.text:SetText(state.note or Changed())
@@ -871,14 +873,14 @@ function Setup.Refresh()
 	else
 		Hints({ { "bottom", "Try It" }, { "top", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
 	end
-	-- (Bind: the four face buttons lit on the real bar, as Quick Bind lights a selected one.)
-	if UI.BindWalk then
-		UI.BindWalk.Light(key == "bind")
-	end
 	-- (The bar shows the set held, lit as for Quick Bind.)
 	if UI.Bar and UI.Bar.Quick then
 		local held = UI.HeldLayer()
 		UI.Bar.Quick((held == "LT" or held == "RT" or held == "LTRT") and held or "")
+	end
+	-- (Bind: the four face buttons lit on the real bar, as Quick Bind lights a selected one, the rest dimmed.)
+	if UI.BindWalk then
+		UI.BindWalk.Light(key == "bind")
 	end
 end
 
@@ -923,6 +925,7 @@ local function Go(page, at)
 		Apply(page, page == "screens" and cards[state.at][3] == "pick" and state.pick or cards[state.at][3])
 	end
 	if page == "bar" then
+		state.resultSeen = false
 		-- (The guide's end starts First Steps: from Sets, or the first not done.)
 		local now = ns.FirstSteps.Current()
 		if now ~= "sets" and now ~= "bind" then

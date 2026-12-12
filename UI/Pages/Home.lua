@@ -374,7 +374,7 @@ end
 local function ShowTip(self)
 	if self.zone == "row" and self.rowKind == "steps" then
 		local step = ns.FIRST_STEPS[self.rowAt]
-		self.tipText:SetText(step.name .. ":   " .. step.line())
+		self.tipText:SetText(step.name .. ":   " .. (step.tip or step.line)())
 	elseif self.zone == "row" and self.rowKind == "next" and self.next[self.rowAt] then
 		local step = self.next[self.rowAt].step
 		self.tipText:SetText(step.about)
