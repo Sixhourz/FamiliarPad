@@ -872,9 +872,9 @@ def game_door_problems():
 # event; that list only shrinks. Listening to react to the fight's end itself (the bar's look, a log line,
 # a refresh that is no catch-up) is allowed, counted in REGEN_REACTS. Hide Chat keeps its own (rule 11).
 REGEN_WAITING = {
-    "Core/Press.lua": 1, "Core/GroupWalk.lua": 1, "Core/Targeting.lua": 1, "Core/Healer.lua": 1,
-    "Core/Immersion.lua": 1, "Core/Rings.lua": 1, "UI/GameBind.lua": 1, "UI/GameMenu.lua": 1,
-    "UI/ProgressBars.lua": 1, "UI/GameBags.lua": 1, "UI/CastBar.lua": 1, "UI/Bar.lua": 1, "UI/Shell.lua": 1,
+    "Core/Press.lua": 1, "Core/GroupWalk.lua": 1, "Core/Healer.lua": 1,
+    "Core/Immersion.lua": 1, "UI/GameBind.lua": 1, "UI/GameMenu.lua": 1,
+    "UI/CastBar.lua": 1, "UI/Bar.lua": 1, "UI/Shell.lua": 1,
 }
 REGEN_REACTS = {
     "Core/Safe.lua": 1,  # the queue itself

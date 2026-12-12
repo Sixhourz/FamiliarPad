@@ -385,10 +385,9 @@ function ns.ClassSlotsOff()
 	return slotsOff == true
 end
 -- Out of a fight only (the slots are protected); in one it waits for the fight's end.
-local waiting = false
 function ns.ApplyClassSlots()
 	if InCombatLockdown() then
-		waiting = true
+		ns.WhenSafe("class slots", function() ns.ApplyClassSlots() end, { kind = "secure" })
 		return false
 	end
 	local off = ns.Active() and ns.OwnTargeting()
@@ -404,12 +403,6 @@ function ns.ApplyClassSlots()
 	end
 	return true
 end
-ns.On("PLAYER_REGEN_ENABLED", function()
-	if waiting then
-		waiting = false
-		ns.ApplyClassSlots()
-	end
-end)
 ns.On("PLAYER_ENTERING_WORLD", function() ns.ApplyClassSlots() end)
 ns.Listen("BINDS_APPLIED", function() ns.ApplyClassSlots() end)
 

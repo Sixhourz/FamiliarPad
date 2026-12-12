@@ -415,11 +415,12 @@ function ns.AddRingSource(id, name, Make, about, look)
 	table.insert(ns.RING_ORDER, id)
 end
 
-local pending
--- Makes every ring's slices again (spellbook, bags, pet changed). Out of a fight only.
+-- Makes every ring's slices again (spellbook, bags, pet changed). Out of a fight only: in one, once
+-- it ends (ns.WhenSafe, Core/Safe.lua), with the newest reason.
 function ns.RebuildRings(why)
 	if InCombatLockdown() then
-		pending = why or "change"
+		local after = "after the fight: " .. (why or "change")
+		ns.WhenSafe("rings rebuild", function() ns.RebuildRings(after) end, { kind = "secure" })
 		return false
 	end
 	header:SetAttribute("stick", ns.RingStick())
@@ -772,13 +773,6 @@ function ns.CloseRings()
 end
 
 ns.On("PLAYER_LOGIN", function() ns.RebuildRings("login") end)
-ns.On("PLAYER_REGEN_ENABLED", function()
-	if pending then
-		local why = pending
-		pending = nil
-		ns.RebuildRings("after the fight: " .. why)
-	end
-end)
 ns.On("PLAYER_ENTERING_WORLD", function() ns.CloseRings() end)
 for _, event in ipairs({ "SPELLS_CHANGED", "BAG_UPDATE_DELAYED", "UNIT_PET", "PET_BAR_UPDATE" }) do
 	ns.On(event, function(_, unit)
