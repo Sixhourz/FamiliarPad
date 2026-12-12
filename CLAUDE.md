@@ -22,6 +22,11 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 - When something doesn't work in the game, find out how Controller Forever does it before the
   next attempt, and do it that way (the author, 9 Dec). Check it first too when building something it
   already has. Rule 1 still holds: facts only, own code.
+- The mockups canvas (link in `docs/SPEC.md`) has one page per part of the add-on (the author, 12 Dec):
+  `start`, `window`, `keys`, `rings`, `targeting`, `bars`, `bags`, `settings`, `setup`, `other`.
+  Every board in `project/canvas.json` carries its `page`; a new one goes on its part's page, in the
+  "Boards not built yet" row (moved up to "Built" once built), with the frame on a free spot. Re-read
+  `canvas.json` just before each publish. Link a board as `#artboard-<Name>`, a page as `#page-<id>`.
 
 ## Rules
 

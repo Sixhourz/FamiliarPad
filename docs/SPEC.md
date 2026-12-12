@@ -3,7 +3,7 @@
 FamiliarPad extends WoW Forever's gamepad where Blizzard doesn't let you, while keeping function, behavior, flows and look familiar to someone coming from Forever's own gamepad, from the controller to the interface.
 
 The full spec is a shared doc: https://claude.ai/artifact/YEmgHhpTinkkMK1rNe65R8
-The screen mockups: https://claude.ai/artifact/Xhhiaf1vQmJ8CsaH44nVQL
+The screen mockups: https://claude.ai/artifact/Xhhiaf1vQmJ8CsaH44nVQL (one page per part of the add-on; see CLAUDE.md)
 
 Build order (from the spec, 8 Dec 2026):
 
