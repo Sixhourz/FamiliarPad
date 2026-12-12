@@ -372,6 +372,49 @@ function NS.ResetDefaults()
     dirty = true
 end
 
+-- The settings table the pages read, with its rules and feed tables made (also before login).
+function NS.Settings()
+    local settings = ns.db.chatHide
+    NS.InitRules(settings)
+    NS.Feed.InitDB(settings)
+    return settings
+end
+
+-- Copy From Forever Chat Toggle (spec: one row, shown while it is loaded): this character's rules,
+-- times, feed and toast settings into the FamiliarPad profile, through the same clamps. Its button's
+-- place and size are not copied (the Chat Button is placed in Edit Mode), nor its hidden choice.
+local NOT_COPIED = { hidden = true, session = true, x = true, y = true, locked = true, size = true }
+local function Copy(value)
+    if type(value) ~= "table" then return value end
+    local out = {}
+    for key, inner in pairs(value) do out[key] = Copy(inner) end
+    return out
+end
+function NS.CopyFromFCT()
+    local from = ForeverChatToggleDB
+    if type(from) ~= "table" then return 0 end
+    local settings, count = ns.db.chatHide, 0
+    for key, value in pairs(defaults) do
+        if not NOT_COPIED[key] and type(from[key]) == type(value) then
+            settings[key] = from[key]
+            count = count + 1
+        end
+    end
+    for _, key in ipairs({ "rules", "feed" }) do
+        if type(from[key]) == "table" then
+            settings[key] = Copy(from[key])
+            count = count + 1
+        end
+    end
+    NS.Settings()
+    if db then
+        Clamp()
+        SettingChanged("rules")
+    end
+    ns.Log("ui", "chat hide: copied %d settings from Forever Chat Toggle", count)
+    return count
+end
+
 -- In the Forever controller UI, Blizzard's "AddOn blocked" popup re-triggers
 -- itself through the controller focus manager until the client freezes. While
 -- the controller UI is on, the block is recorded and announced instead.

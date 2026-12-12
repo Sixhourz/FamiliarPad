@@ -64,7 +64,7 @@ function Search.Find(query)
 		return true
 	end
 	for _, other in ipairs(UI.pages) do
-		if not other.hidden and other ~= page then
+		if (not other.hidden or other.settings) and other ~= page then -- (settings: a tab opened from a row, Chat Rules)
 			Built(other)
 			for _, row in ipairs(other.rows or {}) do
 				if type(row) == "table" and row.label and row.kind and row.frame then

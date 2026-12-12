@@ -103,6 +103,7 @@ UI\Pages\Crosshair.lua
 UI\Pages\Nameplates.lua
 UI\Pages\Bags.lua
 UI\Pages\Chat.lua
+UI\Pages\ChatHide.lua
 UI\Pages\RingsLook.lua
 UI\Pages\CastBar.lua
 UI\Pages\GameExtras.lua

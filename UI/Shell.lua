@@ -557,7 +557,15 @@ function UI.RowHints(page, row)
 			table.insert(list, { "r3", "Live Preview" })
 		end
 	end
-	if row then
+	if row and row.cellOf then
+		row = row.cellOf -- (a table cell's choice list closed: the table row's hints again)
+	end
+	if row and row.kind == "cells" then
+		-- (A table row: the D-pad goes cell to cell, Cross changes the one with focus.)
+		table.insert(list, { "dpad", "Move" })
+		table.insert(list, { "top", "Reset To Default" })
+		table.insert(list, { "bottom", "Change" })
+	elseif row then
 		if row.kind == "toggle" or row.kind == "choice" or row.kind == "slider" then
 			table.insert(list, { "dpad", "Change" })
 		end

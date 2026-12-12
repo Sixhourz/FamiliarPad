@@ -120,7 +120,7 @@ end
 local function EveryRow()
 	local list = {}
 	for _, page in ipairs(UI.pages) do
-		if not page.hidden and page.Build then
+		if (not page.hidden or page.settings) and page.Build then -- (settings: a tab opened from a row, Chat Rules)
 			if UI.BuildPage then
 				UI.BuildPage(page)
 			end

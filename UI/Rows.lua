@@ -19,7 +19,12 @@ local S, C = UI.SIZES, UI.COLOR
 
 local ASIDE_WIDTH = UI.COLUMN.aside
 
+local CellsText -- (a table row's values in words: below)
+
 local function ValueText(row)
+	if row.kind == "cells" then
+		return CellsText(row)
+	end
 	local value = row.get and row.get()
 	if row.format then
 		return row.format(value)
@@ -54,7 +59,15 @@ local function Greyed(colour)
 		colour[3] * DIM_ALPHA + w[3] * (1 - DIM_ALPHA), 1 }
 end
 
+local RefreshCells -- (below)
+
 local function Refresh(row)
+	if row.cellOf then
+		return Refresh(row.cellOf) -- (one cell's choice list closing: its table row redraws)
+	end
+	if row.kind == "cells" then
+		return RefreshCells(row)
+	end
 	local frame = row.frame
 	local dimmed = Dimmed(row)
 	if row.kind == "toggle" then
@@ -314,6 +327,218 @@ function UI.SliderSet(slider, share)
 	slider.knob:SetPoint("CENTER", slider, "LEFT", slider.inset + room * share, 0)
 end
 
+-- A TABLE ROW, kind "cells" (Hide Chat's Chat Rules, spec doc "Hide Chat", board HideChat E): a
+-- name on the left and one labelled cell per column on the right, each a small choice. The group
+-- gives the columns ({ "Messages", rows, columns = { { "When It Arrives", 104 }, ... } }), drawn as
+-- small headings on the group's heading line, over their cells. The D-pad's Left / Right move from
+-- cell to cell (page.cell, kept as Up / Down move, so a column can be gone down), {bottom} opens
+-- that cell's choices in THE choice list, {top} puts that cell back. A row: { label, kind = "cells",
+-- cells = { { choices = { { value, text } }, get, set, default, about } } }; each cell's column
+-- name is the group's. The row's own get / set / default hold every cell at once, as words
+-- ("notify|default|false"), so Reset <Tab>, the gold dot and Before Reset take it as one setting.
+local CELL_H, CELL_GAP, CELL_RIGHT = 24, 8, 12
+local function CellPlaces(columns)
+	local places, x = {}, CELL_RIGHT
+	for index = #columns, 1, -1 do
+		places[index] = { right = x, width = columns[index][2] }
+		x = x + columns[index][2] + CELL_GAP
+	end
+	return places, x -- (x: the room the cells take from the row's right edge)
+end
+UI.CellPlaces = CellPlaces
+
+local function CellWord(cell, value)
+	for _, choice in ipairs(cell.choices) do
+		if choice[1] == value then
+			return choice[2]
+		end
+	end
+	return value ~= nil and tostring(value) or ""
+end
+
+-- Every cell's value as one string, and back.
+local function CellsGet(row)
+	local parts = {}
+	for index, cell in ipairs(row.cells) do
+		parts[index] = tostring(cell.get())
+	end
+	return table.concat(parts, "|")
+end
+local function CellsSet(row, text)
+	local index = 0
+	for part in (tostring(text) .. "|"):gmatch("([^|]*)|") do
+		index = index + 1
+		local cell = row.cells[index]
+		if cell then
+			for _, choice in ipairs(cell.choices) do
+				if tostring(choice[1]) == part then
+					cell.set(choice[1])
+					break
+				end
+			end
+		end
+	end
+end
+local function CellsDefault(row)
+	local parts = {}
+	for index, cell in ipairs(row.cells) do
+		parts[index] = tostring(cell.default)
+	end
+	return table.concat(parts, "|")
+end
+-- (A table row's cells, made a row like any other: get, set and default hold them all.)
+function UI.CellsRow(row)
+	row.kind = "cells"
+	row.get = function() return CellsGet(row) end
+	row.set = function(text) CellsSet(row, text) end
+	row.default = CellsDefault(row)
+	return row
+end
+
+function CellsText(row)
+	local value, words, index = row.get(), {}, 0
+	for part in (tostring(value) .. "|"):gmatch("([^|]*)|") do
+		index = index + 1
+		local cell = row.cells[index]
+		if cell then
+			local word = part
+			for _, choice in ipairs(cell.choices) do
+				if tostring(choice[1]) == part then
+					word = choice[2]
+				end
+			end
+			table.insert(words, word)
+		end
+	end
+	return table.concat(words, " · ")
+end
+
+local function CellAt(row)
+	local page = row.page
+	local at = math.max(1, math.min(#row.cells, page and page.cell or 1))
+	return row.cells[at], at
+end
+
+-- The cell with focus, as a choice row of its own: the choice list, About and the log use it.
+local function CellProxy(row)
+	local cell, at = CellAt(row)
+	local name = row.columns[at][1]
+	row.proxies = row.proxies or {}
+	local proxy = row.proxies[at]
+	if not proxy then
+		proxy = {
+			kind = "choice", cellOf = row, label = row.label .. ": " .. name, page = row.page, index = row.index,
+			choices = cell.choices, get = cell.get, default = cell.default, dim = cell.dim,
+			set = function(value) cell.set(value) end,
+			about = function()
+				local about = cell.about
+				if type(about) == "function" then
+					about = about(row)
+				end
+				return name .. " for " .. row.label .. ". " .. (about or "")
+			end,
+		}
+		row.proxies[at] = proxy
+	end
+	proxy.frame = row.frame.cells[at]
+	proxy.anchor = row.frame.cells[at].box
+	return proxy
+end
+UI.CellProxy = CellProxy
+
+-- The focused cell's gold edge: only on the row with focus.
+local function CellsFocus(row)
+	local _, at = CellAt(row)
+	local on = row.page and row.page.selected == row.index
+	for index, cell in ipairs(row.frame.cells) do
+		cell.edge:SetShown(on and index == at)
+	end
+end
+
+function RefreshCells(row)
+	local frame = row.frame
+	for index, cell in ipairs(row.cells) do
+		frame.cells[index].value:SetText(CellWord(cell, cell.get()))
+		frame.cells[index]:SetAlpha(cell.dim and cell.dim() and DIM_ALPHA or 1)
+	end
+	frame.changed:SetShown(UI.RowChanged and UI.RowChanged(row) or false)
+	local reset = row.page and row.page.resetRow
+	if reset and reset.frame then
+		reset.frame.value:SetText(ValueText(reset))
+	end
+	CellsFocus(row)
+end
+
+local function CellsMake(frame, row)
+	local places, room = CellPlaces(row.columns)
+	frame.cells = {}
+	for index, place in ipairs(places) do
+		local cell = CreateFrame("Frame", nil, frame)
+		UI.Name(cell, "setting.cell")
+		cell:SetSize(place.width, CELL_H)
+		cell:SetPoint("RIGHT", frame, "RIGHT", -place.right, 0)
+		cell.box = UI.Fill(cell:CreateTexture(nil, "ARTWORK"), C.box)
+		cell.box:SetAllPoints()
+		cell.box.padlineControl = true
+		cell.value = UI.Text(cell, "GameFontHighlight", C.text)
+		cell.value:SetPoint("CENTER")
+		cell.value:SetWidth(place.width - 8)
+		cell.edge = UI.Outline(cell, 2, C.gold)
+		cell.edge:SetShown(false)
+		frame.cells[index] = cell
+		UI.Mouse.Hit(frame, cell, nil, nil, function()
+			row.page.cell = index
+			UI.Select(row.page, row.index)
+			UI.OpenChoiceList(CellProxy(row))
+		end)
+	end
+	frame.value:Hide()
+	frame.label:SetWidth(0)
+	frame:HookScript("OnSizeChanged", function(self)
+		local width = self:GetWidth()
+		if width and width > 0 then
+			self.label:SetWidth(math.max(40, width - room - 12 - CELL_GAP))
+			self.label:SetWordWrap(false)
+		end
+	end)
+end
+
+-- The column names over a table's cells, on its group's heading line.
+local function CellsHeading(heading, columns)
+	local places = CellPlaces(columns)
+	for index, place in ipairs(places) do
+		local text = UI.Text(heading, "GameFontNormalSmall", C.muted)
+		text:SetPoint("BOTTOM", heading, "BOTTOMRIGHT", -place.right - place.width / 2, 4)
+		text:SetWidth(place.width + CELL_GAP - 2)
+		text:SetText(columns[index][1])
+	end
+end
+
+-- The pad on a table row: Left / Right move between cells, {bottom} opens one, {top} puts it back.
+local function CellsPad(page, row, spot)
+	local cell, at = CellAt(row)
+	if spot == "dleft" or spot == "dright" then
+		page.cell = math.max(1, math.min(#row.cells, at + (spot == "dleft" and -1 or 1)))
+		UI.Sound("move")
+		CellsFocus(row)
+		Describe(page, row)
+		return true
+	elseif spot == "bottom" then
+		UI.OpenChoiceList(CellProxy(row))
+		return true
+	elseif spot == "top" then
+		if cell.default ~= nil and not (cell.dim and cell.dim()) then
+			cell.set(cell.default)
+			Refresh(row)
+			Describe(page, row)
+			ns.Log("ui", "%s: back to default", CellProxy(row).label)
+		end
+		return true
+	end
+	return false
+end
+UI.CellsPad = CellsPad
+
 local function MakeRow(parent, row, index)
 	local frame = UI.ListRow(parent, "setting.row")
 	row.frame = frame
@@ -361,6 +586,8 @@ local function MakeRow(parent, row, index)
 		frame.value:SetPoint("RIGHT", -12, 0)
 		frame.value:SetWidth(SLIDER_VALUE_W)
 		frame.value:SetJustifyH("RIGHT")
+	elseif row.kind == "cells" then
+		CellsMake(frame, row)
 	elseif row.kind == "choice" then
 		frame.box = UI.Fill(frame:CreateTexture(nil, "ARTWORK"), C.box)
 		frame.box:SetSize(row.width or 140, row.width and 30 or 24)
@@ -533,10 +760,14 @@ local function ColumnRows(page, frame, body, columns)
 			if group.game then
 				UI.GameTag(heading, heading.text)
 			end
+			if group.columns then
+				CellsHeading(heading, group.columns)
+			end
 			table.insert(page.items, { frame = heading, height = S.header, heading = true, space = 16, advanced = group.advanced })
 			for index, row in ipairs(group[2]) do
 				row.page = page
 				row.advanced = group.advanced or nil
+				row.columns = row.columns or group.columns
 				table.insert(page.rows, row)
 				row.index = #page.rows
 				table.insert(page.items, { frame = MakeRow(body, row, index), height = S.row, row = row, advanced = group.advanced })
@@ -761,6 +992,9 @@ function Describe(page, row)
 	if not page.about then
 		return
 	end
+	if row and row.kind == "cells" then
+		row = CellProxy(row) -- (a table row: the cell with focus)
+	end
 	-- (Never empty, promise 6: a row with nothing to say shows what the page is for.)
 	page.about:SetText(row and UI.RowAbout(row) or page.sub or "")
 	if page.docking and UI.Live then
@@ -853,6 +1087,9 @@ function UI.Select(page, index, step)
 	for i, row in ipairs(page.rows) do
 		local on = i == index
 		UI.ListRowOn(row.frame, on)
+		if row.kind == "cells" and row.frame then
+			CellsFocus(row)
+		end
 	end
 	if page.items then
 		Arrange(page)
@@ -1188,6 +1425,8 @@ function UI.RowPad(page, spot)
 			end
 		end
 	elseif not row then
+		return
+	elseif row.kind == "cells" and CellsPad(page, row, spot) then
 		return
 	elseif spot == "dleft" or spot == "dright" then
 		Change(row, spot == "dleft" and -1 or 1)
