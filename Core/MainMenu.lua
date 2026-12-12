@@ -19,7 +19,7 @@
 -- pointer over it, so Game Menu gives {bottom} the game's own Game Menu key for a few seconds
 -- (Controller Forever's wheel does the same). Chat opens FamiliarPad's Chat Keyboard. Minimap Settings
 -- opens only from the game's own wheel or with the mouse, so FamiliarPad's opens its own page of the
--- same list (UI/Pages/Minimap.lua; the author, 12 Dec 8:58 AM).
+-- same list (UI/Pages/Minimap.lua, from Interface › Combat Tools; the author, 12 Dec 8:58 AM).
 --
 -- FamiliarPad's own on the page it opens on: FamiliarPad, Quick Bind, FamiliarPad Edit Mode and Reload UI
 -- (the author, 11 Dec 11:38 PM CT; Reload UI the overseer's call). A fixed layout: nothing here is
@@ -87,9 +87,9 @@ E.objectives = { label = { nil, "View Objectives" }, icon = "gamepad-radial-icon
 	unusable = "No objectives to view",
 	about = "The game's own View Objectives: the controller goes to the quest tracker on the right." }
 -- Minimap Settings: the game's opens its tracking menu, which only the mouse can open (GAME_FACTS);
--- this opens FamiliarPad's Interface › Minimap, the same list as switches (UI/Pages/Minimap.lua).
+-- this opens FamiliarPad's Minimap Settings page, the same list as switches (UI/Pages/Minimap.lua).
 E.minimap = { label = { "RADIAL_LABEL_TRACKING", "Minimap Settings" }, icon = "gamepad-radial-icon-minimapsettings", slash = "/fpad minimap",
-	about = "Opens Interface › Minimap: the game's minimap tracking as switches, and its zoom. Out of a fight only." }
+	about = "Opens Minimap Settings (Interface › Combat Tools): the game's minimap tracking as switches, and its zoom. Out of a fight only." }
 E.collections = { label = { "RADIAL_LABEL_COLLECTIONS", "Collections" }, icon = "gamepad-radial-icon-collections", click = { "CollectionsMicroButton" } }
 E.bags = { label = { "RADIAL_LABEL_BAGS", "Bags" }, icon = "gamepad-radial-icon-bags", command = "TOGGLEBACKPACK" }
 E.professions = { label = { "RADIAL_LABEL_PROFESSIONS", "Professions" }, icon = "gamepad-radial-icon-professions", click = { "ProfessionMicroButton" } }

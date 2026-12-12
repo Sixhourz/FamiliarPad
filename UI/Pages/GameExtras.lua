@@ -34,7 +34,7 @@ local function GameToggle(cvar, global, fallback, about)
 	}
 end
 
-UI.AddPage({
+UI.CombatToolsPage = UI.AddPage({
 	section = "Interface",
 	tab = "Combat Tools",
 	title = "Combat Tools",
@@ -57,6 +57,14 @@ UI.AddPage({
 						"The game's own damage meter. The game's own setting."),
 					GameToggle("damageMeterResetOnNewInstance", "AUTO_RESET_DAMAGE_METER", "Auto Reset Damage Meter",
 						"The damage meter starts again each time you enter a dungeon or raid. The game's own setting."),
+				}, game = true },
+				-- (The Start wheel's Minimap Settings opens a menu only the mouse can open: this is the
+				-- same list, UI/Pages/Minimap.lua. The author, 12 Dec 8:58 AM.)
+				{ Label("RADIAL_LABEL_TRACKING", "Minimap Settings"), {
+					{ label = "Minimap Settings", kind = "text", openLabel = "Open",
+						get = function() return "Tracking, Zoom \226\128\186" end,
+						open = function() UI.OpenMinimapPage() end,
+						about = "The game's own minimap tracking (what the minimap marks) and its zoom, as the game's Minimap Settings has them. The Main Menu's Minimap Settings opens it too." },
 				}, game = true },
 			},
 		})

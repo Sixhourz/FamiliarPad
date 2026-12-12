@@ -1,4 +1,4 @@
--- Interface › Minimap: the game's own Minimap Settings with the controller (the author, 12 Dec 8:58 AM:
+-- Minimap Settings (from Interface › Combat Tools): the game's own Minimap Settings with the controller (the author, 12 Dec 8:58 AM:
 -- "There's like a minimap settings button WoW Forever has. Is there really no way we can just put
 -- that in ours?").
 --
@@ -71,10 +71,12 @@ local function ZoomLevels()
 	return map and map.GetZoomLevels and map:GetZoomLevels() or 6
 end
 
-UI.AddPage({
+-- (Interface has ten tabs and more overflow the tab row at 1280 wide, so this opens from a row on
+-- Interface › Combat Tools, as Chat Rules opens from Chat, and from the Main Menu's slice.)
+UI.MinimapPage = UI.AddPage({
 	section = "Interface",
-	tab = "Minimap",
-	title = ns.GameText("RADIAL_LABEL_TRACKING", "Minimap Settings"),
+	tab = "Minimap Settings", hidden = true, settings = true, back = UI.CombatToolsPage,
+	title = "Minimap Settings",
 	sub = "The game's own minimap tracking and zoom.",
 	Build = function(page, frame)
 		local rows = {}
@@ -113,6 +115,14 @@ UI.AddPage({
 	end,
 })
 
+function UI.OpenMinimapPage()
+	UI.Open("Interface", "Combat Tools")
+	if UI.window and UI.window:IsShown() then
+		UI.MinimapPage.back = UI.CombatToolsPage
+		UI.ShowPage(UI.MinimapPage)
+	end
+end
+
 ns.Command("minimap", function()
-	UI.Open("Interface", "Minimap")
-end, "opens Interface › Minimap: the game's minimap tracking")
+	UI.OpenMinimapPage()
+end, "opens Minimap Settings (Interface › Combat Tools): the game's minimap tracking")

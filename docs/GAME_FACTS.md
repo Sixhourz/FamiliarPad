@@ -1117,7 +1117,7 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
   (a table: name, texture, active, type, subType, spellID), GetTrackingFilter(i) (filterID, spellID),
   C_Minimap.SetTracking(i, on). The menu lists a type when MinimapConstants.OPTIONAL_FILTERS[filterID] is true or it has
   a spellID (Find Herbs). The right stick zooms there (Minimap_ZoomIn/Out = Minimap:SetZoom). So the Main Menu's slice
-  opens FamiliarPad's own Interface › Minimap page with the same list (UI/Pages/Minimap.lua). UNSEEN in game.
+  opens FamiliarPad's own Minimap Settings page with the same list (UI/Pages/Minimap.lua, also a row on Interface › Combat Tools). UNSEEN in game.
 - The game's wheel has no entry that shows or hides the quest tracker. View Objectives is the LB + RB Shortcuts bar's
   D-pad Up (shortcutsactionbar.lua SetUpDpadTop, atlas gamepad-radial-icon-quests): button
   GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton2 calls FrameControlsManager:FrameShown(

@@ -466,7 +466,7 @@ function Run(ns)
 	_G.ObjectiveTrackerFrame = nil
 
 	-- Minimap Settings (Left page, slice 7 of 9): the game's opens a menu only the mouse can open,
-	-- so FamiliarPad's opens Interface › Minimap: the game's tracking list as switches, and its zoom.
+	-- so FamiliarPad's opens its own Minimap Settings page: the game's tracking list as switches, and its zoom.
 	MOCK.fired = {}
 	Start()
 	MOCK.Press("PADLSHOULDER")
@@ -478,7 +478,8 @@ function Run(ns)
 	RunMacro("/fpad minimap")
 	check(UI.window and UI.window:IsShown(), "it opens FamiliarPad's window")
 	local mapPage = UI.CurrentPage()
-	equal(mapPage.section .. " " .. mapPage.tab, "Interface Minimap", "on Interface › Minimap")
+	equal(mapPage, UI.MinimapPage, "on Minimap Settings")
+	equal(mapPage.back, UI.CombatToolsPage, "whose Back is Interface › Combat Tools, where its row is")
 	local shownNames = {}
 	for _, row in ipairs(mapPage.rows) do
 		if row.kind == "toggle" and UI.RowShown(row) then
