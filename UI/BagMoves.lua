@@ -14,9 +14,9 @@
 --   * the words show only when the move can happen (room on the other side; at the mail not soulbound,
 --     not a quest item, an attachment free); otherwise Square is the game's (overseer, 12 Dec). Bank
 --     cells carry no buttonContext (BankItemButtonTemplate, GAME_FACTS): known by GetBankTabID.
---   * the bag's hint row says so: FamiliarPad's words sit on the game's own Square prompt, which is made
---     clear by alpha and never hidden (CF's chip on its legend); with no Square prompt of the game's
---     (cloth, junk) just left of the row, under the bank on its side.
+--   * the bag's hint row says so: FamiliarPad draws the game's row again in front of it, the same
+--     prompts from the game's own templates with Square's in its place, and the game's row is made
+--     clear by alpha, never hidden (below, "The words on the game's hint row"); under the bank on its side.
 -- Holding Triangle on a cell of your bags fills a ring on that cell over the Hold Time, then runs the
 -- game's Clean Up Bags (C_Container.SortBags, its sorting sound); let go early, it is a tap: the Item
 -- Menu (UI/BagMenu.lua). The keys go through UI/GameBind.lua, as the spellbook's: bound to FamiliarPad's
@@ -254,10 +254,26 @@ function Moves.Run()
 end
 
 -- The words on the game's hint row. -------------------------------------------------------------
+-- (The author, 12 Dec: "To Bank" sat in a flat box of its own beside the row, or over "More". It must
+-- be an entry of the game's row: the same glyph, words, spacing and order, nothing spilling over.)
+--
+-- The game's row is its InputPromptLegend (blizzard_gamepadsharedutility/inputprompts/
+-- inputlegendpromptgroup.lua, fdid 6220154): a container with the gamepad-footer-slot-bg ground and
+-- a gamepad-footer-slot-frame* border, 10 in from its edges, its prompts 15 apart in one row, each
+-- prompt a frame of the game's own template (InputPromptOneIconWithTextTemplate: the button's
+-- glyph, 4, then the words; inputprompts.xml fdid 6217054). Its layout is the game's and is never
+-- touched. So FamiliarPad draws the row again, in front of it: the same prompts from the same
+-- templates, with the same glyphs and words, and Square's in its place (where the game's Square
+-- prompt was, or second, after Select, where the game puts Square), sized to fit them all. The
+-- game's row is made clear by alpha meanwhile, never hidden; it comes back the moment Square is the
+-- game's again. With no row of the game's (an item of the bank) ours is a row of one prompt.
 
-local chip
+local row -- FamiliarPad's copy of the row: row.bg, row.edge, row.prompts (a pool), row.text
 local dimmed = {}
 local hookedLegends = {}
+local LEGEND_PAD, PROMPT_GAP = 10, 15 -- (inputlegendpromptgroup.lua: LEGEND_BACKGROUND_PADDING, STANDARD_PROMPT_PADDING)
+local ROW_BG, ROW_EDGE = "gamepad-footer-slot-bg", "gamepad-footer-slot-frameneutral"
+local PROMPT_TEMPLATE = "InputPromptOneIconWithTextTemplate"
 
 -- The legend (hint row) under the window a button is in: the bag's footer.
 local function LegendOf(button)
@@ -276,30 +292,119 @@ local function LegendOf(button)
 	return nil
 end
 -- The game's Square prompts in a legend (InputLegendPromptGroup: StandardOneIcon + PAD3 + SLASH).
-local function SquarePrompts(legend)
-	local found = {}
+local function IsSquareKey(key)
+	return type(key) == "string" and key:find("^%a+PAD3SLASH$") ~= nil
+end
+-- The game's prompts showing in a legend, left to right, each { frame, square }.
+local function GamePrompts(legend)
+	local list = {}
 	local frames = type(legend) == "table" and legend.promptFrames
 	for key, frame in pairs(type(frames) == "table" and frames or {}) do
-		if type(key) == "string" and key:find("^%a+PAD3SLASH$") and type(frame) == "table" and frame.SetAlpha then
-			table.insert(found, frame)
+		if type(frame) == "table" and Shown(frame) then
+			table.insert(list, { frame = frame, square = IsSquareKey(key), left = frame:GetLeft() or 0 })
 		end
 	end
-	return found
+	table.sort(list, function(a, b) return a.left < b.left end)
+	return list
 end
 
-local function Chip()
-	if chip then
-		return chip
+local function Row()
+	if row then
+		return row
 	end
-	chip = CreateFrame("Frame", nil, UIParent)
-	UI.Name(chip, "bagmoves.chip")
-	chip:SetFrameStrata("DIALOG")
-	chip:EnableMouse(false)
-	chip.bg = UI.Background(chip, UI.COLOR.panel)
-	chip.text = UI.Text(chip, "GameFontNormal")
-	chip.text:SetPoint("LEFT", 8, 0)
-	chip:Hide()
-	return chip
+	row = CreateFrame("Frame", nil, UIParent)
+	UI.Name(row, "bagmoves.row")
+	row:SetFrameStrata("DIALOG")
+	row:EnableMouse(false)
+	row:SetClampedToScreen(true)
+	row.bg = row:CreateTexture(nil, "BACKGROUND")
+	row.bg:SetAllPoints()
+	row.edge = row:CreateTexture(nil, "BORDER")
+	row.edge:SetAllPoints()
+	row.prompts = {}
+	row:Hide()
+	return row
+end
+
+-- One prompt of ours, from the game's own template; a stand-in of the same parts where the template
+-- isn't there (the template is the game's: never failing in the game, but checked).
+local function NewPrompt(template)
+	local ok, prompt = pcall(CreateFrame, "Frame", nil, row, template or PROMPT_TEMPLATE)
+	if ok and prompt and prompt.SetPromptText and prompt.ControlDescText then
+		return prompt
+	end
+	prompt = CreateFrame("Frame", nil, row)
+	prompt:SetSize(24, 24)
+	prompt.glyph = UI.Glyph(prompt, 24)
+	prompt.glyph:SetPoint("LEFT")
+	prompt.ControlDescText = CreateFrame("Frame", nil, prompt)
+	prompt.ControlDescText:SetPoint("LEFT", prompt.glyph, "RIGHT", 4, 0)
+	prompt.ControlDescText.FontString = UI.Text(prompt.ControlDescText, "GameFontNormal")
+	prompt.ControlDescText.FontString:SetPoint("LEFT")
+	function prompt:SetPromptInputIconKey(_, key)
+		local spot = "left"
+		for _, entry in ipairs(ns.SPOTS or {}) do
+			if entry.key == key then
+				spot = entry.spot
+			end
+		end
+		self.key = key
+		self.glyph:Set(spot)
+	end
+	function prompt:SetPromptText(text)
+		self.ControlDescText.FontString:SetText(text)
+		local width = self.ControlDescText.FontString:GetStringWidth() or 0
+		self.ControlDescText:SetSize(width, 12)
+		self:SetWidth(24 + 4 + width)
+	end
+	function prompt:EnableOrDisablePrompt(on)
+		self.ControlDescText:SetAlpha(on and 1 or 0.5)
+	end
+	return prompt
+end
+
+-- The template a game prompt was made from (promptFrame.template is the legend's name for it).
+local function TemplateOf(frame)
+	local legends = rawget(_G, "InputPromptLegends")
+	local templates = type(legends) == "table" and legends.PromptTemplates
+	local entry = type(templates) == "table" and frame.template and templates[frame.template]
+	return type(entry) == "table" and entry.template or PROMPT_TEMPLATE
+end
+
+-- Our prompt n, made like the game's: its template, every glyph and divider, its words, enabled or not.
+local function Copy(index, from, key, text, enabled)
+	local template = from and TemplateOf(from) or PROMPT_TEMPLATE
+	local prompt = row.prompts[index]
+	if not prompt or prompt.madeFrom ~= template then
+		if prompt then
+			prompt:Hide()
+		end
+		prompt = NewPrompt(template)
+		prompt.madeFrom = template
+		row.prompts[index] = prompt
+	end
+	if from then
+		for i, icon in ipairs(from.InputIcons or {}) do
+			if icon.mappedButtonKey then
+				prompt:SetPromptInputIconKey(i, icon.mappedButtonKey)
+			end
+		end
+		local divider = from.IconDividers and from.IconDividers[1]
+		if divider and divider.mappedButtonKey and prompt.SetDividerType then
+			prompt:SetDividerType(divider.mappedButtonKey)
+		end
+		local words = from.ControlDescText and from.ControlDescText.FontString
+		text = words and words:GetText() or ""
+		enabled = not (from.ControlDescText and from.ControlDescText:GetAlpha() < 1)
+	else
+		prompt:SetPromptInputIconKey(1, key)
+	end
+	prompt:SetPromptText(text)
+	if prompt.EnableOrDisablePrompt then
+		prompt:EnableOrDisablePrompt(enabled ~= false)
+	end
+	prompt:Show()
+	return prompt
 end
 
 local function Undim()
@@ -308,60 +413,95 @@ local function Undim()
 		dimmed[frame] = nil
 	end
 end
+local function Dim(frame)
+	local alpha = frame:GetAlpha()
+	if alpha ~= 0 then
+		dimmed[frame] = alpha
+		frame:SetAlpha(0)
+	end
+end
 
 -- Puts the words for what Square does now on the hint row, or takes them away.
 function Moves.Draw()
 	Undim()
 	local want = Moves.Want()
 	if not want then
-		if chip then
-			chip:Hide()
+		if row then
+			row:Hide()
 		end
 		return nil
 	end
-	local box = Chip()
-	box:ClearAllPoints()
-	box.text:SetText("{left} " .. want.label)
+	Row()
 	local legend = want.act ~= "bags" and LegendOf(want.button) or nil
-	if legend and not Shown(legend) then
-		legend = nil
+	local container = legend and legend.promptContainerFrame
+	if legend and not (Shown(legend) and type(container) == "table" and Shown(container)) then
+		legend, container = nil, nil
 	end
 	if legend and not hookedLegends[legend] and type(legend.RefreshWithPromptedBindings) == "function" then
 		hookedLegends[legend] = true
 		ns.Hook(legend, "RefreshWithPromptedBindings", function() C_Timer.After(0, Moves.Draw) end)
 	end
-	local prompt
-	for _, frame in ipairs(SquarePrompts(legend)) do
-		if Shown(frame) then
-			prompt = frame
-		end
-	end
-	local width = (box.text:GetStringWidth() or 60) + 16
-	if prompt then
-		-- (On the game's prompt, in its place in the row: the row is laid out by what shows, not by alpha.)
-		box:SetSize(width, prompt:GetHeight() > 0 and prompt:GetHeight() or 24)
-		box:SetPoint("LEFT", prompt, "LEFT", -8, 0)
-		box.bg:Hide()
-	else
-		box:SetSize(width, 30)
-		box.bg:Show()
-		if legend then
-			box:SetPoint("RIGHT", legend, "LEFT", -4, 0)
-		elseif want.act == "bags" and Shown(rawget(_G, "BankFrame")) then
-			box:SetPoint("TOPRIGHT", BankFrame, "BOTTOMRIGHT", 0, -4)
+	-- The prompts, in the game's order, Square's ours.
+	local squareKey = rawget(_G, "GAMEPAD_FACE_LEFT") or "PAD3"
+	local list, placed = {}, false
+	for _, entry in ipairs(legend and GamePrompts(legend) or {}) do
+		if entry.square then
+			if not placed then
+				table.insert(list, { key = squareKey, text = want.label })
+				placed = true
+			end
 		else
-			box:SetPoint("BOTTOM", want.button, "TOP", 0, 6)
+			table.insert(list, { from = entry.frame })
 		end
 	end
-	for _, frame in ipairs(SquarePrompts(legend)) do
-		local alpha = frame:GetAlpha()
-		if alpha ~= 0 then
-			dimmed[frame] = alpha
-			frame:SetAlpha(0)
+	if not placed then
+		table.insert(list, math.min(2, #list + 1), { key = squareKey, text = want.label })
+	end
+	-- Laid out as the game lays its row out.
+	local x, height = LEGEND_PAD, 24
+	for index, entry in ipairs(list) do
+		local prompt = Copy(index, entry.from, entry.key, entry.text, true)
+		if entry.text == want.label then
+			row.text = prompt.ControlDescText.FontString
+			row.square = prompt
+		end
+		prompt:ClearAllPoints()
+		prompt:SetPoint("TOPLEFT", row, "TOPLEFT", x, -LEGEND_PAD)
+		x = x + prompt:GetWidth() + PROMPT_GAP
+		height = math.max(height, prompt:GetHeight())
+	end
+	for index = #list + 1, #row.prompts do
+		row.prompts[index]:Hide()
+	end
+	row:SetSize(x - PROMPT_GAP + LEGEND_PAD, height + 2 * LEGEND_PAD)
+	-- Its ground and edge: the game row's own, as they are now (neutral or focused).
+	local bgAtlas = container and container.backgroundSlot and container.backgroundSlot:GetAtlas()
+	local edgeAtlas = container and container.backgroundBorder and container.backgroundBorder:GetAtlas()
+	row.bg:SetAtlas(bgAtlas or ROW_BG)
+	row.edge:SetAtlas(edgeAtlas or ROW_EDGE)
+	row.edge:SetShown(not (container and container.backgroundBorder and not container.backgroundBorder:IsShown()))
+	-- Where: over the game's row, at its scale; it grows away from the modifier part when the row has
+	-- one, else to the left (the bag sits at the screen's right).
+	row:ClearAllPoints()
+	if container then
+		local scale = (container:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+		row:SetScale(scale > 0 and scale or 1)
+		if legend.modifierFrame and Shown(legend.modifierFrame) then
+			row:SetPoint("TOPLEFT", container, "TOPLEFT")
+		else
+			row:SetPoint("TOPRIGHT", container, "TOPRIGHT")
+		end
+		Dim(container)
+	else
+		row:SetScale(1)
+		if want.act == "bags" and Shown(rawget(_G, "BankFrame")) then
+			row:SetPoint("TOPRIGHT", BankFrame, "BOTTOMRIGHT", 0, -4)
+		else
+			row:SetPoint("BOTTOM", want.button, "TOP", 0, 6)
 		end
 	end
-	box:Show()
-	return box
+	row:Show()
+	return row
 end
 
 -- Hold {top} to Clean Up. ------------------------------------------------------------------------
@@ -492,8 +632,8 @@ end
 ns.On("PLAYER_REGEN_DISABLED", function()
 	Moves.HoldStop()
 	Undim()
-	if chip then
-		chip:Hide()
+	if row then
+		row:Hide()
 	end
 end)
 

@@ -1,7 +1,8 @@
 -- Square at the bank and the mailbox, hold Triangle to Clean Up (spec doc, "Bags: Square at the bank
 -- and the mailbox, hold Triangle to Clean Up"). Its done test, in the mock:
---  1. bank open, the pointer on an item in your bags: {left} is FamiliarPad's, says To Bank on the
---     game's own Square prompt (made clear, never hidden), and one press is the game's own
+--  1. bank open, the pointer on an item in your bags: {left} is FamiliarPad's, says To Bank as an
+--     entry of the game's hint row (drawn again from the game's templates, in its order, nothing
+--     over another; the game's row made clear, never hidden), and one press is the game's own
 --     UseContainerItem with the bank's type;
 --  2. on an item in the bank's slots: To Bags, UseContainerItem moves it back;
 --  3. a full side: no words and {left} stays the game's; a stack with room still goes; the game's
@@ -83,14 +84,76 @@ function Run(ns)
 	end
 	local bag = ContainerFrameCombinedBags
 	-- The bag's hint row (the footer's legend) with the game's Square prompt in it.
+	-- (As inputlegendpromptgroup.lua builds it: a container with the footer slot's ground and edge, the
+	-- prompts from the game's template 10 in and 15 apart: Select, Use (Square), More, Close.)
 	local legend = CreateFrame("Frame", nil, bag)
-	legend:SetSize(400, 30)
 	legend:SetPoint("TOP", bag, "BOTTOM")
-	local square = CreateFrame("Frame", nil, legend)
-	square:SetSize(90, 24)
-	square:SetPoint("LEFT", legend, "LEFT", 100, 0)
-	legend.promptFrames = { XBOXPAD3SLASH = square }
+	local container = CreateFrame("Frame", nil, legend)
+	container:SetPoint("TOPLEFT", legend, "TOPLEFT")
+	container.backgroundSlot = container:CreateTexture()
+	container.backgroundSlot:SetAllPoints()
+	container.backgroundSlot:SetAtlas("gamepad-footer-slot-bg")
+	container.backgroundBorder = container:CreateTexture()
+	container.backgroundBorder:SetAllPoints()
+	container.backgroundBorder:SetAtlas("gamepad-footer-slot-frameneutral")
+	legend.promptContainerFrame = container
+	legend.promptFrames = {}
+	local function GamePrompt(key, text)
+		local prompt = CreateFrame("Frame", nil, container, "InputPromptOneIconWithTextTemplate")
+		prompt:SetPromptInputIconKey(1, key)
+		prompt:SetPromptText(text)
+		prompt.template = "StandardOneIcon"
+		legend.promptFrames["StandardOneIcon" .. key .. "SLASH"] = prompt
+		return prompt
+	end
+	InputPromptLegends = { PromptTemplates = { StandardOneIcon = { name = "StandardOneIcon", template = "InputPromptOneIconWithTextTemplate" } } }
+	local square
+	local function LayOut()
+		local x = 10
+		for _, key in ipairs({ "PAD1", "PAD3", "PAD4", "PAD2" }) do
+			local prompt = legend.promptFrames["StandardOneIcon" .. key .. "SLASH"]
+			if prompt:IsShown() then
+				prompt:ClearAllPoints()
+				prompt:SetPoint("TOPLEFT", container, "TOPLEFT", x, -10)
+				x = x + prompt:GetWidth() + 15
+			end
+		end
+		container:SetSize(x - 15 + 10, 44)
+		legend:SetSize(x - 15 + 10, 44)
+	end
+	GamePrompt("PAD1", "Select")
+	square = GamePrompt("PAD3", "Use")
+	GamePrompt("PAD4", "More")
+	GamePrompt("PAD2", "Close")
+	LayOut()
 	bag.gamepadFooter.inputLegend = legend
+	-- What FamiliarPad's row shows: each prompt's words, left to right, and whether any two touch.
+	local function RowWords()
+		local row = Moves.Draw()
+		if not (row and row:IsShown()) then
+			return nil
+		end
+		MOCK.ResolveLayout()
+		local words, last, touching = {}, nil, false
+		local shown = {}
+		for _, prompt in ipairs(row.prompts) do
+			if prompt:IsShown() then
+				table.insert(shown, prompt)
+			end
+		end
+		table.sort(shown, function(a, b) return a:GetLeft() < b:GetLeft() end)
+		for _, prompt in ipairs(shown) do
+			table.insert(words, prompt.ControlDescText.FontString:GetText())
+			if last and last:GetRight() + 15 > prompt:GetLeft() + 0.5 then
+				touching = true
+			end
+			if prompt:GetRight() > row:GetRight() - 10 + 0.5 or prompt:GetLeft() < row:GetLeft() + 10 - 0.5 then
+				touching = true
+			end
+			last = prompt
+		end
+		return table.concat(words, " | "), touching, row
+	end
 	local function On(key) return GetBindingAction(key) end
 	local SQUARE, TRIANGLE = "CLICK FamiliarPadSpellbookKeys:PAD3", "CLICK FamiliarPadSpellbookKeys:PAD4"
 	local function Cell(slot)
@@ -112,8 +175,8 @@ function Run(ns)
 		MOCK.Flush()
 	end
 	local function Words()
-		local chip = Moves.Draw()
-		return chip and chip:IsShown() and chip.text:GetText() or nil
+		local row = Moves.Draw()
+		return row and row:IsShown() and row.text:GetText() or nil
 	end
 	local used
 	local use = C_Container.UseContainerItem
@@ -149,8 +212,23 @@ function Run(ns)
 	equal(On("PAD3"), SQUARE, "bank open, on an item: {left} is FamiliarPad's")
 	equal(On("PAD4"), TRIANGLE, "and {top} still its (the Item Menu)")
 	contains(Words() or "", "To Bank", "the words say To Bank")
-	equal(square:GetAlpha(), 0, "on the game's Square prompt, made clear")
-	check(square:IsShown(), "never hidden")
+	-- (The author, 12 Dec: To Bank sat in a box of its own, or over More. An entry of the game's row.)
+	local words, touching, row = RowWords()
+	equal(words, "Select | To Bank | More | Close", "the game's row again, To Bank in Square's place")
+	check(not touching, "15 apart and 10 in from the edges, as the game's: nothing over another")
+	equal(row.bg:GetAtlas() .. " " .. row.edge:GetAtlas(), "gamepad-footer-slot-bg gamepad-footer-slot-frameneutral", "on the game row's own ground and edge")
+	equal(row.prompts[2].InputIcons[1].mappedButtonKey, "PAD3", "Square's glyph, from the game's template")
+	equal(row.prompts[1].InputIcons[1].mappedButtonKey, "PAD1", "and the game's own glyphs on the rest")
+	equal(container:GetAlpha(), 0, "the game's row made clear")
+	check(container:IsShown() and square:IsShown(), "never hidden")
+	-- An item with no Square prompt of the game's (cloth): To Bank second, after Select, as the game orders Square.
+	square:Hide()
+	LayOut()
+	words, touching = RowWords()
+	equal(words, "Select | To Bank | More | Close", "no Square prompt: To Bank after Select, in the row")
+	check(not touching, "and nothing touches")
+	square:Show()
+	LayOut()
 	Square()
 	equal(used and table.concat({ used[1], used[2], tostring(used[3]) }, " "), "0 2 0", "one press: UseContainerItem with the bank's type")
 	contains(ns.LogText(), "bags: {left} To Bank · bag 0 slot 2", "the diary says so")
@@ -171,7 +249,7 @@ function Run(ns)
 	Point(Cell(2))
 	check(On("PAD3") ~= SQUARE, "bank full, the sword: {left} is the game's")
 	equal(Words(), nil, "no words")
-	equal(square:GetAlpha(), 1, "the game's prompt as it is")
+	equal(container:GetAlpha(), 1, "the game's row as it is")
 	Square()
 	equal(used, nil, "nothing of FamiliarPad's moves")
 	Point(Cell(3))
@@ -201,7 +279,7 @@ function Run(ns)
 	Point(Cell(2))
 	check(On("PAD3") ~= SQUARE, "bank closed: the game's again")
 	equal(Words(), nil, "the words go")
-	equal(square:GetAlpha(), 1, "the game's prompt back")
+	equal(container:GetAlpha(), 1, "the game's row back")
 
 	-- 4.
 	mail:Show()
@@ -265,7 +343,7 @@ function Run(ns)
 	Point(Cell(2))
 	MOCK.EnterCombat()
 	check(On("PAD3") ~= SQUARE, "a fight: the game's at once")
-	equal(square:GetAlpha(), 1, "its prompt back")
+	equal(container:GetAlpha(), 1, "its row back")
 	MOCK.LeaveCombat()
 	MOCK.Flush()
 	bank:Hide()
@@ -327,4 +405,5 @@ function Run(ns)
 	manager:RemoveSet(footer)
 	GamepadSharedUtility, GamepadMode, SmartNavigation = nil, nil, nil
 	BankFrame, SendMailFrame, ATTACHMENTS_MAX_SEND, HasSendMailItem, ClickSendMailItemButton = nil, nil, nil, nil, nil
+	InputPromptLegends = nil
 end

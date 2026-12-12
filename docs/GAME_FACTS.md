@@ -1160,6 +1160,18 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
 
 ## Bags
 
+- **File.** The game's hint row under a window (`InputPromptLegends`, `inputlegendpromptgroup.lua`
+  fdid 6220154, 1.60.1.71346): a container (`legend.promptContainerFrame`) with the ground
+  `gamepad-footer-slot-bg` and an edge `gamepad-footer-slot-frameneutral` (`-framefocused`,
+  `-frameenabled` when focused), its prompts 10 in from the edges and 15 apart in one row
+  (`LEGEND_BACKGROUND_PADDING`, `STANDARD_PROMPT_PADDING`); each prompt is a frame of the game's
+  template `InputPromptOneIconWithTextTemplate` (two buttons: `...TwoIconWithText...`;
+  `inputprompts.xml` fdid 6217054): the button's glyph (24), 4, the words in `GameFontNormal`;
+  `SetPromptInputIconKey(n, key)` and `SetPromptText(text)` size it. Kept in `legend.promptFrames`
+  by template name + keys + divider (`StandardOneIconPAD3SLASH` is Square), each with `.template`.
+  A disabled prompt's words are at alpha 0.5. FamiliarPad's To Bank / To Bags / Attach draws the
+  row again from these templates, in the game's order, and makes the game's container clear
+  (`UI/BagMoves.lua`). (Unseen in the game: that row.)
 - **File.** With the game's Gamepad mode on, `ToggleAllBags` goes straight to the combined bag
   frame (`containerframe.lua`); the backpack button's click calls `ToggleBag(0)`; the vendor's
   window calls `OpenAllBags(self)` and later `CloseAllBags(self)`, which only closes bags that

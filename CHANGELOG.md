@@ -71,6 +71,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Bags at the bank and the mailbox: To Bank, To Bags and Attach are an entry of the game's own hint row, with the game's button picture, words and spacing, in the game's order (after Select), and the row grows to fit. They no longer sit in a flat box beside the row or over More.
 - The mouse wheel only scrolls: it moves the list under it three rows and never moves the pick. A picked row scrolled out of view stays picked, and the next press of the pad brings it back into view.
 - Ping on {lb} or {rb}'s set now opens the game's ping wheel on a hold: while that shoulder is held alone, the button is the game's ping key (as Controller Forever's hold pages do). Before, Ping there was one press of /ping with no wheel. /fpad check has a Ping line that says which way each Ping works, and the recorder logs it.
 - First Steps' Target plate shows the buttons your Target Nearest Enemy and Friend are really on (and Hold + {rstick} only with Target In Direction on); the FamiliarPad plate says the hold is a hold (1 second) and names any button Open FamiliarPad is bound to.

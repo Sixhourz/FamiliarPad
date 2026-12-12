@@ -2240,6 +2240,29 @@ local function Dropdown(frame)
 end
 TEMPLATES.WowStyle1FilterDropdownTemplate = Dropdown
 
+-- The game's prompt in a hint row (inputprompts.xml InputPromptOneIconWithTextTemplate, InputPromptMixin
+-- in inputprompts.lua): a 24 glyph, 4, the words; SetPromptText sizes it to them.
+function TEMPLATES.InputPromptOneIconWithTextTemplate(frame)
+	frame:SetSize(24, 24)
+	frame.InputIcon1 = CreateFrame("Frame", nil, frame)
+	frame.InputIcon1:SetSize(24, 24)
+	frame.InputIcon1:SetPoint("TOPLEFT")
+	frame.InputIcons = { frame.InputIcon1 }
+	frame.ControlDescText = CreateFrame("Frame", nil, frame)
+	frame.ControlDescText:SetPoint("LEFT", frame.InputIcon1, "RIGHT", 4, 0)
+	frame.ControlDescText.FontString = frame.ControlDescText:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	function frame:SetPromptInputIconKey(index, key) self.InputIcons[index].mappedButtonKey = key end
+	function frame:SetPromptText(text)
+		self.ControlDescText.FontString:SetText(text)
+		local width = #(text or "") * 7
+		self.ControlDescText:SetSize(width, 12)
+		self:SetSize(24 + 4 + width, 24)
+	end
+	function frame:EnablePrompt() self.ControlDescText:SetAlpha(1) end
+	function frame:DisablePrompt() self.ControlDescText:SetAlpha(0.5) end
+	function frame:EnableOrDisablePrompt(on) if on then self:EnablePrompt() else self:DisablePrompt() end end
+end
+
 -- The game's icon picker (IconSelectorPopupFrameTemplate, SharedUIPanelTemplates): its parts
 -- that an addon fills in, and its mixin's methods, as in the client. Like the template's
 -- method= in the client, its OnShow and OnHide scripts are the mixin's own, bound when the
