@@ -216,6 +216,68 @@ function Run(ns)
 	equal(bag:GetPoint(1), "CENTER", "the open bag moved there")
 	G.SetPosition("bottomright")
 
+	-- Edit Mode's sample (the author, 12 Dec 1:32 PM CT): with the bags picked, a sample of the bag fades in
+	-- where they open, at their size, with the player's own items; the game's bag stays shut (rule 11).
+	if bag:IsShown() then
+		ToggleAllBags()
+	end
+	check(not bag:IsShown(), "the bag shut before Edit Mode")
+	check(EM.Enter(), "Edit Mode opens again")
+	EM.Focus("bar")
+	check(G.SampleFrame() == nil, "another piece picked: no sample")
+	EM.Focus("bags")
+	local sample = G.SampleFrame()
+	check(sample ~= nil, "the bags picked: the sample shows")
+	check(not bag:IsShown(), "and the game's bag stays shut")
+	check(not sample:IsMouseEnabled(), "the sample takes no mouse")
+	local freeText, free, total = G.FreeText()
+	equal(sample.title:GetText(), freeText, "its band as the bag's: Bags · Free X of Y")
+	MOCK.ResolveLayout()
+	box = EM.State().boxes[EM.State().at]
+	local function Screen(frame)
+		local x, y = frame:GetCenter()
+		local s = frame:GetEffectiveScale()
+		return x * s, y * s, frame:GetWidth() * s, frame:GetHeight() * s
+	end
+	local sx, sy, sw, sh = Screen(sample)
+	local bx, by, bw2, bh2 = Screen(box)
+	check(math.abs(sx - bx) < 2 and math.abs(sy - by) < 2, ("on the box: sample %.0f,%.0f, box %.0f,%.0f"):format(sx, sy, bx, by))
+	check(math.abs(sw - bw2) < 2 and math.abs(sh - bh2) < 2, ("at the box's size: sample %.0f x %.0f, box %.0f x %.0f"):format(sw, sh, bw2, bh2))
+	local icons, empty, inside = 0, 0, true
+	for _, cell in ipairs(sample.cells) do
+		if cell:IsShown() then
+			if cell.icon:IsShown() then icons = icons + 1 end
+			if cell.empty:IsShown() then empty = empty + 1 end
+			local l, b, r, t = cell:GetLeft(), cell:GetBottom(), cell:GetRight(), cell:GetTop()
+			inside = inside and l >= sample:GetLeft() and r <= sample:GetRight() and b >= sample:GetBottom() and t <= sample:GetTop()
+		end
+	end
+	equal(icons, total - free, "the items in the player's bags")
+	equal(empty, free, "and the free slots, as empty sockets")
+	check(inside, "every cell inside the sample")
+	local sword
+	for _, cell in ipairs(sample.cells) do
+		if cell:IsShown() and cell.level:GetText() == "42" then sword = cell end
+	end
+	check(sword ~= nil, "the sword's cell, its item level 42")
+	sword = sword or sample.cells[1]
+	local r, g, b = sword.edge:GetVertexColor()
+	check(sword.icon:IsShown() and b > g, "the sword's edge in its quality colour (rare: blue)")
+	MOCK.Pad("PAD1")
+	EM.MoveBy(-200, 0)
+	MOCK.ResolveLayout()
+	local nx = Screen(sample)
+	check(math.abs((sx - nx) - 200 * box:GetEffectiveScale()) < 3, ("held and moved, the sample follows (%.0f to %.0f)"):format(sx, nx))
+	MOCK.Pad("PAD1")
+	EM.Focus("bar")
+	check(G.SampleFrame() == nil, "picking another piece hides it")
+	EM.Focus("bags")
+	check(G.SampleFrame() ~= nil, "back on the bags, it shows again")
+	EM.Leave(true)
+	check(not EM.IsOpen() and G.SampleFrame() == nil, "and Edit Mode closed, it's gone")
+	check(not bag:IsShown(), "the game's bag never opened")
+	G.SetPosition("bottomright")
+
 	-- Interface › Bags.
 	UI.Open("Interface", "Bags")
 	local page = UI.CurrentPage()

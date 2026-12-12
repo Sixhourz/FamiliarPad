@@ -1263,6 +1263,13 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
   `gamepadFooter`: it shows while the bag has the controller. BagPad's rules kept: the game's art
   is faded with SetAlpha, never hidden; FamiliarPad's frame is made at login and takes no mouse.
   Moving or sizing the bag in a fight is refused (its cells are secure): it waits.
+- **File.** The combined bag's layout (`containerframe.lua` 5613773, `ContainerFrameCombinedBagsMixin`):
+  10 columns (`GetColumns`), items 37 with 5 between (`ITEM_SPACING_X` / `_Y`), width 10 items + 15;
+  with the pad, rows for the bags' slots plus `NUM_CONTAINER_FRAMES` (the bag buttons), height the rows
+  + 63 + the money row + 12; the grid fills `BottomRightToTopLeft` from the money frame's top right, so
+  the top row is the short one. FamiliarPad's Edit Mode sample of the bag (`GameBags.Sample`) draws
+  this layout on its own frame with the player's items read from `C_Container`; the game's bag is never
+  opened for it. (Unseen in the game: the sample.)
 - **The bag's footer is not a frame (the author's run, 11 Dec 9:28 PM).** `bag.gamepadFooter` is made by
   `GamepadSharedUtility.CreatePromptedBindingFooter` (`promptedbindingfooter.lua`, fdid 7419447):
   `CreateAndInitFromMixin(PromptedBindingFooterMixin, ...)`, a plain table. No `IsShown`, no

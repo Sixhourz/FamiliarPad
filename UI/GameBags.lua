@@ -113,7 +113,11 @@ function GameBags.Spot()
 end
 
 -- After the game has placed them (and when a setting changes): Size, and the place Position says.
+local SampleFollows
 function GameBags.Place()
+	if SampleFollows then
+		SampleFollows()
+	end
 	local bag = Bag()
 	if not bag or not ns.db or not ns.Active() then
 		return
@@ -202,12 +206,9 @@ local function GameParts(bag)
 	return list
 end
 
-local function MakeDress(bag)
-	dress = CreateFrame("Frame", nil, bag)
-	UI.Name(dress, "gamebags.dress", "overlay")
-	dress:SetAllPoints(bag)
-	dress:SetFrameLevel(math.max((bag:GetFrameLevel() or 1) - 1, 0))
-	dress:EnableMouse(false)
+-- The bag's look on a frame of FamiliarPad's: the fill, the window's metal frame and the title band.
+-- (One look for the dress under the game's bag and Edit Mode's sample of it: rule 9.)
+local function Look(dress)
 	dress.fill = UI.Fill(dress:CreateTexture(nil, "BACKGROUND", nil, -6), { C.window[1], C.window[2], C.window[3], 0.96 })
 	dress.fill:SetPoint("TOPLEFT", 4, -4)
 	dress.fill:SetPoint("BOTTOMRIGHT", -4, 4)
@@ -223,6 +224,22 @@ local function MakeDress(bag)
 	if not dress.metal then
 		dress.line = UI.Outline(dress, 2, C.edge)
 	end
+	-- The title band: Bags · Free X of Y (the game's own "(13)" count is faded).
+	local band = CreateFrame("Frame", nil, dress)
+	band:SetAllPoints()
+	band:SetFrameLevel(dress:GetFrameLevel())
+	dress.title = UI.BandTitle(UI.Text(band, "GameFontNormal", C.title))
+	dress.title:SetPoint("CENTER", dress, "TOP", 0, -(UI.FRAME and UI.FRAME.top or 30) / 2)
+	return dress
+end
+
+local function MakeDress(bag)
+	dress = CreateFrame("Frame", nil, bag)
+	UI.Name(dress, "gamebags.dress", "overlay")
+	dress:SetAllPoints(bag)
+	dress:SetFrameLevel(math.max((bag:GetFrameLevel() or 1) - 1, 0))
+	dress:EnableMouse(false)
+	Look(dress)
 	-- The gold glow, only while the bag has the controller.
 	if UI.HasArt("gamepad-uiframemetal-focus") then
 		dress.glow = dress:CreateTexture(nil, "BACKGROUND", nil, -8)
@@ -231,12 +248,6 @@ local function MakeDress(bag)
 		dress.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
 		dress.glow:Hide()
 	end
-	-- The title band: Bags · Free X of Y (the game's own "(13)" count is faded).
-	local band = CreateFrame("Frame", nil, dress)
-	band:SetAllPoints()
-	band:SetFrameLevel(dress:GetFrameLevel())
-	dress.title = UI.BandTitle(UI.Text(band, "GameFontNormal", C.title))
-	dress.title:SetPoint("CENTER", dress, "TOP", 0, -(UI.FRAME and UI.FRAME.top or 30) / 2)
 	dress:Hide()
 	-- (The bag has the controller from its FocusGamepad to its UnfocusGamepad, which show and hide
 	-- its footer. The footer is a plain table, PromptedBindingFooterMixin made by
@@ -474,6 +485,157 @@ ns.On("UI_ERROR_MESSAGE", function(_, _, text)
 		ns.Log("game", "bag cooldown: %s", facts)
 	end
 end)
+
+---------------------------------------------------------------------------
+-- Edit Mode's sample of the bag (the author, 12 Dec 1:32 PM CT: the rings, the Interact Prompt and the
+-- cast bar fade in while their box is picked; the bags should too). FamiliarPad never opens the game's
+-- bag (CLAUDE.md rule 11), so the sample is a frame of FamiliarPad's: the bag's look (Look), its size
+-- and place (Size, Spot) and the player's own items, read with C_Container, laid out as the game lays
+-- out the combined bag (containerframe.lua 5613773: 10 columns, items 37 with 5 between, filled from
+-- the bottom right, the money under them). It takes no mouse and no pad, and is made the first time
+-- Edit Mode picks the bags, never while the game's bag is open.
+
+local SAMPLE = { columns = 10, cell = 37, gap = 5, right = 8, bottom = 30, top = 62 }
+local sample
+
+local function SampleScale()
+	return GameScale() * (ns.db.bags.scale or 1)
+end
+
+local function SampleItems()
+	local list = {}
+	for _, bag in ipairs(ns.BagList()) do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+			table.insert(list, C_Container.GetContainerItemInfo(bag, slot) or false)
+		end
+	end
+	return list
+end
+
+local function SampleCell(index)
+	local cell = sample.cells[index]
+	if cell then
+		return cell
+	end
+	local size = SAMPLE.cell
+	cell = CreateFrame("Frame", nil, sample)
+	cell:SetSize(size, size)
+	cell.empty = cell:CreateTexture(nil, "BACKGROUND", nil, -6)
+	cell.empty:SetAtlas("gamepad-actionbar-slot-bg-empty")
+	cell.empty:SetAllPoints()
+	cell.shadow = cell:CreateTexture(nil, "BACKGROUND", nil, -7)
+	cell.shadow:SetAtlas("gamepad-actionbar-squareslot-dropshadow")
+	cell.shadow:SetPoint("CENTER", 0, -2)
+	cell.shadow:SetSize(size * SHADOW, size * SHADOW)
+	cell.icon = cell:CreateTexture(nil, "ARTWORK")
+	cell.icon:SetAllPoints()
+	cell.edge = cell:CreateTexture(nil, "OVERLAY", nil, 1)
+	cell.edge:SetAtlas("gamepad-actionbar-squareslot-border-normal")
+	cell.edge:SetAllPoints()
+	cell.level = cell:CreateFontString(nil, "OVERLAY", LEVEL_FONT)
+	cell.level:SetPoint("TOPLEFT", 3, -3)
+	cell.count = cell:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+	cell.count:SetPoint("BOTTOMRIGHT", -2, 2)
+	sample.cells[index] = cell
+	return cell
+end
+
+local function DrawSample()
+	local scale = SampleScale()
+	local width, height = GameBags.Size()
+	width, height = width / scale, height / scale
+	sample:SetScale(scale)
+	sample:SetSize(width, height)
+	sample.title:SetText(Title())
+	local items = SampleItems()
+	local step = SAMPLE.cell + SAMPLE.gap
+	local rows = math.max(0, math.floor((height - SAMPLE.top - SAMPLE.bottom + SAMPLE.gap) / step))
+	local shown = math.min(#items, rows * SAMPLE.columns)
+	for index = 1, math.max(shown, #sample.cells) do
+		local cell = index <= shown and SampleCell(index) or sample.cells[index]
+		if index > shown then
+			cell:Hide()
+		else
+			-- (BottomRightToTopLeft: the last item at the bottom right, the top row the short one.)
+			local back = shown - index
+			cell:ClearAllPoints()
+			cell:SetPoint("BOTTOMRIGHT", sample, "BOTTOMRIGHT", -SAMPLE.right - (back % SAMPLE.columns) * step,
+				SAMPLE.bottom + math.floor(back / SAMPLE.columns) * step)
+			local info = items[index]
+			cell.icon:SetShown(info and true or false)
+			cell.empty:SetShown(not info)
+			if info then
+				cell.icon:SetTexture(info.iconFileID)
+				local r, g, b = 1, 1, 1
+				if info.quality and info.quality >= 2 then
+					r, g, b = QualityColor(info.quality)
+				end
+				cell.edge:SetVertexColor(r or 1, g or 1, b or 1, 1)
+				cell.edge:SetAlpha(0.95)
+				local level = info.quality and info.quality >= 1 and ItemLevel(info.itemID, info.hyperlink)
+				cell.level:SetText(level and tostring(level) or "")
+				cell.count:SetText(info.stackCount and info.stackCount > 1 and tostring(info.stackCount) or "")
+			else
+				cell.edge:SetVertexColor(1, 1, 1, 1)
+				cell.edge:SetAlpha(0.45)
+				cell.level:SetText("")
+				cell.count:SetText("")
+			end
+			cell:Show()
+		end
+	end
+	local coins = rawget(_G, "GetCoinTextureString") or (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString)
+	local money = rawget(_G, "GetMoney")
+	sample.money:SetText(coins and money and coins(money()) or "")
+	sample.shown = shown
+end
+
+local function PlaceSample()
+	local scale = SampleScale()
+	local x, y = GameBags.Spot()
+	sample:ClearAllPoints()
+	sample:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
+end
+
+-- Edit Mode's preview of the bags piece (Core/Pieces.lua): on, the sample fades in where they open.
+function GameBags.Sample(on)
+	if not on then
+		if sample then
+			sample:Hide()
+		end
+		return nil
+	end
+	if not sample then
+		sample = CreateFrame("Frame", nil, UIParent)
+		UI.Name(sample, "gamebags.sample", "overlay")
+		sample:SetFrameStrata("MEDIUM")
+		sample:EnableMouse(false)
+		sample.cells = {}
+		Look(sample)
+		sample.money = sample:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		sample.money:SetPoint("BOTTOMRIGHT", -SAMPLE.right - 4, 10)
+		sample:Hide()
+	end
+	DrawSample()
+	PlaceSample()
+	if not sample:IsShown() then
+		sample:Show()
+		UI.FadeIn(sample, UI.MOTION.page)
+	end
+	ns.Log("ui", "edit: bags sample %d items, %.0f x %.0f", sample.shown, GameBags.Size())
+	return sample
+end
+function GameBags.SampleFrame()
+	return sample and sample:IsShown() and sample or nil
+end
+
+-- Edit Mode moved or sized the bags: the sample follows.
+function SampleFollows()
+	if sample and sample:IsShown() then
+		DrawSample()
+		PlaceSample()
+	end
+end
 
 ---------------------------------------------------------------------------
 -- Drawing.
