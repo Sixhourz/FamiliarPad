@@ -24,7 +24,7 @@
 --  5. The look is FamiliarPad's (the bag item menu's): the game's metal frame and gold glow, the
 --     title in the band, UI.ListRow rows, the prompt line under them.
 --
--- Done when seen in the game: Start, L1 to the Left page, Minimap Settings: the menu opens by the
+-- Seen in the author's game, 12 Dec 5:06 PM CT ("works great"). The check: Start, L1 to the Left page, Minimap Settings: the menu opens by the
 -- minimap; Cross on Find Herbs ticks it and the minimap shows herbs; right stick up zooms in; Circle
 -- closes it.
 
