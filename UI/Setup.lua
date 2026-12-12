@@ -810,6 +810,7 @@ function Setup.Refresh()
 	-- (Bind's heading is its point, the four face buttons big; Sets keeps its name.)
 	frame.stepName.keySize = key == "bind" and FACE_KEYS or nil
 	frame.stepName:SetText(key == "bind" and Setup.FACE_HEAD or step.name)
+	frame.face:SetText(key == "interact" and Setup.InteractText() or Setup.FACE_TEXT)
 	frame.stepName:Show()
 	local y = key == "bind" and -(92 + math.max(FACE_KEYS, math.ceil(frame.stepName:GetStringHeight())) + 12) or -124
 	local saved = FS.Saved()
@@ -845,7 +846,7 @@ function Setup.Refresh()
 		frame.how:ClearAllPoints()
 		frame.how:SetPoint("TOPLEFT", S.pad, y)
 		frame.how:SetPoint("RIGHT", -S.pad, 0)
-		frame.how.text:SetText(step.line())
+		frame.how.text:SetText(key == "interact" and "{bottom} Next" or step.line())
 		frame.how:Show()
 		y = y - HOW_H - 14
 	end
@@ -870,6 +871,8 @@ function Setup.Refresh()
 	frame:SetSize(STRIP_W, -y + S.hints)
 	if key == "sets" then
 		Hints({ { "ltrt", "Hold: Show Set" }, { "bottom", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
+	elseif key == "interact" then
+		Hints({ { "bottom", "Next" }, { "right", "Back" }, { "menu", "Close" } })
 	else
 		Hints({ { "bottom", "Try It" }, { "top", "Skip" }, { "right", "Back" }, { "menu", "Close" } })
 	end
@@ -880,19 +883,69 @@ function Setup.Refresh()
 	end
 	-- (Bind: the four face buttons lit on the real bar, as Quick Bind lights a selected one, the rest dimmed.)
 	if UI.BindWalk then
-		UI.BindWalk.Light(key == "bind")
+		UI.BindWalk.Light(key == "bind" or key == "interact", nil,
+			key == "interact" and { ns.FirstSteps.InteractSpot() } or nil)
 	end
+	Setup.ShowPrompt(key == "interact")
 end
 
--- Which of the strip's two steps shows: Bind once Sets is done or skipped, else Sets.
+-- The strip's steps, in order (Interact since 12 Dec, board InteractStep).
+Setup.STRIP = { "sets", "interact", "bind" }
+local ON_STRIP = { sets = true, interact = true, bind = true }
+-- Which of the strip's steps shows: the step now if it is one of them, else the first not done.
 function Setup.StripStep()
 	local FS = ns.FirstSteps
 	local now = FS.Current()
-	if now == "sets" or now == "bind" then
+	if ON_STRIP[now] then
 		return now
 	end
-	return FS.Saved().done.sets and "bind" or "sets"
+	local done = FS.Saved().done
+	for _, key in ipairs(Setup.STRIP) do
+		if not done[key] then
+			return key
+		end
+	end
+	return "bind"
 end
+-- Interact's two lines: with the Interact Prompt On, the prompt is shown above the bar; else its button.
+function Setup.InteractText()
+	local spot = "{" .. ns.FirstSteps.InteractSpot() .. "}"
+	if ns.PromptOn and ns.PromptOn() then
+		return "Near an NPC, a mailbox or loot, this fades in above your bar.\nPress " .. spot .. " then: talk, loot, open."
+	end
+	return "Near an NPC, a mailbox or loot, press " .. spot .. ": talk, loot, open.\nIts button is lit on your bar."
+end
+
+-- Interact shows the Interact Prompt in its real place, faded in and lit with the frame's gold glow
+-- (the author, 12 Dec 4:02 PM CT: "emboldened and highlighted so their eyes are drawn to it").
+local function ShowPrompt(on)
+	local Prompt = UI.InteractPrompt
+	if not Prompt then
+		return
+	end
+	on = on and ns.PromptOn and ns.PromptOn() or false
+	if on == (state.prompt or false) then
+		return
+	end
+	state.prompt = on
+	local plate = Prompt.Preview(on)
+	if on and plate then
+		Prompt.Play("in")
+		if not plate.guideGlow then
+			plate.guideGlow = plate:CreateTexture(nil, "BACKGROUND", nil, -8)
+			plate.guideGlow:SetAtlas("gamepad-uiframemetal-focus")
+			plate.guideGlow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+			plate.guideGlow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
+		end
+		plate.guideGlow:Show()
+	else
+		local frame = Prompt.Frame()
+		if frame and frame.guideGlow then
+			frame.guideGlow:Hide()
+		end
+	end
+end
+Setup.ShowPrompt = ShowPrompt
 
 -- Leaves a page of Custom: what was only being tried goes back.
 local function Leave(page)
@@ -909,6 +962,7 @@ local function Go(page, at)
 	if UI.Bar and UI.Bar.Quick and state.page == "bar" and page ~= "bar" then
 		UI.Bar.Quick(nil)
 		if UI.BindWalk then UI.BindWalk.Light(false) end
+		ShowPrompt(false)
 	end
 	state.page = page
 	local cards = Cards(page)
@@ -928,7 +982,7 @@ local function Go(page, at)
 		state.resultSeen = false
 		-- (The guide's end starts First Steps: from Sets, or the first not done.)
 		local now = ns.FirstSteps.Current()
-		if now ~= "sets" and now ~= "bind" then
+		if not ON_STRIP[now] then
 			ns.FirstSteps.Start()
 		end
 	end
@@ -968,6 +1022,8 @@ function Setup.Pad(spot)
 			return
 		elseif spot == "bottom" and key == "sets" then
 			FS.Skip("sets")
+		elseif spot == "bottom" and key == "interact" then
+			FS.Done("interact") -- (Next: seen here, no NPC to find)
 		elseif spot == "bottom" and key == "bind" then
 			-- (Quick Bind as built; a bind made there ticks Bind, closing it with none skips it.)
 			Setup.Finish(true)
@@ -1123,8 +1179,10 @@ function Setup.Finish(toQuick)
 	if state.page == "bar" then
 		if UI.Bar and UI.Bar.Quick then UI.Bar.Quick(nil) end
 		if UI.BindWalk then UI.BindWalk.Light(false) end
+		ShowPrompt(false)
 		local FS = ns.FirstSteps
 		if not toQuick and FS.Current() == "sets" then FS.Skip("sets") end
+		if not toQuick and FS.Current() == "interact" then FS.Skip("interact") end
 		if not toQuick and FS.Current() == "bind" then FS.Skip("bind") end
 	end
 	frame:Hide()

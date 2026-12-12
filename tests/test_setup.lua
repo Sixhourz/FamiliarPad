@@ -144,8 +144,36 @@ function Run(ns)
 	equal(ns.FirstSteps.Current(), "sets", "one trigger: Sets not done yet")
 	Pad("PADRTRIGGER", true, false)
 	check(ns.FirstSteps.Saved().done.sets, "both triggers held: Sets ticks")
-	contains(frame.stepName:GetText(), "Change Any Button, Even These", "and the strip shows Bind, led by its point")
+	-- Interact (the author, 12 Dec 4:02 PM CT, board InteractStep): shown on the strip, Next ticks it, no NPC to find.
+	equal(Setup.StripStep(), "interact", "then Interact, on the strip")
+	equal(frame.stepName:GetText(), "Interact", "the strip shows Interact")
 	equal(frame.count:GetText(), "2 of 6", "2 of 6")
+	local spot = ns.FirstSteps.InteractSpot()
+	contains(frame.face:GetText(), "Near an NPC, a mailbox or loot", "what Interact does")
+	check(UI.Bar.SlotOf("", spot).walkRing:IsShown(), "Interact's button lit on the bar")
+	for _, other in ipairs(UI.BindWalk.FACES) do
+		if other ~= spot then
+			equal(UI.Bar.SlotOf("", other):GetAlpha(), UI.BindWalk.DIM, "the other face buttons dimmed: " .. other)
+			check(not UI.Bar.SlotOf("", other).walkRing:IsShown(), "and not lit: " .. other)
+		end
+	end
+	equal(UI.Bar.SlotOf("", "up"):GetAlpha(), UI.BindWalk.DIM, "the D-pad dimmed too")
+	check(not UI.InteractPrompt.Previewing(), "the Interact Prompt Off: no plate shown")
+	-- With the Interact Prompt On: its plate fades in, in its real place, with the gold glow.
+	ns.db.prompt.on = true
+	state.prompt = nil
+	Setup.Refresh()
+	check(UI.InteractPrompt.Previewing(), "the Interact Prompt On: its plate is shown")
+	local plate = UI.InteractPrompt.Frame()
+	check(plate:IsShown() and plate.guideGlow and plate.guideGlow:IsShown(), "lit with the gold glow")
+	contains(frame.face:GetText(), "this fades in above your bar", "and the words point at it")
+	check(not ns.FirstSteps.Saved().done.interact, "nothing ticks by itself")
+	Pad("PAD1")
+	check(ns.FirstSteps.Saved().done.interact, "Next ticks Interact")
+	check(not UI.InteractPrompt.Previewing() and not plate.guideGlow:IsShown(), "the plate goes with the step")
+	ns.db.prompt.on = false
+	contains(frame.stepName:GetText(), "Change Any Button, Even These", "and the strip shows Bind, led by its point")
+	equal(frame.count:GetText(), "3 of 6", "3 of 6")
 	contains(ns.FirstSteps.Step("bind").tip(), "spellbook", "the spellbook's way is on Home's tip line")
 	check(not frame.holds:IsShown() and not frame.result:IsShown(), "Bind has no extra lines: the dark world says the guide has the pad")
 	-- (The author, 12 Dec 9:27 AM CT, board BindFaceButtons: the face buttons on their own pointed out and lit.)
@@ -397,7 +425,7 @@ function Run(ns)
 	-- Layout: every page at every screen size, with the longest controller name.
 	local pages = {
 		{ "welcome" }, { "controller" }, { "controller", 2 }, { "targeting" }, { "screens" }, { "pick" },
-		{ "moving" }, { "moving", 4 }, { "bar", 1, "sets" }, { "bar", 1, "bind" },
+		{ "moving" }, { "moving", 4 }, { "bar", 1, "sets" }, { "bar", 1, "interact" }, { "bar", 1, "bind" },
 	}
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = size
