@@ -95,6 +95,23 @@ function Run(ns)
 	equal(On("PADRSHOULDER"), "CLICK FamiliarPadSpellbookKeys:PADRSHOULDER", "{rb} is FamiliarPad's while the bag has the controller")
 	equal(On("PADLSHOULDER"), "CLICK FamiliarPadSpellbookKeys:PADLSHOULDER", "and {lb}")
 
+	-- The tooltip beside the bag (UI/GameBags.lua TipPlace): the game's own call, then FamiliarPad's place.
+	local function Tip(cell)
+		GameTooltip:ClearAllPoints()
+		ContainerFrameItemButton_CalculateItemTooltipAnchors(cell, GameTooltip)
+		local last = GameTooltip.points[#GameTooltip.points]
+		return ("%s %s %s"):format(last[1], last[2] == bag and "bag" or last[2] == cell and "cell" or "?", last[3]), #GameTooltip.points
+	end
+	local where, count = Tip(Cell(0, 1))
+	equal(where, "BOTTOMRIGHT bag BOTTOMLEFT", "an item's tooltip sits beside the bag, on the side with more room")
+	equal(count, 1, "on one anchor")
+	UI.GameBags.SetTipBeside(false)
+	equal((Tip(Cell(0, 1))), "BOTTOMRIGHT cell TOPLEFT", "Tooltip Beside the Bag Off: where the game puts it")
+	UI.GameBags.SetTipBeside(true)
+	MOCK.loadedAddOns.BagPad = true
+	equal((Tip(Cell(0, 1))), "BOTTOMRIGHT cell TOPLEFT", "with BagPad on: the game's place")
+	MOCK.loadedAddOns.BagPad = nil
+
 	-- 2. Fifteen things on the grid: the top row has five places at the right, the bottom row ten.
 	Press("PADRSHOULDER")
 	equal(Tabs.Current(), "gear", "{rb}: Gear")

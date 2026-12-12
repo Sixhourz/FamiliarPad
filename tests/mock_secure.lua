@@ -1555,6 +1555,10 @@ function TooltipComparisonManager:AnchorShoppingTooltips(primaryShown, secondary
 	second:ClearAllPoints()
 	second:SetPoint("TOPLEFT", first, "TOPRIGHT")
 end
+-- (containerframe.lua l.1624: the bag cell's tooltip on the cell's top corner, each frame it is pointed at.)
+function ContainerFrameItemButton_CalculateItemTooltipAnchors(cell, tip)
+	tip:SetPoint("BOTTOMRIGHT", cell, "TOPLEFT")
+end
 function GameTooltip_ShowCompareItem(tooltip, anchorFrame)
 	M.compared = M.compared + 1
 	TooltipComparisonManager.anchorFrame = anchorFrame or tooltip

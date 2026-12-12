@@ -993,6 +993,14 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   not new (the game's own call, containerframe.lua l.395, l.1738), hoping for `BAG_NEW_ITEMS_UPDATED` (l.612:
   `self:Update()`). Whether the game sends it for a slot that isn't new is not known: the log line "bag tabs: the
   game drew its bag again after the step" or "did not draw" and `/fpad check`'s Bag tabs line say which.
+- A bag item's tooltip (containerframe.lua 5613773): while the pointer or mouse is on a cell its `OnUpdate` runs each
+  frame `GameTooltip:SetOwner(self, "ANCHOR_NONE")`, then the global
+  `ContainerFrameItemButton_CalculateItemTooltipAnchors(self, GameTooltip)` (l.1624: the tooltip's bottom corner on
+  the cell's top corner, left or right by the half of the screen the cell is in), then `SetBagItem` and
+  `GameTooltip_ShowCompareItem`. So the tooltip covers the bag's rows above and beside the cell. FamiliarPad post-hooks
+  that global (called by name, so the hook runs) and anchors GameTooltip to the bag's foot, outside it. BagPad
+  Forever fades GameTooltip for its own detail panel; Controller Forever's bag is its own window. Unseen in the game:
+  where the comparison tooltips land once the main one is beside the bag.
 - A bag item's cooldown is drawn by the game's own cell (`ContainerFrameItemButtonMixin:UpdateCooldown`,
   containerframe.lua 5613773 l.1990: `C_Container.GetContainerItemCooldown(bag, slot)` into
   `CooldownFrame_Set(self.Cooldown, start, duration, enable)`, on every bag update and `BAG_UPDATE_COOLDOWN`).

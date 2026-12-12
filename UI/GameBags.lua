@@ -682,6 +682,9 @@ ns.AfterLoad(function()
 	if rawget(_G, "UpdateContainerFrameAnchors") then
 		ns.Hook("UpdateContainerFrameAnchors", function() GameBags.Place() end)
 	end
+	if rawget(_G, "ContainerFrameItemButton_CalculateItemTooltipAnchors") then
+		ns.Hook("ContainerFrameItemButton_CalculateItemTooltipAnchors", function(cell, tip) GameBags.TipPlace(cell, tip) end)
+	end
 	local bag = Bag()
 	if not bag then
 		ns.Log("ui", "the game's bag (ContainerFrameCombinedBags) isn't there: its look is left alone")
@@ -698,6 +701,38 @@ ns.AfterLoad(function()
 	end
 	GameBags.Refresh()
 end)
+
+-- An item's tooltip beside the bag, not over it (the author, 12 Dec 1:30 PM: "push them right outside the
+-- bag, so it doesn't block anything else in the bag"). The game places it on the cell's top corner each
+-- frame the pointer is on the cell (containerframe.lua 5613773 l.1624, called from the cell's OnUpdate
+-- before SetBagItem and the comparison); right after, FamiliarPad puts it on the bag's foot, on the
+-- side with more room. The comparison tooltips follow it as the game places them.
+ns.defaults.bags.tipBeside = true
+local TIP_GAP = 6
+function GameBags.TipPlace(cell, tip)
+	local bag = Bag()
+	if not (ns.db and ns.db.bags and ns.db.bags.tipBeside ~= false and ns.Active and ns.Active()) then
+		return
+	end
+	if UI.BagMenu and UI.BagMenu.BagPadOn and UI.BagMenu.BagPadOn() then
+		return
+	end
+	if not (bag and bag:IsShown() and tip and tip == rawget(_G, "GameTooltip") and type(cell) == "table" and cell.GetParent and cell:GetParent() == bag) then
+		return
+	end
+	local left, right = bag:GetLeft(), bag:GetRight()
+	local wide = (GetScreenWidth and GetScreenWidth() or 0) / (bag:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	tip:ClearAllPoints()
+	if left and right and left > wide - right then
+		tip:SetPoint("BOTTOMRIGHT", bag, "BOTTOMLEFT", -TIP_GAP, 0)
+	else
+		tip:SetPoint("BOTTOMLEFT", bag, "BOTTOMRIGHT", TIP_GAP, 0)
+	end
+end
+function GameBags.SetTipBeside(on)
+	ns.db.bags.tipBeside = on and true or false
+	ns.Log("ui", "bags tipBeside = %s", tostring(ns.db.bags.tipBeside))
+end
 
 ns.On("PLAYER_REGEN_ENABLED", function()
 	if waiting then
