@@ -883,8 +883,6 @@ def source_problems():
 # LUACHECK_KNOWN: findings in today's code reported to the overseer (12 Dec), not fixed by the test lane. The list
 # only shrinks: a fixed one is taken out in the fix's commit.
 LUACHECK_KNOWN = {
-    ("UI/Bar.lua", "binding"),  # read as a nil global at lines 296 and 342 (no local of that name in scope)
-    ("UI/Bar.lua", "livePart"),  # Bar.Live sets a global livePart: its local is declared lower, at line 1120
 }
 LUACHECK_CHECKS = ["111", "112", "113", "321"]
 

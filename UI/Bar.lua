@@ -37,6 +37,10 @@ local _, ns = ...
 local UI = ns.UI
 local Slot = UI.Slot
 
+-- The layer held, and whether the game's spellbook Bind is waiting (every slot shows then): the slot
+-- fills read them; the layer code and Binding (below) set them.
+local held, binding = nil, false
+
 ns.defaults.bar = {
 	-- (It sits where the game's bar is; x and y place it only when there's no game bar.)
 	when = "always", scale = 1, x = 0, y = 130, -- at = { x, y } once Edit Mode moves it
@@ -418,7 +422,7 @@ local function MakeTrigger(key, side, layer, x)
 end
 
 -- The look of each bar for the layer held now.
-local held, binding = nil, false
+-- (held and binding are declared at the top: the slot fills above read binding.)
 
 local function ShowBar(bar, isHeld, animate)
 	local state = isHeld and Set("expand") and "held" or "rest"
@@ -1091,6 +1095,7 @@ end
 -- Set change: the bar plays the change by itself, a second held and a second not, so it is
 -- seen without holding anything.
 local demo
+local livePart -- (Bar.LivePart sets it; Bar.Live clears it when Live Preview stops)
 function Bar.Live(on, play)
 	Bar.live = on or nil
 	if not on then
@@ -1117,7 +1122,6 @@ end
 -- held and that part plays again each time Live asks (every 1.5 s); nothing else flashes, grows
 -- or fades. part: "shadow", "flash", "glow", "glowOut", "press", or "held" (still: Before and Now
 -- show it); nil: the whole change plays by itself again, as before.
-local livePart
 function Bar.LivePart(part)
 	livePart = part
 	if not Bar.live then
