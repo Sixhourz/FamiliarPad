@@ -37,7 +37,10 @@ Minimap Settings, UI/MinimapMenu.lua). Research 12 Dec (board MinimapNodeNames o
   scale), not UIParent's: asked 2736,1043, the pointer read back raw 2732,1043; the first build sent UIParent's
   units at UI scale 0.64 and put the pointer off the minimap ("over minimap false").
   Twin: tests/test_minimapmenu.lua "at the minimap's middle (across)".
-- **Unseen.** Whether the game names a dot for a pointer FamiliarPad placed on it (the retest).
+- **Seen** (the author, 12 Dec 5:45 PM CT: "Looks like it works"; saved file 5:45 PM CT). With the pointer
+  FamiliarPad placed on the minimap ("over minimap true", 2 presses and 79 stick moves, none refused), the
+  game names the dot under it, as for a mouse. Twin: tests/test_minimapmenu.lua "the right stick moves the
+  pointer while pointing".
 
 ## The game's art
 

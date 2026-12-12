@@ -7,7 +7,7 @@
 --  3. the right stick zooms the minimap a step each 0.15 s, up in, down out, within its levels;
 --  4. every pad key is the menu's while it is open, {right} closes it, a fight closes it, the D-pad wraps;
 --  5. the layout check at every screen;
---  6. Point at Minimap (Test), UI/MinimapPoint.lua: the last row starts it out of a fight with the crosshair
+--  6. Point at Minimap, UI/MinimapPoint.lua: the last row starts it out of a fight with the crosshair
 --     at the minimap's middle and the real pointer put there; each D-pad press steps it and puts the pointer
 --     there again, never past the round edge; the held left stick does the same while the game allows
 --     it, and not when it doesn't; the camera mode is off while it runs and put back after; Circle goes back
@@ -102,7 +102,7 @@ function Run(ns)
 
 	-- 2.
 	local long = MOCK.tracking[6].name
-	equal(Names(), "Uncheck All | Flight Master | Find Minerals | Find Herbs | " .. long .. " | Track Warboards | Point at Minimap (Test)",
+	equal(Names(), "Uncheck All | Flight Master | Find Minerals | Find Herbs | " .. long .. " | Track Warboards | Point at Minimap",
 		"the game's menu: Uncheck All, townsfolk, the rest by index, the low-priority spell last; always-on ones left out; then the pointer test")
 	equal(On("PADDDOWN"), "CLICK FamiliarPadMinimapMenu:down", "the D-pad is the menu's")
 	equal(On("PAD1"), "CLICK FamiliarPadMinimapMenu:LeftButton", "and Cross")
@@ -172,7 +172,7 @@ function Run(ns)
 	MOCK.uiScale = 0.64
 	Menu.State().at = #Menu.State().rows
 	MOCK.Pad("PAD1")
-	check(Point.IsOn(), "Point at Minimap (Test): Cross on the last row starts it")
+	check(Point.IsOn(), "Point at Minimap: Cross on the last row starts it")
 	check(Point.Mark():IsShown(), "the game's map crosshair on the minimap")
 	local cx, cy = Minimap:GetCenter()
 	cx, cy = cx * Minimap:GetEffectiveScale(), cy * Minimap:GetEffectiveScale()

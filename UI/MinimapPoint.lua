@@ -1,4 +1,4 @@
--- Point at Minimap (test), from Minimap Settings by the minimap (the author, 12 Dec 5:12 PM CT, card "Which way
+-- Point at Minimap, from Minimap Settings and its own special action by the minimap (the author, 12 Dec 5:12 PM CT, card "Which way
 -- should FamiliarPad show minimap node names?": "Test Point at Minimap first"; board MinimapNodeNames).
 --
 -- With a mouse, the player hovers a node dot on the minimap and the game names it. No add-on can read the
@@ -9,7 +9,7 @@
 -- or the tooltip but where the pointer is, for the log.
 --
 -- Promises:
---  1. The menu's last row, Point at Minimap (Test), starts it, out of a fight: the crosshair at the
+--  1. The menu's last row, Point at Minimap, starts it, out of a fight: the crosshair at the
 --     minimap's middle, and the real pointer put there.
 --  2. Each D-pad press moves the crosshair a step that way (never past the minimap's round edge) and puts
 --     the real pointer under it; {bottom} puts it there again. Either stick does the same while the game
@@ -22,8 +22,9 @@
 --     and where it is, whether it is over the minimap, and whether the game's tooltip showed: the test's
 --     answer, read from the saved file.
 --
--- UNSEEN. The test in the game: Minimap Settings, Point at Minimap (Test), D-pad onto a node dot: does the
--- game's tooltip name it? Then the right stick: does the crosshair follow it, and stick on a named dot?
+-- SEEN in the game (the author, 12 Dec 5:45 PM CT, "Looks like it works"; his saved file: the pointer put
+-- on the minimap, "over minimap true", every press and stick move allowed). The sticky feel on a named dot
+-- is not in that log yet.
 
 local _, ns = ...
 local UI = ns.UI

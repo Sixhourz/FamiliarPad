@@ -4,7 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
-- Minimap Settings has a test row, Point at Minimap (Test): the game's world map crosshair on the minimap, moved by the D-pad or either stick, sticking on a dot the game names, with the game's own mouse pointer put under it at each press, so the game can name the herb or ore dot there as it does for a mouse. {right} goes back to the list. Out of a fight only; a test, its results kept in the check's lines.
+- Minimap Settings has a new last row, Point at Minimap: the game's world map crosshair on the minimap, moved by the D-pad or either stick, sticking on a dot the game names, with the game's own mouse pointer put under it at each press, so the game can name the herb or ore dot there as it does for a mouse. {right} goes back to the list. Out of a fight only.
 - New special action Point at Minimap, in Choose Action: one press opens Minimap Settings already pointing, and {right} closes it. `/fpad minimap point` does the same.
 - Live Preview: the part that changes glows with the game's gold pad glow (the one round FamiliarPad's window) instead of a thin white box; its name under it is gold.
 - Main Menu › Minimap Settings now opens a menu by the minimap, as the game's own Start wheel entry does: Uncheck All and the game's tracking list in its order and words, each with its tick box and picture; {bottom} ticks or unticks, {rstick} up and down zooms the minimap a step at a time, {right} closes it. Out of a fight only. The page of switches is still on Interface › Combat Tools (and /fpad minimap page).

@@ -60,7 +60,7 @@ local function Rows()
 			texture = info.texture, atlas = ns.MINIMAP_TRACKING_ATLAS[info.spellID], spell = info.type == "spell" })
 	end
 	-- (Point at Minimap, the test the author picked 12 Dec: UI/MinimapPoint.lua.)
-	table.insert(rows, { kind = "point", text = "Point at Minimap (Test)", atlas = UI.MinimapPoint.CROSS })
+	table.insert(rows, { kind = "point", text = "Point at Minimap", atlas = UI.MinimapPoint.CROSS })
 	return rows
 end
 

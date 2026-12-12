@@ -397,7 +397,7 @@ ns.SPECIAL_ACTIONS = {
 	-- (the author, 10 Dec: "Where is the bind to open FamiliarPad?" Its built-in way, holding L3 + R3, shows
 	-- on its row; Help keeps the switch for that.)
 	{ action = { kind = "special", name = "MINIMAPPOINT" }, group = "Everyday", which = "idle",
-		about = "Point at Minimap (Test): puts the pointer on the minimap; move it with {dpad} or {rstick} and the game names the dot under it, and it sticks there. {right} ends it. Out of a fight only." },
+		about = "Point at Minimap: puts the pointer on the minimap; move it with {dpad} or {rstick} and the game names the dot under it, and it sticks there. {right} ends it. Out of a fight only." },
 	{ action = { kind = "special", name = "OPENPADLINE" }, group = "Everyday", which = "idle",
 		builtin = function() return ns.db and ns.db.holdToOpen and "{l3} + {r3} held" or nil end,
 		about = "Opens FamiliarPad's window, or closes it. Out of a fight only, as the window is." },
