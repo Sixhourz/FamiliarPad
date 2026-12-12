@@ -167,6 +167,14 @@ function Run(ns)
 	check(not UI.ChoiceListShown(), "Circle closes the list")
 	check(Quick.IsOpen(), "Quick Bind still open, the spell in hand")
 	Quick.Leave()
+	-- (the author's game, 12 Dec 8:18 AM: drawing the banner with a Start Attack spell in hand hit
+	-- QuickBind.lua's ATTACK_CHIP as a nil global. Open it with the spell On in hand, and press on.)
+	local ok, opened = pcall(Quick.Enter, { carry = { action = { kind = "spell", id = STRIKE }, text = "Holy Strike" } })
+	check(ok, "no Lua error drawing the banner: " .. tostring(opened))
+	check(ok and opened, "Quick Bind again, Start Attack On in hand")
+	local mark = Quick.Frame() and Quick.Frame().attack
+	check(mark and mark:IsShown(), "the banner shows Start Attack's mark after the name")
+	Quick.Leave()
 	Quick.Enter({ carry = { action = { kind = "spell", id = GOUGE }, text = "Gouge" } })
 	MOCK.Pad("PADFORWARD")
 	local any = false

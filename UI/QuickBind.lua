@@ -139,6 +139,9 @@ local HINTS_CARRY = HINTS_HAND
 local BANNER_WIDTH, BODY_GAP, HAND = 680, 10, 40
 local HAND_LEFT, HAND_TOP, HAND_BELOW = 20, 8, 16
 local HAND_ROOM = HAND_LEFT + HAND + 8 + 12
+-- (Start Attack's mark after the name in hand. Up here: Say uses it, and a local declared below
+-- a function is a nil global inside it. the author's game, 12 Dec 8:18 AM.)
+local ATTACK_CHIP = 18
 -- The banner: what is selected or in hand (its picture too), and what to press. game: one of
 -- the game's own shoulder-layer buttons (ns.GameLayerAction), for its picture.
 -- A button's actions, one row each, when it has more than one (held list item 11, the author 11 Dec
@@ -299,7 +302,6 @@ end
 -- 34.8 wide in the game), and the row has room above its buttons for the mark and its tag, and
 -- round them for the mark's edge: nothing of it leaves the row's panel.)
 local EXTRA, EXTRA_STEP, EXTRA_KEY = 40, 60, 22
-local ATTACK_CHIP = 18 -- (Start Attack's mark after the name in hand)
 local EXTRA_EDGE, EXTRA_HIGH = 14, EXTRA + 44 -- (the mark is 8 out, its tag 22 above that)
 local EXTRA_TAG_ROOM = 8 + 2 + 20 + 6
 local function MakeExtra(parent, index)

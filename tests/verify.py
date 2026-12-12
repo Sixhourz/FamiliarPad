@@ -753,6 +753,30 @@ def old_name_problems():
 # A place's or a tool's picture (ns.MENU_ICONS, the rail's UI.SECTION_ICONS) is never one of the game's
 # spell or item paintings: those have a black ground that shows as a dark square drawn bare (the author, 11 Dec
 # 5:01 PM). Spell and item pictures inside their slots are not checked.
+def late_local_problems():
+    """A file-level local in capitals (a constant) used on a line above its own `local` line: in a
+    function written above it, the name is a nil global (the author's game, 12 Dec 8:18 AM: QuickBind.lua's
+    ATTACK_CHIP). A use inside a string or a comment doesn't count."""
+    problems = []
+    for name in toc_files():
+        path = ADDON / name.replace("\\", "/")
+        if path.suffix != ".lua":
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines()
+        code = [re.sub(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'', '""', line.split("--", 1)[0]) for line in lines]
+        for number, line in enumerate(code):
+            declared = re.match(r'^local\s+([A-Z][A-Z0-9_]*(?:\s*,\s*[A-Z][A-Z0-9_]*)*)\s*=', line)
+            if not declared:
+                continue
+            for constant in re.split(r'\s*,\s*', declared.group(1)):
+                pattern = re.compile(r'(?<![\w.])' + constant + r'(?!\w)')
+                for before in range(number):
+                    if pattern.search(code[before]) and not re.match(r'^local\s', code[before]):
+                        problems.append(f"{name}:{before + 1}: {constant} is used above its local on line {number + 1}: there it is a nil global")
+                        break
+    return problems
+
+
 def menu_icon_problems():
     problems = []
     for name, start in (("Core/Init.lua", "ns.MENU_ICONS = {"), ("UI/Shell.lua", "UI.SECTION_ICONS = {")):
@@ -829,7 +853,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems()
 
 
 def run(test):

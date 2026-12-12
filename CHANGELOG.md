@@ -58,6 +58,7 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Quick Bind no longer stops with a Lua error when the spell in hand has Start Attack On.
 - Start Attack On now also starts your attack when the spell is cast by a Targeting rule (it was left out there).
 - Leaving a party from the game's party frames (Options, Leave Party) could leave FamiliarPad's buttons dead until a reload: the game kept its controls for a window that was gone, and FamiliarPad waited on them for good. Now, with no window of the game's shown, FamiliarPad takes its buttons back after 2 seconds. New: /fpad fix takes them back at once, out of a fight.
 - Keybindings › Your Buttons: the box beside a button lists what it does in each set with the action's picture, one line each, cut with … when a name is long, instead of plain wrapped text.
