@@ -173,6 +173,7 @@ KNOWN_ATLASES = {
     "options_list_active",  # file 1318750; the row highlight (the game's radial menu, gamepadradial.xml fdid 8131544)
     "options_horizontaldivider",  # file 1318750; the game's Settings divider
     "spellbook-item-iconframe",  # file 5506565; the spellbook's icon frame
+    "spellbook-item-spellicon-mask",  # file 5899876, atlas member 27414 (64 x 64); the spellbook item's IconMask (blizzard_spellbookitem.lua 5408635)
     "spellbook-item-backplate",  # file 5506565 (256x64); blizzard_spellbookitem.xml (fdid 5408623) Backplate, alpha 0.33 (UI/ActionItem.lua)
     "options_categoryheader_1",  # file 1318750 (199x144); blizzard_categorylist.lua (fdid 5614145) the Settings list's head (UI.ActionColumn)
     "options_list_hover",  # file 1318750 (187x21); blizzard_categorylist.lua, the Settings list's pointed entry

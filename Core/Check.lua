@@ -26,7 +26,7 @@ ns.GAME_ATLASES = {
 	"common-icon-checkmark", "services-icon-warning", "options_tab_left", "options_tab_middle", "options_tab_right", "options_tab_active_left",
 	"options_tab_active_middle", "options_tab_active_right", "options_listexpand_left", "_options_listexpand_middle",
 	"options_listexpand_right", "options_listexpand_right_expanded", "options_list_active", "options_horizontaldivider",
-	"spellbook-item-iconframe", "spellbook-item-backplate", "options_categoryheader_1", "options_list_hover",
+	"spellbook-item-iconframe", "spellbook-item-spellicon-mask", "spellbook-item-backplate", "options_categoryheader_1", "options_list_hover",
 	"Minimal_SliderBar_Left", "_Minimal_SliderBar_Middle", "Minimal_SliderBar_Right", "Minimal_SliderBar_Button",
 	"Minimal_SliderBar_Button_Left", "Minimal_SliderBar_Button_Right",
 	-- (Quick Bind's mark and its row off the bar: UI/QuickMark.lua)

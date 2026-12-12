@@ -89,6 +89,8 @@ function Run(ns)
 	check(cell.picked:IsShown() and cell.picked.atlas == "gamepad-actionbar-squareslot-border-selected", "the action picked: the bar's selected border")
 	-- (Board ActionNames: each action the game's spellbook item, the column the game's Settings list.)
 	check(cell.frame and cell.frame.atlas == "spellbook-item-iconframe", "each action's picture in the spellbook's frame")
+	check(cell.iconMask and cell.iconMask.atlas == "spellbook-item-spellicon-mask" and cell.icon.mask == cell.iconMask,
+		"and cut by the spellbook item's own mask, so it sits inside the frame (the author, 12 Dec 4:23 PM)")
 	check(cell.plate and cell.plate.atlas == "spellbook-item-backplate" and math.abs(cell.plate:GetAlpha() - 0.33) < 0.01,
 		"and the spellbook's torn-paper backplate behind it, at the game's 0.33")
 	check(page.strip.frame.headBar and page.strip.frame.headBar:IsShown(), "the column's head: the game's Settings list head bar")

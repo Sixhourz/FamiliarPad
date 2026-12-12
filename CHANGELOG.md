@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Lists of actions (Choose Action, All Actions, Add To Ring, Your Buttons' callouts): a spell's picture no longer pokes out under its frame; it is cut by the game's own spellbook mask, rounded corners and all, as in the spellbook.
 - Setup guide, First Steps: Interact is now step 2 on the guide, after Sets. The Interact Prompt (or, with it off, Interact's button) is shown lit above your bar with the rest dimmed, and Next ticks it: no NPC to find. Order: Sets, Interact, Bind, Target, Main Menu, FamiliarPad.
 - Bags: Item Tabs are taken out. On a tab the game's pointer lost its place, and there is no reliable way yet to keep it. The game's bag keeps FamiliarPad's look, the Item Menu, To Bank and Attach, Clean Up, and the tooltip beside the bag.
 - Progress Bars with Style Rings: the Experience Ring and the Reputation Ring are pieces in FamiliarPad Edit Mode, each moved on its own (the pet's ring rides beside the experience ring); Reset To Default puts them back beside the bar.

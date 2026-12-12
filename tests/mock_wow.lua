@@ -71,6 +71,7 @@ MOCK = {
 		["options_list_active"] = { file = 1318750, width = 187, height = 21, leftTexCoord = 0.589844, rightTexCoord = 0.772461, topTexCoord = 0.000976562, bottomTexCoord = 0.0214844 },
 		["options_horizontaldivider"] = { file = 1318750, width = 630, height = 1, leftTexCoord = 0.000976562, rightTexCoord = 0.616211, topTexCoord = 0.143555, bottomTexCoord = 0.144531 },
 		["spellbook-item-iconframe"] = { file = 5506565, width = 138, height = 131, leftTexCoord = 0.854492, rightTexCoord = 0.989258, topTexCoord = 0.136719, bottomTexCoord = 0.264648 },
+		["spellbook-item-spellicon-mask"] = { file = 5899876, width = 64, height = 64, leftTexCoord = 0, rightTexCoord = 1, topTexCoord = 0, bottomTexCoord = 1 },
 		-- The spellbook item's backplate and the Settings category list (1.60.1.71346, UiTextureAtlasMember).
 		["spellbook-item-backplate"] = { file = 5506565, width = 256, height = 64, leftTexCoord = 0.311523, rightTexCoord = 0.561523, topTexCoord = 0.305664, bottomTexCoord = 0.368164 },
 		["options_categoryheader_1"] = { file = 1318750, width = 199, height = 144, leftTexCoord = 0.000976562, rightTexCoord = 0.195312, topTexCoord = 0.000976562, bottomTexCoord = 0.141602 },

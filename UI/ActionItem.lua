@@ -6,7 +6,8 @@
 --
 -- An item is the game's own spellbook item (blizzard_spellbookitem.xml fdid 5408623, 1.60.1.71346:
 -- 220 by 60, its button 40 at the left with the picture 36, the gold frame spellbook-item-iconframe at
--- the button's TOPLEFT -11, 1 and BOTTOMRIGHT 1, -7 (blizzard_spellbookitem.lua 5408635), the name at
+-- the button's TOPLEFT -11, 1 and BOTTOMRIGHT 1, -7 (blizzard_spellbookitem.lua 5408635), the picture under
+-- the game's mask spellbook-item-spellicon-mask, the name at
 -- 50 and the line under it, the torn-paper backplate spellbook-item-backplate (256 by 64) at 0.33 on
 -- CENTER 5, -5; the name and line centred together, the game's TextContainer). The spellbook sets them
 -- 3 a row, 15 and 10 apart (blizzard_spellbookframe.xml 5484850).
@@ -27,18 +28,34 @@ UI.ACTION_ITEM = {
 	compact = { w = 146, h = 52, xpad = 8, ypad = 8, button = 36, icon = 32, nameX = 42, font = "GameFontHighlightSmall", key = 14 },
 }
 local ART = {
-	plate = "spellbook-item-backplate", frame = "spellbook-item-iconframe",
+	plate = "spellbook-item-backplate", frame = "spellbook-item-iconframe", mask = "spellbook-item-spellicon-mask",
 	picked = "gamepad-actionbar-squareslot-border-selected", focus = "gamepad-actionbar-focus-bg-square",
 }
 local PLATE_ALPHA = 0.33
 local NAME_GAP = 2
 local ATTACK = 12
 
+-- The picture cut by the game's own mask for a spellbook item (blizzard_spellbookitem.xml 5408623, IconMask
+-- on the Icon's corners; blizzard_spellbookitem.lua 5408635, ArtSet.Square.iconMask): its rounded corners
+-- and a 3 / 64 margin keep the picture inside the gold frame and the picked mark (the author, 12 Dec 4:23 PM:
+-- some spells "barely are overflowing under").
+local function MaskIcon(owner, icon)
+	if not (UI.HasArt(ART.mask) and owner.CreateMaskTexture and icon.AddMaskTexture) then
+		return nil
+	end
+	local mask = owner:CreateMaskTexture()
+	mask:SetAtlas(ART.mask, false, nil, nil, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetAllPoints(icon)
+	icon:AddMaskTexture(mask)
+	return mask
+end
+
 -- The spellbook's dress on any picture: the gold frame round it, as the game's item puts it on its
 -- button (the button 4 bigger than the picture: TOPLEFT -11, 1 / BOTTOMRIGHT 1, -7 of the button), and
 -- the backplate behind owner from left (its x in owner) to the right edge. Returns frame, plate.
 function UI.ActionItemDress(owner, icon, plateLeft, plateRight, plateTop, plateBottom)
 	local frame, plate
+	MaskIcon(owner, icon)
 	if UI.HasArt(ART.frame) then
 		frame = owner:CreateTexture(nil, "OVERLAY", nil, 1)
 		frame:SetAtlas(ART.frame)
@@ -100,6 +117,7 @@ function UI.ActionItem(parent, name, size, width, onClick)
 	item.icon:SetSize(how.icon, how.icon)
 	item.icon:SetPoint("CENTER")
 	UI.IconEdge(item.icon)
+	item.iconMask = MaskIcon(button, item.icon)
 	if UI.HasArt(ART.frame) then
 		item.frame = button:CreateTexture(nil, "OVERLAY", nil, 1)
 		item.frame:SetAtlas(ART.frame)
