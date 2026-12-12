@@ -188,21 +188,21 @@ Own({
 	},
 })
 
--- The bags (UI/Bags.lua): closed while Edit Mode is open, so Edit Mode draws a box their size.
+-- The bags (the game's own, UI/GameBags.lua): Edit Mode draws a box their size where they open.
 -- Moving them makes Interface › Bags › Position "Where Edit Mode puts it"; sizing is its Size.
 Own({
 	id = "bags", name = "Bags",
 	Frame = function() return nil end,
-	Size = function() return ns.UI.Bags.Size() end,
-	Get = function() return ns.UI.Bags.Spot() end,
+	Size = function() return ns.UI.GameBags.Size() end,
+	Get = function() return ns.UI.GameBags.Spot() end,
 	Set = function(_, x, y)
 		ns.db.bags.at = { x = Round(x), y = Round(y) }
 		ns.db.bags.where = "edit"
-		ns.UI.Bags.Place()
+		ns.UI.GameBags.Place()
 	end,
 	Reset = function()
-		ns.db.bags.where, ns.db.bags.at, ns.db.bags.scale = "middle", nil, 1
-		ns.UI.Bags.Place()
+		ns.db.bags.where, ns.db.bags.at, ns.db.bags.scale = "bottomright", nil, 1
+		ns.UI.GameBags.Place()
 	end,
 	-- (What Edit Mode puts back when it is left without saving.)
 	Remember = function()
@@ -210,12 +210,12 @@ Own({
 	end,
 	Restore = function(before)
 		ns.db.bags.where, ns.db.bags.at, ns.db.bags.scale = before.where, before.at, before.scale
-		ns.UI.Bags.Place()
+		ns.UI.GameBags.Place()
 	end,
 	scale = {
 		min = 0.7, max = 1.5,
 		get = function() return ns.db.bags.scale end,
-		set = function(value) ns.db.bags.scale = value ns.UI.Bags.Place() end,
+		set = function(value) ns.db.bags.scale = value ns.UI.GameBags.Place() end,
 	},
 })
 

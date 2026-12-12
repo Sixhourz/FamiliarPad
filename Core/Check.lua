@@ -177,8 +177,8 @@ local FUNCTIONS = {
 -- Things to try with the pad, and what should happen. (The report is a text to copy, so
 -- ns.KeyNames writes each button token as its name on the pad in use.)
 ns.CHECK_STEPS = {
-	"Bags: press the game's bag button. FamiliarPad's bags open. Pick the Hearthstone and press {bottom}: it starts casting ({right} stops it).",
-	"Bags at a vendor: talk to one. FamiliarPad's bags open on Sell. {left} sells junk; Buyback has it.",
+	"Bags: press the game's bag button. The game's bag opens in FamiliarPad's frame, with the free slots counted on top and the bar's slot art. Point at a green item: the pointer glows green.",
+	"Bags at a vendor: talk to one. The vendor's window and the bag are the game's; {lt} / {rt} move between them and {left} sells the item the pointer is on.",
 	"Edit Mode: /fpad edit. Pick up a piece with {bottom}; {lstick} moves the box, not your character.",
 	"Interact: walk to an NPC out of a fight and press {left}: you talk to it.",
 	"Interact's Attack line: Targeting › Interact, pick Target is an enemy, {bottom} Change, choose a spell. Target a living enemy and press {left}: the spell casts and you start attacking. In a fight with nothing targeted and an enemy in front of you, one press of {left} targets it, starts your attack and casts the spell. Stand at a corpse or a chest and press {left}: it is looted or opened and nothing is cast; hold {left}: Loot All.",
@@ -284,19 +284,18 @@ function ns.CheckGame()
 		end
 	end)
 
-	Try("the bags' keys", function()
-		-- Bags and chat bind every pad key while open: their bindings must win over FamiliarPad's own
-		-- buttons (both are priority override bindings; the newest should win).
-		if not InCombatLockdown() and ns.UI and ns.UI.Bags and GetBindingAction then
-			local wasOpen = ns.UI.Bags.Frame() and ns.UI.Bags.Frame():IsShown()
-			ns.UI.Bags.Open()
-			local a, x = GetBindingAction("PAD1", true), GetBindingAction("PAD3", true)
-			if not wasOpen then
-				ns.UI.Bags.Close()
-			end
-			Add(a == "CLICK FamiliarPadBagUse:LeftButton" and x == "CLICK FamiliarPadBagUse:left",
-				"Bags take the pad's keys: {bottom} = %s, {left} = %s", tostring(a), tostring(x))
+	Try("the game's bag", function()
+		-- FamiliarPad's look on the game's own bag (UI/GameBags.lua) needs these parts of it, as
+		-- containerframe.lua names them at 1.60.1.71346. Each one missing keeps that part plain.
+		local bag = rawget(_G, "ContainerFrameCombinedBags")
+		local parts = {}
+		for _, key in ipairs({ "NineSlice", "Bg", "TitleContainer", "CountContainer", "gamepadFooter" }) do
+			table.insert(parts, key .. " " .. ((bag and bag[key]) and "yes" or "no"))
 		end
+		Add(bag ~= nil and rawget(_G, "UpdateContainerFrameAnchors") ~= nil,
+			"The game's bag: %s; %s; its placing (UpdateContainerFrameAnchors) %s; FamiliarPad's Look %s",
+			bag and "ContainerFrameCombinedBags" or "missing", table.concat(parts, ", "),
+			rawget(_G, "UpdateContainerFrameAnchors") and "yes" or "no", ns.db.bags.look ~= false and "On" or "Off")
 	end)
 
 	Try("game functions", function()

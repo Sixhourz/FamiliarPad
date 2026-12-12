@@ -90,6 +90,7 @@ Plain words: what a player notices, not what the code does.
 - The docked window keeps 16 clear of the screen's edges, and its prompt line goes on in a second row instead of being cut off on the left.
 
 ### Changed
+- Bags are the game's own bag now, so every press and every window jump is the game's (the author, 11 Dec, after trying BagPad). With Interface › Bags › FamiliarPad's Look On, it wears the window's metal frame with its gold glow while it has the controller, "Bags · Free X of Y" on top, the bar's slot art on every cell with the edge in the item's quality colour, the item level on gear, and the pointer glowing in the item's colour. Off leaves the game's bag as the game draws it. Position (now starting at Where the Game Puts Them), Size and the Edit Mode piece move and size the game's bag, out of a fight.
 - FamiliarPad Edit Mode shows each ring as a labelled box, as the game's pieces: a ring's wheel is drawn only while its box is picked or moved, with its name on a tag above. Ring boxes lie under the other pieces' until picked, two names never print over each other, and the Ring box is the size of the wheel it opens.
 - Padline is now FamiliarPad (the author's name, 11 Dec): it extends WoW Forever's gamepad where Blizzard doesn't let you, while keeping it familiar to someone coming from Forever's own gamepad. The add-on folder is FamiliarPad, its saved settings FamiliarPadDB and FamiliarPadCharDB, and its commands /fpad and /familiarpad (/padline is gone). The Edit Mode layout it made, "Padline", is taken over and renamed FamiliarPad.
 - Quick Bind: the Not on the Bar row wears the window's metal frame with its name in the title band, and the gold glow moves to it while the button selected is there (otherwise the glow stays on the box), so the glow always shows where you are. The prompt line at the bottom is a plain band under the game's divider, no white edge. The gold ring on a button of that row now sits on its socket, not below it.
@@ -169,6 +170,7 @@ Plain words: what a player notices, not what the code does.
 - Rings: {top} on the Rings tab is Bind, for the ring picked: Quick Bind opens with it in hand.
 
 ### Removed
+- FamiliarPad's own bag window (its tabs, Sell / Buy / Buyback tabs, Mark as Junk, Item Menu, Sort and /fpad bags): the game's own bag does all of it, in FamiliarPad's look. Items marked as junk there are still sold by Sell Junk on Its Own.
 - Keybindings' controller picture, its List and the button editor in the window. Quick Bind and the Binds list do their job.
 
 ### Added

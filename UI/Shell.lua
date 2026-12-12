@@ -34,8 +34,7 @@ function UI.KeySpot(key)
 	return KEY_SPOT[key] or key
 end
 
--- Bags and chat need the game's secure code for one press (bags' A uses an item, chat's Menu
--- runs a slash command), so out of a fight they take the pad the way Controller Forever and
+-- Chat needs the game's secure code for one press (its Menu runs a slash command), so out of a fight they take the pad the way Controller Forever and
 -- ConsolePort do: every pad key is an override binding that clicks the window's secure button,
 -- "CLICK <button>:<spot>" (the secure spot with "LeftButton"). PreClick hands the spot to the
 -- window before the button acts, so the window can point the button first; only the

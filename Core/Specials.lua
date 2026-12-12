@@ -351,7 +351,7 @@ ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "command", name = "SITORSTAND" }, group = "Everyday", which = "idle",
 		about = "The game's own Sit/Move Down." },
 	{ action = { kind = "command", name = "OPENALLBAGS" }, group = "Everyday", which = "idle",
-		about = "The game's own Open All Bags. With Use FamiliarPad's Bags on (Interface › Bags), it opens FamiliarPad's bags." },
+		about = "The game's own Open All Bags: the game's bag, in FamiliarPad's look while Interface › Bags › FamiliarPad's Look is On." },
 	{ action = { kind = "command", name = "TOGGLEWORLDMAP" }, group = "Everyday", which = "idle",
 		about = "The game's own Toggle World Map: it opens the map, and closes it again." },
 	{ action = { kind = "special", name = "CHAT" }, group = "Everyday", which = "idle",

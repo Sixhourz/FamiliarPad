@@ -56,8 +56,9 @@ it. (ConsolePort needs that setting off, so don't run both.)
 - **Rings**: hold a button, point the stick, let go. Paladin auras and blessings and warlock
   pets and stones come ready made; make your own from spells, items, mounts and macros.
 - **Edit Mode for the pad**: move the game's pieces and FamiliarPad's with the sticks.
-- **Bags**: one big row per item in groups, the game's tooltip beside it; at a vendor, sell
-  junk and repair with one press each.
+- **Bags**: the game's own bag, every press the game's, dressed in the window's frame with the
+  free slots counted, the bar's slot art, item levels and the pointer in the item's colour; at a
+  vendor, Sell Junk and Repair All on their own if you switch them on.
 - **Chat**: a keyboard in the middle of the screen, plus a ring of quick phrases you can send
   in a fight.
 - **Nameplates** with quest marks (kills and loot left) and controller-friendly start values;
@@ -71,7 +72,6 @@ it. (ConsolePort needs that setting off, so don't run both.)
 | `/fpad` | Opens the window |
 | `/fpad check` | Checks what FamiliarPad needs from the game and lists things to try with the pad |
 | `/fpad edit` | Edit Mode for the pad |
-| `/fpad bags` | FamiliarPad's bags |
 | `/fpad chat` | The chat keyboard |
 | `/fpad debug` | Records what happens for a bug report; `/fpad debug copy` shows it |
 

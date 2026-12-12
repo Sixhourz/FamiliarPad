@@ -20,6 +20,8 @@ function Run(ns)
 	local EM = UI.EditMode
 	EMref = EM
 	local bar, player, target = ns.Piece("bar"), ns.Piece("player"), ns.Piece("target")
+	-- (The bags' box out of the way of the jumps below: the game's bag opens bottom right.)
+	ns.db.bags.where = "left"
 
 	MOCK.combat = true
 	check(not EM.Enter(), "Edit Mode won't open in combat")

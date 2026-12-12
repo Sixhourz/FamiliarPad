@@ -30,7 +30,7 @@ ADDON = TESTS.parent
 # Globals FamiliarPad may create; anything else is a leak. Secure buttons the game must find by
 # name for SetOverrideBindingClick are named FamiliarPadButton<n>, FamiliarPadStick<1-4> (a ring's stick
 # directions on Stick Release), FamiliarPadRing<id> and
-# FamiliarPadBagUse (the bag window's A), FamiliarPadChatRun (the keyboard's slash commands) and
+# FamiliarPadChatRun (the keyboard's slash commands) and
 # FamiliarPadGameMenu (the Game Menu's FamiliarPad button, which the game's controller cursor clicks),
 # FamiliarPadGameMenuEditMode (FamiliarPad's Edit Mode button over the game's in that menu), FamiliarPadMark
 # (target markers: the game's secure "raidtarget" action, clicked from a macro), FamiliarPadMenuKeys
@@ -801,7 +801,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadBagUse", "FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))

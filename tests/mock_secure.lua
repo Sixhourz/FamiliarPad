@@ -1359,15 +1359,97 @@ do
 		open(...)
 	end
 end
--- The game's bag keys and frames.
-M.gameBagsOpen = false
-function ToggleAllBags() M.gameBagsOpen = not M.gameBagsOpen end
+-- The game's own bag (containerframe.lua at 1.60.1.71346: ContainerFrameCombinedBags, the one bag
+-- the pad uses), as UI/GameBags.lua dresses it: its art parts, one item button a slot (the game's
+-- EnumerateValidItems), its footer shown while it has the controller (FocusGamepad), and the
+-- game's placing on every open (UpdateContainerFrameAnchors: its scale, pinned bottom right).
+M.containerScale = 1
+function GetContainerScale() return M.containerScale end
+do
+	local bag = CreateFrame("Frame", "ContainerFrameCombinedBags", UIParent)
+	bag:SetSize(467, 480)
+	bag:Hide()
+	bag.NineSlice = CreateFrame("Frame", nil, bag)
+	bag.Bg = bag:CreateTexture(nil, "BACKGROUND")
+	bag.TitleContainer = CreateFrame("Frame", nil, bag)
+	bag.CountContainer = CreateFrame("Frame", nil, bag)
+	bag.PortraitContainer = CreateFrame("Frame", nil, bag)
+	bag.gamepadFooter = CreateFrame("Frame", nil, bag)
+	bag.gamepadFooter:Hide()
+	bag.Items = {}
+	M.bagPoked = {} -- (what FamiliarPad would have called on the bag of its own: must stay empty)
+	function bag:UpdateItems()
+		local n = 0
+		for container = 0, 4 do
+			for slot = 1, C_Container.GetContainerNumSlots(container) do
+				n = n + 1
+				local button = self.Items[n]
+				if not button then
+					button = CreateFrame("Button", nil, self)
+					button:SetSize(37, 37)
+					button.NormalTexture = button:CreateTexture(nil, "BORDER")
+					button.IconBorder = button:CreateTexture(nil, "OVERLAY")
+					function button:GetBagID() return self.bagID end
+					self.Items[n] = button
+				end
+				button.bagID = container
+				button:SetID(slot)
+				button:Show()
+			end
+		end
+		for extra = n + 1, #self.Items do
+			self.Items[extra]:Hide()
+		end
+	end
+	function bag:Update() self:UpdateItems() end
+	function bag:EnumerateValidItems()
+		local list = {}
+		for _, button in ipairs(self.Items) do
+			if button:IsShown() then table.insert(list, button) end
+		end
+		return ipairs(list)
+	end
+	function bag:FocusGamepad() self.gamepadFooter:Show() end
+	function bag:UnfocusGamepad() self.gamepadFooter:Hide() end
+	-- The pointer lands on a cell: the game runs its OnEnter (smartnavigation.lua SelectButton).
+	function M.PointAt(button)
+		local enter = button:GetScript("OnEnter")
+		if enter then enter(button) end
+	end
+	function M.PointOff(button)
+		local leave = button:GetScript("OnLeave")
+		if leave then leave(button) end
+	end
+end
+function UpdateContainerFrameAnchors()
+	local bag = ContainerFrameCombinedBags
+	local scale = GetContainerScale()
+	bag:SetScale(scale)
+	bag:ClearAllPoints()
+	bag:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -16 / scale, 100 / scale)
+end
+local function ShowGameBag(show)
+	M.gameBagsOpen = show
+	local bag = ContainerFrameCombinedBags
+	if show and not bag:IsShown() then
+		bag:Show()
+		UpdateContainerFrameAnchors()
+		bag:Update()
+		bag:FocusGamepad()
+	elseif not show and bag:IsShown() then
+		bag:UnfocusGamepad()
+		bag:Hide()
+	end
+end
+M.ShowGameBag = ShowGameBag
+-- The game's bag keys.
+function ToggleAllBags() ShowGameBag(not M.gameBagsOpen) end
 -- (containerframe.lua: ToggleBackpack_Individual calls ToggleBag; the backpack button's click
 -- calls ToggleBag(0); the vendor's window calls OpenAllBags(self).)
-function ToggleBag(id) M.gameBagsOpen = not M.gameBagsOpen end
+function ToggleBag(id) ShowGameBag(not M.gameBagsOpen) end
 function ToggleBackpack() ToggleBag(0) end
-function OpenAllBags(frame) M.gameBagsOpen = true end
-function CloseAllBags() M.gameBagsOpen = false end
+function OpenAllBags(frame) ShowGameBag(true) end
+function CloseAllBags() ShowGameBag(false) end
 MerchantFrame = CreateFrame("Frame")
 -- The vendor window's close button (ButtonFrameTemplate's, $parentCloseButton): its click hides
 -- the window, whose OnHide closes the vendor and the bags it opened (merchantframe.lua).

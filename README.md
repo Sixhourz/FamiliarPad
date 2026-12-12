@@ -22,7 +22,6 @@ it on again and everything is back.
 | `/fpad check` | Checks what FamiliarPad needs from the game and lists fourteen things to try with the pad; the results also go in the saved file |
 | `/fpad edit` | Edit Mode for the pad |
 | `/fpad bind` | Quick Bind: select, move and change buttons on your real bar, as the game's Edit Action Bars does (also Y / Triangle on Keybindings, and a special action) |
-| `/fpad bags` | FamiliarPad's bags (the game's bag button opens them too) |
 | `/fpad chat` | The chat keyboard (`/fpad chat reply`: on Whisper to the last whisper) |
 | `/fpad profile save` | Saves the profile in use; `/fpad profile undo` undoes the last copy or reset |
 | `/fpad perf` | What FamiliarPad costs each frame, from the game's profiler |

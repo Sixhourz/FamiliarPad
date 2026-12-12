@@ -1,6 +1,6 @@
--- Interface › Bags: whether the game's bag key opens FamiliarPad's bags, where they open and how big
--- (UI/Bags.lua), and what happens on its own at a vendor (both Off to start: selling and paying
--- should be the player's own press).
+-- Interface › Bags: the game's own bag in FamiliarPad's look or as the game draws it (UI/GameBags.lua),
+-- where it opens and how big, and what happens on its own at a vendor (both Off to start: selling
+-- and paying should be the player's own press).
 
 local _, ns = ...
 local UI = ns.UI
@@ -19,25 +19,25 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Bags",
 	title = "Bags",
-	sub = "Bags made for the pad: a grid of your items, the game's tooltip beside it.",
+	sub = "The game's own bag, every press the game's, in FamiliarPad's look.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
 				{ "Bags", {
-					Toggle("Use FamiliarPad's Bags", "use", "The game's bag key and a vendor open FamiliarPad's bags. Off: the game's own bags."),
-					{ label = "Open Bags", kind = "text", get = function() return "/fpad bags" end,
-						open = function() UI.window:Hide() UI.Bags.Open() end,
-						about = "Opens them now. A Special action or a ring can open them too." },
+					{ label = "FamiliarPad's Look", kind = "toggle", default = true,
+						get = function() return ns.db.bags.look ~= false end,
+						set = function(value) UI.GameBags.SetLook(value) end,
+						about = "On: the game's bag wears the window's frame and its glow while it has the controller, how many slots are free on top, the bar's slot art, the item level on gear, and the pointer in the item's colour. Off: the game's bag exactly as the game draws it. Every press is the game's either way." },
 				} },
 			},
 			{
 				{ "Where They Open", {
-					{ label = "Position", kind = "choice", default = ns.defaults.bags.where, width = 180,
-						choices = { { "left", "Left" }, { "middle", "Middle" }, { "right", "Right" }, { "bottomright", "Bottom Right" },
+					{ label = "Position", kind = "choice", default = ns.defaults.bags.where, width = 240,
+						choices = { { "bottomright", "Where the Game Puts Them" }, { "left", "Left" }, { "middle", "Middle" }, { "right", "Right" },
 							{ "edit", "Where Edit Mode puts it" } },
 						get = function() return ns.db.bags.where end,
-						set = function(value) UI.Bags.SetPosition(value) end,
-						about = "Where the bags open. Left, Middle and Right sit halfway down the screen; Bottom Right is where the game's own bags open. Where Edit Mode puts it: the place you gave the bags in Edit Mode. The game's tooltip opens on whichever side has room." },
+						set = function(value) UI.GameBags.SetPosition(value) end,
+						about = "Where the bags open. Where the Game Puts Them: the bottom right, as the game places them. Left, Middle and Right sit halfway down the screen. Where Edit Mode puts it: the place you gave the bags in Edit Mode. In a fight they open where the game puts them." },
 					{ label = "Move in Edit Mode", kind = "text", get = function() return "Edit Mode" end,
 						open = function()
 							if UI.EditMode.Enter() then
@@ -52,9 +52,9 @@ UI.AddPage({
 						set = function(value)
 							ns.db.bags.scale = value
 							ns.Log("ui", "bags size = %s", tostring(value))
-							UI.Bags.Place()
+							UI.GameBags.Place()
 						end,
-						about = "How big the bags are. They never grow past what fits the screen with room for the tooltip." },
+						about = "How big the bags are, from the game's own size. They stay whole on the screen." },
 				} },
 				{ "At a Vendor", {
 					Toggle("Sell Junk on Its Own", "autoSell", "Sells every grey item and anything marked as junk when a vendor opens. Anything sold is in Buyback."),

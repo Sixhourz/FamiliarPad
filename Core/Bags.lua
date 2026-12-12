@@ -1,18 +1,19 @@
--- Bags: what is in them, one row per item (one cell in the grid, UI/Bags.lua). Stacks of the same
--- item add up wherever they sit (12 Conjured Bread in three bags is one row of 12). Each row knows its slots, its group
--- (Gear, Use, Trade, Quest, Other, Junk), whether the game marks it new, and what a vendor pays.
--- Junk is every grey item plus anything marked as junk (FamiliarPadDB.bags.junk[itemID]).
--- At a vendor: Sell Junk, Repair All, Buy and Buyback, all with the game's own functions.
+-- Bags: what is in them, one row per item. Stacks of the same item add up wherever they sit (12
+-- Conjured Bread in three bags is one row of 12). Each row knows its slots, its group (Gear, Use,
+-- Trade, Quest, Other, Junk), whether the game marks it new, and what a vendor pays. Junk is every
+-- grey item plus anything marked as junk by FamiliarPad's old bag window (FamiliarPadDB.bags.junk).
+-- At a vendor, on their own when switched on: Sell Junk and Repair All, with the game's functions.
+-- The bag itself is the game's (UI/GameBags.lua).
 
 local _, ns = ...
 
-ns.defaults.bags = { use = true, autoSell = false, autoRepair = false, junk = {}, last = nil,
-	where = "middle", -- Interface › Bags › Position: "left", "middle", "right", "bottomright" or "edit"
+ns.defaults.bags = { look = true, autoSell = false, autoRepair = false, junk = {}, last = nil,
+	-- Interface › Bags › Position: "bottomright" (where the game puts them), "left", "middle", "right" or "edit"
+	where = "bottomright",
 	at = nil, -- { x, y }: where Edit Mode put them (their middle, from the middle of the screen)
 	scale = 1 } -- Size
 
 ns.BAG_GROUPS = { "Gear", "Use", "Trade", "Quest", "Other", "Junk" }
-ns.BAG_TABS = { "All", "Gear", "Use", "Trade", "Quest", "Junk" }
 
 -- Item class numbers (Enum.ItemClass) to a group.
 local CLASS_GROUP = {
@@ -93,22 +94,6 @@ function ns.BagItems()
 end
 
 -- Each bag's free and total slots, for the bag bar.
-function ns.BagSpace()
-	local list = {}
-	for _, bag in ipairs(ns.BagList()) do
-		local total = C_Container.GetContainerNumSlots(bag) or 0
-		if total > 0 then
-			table.insert(list, { bag = bag, free = C_Container.GetContainerNumFreeSlots(bag) or 0, total = total })
-		end
-	end
-	return list
-end
-
-function ns.MarkJunk(itemID, on)
-	ns.db.bags.junk[itemID] = on and true or nil
-	ns.Log("ui", "%s %s as junk", on and "marked" or "unmarked", tostring(itemID))
-end
-
 -- Junk to sell: rows and the money they bring.
 function ns.JunkToSell(rows)
 	local junk, money = {}, 0
@@ -138,17 +123,6 @@ function ns.SellJunk()
 	return sold, money
 end
 
-function ns.SellRow(row)
-	if not ns.atVendor or not row or row.noValue then
-		return false
-	end
-	for _, at in ipairs(row.slots) do
-		C_Container.UseContainerItem(at[1], at[2])
-	end
-	ns.Log("ui", "sold %s x%d", row.name, row.count)
-	return true
-end
-
 -- What Repair All Items costs now, or nil when this vendor can't repair or nothing needs it.
 function ns.RepairCost()
 	if not (ns.atVendor and CanMerchantRepair and CanMerchantRepair()) then
@@ -170,38 +144,6 @@ function ns.RepairAll()
 	return true
 end
 
--- The vendor's own lists. Buy: { index, name, icon, price, quantity, link }.
-function ns.VendorItems()
-	local list = {}
-	for index = 1, GetMerchantNumItems and GetMerchantNumItems() or 0 do
-		local info
-		if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
-			info = C_MerchantFrame.GetItemInfo(index)
-		end
-		if info then
-			table.insert(list, { index = index, name = info.name, icon = info.texture, price = info.price or 0,
-				quantity = info.stackCount or 1, link = GetMerchantItemLink(index), usable = info.isUsable })
-		else
-			local link = GetMerchantItemLink(index)
-			local name = link and (C_Item.GetItemInfo(link)) or (link and link:match("%[(.-)%]"))
-			table.insert(list, { index = index, name = name or "?", price = 0, quantity = 1, link = link })
-		end
-	end
-	return list
-end
-
-function ns.BuybackItems()
-	local list = {}
-	for index = 1, GetNumBuybackItems and GetNumBuybackItems() or 0 do
-		local name, icon, price, quantity = GetBuybackItemInfo(index)
-		if name then
-			table.insert(list, { index = index, name = name, icon = icon, price = price or 0, quantity = quantity or 1,
-				link = GetBuybackItemLink and GetBuybackItemLink(index) })
-		end
-	end
-	return list
-end
-
 ns.On("MERCHANT_SHOW", function()
 	ns.atVendor = true
 	if ns.db.bags.autoSell then
@@ -210,34 +152,7 @@ ns.On("MERCHANT_SHOW", function()
 	if ns.db.bags.autoRepair then
 		ns.RepairAll()
 	end
-	ns.Send("VENDOR_CHANGED", true)
 end)
 ns.On("MERCHANT_CLOSED", function()
 	ns.atVendor = false
-	ns.Send("VENDOR_CHANGED", false)
 end)
-
--- Put in Ring (the bag's item menu): adds the action to the player's own ring Items, made the
--- first time. 12 slices at most; out of a fight only.
-ns.ITEMS_RING = "items"
-function ns.PutInRing(action)
-	if InCombatLockdown() then
-		return false
-	end
-	local ring = ns.char.rings[ns.ITEMS_RING]
-	if not ring then
-		ring = { name = "Items", slices = {} }
-		ns.char.rings[ns.ITEMS_RING] = ring
-	end
-	for _, slice in ipairs(ring.slices) do
-		if slice.kind == action.kind and slice.id == action.id then
-			return true
-		end
-	end
-	if #ring.slices >= 12 then
-		return false
-	end
-	table.insert(ring.slices, action)
-	ns.RebuildRings("put in ring")
-	return true
-end

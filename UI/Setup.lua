@@ -42,8 +42,8 @@ local function ChatOnView()
 	return bind and bind.hold and bind.hold.kind == "special" and bind.hold.name == "CHAT" or false
 end
 local SCREENS = {
-	{ "bags", "Bags made for the pad", "A grid, the tooltip beside it, Sell Junk at a vendor.",
-		function() return ns.db.bags.use end, function(on) ns.db.bags.use = on end },
+	{ "bags", "The game's bag in FamiliarPad's look", "Its frame, the free slots on top, the bar's slot art, the pointer in the item's colour.",
+		function() return ns.db.bags.look ~= false end, function(on) ns.UI.GameBags.SetLook(on) end },
 	{ "plates", "Nameplates for a controller", "Always shown, a size bigger, health as a number.",
 		function() return ns.db.nameplates.started end, function(on)
 			if on and not ns.db.nameplates.started then
@@ -653,7 +653,7 @@ end
 local function Default()
 	Keep("targeting", true)
 	Keep("screens", "all")
-	state.result = "Default set: FamiliarPad's targeting on {lb} {rb}, and FamiliarPad's bags, nameplates and quest marks. Every other button is the game's."
+	state.result = "Default set: FamiliarPad's targeting on {lb} {rb}, and the bags' look, nameplates and quest marks. Every other button is the game's."
 	state.showResult = true
 	Go("bar")
 end

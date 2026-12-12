@@ -400,6 +400,8 @@ end
 
 function Frame:SetScript(script, fn) self.scripts[script] = fn end
 function Frame:GetScript(script) return self.scripts[script] end
+function Frame:SetID(id) self.id = id end
+function Frame:GetID() return self.id or 0 end
 function Frame:HookScript(script, fn)
 	local original = self.scripts[script]
 	self.scripts[script] = function(...)
@@ -510,6 +512,7 @@ function Frame:IsProtected() return self.protected == true, self.protected == tr
 function Frame:SetScale(scale) self.scale = scale end
 function Frame:GetScale() return self.scale or 1 end
 function Frame:EnableMouse(enable) self.mouse = enable end
+function Frame:IsMouseEnabled() return self.mouse and true or false end
 function Frame:SetHyperlinksEnabled(enabled) self.hyperlinks = enabled end
 function Frame:EnableKeyboard(enable) self.keyboard = enable end
 function Frame:SetPropagateKeyboardInput(propagate) self.propagate = propagate end

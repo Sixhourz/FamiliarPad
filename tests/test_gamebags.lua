@@ -1,0 +1,205 @@
+-- Bags (promises at the top of UI/GameBags.lua): the game's own bag in FamiliarPad's look. Every press
+-- stays the game's: FamiliarPad binds nothing and never opens, closes or hides the bag; it draws the
+-- window's frame round it (the glow only while the bag has the controller), the band "Bags · Free X
+-- of Y", the bar's slot art on every cell with the edge in the item's quality colour, the item
+-- level on gear, and the pointer's glow in the item's colour. Off: the game's bag as the game
+-- draws it. Position and Size set where it sits, out of a fight; the bags are a piece of Edit Mode.
+-- At a vendor, Sell Junk and Repair All on their own.
+
+local BREAD, SWORD, HELM, FANG, PELT = 8075, 6469, 3392, 3300, 4865
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.uiParentSize = { 1920, 1080 }
+	local items = {
+		[BREAD] = { "Conjured Sourdough", { "Consumable", "Food & Drink", "", 0, 5 }, 1, 2 },
+		[SWORD] = { "Venomstrike", { "Weapon", "Sword", "INVTYPE_WEAPON", 2, 7 }, 3, 10200 },
+		[HELM] = { "Raider's Helm", { "Armor", "Mail", "INVTYPE_HEAD", 4, 3 }, 2, 1400 },
+		[FANG] = { "Broken Fang", { "Junk", "Junk", "", 15, 0 }, 0, 9 },
+		[PELT] = { "Ruined Pelt", { "Trade Goods", "Leather", "", 7, 6 }, 1, 40 },
+	}
+	for itemID, item in pairs(items) do
+		MOCK.cached[itemID] = item[1]
+		MOCK.itemTypes[itemID] = item[2]
+		MOCK.qualities[itemID] = item[3]
+		MOCK.sellPrices[itemID] = item[4]
+	end
+	MOCK.itemLevels[SWORD], MOCK.itemLevels[HELM] = { 42, 37 }, { 31, 26 }
+	local L = MOCK.Link
+	MOCK.bagLinks[0] = { L(BREAD, "Conjured Sourdough"), L(SWORD, "Venomstrike"), false, false }
+	MOCK.bagLinks[1] = { L(HELM, "Raider's Helm"), L(FANG, "Broken Fang"), L(PELT, "Ruined Pelt"), false, false, false }
+end
+
+function Run(ns)
+	local UI = ns.UI
+	local G = UI.GameBags
+	local bag = ContainerFrameCombinedBags
+	equal(G.Frame(), bag, "FamiliarPad dresses the game's own bag")
+	equal(ns.db.bags.look, true, "FamiliarPad's Look is On to start")
+	equal(ns.db.bags.where, "bottomright", "and the bags open where the game puts them")
+	local dress = G.Dress()
+	check(dress ~= nil and not dress:IsVisible(), "its frame is made at login, before the bag is ever open")
+	equal(dress:GetParent(), bag, "inside the game's bag")
+	check(dress:GetFrameLevel() < bag:GetFrameLevel() or dress:GetFrameLevel() == 0, "and under its cells")
+	check(not dress:IsMouseEnabled(), "taking no mouse, so the game's pointer never lands on it")
+
+	-- The game's bag key opens the game's bag, in FamiliarPad's frame.
+	ToggleAllBags()
+	check(bag:IsShown(), "the bag key opens the game's bag")
+	check(dress:IsShown(), "in FamiliarPad's frame")
+	equal(dress.title:GetText(), "Bags · Free 5 of 10", "the band: Bags · Free X of Y")
+	equal(bag.NineSlice:GetAlpha(), 0, "the game's own border is faded")
+	equal(bag.TitleContainer:GetAlpha(), 0, "and its title, under the band")
+	equal(bag.CountContainer:GetAlpha(), 0, "and its (5), the band says it")
+	check(bag.NineSlice:IsShown() and bag.TitleContainer:IsShown(), "faded, never hidden (hiding runs the game's code as FamiliarPad's)")
+	check(dress.glow and dress.glow:IsShown(), "the gold glow while the bag has the controller")
+	bag:UnfocusGamepad()
+	check(not dress.glow:IsShown(), "and gone when L2 / R2 take the controller to another window")
+	bag:FocusGamepad()
+	check(dress.glow:IsShown(), "back when it comes back")
+
+	-- The cells.
+	local cells = G.Cells()
+	equal(#cells, 10, "every slot is its own cell, the free ones too")
+	local byItem = {}
+	for _, cell in ipairs(cells) do
+		local info = C_Container.GetContainerItemInfo(cell:GetBagID(), cell:GetID())
+		byItem[info and info.itemID or ("empty" .. #cells)] = cell
+	end
+	local sword, helm, bread = G.Parts(byItem[SWORD]), G.Parts(byItem[HELM]), G.Parts(byItem[BREAD])
+	local empty = G.Parts(byItem["empty10"])
+	check(sword and sword.edge:IsShown() and sword.edge.atlas == "gamepad-actionbar-squareslot-border-normal", "each cell wears the bar's square slot edge")
+	equal(sword.shadow.atlas, "gamepad-actionbar-squareslot-dropshadow", "and its shadow")
+	local r, g, b = sword.edge:GetVertexColor()
+	local q = ITEM_QUALITY_COLORS[3]
+	check(math.abs(r - q.r) < 0.01 and math.abs(g - q.g) < 0.01 and math.abs(b - q.b) < 0.01, "a rare item's edge is blue")
+	r, g, b = bread.edge:GetVertexColor()
+	check(r == 1 and g == 1 and b == 1, "a plain item's edge is the slot's own")
+	check(empty and empty.edge:GetAlpha() < 0.6, "an empty slot is the bar's socket, dim")
+	equal(sword.level:GetText(), "42", "the item level on a weapon")
+	equal(helm.level:GetText(), "31", "and on armour")
+	equal(bread.level:GetText(), "", "never on food")
+	equal(byItem[SWORD].IconBorder:GetAlpha(), 0, "the game's quality border is faded (the edge carries the colour)")
+	equal(byItem[SWORD].NormalTexture:GetAlpha(), 0, "and its plain slot edge")
+	-- The pointer: the game runs the cell's OnEnter as it lands.
+	MOCK.PointAt(byItem[HELM])
+	check(helm.point:IsShown(), "the pointer's cell glows")
+	r, g, b = helm.point:GetVertexColor()
+	q = ITEM_QUALITY_COLORS[2]
+	check(math.abs(r - q.r) < 0.01 and math.abs(g - q.g) < 0.01, "in the item's quality colour (green)")
+	MOCK.PointOff(byItem[HELM])
+	check(not helm.point:IsShown(), "and stops when it moves on")
+	MOCK.PointAt(byItem[BREAD])
+	r, g, b = bread.point:GetVertexColor()
+	check(r == 1 and g == 1 and b == 1, "white on a plain item")
+	MOCK.PointOff(byItem[BREAD])
+
+	-- A change in the bags draws again (the game's own Update).
+	MOCK.bagLinks[0][3] = MOCK.Link(PELT, "Ruined Pelt")
+	bag:Update()
+	equal(dress.title:GetText(), "Bags · Free 4 of 10", "one less free")
+
+	-- Look Off: the game's bag exactly as the game draws it.
+	G.SetLook(false)
+	check(not dress:IsShown(), "Off: no frame of FamiliarPad's")
+	equal(bag.NineSlice:GetAlpha(), 1, "the game's border is back")
+	equal(byItem[SWORD].IconBorder:GetAlpha(), 1, "its quality border too")
+	check(not sword.edge:IsShown() and not sword.level:IsShown(), "no slot art or item level of FamiliarPad's")
+	MOCK.PointAt(byItem[HELM])
+	check(not helm.point:IsShown(), "no glow of FamiliarPad's on the pointer")
+	MOCK.PointOff(byItem[HELM])
+	G.SetLook(true)
+	check(dress:IsShown() and bag.NineSlice:GetAlpha() == 0, "On again")
+
+	-- Where they sit: the game's place at the game's size leaves the game's anchor alone.
+	local point, _, rel, x, y = bag:GetPoint(1)
+	equal(point .. " " .. rel .. " " .. x .. " " .. y, "BOTTOMRIGHT BOTTOMRIGHT -16 100", "Where the Game Puts Them: the game's own place")
+	-- Size 150% at the game's place: the same corner, bigger.
+	ns.db.bags.scale = 1.5
+	G.Place()
+	near(bag:GetScale(), 1.5, 0.001, "Size 150%: bigger")
+	point, _, rel, x, y = bag:GetPoint(1)
+	near(x * 1.5, -16, 0.01, "the corner kept on the screen")
+	near(y * 1.5, 100, 0.01, "both ways")
+	ns.db.bags.scale = 1
+	-- The game places them again on every open; FamiliarPad's place follows straight after.
+	G.SetPosition("left")
+	ToggleAllBags()
+	ToggleAllBags()
+	point = bag:GetPoint(1)
+	equal(point, "CENTER", "Left: placed again after the game's own placing")
+	MOCK.ResolveLayout()
+	local w = G.Size()
+	near(bag:GetLeft(), 24, 1, "24 from the screen's left edge")
+	-- In a fight the game's place stands until the fight ends.
+	G.SetPosition("right")
+	MOCK.EnterCombat()
+	ToggleAllBags()
+	ToggleAllBags()
+	equal(bag:GetPoint(1), "BOTTOMRIGHT", "in a fight: the game's own place")
+	MOCK.LeaveCombat()
+	equal(bag:GetPoint(1), "CENTER", "placed once the fight ends")
+	MOCK.ResolveLayout()
+	near(bag:GetRight(), 1920 - 24, 1, "Right: 24 from the right edge")
+	-- Whole on the screen at any size.
+	ns.db.bags.scale = 1.5
+	G.SetPosition("edit")
+	ns.db.bags.at = { x = 5000, y = -5000 }
+	G.Place()
+	MOCK.ResolveLayout()
+	check(bag:GetRight() <= 1920 + 1 and bag:GetBottom() >= -1, "an Edit Mode place past the edge stays whole on the screen")
+	ns.db.bags.scale, ns.db.bags.at = 1, nil
+	G.SetPosition("bottomright")
+	ToggleAllBags()
+	ToggleAllBags()
+	equal(bag:GetPoint(1), "BOTTOMRIGHT", "back to the game's place")
+
+	-- FamiliarPad never touches the game's presses: no binding for the bags, nothing of the game's
+	-- called while it is open.
+	for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PAD4", "PADDUP", "PADLTRIGGER" }) do
+		local action = GetBindingAction(key, true)
+		check(not tostring(action or ""):find("Bag", 1, true), key .. ": no bag binding of FamiliarPad's (" .. tostring(action) .. ")")
+	end
+
+	-- Edit Mode: the bags are a piece, its box their size.
+	ToggleAllBags()
+	local EM = UI.EditMode
+	check(EM.Enter(), "Edit Mode opens")
+	EM.Focus("bags")
+	local piece = EM.State().at
+	equal(piece and piece.id, "bags", "the bags are a piece")
+	local bw, bh = G.Size()
+	local box = EM.State().boxes[piece]
+	MOCK.ResolveLayout()
+	check(math.abs(box:GetWidth() - bw) < 2 and math.abs(box:GetHeight() - bh) < 2, "its box is the bags' size")
+	MOCK.Pad("PAD1")
+	EM.MoveBy(-300, 0)
+	MOCK.Pad("PAD1")
+	equal(ns.db.bags.where, "edit", "moved: Position is Where Edit Mode puts it")
+	MOCK.Pad("PADFORWARD")
+	MOCK.Pad("PAD1") -- (Options asks first: Save and Exit)
+	check(not EM.IsOpen(), "saved")
+	equal(bag:GetPoint(1), "CENTER", "the open bag moved there")
+	G.SetPosition("bottomright")
+
+	-- Interface › Bags.
+	UI.Open("Interface", "Bags")
+	local page = UI.CurrentPage()
+	local labels = {}
+	for _, row in ipairs(page.rows) do labels[row.label] = row end
+	check(labels["FamiliarPad's Look"] and labels["Position"] and labels["Size"], "the page has the Look, Position and Size")
+	check(not labels["Use FamiliarPad's Bags"] and not labels["Open Bags"], "FamiliarPad's own bag window is gone")
+	equal(labels["Position"].get(), "bottomright", "Position: Where the Game Puts Them")
+	UI.window:Hide()
+
+	-- At a vendor: Sell Junk and Repair All on their own, when switched on.
+	ns.db.bags.autoSell, ns.db.bags.autoRepair = true, true
+	MOCK.repairCost = 250
+	local soldWas = #MOCK.sold
+	MOCK.OpenVendor(1234, "Vendor", {})
+	equal(#MOCK.sold, soldWas + 1, "Sell Junk on its own sells the grey Broken Fang as the vendor opens")
+	equal(MOCK.repaired, 1, "and Repair All repairs")
+	CloseMerchant()
+	ns.db.bags.autoSell, ns.db.bags.autoRepair = false, false
+	ToggleAllBags()
+end

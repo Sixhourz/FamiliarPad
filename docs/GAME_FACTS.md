@@ -771,6 +771,19 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - **Read.** Bagnon (Wildpants `features/autoDisplay.lua`) replaces nine of the game's bag
   functions with its own and calls the original only when its frame didn't handle it.
   Controller Forever leaves the game's bags open underneath, faded, and follows the
-  `EventRegistry` messages. FamiliarPad hooks after the game's toggle functions and closes the
-  game's bags in the same frame, except at a vendor, where it fades them (11 Dec). The bag key's
-  close is the same kind of call CF avoids: next to change (docs/TODO.md).
+  `EventRegistry` messages. FamiliarPad's own bag window used to close the game's bags after
+  their toggle; since 12 Dec the bag is the game's own and FamiliarPad only dresses it.
+- **The game's bag, dressed (UI/GameBags.lua; `containerframe.lua` 5613773 / `.xml` 5613972 and
+  `smartnavigation.lua` 6188143 at 1.60.1.71346).** With the pad the bag is always
+  `ContainerFrameCombinedBags` (`PortraitFrameFlatTemplate`: `NineSlice`, `Bg`, `TitleContainer`,
+  the portrait, which is also the bag menu button; `CountContainer.Count` shows "(free)" with the
+  pad; `MoneyFrame`). `UpdateContainerFrameAnchors` sets its scale (`GetContainerScale`) and pins
+  it bottom right on every open, so a place of one's own is set after it (a post-hook, as BagPad
+  1.5.4 does, MIT; read for facts). Its cells are `ContainerFrameItemButtonTemplate` (`IconBorder`
+  quality, `IconQuestTexture`, `JunkIcon` only at a vendor, `NewItemTexture`, the button's
+  `NormalTexture` edge); `UpdateItems` draws them on every change. The pointer
+  (`SmartNavigation:SelectButton`) locks the button's highlight and runs its OnEnter, so a hooked
+  OnEnter knows the pointer's cell. `FocusGamepad` / `UnfocusGamepad` show and hide the bag's own
+  `gamepadFooter`: it shows while the bag has the controller. BagPad's rules kept: the game's art
+  is faded with SetAlpha, never hidden; FamiliarPad's frame is made at login and takes no mouse.
+  Moving or sizing the bag in a fight is refused (its cells are secure): it waits.

@@ -147,7 +147,7 @@ until it's done (then move it to Done with its commit).
     one press, and {menu} opens Options (or leaves with nothing selected; 11 Dec).
   - Loot: Square on a corpse loots with Auto Loot on; held, it loots all.
   - A paladin's Auras in a slot: the game's own pop-up opens and picks.
-  - Bags: the bag button and a vendor open FamiliarPad's bags only.
+  - Bags: the bag button opens the game's own bag in FamiliarPad's look (12 Dec).
   - L1 + R1 with the bags or chat open: the bar comes back when they are let go.
   - Unbind on Target Nearest Friend (L1): it goes, and stays off after a reload.
   - Edit Mode: the legend at the top; Circle with a change shows the game's unsaved box.
@@ -193,17 +193,17 @@ until it's done (then move it to Done with its commit).
     last two act at once; Profiles, Undo puts things back for 10 minutes).
   - Auto Loot is under Targeting now.
 
-- Bags as a grid, and where they open (built 9 Dec on the author's "Looks good", unseen in the game;
-  the promises are at the top of `UI/Bags.lua`). Try:
-  - Open the bags: 8 a row, the quality colour round each, the count, the new / quest / junk
-    marks; on All the free slots at the end. The D-pad goes all four ways and never onto an
-    empty cell; LB / RB jump group; the line above the grid names the item.
-  - A, X, Y, Menu as before. A Hearthstone on cooldown shows the swipe and the time left.
-  - At a vendor: Sell is the grid, junk first, the rest dimmed; Buy and Buyback are lists.
-  - Interface › Bags › Position: try each. Bottom Right should sit where the game's own bags
-    open (a guess at the height above the bag bar: say if it's off). Size 70% to 150%.
-  - Move in Edit Mode: the bags' box is their size; move, save: Position says Where Edit Mode
-    puts it, and they open there. Leave without saving: nothing changes.
+- The game's own bag in FamiliarPad's look (built 12 Dec on the author's OK of the board, unseen in the game;
+  the promises are at the top of `UI/GameBags.lua`; FamiliarPad's own bag window is gone). Try:
+  - Open the bags: the window's metal frame round the game's bag, "Bags · Free X of Y" on top,
+    each cell in the bar's slot art with its edge in the item's colour, the item level on gear.
+    The game's count, quest mark, junk coin and new glow as the game draws them.
+  - The pointer on a green item glows green; on a plain item or an empty slot, white.
+  - At a vendor: {lt} / {rt} between the vendor and the bag: the gold glow follows the bag.
+  - Every press the game's: Cross picks up, Square sells or uses, Triangle More Actions.
+  - Interface › Bags › FamiliarPad's Look Off: the game's bag exactly as the game draws it.
+  - Position: each choice; Size 70% to 150%; Move in Edit Mode, save: they open there.
+  - /fpad check: the line "The game's bag:" lists each part as yes.
 
 - Interact as the game's own list, Attack swappable (built 9 Dec on the author's "Just one for now",
   unseen in the game; the promises are at the top of `Core/Interact.lua`, the done test in the

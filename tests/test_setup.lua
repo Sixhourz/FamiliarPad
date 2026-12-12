@@ -97,7 +97,7 @@ function Run(ns)
 	UI.Toggle()
 
 	-- Default: one press. FamiliarPad's targeting on L1 / R1 and FamiliarPad's screens; no other button.
-	ns.db.bags.use, ns.db.questMarks.show = false, false
+	ns.db.bags.look, ns.db.questMarks.show = false, false
 	if ns.db.nameplates.started then
 		ns.PutBackNameplates()
 		ns.db.nameplates.started = false
@@ -111,7 +111,7 @@ function Run(ns)
 	equal(Buttons(), buttons, "Default changes no other button: every bind, every button of the four sets and every other pad key is as it was")
 	equal(Serial(ns.GetBind("", "view")), viewBefore, "the chat keyboard isn't put on View: View keeps the game's pop-up focus (the author, 9 Dec)")
 	check(ns.OwnTargeting(), "FamiliarPad's targeting on")
-	check(ns.db.bags.use and ns.db.nameplates.started and ns.db.questMarks.show, "bags, nameplates and quest marks on")
+	check(ns.db.bags.look and ns.db.nameplates.started and ns.db.questMarks.show, "bags, nameplates and quest marks on")
 	check(frame.result:IsShown(), "the result line says what Default set")
 	check(frame.result.text:GetText():find("Every other button is the game's", 1, true) ~= nil, "and that every other button is the game's")
 	MOCK.ResolveLayout()
@@ -142,7 +142,7 @@ function Run(ns)
 	equal(UI.Bar.quick, nil, "the bar is the game's again")
 	check(UI.RingDemoFrame() == nil, "the ring closes")
 	Pad("PADFORWARD")
-	check(ns.OwnTargeting() and ns.db.bags.use, "what Default set stays after closing")
+	check(ns.OwnTargeting() and ns.db.bags.look, "what Default set stays after closing")
 
 	-- Put a Spell on a Button: the guide closes into Quick Bind.
 	Setup.Open()
@@ -154,7 +154,7 @@ function Run(ns)
 
 	-- Custom: three docked pages; the card with focus is put on, for trying.
 	ns.SetOwnTargeting(false)
-	ns.db.bags.use, ns.db.questMarks.show = false, false
+	ns.db.bags.look, ns.db.questMarks.show = false, false
 	ns.PutBackNameplates()
 	ns.db.nameplates.started = false
 	ns.db.device = "auto"
@@ -193,12 +193,12 @@ function Run(ns)
 	check(state.kept.targeting == true and ns.OwnTargeting(), "FamiliarPad's targeting kept")
 
 	-- Screens: All is tried; Circle goes back and puts back what was there.
-	check(ns.db.bags.use and ns.db.nameplates.started, "All is on for trying")
+	check(ns.db.bags.look and ns.db.nameplates.started, "All is on for trying")
 	local view2 = Serial(ns.GetBind("", "view"))
 	equal(view2, viewBefore, "All leaves View alone")
 	Pad("PAD2")
 	equal(state.page, "targeting", "Circle: back to Targeting")
-	check(not ns.db.bags.use and not ns.db.nameplates.started, "and the screens are put back")
+	check(not ns.db.bags.look and not ns.db.nameplates.started, "and the screens are put back")
 	check(ns.OwnTargeting(), "the kept targeting stays")
 	Pad("PADDDOWN")
 	check(not ns.OwnTargeting(), "highlighting The game's puts the game's targeting on")
@@ -223,20 +223,20 @@ function Run(ns)
 	Pad("PADDUP")
 	Pad("PADDUP")
 	Pad("PAD1")
-	check(state.pick.bags and ns.db.bags.use, "bags On, on now")
+	check(state.pick.bags and ns.db.bags.look, "bags On, on now")
 	Pad("PADDDOWN")
 	Pad("PADDDOWN")
 	Pad("PADDDOWN")
 	Pad("PADDDOWN")
 	Pad("PAD1")
 	equal(state.page, "bar", "Keep These: the bar")
-	check(ns.db.bags.use and not ns.db.nameplates.started, "what was picked stays")
+	check(ns.db.bags.look and not ns.db.nameplates.started, "what was picked stays")
 	check(frame.result:IsShown(), "the result line says what was set")
 	Pad("PADFORWARD")
-	check(ns.db.bags.use and not ns.OwnTargeting(), "kept after closing")
+	check(ns.db.bags.look and not ns.OwnTargeting(), "kept after closing")
 
 	-- Closing in the middle puts back what was only being tried.
-	ns.db.bags.use = false
+	ns.db.bags.look = false
 	Setup.Open()
 	Pad("PADDDOWN")
 	Pad("PAD1")
@@ -253,10 +253,10 @@ function Run(ns)
 	Pad("PAD1")
 	Pad("PAD1")
 	Pad("PAD1")
-	check(ns.db.bags.use, "All on for trying")
+	check(ns.db.bags.look, "All on for trying")
 	MOCK.EnterCombat()
 	check(not frame:IsShown(), "a fight closes the guide")
-	check(not ns.db.bags.use, "and puts back what was only being tried")
+	check(not ns.db.bags.look, "and puts back what was only being tried")
 	Setup.Open()
 	check(not frame:IsShown(), "it doesn't open in one")
 	MOCK.LeaveCombat()
@@ -288,7 +288,7 @@ function Run(ns)
 			state.page = entry[1]
 			state.at = entry[2] or 1
 			state.showResult = entry[1] == "bar"
-			state.result = entry[1] == "bar" and "Default set: FamiliarPad's targeting on {lb} {rb}, and FamiliarPad's bags, nameplates and quest marks. Every other button is the game's." or nil
+			state.result = entry[1] == "bar" and "Default set: FamiliarPad's targeting on {lb} {rb}, and the bags' look, nameplates and quest marks. Every other button is the game's." or nil
 			Setup.Refresh()
 			MOCK.ResolveLayout()
 			for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
