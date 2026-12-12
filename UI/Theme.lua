@@ -326,6 +326,15 @@ function UI.TabShow(tab, text, on, icon, fit, tall)
 	if icon then
 		-- (A place's own picture at its shape, a spell's with its edge cut: UI.Picture.)
 		UI.Picture(tab.icon, icon, tall and TAB_ICON_TALL or TAB_ICON)
+		-- (a 1 px dark shadow under it, so a bare picture stands off the art: spec A)
+		tab.shadow = tab.shadow or tab:CreateTexture(nil, "ARTWORK", nil, -1)
+		UI.Picture(tab.shadow, icon, tall and TAB_ICON_TALL or TAB_ICON)
+		tab.shadow:SetVertexColor(0, 0, 0, 0.85)
+		tab.shadow:ClearAllPoints()
+		tab.shadow:SetPoint("CENTER", tab.icon, "CENTER", 1, -1)
+	end
+	if tab.shadow then
+		tab.shadow:SetShown(icon ~= nil)
 	end
 	if fit then
 		tab.label:SetWordWrap(false)

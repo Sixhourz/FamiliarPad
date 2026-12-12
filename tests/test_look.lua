@@ -68,7 +68,7 @@ function Run(ns)
 	end
 	equal(Atlases(current.art), "uiframe-activetab-left _uiframe-activetab-center uiframe-activetab-right",
 		"the current section on the game's lit tab")
-	equal(current.art[1]:GetHeight(), 38, "38 tall, from 2 under the rail's top")
+	equal(current.art[1]:GetHeight(), UI.SIZES.rail - 2 * UI.PILL.inset, "inset top and bottom in the rail: it floats (spec A)")
 	equal(others, #window.tabs - 1, "the other sections plain")
 	check(not current.underline:IsShown() and not current.bg:IsShown(), "no underline or fill under the art")
 	local r, g, b = current.label:GetTextColor()

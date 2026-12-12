@@ -52,6 +52,7 @@ MOCK = {
 		["options_innerframe"] = { file = 1318750, width = 886, height = 618, leftTexCoord = 0.000976562, rightTexCoord = 0.866211, topTexCoord = 0.146484, bottomTexCoord = 0.75 },
 		["uiframe-activetab-left"] = { file = 4707839, width = 35, height = 42, leftTexCoord = 0.015625, rightTexCoord = 0.5625, topTexCoord = 0.496094, bottomTexCoord = 0.660156 },
 		["_uiframe-activetab-center"] = { file = 4707839, width = 1, height = 42, leftTexCoord = 0, rightTexCoord = 0.015625, topTexCoord = 0.00390625, bottomTexCoord = 0.167969 },
+		["gamepad-smartnavcursor-panel-tab1-selected-glow"] = { file = 6227333, width = 126, height = 57, leftTexCoord = 0.209961, rightTexCoord = 0.333008, topTexCoord = 0.916992, bottomTexCoord = 0.972656 },
 		["uiframe-activetab-right"] = { file = 4707839, width = 37, height = 42, leftTexCoord = 0.015625, rightTexCoord = 0.59375, topTexCoord = 0.324219, bottomTexCoord = 0.488281 },
 		["options_tab_left"] = { file = 1318750, width = 7, height = 23, leftTexCoord = 0.592773, rightTexCoord = 0.599609, topTexCoord = 0.0507812, bottomTexCoord = 0.0732422 },
 		["options_tab_middle"] = { file = 1318750, width = 1, height = 23, leftTexCoord = 0.589844, rightTexCoord = 0.59082, topTexCoord = 0.0234375, bottomTexCoord = 0.0458984 },

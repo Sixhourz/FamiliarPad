@@ -11,7 +11,7 @@ local _, ns = ...
 ns.GAME_ATLASES = {
 	-- (the look pass, UI/Look.lua: UI.LOOK_ATLASES)
 	"gamepad-uiframemetal-focus", "options_innerframe", "uiframe-activetab-left", "_uiframe-activetab-center",
-	"uiframe-activetab-right", "options_tab_left", "options_tab_middle", "options_tab_right", "options_tab_active_left",
+	"uiframe-activetab-right", "gamepad-smartnavcursor-panel-tab1-selected-glow", "options_tab_left", "options_tab_middle", "options_tab_right", "options_tab_active_left",
 	"options_tab_active_middle", "options_tab_active_right", "options_listexpand_left", "_options_listexpand_middle",
 	"options_listexpand_right", "options_listexpand_right_expanded", "options_list_active", "options_horizontaldivider",
 	"spellbook-item-iconframe",

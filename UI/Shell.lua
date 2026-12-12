@@ -585,6 +585,7 @@ local function PageTab(index)
 		tab = UI.Tab(window.strip, function(self) UI.ShowPage(self.page) end)
 		-- (In the game's art the tab stands on the strip's foot, as the game's own; plain, 6 short.)
 		tab:SetHeight(UI.DressTab(tab, "tab") and S.tabs or S.tabs - 6)
+		tab.folder = true -- (the one showing runs into the page: UI.TabArt)
 		window.pageTabs[index] = tab
 	end
 	return tab

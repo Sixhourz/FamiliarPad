@@ -24,6 +24,7 @@ local C = UI.COLOR
 UI.LOOK_ATLASES = {
 	"gamepad-uiframemetal-focus", "options_innerframe",
 	"uiframe-activetab-left", "_uiframe-activetab-center", "uiframe-activetab-right",
+	"gamepad-smartnavcursor-panel-tab1-selected-glow",
 	"options_tab_left", "options_tab_middle", "options_tab_right",
 	"options_tab_active_left", "options_tab_active_middle", "options_tab_active_right",
 	"options_listexpand_left", "_options_listexpand_middle", "options_listexpand_right",
@@ -401,12 +402,25 @@ end
 -- THE tab in the game's art: kind "tab", the game's Settings tabs (the window's page strip), or
 -- "rail", the game's lit tab behind the current section. UI.TabShow draws it; the fill and the
 -- gold underline go, the gold name stays. False, and the plain tab, when the game lacks a piece.
+-- The look the author picked from the mockup (11 Dec 4:54 PM, spec A): the lit section floats as a pill
+-- in the game's gamepad focus glow (the glow its own pointer puts on a panel's tab), and a page tab
+-- is a folder tab, filled, the one showing running into the page under it (tab.folder: no line
+-- between them).
 UI.TAB_ART = {
 	tab = { "options_tab_left", "options_tab_middle", "options_tab_right" },
 	tabOn = { "options_tab_active_left", "options_tab_active_middle", "options_tab_active_right" },
 	rail = { "uiframe-activetab-left", "_uiframe-activetab-center", "uiframe-activetab-right" },
+	glow = "gamepad-smartnavcursor-panel-tab1-selected-glow",
 }
 UI.TAB_HEIGHT = { tab = 23, tabOn = 26 } -- (the art's own heights)
+UI.PILL = { inset = 5, glowX = 9, glowY = 7, cap = 0.2 } -- (the pill inside the rail; the glow round it)
+-- The folder tabs' colours, from the mockup: the edge, and the fill from its top to its foot (the
+-- one showing ends in the page's own colour).
+UI.FOLDER = {
+	edge = { 0.490, 0.392, 0.275 }, edgeOn = { 0.690, 0.533, 0.314 },
+	top = { 0.227, 0.196, 0.161 }, foot = { 0.173, 0.149, 0.122 },
+	topOn = { 0.290, 0.235, 0.165 },
+}
 function UI.DressTab(tab, kind)
 	local A = UI.TAB_ART
 	local wanted = kind == "rail" and { A.rail } or { A.tab, A.tabOn }
@@ -417,7 +431,61 @@ function UI.DressTab(tab, kind)
 	end
 	tab.dress = kind
 	tab.art = UI.Strip(tab, "BACKGROUND", 1)
+	if kind == "rail" and UI.HasArt(A.glow) then
+		-- (the glow in three, so its ends keep their shape however long the name)
+		tab.glow = {}
+		for index = 1, 3 do
+			local part = tab:CreateTexture(nil, "BACKGROUND", nil, -2)
+			local from = index == 1 and 0 or index == 2 and UI.PILL.cap or 1 - UI.PILL.cap
+			local to = index == 1 and UI.PILL.cap or index == 2 and 1 - UI.PILL.cap or 1
+			UI.ArtPart(part, A.glow, from, to, 0, 1)
+			part:SetVertexColor(C.title[1], C.title[2] * 0.85, C.title[3], 0.75)
+			part:SetBlendMode("ADD")
+			part:Hide()
+			tab.glow[index] = part
+		end
+	elseif kind ~= "rail" then
+		tab.fill = tab:CreateTexture(nil, "BACKGROUND", nil, 0)
+		tab.fill:SetColorTexture(1, 1, 1, 1)
+	end
 	return true
+end
+local function Gradient(texture, top, foot)
+	if texture.SetGradient and CreateColor then
+		texture:SetGradient("VERTICAL", CreateColor(foot[1], foot[2], foot[3], 1), CreateColor(top[1], top[2], top[3], 1))
+	else
+		texture:SetVertexColor(top[1], top[2], top[3], 1)
+	end
+end
+local function Tint(strip, color)
+	for index = 1, 3 do
+		strip[index]:SetVertexColor(color[1], color[2], color[3], 1)
+	end
+end
+-- (The glow round the pill: out past it by PILL.glowX / glowY, its ends as wide as its height
+-- asks.)
+local function PlaceGlow(tab, on, height)
+	if not tab.glow then
+		return
+	end
+	local P = UI.PILL
+	local tall = height + 2 * P.glowY
+	local cap = math.floor(tall * 126 / 57 * P.cap + 0.5)
+	local left, middle, right = tab.glow[1], tab.glow[2], tab.glow[3]
+	for index = 1, 3 do
+		tab.glow[index]:ClearAllPoints()
+		tab.glow[index]:SetShown(on and true or false)
+	end
+	if not on then
+		return
+	end
+	left:SetSize(cap, tall)
+	left:SetPoint("LEFT", tab, "LEFT", -P.glowX, 0)
+	right:SetSize(cap, tall)
+	right:SetPoint("RIGHT", tab, "RIGHT", P.glowX, 0)
+	middle:SetHeight(tall)
+	middle:SetPoint("LEFT", left, "RIGHT")
+	middle:SetPoint("RIGHT", right, "LEFT")
 end
 -- (UI.TabShow's part: draws the art for on or off, and returns how far down the name goes to
 -- sit on it.)
@@ -426,15 +494,31 @@ function UI.TabArt(tab, on)
 	tab.underline:Hide()
 	local tall = tab:GetHeight() or 0
 	if tab.dress == "rail" then
+		local height = tall - 2 * UI.PILL.inset
 		if on then
-			tab.art:Set(UI.TAB_ART.rail, tall - 2)
+			tab.art:Set(UI.TAB_ART.rail, height, { bottom = UI.PILL.inset })
 		else
 			tab.art:SetShown(false)
 		end
+		PlaceGlow(tab, on, height)
 		return 0
 	end
 	local which = on and "tabOn" or "tab"
 	local height = UI.TAB_HEIGHT[which]
+	local F = UI.FOLDER
 	tab.art:Set(UI.TAB_ART[which], height)
+	Tint(tab.art, on and F.edgeOn or F.edge)
+	if tab.fill then
+		-- (inside the edge; the others stand on the strip's line, the one showing covers it, so it
+		-- runs into the page)
+		tab.fill:ClearAllPoints()
+		local foot = on and tab.folder and 0 or 1
+		tab.fill:SetPoint("BOTTOMLEFT", 1, foot)
+		tab.fill:SetPoint("BOTTOMRIGHT", -1, foot)
+		tab.fill:SetHeight(height - 2 - foot)
+		local low = on and tab.folder and UI.COLOR.window or F.foot
+		Gradient(tab.fill, on and F.topOn or F.top, low)
+		tab.fill:Show()
+	end
 	return math.floor(height / 2) - math.floor(tall / 2)
 end
