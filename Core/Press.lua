@@ -919,8 +919,7 @@ end
 -- crossbar slot's action, or a click of the game's own crossbar button (its face buttons with
 -- no layer: Jump, Interact and the like). nil if neither.
 function ns.GameButton(layer, spot)
-	local main = _G.GamepadMainActionBarFrame
-	local unit = main and main.PageUnit
+	local unit = ns.Game.PageUnit()
 	local bars = unit and unit.actionBars
 	local bar = bars and ({ [""] = bars.topBar, LT = bars.leftBar, RT = bars.rightBar, LTRT = bars.bottomBar })[layer]
 	local index = ns.IN_BAR and ns.IN_BAR[spot]
@@ -933,10 +932,7 @@ end
 -- their settings, GamepadStanceBarOverride and GamepadPossessBarOverride).
 local ANCHOR_LAYER = { TopCenteredAnchor = "", LeftCenteredAnchor = "LT", RightCenteredAnchor = "RT",
 	BottomCenteredAnchor = "LTRT" }
-local function PageUnit()
-	local main = _G.GamepadMainActionBarFrame
-	return main and main.PageUnit
-end
+local PageUnit = ns.Game.PageUnit
 
 function ns.OverrideBars()
 	local unit = PageUnit()
@@ -1950,9 +1946,8 @@ end
 -- waits for the fight's end (ApplyBinds queues it).
 local stackQueued
 local function GameStack()
-	local util = rawget(_G, "GamepadSharedUtility")
-	local manager = type(util) == "table" and util.InputBindingManager or nil
-	return type(manager) == "table" and type(manager.RemoveSet) == "function" and manager or nil
+	local manager = ns.Game.Stack()
+	return manager and type(manager.RemoveSet) == "function" and manager or nil
 end
 -- A way out of the gate (the author, 12 Dec ~1:15 AM: in a party, Options on the game's party frames, then
 -- Leave Party, and FamiliarPad's buttons never came back; the overseer's call): a set of the game's
@@ -1967,37 +1962,8 @@ local STUCK_AFTER = 2
 -- leaving a party by the drawer the buttons were gone "for a second": that was STUCK_AFTER.)
 local GONE_AFTER, LOOK_EVERY = 0.2, 0.1
 local busySince, stuckSaid, stuckTimer, windowSeen, goneSince
-local function Shown(frame)
-	return type(frame) == "table" and type(frame.IsShown) == "function" and frame:IsShown() and true or false
-end
-local function GameWindowUp()
-	local mode = rawget(_G, "GamepadMode")
-	local fcm = type(mode) == "table" and mode.FrameControlsManager or nil
-	if type(fcm) == "table" then
-		if Shown(fcm.focusedFrame) then
-			return true
-		end
-		for _, frame in ipairs(type(fcm.shownFrames) == "table" and fcm.shownFrames or {}) do
-			if Shown(frame) then
-				return true
-			end
-		end
-	end
-	local popups = type(mode) == "table" and type(mode.PopupHandler) == "table" and mode.PopupHandler.visiblePopups
-	for _, frame in ipairs(type(popups) == "table" and popups or {}) do
-		if Shown(frame) then
-			return true
-		end
-	end
-	-- (The game's own pad screens with no window of the controls manager: Edit Mode, its Bind and Edit
-	-- Action Bar, its HUD mode (gamepadhudmode.xml 8126915) and the Start wheel (gamepadradial.xml 8131544).)
-	for _, name in ipairs({ "EditModeManagerFrame", "GamepadActionBarEditFrame", "GamepadHudMode", "GamepadRadial" }) do
-		if Shown(rawget(_G, name)) then
-			return true
-		end
-	end
-	return false
-end
+-- (Which of the game's windows has the pad: Game/Focus.lua.)
+local GameWindowUp = ns.Game.WindowUp
 ns.GameWindowUp = GameWindowUp
 
 -- Whether a game window's set is up on the game's controls stack (more than its core set).

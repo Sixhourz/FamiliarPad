@@ -837,8 +837,6 @@ GAME_DOOR_WAITING = {
     "Core/GroupWalk.lua": {"GetChildren"},
     "Core/Init.lua": {"GamepadMode"},
     "Core/Pieces.lua": {"EditModeManagerFrame", "GamepadMainActionBarFrame"},
-    "Core/Press.lua": {"EditModeManagerFrame", "FrameControlsManager", "GamepadActionBarEditFrame", "GamepadMainActionBarFrame",
-                       "GamepadMode", "GamepadRadial", "GamepadSharedUtility", "InputBindingManager"},
     "Core/Record.lua": {"FrameControlsManager", "GamepadActionBarEditFrame", "GamepadMainActionBarFrame", "GamepadMode",
                         "GamepadSharedUtility", "InputBindingManager"},
     "Core/Targeting.lua": {"GamepadMainActionBarFrame"},
