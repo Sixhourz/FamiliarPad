@@ -961,7 +961,7 @@ local function Welcome()
 		return
 	end
 	if InCombatLockdown() then
-		ns.On("PLAYER_REGEN_ENABLED", Welcome)
+		ns.WhenSafe("welcome", Welcome)
 		return
 	end
 	UI.Toggle()

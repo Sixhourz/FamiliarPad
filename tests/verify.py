@@ -872,18 +872,23 @@ def game_door_problems():
 # event; that list only shrinks. Listening to react to the fight's end itself (the bar's look, a log line,
 # a refresh that is no catch-up) is allowed, counted in REGEN_REACTS. Hide Chat keeps its own (rule 11).
 REGEN_WAITING = {
-    "Core/Press.lua": 1, "Core/GroupWalk.lua": 1, "Core/Healer.lua": 1,
-    "Core/Immersion.lua": 1, "UI/GameBind.lua": 1, "UI/GameMenu.lua": 1,
-    "UI/CastBar.lua": 1, "UI/Bar.lua": 1, "UI/Shell.lua": 1,
+    "Core/Press.lua": 1,  # its pending re-bind: moves with the key owner (B4), after the hold clock's sync
 }
 REGEN_REACTS = {
     "Core/Safe.lua": 1,  # the queue itself
-    "UI/Bar.lua": 2,  # the bar's look in and out of a fight
+    "UI/Bar.lua": 3,  # the bar's look in and out of a fight; the game's bar's alpha set again
     "Core/Targeting.lua": 1,  # the target marks drawn again
     "Core/Interact.lua": 2,  # Interact's and its prompt's watch looks again
     "Core/MainMenu.lua": 1,  # Start follows the cast state
     "Core/Record.lua": 1,  # the recorder writes "fight ends"
     "Core/ChatHide/Engine.lua": 2,  # Hide Chat's own guards (rule 11)
+    # (Each fight's end, called or not in it: no list kept. The key ones go to the key owner in B4.)
+    "Core/Healer.lua": 1,  # a pick that left the group in the fight becomes you
+    "Core/GroupWalk.lua": 1,  # the group frames read again
+    "Core/Immersion.lua": 1,  # the whole looked at again (its held parts go by ns.WhenSafe)
+    "UI/GameMenu.lua": 1,  # the Game Menu hooked, if the fight kept it from that
+    "UI/CastBar.lua": 1,  # the game's cast bar's alpha set again
+    "UI/GameBind.lua": 1,  # the spellbook's keys back after a fight let them go (B4)
 }
 
 
