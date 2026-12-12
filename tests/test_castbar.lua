@@ -69,6 +69,15 @@ function Run(ns)
 	MOCK.ResolveLayout()
 	near(frame.icon:GetWidth(), 26, 0.5, "a little taller than the bar (18 + 8)")
 	near(frame:GetLeft() - frame.icon:GetRight(), 4, 0.5, "4 units left of the bar")
+	-- (the author, 12 Dec 9:28 AM CT: no black square behind the picture, as the game's own Icon has none.)
+	local behind = false
+	for _, region in ipairs({ frame:GetRegions() }) do
+		if region ~= frame.icon and region.colorTexture and region.colorTexture[4] > 0
+			and region:GetLeft() and region:GetRight() and region:GetRight() <= frame:GetLeft() then
+			behind = true
+		end
+	end
+	check(not behind and frame.iconEdge == nil, "no dark fill behind the spell's picture")
 	equal(frame.border:GetAtlas(), "ui-castingbar-frame", "the game's cast bar frame")
 	equal(frame.fill.atlasName, "ui-castingbar-filling-standard", "and its fill")
 	check(not frame.shield:IsShown(), "no shield on a spell that can be interrupted")
