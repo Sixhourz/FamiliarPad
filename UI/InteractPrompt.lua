@@ -63,8 +63,13 @@ end
 
 -- The line: "{left} Interact: Tithris" with the name in yellow; no name, the label alone.
 function Prompt.Line(now, spot)
-	spot = spot or ns.db.prompt.spot
-	local text = "{" .. spot .. "} " .. now.label
+	if now.blocked then
+		-- (Can't loot with an enemy targeted: the game's Back's button, or the words alone.)
+		spot = now.spot
+	else
+		spot = spot or ns.db.prompt.spot
+	end
+	local text = spot and ("{" .. spot .. "} " .. now.label) or now.label
 	if now.name and ns.db.prompt.name ~= false then
 		text = text .. ": |cff" .. YELLOW .. now.name .. "|r"
 	end
@@ -111,7 +116,12 @@ function Prompt.Badge(now)
 	end
 	local from
 	badge:SetTexCoord(0, 1, 0, 1)
-	if now.sample then
+	badge:SetDesaturated(now.blocked and true or false)
+	badge:SetAlpha(now.blocked and 0.6 or 1)
+	if now.blocked then
+		badge:SetTexture(LOOT_CURSOR)
+		from = "loot"
+	elseif now.sample then
 		badge:SetTexture(SAMPLE_CURSOR)
 		from = "sample"
 	elseif now.label == ns.GameText("LOOT", "Loot") then
@@ -287,6 +297,9 @@ function Prompt.Update()
 			gone = 0
 		end
 		frame.text:SetText(Prompt.Line(now))
+		-- (The hint reads quieter than a press: the window's muted grey.)
+		local colour = now.blocked and C.muted or C.text
+		frame.text:SetTextColor(colour[1], colour[2], colour[3], 1)
 		Fit()
 		if not frame:IsShown() then
 			Place()

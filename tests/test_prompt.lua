@@ -130,6 +130,26 @@ function Run(ns)
 	Press("PAD3")
 	equal(Clicks(), INTERACT, "a corpse with loot: the game's press")
 	equal(plate.Now().label, "Loot", "the plate says Loot")
+	-- The same corpse with a living enemy targeted: the press goes to the enemy, and the plate says why
+	-- it can't loot (the author, 12 Dec 5:22 PM CT).
+	MOCK.units.target, MOCK.hostile.target = "Creature-0-6", true
+	Press("PAD3")
+	equal(Spell(), "spell:" .. JUDGEMENT, "an enemy targeted at a corpse with loot: own action")
+	local hint = plate.Now()
+	check(hint and hint.blocked, "the plate shows a hint")
+	equal(hint and hint.label, "Clear Target to Loot", "short: Clear Target to Loot")
+	equal(hint and hint.name, "Defias Bandit", "naming the corpse")
+	equal(plate.Line(hint), "{right} Clear Target to Loot: |cffffd100Defias Bandit|r", "on the game's Back, which clears the target")
+	plate.Update()
+	local frameNow = plate.Frame()
+	check(frameNow.badge:IsShown() and frameNow.badge.desaturated, "the loot picture, greyed")
+	local r = frameNow.text:GetTextColor()
+	check(r < 0.7, "the words in the window's muted grey")
+	MOCK.units.target, MOCK.hostile.target = nil, nil
+	plate.Update()
+	equal(plate.Now().label, "Loot", "the target cleared: Loot again")
+	r = frameNow.text:GetTextColor()
+	check(r > 0.85, "in the plate's own white again")
 	Clear()
 
 	-- A target NPC: only in interact range (the game's list asks none there; my call, spec).

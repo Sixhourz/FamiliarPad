@@ -403,8 +403,32 @@ end
 -- What the plate says now, or nil when it is hidden: { label = "Interact" or "Loot", name or nil,
 -- unit }. Shown only where the next press is the game's Interact (promise 2). In a fight "c"
 -- shows only for an object Lua can read in reach (unseen whether it can there).
+-- A corpse with loot in reach while a living enemy is targeted: the press goes to the enemy, so the
+-- plate says why it can't loot (the author, 12 Dec 5:22 PM CT: "inform them ... it needs to be short").
+-- Its button is the game's Back ({right}), which clears the target, while FamiliarPad has nothing of
+-- its own there; else the words alone.
+local function BlockedLoot()
+	if not LivingEnemyTarget() then
+		return nil
+	end
+	if not Ask("UnitExists", "softinteract") or not Ask("UnitHasLootInteraction", "softinteract") then
+		return nil
+	end
+	if Ask("UnitIsInInteractRange", "softinteract") == false then
+		return nil
+	end
+	local name = Ask("UnitName", "softinteract")
+	local back = ns.CombatAction and ns.CombatAction("", "right") == nil
+	return { label = "Clear Target to Loot", blocked = true, spot = back and "right" or nil,
+		name = type(name) == "string" and name ~= "" and name or nil, unit = "softinteract" }
+end
+ns.PromptBlockedLoot = BlockedLoot
+
 function ns.PromptNow()
 	local nextPress = ns.PromptNext()
+	if nextPress == "o" then
+		return BlockedLoot()
+	end
 	if nextPress ~= "p" and nextPress ~= "c" then
 		return nil
 	end
