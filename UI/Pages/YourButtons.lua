@@ -28,7 +28,7 @@ local ICON_X = 50 -- (the button's picture first, then the action's in the spell
 local SET_H, SET_GAP = 34, 14
 local SET_PAD, SET_TAB_GAP, SET_MORE_W = 24, 6, 26 -- (a set tab's room round its name, between tabs, a "..." and its gap)
 local ROW_STEP = 72 -- (8 a side; closer when back buttons add rows: the most is 10 a side)
-local OTHER_H, OTHER_ICON, OTHER_KEYS_W, OTHER_MAX = 26, 20, 92, 10 -- (About's "in the other sets" rows)
+local OTHER_H, OTHER_ICON, OTHER_KEYS_W, OTHER_MAX = 26, 20, 124, 10 -- (About's "in the other sets" rows)
 local LINE_OUT = 14 -- (the line leaves a callout level, then goes to its button)
 UI.YOUR_BUTTONS = { callout = CALLOUT_W, height = CALLOUT_H }
 

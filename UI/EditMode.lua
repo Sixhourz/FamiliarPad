@@ -32,7 +32,7 @@ local SLIDE = { slow = 220, normal = 420, fast = 760 } -- screen units a second 
 local STICK_DEAD = 0.25
 local JUMP_STICK, JUMP_WAIT = 0.6, 0.3
 local SCALE_STEP, SCALE_MIN, SCALE_MAX = 0.05, 0.5, 2
-local HEAD_W = 1200 -- the head and its tab (narrower on a narrow screen)
+local HEAD_W = 1280 -- the head and its tab, its prompts on one row (narrower on a narrow screen: 40 in from its edges)
 
 -- Leaving with changes made, in the game's own words for its Edit Mode (editmodedialogs.lua,
 -- EditModeUnsavedChangesDialog): the question and its three answers.

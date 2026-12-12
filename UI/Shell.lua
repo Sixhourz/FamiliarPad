@@ -643,9 +643,22 @@ local function DrawPageTabs(page)
 			tab:SetPoint("LEFT", window.tabPrev, "RIGHT", 8, 0)
 		end
 		UI.TabShow(tab, name, each == page)
-		tab:SetWidth(math.floor(tab.label:GetStringWidth() + 32))
 		tab:Show()
 		previous = tab
+	end
+	-- (Each tab its name and 16 each side; a section with many tabs, Interface's ten, gives up the
+	-- sides first, down to 6, so the row and its {rt} stay inside the window at 1069 wide.)
+	local names, pad = 0, 32
+	for index = 1, #pages do
+		names = names + window.pageTabs[index].label:GetStringWidth()
+	end
+	local room = (window.strip:GetWidth() or 0) - 14 - 20 - 8 - 8 - 20 - 14 - 2 * math.max(0, #pages - 1)
+	if #pages > 0 and room > 0 and names + pad * #pages > room then
+		pad = math.max(12, math.floor((room - names) / #pages))
+	end
+	for index = 1, #pages do
+		local tab = window.pageTabs[index]
+		tab:SetWidth(math.floor(tab.label:GetStringWidth() + pad))
 	end
 	for index = #pages + 1, #window.pageTabs do
 		window.pageTabs[index]:Hide()

@@ -382,11 +382,11 @@ local function FontHeight(object)
 	end
 	return 12
 end
--- A letter is half as wide as the font is tall (6 at the game's usual 12). The game's Friz
--- Quadrata draws a capitalised name nearer 0.56 of its height (the author's screenshot of Moving,
--- 12 Dec: "Movement Face Angle Combat" at 16 is about 243 wide); a test that must hold at the
--- game's real width sets MOCK.letterWidth = 0.56.
-local function TextWidth(text, height) return Letters(text) * (height or 12) * (M.letterWidth or 0.5) + (Atlases(text)) end
+-- A letter is as wide as the game's Friz Quadrata draws a capitalised name: 0.56 of the font's
+-- height (the author's screenshot of Moving, 12 Dec: "Movement Face Angle Combat" at 16 is about
+-- 243 wide). Every test measures at that width since 12 Dec (it was 0.5, which hid overlaps the
+-- author then saw); MOCK.letterWidth sets another.
+local function TextWidth(text, height) return Letters(text) * (height or 12) * (M.letterWidth or 0.56) + (Atlases(text)) end
 local function LineHeight(text, plain)
 	local _, tall = Atlases(text)
 	return math.max(plain, tall)
