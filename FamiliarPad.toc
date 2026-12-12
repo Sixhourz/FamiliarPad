@@ -67,6 +67,7 @@ Core\ChatHide\Toast.lua
 Core\ChatHide\Engine.lua
 Core\Immersion.lua
 Core\Check.lua
+Core\SelfTest.lua
 Core\Record.lua
 Core\FirstSteps.lua
 UI\Layout.lua

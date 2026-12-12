@@ -40,7 +40,7 @@ end
 -- Whether lines of this layer are kept now.
 function ns.Logging(layer)
 	local settings = Settings()
-	if layer == "check" and settings then
+	if (layer == "check" or layer == "selftest") and settings then
 		return true
 	end
 	if not (settings and settings.on) then
@@ -205,9 +205,22 @@ function ns.LogText()
 	return table.concat(Settings().lines, "\n")
 end
 
+-- What went wrong since login or /reload, counted with Debug off too (the login self-test,
+-- Core/SelfTest.lua, reads it): FamiliarPad's own Lua errors, and the actions the game refused,
+-- by the add-on it blames. Two numbers and a short table; nothing else is kept.
+local trouble = { errors = 0, refused = {} }
+function ns.CountError()
+	trouble.errors = trouble.errors + 1
+end
+function ns.Trouble()
+	return trouble
+end
+
 -- Blocked and forbidden actions: the game names the add-on and what it called.
 for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
 	ns.On(event, function(name, addon, call)
+		addon = tostring(addon)
+		trouble.refused[addon] = (trouble.refused[addon] or 0) + 1
 		ns.Log("taint", "%s %s (%s)", name == "ADDON_ACTION_BLOCKED" and "BLOCKED" or "FORBIDDEN", tostring(call),
 			tostring(addon))
 	end)
@@ -218,6 +231,7 @@ end
 function ns.Safe(fn, where)
 	return function(...)
 		local results = { xpcall(fn, function(err)
+			ns.CountError()
 			ns.Log("error", "%s: %s", where or "?", tostring(err))
 			ns.Log("error", (debugstack and debugstack(2, 6, 0) or ""):gsub("\n", " | "))
 			return err
@@ -243,6 +257,7 @@ function ns.Guarded(fn, where)
 		local count, args = select("#", ...), { ... }
 		local ok, err = xpcall(function() return fn(unpack(args, 1, count)) end, Stack)
 		if not ok then
+			ns.CountError()
 			ns.Log("error", "%s (a hook on the game's code; kept out of it): %s", where or "?", err)
 			if geterrorhandler and C_Timer and C_Timer.After then
 				C_Timer.After(0, function() geterrorhandler()(err) end)

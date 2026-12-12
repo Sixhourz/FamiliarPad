@@ -89,6 +89,9 @@ local events = CreateFrame("Frame")
 -- as any error is, and the other listeners still run.)
 local function Failed(what)
 	return function(err)
+		if ns.CountError then
+			ns.CountError()
+		end
 		if ns.Log then
 			ns.Log("error", "%s: %s", what, tostring(err))
 			ns.Log("error", ((debugstack and debugstack(2, 6, 0) or ""):gsub("\n", " | ")))
