@@ -117,13 +117,10 @@ function Run(ns)
 	local watch = Live.WatchFrame()
 	check(watch and watch:IsShown(), "the Watch mark rings the part")
 	contains(watch.text:GetText(), "Watch: the held bar", "and names it")
-	-- (The author, 12 Dec 5:11 PM CT: no white box; the game's gold pad glow, behind the part.)
-	check(watch.lines == nil, "no white box round the part")
-	check(watch.glow ~= nil or watch.edge ~= nil, "a glow, or a soft gold edge without the game's art")
-	if watch.glow then
-		equal(watch.glow:GetAtlas(), "gamepad-uiframemetal-focus", "the game's own glow round a frame with the pad")
-		check(watch.back:GetFrameLevel() < watch:GetParent():GetFrameLevel() or watch:GetParent():GetFrameLevel() == 0, "drawn behind the part")
-	end
+	-- (The author, 12 Dec 5:43 PM CT: no mark round the part at all, everywhere; only its name.)
+	check(watch.lines == nil and watch.glow == nil and watch.edge == nil, "no box or glow round the part")
+	local regions = { watch:GetRegions() }
+	equal(#regions, 1, "only the name")
 	contains(page.liveNote:GetText(), "only Grow plays", "the gold line says only that row plays")
 	-- Before and Now take turns once the value is changed; Now is what is saved.
 	local grow = page.rows[page.selected]
