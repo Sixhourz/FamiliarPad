@@ -22,6 +22,20 @@ local function Toggle(global, fallback, cvar, tip, tipFallback)
 	}
 end
 
+-- The game's three Swap switches only move the game's own targeting bars on the shoulders: with
+-- FamiliarPad's Targeting On every shoulder button is FamiliarPad's and rebindable, so they show only
+-- while it is Off (overseer, 11 Dec, from the author's in-game run). Hidden, never changed: the game's
+-- settings stay as they are.
+local function GameShoulders(row)
+	row.shown = function() return not ns.OwnTargeting() end
+	return row
+end
+local function Arrange(page)
+	if page.items and UI.ArrangeDocked then
+		UI.ArrangeDocked(page)
+	end
+end
+
 -- Target In Direction's About, in short labelled lines from the binds as they are now (the author,
 -- 10 Dec: it named the first buttons after he had moved them; overseer: lines, not a paragraph).
 local AIM_ACTION = { enemies = "TARGETNEARESTENEMY", friends = "TARGETNEARESTFRIEND" }
@@ -71,6 +85,7 @@ UI.AddPage({
 	tab = "Game's Targeting",
 	title = "Game's Targeting",
 	sub = "WoW Forever's own controller targeting settings, the same as in its Options.",
+	Show = function(page) Arrange(page) end,
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
@@ -79,7 +94,10 @@ UI.AddPage({
 						label = "FamiliarPad's Targeting",
 						kind = "toggle",
 						get = function() return ns.OwnTargeting() end,
-						set = function(value) ns.SetOwnTargeting(value) end,
+						set = function(value)
+							ns.SetOwnTargeting(value)
+							Arrange(page) -- (the game's Swap switches show only while Off)
+						end,
 						default = true,
 						about = "On: {lb} and {rb} are FamiliarPad's. Tapped, each does the bind on it (Target Nearest Friend and Target Nearest Enemy until you change them); held, each is a set of buttons, all listed under Targeting Buttons. Off: the game's own targeting bars, as without FamiliarPad. It waits for a fight to end.",
 					},
@@ -105,12 +123,12 @@ UI.AddPage({
 				{ Label("TARGETING_HEADER", "Targeting"), {
 					Toggle("GAMEPAD_PARTY_TARGETING_TOGGLE", "Fixed Party Targeting", "GamepadUsePartyTargeting",
 						"GAMEPAD_PARTY_TARGETING_TOGGLE_TOOLTIP", "While in a party, target specific party members with the directional pad rather than using it for directional targeting. One button becomes dedicated to party member 1, another for party member 2, and so on."),
-					Toggle("GAMEPAD_SWAP_TARGET_MODIFIERS", "Swap Target Modifier Sides", "GamepadSwapTargetModifiers",
-						"GAMEPAD_SWAP_TARGET_MODIFIERS_TOOLTIP", "Switch sides of the two targeting modifiers, putting friendly targeting on the right side, and hostile targeting on the left side."),
-					Toggle("GAMEPAD_SWAP_FRIENDLY_TARGET_ACTIONS", "Swap Friendly Targeting Action Sides", "GamepadSwapFriendlyTargetActions",
-						"GAMEPAD_SWAP_FRIENDLY_TARGET_ACTIONS_TOOLTIP", "Swaps the directional pad and face button actions when holding the friendly target modifier."),
-					Toggle("GAMEPAD_SWAP_HOSTILE_TARGET_ACTIONS", "Swap Hostile Targeting Action Sides", "GamepadSwapHostileTargetActions",
-						"GAMEPAD_SWAP_HOSTILE_TARGET_ACTIONS_TOOLTIP", "Swaps the directional pad and face button actions when holding the hostile target modifier."),
+					GameShoulders(Toggle("GAMEPAD_SWAP_TARGET_MODIFIERS", "Swap Target Modifier Sides", "GamepadSwapTargetModifiers",
+						"GAMEPAD_SWAP_TARGET_MODIFIERS_TOOLTIP", "Switch sides of the two targeting modifiers, putting friendly targeting on the right side, and hostile targeting on the left side.")),
+					GameShoulders(Toggle("GAMEPAD_SWAP_FRIENDLY_TARGET_ACTIONS", "Swap Friendly Targeting Action Sides", "GamepadSwapFriendlyTargetActions",
+						"GAMEPAD_SWAP_FRIENDLY_TARGET_ACTIONS_TOOLTIP", "Swaps the directional pad and face button actions when holding the friendly target modifier.")),
+					GameShoulders(Toggle("GAMEPAD_SWAP_HOSTILE_TARGET_ACTIONS", "Swap Hostile Targeting Action Sides", "GamepadSwapHostileTargetActions",
+						"GAMEPAD_SWAP_HOSTILE_TARGET_ACTIONS_TOOLTIP", "Swaps the directional pad and face button actions when holding the hostile target modifier.")),
 				}, game = true },
 			},
 			{
