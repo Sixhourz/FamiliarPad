@@ -832,10 +832,6 @@ GAME_NAMES = ["GamepadMode", "FrameControlsManager", "SmartNavigation", "Gamepad
 GAME_DOOR_WAITING = {
     "Core/ChatHide/Gamepad.lua": {"FrameControlsManager", "GamepadMode", "SmartNavigation"},
     "Core/Check.lua": {"ContainerFrameCombinedBags", "GamepadActionBarEditFrame", "GamepadMainActionBarFrame", "GamepadRadial"},
-    "Core/GroupWalk.lua": {"GetChildren"},
-    "UI/BagMenu.lua": {"FrameControlsManager", "GamepadMode", "SmartNavigation"},
-    "UI/BagMoves.lua": {"FrameControlsManager", "GamepadMode", "SmartNavigation"},
-    "UI/GameBags.lua": {"ContainerFrameCombinedBags"},
 }
 # A walk of a frame's children reads the game's frames too (a forbidden one errors on any call): Game.Children
 # leaves those out. These files walk only FamiliarPad's own frames: the layout check's roots (UI/Layout.lua)

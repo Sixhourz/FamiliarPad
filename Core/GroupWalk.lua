@@ -109,10 +109,9 @@ local function Collect(frame, list, seen, depth)
 			table.insert(list, { unit = unit, x = x * scale, y = y * scale, w = w * scale, h = h * scale })
 		end
 	end
-	if frame.GetChildren then
-		for _, child in ipairs({ frame:GetChildren() }) do
-			Collect(child, list, seen, depth + 1)
-		end
+	-- (Game.Children leaves the game's forbidden frames out: any call on one errors.)
+	for _, child in ipairs(ns.Game.Children(frame)) do
+		Collect(child, list, seen, depth + 1)
 	end
 end
 local function ShownFrames()
