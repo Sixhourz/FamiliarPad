@@ -192,12 +192,8 @@ end
 
 -- The game's pointer is up (View pressed) or the Character window is open: full numbers.
 function PB.PointerUp()
-	local nav = rawget(_G, "SmartNavigation")
-	if type(nav) == "table" and type(nav.IsShown) == "function" then
-		local ok, up = pcall(nav.IsShown, nav)
-		if ok and up then
-			return true
-		end
+	if ns.Game.PointerShown() then
+		return true
 	end
 	if IsGamePadCursorControlEnabled then
 		local ok, up = pcall(IsGamePadCursorControlEnabled)
@@ -981,8 +977,8 @@ end
 -- Hooks on the pointer and the Character window (read only, post-hooks): full numbers while either shows.
 local hooked = {}
 local function HookPointer()
-	for _, name in ipairs({ "SmartNavigation", "CharacterFrame" }) do
-		local frame = rawget(_G, name)
+	for _, name in ipairs({ "pointer", "CharacterFrame" }) do
+		local frame = name == "pointer" and ns.Game.Nav() or rawget(_G, name)
 		if not hooked[name] and type(frame) == "table" and frame.HookScript then
 			hooked[name] = true
 			ns.HookScript(frame, "OnShow", function() PB.Draw() end)

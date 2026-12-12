@@ -55,9 +55,7 @@ local function Kind(unit)
 end
 ns.UnitKind = Kind
 
-local function GameBar()
-	return _G.GamepadMainActionBarFrame
-end
+local GameBar = ns.Game.Bar
 
 -- The game's own Interact button (its bar's top right set, button 1) and the picture on it.
 local function GameInteract()
@@ -348,7 +346,7 @@ local editHooked = false
 local EDIT_CALLS = { "BindItem", "BindSpell", "BindSpellBookItem", "BindMacro", "EnterEditMode", "ExitBindingMode",
 	"ExitEditMode", "CaptureActionInput" }
 local function HookEdit()
-	local edit = _G.GamepadActionBarEditFrame
+	local edit = ns.Game.EditFrame()
 	if editHooked or not (edit and hooksecurefunc) then
 		return
 	end
@@ -395,9 +393,8 @@ local function FrameName(frame)
 	return ok and name and name ~= "" and tostring(name) or "a nameless frame"
 end
 local function HookStack()
-	local util = rawget(_G, "GamepadSharedUtility")
-	local manager = type(util) == "table" and util.InputBindingManager or nil
-	if stackHooked or type(manager) ~= "table" or type(manager.AddBindingSet) ~= "function" then
+	local manager = ns.Game.Stack()
+	if stackHooked or not manager or type(manager.AddBindingSet) ~= "function" then
 		return
 	end
 	stackHooked = true
@@ -406,9 +403,7 @@ local function HookStack()
 			if not running then
 				return
 			end
-			local mode = rawget(_G, "GamepadMode")
-			local fcm = type(mode) == "table" and mode.FrameControlsManager or nil
-			local focus = type(fcm) == "table" and fcm.isUIFocused and FrameName(fcm.focusedFrame) or "none"
+			local focus = ns.Game.UIFocused() and FrameName(ns.Game.Focused()) or "none"
 			local top = self.PeekName and self:PeekName() or nil
 			ns.Log("game", "the game's controls: %s %s · on top now %s · %d up · window with the pad %s", how,
 				tostring(type(set) == "table" and set.name or "?"), tostring(top or "its core set"),

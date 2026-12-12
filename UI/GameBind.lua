@@ -40,9 +40,8 @@ end
 
 -- The game's own read of the spellbook's pointer (PlayerSpellsFrameMixin:GetSmartNavSpellBookItemInfo).
 local function Selected()
-	local nav = rawget(_G, "SmartNavigation")
-	local ok, button = pcall(function() return nav and nav.GetCurrentButton and nav:GetCurrentButton() end)
-	if not ok or not button or button.buttonContext ~= "ButtonContext_SpellButton" then
+	local button = ns.Game.Pointed()
+	if not button or button.buttonContext ~= "ButtonContext_SpellButton" then
 		return nil
 	end
 	local item = button.GetParent and button:GetParent()
@@ -226,9 +225,8 @@ end
 -- The game's controls stack: every set going on or off (the footer binding itself again).
 local stackHooked = false
 local function HookStack()
-	local util = rawget(_G, "GamepadSharedUtility")
-	local manager = type(util) == "table" and util.InputBindingManager or nil
-	if stackHooked or type(manager) ~= "table" or type(manager.AddBindingSet) ~= "function" then
+	local manager = ns.Game.Stack()
+	if stackHooked or not manager or type(manager.AddBindingSet) ~= "function" then
 		return
 	end
 	stackHooked = true
@@ -254,7 +252,7 @@ function ns.GameBindOpen()
 end
 local editHooked = false
 local function HookEdit()
-	local edit = rawget(_G, "GamepadActionBarEditFrame")
+	local edit = ns.Game.EditFrame()
 	if editHooked or not edit then
 		return
 	end
