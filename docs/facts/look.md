@@ -71,19 +71,24 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   half as tall again as its letters, grew past the page's top, and the first group's heading sat
   on it. A page's title and that line now draw pictures at their letters' size, and
   `tests/test_window.lua` holds every page's line `UI.PAGE_GAP` clear of the rows.
+  Twin: tests/test_window.lua "the line under the title ends ... above the rows" (not yet shown failing with the fix out).
 - **Seen.** One space after an inline picture (`|A...|a alone`) left the word touching the picture;
   `UI.Text` puts two after a picture that a word follows.
+  Twin: tests/test_mainmenu.lua "the D-pad strip: Up is Emotes".
 - **Seen.** A button picture asked for at 22 (`|A|` markup 34 with its pad) measures 34.8 x 34.
   Anchor what follows a picture to the picture itself, 8 clear, never to a fixed x (the rail's
   first tab at x 52 was 3.2 from L1).
+  Twin: tests/test_seenfacts.lua "the rail's first tab sits 8 clear of the L1 picture, anchored to the picture".
 - **Seen.** The {r3} picture at 24 with the game's arrow above it is about 40 tall: a box holding
   pictures sizes from GetStringHeight, never a fixed height (the Live Preview card's second line
   hung off its 86).
+  Twin: tests/test_seenfacts.lua "the Live Preview card is as tall as what it holds, not a fixed 86".
 - **Seen.** Text measures about half its height a letter at 14 and 16 ("Reset To Default" at 14:
   about 113 units; "Friendly Player Nameplates" at 16: about 206), as the mock assumes.
 - **Seen.** Wrapped text breaks at whole words only, and lines past `SetMaxLines` are cut:
   "Healthstones and Soulstones: empty" needed four lines in a ring middle 97 wide that allowed
   three, and was cut. (The mock now wraps by words and counts max lines.)
+  Twin: ForeverTwin tests/test_facts_seen.lua "whole words: four lines at 97 wide, not the two its width over the line's gives".
 - **Seen, cause not known.** Colours in the author's screenshots are lighter than set: the focus outline
   set #f0b44c reads #ffff62, its fill #232a33 reads #38414d, the On switch #7fd17f reads #bbffd0.
   Whether the whole screen is lifted (HDR or the game's gamma) or FamiliarPad's textures are, is to

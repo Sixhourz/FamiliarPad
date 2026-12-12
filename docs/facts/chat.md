@@ -59,6 +59,7 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
   method but IsForbidden) on one errors "Attempt to access forbidden object from code tainted by an AddOn". Each Apply
   errored, the error window counted as a game window, which made Apply run again: an error loop, with FORBIDDEN
   SetPreferredGamepadInteractTarget blamed on FamiliarPad meanwhile. Every frame walk checks IsForbidden first (Im.Usable).
+  Twin: tests/test_immersion.lua "a forbidden frame is left alone (no error)".
 - Other add-ons' windows are found as named children of UIParent whose global issecurevariable(name) says an add-on
   set (false, the add-on's folder name). UNSEEN in Forever: /fpad check's second Immersion line says what it answers.
 - Floating Combat Text over targets = CVar floatingCombatTextCombatDamage; friendly players' names =

@@ -5,6 +5,7 @@
   blocked, blamed on the add-on. Proof: the author's log 12 Dec 12:59 AM CT (project files
   ingame-11dec/FamiliarPad-saved-0059am.lua, 279.02 menu open, 282.04 and 291.11 FORBIDDEN); FamiliarPad
   was never blamed before 78efa21 added the entry. verify.py fails on any write into the game's menus.
+  Twin: verify.py's source check (writes into the game's menus); ForeverTwin tests/test_guard.lua "an entry put into a game menu is caught".
 - The bag's footer (containerframe.lua 5613773, `ContainerFrameCombinedBagsMixin:SetupGamepad`) uses every face
   button on an item: Cross pick up, Square use / equip / open / read / sell, Triangle More Actions, Circle back.
   No key is free to take as FamiliarPad takes the spellbook's Square, so FamiliarPad never adds to that menu;

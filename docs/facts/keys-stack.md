@@ -10,6 +10,7 @@
   every face button and the D-pad went to `CLICK :LeftButton` until a reload; Start and the
   shoulders, which no game set had taken, stayed FamiliarPad's. The same nameless clicks are in the
   9, 10 and 11 Dec logs.
+  Twin: tests/test_gamestack.lua "the frame after: Cross is FamiliarPad's again".
 - **Controller Forever (ControllerForever_Binds.lua).** Post-hooks on `AddBindingSet`,
   `RemoveSet` and `ClearBindings`; once the stack changed, its binds go back on top, but never
   over a key a game set still holds.
@@ -41,6 +42,7 @@
   2 s look. Now (same day): a set whose window was seen shown and is gone 0.2 s is left behind and
   taken back then ("gate: ... its window gone"); the 2 s grace is only for a set no window was ever
   seen with; the gate looks every 0.1 s while it waits. Unproven: which set the drawer leaves up.
+  Twin: tests/test_gamestack.lua "its window gone a fifth of a second: Cross is FamiliarPad's again, no gap to feel".
 - **Open (11 Dec 10:45 PM log).** 0.3 to 0.9 s after FamiliarPad's window closed, a set blocking
   Square came on for 3 to 6 s, with no game window logged. The recorder now names every set going
   on and off and the window the game gives the pad to ("the game's controls: set on ..."), so the

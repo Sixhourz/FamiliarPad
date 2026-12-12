@@ -27,6 +27,17 @@ def run():
         expect(names.count(name) == 1, f"docs/facts/{name} should be listed once in docs/facts/INDEX.md, with when to read it")
     for name in names:
         expect(name in files, f"docs/facts/INDEX.md lists {name}, which isn't there")
+    # (A fact's Twin line names a test of FamiliarPad's: that file has a check with those words. Words cut
+    # with "..." are matched up to it. ForeverTwin's tests are checked in that repo.)
+    for name in files:
+        for line in (FACTS / name).read_text(encoding="utf-8").splitlines():
+            if not line.strip().startswith("Twin:"):
+                continue
+            for test, words in re.findall(r'(?<!ForeverTwin )tests/(test_\w+\.lua) "([^"]+)"', line):
+                path = ROOT / "tests" / test
+                part = words.split(" ...")[0]
+                expect(path.exists() and part in path.read_text(encoding="utf-8"),
+                       f"docs/facts/{name}: its Twin names {test} \"{words}\", which isn't there")
     old = (ROOT / "docs" / "GAME_FACTS.md").read_text(encoding="utf-8")
     expect(len(old.encode()) < 2048 and "facts/INDEX.md" in old,
            "docs/GAME_FACTS.md is only a pointer to docs/facts/INDEX.md now: a new fact goes into its subject's file")
