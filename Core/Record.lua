@@ -375,6 +375,45 @@ local function HookEdit()
 	end
 end
 
+-- The game's own controls stack (inputbindingmanager.lua 6236301): each set it puts on or takes off,
+-- by name, with what it leaves on top, and the window its FrameControlsManager gives the pad to.
+-- Written down only. (11 Dec 10:45 PM log: after FamiliarPad's window closed, a game set that
+-- blocks Square came on for seconds, and nothing in the log named it. Three sets block Square:
+-- FrameControlsManagerFallthroughCatcherBindings, GamepadHudModeGeneralBindings and the bar's
+-- bindingModeModified / editModeModified.)
+local stackHooked = false
+local function FrameName(frame)
+	if type(frame) ~= "table" then
+		return "none"
+	end
+	local ok, name = pcall(function() return frame.GetDebugName and frame:GetDebugName() or frame.GetName and frame:GetName() end)
+	return ok and name and name ~= "" and tostring(name) or "a nameless frame"
+end
+local function HookStack()
+	local util = rawget(_G, "GamepadSharedUtility")
+	local manager = type(util) == "table" and util.InputBindingManager or nil
+	if stackHooked or type(manager) ~= "table" or type(manager.AddBindingSet) ~= "function" then
+		return
+	end
+	stackHooked = true
+	local function Logged(how)
+		return function(self, set)
+			if not running then
+				return
+			end
+			local mode = rawget(_G, "GamepadMode")
+			local fcm = type(mode) == "table" and mode.FrameControlsManager or nil
+			local focus = type(fcm) == "table" and fcm.isUIFocused and FrameName(fcm.focusedFrame) or "none"
+			local top = self.PeekName and self:PeekName() or nil
+			ns.Log("game", "the game's controls: %s %s · on top now %s · %d up · window with the pad %s", how,
+				tostring(type(set) == "table" and set.name or "?"), tostring(top or "its core set"),
+				type(self.bindingSetStack) == "table" and #self.bindingSetStack or -1, focus)
+		end
+	end
+	ns.Hook(manager, "AddBindingSet", Logged("set on"))
+	ns.Hook(manager, "RemoveSet", Logged("set off"))
+end
+
 -- Starts or stops with Debug (ns.SetDebug and login call it).
 function ns.Record(on)
 	on = on and true or false
@@ -391,6 +430,7 @@ function ns.Record(on)
 		down, out = {}, {}
 		frame:SetScript("OnUpdate", Poll)
 		HookGame()
+		HookStack()
 	else
 		frame:UnregisterAllEvents()
 		frame:SetScript("OnUpdate", nil)

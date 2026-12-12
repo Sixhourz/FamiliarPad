@@ -84,5 +84,18 @@ function Run(ns)
 	MOCK.Advance(0.1)
 	equal(On("PAD1"), A, "after the game clears its stack: FamiliarPad's")
 
+	-- With Debug on, the recorder names each game set going on and off (11 Dec 10:45 PM log: a set
+	-- blocking Square came on after the window closed, and nothing named it).
+	SlashCmdList.FAMILIARPAD("debug")
+	local blocker = { name = "FrameControlsManagerFallthroughCatcherBindings", keys = { "PAD3" } }
+	manager:AddBindingSet(blocker)
+	contains(ns.LogText(), "the game's controls: set on FrameControlsManagerFallthroughCatcherBindings", "a set going on is named")
+	manager:RemoveSet(blocker)
+	contains(ns.LogText(), "the game's controls: set off FrameControlsManagerFallthroughCatcherBindings", "and going off")
+	contains(ns.LogText(), "window with the pad none", "with the window the game gave the pad to")
+	MOCK.Advance(0.1)
+	equal(On("PAD1"), A, "written down only: FamiliarPad's binds as before")
+	SlashCmdList.FAMILIARPAD("debug")
+
 	GamepadSharedUtility = nil
 end

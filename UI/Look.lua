@@ -413,7 +413,12 @@ UI.TAB_ART = {
 	glow = "gamepad-smartnavcursor-panel-tab1-selected-glow",
 }
 UI.TAB_HEIGHT = { tab = 23, tabOn = 26 } -- (the art's own heights)
-UI.PILL = { inset = 5, glowX = 9, glowY = 7, cap = 0.2 } -- (the pill inside the rail; the glow round it)
+UI.PILL = { inset = 5, glowX = 9, glowY = 7, cap = 0.2, body = 34.5 / 42 } -- (the pill inside the rail; the glow round it)
+-- (body: the lit tab's own art is 42 tall, its pill 34.5 of it and a shadow under it; the pill, not
+-- the shadow, centres on the name and picture, the author 11 Dec 10:56 PM: "hugging the bottom")
+function UI.PillFoot(tall, height)
+	return math.floor(tall / 2 - height * (1 - UI.PILL.body / 2) + 0.5)
+end
 -- The folder tabs' colours, from the mockup: the edge, and the fill from its top to its foot (the
 -- one showing ends in the page's own colour).
 UI.FOLDER = {
@@ -496,7 +501,7 @@ function UI.TabArt(tab, on)
 	if tab.dress == "rail" then
 		local height = tall - 2 * UI.PILL.inset
 		if on then
-			tab.art:Set(UI.TAB_ART.rail, height, { bottom = UI.PILL.inset })
+			tab.art:Set(UI.TAB_ART.rail, height, { bottom = UI.PillFoot(tall, height) })
 		else
 			tab.art:SetShown(false)
 		end

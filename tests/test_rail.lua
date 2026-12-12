@@ -42,7 +42,12 @@ function Run(ns)
 	check(lit.art:IsShown(), "the lit section has the pill")
 	equal(lit.art[2]:GetHeight(), UI.SIZES.rail - 2 * UI.PILL.inset, "inset top and bottom: it floats")
 	local _, _, _, _, bottom = lit.art[1]:GetPoint(1)
-	equal(bottom, UI.PILL.inset, "standing off the rail's foot")
+	equal(bottom, UI.PillFoot(UI.SIZES.rail, UI.SIZES.rail - 2 * UI.PILL.inset), "standing off the rail's foot")
+	check(bottom > 0, "and inside the rail")
+	-- (the pill itself, above its shadow, centres on the name: the author 11 Dec 10:56 PM)
+	local pill = lit.art[2]:GetHeight()
+	local middle = bottom + pill - pill * UI.PILL.body / 2
+	check(math.abs(middle - UI.SIZES.rail / 2) <= 0.5, ("the pill's middle %.1f on the name's %d"):format(middle, UI.SIZES.rail / 2))
 	for index = 1, 3 do
 		check(lit.glow[index]:IsShown(), "glow part " .. index .. " shows")
 		equal(lit.glow[index].blendMode, "ADD", "glow part " .. index .. " lights")

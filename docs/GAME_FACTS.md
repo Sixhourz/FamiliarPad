@@ -699,7 +699,22 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - **FamiliarPad (Core/Press.lua `ns.WatchGameStack`).** Post-hooks on `RemoveSet` and
   `ClearBindings`; the frame after, if only the core set is up, `ns.ApplyBinds` sets every
   FamiliarPad bind again (log: "the game's own controls let go"). In a fight it waits for the end.
-  Unseen in the game.
+  Seen working in the author's 10:45 PM log (11 Dec): FamiliarPad's binds back 12 to 14 ms after each
+  set went (216.761 after the bag, 437.115, 443.121).
+- **File (bindingsetfactory.lua 7320237).** `CLICK :LeftButton` on a face button is a game
+  *blocker*, not the game's Interact: `BindingGroupMixin:BlockKeys` is `AddButtonBinding(key, "")`.
+  Three game sets block Square: `FrameControlsManagerFallthroughCatcherBindings` (a window has
+  the pad: a `ShowUIPanel` window, or an add-on's window listed with `FrameShown`,
+  framecontrolsmanager.lua 7375357), `GamepadHudModeGeneralBindings` (HUD Mode, 8126914) and
+  the bar's `bindingModeModified` / `editModeModified` (actionbareditframe.lua 7050698). The
+  game's Interact is its bar's `topBar.Right.ActionButton1`, pressed through the core set.
+- **File (mainactionbarframe.lua 7050703).** The bar runs `UpdateInteractIcons` from its
+  core-binding listener (`UpdateActionBarFocusedState`), so the log's "game drew its Interact"
+  also marks each moment a game set went on or off.
+- **Open (11 Dec 10:45 PM log).** 0.3 to 0.9 s after FamiliarPad's window closed, a set blocking
+  Square came on for 3 to 6 s, with no game window logged. The recorder now names every set going
+  on and off and the window the game gives the pad to ("the game's controls: set on ..."), so the
+  next log says which.
 
 ## The game's own L3 and R3 (Auto Run, ping)
 
