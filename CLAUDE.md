@@ -49,6 +49,14 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    `UI.PickMove`). Use `UI.ActionTabs` and `UI.ActionColumn`. `tests/test_spelltabs.lua` and verify.py's spell-list check fail on any other way.
    One exception (the author, 11 Dec 4:54 PM, mockup OK'd 4:51 PM): Keybindings › All Actions, whose L2 / R2 stay the window's page tabs, so its column is
    reached by the D-pad only and its head row says so in words (`UI.ActionColumn`'s `head`). verify.py allows that on `UI/Pages/AllActions.lua` alone.
+11. The game's windows are never opened, closed, hidden or marked from FamiliarPad's code (the author, 10 Dec;
+   docs/GAME_FACTS.md, "The game's controller mode"). One written exception (the author, 12 Dec 1:23 AM CT): Hide Chat
+   (`Core/ChatHide`, Forever Chat Toggle's engine, copied) hides and shows the game's chat frames with Hide() / Show(),
+   with all of its guards: no hide while a chat edit box has focus, a chat frame is in the focus manager's
+   `shownFrames`, or Blizzard's Settings is open (retried every 0.05 s); protected frames untouched in a fight;
+   with the controller interface on and Reveal While Typing off, the edit box's focus is left alone; a toast click
+   only reveals, a feed click opens nothing with the controller interface on; the controller interface is only read.
+   Change none of them, and don't "improve" it to alpha only. verify.py fails a call that breaks one.
 
 ## Commands
 

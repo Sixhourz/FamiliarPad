@@ -86,8 +86,8 @@ function Run(ns)
 	check(ring ~= nil, "the Main Menu ring is made at login")
 	equal(ring.name, "Main Menu", "named as the game's own: Main Menu")
 	equal(#ring.pages, 4, "four pages: Left, Middle, Right and Emotes")
-	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "7 10 5 8",
-		"Left 7 (the game's 8 less Minimap Settings), Middle 10 (the game's 8, FamiliarPad, Reload UI), Right 5 (the game's 3, Quick Bind, FamiliarPad Edit Mode), Emotes 8")
+	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "7 10 6 8",
+		"Left 7 (the game's 8 less Minimap Settings), Middle 10 (the game's 8, FamiliarPad, Reload UI), Right 6 (the game's 3, Quick Bind, FamiliarPad Edit Mode, Hide Chat), Emotes 8")
 	equal(ring.slices, ring.pages[2], "it opens on the Middle page, as the game's own")
 	-- Everything the game's wheel has, and FamiliarPad's own on the page it opens on.
 	local all = {}
@@ -108,6 +108,9 @@ function Run(ns)
 	for _, name in ipairs({ "Quick Bind", "FamiliarPad Edit Mode" }) do
 		equal(all[name], 3, name .. " is on the Right page (R1), so the main page isn't crowded (the author, 11 Dec 3:16 PM)")
 	end
+	equal(all["Hide Chat"], 3, "Hide Chat is on the Right page, after FamiliarPad Edit Mode (the author, 12 Dec 1:23 AM CT)")
+	equal(ring.pages[3][6].macro, "/fpad chat toggle", "its press is Toggle Chat's")
+	equal(ring.pages[3][6].atlas, "voicechat-icon-textchat-silenced", "its own picture, not the Chat slice's")
 	-- The order is fixed (the thumb learns it): the game's four main entries at the compass points.
 	local middle = ring.pages[2]
 	equal(#middle, 10, "ten on the Middle page")
@@ -177,7 +180,7 @@ function Run(ns)
 	MOCK.Press("PADRSHOULDER")
 	MOCK.Press("PADRSHOULDER", true)
 	equal(display.page, 3, "R1: the Right page")
-	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, FamiliarPad Edit Mode", "its three, closed up, then Quick Bind and FamiliarPad Edit Mode")
+	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, FamiliarPad Edit Mode, Hide Chat", "its three, closed up, then Quick Bind, FamiliarPad Edit Mode and Hide Chat")
 	equal(sounds[#sounds], 370999, "with the wheel's own page sound")
 	check(display.dots[3].atlas == "gamepad-radialgamemenu-cursorbg-neutral", "the third dot lit")
 	MOCK.Press("PADRSHOULDER")
@@ -434,7 +437,7 @@ function Run(ns)
 	check(ring.frame:IsShown(), "in a fight: it opens")
 	MOCK.Press("PADRSHOULDER")
 	MOCK.Press("PADRSHOULDER", true)
-	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, FamiliarPad Edit Mode", "and R1 changes page")
+	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, FamiliarPad Edit Mode, Hide Chat", "and R1 changes page")
 	Choose(3, 5)
 	equal(MOCK.fired[1], "macro:/pvp", "PvP chosen: /pvp")
 	MOCK.LeaveCombat()

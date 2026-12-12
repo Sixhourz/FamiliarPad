@@ -302,6 +302,7 @@ function Region:SetFontObject(font) self.font, self.fontSize = font, nil end -- 
 -- A size of its own (SetFont), as the client keeps it until the next SetFontObject.
 function Region:SetFont(file, height, flags) self.fontFile, self.fontSize, self.fontFlags = file, height, flags end
 function Region:SetJustifyH(justify) self.justify = justify end
+function Region:SetJustifyV(justify) self.justifyV = justify end
 function Region:SetWordWrap(wrap) self.wrap = wrap end
 function Region:SetSpacing(spacing) self.spacing = spacing end
 function Region:SetMaxLines(lines) self.maxLines = lines end
@@ -339,6 +340,8 @@ function Region:SetDesaturated(desaturated) self.desaturated = desaturated end
 function Region:GetEffectiveScale() return (M.uiScale or 1) * M.OwnScale(self.parent) end
 function Region:SetVertexColor(r, g, b) self.vertexColor = { r, g, b } end
 function Region:SetBlendMode(mode) self.blendMode = mode end
+function Region:SetShadowColor(r, g, b, a) self.shadowColor = { r, g, b, a } end
+function Region:SetShadowOffset(x, y) self.shadowOffset = { x, y } end
 function Region:AddMaskTexture(mask) self.mask = mask end
 -- Lines (frame:CreateLine): where they start and end, as anchors, and how thick.
 function Region:SetStartPoint(point, relativeTo, x, y) self.startPoint = { point, relativeTo, x, y } end
@@ -763,6 +766,12 @@ function TEMPLATES.InsetFrameTemplate(frame)
 	frame.NineSlice = CreateFrame("Frame", nil, frame)
 end
 function TEMPLATES.InputBoxTemplate() end
+-- BackdropTemplate (Hide Chat's toasts): the backdrop and its colours, kept to look at.
+function TEMPLATES.BackdropTemplate(frame)
+	function frame:SetBackdrop(backdrop) self.backdrop = backdrop end
+	function frame:SetBackdropColor(r, g, b, a) self.backdropColor = { r, g, b, a } end
+	function frame:SetBackdropBorderColor(r, g, b, a) self.borderColor = { r, g, b, a } end
+end
 function TEMPLATES.SearchBoxTemplate(frame)
 	frame.text = ""
 	frame.Instructions = frame:CreateFontString()
@@ -1454,6 +1463,10 @@ function UnitLevel(unit)
 	end
 	return M.level
 end
+-- Experience on the bar (Hide Chat's Activity Feed): MOCK.xp.now of MOCK.xp.max.
+M.xp = { now = 100, max = 1000 }
+function UnitXP() return M.xp.now end
+function UnitXPMax() return M.xp.max end
 C_SkillInfo = {}
 function C_SkillInfo.GetSkillLineInfoByID(id)
 	return M.skills[id] and { skillID = id, rank = M.skills[id] } or nil

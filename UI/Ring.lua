@@ -310,7 +310,7 @@ function UI.GameRingPick(display, at)
 	display.wheel:Light(at)
 	local action = at and display.used[at]
 	if action then
-		display.name:SetText(action.text)
+		display.name:SetText(action.Text and action.Text() or action.text)
 		display.note:SetText(not action.macro and (action.missing or "") or not UI.GameRingUsable(action) and (action.unusable or "") or "")
 	else
 		display.name:SetText(Stick(ring))
@@ -337,7 +337,8 @@ local function ShowPage(display, page)
 		local angle = ns.SliceAngle(index, count)
 		local x, y = G.at * G.radius * math.sin(angle), G.at * G.radius * math.cos(angle)
 		entry.name:SetWidth(width)
-		entry.name:SetText(action.text)
+		-- (A name that changes, Hide Chat / Show Chat, is read as the page draws: Core/MainMenu.lua.)
+		entry.name:SetText(action.Text and action.Text() or action.text)
 		entry.icon:ClearAllPoints()
 		entry.name:ClearAllPoints()
 		if action.words then

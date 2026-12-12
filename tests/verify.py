@@ -242,6 +242,9 @@ KNOWN_ATLASES = {
     "gamepad-radial-icon-inspecthud-up",
     "gamepad-radial-icon-questlog-up",
     "UI-RefreshButton",  # atlas tables (UiTextureAtlasMember 9792, 32x32): Reload UI's picture
+    # Hide Chat (Core/ChatHide, 12 Dec): the Main Menu slice's picture, and the Activity Feed's quest rows (Forever
+    # Chat Toggle 0.13.1's Sources/Quests.lua, seen by the author in play). Atlas tables at 1.60.1.71346 (UiTextureAtlasMember).
+    "voicechat-icon-textchat-silenced", "questturnin", "questnormal",
     "gamepad-radial-menu-toptext",  # gamepadradial.xml: the banner over the game's wheel
     "gamepad-radial-menu-bottomtext",  # gamepadradial.xml: the D-pad strip under it
     "gamepad-radialgamemenu-cursorbg-neutral",  # gamepadradial.xml: its page dots, the page showing
@@ -771,6 +774,15 @@ def menu_icon_problems():
     return problems
 
 
+CHAT_HIDE_FORBIDDEN = [
+    (r'FrameControlsManager\s*[:.]\s*\w+\s*\(', "calls the game's focus manager"),
+    (r'InputBindingManager|\bSetOverrideBinding\w*\s*\(|\bClearOverrideBindings\s*\(|\bSetBinding\w*\s*\(', "touches the binding stack"),
+    (r'ChatFrameUtil\s*\.\s*OpenChat|\bChatFrame_OpenChat\s*\(|(?<!["\w])ChatEdit_ActivateChat\s*\(', "opens the game's chat box"),
+    (r'\bFCF_SelectDockFrame\s*\(|\bFCF_Tab\w*\s*\(|\bFCF_DockUpdate\s*\(|SELECTED_CHAT_FRAME\s*=', "switches a chat tab"),
+    (r'\bShowUIPanel\s*\(|\bHideUIPanel\s*\(', "opens or closes a game window"),
+]
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -797,6 +809,19 @@ def source_problems():
             # (the author's game, 12 Dec 12:59 AM CT: FamiliarPad's entry in the bag's More Actions menu
             # tainted it; its close then called SetPreferredGamepadInteractTarget blocked. GAME_FACTS,
             # "The game's menus".) Nothing of FamiliarPad's goes into the game's menus.
+            # (Hide Chat, Forever Chat Toggle's engine: it only READS the game's controller interface. A call
+            # into the focus manager, SmartNavigation, the binding stack, the chat box or its tabs, or a game
+            # window from add-on code makes the game block its own controller actions or a typed /cast.
+            # Spec "Hide Chat", promise 12; Forever Chat Toggle 0.13.1's Gamepad.lua, Toast.lua, Feed.lua.)
+            if name.replace("\\", "/").startswith("Core/ChatHide/"):
+                for bad, why in CHAT_HIDE_FORBIDDEN:
+                    if re.search(bad, code):
+                        problems.append(f"{name}:{number}: Hide Chat {why}: it only reads the game's controller interface")
+                calls = re.findall(r'SmartNavigation\s*[:.]\s*(\w+)\s*\(', code)
+                if any(c not in ("GetCurrentButton", "IsShown") for c in calls):
+                    problems.append(f"{name}:{number}: Hide Chat calls SmartNavigation beyond GetCurrentButton / IsShown")
+                if re.search(r'\bSetItemRef\s*\(', code) and not name.replace("\\", "/").endswith("Core/ChatHide/Feed.lua"):
+                    problems.append(f"{name}:{number}: Hide Chat calls SetItemRef outside the feed's mouse click")
             if re.search(r'\bModifyMenu\s*\(|\bCreateContextMenu\s*\(|\bAddMoreActions\w*\s*\(|moreActionsMenuEntries', code):
                 problems.append(f"{name}:{number}: writes into the game's menus, which taints them: never")
             # (Overseer, 12 Dec: the bag's footer and its hint row are the game's tables; FamiliarPad fades

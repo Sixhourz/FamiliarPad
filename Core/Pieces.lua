@@ -189,6 +189,47 @@ Own({
 	},
 })
 
+-- The Chat Button (Hide Chat, Core/ChatHide/Engine.lua): Forever Chat Toggle's floating button, placed
+-- here instead of dragged. Its place starts where Forever Chat Toggle's did: 280 left and 180 below
+-- the middle. Scale replaces its Button Size. Only while Hide Chat runs (not with Forever Chat Toggle on).
+local function ChatButtonPlace()
+	if ns.ChatHide and ns.ChatHide.PlaceButton then ns.ChatHide.PlaceButton() end
+end
+Own({
+	id = "chatbutton", name = "Chat Button",
+	InUse = function() return ns.ChatHide ~= nil and ns.ChatHide.Running ~= nil and ns.ChatHide.Running() end,
+	Frame = function() return ns.ChatHide and ns.ChatHide.button end,
+	-- (The button is 36 square; Edit Mode's box is as wide as its name, so the name stays inside it.)
+	Size = function()
+		local scale = ns.db.chatHide.scale or 1
+		return math.max(36 * scale, 104), math.max(36 * scale, 36)
+	end,
+	Get = function()
+		local at = ns.db.chatHide.at
+		return at and at.x or ns.ChatHide.DEFAULT_X, at and at.y or ns.ChatHide.DEFAULT_Y
+	end,
+	Set = function(_, x, y)
+		ns.db.chatHide.at = { x = Round(x), y = Round(y) }
+		ChatButtonPlace()
+	end,
+	Reset = function()
+		ns.db.chatHide.at, ns.db.chatHide.scale = nil, 1
+		ChatButtonPlace()
+	end,
+	Remember = function()
+		return { at = ns.db.chatHide.at, scale = ns.db.chatHide.scale }
+	end,
+	Restore = function(before)
+		ns.db.chatHide.at, ns.db.chatHide.scale = before.at, before.scale
+		ChatButtonPlace()
+	end,
+	scale = {
+		min = 0.7, max = 1.8,
+		get = function() return ns.db.chatHide.scale or 1 end,
+		set = function(value) ns.db.chatHide.scale = value ChatButtonPlace() end,
+	},
+})
+
 -- The bags (the game's own, UI/GameBags.lua): Edit Mode draws a box their size where they open.
 -- Moving them makes Interface › Bags › Position "Where Edit Mode puts it"; sizing is its Size.
 Own({

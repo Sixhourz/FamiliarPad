@@ -103,6 +103,12 @@ E.quickbind = { label = { nil, "Quick Bind" }, icon = ns.MENU_ICONS.keybindings,
 	about = "Opens Quick Bind. Out of a fight only." }
 E.editmode = { label = { nil, "FamiliarPad Edit Mode" }, icon = ns.MENU_ICONS.editmode, slash = "/fpad edit", own = true,
 	about = "Opens FamiliarPad Edit Mode. Out of a fight only." }
+-- Hide Chat (Forever Chat Toggle inside FamiliarPad, Core/ChatHide; the author, 12 Dec 1:23 AM CT: the Right
+-- page). Its name says what the press will do now: Hide Chat while chat shows, Show Chat while it is
+-- hidden, read each time the ring draws (Text).
+E.hidechat = { label = { nil, "Hide Chat" }, icon = ns.MENU_ICONS.hidechat, special = "TOGGLECHAT", own = true,
+	Text = function() return ns.ChatHide and ns.ChatHide.NextPress and ns.ChatHide.NextPress() == "show" and "Show Chat" or "Hide Chat" end,
+	about = "Hides the game's chat, or shows it, in a fight too. Its name says what the press will do." }
 E.reload = { label = { "RELOADUI", "Reload UI" }, icon = ns.MENU_ICONS.reload, slash = "/reload", own = true,
 	about = "Reloads the interface." }
 -- The Emotes page: the game's eight target emotes, in its order, drawn as words (no icons).
@@ -122,12 +128,13 @@ MainMenu.ENTRIES = E
 -- of the main page." Left: the game's eight at its places, less Minimap Settings (closed up). Middle, the page it opens on: ten,
 -- the game's eight in its order (Character north, Game Menu south) with FamiliarPad and Reload UI
 -- between them. Right (R1): the game's three, closed up (its five empty places gone), then Quick
--- Bind and FamiliarPad Edit Mode (the author, 11 Dec 3:16 PM CT: the main page was too crowded with twelve).
+-- Bind and FamiliarPad Edit Mode (the author, 11 Dec 3:16 PM CT: the main page was too crowded with twelve),
+-- then Hide Chat (the author, 12 Dec 1:23 AM CT).
 -- Emotes: the game's eight at its places.
 MainMenu.PAGE_KEYS = {
 	{ "shop", "legacy", "groupfinder", "collections", "buffs", "social", "communities" },
 	{ "character", "professions", "padline", "bags", "spellbook", "gamemenu", "chat", "quests", "reload", "talents" },
-	{ "calendar", "clock", "pvp", "quickbind", "editmode" },
+	{ "calendar", "clock", "pvp", "quickbind", "editmode", "hidechat" },
 	{ "emote_wave", "emote_point", "emote_dance", "emote_cheer", "emote_angry", "emote_chicken", "emote_train", "emote_kneel" },
 }
 
@@ -164,17 +171,21 @@ function MainMenu.Target(entry)
 end
 
 function MainMenu.Label(entry)
+	if entry.Text then
+		return entry.Text()
+	end
 	return Label(entry.label[1] or "", entry.label[2])
 end
 
 -- One page's slices in FamiliarPad's order, each a "menu" action:
--- { kind = "menu", name = key, text = label, macro, atlas, about, own, words, target, usable }.
+-- { kind = "menu", name = key, text = label, Text (a name that changes: read when drawn), macro, atlas,
+-- about, own, words, target, usable }.
 function MainMenu.PageSlices(page)
 	local slices = {}
 	for slice, key in ipairs(MainMenu.PAGE_KEYS[page]) do
 		local entry = E[key]
 		local macro = MainMenu.Macro(entry)
-		slices[slice] = { kind = "menu", name = key, text = MainMenu.Label(entry), macro = macro,
+		slices[slice] = { kind = "menu", name = key, text = MainMenu.Label(entry), Text = entry.Text, macro = macro,
 			atlas = entry.icon, about = entry.about, own = entry.own, words = entry.words,
 			target = MainMenu.Target(entry), usable = entry.usable, unusable = entry.unusable,
 			missing = not macro and "Not on this client" or nil }

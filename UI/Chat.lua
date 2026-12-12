@@ -567,6 +567,10 @@ function Chat.Open(how)
 	end
 	frame:Show()
 	Chat.Refresh()
+	-- (Typing here counts as typing in the game's chat box: Hide Chat shows chat. Core/ChatHide/Engine.lua.)
+	if ns.ChatHide and ns.ChatHide.Reveal then
+		ns.ChatHide.Reveal(true)
+	end
 end
 
 -- Opens the keyboard with text added at the end (an item's link from the bags). FamiliarPad's own
@@ -640,4 +644,10 @@ function Chat.State()
 	return state
 end
 
-ns.Command("chat", function(rest) Chat.Open(rest) end, "open the chat keyboard (reply: on Whisper to the last whisper)")
+-- (/fpad chat show, hide, toggle, auto, feedtest, toasttest are Hide Chat's: Core/ChatHide/Engine.lua.)
+ns.Command("chat", function(rest)
+	if ns.ChatHide and ns.ChatHide.Command and ns.ChatHide.Command(rest) then
+		return
+	end
+	Chat.Open(rest)
+end, "open the chat keyboard (reply: on Whisper to the last whisper); show, hide, toggle, auto: Hide Chat")
