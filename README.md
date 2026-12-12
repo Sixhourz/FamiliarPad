@@ -1,17 +1,64 @@
+<p align="center"><img src="docs/images/banner.png" alt="FamiliarPad" width="640"></p>
+
 # FamiliarPad
 
-FamiliarPad extends WoW Forever's gamepad where Blizzard doesn't let you, while keeping function, behavior, flows and look familiar to someone coming from Forever's own gamepad, from the controller to the interface.
+A controller add-on for World of Warcraft: Forever (1.60.1, interface 16001). On CurseForge as
+project 1870383 (beta). GPL-3.0.
 
-A simpler controller addon for World of Warcraft: Forever (1.60.1, interface 16001). One
-consistent window you drive with the pad, an on-screen bar that changes layer the way
-Forever's own does, rings, an Edit Mode made for handhelds, bags and chat.
+**FamiliarPad extends WoW Forever's gamepad where Blizzard doesn't let you, while keeping it
+familiar:** the same controller, the same bar, the same flows and look as Forever's own gamepad
+mode, with what it can't do added on top.
 
-Status: every part of version 1 is built and passes its tests outside the game. Nothing has
-been seen in the game yet: run `/fpad check` first (below).
+**Beta.** Every part is built and tested; please report anything that doesn't work (see
+Reporting a problem below).
 
-Needs the game's own Gamepad setting on (Options › Controls › Gamepad). With it off, FamiliarPad
-is off too: no bar, no buttons taken, no windows; the game is as it is without FamiliarPad. Turn
-it on again and everything is back.
+## Before you start
+
+Turn on the game's own gamepad mode (Options › Controls › Gamepad). FamiliarPad works on top of
+it and is off while it is off. Don't run it together with ConsolePort or Controller Forever.
+
+## It starts as the game
+
+On first load nothing changes: every button does what Forever's own gamepad does. A short setup
+guide (Default is one press) and six First Steps show you around. FamiliarPad only takes a
+button you change; turning it off gives the game's binds back.
+
+## What it adds
+
+- **Change any button**, the face buttons too, on your real bar with Quick Bind: pick a button,
+  move it, Unbind it, or Choose Action from the spellbook's own tabs. Every layer (LT, RT,
+  LT + RT, LB, RB, LB + RB), a different action Out of Combat, and a Hold action. The
+  spellbook's Bind opens Quick Bind with the spell in hand.
+- **Rings**: hold a button, point the stick, let go. Paladin auras and blessings, warlock pets
+  and stones and druid forms come ready made; make your own from spells, items, mounts and
+  macros. Spellbook flyouts (Portals, Blessings) open as rings.
+- **The bar** looks and changes layer like Forever's own, with a **cast ring on the crosshair**,
+  a cast bar in the game's art, crosshair looks, and experience and reputation bars made for
+  the pad.
+- **Targeting** on the shoulders, and **Start Attack** per spell.
+- **Bags**: the game's own bag with Item Tabs (All, Gear, Use, Trade, Quest, Junk), an Item
+  Menu (Quick Bind, Split Stack, Feed Pet, Destroy...), one press To Bank and Attach to mail,
+  and Clean Up on a hold.
+- **Chat**: a keyboard in the middle of the screen, quick phrases you can send in a fight, and
+  **Hide Chat**: chat fades away while whispers show as toasts and loot, money and experience
+  as short rows where chat was.
+- **Immersion Mode**: one press fades chat, damage meters and the parts you pick for questing;
+  one more brings them back.
+- **Edit Mode for the pad**: move the game's pieces and FamiliarPad's with the sticks.
+- **Profiles** per character and spec, which you can copy as text to share.
+
+Everything is in **one window** (`/fpad`, or hold L3 + R3), driven with the pad, with the same
+buttons on every page. Button names and pictures follow your controller: Xbox, PlayStation,
+Switch Pro, Steam Deck, Steam Controller, Legion Go S and more.
+
+## Reporting a problem
+
+1. Type `/fpad debug`, then do what went wrong again.
+2. Type `/fpad debug copy`, copy the box, and paste it in a GitHub issue (or a comment here)
+   with your controller and what you expected.
+
+Status: every part is built and passes its tests outside the game; parts are still being
+seen in the game before the first beta upload. Run `/fpad check` first (below).
 
 ## Commands
 
@@ -19,7 +66,7 @@ it on again and everything is back.
 | --- | --- |
 | `/fpad` | Opens the window (also Hold L3 + R3, or FamiliarPad in the game's Game Menu under Options, with FamiliarPad Edit Mode under it) (Keybindings, Rings, Targeting, Interface, Edit Mode, Camera and feel, Profiles, Help) |
 | `/fpad setup` | The setup guide (also Help › Run Setup Again) |
-| `/fpad check` | Checks what FamiliarPad needs from the game and lists fourteen things to try with the pad; the results also go in the saved file |
+| `/fpad check` | Checks what FamiliarPad needs from the game and lists things to try with the pad; the results also go in the saved file |
 | `/fpad edit` | Edit Mode for the pad |
 | `/fpad bind` | Quick Bind: select, move and change buttons on your real bar, as the game's Edit Action Bars does (also Y / Triangle on Keybindings, and a special action) |
 | `/fpad chat` | The chat keyboard (`/fpad chat reply`: on Whisper to the last whisper) |
@@ -31,7 +78,7 @@ it on again and everything is back.
 
 0. `/fpad` opens the setup guide the first time: Default (one press) or Custom (three pages); closing it changes nothing.
 1. `/fpad check`. Any line starting with NO is something the game doesn't give FamiliarPad.
-2. Try the thirteen steps it lists, and note any that didn't happen.
+2. Try the steps it lists, and note any that didn't happen.
 3. Copy the box (or send `WTF\Account\<account>\SavedVariables\FamiliarPad.lua`).
 
 - Design and promises: the spec (linked in `docs/SPEC.md`) and the screen mockups.

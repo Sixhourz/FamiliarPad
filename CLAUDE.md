@@ -77,6 +77,13 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    "the player" where it means whoever plays. Commits follow rule 6. The old history is cleaned before
    the repo goes public (`docs/PUBLISH.md`).
 
+## Releasing
+
+On CurseForge as project 1870383 (`## X-Curse-Project-ID:` in FamiliarPad.toc); the page text and
+screenshot list are in `docs/CURSEFORGE.md`. A pushed tag `vX.Y.Z-beta.N` uploads a Beta, `vX.Y.Z` a
+Release (`.github/workflows/release.yml`: tests, `tools/release_check.py`, the tag's CHANGELOG section,
+then the packager). Never push a `v*` tag without the author's go: it publishes to players.
+
 ## Commands
 
 ```

@@ -231,19 +231,18 @@ until it's done (then move it to Done with its commit).
 
 - Run `/fpad check` in the game and send the results. Nothing counts as working until it
   has been seen in the game.
-- CurseForge, once there's a stable working version (the author, 8 Dec): create the FamiliarPad
-  project and send the project id (goes in FamiliarPad.toc as `## X-Curse-Project-ID:`), check
-  the repo has the `CF_API_TOKEN` secret, make the GitHub repo public if the source should be
-  linked. The page text is ready in `docs/CURSEFORGE.md`.
-  Last, before the repo is made public: the history rewrite in `docs/PUBLISH.md`
-  (takes the author's name out of every old commit; the author chose to do it then, 12 Dec).
+- CurseForge beta (the author, 12 Dec): the project is made (id 1870383, in FamiliarPad.toc's
+  `## X-Curse-Project-ID:`; a release stops before uploading if it is missing or 0). Take the five screenshots listed in `docs/CURSEFORGE.md`.
+  Say go for the move in `docs/PUBLISH.md` section 3 (history scrub into a new repo
+  `Sixhourz/FamiliarPad`), then add the `CF_API_TOKEN` secret to that new repo and make it public.
 
 ## Mine
 
 Also:
 - Fix what the review thread ("Review FamiliarPad v1 against spec") finds.
-- After the game check: screenshots and a 400 x 400 logo for CurseForge, rename
-  `## Unreleased` in CHANGELOG.md and tag `v1.0.0-beta.1` (the first upload).
+- First upload, once the id is in and the move is done: rename `## Unreleased` in CHANGELOG.md
+  to the version (`## 1.0.0-beta.1`) and push the tag `v1.0.0-beta.1`. The release step runs the
+  tests, checks the tag, the id and the token (`tools/release_check.py`), and uploads a Beta.
 
 ## Done
 

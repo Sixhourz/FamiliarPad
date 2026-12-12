@@ -1,10 +1,13 @@
-# A tag vX.Y.Z (or vX.Y.Z-beta.N / -alpha.N) runs the tests, then packages FamiliarPad and
-# uploads it to CurseForge with the tag's CHANGELOG.md section as its notes. The token is the
-# CF_API_TOKEN secret; it is never written anywhere else.
+# A tag vX.Y.Z (or vX.Y.Z-beta / vX.Y.Z-beta.N / vX.Y.Z-alpha.N) runs the tests, then packages
+# FamiliarPad and uploads it to CurseForge with the tag's CHANGELOG.md section as its notes.
+# The packager reads the file's kind from the tag: "beta" in it uploads a Beta, "alpha" an Alpha,
+# anything else a Release. The token is the CF_API_TOKEN secret; it is never written anywhere else.
 name: release
 on:
   push:
     tags: ["v*"]
+permissions:
+  contents: write  # the packager also makes a GitHub release with the zip
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -20,9 +23,13 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install lupa
       - run: python tests/verify.py
-      # Keeps only the tag's section ("## 1.2.0" for tag v1.2.0) in CHANGELOG.md, which the
-      # packager uploads as the release notes (.pkgmeta manual-changelog). A tag with no section
-      # stops the release, so "## Unreleased" must be renamed before tagging.
+      # Stops here, before anything is uploaded, if the tag isn't vX.Y.Z(-beta.N), the TOC's
+      # X-Curse-Project-ID is still the placeholder 0, or the token secret is missing.
+      - run: python tools/release_check.py "$GITHUB_REF_NAME" FamiliarPad.toc
+      # Keeps only the tag's section ("## 1.2.0-beta.1" for tag v1.2.0-beta.1) in CHANGELOG.md,
+      # which the packager uploads as the release notes (.pkgmeta manual-changelog). A tag with no
+      # section stops the release, so "## Unreleased" must be renamed before tagging.
       - run: python tools/changelog_section.py "${GITHUB_REF_NAME#v}" CHANGELOG.md
-      # Needs "## X-Curse-Project-ID:" in FamiliarPad.toc once the CurseForge project exists.
+      # Reads the CurseForge project from FamiliarPad.toc's X-Curse-Project-ID and the game
+      # version from its Interface (16001 is Forever, 1.60.1).
       - uses: BigWigsMods/packager@v2
