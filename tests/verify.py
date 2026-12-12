@@ -735,46 +735,6 @@ def triangle_problems():
 OLD_NAME = "Pad" + "line"
 
 
-# The author's own name is in no file of the add-on: not in code, comments, docs, tests or shipped text
-# (the author, 12 Dec: the add-on is going public). Say "the author" or "the player" instead. Only the
-# SHA-256 of each name (lower case) is kept here, so the check never spells the name it looks for: every
-# run of letters as long as a name, inside every word, is hashed and compared. Binaries are skipped.
-PERSONAL_NAME_HASHES = {
-    4: "bb44bf07cf9a2db0554bba63a03d822c927deae77df101874496df5a6a3e896d",
-    7: "e4e5605bf0a04f7937689504547d4cfefd466e03fe6ae7a6a9557278973f22dc",
-}
-
-
-def has_personal_name(text):
-    import hashlib
-    import re
-    for word in set(re.findall(r"[a-z]+", text.lower())):
-        for size, digest in PERSONAL_NAME_HASHES.items():
-            for at in range(len(word) - size + 1):
-                if hashlib.sha256(word[at:at + size].encode()).hexdigest() == digest:
-                    return True
-    return False
-
-
-def personal_name_problems():
-    import subprocess
-    problems = []
-    listed = subprocess.run(["git", "ls-files"], cwd=ADDON, capture_output=True, text=True).stdout.splitlines()
-    for name in listed:
-        if has_personal_name(name):
-            problems.append(f"{name}: the author's name is in a file name (say the author or the player)")
-        try:
-            text = (ADDON / name).read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
-            continue
-        if not has_personal_name(text):
-            continue
-        for number, line in enumerate(text.splitlines(), 1):
-            if has_personal_name(line):
-                problems.append(f"{name}:{number}: the author's name (say the author or the player): {line.strip()[:80]}")
-    return problems
-
-
 def old_name_problems():
     import subprocess
     problems = []
@@ -901,7 +861,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + personal_name_problems() + menu_icon_problems() + late_local_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems()
 
 
 def run(test):

@@ -5,7 +5,7 @@ of them (the packager ships the add-on files, not the history), but the source l
 
 ## 1. The add-on's files
 
-Already true on `main` and held by `tests/verify.py`: no file carries the author's personal name.
+Already true on `main`, and kept so by CLAUDE.md rule 12: no file carries the author's personal name.
 Code, comments, docs and tests say "the author" or "the player"; the TOC's Author is Sixhourz;
 commits are signed Sixhourz with the GitHub no-reply email (CLAUDE.md rule 6).
 
@@ -41,8 +41,7 @@ Steps, on the day the repo goes public:
    python tools/scrub_history.py --name <First> --surname <Last> --push   # force-pushes it all
    ```
 
-   The names are typed on the command line only; no file in the repo spells them (verify.py keeps
-   only their SHA-256). It refuses to push if any trace is left. If the repo is renamed or moved to a new empty repo
+   The names are typed on the command line only; no file in the repo spells them. It refuses to push if any trace is left. If the repo is renamed or moved to a new empty repo
    at the same time, add `--to https://github.com/Sixhourz/FamiliarPad.git`; a new repo also
    leaves no old commit reachable on GitHub by its id (see 5).
 4. Every clone made before is thrown away and cloned again: the PC's `C:\_git\Addons\Padline` (OLD_NAME_OK)

@@ -67,6 +67,11 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    only reveals, a feed click opens nothing with the controller interface on; the controller interface is only read.
    Change none of them, and don't "improve" it to alpha only. verify.py fails a call that breaks one.
 
+12. The author's personal name is never written anywhere in the repo: code, comments, docs, tests,
+   shipped text or commit author (the author, 12 Dec: the add-on goes public). Write "the author", or
+   "the player" where it means whoever plays. Commits follow rule 6. The old history is cleaned before
+   the repo goes public (`docs/PUBLISH.md`).
+
 ## Commands
 
 ```
