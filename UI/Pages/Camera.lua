@@ -57,9 +57,9 @@ end
 -- no setting in the window). ConsolePort's Movement cards' numbers (facts only): { travel, combat }.
 -- The setup guide's Moving page uses this one list (rule 9).
 ns.MOVING_STYLES = {
-	{ "Tank", "In Combat: sidesteps and backs up. Travel: turns.", { 0, 180 } },
-	{ "Balanced", "Always sidesteps, turns only when pushed back.", { 115, 115 } },
-	{ "Follow", "Always turns. Never backs up.", { 0, 0 } },
+	{ "Tank", "Turns. In Combat: sidesteps, backs up.", { 0, 180 } },
+	{ "Balanced", "Sidesteps. Turns when pulled back.", { 115, 115 } },
+	{ "Follow", "Always turns, never backs up.", { 0, 0 } },
 }
 local GAME_MOVING = { 0, 105 } -- (the game's own defaults)
 local FACE = { "GamePadFaceMovementMaxAngle", "GamePadFaceMovementMaxAngleCombat" }
@@ -131,6 +131,12 @@ UI.AddPage({
 						},
 						about = "When your character turns to face where the camera looks.",
 						width = 220,
+						-- (The game's long wording took four lines in the narrow Live Preview and ran over
+						-- the rows above and below: the author's screenshot, 12 Dec. The box says it short.)
+						format = function(value)
+							return ({ [0] = "Moving", [1] = "Moving, Combat", [3] = "Moving, Combat, Casting", [2] = "Always" })[value]
+								or tostring(value)
+						end,
 					}),
 				}, game = true },
 			},
@@ -145,12 +151,14 @@ UI.AddPage({
 							return "Your Own"
 						end,
 						about = function()
-							local lines = { "How your character turns when you walk with {lstick}: both Movement Face Angles below in one choice, as the setup guide's Moving page sets them.", "" ,
-								"The Game's: In Combat sidesteps, Travel turns (0° and 105°)." }
+							-- (Short, one style a line: the docked About is 230 tall at most, and the long
+							-- version ran under the window's prompts. The author's screenshot, 12 Dec.)
+							local lines = { "Turning as you walk with {lstick}: sets both angles below.",
+								"The Game's: Turns. In Combat: sidesteps." }
 							for _, entry in ipairs(ns.MOVING_STYLES) do
 								table.insert(lines, entry[1] .. ": " .. entry[2])
 							end
-							table.insert(lines, "Your Own: the two angles below set by hand.")
+							table.insert(lines, "Your Own: the angles below, set by hand.")
 							return table.concat(lines, "\n")
 						end },
 					Row("slider", "GAMEPAD_MOVEMENT_FACE_ANGLE", "Movement Face Angle", "GamePadFaceMovementMaxAngle", 0,

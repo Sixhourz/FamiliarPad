@@ -197,7 +197,7 @@ UI.AddPage({
 				{ "Bar", {
 					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times }),
-					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's, Button above, {lt} left, {rt} right, {lt} + {rt} below. Row: side by side. Compact: one bar, the set held.",
+					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's. Row: side by side. Compact: one bar, the set held.",
 						{ choices = { { "cross", "Cross" }, { "row", "Row" }, { "compact", "Compact" } } }),
 					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the set held. Greyed with Layout Compact, which is one bar, the set held.",
 						{ dim = function() return ns.db.bar.layout == "compact" end }),

@@ -382,8 +382,11 @@ local function FontHeight(object)
 	end
 	return 12
 end
--- A letter is half as wide as the font is tall (6 at the game's usual 12).
-local function TextWidth(text, height) return Letters(text) * (height or 12) / 2 + (Atlases(text)) end
+-- A letter is half as wide as the font is tall (6 at the game's usual 12). The game's Friz
+-- Quadrata draws a capitalised name nearer 0.56 of its height (the author's screenshot of Moving,
+-- 12 Dec: "Movement Face Angle Combat" at 16 is about 243 wide); a test that must hold at the
+-- game's real width sets MOCK.letterWidth = 0.56.
+local function TextWidth(text, height) return Letters(text) * (height or 12) * (M.letterWidth or 0.5) + (Atlases(text)) end
 local function LineHeight(text, plain)
 	local _, tall = Atlases(text)
 	return math.max(plain, tall)
@@ -1063,6 +1066,15 @@ local function TextSize(object, width)
 	end
 	local line = LineHeight(object.text, FontHeight(object))
 	local empty = tostring(object.text or "") == ""
+	if lines > 1 and tostring(object.text or ""):find("\n") then
+		-- (A picture makes only its own line taller, not every line of the text: Moving Style's
+		-- About, one {lstick} in the first of six lines.)
+		local plain, extra = FontHeight(object), 0
+		for paragraph in (tostring(object.text) .. "\n"):gmatch("(.-)\n") do
+			extra = extra + math.max(0, LineHeight(paragraph, plain) - plain)
+		end
+		return textWidth, lines * plain + extra, needed * plain + extra
+	end
 	return textWidth, empty and 0 or lines * line, empty and 0 or needed * line
 end
 

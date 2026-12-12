@@ -287,11 +287,17 @@ function Run(ns)
 	equal(UI.window.docked, "left", "Camera: docked, so the world shows")
 	check(page.liveNote:GetText():find("felt, not drawn", 1, true), "its note says it is felt")
 
-	-- Every docked page fits every screen, in both views, with each row picked in turn.
+	-- Every docked page fits every screen, in both views, with each row picked in turn: every row,
+	-- at the game's own text width (the author's screenshot of Moving, 12 Dec: Moving Style's About
+	-- ran under the prompts and two names into their sliders, on rows a step of 4 skipped).
+	MOCK.letterWidth = 0.56
 	for _, where in ipairs({ { "Interface", "Bar" }, { "Interface", "Set change" }, { "Interface", "Nameplates" },
 		{ "Interface", "Rings look" }, { "Interface", "Cast Bar" }, { "Camera and feel", "Camera" } }) do
-		for _, size in ipairs(SIZES) do
+		for which, size in ipairs(SIZES) do
 			MOCK.uiParentSize = { size[1], size[2] }
+			-- (Every row on the smallest screen and at 1080p; every fourth on the rest, so the test
+			-- stays quick.)
+			local step = (which == 1 or which == 4) and 1 or 4
 			for _, view in ipairs({ false, true }) do
 				ns.db.advanced = view
 				OpenLive(where[1], where[2])
@@ -299,7 +305,7 @@ function Run(ns)
 				page = UI.CurrentPage()
 				check(UI.window:GetWidth() * UI.window:GetScale() <= size[1] * 0.45,
 					("%s at %dx%d: the window leaves the screen to the game"):format(where[2], size[1], size[2]))
-				for index = 1, #page.rows, 4 do
+				for index = 1, #page.rows, step do
 					UI.Select(page, index)
 					MOCK.Flush()
 					MOCK.ResolveLayout()
@@ -311,6 +317,7 @@ function Run(ns)
 		end
 	end
 	ns.db.advanced = false
+	MOCK.letterWidth = nil
 
 	-- The docked window never covers the piece its page previews (group 1 promise 11; overseer,
 	-- 10 Dec: at 1280 wide it covered the left end of the bar). Every layout of the bar, all

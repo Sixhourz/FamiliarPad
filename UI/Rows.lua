@@ -225,6 +225,14 @@ local function FitChoice(frame)
 	end
 end
 
+-- A slider gives up width before its label does: on a narrow row (the docked live view, 470 wide)
+-- a long name such as "Movement Face Angle Combat" ran into it (the author's screenshot, 12 Dec).
+-- The slider takes what the row has left after its label and a gap, between SLIDER_LEAST and its
+-- full SLIDER_W; past that, the label wraps onto two lines in the room left. Measured from the
+-- label's real width, so the game's own font decides, not a guess.
+local SLIDER_LEAST = 60
+local SLIDER_LESS = 11 + 4 -- (the left arrow and its gap from the track)
+local FitSlider
 -- THE slider (overseer, the page layout batch, 11 Dec): the game's Minimal slider where it has
 -- the art (MinimalSliderWithSteppersTemplate's pieces: the bar's three parts, its thumb, and its
 -- Left / Right steppers as the marks that say Left and Right move it), with a fill to the value.
@@ -283,7 +291,7 @@ local function SlideTo(slider, row)
 	if not left then
 		return
 	end
-	local room = SLIDER_W - 2 * slider.inset
+	local room = (slider:GetWidth() or SLIDER_W) - 2 * slider.inset
 	local share = math.max(0, math.min(1, (x - left - slider.inset) / room))
 	local value = row.min + share * (row.max - row.min)
 	if row.get() ~= UI.SliderValue(row, value) then
@@ -326,10 +334,53 @@ end
 -- share: 0 to 1 along the slider.
 function UI.SliderSet(slider, share)
 	share = math.max(0, math.min(1, share or 0))
-	local room = SLIDER_W - 2 * slider.inset
+	slider.share = share
+	local room = (slider:GetWidth() or SLIDER_W) - 2 * slider.inset
 	slider.fill:SetWidth(math.max(1, room * share))
 	slider.knob:ClearAllPoints()
 	slider.knob:SetPoint("CENTER", slider, "LEFT", slider.inset + room * share, 0)
+end
+
+FitSlider = function(frame)
+	local row, slider = frame.row, frame.slider
+	local width = frame:GetWidth()
+	if not (row and slider and width and width > 0) then
+		return
+	end
+	frame.label:SetWidth(0)
+	frame.label:SetWordWrap(false)
+	local left = row.indent and LABEL_INDENT or 12
+	local labelWidth = frame.label:GetStringWidth() or 0
+	local function Room(valueWidth)
+		return width - (12 + valueWidth + SLIDER_GAP) - SLIDER_LESS - S.gap / 2 - left - labelWidth
+	end
+	-- (The value keeps its full room while the slider fits whole, so a page's sliders line up. When
+	-- it doesn't, the value's room shrinks to the row's widest value, "180°", and the slider takes
+	-- what that saves.)
+	local valueWidth = SLIDER_VALUE_W
+	if Room(valueWidth) < SLIDER_W and row.min and row.max then
+		local widest, saved = 0, frame.value:GetText()
+		for _, value in ipairs({ row.min, row.max, row.default or row.min }) do
+			frame.value:SetText(row.format and row.format(value) or tostring(value))
+			widest = math.max(widest, frame.value:GetStringWidth() or 0)
+		end
+		frame.value:SetText(saved)
+		valueWidth = math.min(SLIDER_VALUE_W, math.ceil(widest) + 6)
+	end
+	frame.value:SetWidth(valueWidth)
+	slider:ClearAllPoints()
+	slider:SetPoint("RIGHT", -(12 + valueWidth + SLIDER_GAP), 0)
+	local room = Room(valueWidth)
+	local size = math.max(SLIDER_LEAST, math.min(SLIDER_W, math.floor(room)))
+	if size ~= slider:GetWidth() then
+		slider:SetWidth(size)
+		UI.SliderSet(slider, slider.share)
+	end
+	if size > room then
+		frame.label:SetWidth(math.max(40, math.floor(labelWidth + room - size))) -- (what is left of the row)
+		frame.label:SetWordWrap(true)
+		frame.label:SetJustifyH("LEFT")
+	end
 end
 
 -- A TABLE ROW, kind "cells" (Hide Chat's Chat Rules, spec doc "Hide Chat", board HideChat E): a
@@ -591,6 +642,7 @@ local function MakeRow(parent, row, index)
 		frame.value:SetPoint("RIGHT", -12, 0)
 		frame.value:SetWidth(SLIDER_VALUE_W)
 		frame.value:SetJustifyH("RIGHT")
+		frame:HookScript("OnSizeChanged", FitSlider)
 	elseif row.kind == "cells" then
 		CellsMake(frame, row)
 	elseif row.kind == "choice" then
@@ -729,6 +781,8 @@ local function Arrange(page)
 		item.frame:Show()
 		if item.frame.box then
 			FitChoice(item.frame)
+		elseif item.frame.slider then
+			FitSlider(item.frame)
 		end
 		y = y + item.height
 	end
@@ -832,6 +886,9 @@ local function DockedPage(page, frame, columns)
 	page.about:SetJustifyH("LEFT")
 	page.default = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.default:SetPoint("TOPLEFT", page.about, "BOTTOMLEFT", 0, -6)
+	-- (As wide as About: a long default, "Player turns with camera when moving...", wraps inside.)
+	page.default:SetWidth(width)
+	page.default:SetJustifyH("LEFT")
 	page.liveNote = UI.Text(aside, "GameFontHighlightSmall", C.muted)
 	page.liveNote:SetPoint("TOPLEFT", page.default, "BOTTOMLEFT", 0, -10)
 	page.liveNote:SetWidth(width)
@@ -894,6 +951,26 @@ function UI.DockAnchor(page)
 	page.dockAside:SetHeight(about - 10)
 	page.liveNote:SetShown(not short)
 	page.default:SetShown(not short)
+end
+
+-- What shows in a docked About this setting must end inside it: the row's own words first, then
+-- the default, then the Live note. One that would run past its bottom (under the window's prompts:
+-- the author's screenshot of Moving Style, 12 Dec) is left out for that row.
+function UI.DockFitAside(page)
+	local aside = page.dockAside
+	local short = UI.DockAbout() ~= UI.DOCK.about
+	local room = (aside:GetHeight() or 0) - 12 - (page.aboutTitle:GetStringHeight() or 0) - 6 - 8
+	local used = page.about:GetStringHeight() or 0
+	local function Fits(text, gap)
+		local height = (text:GetText() or "") ~= "" and text:GetStringHeight() or 0
+		if used + gap + height <= room then
+			used = used + gap + height
+			return true
+		end
+		return false
+	end
+	page.default:SetShown(not short and Fits(page.default, 6))
+	page.liveNote:SetShown(not short and page.default:IsShown() and Fits(page.liveNote, 10))
 end
 
 -- How wide a page's column is: from its left margin to the aside, less the scroll bar's lane
@@ -1035,6 +1112,9 @@ function Describe(page, row)
 		page.default:SetText("Default: " .. text)
 	else
 		page.default:SetText("")
+	end
+	if page.dockAside then
+		UI.DockFitAside(page)
 	end
 end
 
