@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Progress Bars with Style Rings: the Experience Ring and the Reputation Ring are pieces in FamiliarPad Edit Mode, each moved on its own (the pet's ring rides beside the experience ring); Reset To Default puts them back beside the bar.
 - Start Immersion no longer stops with an error ("Attempt to access forbidden object") and an error window that kept coming back: the game's own protected frames are skipped when looking for other add-ons' windows.
 - Progress Bars: a Background setting (Interface › Bar › Progress Bars): Dark, as before; Light, half as dark; None, the bars with no plate.
 - Edit Mode: with the bags picked, a sample of the bag fades in where they open, at their size, with your own items in it, as the rings, the Interact Prompt and the cast bar do. The game's bag itself stays shut.

@@ -35,6 +35,7 @@ ns.defaults.progress = {
 	motion = true,
 	width = 596, -- the game's gamepad bar width (STATUS_BAR_CONTAINER_WIDTH_GAMEPAD, 1192 / 2)
 	at = nil, -- { x, y }: its middle from the screen's middle, set in FamiliarPad Edit Mode
+	ringAt = nil, -- { xp = { x, y }, rep = { x, y } }: the rings' middles, set in FamiliarPad Edit Mode
 }
 
 local PB = {}
@@ -661,6 +662,15 @@ local function PlaceRings(size)
 		rings.xp:SetPoint("BOTTOM", UIParent, "BOTTOM", -380, 120)
 		rings.rep:SetPoint("BOTTOM", UIParent, "BOTTOM", 380, 120)
 	end
+	-- (Moved in FamiliarPad Edit Mode, the author 12 Dec 1:54 PM CT: each ring where it was put; the pet's
+	-- ring stays beside the experience ring.)
+	local at = Set("ringAt") or {}
+	for _, kind in ipairs({ "xp", "rep" }) do
+		if at[kind] then
+			rings[kind]:ClearAllPoints()
+			rings[kind]:SetPoint("CENTER", UIParent, "CENTER", at[kind].x or 0, at[kind].y or 0)
+		end
+	end
 	rings.pet:SetPoint("RIGHT", rings.xp, "LEFT", -8, 0)
 end
 
@@ -1101,3 +1111,49 @@ ns.OwnPiece({
 			end },
 	},
 })
+
+-- The rings' pieces (Style: Rings): the experience ring (the pet's rides beside it) and the reputation
+-- ring, each moved on its own. Reset To Default puts it back beside FamiliarPad's bar.
+local function RingPiece(kind, name)
+	local function Draw()
+		PB.Draw()
+	end
+	ns.OwnPiece({
+		id = "progress." .. kind, name = name,
+		InUse = function() return PB.Shows() and Set("style") == "rings" and model[kind] ~= nil end,
+		Frame = function() return MakeRings()[kind] end,
+		Size = function()
+			local size = PB.RING_SIZES[Set("height")] or 56
+			return size, size
+		end,
+		Get = function()
+			MakeRings()
+			Draw()
+			return ns.MiddleOf(rings[kind])
+		end,
+		Set = function(_, x, y)
+			local at = ns.db.progress.ringAt or {}
+			at[kind] = { x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
+			ns.db.progress.ringAt = at
+			Draw()
+		end,
+		Reset = function()
+			if ns.db.progress.ringAt then
+				ns.db.progress.ringAt[kind] = nil
+			end
+			Draw()
+		end,
+		Remember = function()
+			local at = ns.db.progress.ringAt and ns.db.progress.ringAt[kind]
+			return { at = at and { x = at.x, y = at.y } or nil }
+		end,
+		Restore = function(before)
+			local at = ns.db.progress.ringAt or {}
+			at[kind] = before.at
+			ns.db.progress.ringAt = at
+			Draw()
+		end,
+	})
+end
+RingPiece("xp", "Experience Ring")
+RingPiece("rep", "Reputation Ring")
