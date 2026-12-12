@@ -4,6 +4,7 @@
   window coming back after Quick Bind) gets the release of a trigger held through it: the game's
   crossbar modifier (`GamepadMode.IsRightModifierDown`) stays down until the next press of that
   trigger. The pad's own state (`C_GamePad.GetDeviceMappedState`) is right: the bar asks it too.
+  Twin: tests/test_quickbind.lua "the bar is back on Button, though the game's own R2 never came up".
 - **File.** The L1 prompt under party frames is `RaidTargetingFreeSelection`'s footer
   (Blizzard_GamepadTargeting, RaidTargeting): a hint with no action, shown in a group when in a raid
   or with Edit Mode's raid-style party frames, while no game window is open. Holding L1 shows the
@@ -20,6 +21,7 @@
   Right with Camera (and Left with Movement). Keeping Right did not stop the stick's direction
   keys (Cast On: Stick Release): an Auras ring opened while walking got its keys and cast. The
   catch now reads the pad at each frame's end to know what comes first next frame.
+  Twin: tests/test_stickhold.lua "the right stick alone: the camera holds".
 - **Seen (11 Dec, 8:29 AM CT, 8329a2c).** With the real Right stick kept too, the camera stays still
   while a ring is open, standing still; the log says "kept: right 64, camera 64 · direction keys 5":
   keeping Right doesn't stop the Stick Release keys. (L1 + R1 zoom standing still: not yet confirmed.)
@@ -36,6 +38,7 @@
   Cast On: Stick Release, though `EnableGamePadStick(false)` ran, then `SetScript("OnGamePadStick")`
   after it; and walking stopped while rings were open. FamiliarPad's ring frames now set no stick
   script and take no stick.
+  Twin: tests/test_stickhold.lua "its frame takes no stick (a frame that does takes both)".
 - **File.** How the game's own wheel picks (`GamepadRadialMixin:ProcessInput`): the slice changes
   only while the stick is more than half out (length squared over 0.25); it is chosen when the
   stick comes back under 0.2 (squared 0.04), so the spring-back between can't change it. No face

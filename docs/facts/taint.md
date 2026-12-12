@@ -5,6 +5,7 @@
   blocked its own `SetPreferredGamepadInteractTarget`, `SpellStopCasting`, `SpellStopTargeting`,
   `ClearTarget` and `RunBinding`, so Interact, Back and the button itself all broke at once.
   **Never put `/run` on a button.**
+  Twin: ForeverTwin tests/test_guard.lua "a /run line on a button is caught".
 - **CF.** A game window is opened by clicking the game's own menu button from the macro:
   `/click QuestLogMicroButton` (Forever's map and quest log are one window; retail's name is
   `WorldMapMicroButton`), `/click MainMenuBarBackpackButton`, `CharacterMicroButton`,
@@ -31,8 +32,10 @@
   frame; build own frames and drive them with the game's pure helper functions.
 - **Seen.** Covering a game button with an addon button of the same place (Edit Mode in the Game
   Menu) was buggy. Never cover the game's buttons.
+  Twin: tests/test_gamemenu.lua "FamiliarPad Edit Mode right under it" (not yet shown failing with the fix out).
 - **Seen.** `SetPropagateKeyboardInput` is blocked in a fight. There is no
   `SetPropagateGamePadInput`.
+  Twin: ForeverTwin tests/test_guard.lua "in a fight it is caught, on the add-on's own frame too".
 
 ## Values the game keeps secret in a fight
 
@@ -40,6 +43,7 @@
   `notInterruptible` as a secret boolean: testing it (`if x`, `not x`) is an error. Pass it on
   untested (`region:SetAlphaFromBoolean(value, ifTrue, ifFalse)`), and check with
   `issecretvalue(value)` first.
+  Twin: tests/test_castbar.lua "a secret answer goes to the edge's alpha untested".
 - **File.** Cooldown numbers, counts and range can be secret; they may go straight into
   `SetCooldown`. `isActive` on a cooldown is never secret.
 

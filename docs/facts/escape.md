@@ -27,11 +27,13 @@
   were blocked. With a friendly NPC targeted, Start opened the Game Menu instead of clearing the
   target. Keyboard Escape went through the same list, so it was hit too, the setting Off included.
   Removed; `tests/verify.py` fails on any `RegisterGameMenuEscHandler` in FamiliarPad's code.
+  Twin: verify.py's source check (RegisterGameMenuEscHandler); ForeverTwin tests/test_guard.lua "a handler put into the game's Escape order is caught".
 - **Seen.** FamiliarPad's handler pressed Start's secure button with `button:Click()` from that tainted
   call: `RestrictedInfrastructure.lua:593: Invalid access of managed environments table` (stack:
   `SecureHandlers.lua:72`, `Click`, `Core/MainMenu.lua:317`, `securecallfunction`,
   `Blizzard_GameMenuEsc.lua:101`, `ToggleGameMenu`). A tainted caller can't run a button's secure
   snippet.
+  Twin: as the fact above (the handler is refused, so its Click never runs).
 - So {menu} Goes Back First (the author, 12:19 PM: back out, then FamiliarPad's Main Menu, in and out of fights)
   is built without that order: out of a fight, while the game's own lists say something is open
   (`GetUIPanel` for each panel place, a shown `UISpecialFrames` entry, a pop-up, a menu,

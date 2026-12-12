@@ -7,6 +7,7 @@
   from the bound button's macro (`/click <name> LeftButton 1`), with a wrapped snippet that
   lines up the marker; a snippet can't ask which marker a unit wears, so it is told out of a
   fight and counts on by itself in one.
+  Twin: tests/test_targeting.lua "and it is the game's own marker action"; ForeverTwin tests/test_guard.lua "SetRaidTarget from add-on code is caught".
 - **File.** A secure action button acts on the down click when its `useOnKeyDown` attribute is
   true, or `pressAndHoldAction` is, whatever Cast On Key Down says
   (`SecureActionButton_OnClick`); with `pressAndHoldAction` the release runs `typerelease`.
@@ -20,9 +21,11 @@
 
 - **Seen.** A restricted snippet refuses the word `function` anywhere in its text, even inside a
   string, and refuses curly braces ("The function keyword is not permitted").
+  Twin: ForeverTwin tests/test_facts_seen.lua "a snippet with the word function in a string is refused".
 - **Seen.** A button bound to several keys gets ONE release: the first of those keys let go
   after their presses. The other keys' releases never arrive. So two keys that must both report
   a release need two buttons (the ring: `FamiliarPadStick1` to `4`, one per direction).
+  Twin: tests/test_rings.lua "each direction on its own button" (the twin has no one-release rule yet).
 - **File.** A wrapped or handler snippet gets `control` (the header's handle), not `owner`.
   `ClearBindings`, `SetBindingClick` and `SetFrameRef` are methods of a handle only inside a
   snippet; outside, use the global functions. `SetBindingClick` needs a named target.
@@ -44,6 +47,7 @@
   release is always the hold.
 - **Seen.** The game sends `ACTIONBAR_SLOT_CHANGED` for a slot every time its action is USED,
   not only when what it holds changes. Compare `GetActionInfo(slot)` before acting on it.
+  Twin: tests/test_crossbar.lua "a cast (the slot's event, nothing new in it) re-makes no button".
 - **File.** A flyout in an action slot (a paladin's Auras) opens only from the game's own
   crossbar button (`actionbarbutton.lua` `HandleFlyoutClickOverride`). From another secure
   button of type `action` the game's pop-up stops with an error (`SpellFlyout.lua:389`: it calls
@@ -60,9 +64,11 @@
   AddOn"), and afterwards the game's own `SetPreferredGamepadInteractTarget()` was FORBIDDEN as
   FamiliarPad's each time it drew Interact, until a reload (the author's log, 10 Dec). Never open the game's
   chat from FamiliarPad: links go into FamiliarPad's own chat keyboard.
+  Twin: tests/test_bagmenu.lua "Share in Chat: FamiliarPad's keyboard"; ForeverTwin tests/test_guard.lua "opening the game's chat box is caught".
 - **Seen.** A Cross that a menu takes still clicks the secure button its binding points at:
   clear the button's `type1` in its PreClick (which runs before the click reads it) unless the
   press is meant to use the item (the bags' Inspect equipped the item, 10 Dec).
+  Twin: tests/test_bagmenu.lua "on another row, Cross casts nothing".
 - **Seen.** At a vendor (the author's log, 10 Dec 6:39 PM): the second visit, with the vendor as an
   interactable target, the game's `SetPreferredGamepadInteractTarget()` turned FORBIDDEN in the
   frame the vendor's window opened, blamed on TradeSkillMaster, and from then on every Back press
