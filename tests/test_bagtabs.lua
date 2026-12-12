@@ -2,7 +2,7 @@
 --  1. All: every cell where the game put it; the bag opens on All;
 --  2. another tab: its items only, on the game's places from the top left, the bag's size kept;
 --  3. every other cell and the bag pictures: no anchor;
---  4. counts on the tabs; an empty tab is stepped over;
+--  4. names only on the tabs; an empty tab is dimmed and stepped over;
 --  5. a thing the game left off its grid is left alone;
 --  6. in a fight the keys are the game's and protected cells are not placed;
 --  7. Off or BagPad on: no tabs;
@@ -88,7 +88,8 @@ function Run(ns)
 	check(Tabs.Strip():GetParent() == UIParent, "in a frame of FamiliarPad's own, not the bag's child")
 	-- 4.
 	equal(Label(1) .. "|" .. Label(2) .. "|" .. Label(3) .. "|" .. Label(4) .. "|" .. Label(5) .. "|" .. Label(6),
-		"All|Gear 2|Use 2|Trade 1|Quest 0|Junk 1", "each tab but All says how many it holds")
+		"All|Gear|Use|Trade|Quest|Junk", "the tabs show their names only, no numbers")
+	equal(Tabs.Strip().tabs[5]:GetAlpha(), 0.4, "an empty tab is dimmed")
 	check(Tabs.Strip().tabs[1].on, "All is the one lit")
 	-- 8.
 	equal(On("PADRSHOULDER"), "CLICK FamiliarPadSpellbookKeys:PADRSHOULDER", "{rb} is FamiliarPad's while the bag has the controller")
@@ -133,7 +134,6 @@ function Run(ns)
 	bag:Update()
 	equal(At(Cell(0, 3)), "-168,46", "a new grey item joins Junk, in the bags' order")
 	equal(At(Cell(1, 2)), "-126,46", "the other after it")
-	equal(Label(6), "Junk 2", "and the number follows")
 
 	-- A game that doesn't answer the ask: said in the log and the check.
 	MOCK.newItemsQuiet = true

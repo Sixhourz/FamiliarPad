@@ -15,7 +15,7 @@
 --  3. Every other cell and the bag pictures are left with no anchor: the game's own way for the slots
 --     of a bag folded on its bag bar (containerframe.lua UpdateItemLayout lays out only the others), so
 --     not drawn and no stop for the pointer. Nothing of the game's is hidden, shown or re-parented.
---  4. Each tab but All says how many items it holds; an empty one is dimmed and stepped over.
+--  4. A tab shows its name only, no number; an empty one is dimmed and stepped over.
 --  5. Only things the game put on its grid are touched (the anchor most cells have); the rest is left.
 --  6. Protected cells are not placed in a fight: the keys are the game's then and the tab stays.
 --  7. Item Tabs Off (Interface › Bags), FamiliarPad off, or BagPad on: no tabs, the game's bag.
@@ -314,8 +314,8 @@ Draw = function()
 	for index, kind in ipairs(ORDER) do
 		local tab = strip.tabs[index]
 		local n = counts[kind] or 0
-		local text = kind == "all" and NAMES.all or ("%s %d"):format(NAMES[kind], n)
-		UI.TabShow(tab, text, kind == current)
+		-- (Names only: the author, 12 Dec 1:29 PM, saw "Gear 5" in the game and asked for the numbers off.)
+		UI.TabShow(tab, NAMES[kind], kind == current)
 		tab:SetWidth(math.ceil(tab.label:GetStringWidth()) + 18)
 		tab:SetAlpha((kind == "all" or n > 0) and 1 or 0.4) -- 4.
 		tab:ClearAllPoints()

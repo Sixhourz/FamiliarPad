@@ -984,6 +984,8 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   are (Input/HeaderNav.lua: the game builds the pointer's grid from the bag frame's children). {lb} / {rb} are taken
   the way {top} is for the item menu (UI/GameBind.lua); BagPad takes the same two in the bag with its own catcher
   (Input/Shoulders.lua). Controller Forever has no tabs: its own bag window has sections, jumped with LB / RB.
+  Seen 12 Dec 1:29 PM (the author's screenshot): the tabs draw on the bag's top edge in the game, in the folder
+  tab art, with {lb} / {rb} at the ends and Gear lit, so a step works. Not yet reported: the pointer on a tab.
   Unproven until seen in the game: (1) that the pointer walks a tab's items cleanly; (2) that the pointer's grid
   follows a step. The grid is built again only in the game's own `Update` (`UpdateSearchBox`), which add-on code must
   not call; BagPad's own note: after its change "the navigation grid is out of date until its next refresh (any bag
