@@ -17,14 +17,14 @@ function Run(ns)
 	local UI = ns.UI
 	local C = UI.COLOR
 	ns.db.welcomed = true
-	UI.Open("Keybindings")
+	UI.Open("Keybindings", "Binds")
 	local window, page = UI.window, UI.CurrentPage()
 
 	check(window.glow == nil and window.innerArt == nil, "no glow and no inner frame: the plain window")
 	local current = window.tabs[2] -- (Keybindings, after Home)
 	check(current.dress == nil, "the rail's tabs plain")
 	check(current.underline:IsShown() and current.bg:IsShown(), "the current section filled and underlined, as before")
-	local binds = window.pageTabs[1]
+	local binds = window.pageTabs[2] -- (after Your Buttons)
 	check(binds.dress == nil and binds.underline:IsShown(), "the page strip's tabs plain (one piece missing: the whole tab plain)")
 	equal(binds:GetHeight(), UI.SIZES.tabs - 6, "at their old height")
 	local line = page.lines[page.at - page.top + 1]

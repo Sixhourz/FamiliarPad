@@ -83,8 +83,8 @@ function Run(ns)
 	MOCK.combat = true
 	check(not Quick.Enter(), "Quick Bind won't open in combat")
 	MOCK.combat = false
-	UI.Open("Keybindings")
-	equal(UI.CurrentPage().tab, "Binds", "Keybindings opens on Binds")
+	UI.Open("Keybindings", "Binds")
+	equal(UI.CurrentPage().tab, "Binds", "Keybindings › Binds")
 	equal(UI.CurrentPage().list[UI.CurrentPage().at].text, "Quick Bind", "focus on its first row, Quick Bind")
 	MOCK.Pad("PAD1")
 	check(Quick.IsOpen(), "A on Quick Bind opens it")

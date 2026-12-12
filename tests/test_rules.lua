@@ -114,7 +114,7 @@ function Run(ns)
 	-- The screens: R3 in Choose Action (Advanced view) opens the rules.
 	ns.db.welcomed = true
 	ns.db.advanced = true
-	UI.Open("Keybindings")
+	UI.Open("Keybindings", "Binds")
 	local binds = UI.CurrentPage()
 	-- (Quick Bind: its row on Binds; Choose Action for A, as Keybindings' list opens it (A selected
 	-- puts the game's Jump in hand, and Y would place it); R3 there is its rules.)

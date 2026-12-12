@@ -72,6 +72,24 @@ local PADDLES = { p1 = true, p2 = true, p3 = true, p4 = true }
 local HAS_PADDLES = { deck = true, steam = true }
 function ns.HasSpot(spot)
 	return not PADDLES[spot] or HAS_PADDLES[ns.DeviceType()] == true
+		or (ns.db and ns.db.paddlesSeen and ns.db.paddlesSeen[spot]) == true
+end
+-- A back button the game has seen pressed (Elite, DualSense Edge, 8BitDo...): shown from then on,
+-- kept for the account (spec C, the author 11 Dec 5:11 PM). buttons: the pad's state, as UI.CheckHold
+-- reads it ten times a second.
+function ns.NotePaddles(buttons)
+	if not (buttons and ns.db and C_GamePad and C_GamePad.ButtonBindingToIndex) then
+		return
+	end
+	for index = 1, 4 do
+		local at = C_GamePad.ButtonBindingToIndex("PADPADDLE" .. index)
+		local spot = "p" .. index
+		if at and buttons[at + 1] and not (ns.db.paddlesSeen and ns.db.paddlesSeen[spot]) then
+			ns.db.paddlesSeen = ns.db.paddlesSeen or {}
+			ns.db.paddlesSeen[spot] = true
+			ns.Log("input", "a back button seen: %s", spot)
+		end
+	end
 end
 
 -- Names per controller type, by spot. Paddles: the Deck's L4 R4 L5 R5, the Steam
@@ -80,7 +98,7 @@ local NAMES = {
 	xbox = { bottom = "A", right = "B", left = "X", top = "Y", lb = "LB", rb = "RB", lt = "LT", rt = "RT",
 		l3 = "L3", r3 = "R3", view = "View", menu = "Menu", p1 = "P1", p2 = "P2", p3 = "P3", p4 = "P4" },
 	ps = { bottom = "Cross", right = "Circle", left = "Square", top = "Triangle", lb = "L1", rb = "R1", lt = "L2",
-		rt = "R2", l3 = "L3", r3 = "R3", view = "Create", menu = "Options", p1 = "P1", p2 = "P2", p3 = "P3", p4 = "P4" },
+		rt = "R2", l3 = "L3", r3 = "R3", view = "Touchpad", menu = "Options", p1 = "P1", p2 = "P2", p3 = "P3", p4 = "P4" },
 	switch = { bottom = "B", right = "A", left = "Y", top = "X", lb = "L", rb = "R", lt = "ZL", rt = "ZR",
 		l3 = "L3", r3 = "R3", view = "-", menu = "+", p1 = "P1", p2 = "P2", p3 = "P3", p4 = "P4" },
 	deck = { bottom = "A", right = "B", left = "X", top = "Y", lb = "L1", rb = "R1", lt = "L2", rt = "R2",

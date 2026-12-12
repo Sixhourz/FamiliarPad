@@ -732,6 +732,21 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - **Unseen.** That a key bound straight to `TOGGLEPINGLISTENER` opens the wheel on a hold and the
   stick picks with the pad; that `TOGGLEAUTORUN` bound to a paddle runs.
 
+## View on a PlayStation pad, and the back buttons
+
+- **File.** The game's own button prompts draw `gamepad-ps-touchpad-*` for `GAMEPAD_MENU_LEFT` on a
+  PlayStation pad (inputicontexture.lua, fdid 7009739 at 1.60.1.71346, lines 402-406), and
+  `GAMEPAD_MENU_LEFT = "PADBACK"` (gamepadconstants.lua 7320238, line 35). The prompt set has only
+  three middle keys: `PADBACK` (the touchpad), `PADFORWARD` (Options, `gamepad-ps-menu-*`) and
+  `CENTERBUTTON` (the PS button). So on a DualShock or DualSense FamiliarPad's {view} is the touchpad,
+  as the game says it: its name is Touchpad (it said Create until 12 Dec).
+- **File.** The back buttons are `PADPADDLE1` to `PADPADDLE4` (FamiliarPad's p1 to p4). The game has no
+  prompt picture for them in any set (inputicontexture.lua lists none). FamiliarPad shows them on a
+  Deck or Steam Controller, and on any pad once the game's pad state (`C_GamePad.GetDeviceMappedState`,
+  read ten times a second) has had one down: `ns.NotePaddles`, kept for the account.
+- **Unseen.** That a DualSense's Create button reaches the game at all (it isn't in the prompt set),
+  and that an Elite's paddles come in as `PADPADDLE1`-`4`.
+
 ## Targeting reach and the crosshair's swing timer
 
 - WoW Forever 1.60.1 has no `targetNearestDistance` (the author's /fpad check, 11 Dec 4:49 PM: "missing (default nil)"). None of

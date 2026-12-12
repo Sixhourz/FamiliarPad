@@ -30,7 +30,7 @@ function Run(ns)
 	local UI = ns.UI
 	ns.db.welcomed = true
 	ns.SetBind("LT", "left", "combat", SEAL)
-	UI.Open("Keybindings")
+	UI.Open("Keybindings", "Binds") -- (Your Buttons is first since 12 Dec: tests/test_yourbuttons.lua)
 	local page = UI.CurrentPage()
 	-- (Two columns, each a list: Find looks in the one with focus, then the other, and gives
 	-- that one the focus.)
@@ -66,14 +66,14 @@ function Run(ns)
 	end
 
 	-- 1. The two tabs.
-	equal(page.tab, "Binds", "Keybindings opens on Binds")
+	equal(page.tab, "Binds", "Keybindings › Binds")
 	local tabs = {}
 	for _, each in ipairs(UI.pages) do
 		if each.section == "Keybindings" and not each.hidden then
 			table.insert(tabs, each.tab)
 		end
 	end
-	equal(table.concat(tabs, ","), "Binds,Config", "its tabs: Binds and Config")
+	equal(table.concat(tabs, ","), "Your Buttons,Binds,Config", "its tabs: Your Buttons, Binds and Config")
 	check(page.quick and true or page.lines ~= nil, "the list is built")
 
 	-- 2. The list as it opens.

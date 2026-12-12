@@ -1017,6 +1017,7 @@ local since, fired = nil, false
 function UI.CheckHold()
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 	local buttons = state and state.buttons
+	ns.NotePaddles(buttons)
 	local both = ns.db and ns.db.holdToOpen and ns.Active() and buttons and buttons[StickButton("PADLSTICK", 9)]
 		and buttons[StickButton("PADRSTICK", 10)]
 	if not both then

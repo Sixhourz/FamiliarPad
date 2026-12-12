@@ -559,10 +559,10 @@ end
 --   the game's own face action (Jump, Interact, Inspect, Back): it moves too, its button drawn
 --     empty meanwhile, the game's button left with nothing once it lands (the author, 11 Dec);
 --   a flyout or a set in the crossbar slot: it moves slot to slot, as the game moves it.
-local function Select(layer, spot)
-	if spot == "menu" or not ns.CanBind(layer, spot) then
-		return
-	end
+-- What a button holds that can be picked up or taken off: { layer, spot, own, and raw (the game's
+-- crossbar slot), default (FamiliarPad's default targeting) or game (the game's own face action) }.
+-- own is nil on an empty button. (Your Buttons' Unbind takes the same: Quick.UnbindButton.)
+local function Holding(layer, spot)
 	local own, fixed = ns.ButtonOwn(layer, spot)
 	local sel = { layer = layer, spot = spot, own = own }
 	local shows = ns.ButtonAction(layer, spot)
@@ -576,6 +576,47 @@ local function Select(layer, spot)
 	elseif not own and GameOwn(layer, spot) then
 		sel.own, sel.game = GameOwn(layer, spot), true
 	end
+	return sel
+end
+-- Takes what a button holds off it: the game's face action goes off as a default does, the game's
+-- slot is emptied, FamiliarPad's default goes off, an own bind is cleared. The words for it.
+local function TakeOff(sel)
+	if sel.game then
+		-- (the author, 10 Dec: Back couldn't be taken off {right}. Off now, as a default is.)
+		ns.SetGameFaceOff(sel.spot, true)
+	elseif sel.raw then
+		ClearCursor()
+		PickupAction(sel.own.slot)
+		ClearCursor()
+	elseif sel.default then
+		ns.DefaultOff(sel.layer, sel.spot, true)
+	elseif not sel.loose then
+		ns.SetButton(sel.layer, sel.spot, nil)
+	end
+	return Text(sel.own)
+end
+-- (Keybindings › Your Buttons, Square: the same as Quick Bind's Unbind on that button.) The words
+-- for what came off, or nil when the button held nothing.
+function Quick.UnbindButton(layer, spot)
+	if spot == "menu" or not ns.CanBind(layer, spot) then
+		return nil
+	end
+	local sel = Holding(layer, spot)
+	if not sel.own then
+		return nil
+	end
+	local text = TakeOff(sel)
+	ns.Log("ui", "unbind %s: %s", ns.BindName(layer, spot), tostring(text))
+	return text
+end
+
+local function Select(layer, spot)
+	if spot == "menu" or not ns.CanBind(layer, spot) then
+		return
+	end
+	local sel = Holding(layer, spot)
+	local own = sel.own
+	local shows = ns.ButtonAction(layer, spot)
 	state.sel, state.changed = sel, nil
 	local keys = ns.BindKeys(layer, spot)
 	-- (The game's own sounds, board QuickBindLook d: pick up, put down, Unbind, Put Back.)
@@ -695,18 +736,7 @@ local function Unbind()
 	if not sel.own then
 		return -- (nothing on it)
 	end
-	if sel.game then
-		-- (the author, 10 Dec: Back couldn't be taken off {right}. Off now, as a default is.)
-		ns.SetGameFaceOff(sel.spot, true)
-	elseif sel.raw then
-		ClearCursor()
-		PickupAction(sel.own.slot)
-		ClearCursor()
-	elseif sel.default then
-		ns.DefaultOff(sel.layer, sel.spot, true)
-	elseif not sel.loose then
-		ns.SetButton(sel.layer, sel.spot, nil)
-	end
+	TakeOff(sel)
 	ns.Log("ui", "quick bind: unbind %s", Text(sel.own))
 	UI.Sound("off")
 	SayPick(("%s: %s. It is off the bar."):format(Text(sel.own), UNBIND))
@@ -1160,6 +1190,8 @@ function Quick.Enter(how)
 	Draw()
 	if how and how.choose then
 		Choose(how.choose.layer, how.choose.spot)
+	elseif how and how.select then
+		Select(how.select.layer, how.select.spot) -- (Your Buttons' {top}: that button picked)
 	end
 	ns.Log("ui", "quick bind: open%s", state.carry and (" with " .. tostring(state.carry.text) .. " in hand") or "")
 	return true

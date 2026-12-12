@@ -260,6 +260,18 @@ function Fly:Point(x, below)
 	self.pointerAt = x
 end
 
+-- Aims the pointer from a side edge instead (Keybindings › Your Buttons: the flyout beside its
+-- callout): y from the flyout's top, in its own units; right = the pointer on the right edge.
+function Fly:PointSide(y, right)
+	y = math.max(16, math.min(HEIGHT - 16, y))
+	local edge, tip = right and "TOPRIGHT" or "TOPLEFT", right and 10 or -10
+	self.pointer[1]:SetStartPoint(edge, self.frame, 0, -(y - 10))
+	self.pointer[1]:SetEndPoint(edge, self.frame, tip, -y)
+	self.pointer[2]:SetStartPoint(edge, self.frame, 0, -(y + 10))
+	self.pointer[2]:SetEndPoint(edge, self.frame, tip, -y)
+	self.pointerAt = y
+end
+
 -- What this button does now for which.
 function Fly:Current(which)
 	if self.slot then
