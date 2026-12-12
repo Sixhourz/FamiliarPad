@@ -272,6 +272,7 @@ local function Make()
 		ns.Log("ui", "open %s", state.section)
 	end)
 	window:SetScript("OnHide", function()
+		UI.returnTo = nil -- (Back to Edit Mode: only from the page it opened, while the window stays open)
 		if UI.CloseConfirm then UI.CloseConfirm() end -- (closing is Cancel)
 		if UI.CloseChoiceList then UI.CloseChoiceList() end -- (and leaves a choice as it was)
 		if UI.Live then UI.Live.Stop() end
@@ -527,6 +528,15 @@ end
 function UI.SetHints(list)
 	-- (Too long for the window, docked above all, the line goes on in a second row: the author saw
 	-- Close cut off at the left of the docked window, 10 Dec. The content shrinks by the row.)
+	-- (Opened from Edit Mode's Square Settings: Back says where it goes.)
+	local back = UI.returnTo
+	if back and UI.CurrentPage and back.page == UI.CurrentPage() then
+		local named = {}
+		for index, hint in ipairs(list) do
+			named[index] = hint[1] == "right" and { "right", "Back to " .. back.label } or hint
+		end
+		list = named
+	end
 	local bar = window.hintBar
 	bar.rowHeight, bar.leftPad = S.prompt, 8
 	local rows = UI.DrawHints(bar, window.hintTexts, UI.OrderHints(list), true)
@@ -651,7 +661,9 @@ local function DrawPageTabs(page)
 		window.tabNext:SetPoint("LEFT", previous, "RIGHT", 8, 0)
 	end
 	window.crumb:SetShown(page.hidden and true or false)
-	if page.hidden then
+	if page.hidden and UI.returnTo and UI.returnTo.page == page then
+		window.crumb:SetText("{right} Back to " .. UI.returnTo.label)
+	elseif page.hidden then
 		local back = page.back
 		local where = back and (back.section .. (back.tab and back.tab ~= back.section and (" › " .. back.tab) or "")) or page.section
 		window.crumb:SetText("{right} Back to " .. where)
@@ -689,6 +701,9 @@ function ShowPageNow(page)
 	end
 	if current and current.frame then
 		current.frame:Hide()
+	end
+	if UI.returnTo and UI.returnTo.page ~= page then
+		UI.returnTo = nil -- (another page: Back is that page's own again)
 	end
 	if current ~= page and UI.WheelDone then
 		UI.WheelDone(page) -- (a page comes back with its pick in view)
@@ -909,6 +924,12 @@ PadPress = function(spot)
 		end
 	elseif spot == "r3" and page and page.live and not page.docking then
 		UI.ShowPage(LiveView(page))
+	elseif spot == "right" and page and UI.returnTo and UI.returnTo.page == page then
+		-- (Opened from Edit Mode's Square Settings: Back goes back there, the piece picked.)
+		local back = UI.returnTo
+		UI.returnTo = nil
+		window:Hide()
+		back.go()
 	elseif spot == "right" and page and page.back then
 		UI.Sound("close")
 		if page.normal then

@@ -87,7 +87,7 @@ until it's done (then move it to Done with its commit).
     the item menu), {right} Back, {r3} Sort. The line above the grid says New, Quest Item or Junk
     for an item with that mark. At a vendor the same.
   - Edit Mode: {menu} Close and {right} Back both ask about unsaved changes in the game's box;
-    Save and Exit saves. The prompt line says Piece That Way (D-pad) and Each Piece in Turn ({view}).
+    Save and Exit saves. The prompt line says Piece That Way (D-pad) and Next Piece ({view}).
   - Quick Bind: the prompt line says Hold: Show Its Buttons for the triggers and shoulders, and
     Close for {menu}.
   - Chat: the keyboard's prompt line in two rows, all readable.

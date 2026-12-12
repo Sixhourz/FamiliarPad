@@ -2,7 +2,8 @@
 -- its name over the screen.
 --   Picking:  D-pad or right stick jumps to the nearest piece that way · A Pick Up ·
 --             Y Reset To Default (FamiliarPad's) or Undo (the game's) ·
---             Create Each Piece in Turn · B Back, Menu Close (both leave)
+--             Create Next Piece (each in turn) · Square Settings (a piece with a page of FamiliarPad's) ·
+--             B Back (Menu too: both leave)
 --   Holding:  left stick slides · D-pad nudges 1 · LT / RT size (FamiliarPad's) · L3 Snap ·
 --             A Put Down · B Put Back · Y Options
 --   Options:  D-pad up / down row, left / right change by 1 · LB / RB by 10 · B back
@@ -11,9 +12,13 @@
 -- own words for its Edit Mode: Save and Exit, Exit, Cancel (the author, 9 Dec: "it's easy to quit
 -- without saving"). It won't open in a fight, and a fight starting puts everything back and
 -- closes it (the game's frames can't move in a fight).
--- The status line and the legend sit at the top of the screen, over the pieces' boxes, and
--- go to the bottom while the piece picked is at the top (the author, 9 Dec: the legend at the
--- bottom was covered by the pieces there).
+-- The head (a slim band in the window's frame: Edit Mode and the piece, whose it is, Snap and the
+-- changes) and its tab of prompts (the game's hint row) sit at the top of the screen, over the pieces'
+-- boxes, and go to the bottom while the piece picked is at the top (the author, 9 Dec: the legend at the
+-- bottom was covered by the pieces there). L1 hides and shows them, remembered (the author, 12 Dec:
+-- "it won't be this big and annoying will it?"; board EditModeLook).
+-- Square on a picked piece opens its settings in FamiliarPad's window (the unsaved box asks first),
+-- and Back there comes back to Edit Mode with the piece picked (the author, 12 Dec 1:35 PM).
 
 local _, ns = ...
 local UI = ns.UI
@@ -27,6 +32,7 @@ local SLIDE = { slow = 220, normal = 420, fast = 760 } -- screen units a second 
 local STICK_DEAD = 0.25
 local JUMP_STICK, JUMP_WAIT = 0.6, 0.3
 local SCALE_STEP, SCALE_MIN, SCALE_MAX = 0.05, 0.5, 2
+local HEAD_W = 1200 -- the head and its tab (narrower on a narrow screen)
 
 -- Leaving with changes made, in the game's own words for its Edit Mode (editmodedialogs.lua,
 -- EditModeUnsavedChangesDialog): the question and its three answers.
@@ -42,6 +48,49 @@ local state -- while open: { pieces, boxes, at, held, start, changes, saved = { 
 
 local SHOW_TEXT = { always = "Always", combat = "In Combat", idle = "Out of Combat" }
 local SHOW_ORDER = { "always", "combat", "idle" }
+
+-- Each piece's settings: the section and tab of FamiliarPad's window, the words its tag shows, and
+-- (row) the first row to pick there. The game's own pieces get no prompt, apart from the two
+-- FamiliarPad has a page for: its Cast Bar and its minimap (by the game's Edit Mode system).
+local function Where(section, tab, row)
+	return { section, tab, words = section .. " › " .. tab, row = row }
+end
+local SETTINGS = {
+	bar = Where("Interface", "Bar"),
+	progress = Where("Interface", "Bar", function(row) return row.progress end),
+	bags = Where("Interface", "Bags"),
+	castbar = Where("Interface", "Cast Bar"),
+	ring = Where("Interface", "Rings look"),
+	mainmenu = Where("Interface", "Rings look"),
+	chatbutton = Where("Interface", "Chat"),
+	prompt = Where("Targeting", "Interact"),
+}
+local MINIMAP = { words = "Interface › Minimap Settings", open = function() UI.OpenMinimapPage() end }
+
+local function SettingsOf(piece)
+	if not piece then
+		return nil
+	end
+	if piece.game then
+		local frame = piece.Frame and piece:Frame()
+		local systems = Enum and Enum.EditModeSystem or {}
+		local system = frame and frame.system
+		if system ~= nil and system == systems.CastBar then
+			return SETTINGS.castbar
+		elseif system ~= nil and system == systems.Minimap and UI.OpenMinimapPage then
+			return MINIMAP
+		end
+		return nil
+	end
+	-- (The rings of Progress Bars, Style Rings, are pieces of their own: progress.xp, progress.rep.)
+	local id = type(piece.id) == "string" and piece.id:match("^progress%.") and "progress" or piece.id
+	return SETTINGS[id]
+end
+EditMode.SettingsOf = SettingsOf
+
+local function PromptsShown()
+	return ns.db.layout.prompts ~= false or (state and (state.unsaved or state.options)) and true or false
+end
 
 local function Signed(value)
 	value = math.floor(value + 0.5)
@@ -150,7 +199,8 @@ local function Paint(box)
 	box:SetFrameLevel(overlay:GetFrameLevel() + (on and 20 or piece.Preview and 2 or 5))
 	box.name:ClearAllPoints()
 	box.tag:Hide()
-	if on and piece.Preview then
+	local where = state.at == piece and not state.held and SettingsOf(piece)
+	if on and (piece.Preview or where) then
 		if box.room > 40 then
 			box.name:SetPoint("BOTTOM", box, "TOP", 0, 8)
 		else
@@ -158,13 +208,18 @@ local function Paint(box)
 		end
 		box.tag:Show()
 		box.named = "tag"
+		box.name.padlineOverhang = true -- (on its tag, over the box on purpose)
 	else
 		box.name:SetPoint("CENTER", box, "CENTER")
 		box.named = "middle"
+		box.name.padlineOverhang = nil
 	end
 	local name = piece.name
 	if Locked(piece) then
 		name = name .. " · Locked"
+	end
+	if where then
+		name = name .. "    " .. UI.HintText("left", "Settings: " .. where.words)
 	end
 	box.name:SetText(name)
 	local nameColor = state.at == piece and C.gold or C.text
@@ -226,9 +281,10 @@ local function PaintAll()
 	SpreadNames()
 	PlaceHead()
 	local piece = state.held or state.at
-	overlay.status:SetText(("Edit Mode · FamiliarPad    %s: %s    Snap: %s (%s)    Changes: %d"):format(
-		state.held and "Moving" or "Piece", piece and piece.name or "none",
-		ns.db.layout.snap and "On" or "Off", Glyph("l3"), state.changes))
+	local head = overlay.head
+	head.title:SetText(piece and ("Edit Mode · " .. (state.held and "Moving " or "") .. piece.name) or "Edit Mode")
+	head.whose:SetText(piece and (piece.own and "FamiliarPad's" or "The game's") or "")
+	head.line:SetText(("%s Snap: %s · Changes: %d"):format(Glyph("l3"), ns.db.layout.snap and "On" or "Off", state.changes))
 	if state.held then
 		local x, y = state.places[state.held][1], state.places[state.held][2]
 		local text = ("X %s   Y %s"):format(Signed(x), Signed(y))
@@ -263,22 +319,29 @@ local function Hints()
 		-- so it reaches pieces on top of each other the D-pad can't. Options closes, Circle is
 		-- Back, both through the game's unsaved box; Save lives there. Group 4 review.)
 		list = { { "dpad", "Piece That Way" }, { "bottom", "Pick Up" } }
+		if SettingsOf(piece) then
+			table.insert(list, { "left", "Settings" })
+		end
 		if piece then
 			table.insert(list, { "top", piece.own and "Reset To Default" or "Undo" })
 		end
-		table.insert(list, { "view", "Each Piece in Turn" })
+		-- (Menu still leaves as Back does; the tab names Back alone, so its prompts fit one row: the author,
+		-- 12 Dec, "it won't be this big and annoying will it?")
+		table.insert(list, { "view", "Next Piece" })
 		table.insert(list, { "r3", "Grid" })
 		table.insert(list, { "right", "Back" })
-		table.insert(list, { "menu", "Close" })
 	end
-	-- (The shared prompt line: the window's order, right-aligned, on its dark band; group 4.)
-	UI.PieceHints(overlay.hintBar, overlay.hints, list)
-	local width = 32
-	for index = 1, #list do
-		width = width + overlay.hints[index]:GetStringWidth() + (index > 1 and 24 or 0)
+	if not state.unsaved and not state.options then
+		table.insert(list, { "lb", "Hide Prompts" })
 	end
-	overlay.hintBar:SetWidth(width)
+	-- (The head's tab: the game's hint row, in the game's order, Back last, as wide as the head.)
+	local width = math.min(HEAD_W, math.floor((UIParent:GetWidth() or 1280) - 40))
+	overlay.head:SetWidth(width)
+	UI.HintRow.Words(overlay.tab, list, width)
+	overlay.hints = overlay.tab.texts
+	UI.HintRow.Words(overlay.corner, { { "lb", "Show Prompts" } }) -- (laid again: the text size may have changed)
 	EditMode.hints = list
+	overlay.headKey = nil
 	PlaceHead()
 end
 
@@ -292,24 +355,32 @@ function PlaceHead()
 	-- (Down when the piece reaches the top 150; up again only once it is 40 clear of that, so
 	-- a piece moved along the line doesn't make it jump back and forth.)
 	local low = top ~= nil and top > screen - (overlay.headLow and 190 or 150)
-	if overlay.headLow == low then
+	local shown = PromptsShown()
+	local key = (low and "low" or "high") .. (shown and "" or " hidden")
+	if overlay.headKey == key then
 		return
 	end
-	overlay.headLow = low
-	local bar, hints = overlay.statusBar, overlay.hintBar
-	for _, part in ipairs({ bar, hints, overlay.say, overlay.numbers, overlay.lined }) do
+	overlay.headKey, overlay.headLow = key, low
+	local head, tab, corner = overlay.head, overlay.tab, overlay.corner
+	head:SetShown(shown)
+	tab:SetShown(shown)
+	corner:SetShown(not shown)
+	for _, part in ipairs({ head, tab, corner, overlay.say, overlay.numbers, overlay.lined }) do
 		part:ClearAllPoints()
 	end
+	-- (Hidden: only the small tab that says how to bring them back, in the corner on the same side.)
 	if low then
-		hints:SetPoint("BOTTOM", overlay, "BOTTOM", 0, 16)
-		bar:SetPoint("BOTTOM", hints, "TOP", 0, 6)
-		overlay.say:SetPoint("BOTTOM", bar, "TOP", 0, 8)
+		tab:SetPoint("BOTTOM", overlay, "BOTTOM", 0, 16)
+		head:SetPoint("BOTTOM", tab, "TOP", 0, 0)
+		corner:SetPoint("BOTTOMRIGHT", overlay, "BOTTOMRIGHT", -16, 16)
+		overlay.say:SetPoint("BOTTOM", shown and head or overlay, shown and "TOP" or "BOTTOM", 0, shown and 8 or 16)
 		overlay.numbers:SetPoint("BOTTOM", overlay.say, "TOP", 0, 6)
 		overlay.lined:SetPoint("BOTTOM", overlay.numbers, "TOP", 0, 4)
 	else
-		bar:SetPoint("TOP", overlay, "TOP", 0, -12)
-		hints:SetPoint("TOP", bar, "BOTTOM", 0, -6)
-		overlay.say:SetPoint("TOP", hints, "BOTTOM", 0, -8)
+		head:SetPoint("TOP", overlay, "TOP", 0, -14)
+		tab:SetPoint("TOP", head, "BOTTOM", 0, 0)
+		corner:SetPoint("TOPRIGHT", overlay, "TOPRIGHT", -16, -14)
+		overlay.say:SetPoint("TOP", shown and tab or overlay, shown and "BOTTOM" or "TOP", 0, shown and -8 or -16)
 		overlay.numbers:SetPoint("TOP", overlay.say, "BOTTOM", 0, -6)
 		overlay.lined:SetPoint("TOP", overlay.numbers, "BOTTOM", 0, -4)
 	end
@@ -727,16 +798,38 @@ local function Make()
 
 	-- (The status line, the legend and their lines are drawn over the pieces' boxes: HEAD
 	-- levels up. Where they sit: PlaceHead.)
+	-- The head: Quick Bind's box made slim (rule 9: the window's frame, its title on the band), only
+	-- the band tall: Edit Mode and the piece in the title, whose piece it is at the left, Snap and the
+	-- changes at the right. Board EditModeLook.
 	local HEAD = overlay:GetFrameLevel() + 40
-	local top = CreateFrame("Frame", nil, overlay)
-	UI.Name(top, "edit.status")
-	top:SetPoint("TOP", 0, -12)
-	top:SetSize(760, 30)
-	top:SetFrameLevel(HEAD)
-	UI.Background(top, C.window)
-	overlay.statusBar = top
-	overlay.status = UI.Text(top, "GameFontHighlight", C.text)
-	overlay.status:SetPoint("CENTER")
+	local BAND = UI.FRAME.top + 8
+	local head = CreateFrame("Frame", nil, overlay)
+	UI.Name(head, "edit.head")
+	head:SetPoint("TOP", 0, -14)
+	head:SetSize(HEAD_W, BAND)
+	head:SetFrameLevel(HEAD)
+	UI.Background(head, { C.window[1], C.window[2], C.window[3], 1 })
+	UI.GameFrame(head)
+	local band = CreateFrame("Frame", nil, head)
+	band:SetAllPoints()
+	band:SetFrameLevel(HEAD + 25)
+	head.title = UI.BandTitle(UI.Text(band, "GameFontNormalLarge", C.title))
+	head.title:SetPoint("CENTER", head, "TOP", 0, -BAND / 2)
+	head.title:SetWordWrap(false)
+	head.whose = UI.Text(band, "GameFontHighlight", C.text)
+	head.whose:SetPoint("LEFT", head, "TOPLEFT", 18, -BAND / 2)
+	head.line = UI.Text(band, "GameFontHighlightSmall", C.muted)
+	head.line:SetPoint("RIGHT", head, "TOPRIGHT", -18, -BAND / 2)
+	overlay.head = head
+	-- Its tab: the game's hint row hung under it, as Quick Bind's (UI.HintRow).
+	overlay.tab = UI.HintRow.New(overlay, "edit.tab")
+	overlay.tab:SetFrameLevel(HEAD)
+	overlay.tab:SetPoint("TOP", head, "BOTTOM", 0, 0)
+	overlay.hints = overlay.tab.texts
+	-- With them hidden: a small tab in the corner, how to bring them back.
+	overlay.corner = UI.HintRow.New(overlay, "edit.corner")
+	overlay.corner:SetFrameLevel(HEAD)
+	overlay.corner:Hide()
 	local lines = CreateFrame("Frame", nil, overlay)
 	UI.Name(lines, "edit.lines", "overlay")
 	lines:SetAllPoints()
@@ -752,21 +845,13 @@ local function Make()
 	overlay.snapY:SetHeight(1)
 	overlay.snapY:Hide()
 
-	local hints = CreateFrame("Frame", nil, overlay)
-	UI.Name(hints, "edit.hints")
-	hints:SetPoint("TOP", top, "BOTTOM", 0, -6)
-	hints:SetSize(600, UI.SIZES.hints)
-	hints:SetFrameLevel(HEAD)
-	UI.Background(hints, C.window)
-	overlay.hintBar = hints
-	overlay.hints = {}
-	overlay.headLow = nil
+	overlay.headLow, overlay.headKey = nil, nil
 
 	-- Leaving with changes made: the game's own question for its Edit Mode, and its three answers.
 	local unsaved = CreateFrame("Frame", nil, overlay)
 	UI.Name(unsaved, "edit.unsaved")
 	unsaved:SetPoint("CENTER")
-	unsaved:SetFrameLevel(HEAD + 10)
+	unsaved:SetFrameLevel(HEAD + 30)
 	UI.Background(unsaved, C.window)
 	UI.Outline(unsaved, 1)
 	unsaved.text = UI.Text(unsaved, "GameFontHighlight", C.text)
@@ -798,7 +883,7 @@ local function Make()
 	UI.Name(options, "edit.options")
 	options:SetPoint("RIGHT", -40, 0)
 	options:SetWidth(OPTIONS_W)
-	options:SetFrameLevel(HEAD + 10)
+	options:SetFrameLevel(HEAD + 30)
 	UI.Background(options, { C.window[1], C.window[2], C.window[3], 1 })
 	UI.GameFrame(options)
 	if UI.HasArt("gamepad-uiframemetal-focus") then
@@ -911,7 +996,12 @@ local function Close()
 	overlay.options:Hide()
 	overlay.unsaved:Hide()
 	overlay:Hide()
+	local goTo = state and state.goTo
 	state = nil
+	if goTo then
+		EditMode.reopen = nil
+		return EditMode.OpenSettings(goTo)
+	end
 	if EditMode.reopen and UI.Open then
 		local back = EditMode.reopen
 		EditMode.reopen = nil
@@ -1029,6 +1119,7 @@ function EditMode.Pad(spot)
 			EditMode.Leave(true)
 		elseif choice == "cancel" then
 			state.unsaved = nil
+			state.goTo = nil -- (Settings asked for, then Cancel: stays in Edit Mode)
 			PaintUnsaved()
 			Hints()
 		end
@@ -1052,6 +1143,8 @@ function EditMode.Pad(spot)
 			state.options = { rows = OptionRows(piece), at = 1 }
 			PaintOptions()
 			Hints()
+		elseif spot == "lb" then
+			EditMode.TogglePrompts()
 		elseif spot == "l3" then
 			ns.db.layout.snap = not ns.db.layout.snap
 			PaintAll()
@@ -1067,6 +1160,10 @@ function EditMode.Pad(spot)
 		Jump(DIRECTION[spot][1], DIRECTION[spot][2])
 	elseif spot == "bottom" then
 		PickUp()
+	elseif spot == "left" and SettingsOf(piece) then
+		EditMode.GoToSettings(piece)
+	elseif spot == "lb" then
+		EditMode.TogglePrompts()
 	elseif spot == "top" and piece then
 		if piece.own then
 			piece:Reset()
@@ -1144,9 +1241,69 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 	if EditMode.IsOpen() then
 		ns.Print("Edit Mode closed: a fight started. Nothing was saved.")
 		EditMode.reopen = nil
+		if state then
+			state.goTo = nil
+		end
 		EditMode.Leave(true)
 	end
 end)
+
+-- L1: the head and its prompts hidden or shown, remembered (the author, 12 Dec 1:57 PM). The unsaved
+-- box and Options show them whatever this says: their prompts are how to answer.
+function EditMode.TogglePrompts()
+	ns.db.layout.prompts = ns.db.layout.prompts == false
+	ns.Log("ui", "edit: prompts %s", ns.db.layout.prompts and "shown" or "hidden")
+	overlay.headKey = nil
+	PlaceHead()
+end
+
+-- Square on a picked piece: its settings in FamiliarPad's window. With changes made the game's
+-- unsaved box asks first (Save and Exit, Exit: then the settings; Cancel: stays). Back on that page
+-- comes back here with the piece picked (UI.returnTo, UI/Shell.lua).
+function EditMode.GoToSettings(piece)
+	local where = SettingsOf(piece)
+	if not (state and where) or state.held then
+		return false
+	end
+	state.goTo = { where = where, id = piece.id, reopen = EditMode.reopen }
+	EditMode.reopen = nil
+	ns.Log("ui", "edit: settings of %s (%s)", piece.id, where.words)
+	EditMode.Leave()
+	if state and state.unsaved and state.goTo then
+		EditMode.reopen = state.goTo.reopen -- (asked; Cancel leaves it as it was)
+	end
+	return true
+end
+
+-- The window on that piece's page, its first row for the piece picked (Search's way), and Back
+-- there coming back to Edit Mode on the same piece.
+function EditMode.OpenSettings(goTo)
+	local where = goTo.where
+	if where.open then
+		where.open()
+	elseif UI.Open then
+		UI.Open(where[1], where[2])
+	end
+	local page = UI.window and UI.window:IsShown() and UI.CurrentPage and UI.CurrentPage()
+	if not page then
+		return
+	end
+	if where.row then
+		for _, row in ipairs(page.rows or {}) do
+			if where.row(row) then
+				page.selected = row.index
+				break
+			end
+		end
+	end
+	UI.returnTo = { page = page, label = "Edit Mode", go = function()
+		if EditMode.Enter() then
+			EditMode.reopen = goTo.reopen -- (leaving Edit Mode later goes where it first came from)
+			EditMode.Focus(goTo.id)
+		end
+	end }
+	UI.ShowPage(page)
+end
 
 -- Puts the selection on one piece (the page's piece rows open Edit Mode on theirs).
 function EditMode.Focus(id)

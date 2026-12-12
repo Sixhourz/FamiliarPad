@@ -25,6 +25,7 @@ ns.defaults.layout = {
 	grid = false, -- Show Grid: lines across the screen while Edit Mode is open (the author, 8 Dec)
 	gridSize = 40, -- the grid's spacing, in screen units; with Snap on, pieces snap to it too
 	speed = "normal", -- Move Speed: how fast {lstick} slides a piece ("slow", "normal", "fast")
+	prompts = true, -- Edit Mode's head and prompts shown ({lb} hides and shows them, board EditModeLook)
 	window = 1, -- Window Size: FamiliarPad's window, as a share of its own size (it still fits the screen)
 }
 

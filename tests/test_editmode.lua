@@ -186,9 +186,9 @@ function Run(ns)
 		end
 	end
 	words = table.concat(words, " | ")
-	contains(words, "Close", "the prompt line: Options Close")
+	check(not words:find("Close", 1, true), "no Close on the tab (Menu still leaves as Back: one row, board EditModeLook)")
 	contains(words, "Back", "Circle Back")
-	contains(words, "Each Piece in Turn", "Create: each piece in turn")
+	contains(words, "Next Piece", "Create: each piece in turn")
 	contains(words, "Piece That Way", "the D-pad: the piece that way")
 	check(not words:find("Save", 1, true), "no Save on the prompt line: it lives in the unsaved box")
 	MOCK.Pad("PADFORWARD")
@@ -223,17 +223,22 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	local moved = state.changes
 	check(moved > 0, "a nudge is a change")
-	-- (The bar can't be hidden: Show Bar is gone, the author, 12 Dec 10:09 AM. X does nothing on a piece.)
+	-- (The bar can't be hidden: Show Bar is gone, the author, 12 Dec 10:09 AM. Square is Settings now,
+	-- board EditModeLook: with changes made the unsaved box asks first, and Cancel stays.)
 	MOCK.Pad("PAD3")
-	equal(ns.db.bar.show, nil, "X hides nothing")
-	equal(state.changes, moved, "and is no change")
+	equal(ns.db.bar.show, nil, "Square hides nothing")
+	check(EM.Overlay().unsaved:IsShown() and state.goTo ~= nil, "Square Settings with changes made: the box asks first")
+	MOCK.Pad("PAD2")
+	check(EM.IsOpen() and state.goTo == nil and not EM.Overlay().unsaved:IsShown(), "Cancel: still in Edit Mode")
+	equal(state.changes, moved, "and the change is still there")
 	local hintWords = {}
 	for _, text in ipairs(EM.Overlay().hints) do
 		if text:IsShown() then
 			hintWords[#hintWords + 1] = text:GetText() or ""
 		end
 	end
-	check(not table.concat(hintWords, " "):find("Hide", 1, true), "no Hide on the prompt line")
+	local words = table.concat(hintWords, " "):gsub("Hide Prompts", "")
+	check(not words:find("Hide", 1, true), "no Hide on the prompt line (but Hide Prompts)")
 	-- Leaving with changes made asks, in the game's own words (the author, 9 Dec: "it's easy to quit
 	-- without saving ... options to save or not").
 	local ask = EM.Overlay().unsaved
@@ -295,7 +300,7 @@ function Run(ns)
 		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
 			check(false, ("edit mode at %dx%d: %s"):format(size[1], size[2], problem.text))
 		end
-		for _, problem in ipairs(UI.CheckOnScreen({ overlay.hintBar, overlay.options })) do
+		for _, problem in ipairs(UI.CheckOnScreen({ overlay.tab, overlay.options })) do
 			check(false, ("edit mode at %dx%d: %s"):format(size[1], size[2], problem.text))
 		end
 		-- The status line and the legend: at the top, over the pieces' boxes, never covered
@@ -305,12 +310,12 @@ function Run(ns)
 		MOCK.Flush()
 		MOCK.ResolveLayout()
 		local state = EM.State()
-		check(overlay.hintBar:GetTop() > size[2] - 100, ("the legend is at the top at %dx%d"):format(size[1], size[2]))
+		check(overlay.tab:GetTop() > size[2] - 100, ("the legend is at the top at %dx%d"):format(size[1], size[2]))
 		for piece, box in pairs(state.boxes) do
-			check(overlay.hintBar:GetFrameLevel() > box:GetFrameLevel() and overlay.statusBar:GetFrameLevel() > box:GetFrameLevel(),
+			check(overlay.tab:GetFrameLevel() > box:GetFrameLevel() and overlay.head:GetFrameLevel() > box:GetFrameLevel(),
 				"and drawn over the box of " .. piece.name)
 		end
-		for _, problem in ipairs(UI.CheckOnScreen({ overlay.hintBar, overlay.statusBar })) do
+		for _, problem in ipairs(UI.CheckOnScreen({ overlay.tab, overlay.head })) do
 			check(false, ("edit mode's legend at %dx%d: %s"):format(size[1], size[2], problem.text))
 		end
 		-- The unsaved changes box, in the middle and whole (a nudge is the change).
@@ -324,7 +329,7 @@ function Run(ns)
 		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(overlay))) do
 			check(false, ("edit mode's unsaved box at %dx%d: %s"):format(size[1], size[2], problem.text))
 		end
-		for _, problem in ipairs(UI.CheckOnScreen({ overlay.unsaved, overlay.hintBar })) do
+		for _, problem in ipairs(UI.CheckOnScreen({ overlay.unsaved, overlay.tab })) do
 			check(false, ("edit mode's unsaved box at %dx%d: %s"):format(size[1], size[2], problem.text))
 		end
 		MOCK.Pad("PADDDOWN")
@@ -357,8 +362,8 @@ function Run(ns)
 		MOCK.Flush()
 		MOCK.ResolveLayout()
 		check(state.boxes[high]:GetTop() > MOCK.uiParentSize[2] - 150, "set up: a piece at the top of the screen")
-		check(overlay.hintBar:GetBottom() < 100, "the legend is at the bottom while that piece is picked")
-		check(overlay.statusBar:GetBottom() > overlay.hintBar:GetTop(), "the status line over it")
+		check(overlay.tab:GetBottom() < 100, "the legend is at the bottom while that piece is picked")
+		check(overlay.head:GetBottom() >= overlay.tab:GetTop() - 1, "the head over it")
 	end
 	EM.Leave(true)
 	-- With a character layout saved, the "FamiliarPad" copy goes before it (the game keeps account
