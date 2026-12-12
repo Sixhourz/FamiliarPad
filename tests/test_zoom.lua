@@ -80,11 +80,9 @@ function Run(ns)
 	ns.SetOwnTargeting(true)
 
 	-- Binds: the new rows, with their built-in ways in.
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	local page = UI.CurrentPage()
-	page.open["tab:Special actions"] = true
-	page.open["group:Camera"], page.open["group:Everyday"] = true, true
-	page.side = 2 -- (Special actions is in the right column)
+	page:Find("Zoom In", "Special actions")
 	page:Refresh()
 	local rows = {}
 	for _, entry in ipairs(page.list) do
@@ -95,11 +93,7 @@ function Run(ns)
 	check(rows["Open FamiliarPad"], "Open FamiliarPad is a row")
 	check(rows["Zoom In"] and rows["Zoom Out"], "Zoom In and Zoom Out are rows")
 	check(rows["Center Camera"] and rows["Flip Camera"], "Center Camera and Flip Camera are rows")
-	local heading = false
-	for _, entry in ipairs(page.list) do
-		heading = heading or entry.fold == "group:Camera"
-	end
-	check(heading, "under a Camera group")
+	equal(rows["Zoom In"].group, "Camera", "in the Camera group")
 	equal(rows["Open FamiliarPad"].builtin(), "{l3} + {r3} held", "Open FamiliarPad shows the hold of L3 + R3")
 	ns.db.holdToOpen = false
 	equal(rows["Open FamiliarPad"].builtin(), nil, "not once Help turns the hold off")
@@ -108,11 +102,7 @@ function Run(ns)
 	equal(rows["Flip Camera"].builtin(), "{lb} + {rb} + {r3}", "Flip Camera shows L1 + R1 + R3")
 	equal(rows["Center Camera"].builtin(), "{lb} + {rb} + {l3}", "Center Camera shows L1 + R1 + L3")
 	equal(ns.SpecialMacro("OPENPADLINE"), "/fpad", "Open FamiliarPad's press opens the window")
-	for index, entry in ipairs(page.list) do
-		if entry.text == "Open FamiliarPad" then
-			page.at = index
-		end
-	end
+	page:Find("Open FamiliarPad", "Special actions")
 	page:Refresh()
 	check(page.where:GetText():find("l3.-r3.- held"), "About names the hold: " .. page.where:GetText())
 	UI.window:Hide()

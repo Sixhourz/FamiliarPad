@@ -10,7 +10,7 @@ Build order (from the spec, 8 Dec 2026):
 1. The probe: built into FamiliarPad as `/fpad check` (Core/Check.lua) rather than a separate addon, so there is one thing to install.
 2. Repo, packaging, test stand-in, debug log, layout check.
 3. Press core, saved binds, crossbar reading.
-4. Window, setting rows, controller picker, Keybindings (since 9 Dec: Quick Bind on the real bar, the Binds list and Config), spellbook bind.
+4. Window, setting rows, controller picker, Keybindings (since 9 Dec: Quick Bind on the real bar; since 12 Dec: Your Buttons, All Actions and Config), spellbook bind.
 5. On-screen bar with Forever's layer change and its settings.
 6. Rings (MiniPie's core), Targeting, Special actions.
 7. Edit Mode, Nameplates, Camera and feel, Profiles, Help and Debug.
@@ -33,4 +33,5 @@ Answered from the game files: snippets get `PlayerInCombat` and `GetGamePadState
   and "a to b of n" shows under it. One list and one column for all of them: `UI.ActionTabs` and
   `UI.ActionColumn` (UI/Actions.lua).
   Held by `tests/test_spelltabs.lua` and the spell-list check in `tests/verify.py`.
-  Keybindings › Binds folds each spec as a row of its list (the author's OK, 9 Dec).
+  Keybindings › All Actions (12 Dec, replacing the Binds list) has the same column after Not on a
+  Button; there L2 / R2 stay the window's tabs and the D-pad alone reaches it (rule 10's one exception).

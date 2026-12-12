@@ -5,7 +5,7 @@
 --     game's metal frame and its gold glow, "Choose Action · the button" in the title band.
 --  2. Down the left, the tabs in one column (UI.ActionColumn; the author, 11 Dec, a row of them lost
 --     context): General and each spec of the spellbook, Items, Macros, Special actions, Rings
---     (UI.ActionTabs: the same lists as Keybindings › Binds). LT and RT change the tab.
+--     (UI.ActionTabs: the same lists as Keybindings › All Actions). LT and RT change the tab.
 --  3. Over the actions, which of the button's three is being chosen: In Combat (what the bar
 --     shows), Out of Combat or Hold. LB and RB change which.
 --  4. The tab's actions, six a row, four rows, the rest scrolls, each in the bar's own square
@@ -80,16 +80,23 @@ local function Art(cell, layer, sub, atlas, size)
 	return texture
 end
 
-local function MakeCell(fly, parent, index)
+-- THE action cell (rule 9): Choose Action's grid and Keybindings › All Actions. An action in the
+-- bar's own square slot, as UI.ActionCellShow draws it. dressed: the game has the slot art
+-- (UI.ActionCellDressed), else the plain look. onClick() runs on a click. The caller places it;
+-- the icon sits in its middle (move cell.icon and the art follows).
+UI.ACTION_ICON = ICON
+function UI.ActionCellDressed()
+	return UI.HasArt(SLOT.edge, SLOT.now, SLOT.picked, SLOT.focus, SLOT.shadow, SLOT.empty)
+end
+function UI.ActionCell(parent, name, width, height, dressed, onClick)
 	local cell = CreateFrame("Button", nil, parent)
-	UI.Name(cell, "flyout.cell")
-	cell:SetSize(CELL_W - 8, CELL_H - 4)
-	local column, row = (index - 1) % COLUMNS, math.floor((index - 1) / COLUMNS)
-	cell:SetPoint("TOPLEFT", column * CELL_W + 4, -row * CELL_H - 2)
+	UI.Name(cell, name)
+	cell:SetSize(width, height)
+	cell.dressed = dressed
 	cell.icon = cell:CreateTexture(nil, "ARTWORK")
 	cell.icon:SetSize(ICON, ICON)
 	cell.icon:SetPoint("CENTER")
-	if fly.dressed then
+	if dressed then
 		-- (The game's slot art, sized from its own: edges 64 to the icon's 64, the selected border
 		-- 80, the shadow 88, the focus shadow 138 to the border's 80.)
 		local picked = math.floor(ICON * 80 / 64 + 0.5)
@@ -112,19 +119,20 @@ local function MakeCell(fly, parent, index)
 		cell.now:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", 2, -2)
 		cell.mine = UI.Outline(cell.now, 1)
 	end
-	UI.Mouse.Click(cell, function()
-		local at = (fly.topRow - 1) * COLUMNS + index
-		if fly.list and fly.list[at] then
-			fly.at = at
-			fly:Choose()
-		end
-	end)
+	UI.Mouse.Click(cell, onClick)
 	return cell
 end
 
 -- One cell: an action (entry), or an empty socket (nil); picked or what the button does now.
-local function ShowCell(fly, cell, entry, picked, mine)
-	if not fly.dressed then
+function UI.ActionCellShow(cell, entry, picked, mine)
+	if entry then
+		if entry.atlas then
+			cell.icon:SetAtlas(entry.atlas)
+		else
+			cell.icon:SetTexture(entry.icon or 134400)
+		end
+	end
+	if not cell.dressed then
 		cell:SetShown(entry ~= nil)
 		cell.picked:SetShown(picked)
 		cell.mine:SetShown(mine)
@@ -139,6 +147,19 @@ local function ShowCell(fly, cell, entry, picked, mine)
 	cell.mine:SetShown(mine)
 	cell.picked:SetShown(picked)
 	cell.focus:SetShown(picked)
+end
+
+local function MakeCell(fly, parent, index)
+	local cell = UI.ActionCell(parent, "flyout.cell", CELL_W - 8, CELL_H - 4, fly.dressed, function()
+		local at = (fly.topRow - 1) * COLUMNS + index
+		if fly.list and fly.list[at] then
+			fly.at = at
+			fly:Choose()
+		end
+	end)
+	local column, row = (index - 1) % COLUMNS, math.floor((index - 1) / COLUMNS)
+	cell:SetPoint("TOPLEFT", column * CELL_W + 4, -row * CELL_H - 2)
+	return cell
 end
 
 -- Makes a flyout under parent (a frame of the flyout's size: UI.FlyoutSize).
@@ -158,7 +179,7 @@ function UI.Flyout(host, parent)
 		fly.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
 		fly.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
 	end
-	fly.dressed = UI.HasArt(SLOT.edge, SLOT.now, SLOT.picked, SLOT.focus, SLOT.shadow, SLOT.empty)
+	fly.dressed = UI.ActionCellDressed()
 	local band = CreateFrame("Frame", nil, frame)
 	band:SetAllPoints()
 	band:SetFrameLevel(frame:GetFrameLevel() + 25)
@@ -494,14 +515,7 @@ function Fly:Show()
 	for index, cell in ipairs(self.cells) do
 		local at = (self.topRow - 1) * COLUMNS + index
 		local entry = self.list[at]
-		if entry then
-			if entry.atlas then
-				cell.icon:SetAtlas(entry.atlas)
-			else
-				cell.icon:SetTexture(entry.icon or 134400)
-			end
-		end
-		ShowCell(self, cell, entry, entry ~= nil and at == self.at and not self.strip.focused,
+		UI.ActionCellShow(cell, entry, entry ~= nil and at == self.at and not self.strip.focused,
 			entry ~= nil and at ~= self.at and now ~= nil and ns.ActionKey(entry.action) == now)
 	end
 	self.scroll:Set(self.topRow, ROWS, math.ceil(#self.list / COLUMNS))
@@ -592,22 +606,7 @@ function Fly:Choose()
 end
 
 function Fly:Move(spot)
-	local count = #(self.list or {})
-	local at = self.at or 1
-	local column = (at - 1) % COLUMNS
-	if spot == "dleft" then
-		if column > 0 then at = at - 1 end
-	elseif spot == "dright" then
-		if column < COLUMNS - 1 and at < count then at = at + 1 end
-	elseif spot == "up" then
-		if at - COLUMNS >= 1 then at = at - COLUMNS end
-	elseif spot == "down" then
-		local lastRow = math.floor((math.max(1, count) - 1) / COLUMNS)
-		if math.floor((at - 1) / COLUMNS) < lastRow then
-			at = math.min(count, at + COLUMNS)
-		end
-	end
-	self.at = at
+	self.at = UI.GridMove(self.at or 1, #(self.list or {}), COLUMNS, spot)
 end
 
 local function Step(list, value, step)

@@ -1,5 +1,5 @@
 -- Keybindings › Config: how the buttons behave, and this spec's buttons as a whole (the author,
--- 9 Dec: "they're 2 tabs. Config + Binds"). Board D3. What is on each button is the Binds tab.
+-- 9 Dec: "they're 2 tabs. Config + Binds"). Board D3. What is on each button is Your Buttons and All Actions.
 --   Hold Time: how long a press is before it is a Hold (it was under Your Controller).
 --   Out of Combat Buttons: off, no button uses its Out of Combat action; they stay saved.
 --   Copy From Another Spec: this spec gets the other spec's buttons, as FamiliarPad saved them.
@@ -71,7 +71,7 @@ UI.AddPage({
 	section = "Keybindings",
 	tab = "Config",
 	title = "Config",
-	sub = "How the buttons behave. What is on them is the Binds tab.",
+	sub = "How the buttons behave. What is on them: Your Buttons and All Actions.",
 	Show = function(page)
 		RefreshAll(page)
 	end,
@@ -125,11 +125,11 @@ UI.AddPage({
 					{ label = "Double Tap {lt}", kind = "toggle", default = false,
 						get = function() return ns.DoubleTapOn("LT") end,
 						set = function(value) ns.SetDoubleTap("LT", value) end,
-						about = "Tap {lt}, then hold it: a set of its own.\nBind it in Quick Bind or Binds. Off: {lt} is the game's, as before; the set's binds stay saved." },
+						about = "Tap {lt}, then hold it: a set of its own.\nBind it in Quick Bind or All Actions. Off: {lt} is the game's, as before; the set's binds stay saved." },
 					{ label = "Double Tap {rt}", kind = "toggle", default = false,
 						get = function() return ns.DoubleTapOn("RT") end,
 						set = function(value) ns.SetDoubleTap("RT", value) end,
-						about = "Tap {rt}, then hold it: a set of its own.\nBind it in Quick Bind or Binds. Off: {rt} is the game's, as before; the set's binds stay saved." },
+						about = "Tap {rt}, then hold it: a set of its own.\nBind it in Quick Bind or All Actions. Off: {rt} is the game's, as before; the set's binds stay saved." },
 					{ label = "Double Tap Speed", kind = "choice", default = "fast", choices = ns.DOUBLE_TAP_SPEEDS,
 						get = function() return ns.DoubleTapSpeed() end,
 						set = function(value) ns.SetDoubleTapSpeed(value) end,

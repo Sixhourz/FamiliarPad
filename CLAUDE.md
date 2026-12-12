@@ -47,6 +47,8 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    then Items, Macros, Special actions. The D-pad reaches the column on every picker (the author, 11 Dec): Left from the
    actions' left edge goes onto it, Up / Down step through the tabs, Right goes back to the actions (`strip:Pad`,
    `UI.PickMove`). Use `UI.ActionTabs` and `UI.ActionColumn`. `tests/test_spelltabs.lua` and verify.py's spell-list check fail on any other way.
+   One exception (the author, 11 Dec 4:54 PM, mockup OK'd 4:51 PM): Keybindings › All Actions, whose L2 / R2 stay the window's page tabs, so its column is
+   reached by the D-pad only and its head row says so in words (`UI.ActionColumn`'s `head`). verify.py allows that on `UI/Pages/AllActions.lua` alone.
 
 ## Commands
 

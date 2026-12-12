@@ -32,28 +32,14 @@ end
 function Run(ns)
 	local UI = ns.UI
 	ns.db.welcomed = true
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	local page = UI.CurrentPage()
-	-- Opens Special actions and its group, and picks the row.
+	-- Picks the action's cell under Special actions.
 	local function Row(group, text)
-		page.side = 2 -- (Special actions is in the right column)
-		for _, name in ipairs({ "Special actions", group }) do
-			for index, entry in ipairs(page.list) do
-				if entry.fold and entry.text == name and not entry.open then
-					page.at = index
-					MOCK.Pad("PAD1")
-				end
-			end
-		end
-		for index, entry in ipairs(page.list) do
-			if not entry.fold and entry.text == text then
-				page.at = index
-				MOCK.Pad("PADDUP")
-				MOCK.Pad("PADDDOWN")
-				return entry
-			end
-		end
-		error("no row " .. text)
+		local entry = assert(page:Find(text, "Special actions"), "no cell " .. text)
+		equal(entry.group, group, text .. ": in its group")
+		page:Show()
+		return page.list[page.at]
 	end
 	local interact = Row("Everyday", "Interact With Target")
 	check(ns.WhereBound(interact.action, interact.game):find("%(game%)"), "Interact starts on the game's own button")

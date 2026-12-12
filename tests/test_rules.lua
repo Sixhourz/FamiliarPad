@@ -114,12 +114,10 @@ function Run(ns)
 	-- The screens: R3 in Choose Action (Advanced view) opens the rules.
 	ns.db.welcomed = true
 	ns.db.advanced = true
-	UI.Open("Keybindings", "Binds")
-	local binds = UI.CurrentPage()
-	-- (Quick Bind: its row on Binds; Choose Action for A, as Keybindings' list opens it (A selected
-	-- puts the game's Jump in hand, and Y would place it); R3 there is its rules.)
-	binds.at = 1
-	MOCK.Pad("PAD1")
+	UI.Open("Keybindings", "All Actions")
+	-- (Quick Bind: Triangle on All Actions; Choose Action for A, as Your Buttons opens it (A
+	-- selected puts the game's Jump in hand, and Y would place it); R3 there is its rules.)
+	MOCK.Pad("PAD4")
 	UI.QuickBind.Leave()
 	UI.QuickBind.Enter({ choose = { layer = "", spot = "bottom" } })
 	check(UI.QuickBind.State() and UI.QuickBind.State().choosing, "Choose Action is open for A")
@@ -214,10 +212,9 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	check(not UI.QuickBind.IsOpen() and UI.window:IsShown() and UI.CurrentPage() == page, "B: back on the rules")
 	MOCK.Pad("PAD2")
-	equal(UI.CurrentPage(), binds, "B: back to Keybindings")
+	equal(UI.CurrentPage(), UI.AllActionsPage, "B: back to Keybindings")
 	ns.db.advanced = false
-	binds.at = 1
-	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD4")
 	UI.QuickBind.Leave()
 	UI.QuickBind.Enter({ choose = { layer = "", spot = "bottom" } })
 	MOCK.Pad("PADRSTICK")

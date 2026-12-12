@@ -322,6 +322,31 @@ function ns.UnbindAction(action, but, gameSpot)
 	return count
 end
 
+-- Takes an action off one place only (Keybindings › All Actions, Unbind on an action on several
+-- buttons): { layer, spot, which, own } from ns.Places, or { spot, game = true } for the game's own
+-- face button. Returns 1 if it came off, else 0.
+function ns.UnbindPlace(action, place)
+	if not place then
+		return 0
+	end
+	local count = 0
+	ns.BindsTogether(function()
+		if place.game then
+			if not ns.CombatAction("", place.spot) and not ns.GameFaceOff(place.spot) then
+				ns.SetGameFaceOff(place.spot, true)
+				count = 1
+			end
+		elseif place.own then
+			ns.SetBind(place.layer, place.spot, place.which, nil)
+			count = 1
+		elseif ns.DefaultOff then
+			ns.DefaultOff(place.layer, place.spot, true)
+			count = 1
+		end
+	end)
+	return count
+end
+
 -- THE list of fixed actions (the author, 9 Dec: Special actions and the editor's tab were two lists,
 -- and didn't hold the same). One list, in one order, used by Keybindings › Binds (its Special
 -- actions section), Choose Action's Special actions tab, the Button rules picker and the Rings manager.

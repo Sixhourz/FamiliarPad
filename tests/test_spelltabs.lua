@@ -5,8 +5,8 @@
 -- edge and back (the author, 11 Dec). This test holds every picker in the window to it: the rule picker and Add To Ring
 -- (and Quick Bind's Choose Action, which uses the same lists). tests/verify.py also fails any
 -- new file that reads the spell list itself (UI.SpellChoices) instead of UI.ActionTabs.
--- Keybindings › Binds folds each spec as a row of its list (the author's OK of 9 Dec); each of those rows
--- shows the spellbook's picture for it, after its chevron (the author, 10 Dec).
+-- Keybindings › All Actions has the same column, after Not on a Button; there L2 / R2 are the
+-- window's tabs and the D-pad alone reaches it (CLAUDE.md rule 10's one exception).
 
 local HOLY_LIGHT, SEAL, JUDGE, BLESS = 635, 21084, 20271, 19740
 local GENERAL_ICON, HOLY_ICON, RET_ICON = 135724, 135920, 135873
@@ -25,9 +25,10 @@ end
 local BOOK = { { "General", GENERAL_ICON }, { "Holy", HOLY_ICON }, { "Retribution", RET_ICON } }
 
 -- A picker passes when its tab row starts with the spellbook's tabs, each its picture and name,
--- and no list row is a heading.
-local function Holds(name, tabs, strip, list)
+-- and no list row is a heading. from: tabs before the spellbook's (All Actions' Not on a Button).
+local function Holds(name, tabs, strip, list, from)
 	for index, book in ipairs(BOOK) do
+		index = index + (from or 0)
 		local tab = tabs[index]
 		equal(tab and tab.name, book[1], name .. ": tab " .. index .. " is the spellbook's " .. book[1])
 		equal(tab and tab.icon, book[2], name .. ": with the spellbook's picture")
@@ -51,7 +52,7 @@ function Run(ns)
 	ns.db.advanced = true
 
 	-- The rule picker: when, then what.
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	UI.EditRules("", "bottom", UI.CurrentPage())
 	UI.PickRule(nil)
 	local pick = UI.CurrentPage()
@@ -93,26 +94,20 @@ function Run(ns)
 	pick:Show()
 	UI.window:Hide()
 
-	-- Keybindings › Binds: each spellbook tab is a section row with its picture, after the chevron.
-	UI.Open("Keybindings", "Binds")
-	local binds = UI.CurrentPage()
-	for _, book in ipairs(BOOK) do
-		local at
-		for index, entry in ipairs(binds.list) do
-			if entry.fold == "tab:" .. book[1] then at = index end
-		end
-		check(at ~= nil, "Binds: a section row for " .. book[1])
-		equal(at and binds.list[at].icon, book[2], "Binds: " .. book[1] .. " has the spellbook's picture")
-		local line = at and binds.lines[at - binds.top + 1]
-		if line then
-			equal(line.icon:IsShown() and line.icon.texture, book[2], "Binds: " .. book[1] .. "'s row draws it")
-			-- (The look pass: the game's section bar, its + or − at the right end, stands for the chevron.)
-			check(line.bar:IsShown() and not (line.fold and line.fold:IsShown()), "Binds: " .. book[1] .. "'s row on the game's section bar")
-			MOCK.ResolveLayout()
-			check(line.bar[1]:GetLeft() < line.icon:GetLeft(), "Binds: the bar, then picture")
-			check(line.icon:GetLeft() < line.text:GetLeft(), "Binds: picture, then name")
-		end
-	end
+	-- Keybindings › All Actions: Not on a Button, then the spellbook's tabs; the D-pad onto them.
+	UI.Open("Keybindings", "All Actions")
+	local all = UI.CurrentPage()
+	equal(all.tabList[1].name, "Not on a Button", "All Actions: Not on a Button first")
+	Holds("All Actions", all.tabList, all.strip, all.list, 1)
+	all.tabIndex, all.at = 2, 1
+	all:Show()
+	MOCK.Pad("PADDLEFT")
+	check(all.strip.focused, "All Actions: {dleft} from the left edge onto the column")
+	MOCK.Pad("PADDDOWN")
+	equal(all.tabList[all.tabIndex].name, "Holy", "{down}: Holy")
+	equal(all.list[1].text, "Holy Light", "Holy's spells")
+	MOCK.Pad("PADRTRIGGER")
+	check(UI.CurrentPage() ~= all, "R2 is the window's tab here, not the column's")
 	UI.window:Hide()
 
 	-- Add To Ring.

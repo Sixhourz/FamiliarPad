@@ -65,7 +65,7 @@ UI\QuickMark.lua
 UI\QuickBind.lua
 UI\Pages\Home.lua
 UI\Pages\YourButtons.lua
-UI\Pages\Keybindings.lua
+UI\Pages\AllActions.lua
 UI\Pages\KeyConfig.lua
 UI\Pages\Rules.lua
 UI\Pages\Targeting.lua

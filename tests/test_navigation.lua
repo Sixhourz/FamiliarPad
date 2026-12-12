@@ -46,7 +46,7 @@ function Run(ns)
 	-- 1. Tabs.
 	UI.Open("Keybindings")
 	local names, on = ShownTabs(UI)
-	equal(table.concat(names, ","), "Your Buttons,Binds,Config", "Keybindings shows its pages as tabs")
+	equal(table.concat(names, ","), "Your Buttons,All Actions,Config", "Keybindings shows its pages as tabs")
 	equal(on, "Your Buttons", "the one showing is marked")
 	check(UI.window.tabPrev:IsShown() and UI.window.tabNext:IsShown(), "with the buttons that change them")
 	check(UI.window.tabPrev:GetText():find("|A:", 1, true) ~= nil, "as pictures")
@@ -66,14 +66,14 @@ function Run(ns)
 	equal(railOn, "Targeting", "the rail marks the section")
 
 	-- 2. A page opened from another: Button rules (the Advanced view).
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	UI.EditRules("LT", "bottom", UI.CurrentPage())
 	names = ShownTabs(UI)
 	equal(#names, 0, "Button rules isn't a tab")
 	check(UI.window.crumb:IsShown() and UI.window.crumb:GetText():find("Back to Keybindings", 1, true) ~= nil,
 		"it says where Back goes: " .. tostring(UI.window.crumb:GetText()))
 	MOCK.Pad("PAD2")
-	equal(UI.CurrentPage().tab, "Binds", "B goes back there")
+	equal(UI.CurrentPage().tab, "All Actions", "B goes back there")
 
 	-- 4. Choose Action (Quick Bind's flyout) marks which action is being set.
 	check(UI.QuickBind.Enter({ choose = { layer = "LT", spot = "bottom" } }), "Choose Action for LT + A")
@@ -122,7 +122,7 @@ function Run(ns)
 	end
 	check(back ~= nil and back.text:find("^Back") ~= nil, "the game's Back is in the list")
 	check(ns.CanFireCommand("BACK"), "and a button can do it")
-	equal(#editor.list, #ns.SpecialActions(), "the tab holds the whole shared list, the same as Keybindings › Binds")
+	equal(#editor.list, #ns.SpecialActions(), "the tab holds the whole shared list, the same as Keybindings › All Actions")
 	MOCK.Pad("PAD2")
 	check(not UI.QuickBind.IsOpen(), "opened for one button, B leaves Quick Bind")
 

@@ -14,7 +14,7 @@
 --     Quick Bind stays; B in the flyout keeps the button selected;
 --  8. a lone shoulder is selected when let go; a button the bar has no slot for can be;
 --  9. nothing is lost: a fight with an action loose in hand puts it on the empty button;
--- 10. an action in hand from the list (Keybindings › Binds) lands on the next button, moves
+-- 10. an action in hand from the list (Keybindings › All Actions) lands on the next button, moves
 --     off its old one, and the list comes back;
 -- 11. Menu leaves: bar and window as before; /fpad bind and the special action open it.
 -- 18. the game's own action on a bare face button can be unbound (the author, 10 Dec: Back on Circle
@@ -83,11 +83,10 @@ function Run(ns)
 	MOCK.combat = true
 	check(not Quick.Enter(), "Quick Bind won't open in combat")
 	MOCK.combat = false
-	UI.Open("Keybindings", "Binds")
-	equal(UI.CurrentPage().tab, "Binds", "Keybindings › Binds")
-	equal(UI.CurrentPage().list[UI.CurrentPage().at].text, "Quick Bind", "focus on its first row, Quick Bind")
-	MOCK.Pad("PAD1")
-	check(Quick.IsOpen(), "A on Quick Bind opens it")
+	UI.Open("Keybindings", "All Actions")
+	equal(UI.CurrentPage().tab, "All Actions", "Keybindings › All Actions")
+	MOCK.Pad("PAD4")
+	check(Quick.IsOpen(), "Triangle opens it")
 	check(not UI.window:IsShown(), "the window steps aside")
 	local overlay = Quick.Frame()
 	check(overlay:IsShown() and Bar.Box():IsShown(), "the bar shows, lit")
@@ -499,7 +498,7 @@ function Run(ns)
 	Hold()
 
 	-- 10. An action in hand from the list.
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	check(Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } }), "opened with an action in hand")
 	contains(overlay.title:GetText(), "Seal of Righteousness", "the box names it")
 	equal(overlay.tag:GetText(), "Bind to Action Bar", "under the game's own title for an action in hand")
@@ -510,7 +509,7 @@ function Run(ns)
 	check(jump and jump.combat and jump.combat.id == 20154, "the next button takes it: A itself, with nothing held")
 	equal(Slot("LT", "left"), nil, "it has moved off its old button")
 	check(not Quick.IsOpen(), "Quick Bind closes")
-	check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "and the list is back")
+	check(UI.window:IsShown() and UI.CurrentPage().tab == "All Actions", "and the list is back")
 	check(ns.GameFaceOff("bottom"), "it replaced the game's Jump, as the spellbook's Bind replaces")
 	ns.SetBind("", "bottom", "combat", nil)
 	ns.SetGameFaceOff("bottom", false)
@@ -543,7 +542,7 @@ function Run(ns)
 		end
 		Tick()
 		check(not Quick.IsOpen(), "both up: Quick Bind closes")
-		check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "and the list is back")
+		check(UI.window:IsShown() and UI.CurrentPage().tab == "All Actions", "and the list is back")
 		Tick()
 		equal(Bar.HeldLayer(), "", "the bar is back on Button, though the game's own R2 never came up")
 		MOCK.Triggers(false, false)
@@ -553,7 +552,7 @@ function Run(ns)
 	Option("Close")
 	check(not Quick.IsOpen() and ns.GetBind("", "bottom") == nil, "Options › Close leaves with nothing changed")
 	check(not UI.window:IsShown(), "and the window stays shut, as Close does")
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	-- An action that belongs out of a fight goes on as Out of Combat; In Combat if those are off.
 	local MOUNT = { kind = "special", name = "MOUNT" }
 	Quick.Enter({ carry = { action = MOUNT, text = "Mount", which = "idle" } })
@@ -569,12 +568,11 @@ function Run(ns)
 	ns.SetBind("", "down", "combat", nil)
 
 	-- 11. Leaving.
-	UI.CurrentPage().at = 1
-	MOCK.Pad("PAD1")
-	check(Quick.IsOpen(), "A on Binds' Quick Bind row again")
+	MOCK.Pad("PAD4")
+	check(Quick.IsOpen(), "Triangle on All Actions again")
 	MOCK.Pad("PADFORWARD")
 	check(not Quick.IsOpen() and not overlay:IsShown(), "Menu leaves")
-	check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "back on Keybindings, where it was opened")
+	check(UI.window:IsShown() and UI.CurrentPage().tab == "All Actions", "back on Keybindings, where it was opened")
 	check(Bar.quick == nil and Bar.demo == nil, "the bar follows the pad again")
 	check(Bar.Box():GetFrameStrata() ~= "DIALOG", "and is back in its own place among the frames")
 	check(not mark:IsShown(), "the mark is gone")
@@ -593,7 +591,7 @@ function Run(ns)
 
 	-- 12. B is a button like any other (the author, 11 Dec 1:17 PM): tapped with nothing selected it is
 	-- selected; tapped again, put back; with an action from the list, it takes it. No holds.
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	ns.SetBind("", "right", "combat", LIGHT)
 	Quick.Enter()
 	Hold()
@@ -612,7 +610,7 @@ function Run(ns)
 	Option("Back to the List")
 	check(not Quick.IsOpen(), "Options › Back to the List")
 	equal(ns.GetBind("", "right").combat.id, 635, "nothing landed on B")
-	check(UI.window:IsShown() and UI.CurrentPage().tab == "Binds", "and the list is back")
+	check(UI.window:IsShown() and UI.CurrentPage().tab == "All Actions", "and the list is back")
 	-- B tapped takes it.
 	Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } })
 	Hold()

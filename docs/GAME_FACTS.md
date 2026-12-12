@@ -412,7 +412,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **File.** ConsolePort (Artistic 2.0, facts only) lists every binding under headers that open
   and close, each row its picture, name and button or Not Bound (ConsolePort_Config,
   Model/Loadout.lua, View/Settings/DataProvider.lua); spells are picked per slot elsewhere.
-  FamiliarPad's Keybindings › Binds is one list for both.
+  FamiliarPad's Keybindings › All Actions is one place for both (until 12 Dec the Binds list).
 - **CF.** Controller Forever has no binding mode on the game screen (its Quick Binds is a menu
   tab of fixed actions). Its Edit Layout takes the sticks with a full-screen frame and
   `EnableGamePadStick`. FamiliarPad's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.

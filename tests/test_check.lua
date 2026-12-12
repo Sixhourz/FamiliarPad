@@ -31,7 +31,7 @@ function Run(ns)
 	contains(report, "1. Bags:", "the report lists things to try")
 	contains(report, "11. Game Menu:", "the Game Menu step")
 	contains(report, "12. Quick Bind:", "the Quick Bind step")
-	contains(report, "13. Keybindings › Binds:", "the Binds step")
+	contains(report, "13. Keybindings › All Actions:", "the All Actions step")
 	contains(report, "14. Bar:", "all fourteen")
 	contains(report, "Interact's Attack line:", "the step for Interact's Attack line")
 	local kept = 0

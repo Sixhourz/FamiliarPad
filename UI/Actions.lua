@@ -1,13 +1,14 @@
 -- Everything you can bind, as one set of lists (rule 9; the author, 9 Dec: "a full list of everything
--- that can be bound"). Quick Bind's Choose Action shows them as its tabs, Keybindings › Binds as
--- its sections, and Interact's Attack line, Button rules, the Rings manager and the setup guide
+-- that can be bound"). Quick Bind's Choose Action shows them as its tabs, Keybindings › All Actions as
+-- its tabs, and Interact's Attack line, Button rules, the Rings manager and the setup guide
 -- pick from the same ones.
 --   UI.ActionTabs(how): { { name, icon, entries, special = true for Special actions }, ... }:
 --     General and each spec of the spellbook, then Items, Macros, Special actions, Rings.
 --     how.ring: what a ring's spot can hold instead (Items, Mounts, Macros, FamiliarPad's own
 --     Special actions, Toys); how.allow(action): only those (a tab left with none goes).
---   UI.ActionColumn(parent, height, name): the one column of those tabs, down the left of a
---     picker's actions, each with its picture and name, {lt} above and {rt} under;
+--   UI.ActionColumn(parent, height, name, head): the one column of those tabs, down the left of a
+--     picker's actions, each with its picture and name, {lt} and {rt} on its head row (head: words
+--     there instead, where L2 / R2 are the window's tabs: All Actions);
 --     column:Set(tabs, index, onPick). UI.ACTION_SIDE wide.
 --     column:Pad(spot, pick): the D-pad onto the column, the same on every picker (the author, 11 Dec,
 --     held item 9): {dleft} from the actions' left edge goes onto it; {up} / {down} step through
@@ -292,7 +293,9 @@ function UI.ActionColumnHeight(count)
 	return SIDE_KEY + count * SIDE_ROW + 4
 end
 
-function UI.ActionColumn(parent, height, name)
+-- head: words for the head row in place of {lt} and {rt}, on the one picker whose L2 / R2 stay the
+-- window's page tabs (Keybindings › All Actions, the exception to rule 10): strip:Head(text).
+function UI.ActionColumn(parent, height, name, head)
 	local frame = CreateFrame("Frame", nil, parent)
 	UI.Name(frame, name)
 	frame:SetSize(UI.ACTION_SIDE, height)
@@ -311,7 +314,17 @@ function UI.ActionColumn(parent, height, name)
 	strip.count = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted)
 	strip.count:SetPoint("BOTTOM", 0, 3)
 	strip.count:Hide()
+	if head then
+		strip.next:Hide()
+		strip.prev:SetWidth(UI.ACTION_SIDE - 16)
+		strip.prev:SetJustifyH("LEFT")
+		strip.prev:SetWordWrap(false)
+		strip.prev:SetText(head)
+	end
 	return strip
+end
+function Strip:Head(text)
+	self.prev:SetText(text)
 end
 
 local function SideTab(strip, index)
@@ -434,6 +447,25 @@ function Strip:Pad(spot, pick)
 	end
 	return false
 end
+-- A grid of actions, columns wide (Choose Action, All Actions): where the D-pad goes from at, of
+-- count. Left and Right stop at the row's ends, Up and Down at the first and last rows.
+function UI.GridMove(at, count, columns, spot)
+	local column = (at - 1) % columns
+	if spot == "dleft" then
+		if column > 0 then at = at - 1 end
+	elseif spot == "dright" then
+		if column < columns - 1 and at < count then at = at + 1 end
+	elseif spot == "up" then
+		if at - columns >= 1 then at = at - columns end
+	elseif spot == "down" then
+		local lastRow = math.floor((math.max(1, count) - 1) / columns)
+		if math.floor((at - 1) / columns) < lastRow then
+			at = math.min(count, at + columns)
+		end
+	end
+	return at
+end
+
 -- The column lets go of the D-pad (the picker opening again, or closing).
 function Strip:Leave()
 	self.focused = false

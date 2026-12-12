@@ -38,7 +38,7 @@
 --       (ns.SetBind), so it never comes back by itself once that leaves;
 --     a flyout or a set in the game's slot (a paladin's Auras): it moves slot to slot, as
 --       the game moves it, so only between buttons of the bar.
--- From a row of Keybindings › Binds it opens with that action in hand, as the spellbook's Bind
+-- From a cell of Keybindings › All Actions it opens with that action in hand, as the spellbook's Bind
 -- does with a spell: the next button takes it, and the list comes back.
 -- {menu} with nothing selected leaves; Escape leaves too. Opened from Keybindings, the Quick Bind special action and /fpad bind.
 --
@@ -908,7 +908,7 @@ end
 -- (The Advanced view's Button rules, for the button chosen for: in FamiliarPad's window.)
 function host:Rules(layer, spot)
 	Quick.Leave(true)
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	UI.EditRules(layer, spot, UI.CurrentPage())
 end
 
@@ -1156,7 +1156,7 @@ end
 
 -- Opens it. how.carry: an entry of the lists (UI.ActionTabs) in hand; how.choose = { layer,
 -- spot }: Choose Action for that button and nothing else; how.back: the page of FamiliarPad's
--- window to show again after (Keybindings › Binds if none); how.slot, with how.choose: the flyout
+-- window to show again after (Keybindings › All Actions if none); how.slot, with how.choose: the flyout
 -- picks for a place that is not the button's bind (UI.Flyout's Aim).
 function Quick.Enter(how)
 	if ns.Asleep() or state then
@@ -1220,7 +1220,7 @@ function Quick.Leave(quiet)
 		if back and back.section and back.tab and not back.hidden then
 			UI.Open(back.section, back.tab)
 		else
-			UI.Open("Keybindings", "Binds")
+			UI.Open("Keybindings", "All Actions")
 			if back then
 				UI.ShowPage(back)
 			end

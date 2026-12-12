@@ -28,8 +28,8 @@ local helpPage = UI.AddPage({
 			{
 				{ "Help", {
 					{ label = "Every Bind", kind = "text", get = function() return "Keybindings" end,
-						open = function() UI.Open("Keybindings", "Binds") end,
-						about = "Everything you can bind in one list, each with the button it is on." },
+						open = function() UI.Open("Keybindings", "All Actions") end,
+						about = "Everything you can bind, by the spellbook's tabs, each with the button it is on." },
 					{ label = "Targeting Buttons", kind = "text", get = function() return "Targeting" end,
 						open = function() UI.Open("Targeting", "Targeting Buttons") end,
 						about = "What each button does while you hold {lb} or {rb}, as your binds are now." },

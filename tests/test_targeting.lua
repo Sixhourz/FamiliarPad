@@ -265,20 +265,10 @@ function Run(ns)
 	local Bar = UI.Bar
 	equal(ns.ActionText(Bar.Shows("LB", "bottom")), ns.ActionText({ kind = "command", name = "TARGETSELF" }), "the bar's LB layer: A is Target Self")
 	equal(Bar.Shows("RB", "up"), nil, "RB + D-pad up: empty")
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	local keys = UI.CurrentPage()
-	keys.side = 2 -- (Special actions is in the right column)
-	local function Open(name)
-		for index, entry in ipairs(keys.list) do
-			if entry.fold and entry.text == name and not entry.open then
-				keys.at = index
-				MOCK.Pad("PAD1")
-			end
-		end
-	end
-	Open("Special actions")
-	Open("Targeting")
-	Open("Party and Combat")
+	keys:Find("Target Self", "Special actions")
+	keys:Show()
 	local where = {}
 	for _, entry in ipairs(keys.list) do
 		if entry.action then

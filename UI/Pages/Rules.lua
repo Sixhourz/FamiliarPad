@@ -23,7 +23,7 @@ local VISIBLE = 13
 local ASIDE_W = 280
 local BOX_W = UI.ColumnWidth(ASIDE_W)
 
--- Opens the rules of a button; B goes back to from (Keybindings › Binds).
+-- Opens the rules of a button; B goes back to from (Keybindings › All Actions).
 function UI.EditRules(layer, spot, from)
 	page.layer, page.spot, page.back, page.at, page.open = layer, spot, from, 1, nil
 	UI.ShowPage(page)

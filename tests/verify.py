@@ -637,6 +637,7 @@ def spelled_problems():
 # headings. The spell list (UI.SpellChoices) is read only by UI/Actions.lua, which makes the tabs
 # (UI.ActionTabs); a file listed here still reads it, until the group named redraws it.
 SPELL_LIST_WAITING = {}
+RULE_10_EXCEPTION = "UI/Pages/AllActions.lua"
 
 
 def spell_list_problems():
@@ -653,6 +654,11 @@ def spell_list_problems():
         text = (ADDON / name).read_text(encoding="utf-8")
         if name != "UI/Actions.lua" and re.search(r"UI\.ActionColumn\(", text) and not re.search(r"strip:Pad\(|UI\.PickMove\(|UI\.PickColumn\(", text):
             problems.append(f"{name}: makes a tab column (UI.ActionColumn) but never hands it the D-pad (strip:Pad or UI.PickMove)")
+        # (The one exception, the author 11 Dec 4:54 PM: on Keybindings › All Actions L2 / R2 stay the
+        # window's page tabs and the D-pad alone reaches the column, its head row saying so in
+        # words. CLAUDE.md rule 10. Any other picker keeps {lt} / {rt} on its column.)
+        if name != RULE_10_EXCEPTION and (re.search(r"UI\.ActionColumn\([^()\n]*,[^()\n]*,[^()\n]*,", text) or re.search(r":Head\(", text)):
+            problems.append(f"{name}: a tab column without {{lt}} / {{rt}} on its head row; only {RULE_10_EXCEPTION} may (CLAUDE.md rule 10)")
     return problems
 
 

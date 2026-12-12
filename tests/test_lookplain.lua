@@ -17,7 +17,7 @@ function Run(ns)
 	local UI = ns.UI
 	local C = UI.COLOR
 	ns.db.welcomed = true
-	UI.Open("Keybindings", "Binds")
+	UI.Open("Keybindings", "All Actions")
 	local window, page = UI.window, UI.CurrentPage()
 
 	check(window.glow == nil and window.innerArt == nil, "no glow and no inner frame: the plain window")
@@ -27,18 +27,8 @@ function Run(ns)
 	local binds = window.pageTabs[2] -- (after Your Buttons)
 	check(binds.dress == nil and binds.underline:IsShown(), "the page strip's tabs plain (one piece missing: the whole tab plain)")
 	equal(binds:GetHeight(), UI.SIZES.tabs - 6, "at their old height")
-	local line = page.lines[page.at - page.top + 1]
-	check(line.wash == nil, "no wash")
-	equal(table.concat(line.bg.colorTexture, " "), table.concat(C.selected, " "), "the focus fill as before")
-	local barred, chevron = 0, 0
-	for index, each in ipairs(page.lines) do
-		local entry = page.list[page.top + index - 1]
-		if entry and entry.fold then
-			barred = barred + (each.bar:IsShown() and 1 or 0)
-			chevron = chevron + (each.fold and each.fold:IsShown() and 1 or 0)
-		end
-	end
-	check(barred > 0 and chevron == 0, "the section bar is there, so it is drawn")
+	local tab = page.strip.buttons[page.tabIndex]
+	check(tab.wash == nil and tab.bg:IsShown(), "the column's tab showing: the focus fill as before, no wash")
 	check(page.icon.frame == nil, "About's picture with no frame")
 	local set = {}
 	for _, atlas in ipairs(MOCK.atlasesUsed) do
