@@ -1,6 +1,6 @@
--- Ground Spells (Core/Ground.lua, UI/Pages/Ground.lua): the spec's promises (Padline spec: Ground
+-- Ground Spells (Core/Ground.lua, UI/Pages/Ground.lua): the spec's promises (FamiliarPad spec: Ground
 -- Spells, Double Tap, Healer D-pad, step 1).
---  1. With Press Twice, no button differs from a Padline without this step.
+--  1. With Press Twice, no button differs from a FamiliarPad without this step.
 --  2. At Your Target: the cast twice in one press, on a living enemy (anyone living for a
 --     helpful spell); with nobody, the With No Target choice and nothing else.
 --  3. At the Crosshair: one press, [@cursor].
@@ -44,7 +44,7 @@ local function Press(key, lt, rt)
 	MOCK.Triggers(false, false)
 end
 
--- Every attribute Padline writes on its buttons and rings out of a fight, and every key it binds,
+-- Every attribute FamiliarPad writes on its buttons and rings out of a fight, and every key it binds,
 -- as one text. (Not what the press snippet copies on each press, the last press's state: type,
 -- macrotext and the like without a layer's prefix.)
 local PRESS_STATE = { type = true, typerelease = true, macrotext = true, macro = true, spell = true, item = true,
@@ -66,7 +66,7 @@ local function Snapshot(ns)
 		end
 	end
 	for name, frame in pairs(_G) do
-		if type(name) == "string" and ((name:match("^PadlineButton%d+$") and bound[name]) or rings[name]) and type(frame) == "table" then
+		if type(name) == "string" and ((name:match("^FamiliarPadButton%d+$") and bound[name]) or rings[name]) and type(frame) == "table" then
 			for key, value in pairs(frame.attributes or {}) do
 				if not PRESS_STATE[key] then
 				local shown = type(value) == "table" and (value.GetName and value:GetName() or "frame") or tostring(value)
@@ -137,7 +137,7 @@ function Run(ns)
 
 	-- 7. At Your Target: A is taken for its LT set; its RT set still does the game's slot.
 	check(ns.SetGroundMode("target"), "set At Your Target")
-	equal((MOCK.BindingOf("PAD1") or {}).target, "PadlineButton" .. ns.SPOT.bottom.index, "A is Padline's now")
+	equal((MOCK.BindingOf("PAD1") or {}).target, "FamiliarPadButton" .. ns.SPOT.bottom.index, "A is FamiliarPad's now")
 	MOCK.fired = {}
 	Press("PAD1", true, false)
 	equal(MOCK.fired[1], "macro:/cast [@target,harm,nodead] " .. R3 .. "; [@cursor] " .. R3 .. "\n/cast [@target,harm,nodead] " .. R3,
@@ -147,7 +147,7 @@ function Run(ns)
 	equal(MOCK.fired[1], "action:" .. rtSlot, "RT + A: the game's slot, Shadow Bolt, as before")
 	MOCK.fired = {}
 	Press("PADLSTICK")
-	contains(MOCK.fired[1], "macro:/cast [@target,harm,nodead] " .. R3, "a Padline bind on L3 too")
+	contains(MOCK.fired[1], "macro:/cast [@target,harm,nodead] " .. R3, "a FamiliarPad bind on L3 too")
 	ns.SetGroundNoTarget("none")
 	MOCK.fired = {}
 	Press("PAD1", true, false)
@@ -170,7 +170,7 @@ function Run(ns)
 	-- A Hold and an Out of Combat action with a ground spell.
 	ns.SetBind("", "dleft", "combat", { kind = "spell", id = SHADOW_BOLT })
 	ns.SetBind("", "dleft", "hold", { kind = "spell", id = BLIZZARD })
-	local dleft = _G["PadlineButton" .. ns.SPOT.dleft.index]
+	local dleft = _G["FamiliarPadButton" .. ns.SPOT.dleft.index]
 	equal(dleft:GetAttribute("n-hold-macrotext"), "/cast [@cursor] Blizzard", "a Hold of Blizzard: one press")
 	equal(dleft:GetAttribute("n-combat-macrotext"), nil, "its press, Shadow Bolt, untouched")
 
@@ -189,7 +189,7 @@ function Run(ns)
 	equal(ns.GroundMacro({ kind = "spell", id = ROF1 }, "cursor"), nil, "no subtext yet: no one-press macro")
 	equal(MOCK.requested, ROF1, "the game asked to load the spell's text")
 	ns.SetBind("", "r3", "combat", { kind = "spell", id = ROF1 })
-	local r3 = _G["PadlineButton" .. ns.SPOT.r3.index]
+	local r3 = _G["FamiliarPadButton" .. ns.SPOT.r3.index]
 	equal(r3:GetAttribute("n-combat-macrotext"), nil, "R3 with Rain of Fire Rank 1: not a macro yet")
 	equal(r3:GetAttribute("n-combat-spell"), ROF1, "its own spell, by its rank's id")
 	MOCK.RANKS[ROF1] = "Rank 1"
@@ -266,7 +266,7 @@ function Run(ns)
 	UI.FitToScreen()
 	equal(page.box.name:GetText(), "Death and Decay", "the box: the first known from the list")
 
-	-- /padline check names the setting and the buttons.
+	-- /fpad check names the setting and the buttons.
 	ns.SetBind("RT", "dleft", "combat", { kind = "spell", id = BLIZZARD })
 	local said = {}
 	for _, line in ipairs(ns.CheckGame()) do

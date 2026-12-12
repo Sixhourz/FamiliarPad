@@ -3,7 +3,7 @@
 -- onto an empty cell, LB / RB jump groups, LT / RT change tab; A goes on to the secure button
 -- pointed at the item (and never in a fight); X marks junk; Y opens the item menu; R3 sorts;
 -- Options closes and Circle is Back; each mark is named on the line above the grid.
--- The game's bag key opens Padline's bags. At a vendor: Sell is the grid with junk first, X
+-- The game's bag key opens FamiliarPad's bags. At a vendor: Sell is the grid with junk first, X
 -- Sell Junk, Y Repair All, A twice for anything that isn't junk; Buy and Buyback are lists.
 -- Where they open: Position (Left, Middle, Right, Bottom Right, Edit Mode's place) and Size,
 -- whole on the screen at every size; the bags are a piece of Edit Mode.
@@ -37,7 +37,7 @@ function BeforeLoad()
 end
 
 function Run(ns)
-	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	-- (These are the game's own shoulders: FamiliarPad's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
 	local UI = ns.UI
 	local Bags = UI.Bags
@@ -56,10 +56,10 @@ function Run(ns)
 	equal(rows[1].group, "Gear", "Gear comes first")
 	equal(rows[#rows].group, "Junk", "and Junk last")
 
-	-- The game's bag key opens Padline's bags instead.
+	-- The game's bag key opens FamiliarPad's bags instead.
 	ToggleAllBags()
 	local frame = Bags.Frame()
-	check(frame and frame:IsShown(), "the game's bag key opens Padline's bags")
+	check(frame and frame:IsShown(), "the game's bag key opens FamiliarPad's bags")
 	check(not MOCK.gameBagsOpen, "and the game's own bags close again")
 	local state = Bags.State()
 	local first = state.entries[state.at]
@@ -94,7 +94,7 @@ function Run(ns)
 	Beside(GameTooltip, "TOPRIGHT", frame, "TOPLEFT", "no room on the right: the item's tooltip is left of the bags")
 	Beside(equipped, "TOPRIGHT", GameTooltip, "TOPLEFT", "Currently Equipped left of that")
 	Beside(second, "TOPRIGHT", equipped, "TOPLEFT", "and the second left of that")
-	-- (The game places them again by itself, a held Shift say: Padline's placing follows.)
+	-- (The game places them again by itself, a held Shift say: FamiliarPad's placing follows.)
 	TooltipComparisonManager:AnchorShoppingTooltips(true, true)
 	Beside(equipped, "TOPRIGHT", GameTooltip, "TOPLEFT", "the game draws it again: still in its place")
 	MOCK.equippedTwo, MOCK.tooltipWidth = nil, nil
@@ -162,10 +162,10 @@ function Run(ns)
 	MOCK.Pad("PADRSHOULDER")
 	local hearth = state.entries[state.at].row
 	equal(hearth.name, "Conjured Sourdough", "Use group, by name")
-	local use = _G.PadlineBagUse
+	local use = _G.FamiliarPadBagUse
 	equal(use:GetAttribute("item1"), hearth.slots[1][1] .. " " .. hearth.slots[1][2], "the secure button points at the row's slot")
 	check(not frame.gamePadButton, "out of a fight the window doesn't catch the pad: its keys are bindings")
-	equal(MOCK.BindingOf("PADDDOWN").target, "PadlineBagUse", "the D-pad is bound to the bag button too")
+	equal(MOCK.BindingOf("PADDDOWN").target, "FamiliarPadBagUse", "the D-pad is bound to the bag button too")
 	MOCK.fired = {}
 	local at = state.at
 	MOCK.Pad("PADDRIGHT")
@@ -206,7 +206,7 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PAD1")
 	check(ns.char.rings.items and #ns.char.rings.items.slices == 1, "Put in Ring adds it to the Items ring")
-	-- Bind, as the game's bag menu: the item waits for a button, Padline's bar lights up, and
+	-- Bind, as the game's bag menu: the item waits for a button, FamiliarPad's bar lights up, and
 	-- the button pressed (LT held: its LT layer) gets it as its In Combat action.
 	local bindRow = state.entries[state.at].row
 	MOCK.Pad("PAD4")
@@ -214,7 +214,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	check(Bags.Binding() == bindRow, "Bind: the item waits for a button")
 	check(not frame.menu:IsShown(), "the menu closes")
-	check(UI.Bar.root:GetFrameStrata() == "DIALOG", "Padline's bar lights up, as for the spellbook's Bind")
+	check(UI.Bar.root:GetFrameStrata() == "DIALOG", "FamiliarPad's bar lights up, as for the spellbook's Bind")
 	MOCK.Pad("PADFORWARD")
 	check(Bags.Binding() == nil, "Menu cancels")
 	MOCK.Pad("PAD4")
@@ -256,8 +256,8 @@ function Run(ns)
 	contains(words, "Close", "the prompt line: Options Close")
 	contains(words, "Back", "Circle Back")
 	contains(words, "Sort", "and R3 Sort")
-	-- Link in Chat: into Padline's own chat keyboard, never the game's edit box (the game blocked
-	-- that from Padline's code and its controller code stayed tainted: the author, 10 Dec).
+	-- Link in Chat: into FamiliarPad's own chat keyboard, never the game's edit box (the game blocked
+	-- that from FamiliarPad's code and its controller code stayed tainted: the author, 10 Dec).
 	local linked = state.entries[state.at].row
 	local opened = 0
 	local was = ChatFrameUtil
@@ -268,7 +268,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(opened, 0, "Link in Chat calls none of the game's chat code")
 	check(not frame:IsShown(), "it closes the bags")
-	check(ns.UI.Chat.Frame() and ns.UI.Chat.Frame():IsShown(), "and opens Padline's chat keyboard")
+	check(ns.UI.Chat.Frame() and ns.UI.Chat.Frame():IsShown(), "and opens FamiliarPad's chat keyboard")
 	contains(ns.UI.Chat.State().text, linked.link, "with the item's link in it")
 	ChatFrameUtil = was
 	ns.UI.Chat.Close()
@@ -347,12 +347,12 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	check(not frame:IsShown(), "B closes")
 
-	-- Every way the game toggles its bags opens Padline's (the author, 9 Dec: the backpack button,
-	-- which Padline's own Open All Bags action clicks, opened the game's bags).
+	-- Every way the game toggles its bags opens FamiliarPad's (the author, 9 Dec: the backpack button,
+	-- which FamiliarPad's own Open All Bags action clicks, opened the game's bags).
 	local function NextFrame() MOCK.now = MOCK.now + 0.02 end
 	NextFrame()
 	ToggleBag(0)
-	check(frame:IsShown() and not MOCK.gameBagsOpen, "the game's backpack button (ToggleBag) opens Padline's bags, not the game's")
+	check(frame:IsShown() and not MOCK.gameBagsOpen, "the game's backpack button (ToggleBag) opens FamiliarPad's bags, not the game's")
 	NextFrame()
 	ToggleBag(0)
 	check(not frame:IsShown() and not MOCK.gameBagsOpen, "and closes them again")
@@ -377,7 +377,7 @@ function Run(ns)
 	OpenAllBags(MerchantFrame)
 	check(not MOCK.gameBagsOpen, "the game's own bags, opened by its vendor window, close again (the author, 9 Dec: both showed)")
 	ToggleAllBags()
-	check(frame:IsShown() and not MOCK.gameBagsOpen, "the bag key at a vendor: Padline's vendor view stays, the game's bags stay shut")
+	check(frame:IsShown() and not MOCK.gameBagsOpen, "the bag key at a vendor: FamiliarPad's vendor view stays, the game's bags stay shut")
 	OpenAllBags(UIParent)
 	check(MOCK.gameBagsOpen, "another window's bags (mail, the bank) are left to the game")
 	CloseAllBags()
@@ -433,7 +433,7 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	check(not frame:IsShown(), "B closes")
 	equal(MOCK.fired[firedWas + 1], "macro:" .. UI.Bags.VENDOR_CLOSE,
-		"and leaves the vendor through its window's own close button, clicked as the game (not CloseMerchant from Padline's code)")
+		"and leaves the vendor through its window's own close button, clicked as the game (not CloseMerchant from FamiliarPad's code)")
 	equal(MOCK.vendorClosedBy, "the game's close button", "which closes the vendor")
 	equal(MerchantFrame:GetAlpha(), 1, "and the game's vendor window is back")
 	equal(MerchantFrame.navIgnored, nil, "with the pointer's mark taken off")

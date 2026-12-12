@@ -1,7 +1,7 @@
 -- Profiles: Save As Profile keeps the one in use; Saved Profile + Copy puts a saved one in and Undo
 -- puts back what was there; Reset To Default empties the spec's binds; a shared text reads
 -- back the same, a damaged one is refused and never run; Import keeps it as a saved profile.
--- Help › Debug: the switch, Lines Kept, Clear Log, Copy Log's box; /padline perf.
+-- Help › Debug: the switch, Lines Kept, Clear Log, Copy Log's box; /fpad perf.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -67,7 +67,7 @@ function Run(ns)
 
 	-- Sharing as text.
 	local text = ns.ProfileText(ns.db.profiles[name])
-	contains(text, "Padline1:", "the shared text starts with Padline1:")
+	contains(text, "FamiliarPad1:", "the shared text starts with FamiliarPad1:")
 	local back = ns.ReadProfileText(text)
 	equal(back and back.binds.LT.bottom.combat.id, 12294, "and reads back the same")
 	local odd = ns.ProfileText({ binds = {}, note = "a | pipe and ünïcode" })
@@ -81,7 +81,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	local box = UI.TextBox()
 	check(box:IsShown(), "Copy To Clipboard opens the text box")
-	contains(box.edit:GetText(), "Padline1:", "with the profile's text")
+	contains(box.edit:GetText(), "FamiliarPad1:", "with the profile's text")
 	check(box.edit.highlighted, "selected, ready to copy")
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(box))) do
 		check(false, "text box: " .. problem.text)
@@ -98,7 +98,7 @@ function Run(ns)
 	end
 	equal(imported, 1, "Import keeps the pasted profile as a saved one")
 
-	-- X deletes the saved profile picked, after asking in Padline's one dialog (group 6):
+	-- X deletes the saved profile picked, after asking in FamiliarPad's one dialog (group 6):
 	-- Cancel first and lit, so A straight away keeps it.
 	local function Count()
 		local count = 0
@@ -156,5 +156,5 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(GetCVar("taintLog"), "0", "Debug off puts the taint log back")
 	check(kept, "Lines Kept row")
-	check(#ns.SpeedReport() >= 1, "/padline perf answers")
+	check(#ns.SpeedReport() >= 1, "/fpad perf answers")
 end

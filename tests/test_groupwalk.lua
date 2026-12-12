@@ -1,7 +1,7 @@
 -- Walk Group Frames (Core/GroupWalk.lua): the game's own L1 walk over the party and raid frames, on
 -- a button the author picks (11 Dec), on the secure stand-in.
 --  1. With the special action on no button, nothing differs: the D-pad is the game's.
---  2. On a button, the D-pad is Padline's; the button's press targets where the walk stands,
+--  2. On a button, the D-pad is FamiliarPad's; the button's press targets where the walk stands,
 --     else the top-left frame.
 --  3. With that button held, the D-pad of its set steps over the frames as the screen shows them
 --     and targets each, wrapping at the edges as the game's pointer does.
@@ -9,10 +9,10 @@
 --  5. In a fight the walk goes on; nothing is written in a fight.
 --  6. A raid's frames are walked as a grid; with no frame of the game's shown, the group's order.
 --  7. A member leaving: the walk never stops on an empty place.
---  8. The game's L1 hint under the party frames is clear while Padline holds L1, and as it was after.
+--  8. The game's L1 hint under the party frames is clear while FamiliarPad holds L1, and as it was after.
 --
 -- Done when seen in the game: in a party with raid-style frames, hold the button, press Down three
--- times (each member targeted in turn), the same in a fight, and the L1 prompt gone with Padline's
+-- times (each member targeted in turn), the same in a fight, and the L1 prompt gone with FamiliarPad's
 -- targeting on.
 
 local party, raid, legend
@@ -107,16 +107,16 @@ function Run(ns)
 	-- 2. On X (Square).
 	ns.SetBind("", "left", "combat", { kind = "special", name = "GROUPWALK" })
 	for _, key in ipairs({ "PADDUP", "PADDDOWN", "PADDLEFT", "PADDRIGHT", "PAD3" }) do
-		check(MOCK.BindingOf(key) ~= nil, key .. " is Padline's while the special action is on a button")
+		check(MOCK.BindingOf(key) ~= nil, key .. " is FamiliarPad's while the special action is on a button")
 	end
 	equal(header:GetAttribute("walkbtn"), SQUARE, "the header knows which button walks")
 	equal(header:GetAttribute("walkset"), "n-", "and on which set")
-	check(PadlineGroupWalk ~= nil, "its button is there by name, for the macro to click")
+	check(FamiliarPadGroupWalk ~= nil, "its button is there by name, for the macro to click")
 
 	-- Alone: nobody to walk to.
 	Fire("PAD3")
-	equal(MOCK.fired[1], "macro:/click PadlineGroupWalk LeftButton 1", "X clicks the walk's button")
-	equal(PadlineGroupWalk:GetAttribute("padline-last"), "walk: nobody there", "alone: nobody there")
+	equal(MOCK.fired[1], "macro:/click FamiliarPadGroupWalk LeftButton 1", "X clicks the walk's button")
+	equal(FamiliarPadGroupWalk:GetAttribute("padline-last"), "walk: nobody there", "alone: nobody there")
 	equal(Walk("PADDDOWN"), nil, "alone: the held D-pad targets nobody")
 
 	-- A party of four, party3 an empty place.
@@ -212,10 +212,10 @@ function Run(ns)
 
 	-- 8. The game's L1 hint.
 	MOCK.Flush()
-	equal(legend:GetAlpha(), 1, "8. Padline doesn't hold L1: the game's L1 hint is as it was")
+	equal(legend:GetAlpha(), 1, "8. FamiliarPad doesn't hold L1: the game's L1 hint is as it was")
 	ns.SetOwnTargeting(true)
 	MOCK.Flush()
-	equal(legend:GetAlpha(), 0, "Padline's targeting holds L1: the hint is clear")
+	equal(legend:GetAlpha(), 0, "FamiliarPad's targeting holds L1: the hint is clear")
 	check(legend:IsShown(), "made clear, never hidden")
 	legend:SetAlpha(1)
 	legend:Hide()
@@ -223,7 +223,7 @@ function Run(ns)
 	equal(legend:GetAlpha(), 0, "the game showing it again: clear again")
 	ns.SetOwnTargeting(false)
 	MOCK.Flush()
-	equal(legend:GetAlpha(), 1, "Padline lets L1 go: as it was")
+	equal(legend:GetAlpha(), 1, "FamiliarPad lets L1 go: as it was")
 
 	-- 1 again. Off its button: nothing left.
 	ns.SetBind("", "left", "combat", nil)

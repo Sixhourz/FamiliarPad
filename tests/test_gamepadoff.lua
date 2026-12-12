@@ -1,4 +1,4 @@
--- Padline is for the game's Gamepad mode. With that off (Options, Gamepad), Padline is off, for
+-- FamiliarPad is for the game's Gamepad mode. With that off (Options, Gamepad), FamiliarPad is off, for
 -- all intents and purposes (the author, 8 Dec, after its bar stayed up in the top left): no bar, the
 -- game's own bar as the game has it, no button taken from the game, no window, no setup guide,
 -- the game's own bags, Start menu and cast bar. Turning Gamepad mode on brings it all back as
@@ -21,7 +21,7 @@ local function Wait(seconds)
 end
 
 function Run(ns)
-	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	-- (These are the game's own shoulders: FamiliarPad's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
 	local UI, Bar = ns.UI, ns.UI.Bar
 	ns.db.welcomed = true
@@ -31,29 +31,29 @@ function Run(ns)
 	ns.SetBind("LT", "bottom", "idle", { kind = "spell", id = 20154 })
 
 	-- On: as ever.
-	check(ns.Active(), "Gamepad mode on: Padline is on")
+	check(ns.Active(), "Gamepad mode on: FamiliarPad is on")
 	check(Bar.root:IsShown(), "its bar shows")
 	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "the game's bar is see-through")
-	equal(ns.BoundButtons(), 2, "and the button Padline was given is Padline's, and Start (the Main Menu)")
+	equal(ns.BoundButtons(), 2, "and the button FamiliarPad was given is FamiliarPad's, and Start (the Main Menu)")
 	GamepadRadial:Show()
 	GamepadRadial:GetScript("OnShow")(GamepadRadial)
 	local _, _, _, startX = GamepadRadial:GetPoint(1)
-	equal(startX, 0, "the Start menu opens where Padline was told to put it")
+	equal(startX, 0, "the Start menu opens where FamiliarPad was told to put it")
 	GamepadRadial:Hide()
-	SlashCmdList.PADLINE("")
-	check(UI.window:IsShown(), "/padline opens the window")
+	SlashCmdList.FAMILIARPAD("")
+	check(UI.window:IsShown(), "/fpad opens the window")
 
 	-- The game's Gamepad mode is turned off.
 	MOCK.ClearPrinted()
 	MOCK.GamepadMode(false)
-	check(not ns.Active(), "Gamepad mode off: Padline is off")
+	check(not ns.Active(), "Gamepad mode off: FamiliarPad is off")
 	check(not Bar.root:IsShown(), "no bar")
 	equal(GamepadMainActionBarFrame:GetAlpha(), 1, "the game's bar is the game's again")
 	equal(ns.BoundButtons(), 0, "no button is taken from the game")
 	equal(GetBindingAction("SHIFT-PAD1", true) or "", "", "its key goes where the game sends it")
 	check(not UI.window:IsShown(), "the window closes")
-	SlashCmdList.PADLINE("")
-	check(not UI.window:IsShown(), "/padline doesn't open it")
+	SlashCmdList.FAMILIARPAD("")
+	check(not UI.window:IsShown(), "/fpad doesn't open it")
 	check(MOCK.Printed():find("off while the game's Gamepad mode is off", 1, true), "and says why")
 	MOCK.padState = { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } },
 		buttons = { [9] = true, [10] = true } }
@@ -63,11 +63,11 @@ function Run(ns)
 	Wait(0.2)
 	ToggleAllBags()
 	check(MOCK.gameBagsOpen, "the bag key opens the game's own bags")
-	check(not (UI.Bags.Frame() and UI.Bags.Frame():IsShown()), "not Padline's")
+	check(not (UI.Bags.Frame() and UI.Bags.Frame():IsShown()), "not FamiliarPad's")
 	ToggleAllBags()
-	SlashCmdList.PADLINE("setup")
+	SlashCmdList.FAMILIARPAD("setup")
 	check(not (UI.Setup.Frame() and UI.Setup.Frame():IsShown()), "the setup guide doesn't open")
-	SlashCmdList.PADLINE("chat")
+	SlashCmdList.FAMILIARPAD("chat")
 	check(not (UI.Chat.Frame() and UI.Chat.Frame():IsShown()), "nor the chat keyboard")
 	check(not UI.EditMode.Enter(), "nor Edit Mode")
 	GamepadRadial:Show()
@@ -91,9 +91,9 @@ function Run(ns)
 	MOCK.GamepadMode(true)
 	check(ns.Active() and Bar.root:IsShown(), "Gamepad mode on again: the bar is back")
 	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "the game's bar see-through again")
-	equal(ns.BoundButtons(), 2, "Padline's buttons are Padline's again")
-	SlashCmdList.PADLINE("")
-	check(UI.window:IsShown(), "and /padline opens the window")
+	equal(ns.BoundButtons(), 2, "FamiliarPad's buttons are FamiliarPad's again")
+	SlashCmdList.FAMILIARPAD("")
+	check(UI.window:IsShown(), "and /fpad opens the window")
 	UI.window:Hide()
 
 	-- Turned off in a fight: the bar goes at once; the buttons are handed back after it.
@@ -110,7 +110,7 @@ function Run(ns)
 	-- The game's Enable Gamepad setting off: the same.
 	MOCK.padEnabled = false
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "0")
-	check(not ns.Active() and not Bar.root:IsShown(), "Enable Gamepad off: Padline is off, no bar")
+	check(not ns.Active() and not Bar.root:IsShown(), "Enable Gamepad off: FamiliarPad is off, no bar")
 	equal(ns.BoundButtons(), 0, "and no button taken")
 	MOCK.padEnabled = nil
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "1")

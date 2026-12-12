@@ -1,6 +1,6 @@
--- Special actions: the two every class uses that the game gives no binding Padline can fire.
+-- Special actions: the two every class uses that the game gives no binding FamiliarPad can fire.
 -- Summon Random Favorite Mount (the Mount Journal's own button: C_MountJournal.SummonByID(0))
--- and Eat / Drink (the best food or drink in your bags). Each is a macro Padline writes onto
+-- and Eat / Drink (the best food or drink in your bags). Each is a macro FamiliarPad writes onto
 -- the button; Eat / Drink is written again when the bags change, out of a fight.
 
 local _, ns = ...
@@ -98,13 +98,13 @@ ns.SPECIALS = {
 	CHAT = {
 		text = "Chat Keyboard",
 		icon = "Interface\\Icons\\INV_Letter_15",
-		Macro = function() return "/padline chat" end,
+		Macro = function() return "/fpad chat" end,
 	},
 	-- (the author, 9 Dec: binding on the real screen, on the real bar. UI/QuickBind.lua.)
 	QUICKBIND = {
 		text = "Quick Bind",
 		icon = "Interface\\Icons\\INV_Misc_Key_14",
-		Macro = function() return "/padline bind" end,
+		Macro = function() return "/fpad bind" end,
 	},
 	-- (the author, 11 Dec: "where is the bind to bind View Buffs?" The same press as the Main Menu's
 	-- View Buffs: the game's own Shortcuts bar button for it, down then up. Core/MainMenu.lua.)
@@ -115,30 +115,30 @@ ns.SPECIALS = {
 		Macro = function() return ns.MainMenu and ns.MainMenu.Macro(ns.MainMenu.ENTRIES.buffs) end,
 	},
 	OPENPADLINE = {
-		text = "Open Padline",
+		text = "Open FamiliarPad",
 		icon = "Interface\\Icons\\INV_Gizmo_01",
-		Macro = function() return "/padline" end,
+		Macro = function() return "/fpad" end,
 	},
 	-- (Blizzard's own names for the game's bindings.)
 	ZOOMIN = {
 		text = "Zoom In",
 		icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
-		Macro = function() return "/padline zoomin" end,
+		Macro = function() return "/fpad zoomin" end,
 	},
 	ZOOMOUT = {
 		text = "Zoom Out",
 		icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
-		Macro = function() return "/padline zoomout" end,
+		Macro = function() return "/fpad zoomout" end,
 	},
 	CENTERCAMERA = {
 		text = "Center Camera",
 		icon = "Interface\\Icons\\Ability_Hunter_EagleEye",
-		Macro = function() return "/padline centercamera" end,
+		Macro = function() return "/fpad centercamera" end,
 	},
 	FLIPCAMERA = {
 		text = "Flip Camera",
 		icon = "Interface\\Icons\\Ability_Rogue_Sprint",
-		Macro = function() return "/padline flipcamera" end,
+		Macro = function() return "/fpad flipcamera" end,
 	},
 }
 
@@ -218,7 +218,7 @@ end
 
 -- Where every action is now, asked once for a whole screen: map[ns.ActionKey(action)] = a list
 -- of { layer, spot, which, own }, in the layers' and the pad's order. own: the player put it
--- there (a bind of Padline's or the crossbar slot), so it can be taken off; not own: Padline's
+-- there (a bind of FamiliarPad's or the crossbar slot), so it can be taken off; not own: FamiliarPad's
 -- default targeting, which comes back by itself.
 function ns.BoundMap()
 	local map = {}
@@ -287,7 +287,7 @@ function ns.WhereBound(action, gameSpot, map, builtin)
 	return #found > 0 and table.concat(found, ", ") or "Not Bound"
 end
 
--- Takes an action off every button it is on: the ones the player put it on, and Padline's
+-- Takes an action off every button it is on: the ones the player put it on, and FamiliarPad's
 -- default targeting buttons too (ns.DefaultOff), and the game's own face button for it (Back on
 -- {right}...: ns.SetGameFaceOff) while it still has it, so an action put on another button moves
 -- there (the author, 11 Dec: Back stayed on Circle). gameSpot: that face button (found from the special
@@ -351,20 +351,20 @@ ns.SPECIAL_ACTIONS = {
 	{ action = { kind = "command", name = "SITORSTAND" }, group = "Everyday", which = "idle",
 		about = "The game's own Sit/Move Down." },
 	{ action = { kind = "command", name = "OPENALLBAGS" }, group = "Everyday", which = "idle",
-		about = "The game's own Open All Bags. With Use Padline's Bags on (Interface › Bags), it opens Padline's bags." },
+		about = "The game's own Open All Bags. With Use FamiliarPad's Bags on (Interface › Bags), it opens FamiliarPad's bags." },
 	{ action = { kind = "command", name = "TOGGLEWORLDMAP" }, group = "Everyday", which = "idle",
 		about = "The game's own Toggle World Map: it opens the map, and closes it again." },
 	{ action = { kind = "special", name = "CHAT" }, group = "Everyday", which = "idle",
-		about = "Opens Padline's chat keyboard in the middle of the screen. It works in a fight too." },
+		about = "Opens FamiliarPad's chat keyboard in the middle of the screen. It works in a fight too." },
 	{ action = { kind = "special", name = "QUICKBIND" }, group = "Everyday", which = "idle",
-		about = "Opens Quick Bind: Padline's window closes and your bar lights up where it sits. Press a button to select it, then another to move what is on it there. Out of a fight only." },
-	-- (the author, 10 Dec: "Where is the bind to open Padline?" Its built-in way, holding L3 + R3, shows
+		about = "Opens Quick Bind: FamiliarPad's window closes and your bar lights up where it sits. Press a button to select it, then another to move what is on it there. Out of a fight only." },
+	-- (the author, 10 Dec: "Where is the bind to open FamiliarPad?" Its built-in way, holding L3 + R3, shows
 	-- on its row; Help keeps the switch for that.)
 	{ action = { kind = "special", name = "OPENPADLINE" }, group = "Everyday", which = "idle",
 		builtin = function() return ns.db and ns.db.holdToOpen and "{l3} + {r3} held" or nil end,
-		about = "Opens Padline's window, or closes it. Out of a fight only, as the window is." },
+		about = "Opens FamiliarPad's window, or closes it. Out of a fight only, as the window is." },
 	-- (the author, 10 Dec: "Is zoom in and zoom out not a special action?" The game's own holds of L1 +
-	-- R1 come back with Padline's targeting: Core/Zoom.lua.)
+	-- R1 come back with FamiliarPad's targeting: Core/Zoom.lua.)
 	{ action = { kind = "special", name = "ZOOMIN" }, group = "Camera", which = "combat",
 		builtin = function() return ns.OwnTargeting() and "{lb} + {rb} + {rstick} up" or nil end,
 		about = "Moves the camera closer, a step a press. The game's own: hold {lb} and {rb} and push {rstick} up." },

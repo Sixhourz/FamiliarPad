@@ -1,11 +1,11 @@
--- The Main Menu ring (Core/MainMenu.lua, UI/Ring.lua; the author, 11 Dec): Padline's own copy of the
+-- The Main Menu ring (Core/MainMenu.lua, UI/Ring.lua; the author, 11 Dec): FamiliarPad's own copy of the
 -- game's Start wheel, opened by Start, on by default. Its four pages (Left 8, Middle 12 with
--- Padline's own, Right 3, Emotes 8; Left has 7 since Minimap Settings went, 11 Dec) in a fixed
+-- FamiliarPad's own, Right 3, Emotes 8; Left has 7 since Minimap Settings went, 11 Dec) in a fixed
 -- order; L1 / R1 change page, D-pad Up is Emotes, D-pad Down is Sit / Stand, Circle goes back or
 -- closes, Start again closes. Every spot is a secure press; View Buffs presses the game's own
 -- Shortcuts bar button (greyed with nothing to view), Game Menu gives Cross the game's Game Menu
 -- key for a few seconds. The switch gives Start back, and so does
--- Padline being off. The ring passes the layout check on every page at every screen size.
+-- FamiliarPad being off. The ring passes the layout check on every page at every screen size.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -87,9 +87,9 @@ function Run(ns)
 	equal(ring.name, "Main Menu", "named as the game's own: Main Menu")
 	equal(#ring.pages, 4, "four pages: Left, Middle, Right and Emotes")
 	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "7 10 5 8",
-		"Left 7 (the game's 8 less Minimap Settings), Middle 10 (the game's 8, Padline, Reload UI), Right 5 (the game's 3, Quick Bind, Padline Edit Mode), Emotes 8")
+		"Left 7 (the game's 8 less Minimap Settings), Middle 10 (the game's 8, FamiliarPad, Reload UI), Right 5 (the game's 3, Quick Bind, FamiliarPad Edit Mode), Emotes 8")
 	equal(ring.slices, ring.pages[2], "it opens on the Middle page, as the game's own")
-	-- Everything the game's wheel has, and Padline's own on the page it opens on.
+	-- Everything the game's wheel has, and FamiliarPad's own on the page it opens on.
 	local all = {}
 	for page = 1, 4 do
 		for _, slice in ipairs(ring.pages[page]) do
@@ -102,10 +102,10 @@ function Run(ns)
 		check(all[name] ~= nil and all[name] <= 3, name .. " is on it, on a main page")
 	end
 	equal(all["Minimap Settings"], nil, "Minimap Settings is not on it (only the game's wheel or the mouse opens it)")
-	for _, name in ipairs({ "Padline", "Reload UI" }) do
+	for _, name in ipairs({ "FamiliarPad", "Reload UI" }) do
 		equal(all[name], 2, name .. " is on the page it opens on")
 	end
-	for _, name in ipairs({ "Quick Bind", "Padline Edit Mode" }) do
+	for _, name in ipairs({ "Quick Bind", "FamiliarPad Edit Mode" }) do
 		equal(all[name], 3, name .. " is on the Right page (R1), so the main page isn't crowded (the author, 11 Dec 3:16 PM)")
 	end
 	-- The order is fixed (the thumb learns it): the game's four main entries at the compass points.
@@ -115,7 +115,7 @@ function Run(ns)
 
 	-- Start opens it, on by default (the author's one exception to "a first enable takes over nothing").
 	equal(ns.db.mainMenu.start, true, "on by default")
-	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "Start is Padline's")
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "Start is FamiliarPad's")
 	local sounds = {}
 	local played = PlaySound
 	PlaySound = function(id) table.insert(sounds, id) end
@@ -132,10 +132,10 @@ function Run(ns)
 	Point(3, 12)
 	display:GetScript("OnUpdate")(display, 0.02)
 	MOCK.Advance(0.3)
-	local sliceTip = _G.PadlineTargetTooltip
+	local sliceTip = _G.FamiliarPadTargetTooltip
 	check(sliceTip and sliceTip:IsShown(), "the lit entry shows its tooltip after a moment")
-	equal(sliceTip and sliceTip.lines[1], "Padline", "its name")
-	check(sliceTip and (sliceTip.lines[2] or ""):find("Opens Padline's window") ~= nil, "and its line")
+	equal(sliceTip and sliceTip.lines[1], "FamiliarPad", "its name")
+	check(sliceTip and (sliceTip.lines[2] or ""):find("Opens FamiliarPad's window") ~= nil, "and its line")
 	local _, beside = sliceTip:GetPoint(1)
 	check(beside == display, "beside the wheel")
 	MOCK.Stick(0, 0)
@@ -145,7 +145,7 @@ function Run(ns)
 	equal(#MOCK.fired, 0, "(nothing fired)")
 	sounds = {}
 	Start()
-	equal(Names(display), "Character, Professions, Padline, Bags, Spellbook, Game Menu, Chat, Quest & Maps, Reload UI, Talents",
+	equal(Names(display), "Character, Professions, FamiliarPad, Bags, Spellbook, Game Menu, Chat, Quest & Maps, Reload UI, Talents",
 		"every name shows round the wheel, always")
 	check(display.dots[2]:IsShown() and display.dots[2].atlas == "gamepad-radialgamemenu-cursorbg-neutral", "the page dots: the middle one lit")
 	equal(display.dots[1].atlas, "gamepad-radialgamemenu-cursorbg-inactive", "the others not")
@@ -165,7 +165,7 @@ function Run(ns)
 	-- The hub names the entry picked.
 	Point(3, 12)
 	Tick(ring)
-	equal(display.name:GetText(), "Padline", "the stick on Padline: the hub says Padline")
+	equal(display.name:GetText(), "FamiliarPad", "the stick on FamiliarPad: the hub says FamiliarPad")
 	check(display.wheel.slice:IsShown(), "its slice lit")
 	local gold = UI.COLOR.gold
 	equal(display.entries[3].name.color and display.entries[3].name.color[1], gold[1], "its name gold")
@@ -177,7 +177,7 @@ function Run(ns)
 	MOCK.Press("PADRSHOULDER")
 	MOCK.Press("PADRSHOULDER", true)
 	equal(display.page, 3, "R1: the Right page")
-	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, Padline Edit Mode", "its three, closed up, then Quick Bind and Padline Edit Mode")
+	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, FamiliarPad Edit Mode", "its three, closed up, then Quick Bind and FamiliarPad Edit Mode")
 	equal(sounds[#sounds], 370999, "with the wheel's own page sound")
 	check(display.dots[3].atlas == "gamepad-radialgamemenu-cursorbg-neutral", "the third dot lit")
 	MOCK.Press("PADRSHOULDER")
@@ -191,17 +191,17 @@ function Run(ns)
 	MOCK.Press("PADLSHOULDER", true)
 	equal(display.page, 2, "L1: the Middle page")
 
-	-- Choosing an entry: Padline (slice 3 of 12) presses Padline's own Open Padline.
+	-- Choosing an entry: FamiliarPad (slice 3 of 12) presses FamiliarPad's own Open FamiliarPad.
 	MOCK.fired = {}
 	Choose(3, 12)
-	equal(MOCK.fired[1], "macro:" .. ns.SpecialMacro("OPENPADLINE"), "Padline chosen: Padline's own Open Padline, a secure press")
+	equal(MOCK.fired[1], "macro:" .. ns.SpecialMacro("OPENPADLINE"), "FamiliarPad chosen: FamiliarPad's own Open FamiliarPad, a secure press")
 	check(not ring.frame:IsShown(), "and the Main Menu closes")
 	equal(sounds[#sounds], 371001, "with the wheel's own closing sound")
 	if UI.window and UI.window:IsShown() then UI.Close() end
 
 	-- The pick is the slice lit (the author hit neighbours, 11 Dec): the stick crosses into the
-	-- top-right quarter on Professions (slice 2), then moves inside that quarter to Padline (slice
-	-- 3), which sends no direction key, and comes back: Padline, as lit.
+	-- top-right quarter on Professions (slice 2), then moves inside that quarter to FamiliarPad (slice
+	-- 3), which sends no direction key, and comes back: FamiliarPad, as lit.
 	MOCK.fired = {}
 	Start()
 	Point(2, 12)
@@ -209,20 +209,20 @@ function Run(ns)
 	MOCK.Press("PADRSTICKUP")
 	Point(3, 12)
 	Tick(ring)
-	equal(display.name:GetText(), "Padline", "Padline lit")
+	equal(display.name:GetText(), "FamiliarPad", "FamiliarPad lit")
 	MOCK.Stick(0.05, 0.05)
 	Tick(ring)
 	MOCK.Press("PADRSTICKUP", true)
-	equal(MOCK.fired[1], "macro:" .. ns.SpecialMacro("OPENPADLINE"), "Padline picked, as lit, not Professions")
+	equal(MOCK.fired[1], "macro:" .. ns.SpecialMacro("OPENPADLINE"), "FamiliarPad picked, as lit, not Professions")
 	if UI.window and UI.window:IsShown() then UI.Close() end
 	-- A stick resting a little past a slice's edge keeps it lit (5 degrees), no flicker.
 	Start()
 	Point(3, 12)
 	Tick(ring)
-	local edge = math.rad(90 + 3) -- (Padline's edge with Bags is at 90 degrees, ten slices; 3 past it)
+	local edge = math.rad(90 + 3) -- (FamiliarPad's edge with Bags is at 90 degrees, ten slices; 3 past it)
 	MOCK.Stick(0.9 * math.sin(edge), 0.9 * math.cos(edge))
 	Tick(ring)
-	equal(display.name:GetText(), "Padline", "3 degrees past its edge: still Padline")
+	equal(display.name:GetText(), "FamiliarPad", "3 degrees past its edge: still FamiliarPad")
 	edge = math.rad(90 + 8)
 	MOCK.Stick(0.9 * math.sin(edge), 0.9 * math.cos(edge))
 	Tick(ring)
@@ -368,14 +368,14 @@ function Run(ns)
 			gameMenu:SetShown(not gameMenu:IsShown())
 		end
 	end)
-	-- The pick's macro as the game runs it: each line in turn, a click or Padline's own command.
+	-- The pick's macro as the game runs it: each line in turn, a click or FamiliarPad's own command.
 	local function RunMacro(text)
 		for line in text:gmatch("[^\n]+") do
 			local name = line:match("^/click%s+(%S+)")
 			if name and _G[name] then
 				_G[name]:Click("LeftButton")
-			elseif line:match("^/padline ") then
-				SlashCmdList.PADLINE(line:match("^/padline (.*)$"))
+			elseif line:match("^/fpad ") then
+				SlashCmdList.FAMILIARPAD(line:match("^/fpad (.*)$"))
 			end
 		end
 	end
@@ -383,7 +383,7 @@ function Run(ns)
 	Start()
 	Choose(7, 12)
 	local pick = (MOCK.fired[1] or ""):match("^macro:(.*)$") or ""
-	equal(pick, "/padline gamemenu place\n/click MainMenuMicroButton\n/padline gamemenu after", "Game Menu: the game's own button, put under the pointer for the click")
+	equal(pick, "/fpad gamemenu place\n/click MainMenuMicroButton\n/fpad gamemenu after", "Game Menu: the game's own button, put under the pointer for the click")
 	RunMacro(pick)
 	check(gameMenu:IsShown(), "one press opens the game's Game Menu")
 	check(not MainMenu.Armed(), "and nothing is left on Cross")
@@ -408,18 +408,18 @@ function Run(ns)
 	MOCK.Advance(0.01)
 	check(MainMenu.Armed(), "so Cross opens it")
 	MainMenu.Disarm("test")
-	SlashCmdList.PADLINE("gamemenu")
+	SlashCmdList.FAMILIARPAD("gamemenu")
 	equal((MOCK.BindingOf("PAD1") or {}).target, "TOGGLEGAMEMENU", "Cross is the game's Game Menu key now")
 	local notice = UI.Notice(MainMenu.Armed() and "{bottom} Game Menu" or nil)
 	check(notice:IsShown(), "a word on the screen says so")
 	MOCK.Advance(MainMenu.ARM_SECONDS + 0.1)
 	check(not MainMenu.Armed(), "a few seconds later it is taken back")
-	check((MOCK.BindingOf("PAD1") or {}).target ~= "TOGGLEGAMEMENU", "Cross is Padline's again")
+	check((MOCK.BindingOf("PAD1") or {}).target ~= "TOGGLEGAMEMENU", "Cross is FamiliarPad's again")
 	check(not notice:IsShown(), "and the word goes")
-	SlashCmdList.PADLINE("gamemenu")
+	SlashCmdList.FAMILIARPAD("gamemenu")
 	MOCK.EnterCombat()
 	check(not MainMenu.Armed(), "a fight starting takes it back at once")
-	SlashCmdList.PADLINE("gamemenu")
+	SlashCmdList.FAMILIARPAD("gamemenu")
 	check(not MainMenu.Armed(), "in a fight it gives nothing")
 	MOCK.LeaveCombat()
 	_G.MainMenuMicroButton = nil -- (the stand-ins for the game's)
@@ -434,7 +434,7 @@ function Run(ns)
 	check(ring.frame:IsShown(), "in a fight: it opens")
 	MOCK.Press("PADRSHOULDER")
 	MOCK.Press("PADRSHOULDER", true)
-	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, Padline Edit Mode", "and R1 changes page")
+	equal(Names(display), "Calendar, Clock, PvP, Quick Bind, FamiliarPad Edit Mode", "and R1 changes page")
 	Choose(3, 5)
 	equal(MOCK.fired[1], "macro:/pvp", "PvP chosen: /pvp")
 	MOCK.LeaveCombat()
@@ -463,31 +463,31 @@ function Run(ns)
 	ns.ApplyBinds("test")
 	check(ring.pages[1][5].macro ~= nil, "the button back: View Buffs presses again")
 
-	-- The switch gives Start back to the game's wheel; on again, Padline's.
+	-- The switch gives Start back to the game's wheel; on again, FamiliarPad's.
 	MainMenu.SetStart(false)
 	equal(MOCK.BindingOf("PADFORWARD"), nil, "switch off: Start is the game's own again")
 	equal(ns.BoundButtons(), 0, "and no button is taken")
 	MainMenu.SetStart(true)
-	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "on: Padline's again")
-	-- Padline off (the game's Gamepad setting off): Start is the game's.
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "on: FamiliarPad's again")
+	-- FamiliarPad off (the game's Gamepad setting off): Start is the game's.
 	MOCK.padEnabled = false
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "0")
-	equal(MOCK.BindingOf("PADFORWARD"), nil, "Padline off: Start is the game's own")
+	equal(MOCK.BindingOf("PADFORWARD"), nil, "FamiliarPad off: Start is the game's own")
 	MOCK.padEnabled = nil
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "1")
-	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "on again: Padline's")
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "on again: FamiliarPad's")
 
 	-- {menu} Goes Back First: Off by default; how it backs out first: tests/test_startback.lua.
 	check(not MainMenu.BackFirst(), "Off by default")
 	MainMenu.SetBackFirst(true)
-	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "On, nothing open: Start stays Padline's button")
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "On, nothing open: Start stays FamiliarPad's button")
 	MainMenu.SetStart(false)
 	check(not MainMenu.BackFirst(), "Main Menu Off: Back First does nothing")
 	equal(MOCK.BindingOf("PADFORWARD"), nil, "and Start is the game's own wheel")
 	MainMenu.SetStart(true)
 	check(MainMenu.BackFirst(), "Main Menu On again: Back First is back")
 	MainMenu.SetBackFirst(false)
-	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "Off: Start is Padline's button, as before")
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "Off: Start is FamiliarPad's button, as before")
 
 	-- The Rings page lists it under From the game, drawn with the game's own pictures; it passes
 	-- the layout check at every size.
@@ -532,7 +532,7 @@ function Run(ns)
 	MOCK.uiParentSize = { 1920, 1080 }
 	local EM = UI.EditMode
 	local piece = ns.Piece("mainmenu")
-	check(piece and piece.own, "Edit Mode has a Main Menu piece of Padline's")
+	check(piece and piece.own, "Edit Mode has a Main Menu piece of FamiliarPad's")
 	equal(piece.name, "Main Menu", "named Main Menu")
 	check(EM.Enter(), "Edit Mode opens")
 	local state = EM.State()
@@ -591,7 +591,7 @@ function Run(ns)
 	MOCK.uiParentSize = nil
 
 	-- Every page passes the layout check at every screen size, the longest names wrapped inside
-	-- their slices ("Padline Edit Mode", "Quest & Maps"), and stays on the screen.
+	-- their slices ("FamiliarPad Edit Mode", "Quest & Maps"), and stays on the screen.
 	PlaySound = played
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
@@ -640,9 +640,9 @@ function Run(ns)
 	end
 	_G[MainMenu.START_BUTTON] = nil
 	MainMenuBarBackpackButton = nil
-	-- /padline check names each spot's game button, there or missing.
+	-- /fpad check names each spot's game button, there or missing.
 	local report = ns.CheckReport()
-	contains(report, "The Main Menu ring: ", "/padline check has a Main Menu line")
+	contains(report, "The Main Menu ring: ", "/fpad check has a Main Menu line")
 	contains(report, "missing: ", "the buttons this mock lacks are named")
 	contains(report, "View Buffs's button there", "and View Buffs's button is there")
 

@@ -3,7 +3,7 @@
 -- where something is wrong: OUT (a part reaching out of its parent), OVER (two pieces of text
 -- or buttons on top of each other), CUT (text cut short), TIGHT (neighbours closer than the
 -- spacing allows), ZERO (a part with no size), OFFGRID (a row of a height the theme doesn't
--- have), RAWKEY (a button's token, "{lt}", showing as text instead of the button's picture). UI.CheckOnScreen adds OFFSCREEN for pieces on the screen itself. /padline debug
+-- have), RAWKEY (a button's token, "{lt}", showing as text instead of the button's picture). UI.CheckOnScreen adds OFFSCREEN for pieces on the screen itself. /fpad debug
 -- layout runs both on what is showing and writes the report to the debug log. The tests run
 -- the same check on their stand-in for the game (tests/test_layout.lua).
 --
@@ -95,7 +95,7 @@ local function IsButton(object)
 	return kind == "Button" or kind == "CheckButton"
 end
 
--- Whether a part is Padline's own, for OUT: one it named, or text on a frame it named. The
+-- Whether a part is FamiliarPad's own, for OUT: one it named, or text on a frame it named. The
 -- art and pieces of Blizzard's templates (a window's frame, a close button, a checkbox's
 -- label beside it, a scroll bar's arrows) often reach out of their frames on purpose.
 local function OurPart(object)
@@ -357,14 +357,14 @@ function UI.CheckOnScreen(frames)
 	return problems
 end
 
--- Every root Padline has shown: the window, and its on-screen pieces (UI.Roots, filled by each
+-- Every root FamiliarPad has shown: the window, and its on-screen pieces (UI.Roots, filled by each
 -- file that makes one).
 UI.roots = UI.roots or {}
 function UI.AddRoot(frame, onScreen)
 	table.insert(UI.roots, { frame = frame, onScreen = onScreen })
 end
 
--- /padline debug layout: the check on everything Padline shows now, written to the debug log
+-- /fpad debug layout: the check on everything FamiliarPad shows now, written to the debug log
 -- (and shown in a box when there is one). Returns the report's lines and how many problems.
 function UI.LayoutReport()
 	local width, height = GetPhysicalScreenSize()
@@ -399,6 +399,6 @@ function UI.DebugLayout()
 	end
 	ns.Print("layout: %d problems%s", total, ns.DebugOn() and " (details in the debug log)" or "; turn debug on for details")
 	if UI.ShowText then
-		UI.ShowText("Padline layout", table.concat(lines, "\n"))
+		UI.ShowText("FamiliarPad layout", table.concat(lines, "\n"))
 	end
 end

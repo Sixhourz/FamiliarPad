@@ -1,6 +1,6 @@
 -- My Account rings and the Rings tab's cards (the AccountRings board, agreed 11 Dec; the author's YES
 -- 9:18 AM CT to rings every character shares). The + card under My Account makes a ring kept in
--- PadlineDB, so every character has it; binds stay each character's own. More (Square) on a card
+-- FamiliarPadDB, so every character has it; binds stay each character's own. More (Square) on a card
 -- of your own: Rename, Move to, Copy to, Delete Ring, in the one choice list; on a game ring:
 -- Copy to this character or My Account. Move takes this character's binds with it; Delete takes
 -- the ring off its buttons. A slice this character can't use is greyed with "Not known", never
@@ -76,7 +76,7 @@ function Run(ns)
 	local acct = edit.id
 	equal(acct, "acct1", "Cross makes My Account's first ring")
 	equal(UI.CurrentPage(), UI.RingsPage, "and opens it in the editor")
-	check(PadlineDB.accountRings.acct1 ~= nil, "kept in PadlineDB, which every character reads")
+	check(FamiliarPadDB.accountRings.acct1 ~= nil, "kept in FamiliarPadDB, which every character reads")
 	check(ns.char.rings.acct1 == nil, "not in this character's file")
 	contains(UI.RingsPage.ringKind:GetText(), "My Account ring", "the editor says whose it is")
 
@@ -130,7 +130,7 @@ function Run(ns)
 	MOCK.Pad("PAD3")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PAD1")
-	check(PadlineDB.accountRings.acct1 == nil, "Move to Testpal: gone from My Account")
+	check(FamiliarPadDB.accountRings.acct1 == nil, "Move to Testpal: gone from My Account")
 	local mine = edit.id
 	check(ns.char.rings[mine] ~= nil and not ns.IsAccountRing(mine), "and this character's own now")
 	equal(#ns.char.rings[mine].slices, 2, "with its slices")
@@ -148,21 +148,21 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	local copy = edit.id
 	check(ns.IsAccountRing(copy), "the copy is in My Account")
-	equal(PadlineDB.accountRings[copy].name, "Ring 1", "with the same name")
+	equal(FamiliarPadDB.accountRings[copy].name, "Ring 1", "with the same name")
 	check(ns.char.rings[mine] ~= nil, "the first one stays")
 	bind = ns.GetBind("LT", "up")
 	equal(bind and bind.combat and bind.combat.name, mine, "and keeps its bind")
-	PadlineDB.accountRings[copy].slices[1] = nil
+	FamiliarPadDB.accountRings[copy].slices[1] = nil
 	equal(#ns.char.rings[mine].slices, 2, "a copy, not the same table")
 
-	-- More › Rename, on Padline's keyboard, above the window (the author, 11 Dec: the paste box was
+	-- More › Rename, on FamiliarPad's keyboard, above the window (the author, 11 Dec: the paste box was
 	-- drawn behind the cards).
 	check(Go(copy), "Right to the copy")
 	MOCK.Pad("PAD3")
 	MOCK.Pad("PAD1")
 	local keys = UI.Chat.Frame()
-	check(keys and keys:IsShown() and UI.Chat.State().ask, "Rename opens Padline's keyboard, asking for the name")
-	check(keys.strata == "FULLSCREEN_DIALOG" and keys.raised, "above Padline's window")
+	check(keys and keys:IsShown() and UI.Chat.State().ask, "Rename opens FamiliarPad's keyboard, asking for the name")
+	check(keys.strata == "FULLSCREEN_DIALOG" and keys.raised, "above FamiliarPad's window")
 	equal(UI.Chat.State().text, "Ring 1", "it starts with the name it has")
 	equal(keys.askTitle:GetText(), "Rename Ring 1", "titled Rename and the ring's name")
 	check(not keys.channels[1]:IsShown(), "no chat channels")
@@ -174,7 +174,7 @@ function Run(ns)
 	MOCK.Pad("PADFORWARD") -- (Options: Done)
 	check(not keys:IsShown(), "Options: Done, the keyboard shuts")
 	check(not UI.Chat.State().ask and keys.strata == "DIALOG", "and is the chat keyboard again")
-	equal(PadlineDB.accountRings[copy].name, "Shared", "renamed")
+	equal(FamiliarPadDB.accountRings[copy].name, "Shared", "renamed")
 	equal(Lit().name:GetText(), "Shared", "its card says so")
 
 	-- More › Delete Ring asks first in the one box, then takes it off its button.

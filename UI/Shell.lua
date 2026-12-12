@@ -1,6 +1,6 @@
 -- The window every setting screen lives in (redesign group 1, 10 Dec: scope, 13 promises and the
 -- done test in the spec doc, section "Redesign group 1"): the game's metal frame round it, its
--- title band (Padline in the game's yellow; L3 with Simple / Advanced and the profile on the
+-- title band (FamiliarPad in the game's yellow; L3 with Simple / Advanced and the profile on the
 -- right), the rail of sections across the top (LB / RB move along it, wrapping), the tabs of the
 -- section under it (none when it has one), the page, and the prompt line. Driven with the pad: the window takes pad buttons while it's open
 -- (OnGamePadButtonDown), and the same scheme works on every screen:
@@ -71,7 +71,7 @@ function UI.PadKeys(frame, button, secureSpot, handler)
 			frame:Hide()
 		end
 	end)
-	-- (Padline's own button bindings are set again after a fight and on spec changes; the
+	-- (FamiliarPad's own button bindings are set again after a fight and on spec changes; the
 	-- window's go on top again so they stay the newest.)
 	ns.Listen("BINDS_APPLIED", function()
 		if frame:IsShown() then
@@ -149,7 +149,7 @@ local function Make()
 	top:SetHeight(F.top)
 	local title = UI.Text(top, "GameFontNormalLarge", C.title)
 	title:SetPoint("CENTER")
-	title:SetText("Padline")
+	title:SetText("FamiliarPad")
 	window.title = title
 	window.profile = UI.Text(top, "GameFontHighlightSmall", C.muted)
 	window.profile:SetPoint("RIGHT", -S.pad, 0)
@@ -239,7 +239,7 @@ local function Make()
 			self:SetPropagateKeyboardInput(false) -- a pad press never goes on to the game
 		end
 		local spot = KEY_SPOT[key] or key
-		-- (Padline's keyboard asking for a name over the window: the window takes the pad
+		-- (FamiliarPad's keyboard asking for a name over the window: the window takes the pad
 		-- first, so it hands the press on. Rename, the author 11 Dec.)
 		if UI.Chat and UI.Chat.Asking() then
 			UI.Chat.Pad(spot)
@@ -883,9 +883,9 @@ PadPress = function(spot)
 end
 
 ns.defaults.advanced = false
--- The first time Padline opens it shows the setup guide (UI/Setup.lua), every step skippable.
+-- The first time FamiliarPad opens it shows the setup guide (UI/Setup.lua), every step skippable.
 ns.defaults.welcomed = false
--- And by itself on the first login with Padline (the author 8 Dec: he expected it there), a few
+-- And by itself on the first login with FamiliarPad (the author 8 Dec: he expected it there), a few
 -- seconds in, once the game has settled; after a fight if one is on. Only ever once.
 UI.WELCOME_DELAY = 4
 local function Welcome()
@@ -978,8 +978,8 @@ function UI.Open(section, tab)
 	UI.ShowSection(section)
 end
 
--- Hold L3 + R3 for one second to open or close Padline from anywhere (in a fight it says it
--- can't, as the Game Menu's button and /padline do). Read from the pad's state ten times a second; it fires once per hold.
+-- Hold L3 + R3 for one second to open or close FamiliarPad from anywhere (in a fight it says it
+-- can't, as the Game Menu's button and /fpad do). Read from the pad's state ten times a second; it fires once per hold.
 ns.defaults.holdToOpen = true
 local HOLD_TIME = 1
 local function StickButton(key, fallback)
@@ -999,7 +999,7 @@ function UI.CheckHold()
 	since = since or GetTime()
 	if GetTime() - since >= HOLD_TIME and not fired then
 		fired = true
-		ns.Log("input", "L3 + R3 held: open Padline")
+		ns.Log("input", "L3 + R3 held: open FamiliarPad")
 		UI.Toggle()
 	end
 end
@@ -1018,7 +1018,7 @@ end
 UI.PadHeld = PadHeld
 local SHOULDER_KEY = { lb = { "PADLSHOULDER", 5 }, rb = { "PADRSHOULDER", 6 } }
 
--- Double Tap while a Padline screen has the pad's keys (Quick Bind): the pad itself read on each
+-- Double Tap while a FamiliarPad screen has the pad's keys (Quick Bind): the pad itself read on each
 -- look, as the triggers' secure buttons do in play (Core/DoubleTap.lua). A tap: the trigger
 -- pressed and let go inside the Hold Time, nothing else pressed; then the same trigger pressed
 -- again inside Double Tap Speed's wait, the other not held: its set for as long as it is held.
@@ -1130,7 +1130,7 @@ ns.AfterLoad(function()
 	end)
 end)
 
--- The game's Gamepad mode goes off: everything Padline has open closes. (The bar and the cast
+-- The game's Gamepad mode goes off: everything FamiliarPad has open closes. (The bar and the cast
 -- bar look after themselves; a part that can't be hidden in a fight is never open in one.)
 ns.Listen("ACTIVE_CHANGED", function(_, on)
 	if on then

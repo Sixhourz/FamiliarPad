@@ -6,12 +6,12 @@ until it's done (then move it to Done with its commit).
 ## Asked 10 Dec evening, from the author's first test of the redesign (not built yet)
 
 - Bags answer the mouse as the game's do (pick up and drop, right-click use, shift-click link, drag to bank, trade, mail, bar): read Controller Forever's bag cells first. Picking an item up with the pad: asked the author what for.
-- Bags Sort: the press arrives and C_Container.SortBags runs (Controller Forever calls the same), but Padline's grid is its own grouped order, so nothing moves on screen. Keep, drop or explain: his call.
-- Colours read lighter than set in his screenshots: tell HDR or gamma from Padline's own textures before changing any.
+- Bags Sort: the press arrives and C_Container.SortBags runs (Controller Forever calls the same), but FamiliarPad's grid is its own grouped order, so nothing moves on screen. Keep, drop or explain: his call.
+- Colours read lighter than set in his screenshots: tell HDR or gamma from FamiliarPad's own textures before changing any.
 - The blocked-action recorder missed ADDON_ACTION_BLOCKED for Link in Chat: find why.
-- The bag key (ToggleAllBags, ToggleBackpack, ToggleBag) still closes the game's bags from Padline's code (CloseAllBags) away from a vendor: the same kind of call Controller Forever never makes (GAME_FACTS, taint). Change it as at the vendor: leave them open and faded, and close them with a secure click of the game's backpack button.
-- Vendor: does TradeSkillMaster alone (Padline off) block the game's Back after a vendor? the author's one-minute test (GAME_FACTS).
-- Vendor and the game's other windows (the author, 10 Dec 6:51 PM: "I dont want to break interface interactions bc the game does it for controller really well"): facts on how the game's controller mode moves between open windows (the triggers), what its bags do beside a vendor, bank, trade and mail, how Controller Forever joins in; a list of every place Padline sets aside, hides or takes input from a game window; then a proposal where the game's window stays and Padline's bags are one stop beside it. Facts and proposal to the overseer, then a card for the author.
+- The bag key (ToggleAllBags, ToggleBackpack, ToggleBag) still closes the game's bags from FamiliarPad's code (CloseAllBags) away from a vendor: the same kind of call Controller Forever never makes (GAME_FACTS, taint). Change it as at the vendor: leave them open and faded, and close them with a secure click of the game's backpack button.
+- Vendor: does TradeSkillMaster alone (FamiliarPad off) block the game's Back after a vendor? the author's one-minute test (GAME_FACTS).
+- Vendor and the game's other windows (the author, 10 Dec 6:51 PM: "I dont want to break interface interactions bc the game does it for controller really well"): facts on how the game's controller mode moves between open windows (the triggers), what its bags do beside a vendor, bank, trade and mail, how Controller Forever joins in; a list of every place FamiliarPad sets aside, hides or takes input from a game window; then a proposal where the game's window stays and FamiliarPad's bags are one stop beside it. Facts and proposal to the overseer, then a card for the author.
 - Bags: pick up an item and take it somewhere (the author: "Whatever you recommend"; the overseer chose taking it somewhere, not slot rearranging). Facts first on how the game's own controller mode, Controller Forever and ConsolePort do it, with a direct button; then spec and board to the overseer.
 
 ## Waiting on the author
@@ -27,7 +27,7 @@ until it's done (then move it to Done with its commit).
   - Target Who You Pick On: a pick also targets them. In a raid: the D-pad's own binds.
   - A dead friend targeted: Resurrection / Redemption goes to the pick, not the dead target (known
     behaviour). Pick the dead member with the D-pad and cast: it goes to them.
-  - `/padline check` has a Healer line: on or off, group, pick, where heals go, party frame found.
+  - `/fpad check` has a Healer line: on or off, group, pick, where heals go, party frame found.
 - Double Tap, built 11 Dec (tests only, unseen in the game; spec step 2). Try (Keybindings › Config):
   - Both switches Off first: hold LT, RT and both and press a button: the game's own sets, as before.
   - Double Tap {lt} On. The same again: LT's set, RT's and both still work. With LT as Shift (Your
@@ -37,8 +37,8 @@ until it's done (then move it to Done with its commit).
     an empty slot does nothing. Let go: the bar is back.
   - Hold LT, use its own set, let go and press LT again at once: its own set, never LT LT.
   - Is Fast right for you? Try Normal and Slow.
-  - `/padline check` has a Double Tap line: the switches, what LT / RT are bound to, the last tap.
-- Ground Spells, built 11 Dec (tests only, unseen in the game; spec: Padline spec: Ground Spells,
+  - `/fpad check` has a Double Tap line: the switches, what LT / RT are bound to, the last tap.
+- Ground Spells, built 11 Dec (tests only, unseen in the game; spec: FamiliarPad spec: Ground Spells,
   Double Tap, Healer D-pad, step 1). Try on a warlock (Targeting › Ground Spells):
   - At Your Target, enemy targeted: one press of Rain of Fire. The channel starts on the enemy.
   - Clear the target and press. The circle drops at the crosshair; say where that was (the middle of
@@ -47,11 +47,11 @@ until it's done (then move it to Done with its commit).
   - At the Crosshair: press. It drops where the crosshair points.
   - Press Twice: two presses, as the game does.
   - The box under About names your ground spell and what one press does now.
-  - `/padline check` has a Ground Spells line naming each button with one.
+  - `/fpad check` has a Ground Spells line naming each button with one.
 
 - Group 7, built 11 Dec (tests only, unseen in the game). Try:
   - Hold L1 + R1, push the right stick up and down: the camera zooms; L3 centres it, R3 turns it round until you let go.
-  - Keybindings › Binds › Special actions: Open Padline shows {l3} + {r3} held; Camera has Zoom In, Zoom Out, Center Camera, Flip Camera.
+  - Keybindings › Binds › Special actions: Open FamiliarPad shows {l3} + {r3} held; Camera has Zoom In, Zoom Out, Center Camera, Flip Camera.
   - Hold R1: the ring shows at once; push the stick to pick; tap R1: the nearest. Move Target Nearest Enemy off R1: R1 does only its new bind, and Target In Direction's About says so.
   - Binds in two columns: Down from the foot of the left goes to the top of the right; Left / Right hop; the view moves a whole column; Rows 1 to 26 of N under them.
   - Targeting › Targeting Buttons: every shoulder button in words, Yours on your changes; {top} Quick Bind. Help › Targeting Buttons opens it.
@@ -59,7 +59,7 @@ until it's done (then move it to Done with its commit).
   - Switches round, with the dot; arrows each side of a choice box.
 - The setup guide, reworked (main 008d234, 10 Dec, tests only, unseen in the game). Try (Help › Run Setup Again):
   - Welcome: the controller's picture, three lines, Default (Recommended) and Custom; {menu} closes and nothing changes.
-  - Default: one press; your bar lights, a strip above it says what was set (the box grows round the words). L1 / R1 target Padline's way; bags, nameplates and quest marks are Padline's; every other button does what it did; {view} still focuses pop-ups.
+  - Default: one press; your bar lights, a strip above it says what was set (the box grows round the words). L1 / R1 target FamiliarPad's way; bags, nameplates and quest marks are FamiliarPad's; every other button does what it did; {view} still focuses pop-ups.
   - The strip: hold {lt}, {rt}, both: the real bar shows that set; the boxed line loses its box after the first hold. Put a Spell on a Button opens Quick Bind; Try a Ring opens one (or says there is none); Change Setup goes back to Welcome.
   - Custom: the guide docks to the left, the game beside it. Highlighting a card puts it on (controller pictures change; on Targeting tap {lb} / {rb} in the world, the prompt line says Try; nameplates change on Screens). {bottom} keeps it, {right} goes back and puts it back, {menu} puts back what wasn't kept.
   - Pick each: four rows On / Off, the chat keyboard among them; Keep These ends on the bar.
@@ -126,7 +126,7 @@ until it's done (then move it to Done with its commit).
   - Interface: the tab says Set change.
 - The redesign, group 1: the window frame and the menu (built 10 Dec, tests only, unseen in the
   game). Try, on the Deck size (1280x800) and on the PC:
-  - Open with Hold L3 + R3: the game's metal frame round the window, Padline in yellow in its
+  - Open with Hold L3 + R3: the game's metal frame round the window, FamiliarPad in yellow in its
     band, nothing of the window under the frame's edges. Measure a capital letter at the
     smallest size on a 1280x800 screenshot (the floor is 13 real pixels).
   - R1 eight times: every section once, back to the first. L2 / R2 on a section with tabs wrap.
@@ -135,7 +135,7 @@ until it's done (then move it to Done with its commit).
   - Every settings page is one column; left and right change a value and never move focus.
   - The prompt line: Close first, Back last; on a switch it says Change, not Choose.
   - L3: Advanced rows appear, the band says Advanced, focus stays.
-  - Options closes it. The Game Menu's Padline button opens it again on the same row.
+  - Options closes it. The Game Menu's FamiliarPad button opens it again on the same row.
   - Start a fight with it open: it closes and every button casts. Try to open it in the fight:
     the game's red line, "You can't do that while in combat", and nothing opens.
   - A page with Live Preview: R3; docked at the side, no L1 / R1 / L2 / R2 pictures; the mark
@@ -147,7 +147,7 @@ until it's done (then move it to Done with its commit).
     one press, and {menu} opens Options (or leaves with nothing selected; 11 Dec).
   - Loot: Square on a corpse loots with Auto Loot on; held, it loots all.
   - A paladin's Auras in a slot: the game's own pop-up opens and picks.
-  - Bags: the bag button and a vendor open Padline's bags only.
+  - Bags: the bag button and a vendor open FamiliarPad's bags only.
   - L1 + R1 with the bags or chat open: the bar comes back when they are let go.
   - Unbind on Target Nearest Friend (L1): it goes, and stays off after a reload.
   - Edit Mode: the legend at the top; Circle with a change shows the game's unsaved box.
@@ -172,8 +172,8 @@ until it's done (then move it to Done with its commit).
   - In a fight: the same, letting go of R1 before the stick. If the target jumps to the
     nearest enemy on the release, say so (the unproven part).
   - Targeting, Target In Direction, Off: the stick with R1 held turns the camera again.
-- Padline on the Start menu's wheel (item 4): not built. The wheel's list is the game's own
-  and an addon's entry taints it (facts in `docs/GAME_FACTS.md`). Padline is in the Game Menu.
+- FamiliarPad on the Start menu's wheel (item 4): not built. The wheel's list is the game's own
+  and an addon's entry taints it (facts in `docs/GAME_FACTS.md`). FamiliarPad is in the Game Menu.
 
 - The Keybindings rethink (built 9 Dec on the author's "Build it.", unseen in the game; the promises
   and done tests are at the top of `UI/QuickBind.lua` and `UI/Pages/Keybindings.lua`). Try:
@@ -221,25 +221,25 @@ until it's done (then move it to Done with its commit).
   - Square's picture: Judgement where the press ends in it, the game's own otherwise.
   - Triangle on line 5: Attack is back and Square is the game's own button again.
 
-- Padline's own targeting (built 9 Dec, unseen in the game): tap L1 with a friend near, hold
+- FamiliarPad's own targeting (built 9 Dec, unseen in the game): tap L1 with a friend near, hold
   L1 and press Cross (yourself; letting go of L1 targets nobody else), tap R1 at an enemy,
-  hold L2 and press L1 (Padline's Auras ring, no pop-up of the game's). Not matched from
+  hold L2 and press L1 (FamiliarPad's Auras ring, no pop-up of the game's). Not matched from
   Forever's own: the D-pad over raid frames in a raid, and the L1 + R1 buttons for the buff
   frame, the quest tracker and the action bar pages. Say if any of those is missed.
 - Pop-up focus (Release Spirit): the author may have pressed the wrong button; View is the game's.
   On hold until he has tried it. If View has the chat keyboard on its Hold, that takes it away.
 
-- Run `/padline check` in the game and send the results. Nothing counts as working until it
+- Run `/fpad check` in the game and send the results. Nothing counts as working until it
   has been seen in the game.
-- CurseForge, once there's a stable working version (the author, 8 Dec): create the Padline
-  project and send the project id (goes in Padline.toc as `## X-Curse-Project-ID:`), check
+- CurseForge, once there's a stable working version (the author, 8 Dec): create the FamiliarPad
+  project and send the project id (goes in FamiliarPad.toc as `## X-Curse-Project-ID:`), check
   the repo has the `CF_API_TOKEN` secret, make the GitHub repo public if the source should be
   linked. The page text is ready in `docs/CURSEFORGE.md`.
 
 ## Mine
 
 Also:
-- Fix what the review thread ("Review Padline v1 against spec") finds.
+- Fix what the review thread ("Review FamiliarPad v1 against spec") finds.
 - After the game check: screenshots and a 400 x 400 logo for CurseForge, rename
   `## Unreleased` in CHANGELOG.md and tag `v1.0.0-beta.1` (the first upload).
 
@@ -254,7 +254,7 @@ Also:
 - Interface › Cast Bar; Advanced rows on a page (7a4c135).
 - Search: View on any settings page (96f1adc).
 - Setup guide on first open; bags and chat close when a fight starts (a04d8a2).
-- Interact Button, and the new `/padline check` lines and steps (2e68d1e). Replaced 9 Dec by
+- Interact Button, and the new `/fpad check` lines and steps (2e68d1e). Replaced 9 Dec by
   Interact as the game's own list with the Attack line swappable (see Waiting on the author).
 
 - Bags and chat take the pad through bindings out of a fight (2cc383e).

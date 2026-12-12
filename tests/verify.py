@@ -1,4 +1,4 @@
-"""Padline tests: run the addon in a stand-in for the WoW Forever client and click through it.
+"""FamiliarPad tests: run the addon in a stand-in for the WoW Forever client and click through it.
 
 Usage:  python tests/verify.py [words]
 (With words, only the test files whose names contain one: verify.py quests zones.)
@@ -6,8 +6,8 @@ Needs the lupa Python package (python -m pip install lupa).
 
 Each tests/test_*.lua gets a fresh Lua 5.1 runtime holding:
   widget_api.lua   the widget arguments the client refuses as nil (from Hitlist)
-  mock_wow.lua     the client stand-in (from Hitlist, grown for Padline)
-  Padline's files, in TOC order and sharing one namespace
+  mock_wow.lua     the client stand-in (from Hitlist, grown for FamiliarPad)
+  FamiliarPad's files, in TOC order and sharing one namespace
 A test may define BeforeLoad() to set up saved variables or the game state before the
 addon loads, and must define Run(ns). ADDON_LOADED, PLAYER_LOGIN and
 PLAYER_ENTERING_WORLD fire in between.
@@ -22,27 +22,27 @@ import sys
 try:
     from lupa import lua51
 except ImportError:
-    sys.exit("Padline's tests need the lupa package: python -m pip install lupa")
+    sys.exit("FamiliarPad's tests need the lupa package: python -m pip install lupa")
 
 TESTS = pathlib.Path(__file__).resolve().parent
 ADDON = TESTS.parent
 
-# Globals Padline may create; anything else is a leak. Secure buttons the game must find by
-# name for SetOverrideBindingClick are named PadlineButton<n>, PadlineStick<1-4> (a ring's stick
-# directions on Stick Release), PadlineRing<id> and
-# PadlineBagUse (the bag window's A), PadlineChatRun (the keyboard's slash commands) and
-# PadlineGameMenu (the Game Menu's Padline button, which the game's controller cursor clicks),
-# PadlineGameMenuEditMode (Padline's Edit Mode button over the game's in that menu), PadlineMark
-# (target markers: the game's secure "raidtarget" action, clicked from a macro), PadlineMenuKeys
+# Globals FamiliarPad may create; anything else is a leak. Secure buttons the game must find by
+# name for SetOverrideBindingClick are named FamiliarPadButton<n>, FamiliarPadStick<1-4> (a ring's stick
+# directions on Stick Release), FamiliarPadRing<id> and
+# FamiliarPadBagUse (the bag window's A), FamiliarPadChatRun (the keyboard's slash commands) and
+# FamiliarPadGameMenu (the Game Menu's FamiliarPad button, which the game's controller cursor clicks),
+# FamiliarPadGameMenuEditMode (FamiliarPad's Edit Mode button over the game's in that menu), FamiliarPadMark
+# (target markers: the game's secure "raidtarget" action, clicked from a macro), FamiliarPadMenuKeys
 # (the Main Menu ring's page keys while it is open: L1 / R1, D-pad Up / Down, Circle),
-# PadlineTrigger1 / 2 (Double Tap: LT's and RT's keys while their switch is On).
-# PadlineHealer (Healer D-pad: its special action switches it on and off, in a fight too).
-# PadlineGroupWalk (Walk Group Frames: its special action targets where the walk stands).
+# FamiliarPadTrigger1 / 2 (Double Tap: LT's and RT's keys while their switch is On).
+# FamiliarPadHealer (Healer D-pad: its special action switches it on and off, in a fight too).
+# FamiliarPadGroupWalk (Walk Group Frames: its special action targets where the walk stands).
 # Named tooltips, one by one (GameTooltipTemplate finds its lines by the tooltip's name): the
 # Target Tooltip and the lines and health bar the template names after it.
-ALLOWED_GLOBALS = {"PadlineDB", "PadlineCharDB", "SLASH_PADLINE1"}
-TOOLTIP_GLOBALS = {"PadlineTargetTooltip", "PadlineTargetTooltipTextLeft1", "PadlineTargetTooltipTextRight1",
-                   "PadlineTargetTooltipStatusBar"}
+ALLOWED_GLOBALS = {"FamiliarPadDB", "FamiliarPadCharDB", "SLASH_FAMILIARPAD1", "SLASH_FAMILIARPAD2"}
+TOOLTIP_GLOBALS = {"FamiliarPadTargetTooltip", "FamiliarPadTargetTooltipTextLeft1", "FamiliarPadTargetTooltipTextRight1",
+                   "FamiliarPadTargetTooltipStatusBar"}
 
 HARNESS = r"""
 FAILURES, CHECKS = {}, 0
@@ -96,7 +96,7 @@ OPTIONAL = set()
 
 
 def toc_files():
-    toc = (ADDON / "Padline.toc").read_text(encoding="utf-8")
+    toc = (ADDON / "FamiliarPad.toc").read_text(encoding="utf-8")
     names = [line.strip() for line in toc.splitlines() if line.strip() and not line.startswith("#")]
     return [name for name in names if name not in OPTIONAL or (ADDON / name.replace("\\", "/")).exists()]
 
@@ -126,11 +126,11 @@ def bad_escape(line):
 
 
 # Built-in atlases known to exist in WoW Forever 1.60.1. SetAtlas with a name it lacks quietly
-# keeps the old picture, so every atlas Padline uses is listed here with where it was found.
+# keeps the old picture, so every atlas FamiliarPad uses is listed here with where it was found.
 KNOWN_ATLASES = {
     "common-search-clearbutton",  # seen drawing in Hitlist's search box
     # The look pass (UI/Look.lua, 11 Dec): in the game's atlas tables at 1.60.1.71309 (UiTextureAtlasMember),
-    # not yet seen drawn from Padline (the author's screenshot settles each). File: the FileDataID it is on.
+    # not yet seen drawn from FamiliarPad (the author's screenshot settles each). File: the FileDataID it is on.
     "gamepad-uiframemetal-focus",  # file 6227333; the game's glow round a metal frame with the pad. The name
     # the game looks up is the atlas element's (UiTextureAtlasElement, any case): "-focus-2x" is only a
     # member's name, and the author's check of 11 Dec (1.60.1.71346) found no picture by it.
@@ -152,14 +152,14 @@ KNOWN_ATLASES = {
     "options_horizontaldivider",  # file 1318750; the game's Settings divider
     "spellbook-item-iconframe",  # file 5506565; the spellbook's icon frame
     # Quick Bind's mark and its row off the bar (UI/QuickMark.lua, UI/QuickBind.lua, 11 Dec): the game's action bar
-    # art, in its atlas tables at 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from Padline.
+    # art, in its atlas tables at 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from FamiliarPad.
     "gamepad-actionbar-glow-circ-c60",  # file 8269223; the glow round a round slot
     "gamepad-actionbar-glow-square-c60",  # file 8269223
     "gamepad-actionbar-focus-bg-circ-c60",  # file 8269223; the focus shadow under a round slot
     "gamepad-actionbar-focus-bg-square-c60",  # file 8269223
     "gamepad-actionbar-circleslot-blank-normal",  # file 8261942; the empty round socket
     # The hold timer (UI/HoldTimer.lua, 11 Dec): the game's press-and-hold art, in its atlas tables at
-    # 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from Padline.
+    # 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from FamiliarPad.
     "gamepad-press&hold-loadbar-bg",  # file 8525024; the dark track under the ring (78x78, ring 24 to 30 of 39)
     # The swing timer's moving parts (gamepadreticle.xml 6429359), same file and canvas: the glow that grows in,
     # and the spinner tip on the ring's front edge (head at the top at no turn, tail behind it anticlockwise).
@@ -167,18 +167,18 @@ KNOWN_ATLASES = {
     "gamepad-press&hold-spinnertip",
     # The choice list (UI/Rows.lua, held list item 1): the gold glow the game puts round its diamond metal frame
     # (file 6227333, beside gamepad-uiframemetal-focus) and its dropdown menus' current-choice dot (file 5390329),
-    # in the atlas tables at 1.60.1.71346, not yet seen drawn from Padline.
+    # in the atlas tables at 1.60.1.71346, not yet seen drawn from FamiliarPad.
     "gamepad-uiframediamondmetal-focus-small",
     "common-dropdown-icon-radialtick-yellow",
     # The slider (UI.Slider, 11 Dec): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 (file 4567914) in the
-    # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from Padline.
+    # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from FamiliarPad.
     "Minimal_SliderBar_Left",
     "_Minimal_SliderBar_Middle",
     "Minimal_SliderBar_Right",
     "Minimal_SliderBar_Button",  # its thumb
     "Minimal_SliderBar_Button_Left",  # its Left stepper
     "Minimal_SliderBar_Button_Right",  # its Right stepper
-    # Named in Forever 1.60.1's own bar code (blizzard_gamepadactionbars), not yet seen drawing from Padline:
+    # Named in Forever 1.60.1's own bar code (blizzard_gamepadactionbars), not yet seen drawing from FamiliarPad:
     # mainactionbarframe.lua (fdid 7050703): the game's own Jump, Inspect and Back face buttons
     "gamepad-ability-icon-jump",
     "crosshair_inspect_32",
@@ -200,7 +200,7 @@ KNOWN_ATLASES = {
     "gamepad-radial-icon-bags",
     # The Main Menu ring (Core/MainMenu.lua, UI/Ring.lua, 11 Dec): the game's own Start wheel's pictures,
     # named in gamepadradial.lua (fdid 8131543) and .xml (fdid 8131544) at 1.60.1.71309 and in its
-    # atlas tables (UiTextureAtlasMember); not yet seen drawn from Padline (the author's screenshot settles each)
+    # atlas tables (UiTextureAtlasMember); not yet seen drawn from FamiliarPad (the author's screenshot settles each)
     "gamepad-radial-icon-groupfinder",
     "gamepad-radial-icon-legacy",
     "gamepad-radial-icon-shop",
@@ -216,9 +216,9 @@ KNOWN_ATLASES = {
     "gamepad-radial-icon-stopwatch",
     "gamepad-radial-icon-calendar",
     "Crosshair_PVP_128",  # gamepadradial.lua: the game's PvP entry
-    "gamepad-radial-icon-controllermap",  # atlas tables, the radials' own set: Padline's entry
+    "gamepad-radial-icon-controllermap",  # atlas tables, the radials' own set: FamiliarPad's entry
     "gamepad-radial-icon-editcrossbars-up",  # atlas tables: Quick Bind's entry
-    "gamepad-radial-icon-editradials-up",  # atlas tables: Padline Edit Mode's entry
+    "gamepad-radial-icon-editradials-up",  # atlas tables: FamiliarPad Edit Mode's entry
     "gamepad-radial-icon-gamemenu2",  # atlas tables: Reload UI's entry
     "gamepad-radial-menu-toptext",  # gamepadradial.xml: the banner over the game's wheel
     "gamepad-radial-menu-bottomtext",  # gamepadradial.xml: the D-pad strip under it
@@ -550,7 +550,7 @@ KNOWN_ATLASES = {
     "gamepad-hud-actionbar-channel-complete-glow",  # blizzard_gamepadactionbars/actionbarbutton.lua
 }
 def atlas_list_problems():
-    """Core/Check.lua's GAME_ATLASES (what /padline check looks for) and KNOWN_ATLASES agree."""
+    """Core/Check.lua's GAME_ATLASES (what /fpad check looks for) and KNOWN_ATLASES agree."""
     text = (ADDON / "Core" / "Check.lua").read_text(encoding="utf-8")
     block = text.split("ns.GAME_ATLASES = {", 1)[1].split("}", 1)[0]
     listed = set(re.findall(r'"([^"]+)"', block))
@@ -560,9 +560,9 @@ def atlas_list_problems():
 
 
 ATLAS_CALL = re.compile(r"SetAtlas\(([^)]*)\)")
-# A path into Padline's own folder ("Interface\\AddOns\\Padline\\Media\\..."), whole or as the
+# A path into FamiliarPad's own folder ("Interface\\AddOns\\FamiliarPad\\Media\\..."), whole or as the
 # start of one built at run time.
-OWN_MEDIA = re.compile(r'"Interface\\\\AddOns\\\\Padline\\\\([^"]*)"')
+OWN_MEDIA = re.compile(r'"Interface\\\\AddOns\\\\FamiliarPad\\\\([^"]*)"')
 
 
 def own_media_problems():
@@ -667,7 +667,7 @@ def capitals_problems():
 # Triangle's closed list (the Style board, section 1): one meaning for each kind of thing. A page
 # that gives Triangle another meaning fails here until the list (and the board) say it first.
 TRIANGLE = {
-    "Reset To Default": "on a setting; on Padline's piece in Edit Mode",
+    "Reset To Default": "on a setting; on FamiliarPad's piece in Edit Mode",
     "Undo": "on the game's piece in Edit Mode (its own reset)",
     "Bind": "on a ring",
     "Choose Action": "on a bar button (Quick Bind)",
@@ -695,6 +695,28 @@ def triangle_problems():
     return problems
 
 
+# The add-on's old name (the author, 11 Dec 5:40 PM: it is FamiliarPad, one word, everywhere). Only CHANGELOG.md's
+# history and a line marked OLD_NAME_OK (taking over what the old name left in the game) may say it.
+OLD_NAME = "Pad" + "line"
+
+
+def old_name_problems():
+    import subprocess
+    problems = []
+    listed = subprocess.run(["git", "ls-files"], cwd=ADDON, capture_output=True, text=True).stdout.split()
+    for name in listed:
+        if name == "CHANGELOG.md" or name.startswith("Media/") and not name.endswith((".lua", ".md", ".txt")):
+            continue
+        try:
+            text = (ADDON / name).read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for number, line in enumerate(text.splitlines(), 1):
+            if OLD_NAME in line and "OLD_NAME_OK" not in line:
+                problems.append(f"{name}:{number}: the old name {OLD_NAME} (it is FamiliarPad now): {line.strip()[:80]}")
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -708,12 +730,12 @@ def source_problems():
                 written = re.match(r'\s*"([^"]+)"\s*(,|$)', call)
                 if written and written.group(1) not in KNOWN_ATLASES:
                     problems.append(f"{name}:{number}: atlas {written.group(1)!r} isn't known to exist in WoW Forever")
-            # (the author's game, 11 Dec 12:15 PM CT: a handler of Padline's in the game's Escape order
+            # (the author's game, 11 Dec 12:15 PM CT: a handler of FamiliarPad's in the game's Escape order
             # tainted the whole order, so the game's own steps were blocked. GAME_FACTS, "The Escape order".)
             code = line.split("--", 1)[0]
             if "RegisterGameMenuEscHandler" in code:
                 problems.append(f"{name}:{number}: RegisterGameMenuEscHandler taints the game's whole Escape order: never call it")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems()
 
 
 def run(test):
@@ -735,9 +757,9 @@ def run(test):
         call(g.BeforeLoad)
     ns = lua.table()
     for name in toc_files():
-        run_file(ADDON / name.replace("\\", "/"), "Padline", ns)
+        run_file(ADDON / name.replace("\\", "/"), "FamiliarPad", ns)
     mock = g.MOCK
-    for event, *args in (("ADDON_LOADED", "Padline"), ("PLAYER_LOGIN",), ("PLAYER_ENTERING_WORLD", True, False)):
+    for event, *args in (("ADDON_LOADED", "FamiliarPad"), ("PLAYER_LOGIN",), ("PLAYER_ENTERING_WORLD", True, False)):
         call(mock.Fire, event, *args)
     call(mock.Advance, 2)
     if not g.Run:
@@ -749,7 +771,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("PadlineButton") and not name.startswith("PadlineStick") and not name.startswith("PadlineRing") and name not in ("PadlineTrigger1", "PadlineTrigger2", "PadlineHealer", "PadlineGroupWalk") and name not in ("PadlineBagUse", "PadlineChatRun", "PadlineGameMenu", "PadlineGameMenuEditMode", "PadlineProbe", "PadlineMark", "PadlineMenuKeys")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadBagUse", "FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))

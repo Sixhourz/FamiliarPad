@@ -1,5 +1,5 @@
--- Cast Bar: Padline's bar shows a cast and a channel, fills with time, shows the time left and
--- the shading, turns red when stopped; the game's bar is see-through only while Padline's shows
+-- Cast Bar: FamiliarPad's bar shows a cast and a channel, fills with time, shows the time left and
+-- the shading, turns red when stopped; the game's bar is see-through only while FamiliarPad's shows
 -- (or None); the target's bar gets the orange edge only for a spell that can be interrupted;
 -- the Advanced rows hide in the Simple view and the D-pad skips them; the page fits.
 
@@ -15,14 +15,14 @@ function Run(ns)
 	local UI, CB = ns.UI, ns.UI.CastBar
 	ns.db.welcomed = true
 	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
-	equal(PlayerCastingBarFrame:GetAlpha(), 0, "the game's cast bar is see-through while Padline's shows")
+	equal(PlayerCastingBarFrame:GetAlpha(), 0, "the game's cast bar is see-through while FamiliarPad's shows")
 
 	local now = GetTime() * 1000
 	MOCK.latency = 300
 	MOCK.casting.player = { "Heroic Strike", 132282, now, now + 3000, false, 78 }
 	MOCK.Fire("UNIT_SPELLCAST_START", "player")
 	local frame = CB.Frame()
-	check(frame and frame:IsShown(), "a cast shows Padline's bar")
+	check(frame and frame:IsShown(), "a cast shows FamiliarPad's bar")
 	equal(frame.name:GetText(), "Heroic Strike", "with the spell's name")
 	equal(frame.time:GetText(), "3.0 s", "and the time left")
 	check(frame.latency:IsShown(), "latency shading shows")
@@ -54,7 +54,7 @@ function Run(ns)
 	equal(PlayerCastingBarFrame:GetAlpha(), 1, "Game's Cast Bar: the game's shows")
 	MOCK.casting.player = { "Heroic Strike", 132282, now, now + 3000, false, 78 }
 	MOCK.Fire("UNIT_SPELLCAST_START", "player")
-	check(not frame:IsShown(), "and Padline's doesn't")
+	check(not frame:IsShown(), "and FamiliarPad's doesn't")
 	MOCK.casting.player = nil
 	ns.db.cast.show = "none"
 	CB.Apply()

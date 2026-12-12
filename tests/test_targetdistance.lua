@@ -1,6 +1,6 @@
 -- Targeting Distance (held list item 13, the author 11 Dec): Targeting › Game's Targeting has the game's
 -- own targetNearestDistance in yards, its default the game's; it shows only where the game has it,
--- and /padline check says what the game has.
+-- and /fpad check says what the game has.
 
 function BeforeLoad()
 	MOCK.geometry = true

@@ -1,12 +1,12 @@
--- The in-game check (`/padline check`, or Help › Check In Game): what the tests outside the
+-- The in-game check (`/fpad check`, or Help › Check In Game): what the tests outside the
 -- game can't prove. Part is automatic (does the game have each function, setting and picture
--- Padline counts on, does the secure code get what it needs); part is a short list of things
+-- FamiliarPad counts on, does the secure code get what it needs); part is a short list of things
 -- to try with the pad, each saying what should happen. The report shows in a box to copy and
 -- goes into the debug log (layer "check"), so it is in the saved file too.
 
 local _, ns = ...
 
--- Every game picture (atlas) Padline draws. tests/verify.py keeps this list and its own
+-- Every game picture (atlas) FamiliarPad draws. tests/verify.py keeps this list and its own
 -- KNOWN_ATLASES (with where each was seen) the same.
 ns.GAME_ATLASES = {
 	-- (the look pass, UI/Look.lua: UI.LOOK_ATLASES)
@@ -158,7 +158,7 @@ ns.GAME_ATLASES = {
 	"gamepad-hud-actionbar-channel-complete-glow",
 }
 
--- Game functions Padline counts on, by where it uses them.
+-- Game functions FamiliarPad counts on, by where it uses them.
 local FUNCTIONS = {
 	{ "Edit Mode saving", "C_EditMode.SaveLayouts" }, { "Edit Mode layouts", "C_EditMode.GetLayouts" },
 	{ "Nameplate boxes", "C_CVar.SetCVarBitfield" }, { "Quest marks", "C_TooltipInfo.GetUnit" },
@@ -177,23 +177,23 @@ local FUNCTIONS = {
 -- Things to try with the pad, and what should happen. (The report is a text to copy, so
 -- ns.KeyNames writes each button token as its name on the pad in use.)
 ns.CHECK_STEPS = {
-	"Bags: press the game's bag button. Padline's bags open. Pick the Hearthstone and press {bottom}: it starts casting ({right} stops it).",
-	"Bags at a vendor: talk to one. Padline's bags open on Sell. {left} sells junk; Buyback has it.",
-	"Edit Mode: /padline edit. Pick up a piece with {bottom}; {lstick} moves the box, not your character.",
+	"Bags: press the game's bag button. FamiliarPad's bags open. Pick the Hearthstone and press {bottom}: it starts casting ({right} stops it).",
+	"Bags at a vendor: talk to one. FamiliarPad's bags open on Sell. {left} sells junk; Buyback has it.",
+	"Edit Mode: /fpad edit. Pick up a piece with {bottom}; {lstick} moves the box, not your character.",
 	"Interact: walk to an NPC out of a fight and press {left}: you talk to it.",
 	"Interact's Attack line: Targeting › Interact, pick Target is an enemy, {bottom} Change, choose a spell. Target a living enemy and press {left}: the spell casts and you start attacking. In a fight with nothing targeted and an enemy in front of you, one press of {left} targets it, starts your attack and casts the spell. Stand at a corpse or a chest and press {left}: it is looted or opened and nothing is cast; hold {left}: Loot All.",
-	"Soft interact distance: clear your target and walk slowly toward a corpse, typing /padline check every few steps: note how far away the Soft interact line first names it.",
-	"Spellbook: open it, pick a spell, {bottom}, Bind. Padline's bar lights up; hold {lt} and press {bottom}: the spell lands on {lt} + {bottom}.",
+	"Soft interact distance: clear your target and walk slowly toward a corpse, typing /fpad check every few steps: note how far away the Soft interact line first names it.",
+	"Spellbook: open it, pick a spell, {bottom}, Bind. FamiliarPad's bar lights up; hold {lt} and press {bottom}: the spell lands on {lt} + {bottom}.",
 	"Ring: put a ring on a button (Rings page), hold it, point {rstick}, let go: the slice is cast.",
 	"Chat: Chat Keyboard (Special actions), type hi, {menu}: it shows in Say. Then /dance with {menu}: you dance.",
 	"Quest marks: near an enemy your quest needs, its nameplate shows a skull or bag with the count.",
-	"Game Menu: press {menu}, choose Game Menu. Padline is under Options; pick it with {bottom}: the Game Menu closes and Padline opens. Do it once with the mouse too.",
+	"Game Menu: press {menu}, choose Game Menu. FamiliarPad is under Options; pick it with {bottom}: the Game Menu closes and FamiliarPad opens. Do it once with the mouse too.",
 	"Quick Bind: Keybindings, {top}. The window closes and the bar lights up; {lstick} doesn't move your character. Hold {lt}, press {left}: that slot is empty and marked, its spell in hand. Hold {lt}, press {bottom}: the spell is there, and what was there is in hand; {right} puts it where the first came from. Hold {lt}, press {down}, then {top}: a list opens over the bar, pointing at that button; choose a spell: it is on the button and Quick Bind is still open. {menu} leaves; start a fight with it open and it closes.",
 	"Keybindings › Binds: {bottom} on a spell under Not on a button yet: the window closes, the bar is lit, the banner names the spell. Hold {lt}, press {right}: the list is back and the spell's row shows {lt} + {right}. {left} on that row: Not Bound.",
-	"Bar: hold {lt}, then {rt}: Padline's bar changes set like the game's. The game's own bar stays hidden.",
+	"Bar: hold {lt}, then {rt}: FamiliarPad's bar changes set like the game's. The game's own bar stays hidden.",
 	"Ground Spells (a warlock, mage, druid or hunter): Targeting › Ground Spells, Ground Spells At Your Target. Target an enemy and press Rain of Fire (or Blizzard) once: it starts on the enemy. Clear the target and press: it drops at the crosshair; say where that was (the middle of the screen, or the game's pointer). With No Target on Do Not Cast: nothing. At the Crosshair: one press drops it there. Press Twice: two presses, as the game does.",
-	"Double Tap, first with both switches Off: hold {lt} and press {bottom}, then {rt} and {bottom}, then both: the game's own sets, as before. Keybindings › Config, Double Tap {lt} On, then /padline check again. Hold {lt}: the bar changes to the {lt} set as before, and {bottom} casts its action; hold {rt}, then both: the same. If your controller has {lt} as Shift (Your Controller), Shift-click something with {lt} held: does it still act as Shift?",
-	"Healer {dpad} (a healer, in a party): first, with it Off, put a heal on a button and target an enemy. Targeting › Healer {dpad} On, /padline check again (the Healer line). Press {down}: the first member is picked, a green edge shows on their party frame, their name shows above {dpad} on the bar, and the enemy is still your target. Cast the heal: it lands on the pick, and the enemy stays targeted. Cast a harmful spell: it goes to the enemy.",
+	"Double Tap, first with both switches Off: hold {lt} and press {bottom}, then {rt} and {bottom}, then both: the game's own sets, as before. Keybindings › Config, Double Tap {lt} On, then /fpad check again. Hold {lt}: the bar changes to the {lt} set as before, and {bottom} casts its action; hold {rt}, then both: the same. If your controller has {lt} as Shift (Your Controller), Shift-click something with {lt} held: does it still act as Shift?",
+	"Healer {dpad} (a healer, in a party): first, with it Off, put a heal on a button and target an enemy. Targeting › Healer {dpad} On, /fpad check again (the Healer line). Press {down}: the first member is picked, a green edge shows on their party frame, their name shows above {dpad} on the bar, and the enemy is still your target. Cast the heal: it lands on the pick, and the enemy stays targeted. Cast a harmful spell: it goes to the enemy.",
 	"Healer {dpad} in a fight: move the pick with {up} / {down} and heal again; the edge follows. Put Healer {dpad} (Special actions, Party and Combat) on a button and switch it off and on in the fight. Target a friend: heals go to them and the bar names them (Target); {up}: the pick takes over and the friend is let go. Leave the party: {dpad} does its own binds again.",
 	"Double Tap {lt} {lt}: in Quick Bind, tap {lt}, then hold it: the box says Set: {lt} {lt} + Button; press {bottom}, choose a spell. Leave. Tap {lt}, then hold it: the left bar shows the {lt} {lt} set with {lt} twice under it; {bottom} casts that spell, and an empty slot does nothing. Let go: the bar is back. Hold {lt}, press {bottom} (its own set), let go and press {lt} again at once: its own set, never {lt} {lt}. Say whether Fast is too quick or too slow for you; try Normal and Slow.",
 }
@@ -248,10 +248,10 @@ function ns.CheckGame()
 	end
 	Try("the game and the controller", function()
 		local version, build, _, interface = GetBuildInfo()
-		Add(nil, "Game %s (%s), interface %s, Padline %s", tostring(version), tostring(build), tostring(interface), ns.Version())
-		Add(ns.Active(), "The game's Gamepad mode: %s", ns.Active() and "on, Padline is on" or "off, so Padline is off (no bar, no buttons taken)")
+		Add(nil, "Game %s (%s), interface %s, FamiliarPad %s", tostring(version), tostring(build), tostring(interface), ns.Version())
+		Add(ns.Active(), "The game's Gamepad mode: %s", ns.Active() and "on, FamiliarPad is on" or "off, so FamiliarPad is off (no bar, no buttons taken)")
 		local padOn = C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()
-		Add(padOn == true, "The game's Gamepad setting is %s", padOn and "on" or "off (Padline needs it on)")
+		Add(padOn == true, "The game's Gamepad setting is %s", padOn and "on" or "off (FamiliarPad needs it on)")
 		local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 		if state then
 			Add(nil, "Controller: %s buttons, %s sticks, %s axes", tostring(state.buttonCount or (state.buttons and #state.buttons)),
@@ -271,21 +271,21 @@ function ns.CheckGame()
 	end)
 
 	Try("soft interact", function()
-		-- Padline's Interact asks the game's macro conditions about soft interact in a fight, and
+		-- FamiliarPad's Interact asks the game's macro conditions about soft interact in a fight, and
 		-- the game's own questions out of one (Core/Interact.lua): both answers, to compare.
 		if SecureCmdOptionParse then
 			local under = UnitExists("softinteract") and (UnitName("softinteract") or "something") or "nothing"
 			local says = SecureCmdOptionParse("[@softinteract,exists] yes; no")
 			Add(nil, "Soft interact: %s (the macro check [@softinteract,exists] says %s)", under, tostring(says))
 			if ns.GameInteractLine then
-				Add(nil, "Interact: the game's list is on its line \"%s\" now; Padline's next press: %s", ns.GameInteractLine(),
+				Add(nil, "Interact: the game's list is on its line \"%s\" now; FamiliarPad's next press: %s", ns.GameInteractLine(),
 					ns.InteractActive() and ns.InteractNext() or "the game's own (Attack unchanged)")
 			end
 		end
 	end)
 
 	Try("the bags' keys", function()
-		-- Bags and chat bind every pad key while open: their bindings must win over Padline's own
+		-- Bags and chat bind every pad key while open: their bindings must win over FamiliarPad's own
 		-- buttons (both are priority override bindings; the newest should win).
 		if not InCombatLockdown() and ns.UI and ns.UI.Bags and GetBindingAction then
 			local wasOpen = ns.UI.Bags.Frame() and ns.UI.Bags.Frame():IsShown()
@@ -294,7 +294,7 @@ function ns.CheckGame()
 			if not wasOpen then
 				ns.UI.Bags.Close()
 			end
-			Add(a == "CLICK PadlineBagUse:LeftButton" and x == "CLICK PadlineBagUse:left",
+			Add(a == "CLICK FamiliarPadBagUse:LeftButton" and x == "CLICK FamiliarPadBagUse:left",
 				"Bags take the pad's keys: {bottom} = %s, {left} = %s", tostring(a), tostring(x))
 		end
 	end)
@@ -363,7 +363,7 @@ function ns.CheckGame()
 		end
 		local header = ns.pressHeader
 		local function Key(key)
-			-- (checkOverride: Padline's override bindings count.)
+			-- (checkOverride: FamiliarPad's override bindings count.)
 			local action = GetBindingAction and GetBindingAction(key, true)
 			return action and action ~= "" and action or "game's"
 		end
@@ -389,7 +389,7 @@ function ns.CheckGame()
 		local header = ns.pressHeader
 		local marked = 0
 		for _, entry in ipairs(ns.SPOTS) do
-			local button = _G["PadlineButton" .. ns.SPOT[entry.spot].index]
+			local button = _G["FamiliarPadButton" .. ns.SPOT[entry.spot].index]
 			for _, prefix in pairs(ns.LAYER_ATTRIBUTE) do
 				for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
 					if button and button:GetAttribute(prefix .. mode .. "help") then
@@ -429,7 +429,7 @@ function ns.CheckGame()
 		-- ({menu} Goes Back First: the switch, what Start is bound to now, and why.)
 		local action = GetBindingAction and GetBindingAction("PADFORWARD", true) or "?"
 		local why = MainMenu.BackFirst() and (ns.startWhy and ("the game's Escape: " .. ns.startWhy .. " is open")
-			or "Padline's button: the game's Back with a target, else the Main Menu") or "Padline's Main Menu"
+			or "FamiliarPad's button: the game's Back with a target, else the Main Menu") or "FamiliarPad's Main Menu"
 		Add(nil, "{menu} Goes Back First: %s; Start runs %s (%s)",
 			MainMenu.BackFirst() and "On" or "Off", action ~= "" and action or "nothing", why)
 		-- (The game's controller cursor, which its Escape order turns on and off by itself.)
@@ -514,7 +514,7 @@ function ns.CheckGame()
 			spot and ("on " .. ns.LayerTitle(layer, spot)) or "on no button",
 			ns.pressHeader:GetAttribute("walkfirst") and (ns.GroupWalkFrames() > 0
 				and (ns.GroupWalkFrames() .. " frames as shown") or "the group's order") or "nobody to walk",
-			(hint == "clear" and "clear" or hint or "not found") .. (ns.PadlineHoldsL1() and " (Padline holds {lb})" or ""))
+			(hint == "clear" and "clear" or hint or "not found") .. (ns.FamiliarPadHoldsL1() and " (FamiliarPad holds {lb})" or ""))
 	end)
 
 	Try("the log", function()
@@ -530,7 +530,7 @@ function ns.CheckGame()
 end
 
 -- The colour swatches the check's box shows above its text (UI.ShowText): pure black, grey
--- and white to tell whether the screen itself is lifted, then Padline's own colours as set.
+-- and white to tell whether the screen itself is lifted, then FamiliarPad's own colours as set.
 function ns.CheckSwatches()
 	local C = ns.UI and ns.UI.COLOR or {}
 	local list = { { "Black", { 0, 0, 0 } }, { "Grey", { 0.502, 0.502, 0.502 } }, { "White", { 1, 1, 1 } } }
@@ -542,7 +542,7 @@ function ns.CheckSwatches()
 end
 
 function ns.CheckReport()
-	local out = { "Padline check", "" }
+	local out = { "FamiliarPad check", "" }
 	for _, line in ipairs(ns.CheckGame()) do
 		local mark = line.ok == true and "OK  " or line.ok == false and "NO  " or "    "
 		table.insert(out, mark .. line.text)
@@ -571,10 +571,10 @@ ns.Command("check", function()
 	end
 	ns.Print("check: %d OK, %d not. The whole list is in the box, and in the debug log.", good, bad)
 	local shown = ns.UI and ns.UI.ShowText
-		and pcall(ns.UI.ShowLines, "Padline check", report, "To send it: the saved file has it, in the debug log.", ns.CheckSwatches())
+		and pcall(ns.UI.ShowLines, "FamiliarPad check", report, "To send it: the saved file has it, in the debug log.", ns.CheckSwatches())
 	if not shown then
 		for line in report:gmatch("[^\n]+") do
 			ns.Print("%s", line)
 		end
 	end
-end, "check what Padline needs from the game, and a list to try")
+end, "check what FamiliarPad needs from the game, and a list to try")

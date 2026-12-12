@@ -7,7 +7,7 @@
 -- Keybindings waits for a button (Square: Unbind Key), Pick With and Remember Last Pick per
 -- ring (the snippet reads them), Rename, Clear All and Delete Ring ask in the one box (focus on
 -- Cancel, B and a fight cancel) and Delete takes it off its button.
--- Padline's own rings can't change. Every tab passes the layout check. A shared profile text
+-- FamiliarPad's own rings can't change. Every tab passes the layout check. A shared profile text
 -- can't carry code in a ring.
 
 local DEVOTION, RETRIBUTION, CONCENTRATION = 10290, 7294, 19746
@@ -88,13 +88,13 @@ function Run(ns)
 	check(lit.pic:IsShown(), "with its round picture")
 	contains(cards.ringKind:GetText(), "From the game", "About says where it comes from")
 
-	-- Cross opens the ring editor; Padline's ring can't change there; Circle comes back.
+	-- Cross opens the ring editor; FamiliarPad's ring can't change there; Circle comes back.
 	MOCK.Pad("PAD1")
 	equal(UI.CurrentPage(), rings, "Cross opens the ring editor")
 	equal(edit.id, "auras", "on that ring")
 	MOCK.Pad("PAD1")
-	equal(UI.CurrentPage(), rings, "A on Padline's ring stays in the editor")
-	contains(rings.note:GetText(), "Padline fills this ring", "and says why")
+	equal(UI.CurrentPage(), rings, "A on FamiliarPad's ring stays in the editor")
+	contains(rings.note:GetText(), "FamiliarPad fills this ring", "and says why")
 	MOCK.Pad("PAD2")
 	equal(UI.CurrentPage(), cards, "Circle goes back to the cards")
 	equal(edit.id, "auras", "on the same card")
@@ -329,7 +329,7 @@ function Run(ns)
 	UI.Open("Rings", "Options")
 	local _, renameRow = RowOf(options, "Rename")
 	renameRow.open()
-	check(UI.Chat.State().ask, "Rename asks on Padline's keyboard")
+	check(UI.Chat.State().ask, "Rename asks on FamiliarPad's keyboard")
 	MOCK.Pad("PAD2")
 	check(not UI.Chat.Frame():IsShown() and ns.char.rings[id].name ~= "Utility", "Circle leaves it unchanged")
 	renameRow.open()
@@ -399,7 +399,7 @@ function Run(ns)
 
 	-- A shared profile text can't carry code in a ring.
 	local text = ns.ProfileText({ binds = {}, rings = { own9 = { name = "Bad", slices = {
-		{ kind = "chat", name = "Hi", text = "/padline say Hi" },
+		{ kind = "chat", name = "Hi", text = "/fpad say Hi" },
 		{ kind = "chat", name = "Bad", text = "/run DeleteCursorItem()" },
 		{ kind = "chat", name = "Bad2", text = "/wave\n/run print(1)" },
 		{ kind = "macro", name = "Mine", text = "/run print(2)" },
@@ -408,7 +408,7 @@ function Run(ns)
 	local back = ns.ReadProfileText(text)
 	local slices = back.rings.own9.slices
 	equal(#slices, 2, "only the say line and the macro by name are kept")
-	equal(slices[1].text, "/padline say Hi", "Padline's own say line stays")
+	equal(slices[1].text, "/fpad say Hi", "FamiliarPad's own say line stays")
 	equal(slices[2].text, nil, "a macro slice keeps only its name")
 	C_MountJournal, C_ToyBox, PlayerHasToy = nil, nil, nil
 	MOCK.unitNames.player = nil

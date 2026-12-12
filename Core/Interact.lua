@@ -14,7 +14,7 @@
 --   front     no such target; an enemy under the aim or in front       target it, Attack <- too
 --   cannot    any other target                                         an error line
 --   notarget  no target                                                an error line
--- That list is local to the game's file, so Padline can't change a line of it. Padline's own
+-- That list is local to the game's file, so FamiliarPad can't change a line of it. FamiliarPad's own
 -- button (Core/Press.lua) walks it instead and never guesses which line fits:
 --   * in a fight with a living enemy targeted: the pick. The game turns soft interact off there
 --     itself (blizzard_gamepadtargeting/targetlogic.lua, UpdateSoftTargetInteract), so that is
@@ -40,7 +40,7 @@
 --   7. An "enemy targeted" case of the old page carries over; nothing else does.
 --   8. Nothing is bound again in a fight; the press decides in secure code.
 --
---   PadlineCharDB.interact[group] = { attack = { kind, id, name } or nil, swing = true }
+--   FamiliarPadCharDB.interact[group] = { attack = { kind, id, name } or nil, swing = true }
 
 local _, ns = ...
 

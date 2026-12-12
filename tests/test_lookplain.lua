@@ -1,6 +1,6 @@
 -- The look pass where the game lacks its pictures (spec doc "Look pass", promise 1): each part
 -- whose atlas is missing draws the plain look of before (main a6893e0), never a white box, and
--- /padline check names every missing one. Here the client has none of them but the section bar.
+-- /fpad check names every missing one. Here the client has none of them but the section bar.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -48,7 +48,7 @@ function Run(ns)
 	end
 	equal(next(set), nil, "no missing picture set, and no half tab")
 	contains(ns.CheckReport(), "Look pictures: 26 of 36 there, plain look for: gamepad-uiframemetal-focus, options_innerframe",
-		"/padline check names the missing ones")
+		"/fpad check names the missing ones")
 	contains(ns.CheckReport(), "spellbook-item-iconframe", "every one")
 	-- A slider with no thumb in the game: the plain one, a round knob, a lighter fill, chevrons.
 	UI.Open("Interface", "Bags")

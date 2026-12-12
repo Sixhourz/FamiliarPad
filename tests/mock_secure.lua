@@ -1,4 +1,4 @@
--- More of the client for Padline, loaded after mock_wow.lua: CVars, override bindings, pad
+-- More of the client for FamiliarPad, loaded after mock_wow.lua: CVars, override bindings, pad
 -- buttons, and the restricted ("secure") code that runs snippets on secure frames.
 --
 -- MOCK.Press(key[, up]) presses a pad key as the game would: it finds the key's override
@@ -516,7 +516,7 @@ function GetMacroInfo(id) return M.macroNames and M.macroNames[id] end
 -- Pad buttons reaching frames: a shown frame with EnableGamePadButton(true) gets
 -- OnGamePadButtonDown("PAD1"); the newest such frame first, as the topmost would.
 function Frame:EnableGamePadButton(enable) self.gamePadButton = enable end
--- (The game has no pad-only switch, so Padline never lets a caught pad press go on to the
+-- (The game has no pad-only switch, so FamiliarPad never lets a caught pad press go on to the
 -- bindings: a window that needs a binding binds every key instead, UI.PadKeys.)
 function Frame:EnableGamePadStick(enable) self.gamePadStick = enable end
 -- A stick reaching the newest shown frame that takes sticks: OnGamePadStick(stick, x, y, len).
@@ -1145,7 +1145,7 @@ function M.Triggers(lt, rt)
 	end
 end
 
--- The game's Edit Mode, as Padline sees it: C_EditMode's saved layouts (none saved: the first
+-- The game's Edit Mode, as FamiliarPad sees it: C_EditMode's saved layouts (none saved: the first
 -- preset in use), its two presets (EditModePresetLayoutManager), and two of its pieces, the
 -- Player Frame and Target Frame (system 3 = unit frames, index 1 and 2), each 232 x 100 and
 -- 250 above the middle of the screen, 300 to the left and right. Saves land in
@@ -1263,7 +1263,7 @@ C_TooltipInfo.GetUnit = function(unit) return M.unitTips[unit] and { lines = M.u
 C_QuestLog.GetQuestObjectives = function(questID) return M.questObjectives[questID] end
 
 ---------------------------------------------------------------------------
--- Bags and vendors, as Padline's bag window reads them.
+-- Bags and vendors, as FamiliarPad's bag window reads them.
 -- MOCK.bagLinks[bag][slot] = link (false for an empty slot); MOCK.bagSizes[bag] its slots;
 -- MOCK.stacks["bag:slot"] a stack's count; MOCK.newSlots["bag:slot"] the game's new mark;
 -- MOCK.questItems[itemID]; MOCK.money; a vendor's prices MOCK.vendorPrices[index].
@@ -1401,7 +1401,7 @@ end
 -- Currently Equipped: the game draws it on GameTooltip's two shopping tooltips (one for most
 -- gear; MOCK.equippedTwo: two, a ring or a trinket) and places them itself
 -- (TooltipComparisonManager:AnchorShoppingTooltips): beside the anchor it is given, which for a
--- tooltip hanging beside a window is on the tooltip itself. Padline places them again after.
+-- tooltip hanging beside a window is on the tooltip itself. FamiliarPad places them again after.
 GameTooltip.shoppingTooltips = { M.NewTooltip("ShoppingTooltip1"), M.NewTooltip("ShoppingTooltip2") }
 TooltipComparisonManager = {}
 function TooltipComparisonManager:AnchorShoppingTooltips(primaryShown, secondaryShown)

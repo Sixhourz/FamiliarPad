@@ -1,21 +1,21 @@
 -- Turning binds into presses, without changing anything of the game's until the player changes
--- a button (the author, 8 Dec: first enable overrides nothing; turning Padline off gives every
+-- a button (the author, 8 Dec: first enable overrides nothing; turning FamiliarPad off gives every
 -- button back as it was).
 --
 -- WoW Forever's own controller setup stays as it is: LT and RT are its crossbar modifiers
 -- (GAMEPADLEFTMOD / GAMEPADRIGHTMOD in blizzard_gamepad/bindings.xml), the face buttons and
 -- D-pad press its crossbar buttons, and the spellbook's Bind fills its crossbar slots. A
--- button whose every layer is only what the crossbar holds needs nothing from Padline.
+-- button whose every layer is only what the crossbar holds needs nothing from FamiliarPad.
 --
--- A button the player changes in Padline (an Out of Combat action, a Hold, a ring, an action
+-- A button the player changes in FamiliarPad (an Out of Combat action, a Hold, a ring, an action
 -- on a button the crossbar has no slot for) gets one secure button of its own,
--- PadlineButton<spot number>, and its key is bound to it once, out of a fight. Its wrapped
+-- FamiliarPadButton<spot number>, and its key is bound to it once, out of a fight. Its wrapped
 -- click snippet runs on each press: it reads which triggers are held (GetGamePadState, the
 -- way the spec says) and whether there's a fight (PlayerInCombat), and copies that layer's
 -- action onto the button, which the game's secure code then fires in the same frame. Nothing
 -- is bound again during play.
 --
--- A layer of that button that Padline has nothing for does what the game would: the
+-- A layer of that button that FamiliarPad has nothing for does what the game would: the
 -- crossbar slot's action, or for the game's own face buttons (Jump, Interact) a click of the
 -- game's own crossbar button.
 --
@@ -38,15 +38,15 @@
 -- Forever's override bars: while the game shows one in place of a layer's bar (its targeting
 -- bars while LB or RB is held, its shortcuts, stance or vehicle bar), a taken button's press on
 -- that layer goes to that bar's button for the spot, down and up, as the game's own
--- PressActionButton sends it (mainactionbarframe.lua). Padline's bar shows that bar's buttons
+-- PressActionButton sends it (mainactionbarframe.lua). FamiliarPad's bar shows that bar's buttons
 -- meanwhile (UI/Bar.lua), so the button does what it shows.
 --
 -- Shoulder layers (LB + Button, RB + Button; the author, 8 Dec: "hitting L1/R1 binds it immediately,
 -- and doesn't allow binding to the other bars when I hold them down"). A button with an action
--- of Padline's on a shoulder layer does it while that shoulder is held with no trigger (the
+-- of FamiliarPad's on a shoulder layer does it while that shoulder is held with no trigger (the
 -- pad's own state, as for the triggers), or while the game shows that shoulder's targeting bar
 -- (its "hold" can be a toggle: GamepadHudModifierUsesToggle). Its other shoulder layer, and
--- every button Padline has nothing for, stays the game's targeting button. Letting go of the
+-- every button FamiliarPad has nothing for, stays the game's targeting button. Letting go of the
 -- shoulder after such a press would make the game "tap" (target the nearest friend or enemy,
 -- targetlogic.lua EndTargeting, if GamepadTabFriendlyTargetAction / ...Hostile... are on),
 -- because the game only knows of presses of its own targeting buttons. So the release of the
@@ -179,7 +179,7 @@ local PRESS = [[
 		end
 		local lb = pressed and pressed[control:GetAttribute("lb") or 0]
 		local rb = pressed and pressed[control:GetAttribute("rb") or 0]
-		-- (Padline's own targeting: the shoulders are Padline's. A shoulder pressed with no
+		-- (FamiliarPad's own targeting: the shoulders are FamiliarPad's. A shoulder pressed with no
 		-- trigger does nothing yet: let go with no other button pressed meanwhile, it is a tap.)
 		local targeting = control:GetAttribute("owntargeting")
 		local mine = targeting and self:GetAttribute("padline-shoulder")
@@ -349,7 +349,7 @@ local PRESS = [[
 				end
 				self:SetAttribute("padline-aim", aim)
 				-- (Cast on Stick Release: the aiming stick's four directions, each on its own
-				-- button, PadlineStick1 to 4. Their bindings belong to this button.)
+				-- button, FamiliarPadStick1 to 4. Their bindings belong to this button.)
 				control:SetAttribute("ringpress", self:GetAttribute("padline-index"))
 				local which = ringButton:GetAttribute("padline-stick") or control:GetAttribute("stick") or 2
 				for index = 1, 4 do
@@ -361,7 +361,7 @@ local PRESS = [[
 					end
 				end
 				-- (A ring with pages: while it is open L1 / R1 change page, D-pad Up and Down do
-				-- its two extras; on every ring Circle closes it. Each a click of PadlineMenuKeys,
+				-- its two extras; on every ring Circle closes it. Each a click of FamiliarPadMenuKeys,
 				-- bound here, in secure code, and cleared with the stick's keys: no binding from
 				-- Lua, so rule 3 holds.)
 				self:SetAttribute("padline-held", true)
@@ -497,7 +497,7 @@ local PRESS = [[
 ]]
 
 -- Cast on Stick Release (the game's own rings pick when the stick comes back, the author, 8 Dec): while
--- a ring is open its stick's four directions are bound, each to its own button, PadlineStick1 to
+-- a ring is open its stick's four directions are bound, each to its own button, FamiliarPadStick1 to
 -- 4 (the game's GamePadStickAxisButtons makes them keys). Each one going down or up notes the
 -- slice pointed at; the last one coming up, the stick back in the middle, casts it, from that
 -- direction's button, and the ring button's own release afterwards does nothing. "Back in the
@@ -664,7 +664,7 @@ end
 -- Cast on Stick Release's four direction buttons (see STICK): up, right, down, left of the aiming
 -- stick, bound only while a ring is open.
 for index = 1, 4 do
-	local button = CreateFrame("Button", "PadlineStick" .. index, header, "SecureActionButtonTemplate")
+	local button = CreateFrame("Button", "FamiliarPadStick" .. index, header, "SecureActionButtonTemplate")
 	button:RegisterForClicks("AnyDown", "AnyUp")
 	button:Hide()
 	button:SetAttribute("padline-dir", index)
@@ -678,7 +678,7 @@ for index = 1, 4 do
 			ns.stickKeys = (ns.stickKeys or 0) + 1 -- (counted for the ring log: keys that came while a stick was held)
 		end
 		if ns.Logging("ring") then
-			local press = _G["PadlineButton" .. tostring(header:GetAttribute("ringpress"))]
+			local press = _G["FamiliarPadButton" .. tostring(header:GetAttribute("ringpress"))]
 			local held = {}
 			for which = 1, 4 do
 				if press and press:GetAttribute("padline-sk" .. which) then
@@ -695,7 +695,7 @@ end
 -- The Main Menu ring's keys while it is open (Core/MainMenu.lua), as the game's own wheel has them
 -- (gamepadradial.lua's binding group): L1 / R1 the page before / after (round), D-pad Up its
 -- Emotes page, D-pad Down Sit / Stand, Circle back to the first page from Emotes, else closes.
--- One button, PadlineMenuKeys, clicked with a different mouse button name for each; bound only
+-- One button, FamiliarPadMenuKeys, clicked with a different mouse button name for each; bound only
 -- while the ring is open, by the press snippet, and cleared with it.
 ns.MENU_KEYS = { { "PADLSHOULDER", "prev" }, { "PADRSHOULDER", "next" }, { "PADDUP", "up" }, { "PADDDOWN", "down" }, { "PAD2", "back" } }
 local MENU = [[
@@ -790,7 +790,7 @@ local MENU = [[
 	return false
 ]]
 do
-	local keys = CreateFrame("Button", "PadlineMenuKeys", header, "SecureActionButtonTemplate")
+	local keys = CreateFrame("Button", "FamiliarPadMenuKeys", header, "SecureActionButtonTemplate")
 	keys:RegisterForClicks("AnyDown", "AnyUp")
 	keys:Hide()
 	keys:SetAttribute("useOnKeyDown", true)
@@ -805,7 +805,7 @@ end
 local function Button(spot)
 	local button = buttons[spot]
 	if not button then
-		button = CreateFrame("Button", "PadlineButton" .. ns.SPOT[spot].index, header, "SecureActionButtonTemplate")
+		button = CreateFrame("Button", "FamiliarPadButton" .. ns.SPOT[spot].index, header, "SecureActionButtonTemplate")
 		button:RegisterForClicks("AnyDown", "AnyUp")
 		button:Hide()
 		button:SetAttribute("padline-index", ns.SPOT[spot].index)
@@ -849,7 +849,7 @@ for layer, prefix in pairs(PREFIX) do
 	ns.LAYER_OF_ATTRIBUTE[prefix] = layer
 end
 
--- What the game's own setup does on a layer and spot, when Padline has nothing there: the
+-- What the game's own setup does on a layer and spot, when FamiliarPad has nothing there: the
 -- crossbar slot's action, or a click of the game's own crossbar button (its face buttons with
 -- no layer: Jump, Interact and the like). nil if neither.
 function ns.GameButton(layer, spot)
@@ -907,7 +907,7 @@ function ns.OverrideLayer(bar)
 end
 
 -- The override bar covering a layer now, or nil. The game hides its own bar for that layer;
--- Padline's bar shows what the override bar's buttons show (UI/Bar.lua), and its taken buttons
+-- FamiliarPad's bar shows what the override bar's buttons show (UI/Bar.lua), and its taken buttons
 -- press them.
 function ns.LayerCover(layer)
 	for _, bar in ipairs(ns.OverrideBars()) do
@@ -935,7 +935,7 @@ function ns.ShoulderBar(layer)
 	end
 	return friendly and unit.FriendlyTargetingActionBar or unit.HostileTargetingActionBar or nil
 end
--- What the game itself has on a shoulder layer's button until Padline is given something for
+-- What the game itself has on a shoulder layer's button until FamiliarPad is given something for
 -- it (the author, 9 Dec: those buttons showed nothing but "Game's Targeting"). From the game's own
 -- bars (targetactionbars/friendlytargetingactionbar.lua, hostiletargetingactionbar.lua,
 -- shortcutsactionbar.lua): name is one of Blizzard's binding names where it has one, said is
@@ -1003,7 +1003,7 @@ function ns.ShoulderLayer(bar)
 	return nil
 end
 
--- Whether Padline has anything of its own for a button on a shoulder layer.
+-- Whether FamiliarPad has anything of its own for a button on a shoulder layer.
 function ns.ShoulderOwn(layer, spot, binds)
 	local bind = ns.SHOULDER_SPOT[layer] and (binds or ns.Binds())[layer][spot]
 	if ns.SHOULDER_SPOT[layer] and ns.DefaultAction and ns.DefaultAction(layer, spot) then
@@ -1023,7 +1023,7 @@ function ns.OverrideButton(bar, spot, protected)
 	return button
 end
 
--- Game commands Padline can fire from its own button: those the game gives a slash command,
+-- Game commands FamiliarPad can fire from its own button: those the game gives a slash command,
 -- and Jump and Interact, which are the game's own face buttons (the author: A Jump, X Interact).
 ns.COMMAND_MACRO = {
 	TARGETNEARESTENEMY = "/targetenemy", TARGETNEARESTFRIEND = "/targetfriend",
@@ -1033,8 +1033,8 @@ ns.COMMAND_MACRO = {
 	STOPCASTING = "/stopcasting", STOPATTACK = "/stopattack",
 	-- (Auto Run is only a key of the game's: a macro can't run it. On a button with nothing else
 	-- its key is bound straight to it, ns.StraightKey; anywhere else the press says why.)
-	TOGGLEAUTORUN = "/padline autorun",
-	-- (Padline's own targeting, Core/Targeting.lua: what Forever's targeting bars do.)
+	TOGGLEAUTORUN = "/fpad autorun",
+	-- (FamiliarPad's own targeting, Core/Targeting.lua: what Forever's targeting bars do.)
 	TARGETPET = "/target pet", TARGETLASTHOSTILE = "/targetlastenemy", TARGETFOCUS = "/target focus",
 	TARGETPARTYMEMBER1 = "/target party1", TARGETPARTYMEMBER2 = "/target party2",
 	TARGETPARTYMEMBER3 = "/target party3", TARGETPARTYMEMBER4 = "/target party4",
@@ -1092,7 +1092,7 @@ end
 -- The command a button's key is bound straight to, or nil: only where nothing else needs that
 -- key, since a key bound straight does the same with a trigger or shoulder held. So: its Button
 -- action is such a key (In Combat; Out of Combat none or the same), with no Hold and no Button
--- rules, and no other set of that button has anything, of Padline's or in a crossbar slot (the
+-- rules, and no other set of that button has anything, of FamiliarPad's or in a crossbar slot (the
 -- stick clicks and the paddles, as a rule; never the shoulders, triggers or {menu}).
 local NEVER_STRAIGHT = { lb = true, rb = true, menu = true }
 function ns.StraightKey(spot, binds)
@@ -1132,10 +1132,10 @@ end
 -- As Controller Forever does it. (Not the game's "click" action: its button is a frame, which
 -- a snippet can't copy: see FIELDS.) A Hold's tap fires on the release, so it sends both at
 -- once (tapmacro). A button with no name can't be clicked this way; the game's all have one.
--- The game's own Back, once the game has blocked it: Padline's own stand-in until a reload.
+-- The game's own Back, once the game has blocked it: FamiliarPad's own stand-in until a reload.
 -- the author's log of 10 Dec: after a vendor, every Circle press was FORBIDDEN SpellStopCasting,
 -- SpellStopTargeting and ClearTarget (another add-on's taint in the game's bar buttons, whose
--- click runs the game's Lua). The same three as slash commands run from Padline's secure button,
+-- click runs the game's Lua). The same three as slash commands run from FamiliarPad's secure button,
 -- reading nothing of the game's. Differences from the game's: one press does all three, not the
 -- first that applies, and it doesn't land a flight.
 ns.OWN_BACK = "/stopspelltarget\n/stopcasting\n/cleartarget"
@@ -1155,16 +1155,16 @@ for _, event in ipairs({ "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }) do
 			return
 		end
 		ns.backBlocked = tostring(addon or "?")
-		ns.Log("bind", "the game's Back was blocked (%s, blamed on %s): Padline's own Back stands in until /reload",
+		ns.Log("bind", "the game's Back was blocked (%s, blamed on %s): FamiliarPad's own Back stands in until /reload",
 			tostring(call), ns.backBlocked)
-		ns.Print("The game blocked its own Back (it blames %s). {right} does Padline's own Back until you /reload.",
+		ns.Print("The game blocked its own Back (it blames %s). {right} does FamiliarPad's own Back until you /reload.",
 			ns.backBlocked)
 		ns.ApplyBinds("the game's Back blocked")
 	end)
 end
 
 -- The game's own Back as Circle presses it: the /click of the game's bar button, down then up;
--- Padline's own stand-in once the game has blocked it. nil: no button to press.
+-- FamiliarPad's own stand-in once the game has blocked it. nil: no button to press.
 local function BackClicks()
 	if ns.backBlocked then
 		return ns.OWN_BACK, nil
@@ -1283,9 +1283,9 @@ local function Rules(button, mode, combat, rules)
 	end
 end
 
--- Whether Padline needs the spot's key: any layer has something the game's own setup
--- can't do (an Out of Combat action, a Hold, a ring, or Padline's own In Combat action).
--- X's bare layer when Padline's Interact stands in for the game's there (Core/Interact.lua).
+-- Whether FamiliarPad needs the spot's key: any layer has something the game's own setup
+-- can't do (an Out of Combat action, a Hold, a ring, or FamiliarPad's own In Combat action).
+-- X's bare layer when FamiliarPad's Interact stands in for the game's there (Core/Interact.lua).
 local function InteractHere(layer, spot)
 	return layer == "" and spot == "left" and ns.InteractActive() and not ns.CombatAction(layer, spot)
 end
@@ -1305,11 +1305,11 @@ local function Changed(binds, spot)
 	if InteractHere("", spot) then
 		return true
 	end
-	-- (The game's Back blocked: Padline's stand-in takes the button.)
+	-- (The game's Back blocked: FamiliarPad's stand-in takes the button.)
 	if spot == "right" and ns.backBlocked then
 		return true
 	end
-	-- (The game's own face action taken off: Padline takes the button, to do nothing there.)
+	-- (The game's own face action taken off: FamiliarPad takes the button, to do nothing there.)
 	if ns.GameFaceOff and ns.GameFaceOff(spot) then
 		return true
 	end
@@ -1326,7 +1326,7 @@ local function Changed(binds, spot)
 	if ns.HealerTakes and ns.HealerTakes() and (ns.DPAD_DIRS[spot] or ns.HealSpot(spot)) then
 		return true
 	end
-	-- (Padline's own targeting: both shoulders, and every button with a place on their layers.)
+	-- (FamiliarPad's own targeting: both shoulders, and every button with a place on their layers.)
 	if ns.OwnTargeting and ns.OwnTargeting() and (spot == "lb" or spot == "rb" or (ns.IN_BAR and ns.IN_BAR[spot])) then
 		return true
 	end
@@ -1356,7 +1356,7 @@ local function TriggerIndex(key, fallback)
 	return index and index + 1 or fallback
 end
 
--- Padline used to make LT and RT the pad's Shift and Ctrl; that is put back as it was.
+-- FamiliarPad used to make LT and RT the pad's Shift and Ctrl; that is put back as it was.
 local function RestoreOldCVars()
 	local before = ns.db.cvarsBefore
 	if before then
@@ -1431,7 +1431,7 @@ local function OverrideRefs(button, prefix, layer, spot)
 				count = count + 1
 				SecureHandlerSetFrameRef(button, prefix .. "ov" .. count, game)
 				SetMode(button, prefix .. "ov" .. count .. "-", { kind = "game", button = game })
-				-- (A targeting bar whose button Padline has its own action for: the press is
+				-- (A targeting bar whose button FamiliarPad has its own action for: the press is
 				-- that shoulder layer's.)
 				local shoulder = ns.ShoulderLayer(bar)
 				button:SetAttribute(prefix .. "ov" .. count .. "-own",
@@ -1479,7 +1479,7 @@ function ns.BindsTogether(fn, ...)
 	end
 end
 
--- {menu} Goes Back First (Core/MainMenu.lua). Start's key: Padline's button, or out of a fight,
+-- {menu} Goes Back First (Core/MainMenu.lua). Start's key: FamiliarPad's button, or out of a fight,
 -- while the game has something open, the game's Game Menu key. Only a change rebinds it.
 local startKey -- "wheel" or "escape": what Start is bound to now
 ns.startWhy = nil
@@ -1500,7 +1500,7 @@ function ns.ApplyStartKey(fight)
 	else
 		SetOverrideBindingClick(header, true, "PADFORWARD", button:GetName())
 	end
-	ns.Log("bind", "Start: %s", why and ("the game's Escape (" .. why .. " open)") or "Padline's button (the game's Back with a target, else the Main Menu)")
+	ns.Log("bind", "Start: %s", why and ("the game's Escape (" .. why .. " open)") or "FamiliarPad's button (the game's Back with a target, else the Main Menu)")
 end
 function ns.StartKey()
 	return startKey
@@ -1524,7 +1524,7 @@ end
 
 
 -- Makes the buttons again from the binds in use. Out of a fight only; in one, it waits.
--- A button of Padline's whose key it doesn't take now: nothing left on it.
+-- A button of FamiliarPad's whose key it doesn't take now: nothing left on it.
 local function Unused(button, spot)
 	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for _, mode in ipairs({ "combat-", "idle-", "hold-" }) do
@@ -1571,7 +1571,7 @@ function ns.ApplyBinds(why)
 	wipe(bound)
 	wipe(straightKeys)
 	local holds = 0
-	-- (With the game's Gamepad mode off Padline takes no button: every key is the game's.)
+	-- (With the game's Gamepad mode off FamiliarPad takes no button: every key is the game's.)
 	local on = ns.Active()
 	local healing = ns.HealerTakes and ns.HealerTakes() or false
 	local walking = ns.GroupWalkTakes and ns.GroupWalkTakes() or false
@@ -1616,17 +1616,17 @@ function ns.ApplyBinds(why)
 					if InteractHere(layer, spot) then
 						combat = { kind = "interact" }
 					elseif not combat then
-						-- (Nothing of Padline's In Combat: what the game has there.)
+						-- (Nothing of FamiliarPad's In Combat: what the game has there.)
 						local game
 						if ns.SHOULDER_SPOT[layer] then
-							-- (Padline's own targeting: nothing of the game's on a shoulder layer.)
+							-- (FamiliarPad's own targeting: nothing of the game's on a shoulder layer.)
 							game = not targeting and shoulderBar and ns.OverrideButton(shoulderBar, spot, true)
 						elseif not (layer == "" and ns.GameFaceOff(spot)) then
 							game = ns.GameButton(layer, spot)
 						end
 						combat = game and { kind = "game", button = game } or nil
-						-- (The game's own L3 / R3 on a button Padline takes for another set: the
-						-- same thing as Padline's, Ping as one press, Auto Run saying why it can't.)
+						-- (The game's own L3 / R3 on a button FamiliarPad takes for another set: the
+						-- same thing as FamiliarPad's, Ping as one press, Auto Run saying why it can't.)
 						local face = not combat and layer == "" and not ns.GameFaceOff(spot) and ns.GAME_FACE[spot]
 						if face and face.as then
 							combat = face.as
@@ -1739,12 +1739,12 @@ end
 -- The game's own controls stack (GamepadSharedUtility.InputBindingManager, inputbindingmanager.lua
 -- 6236301 at 1.60.1). A game window, Edit Mode, the map or a pop-up puts its own set of keys on
 -- top (SetOverrideBindingClick on UIParent, priority); when it goes, RemoveSet binds the keys back
--- to the game's own core set, newest of all, so the newest wins over Padline's: from then on the
+-- to the game's own core set, newest of all, so the newest wins over FamiliarPad's: from then on the
 -- face buttons and the D-pad pressed the game's empty bar button ("CLICK :LeftButton" in the log)
 -- until a reload (the author, 11 Dec 3:20 PM, after Edit Mode closed; the map at 3:08 the same).
 -- Controller Forever's way (ControllerForever_Binds.lua: post-hooks on AddBindingSet / RemoveSet /
 -- ClearBindings, its binds put back on top once the stack changed): once only the core set is up,
--- Padline's are set again, the frame after. A game set still up keeps its keys; in a fight it
+-- FamiliarPad's are set again, the frame after. A game set still up keeps its keys; in a fight it
 -- waits for the fight's end (ApplyBinds queues it).
 local stackQueued
 local function GameStack()
@@ -1803,7 +1803,7 @@ ns.On("ACTIVE_TALENT_GROUP_CHANGED", function()
 end)
 
 -- With debug on: how long from the press to the game sending the cast. A long gap is the
--- game's spell queue or a busy frame, not Padline.
+-- game's spell queue or a busy frame, not FamiliarPad.
 ns.On("UNIT_SPELLCAST_SENT", function(_, unit, _, _, spellID)
 	if unit == "player" and lastPress and ns.Logging("cast") then
 		ns.Log("cast", "sent %s +%d ms after %s", tostring(spellID), debugprofilestop() - lastPress.at, lastPress.what)

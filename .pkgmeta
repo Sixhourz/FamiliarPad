@@ -1,4 +1,4 @@
-package-as: Padline
+package-as: FamiliarPad
 
 manual-changelog:
   filename: CHANGELOG.md

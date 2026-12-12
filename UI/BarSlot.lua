@@ -23,7 +23,7 @@
 --   blizzard_actionbar/shared/actionbuttonspellalerts.xml: the glow of a spell that has lit up.
 --
 -- Game values that are hidden in restricted fights ("secret") can't be read here; the game's
--- duration objects carry a cooldown to the swipe without Padline reading it.
+-- duration objects carry a cooldown to the swipe without FamiliarPad reading it.
 
 local _, ns = ...
 local UI = ns.UI
@@ -282,11 +282,11 @@ end
 -- slot over the Hold Time, full exactly when letting go would do the Hold (it follows the press
 -- clock's own counts, Core/Press.lua). Then it glows, and the Hold's picture takes the slot's
 -- middle until the button is let go. Only drawing: nothing here touches a binding, so it shows in
--- a fight too. The ring is Padline's own (Media/Ring/HoldRing.tga, a cooldown's swipe takes a
+-- a fight too. The ring is FamiliarPad's own (Media/Ring/HoldRing.tga, a cooldown's swipe takes a
 -- file), tinted the game's press-and-hold orange, over the game's own dark track and with its
 -- casting-complete glow (gamepadpressandhold.blp, file 8525024; the glow, file 6227336).
 local HOLD_REACH = 1.62 -- the ring's picture to the slot: its ring sits just outside the slot's edge
-local HOLD_RING = "Interface\\AddOns\\Padline\\Media\\Ring\\HoldRing"
+local HOLD_RING = "Interface\\AddOns\\FamiliarPad\\Media\\Ring\\HoldRing"
 local HOLD_COLOR = { 1, 0.73, 0.42 }
 local SWEEP = 1000 -- (the cooldown's length: long, so it barely moves between two drawings)
 local function MakeHoldTimer(slot)
@@ -961,7 +961,7 @@ local function Quiet(slot)
 	Slot.Reticle(slot, false)
 end
 
--- What the slot shows: an action (Padline's bind or a crossbar slot), or nothing.
+-- What the slot shows: an action (FamiliarPad's bind or a crossbar slot), or nothing.
 --   text: a short word for an action with no icon (a command); hold: it also has a Hold.
 function Slot.Fill(slot, action, text, hold)
 	local kind, id = Source(action)
@@ -998,7 +998,7 @@ function Slot.Fill(slot, action, text, hold)
 	Slot.State(slot)
 end
 
--- One of the game's textures drawn again on Padline's: its atlas or file, the part of it shown,
+-- One of the game's textures drawn again on FamiliarPad's: its atlas or file, the part of it shown,
 -- grey or not, its tint.
 local function CopyTexture(to, from)
 	local atlas = from.GetAtlas and from:GetAtlas()
@@ -1049,11 +1049,11 @@ function Slot.InteractCursorUnit()
 	return nil
 end
 
--- A game button's look on a Padline slot: the icon (a portrait for a unit's button), the mark
+-- A game button's look on a FamiliarPad slot: the icon (a portrait for a unit's button), the mark
 -- over it, its cooldown, whether it is on and flashing, and see-through when the game greys it
 -- out. Used for Forever's override bars (the targeting bars on LB and RB, shortcuts, stance,
 -- vehicle), its class action buttons and its own face buttons (Jump, Interact, Inspect, Back),
--- so Padline's bar shows exactly what Forever's would.
+-- so FamiliarPad's bar shows exactly what Forever's would.
 function Slot.Mirror(slot, game)
 	if not slot.mirrored then
 		Quiet(slot)

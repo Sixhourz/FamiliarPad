@@ -1,8 +1,8 @@
 -- The game's crossbar slots are each button's In Combat action: a slot the spellbook's Bind
--- fills is fired by Padline's button, and wins over Padline's own bind.
+-- fills is fired by FamiliarPad's button, and wins over FamiliarPad's own bind.
 
 function Run(ns)
-	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	-- (These are the game's own shoulders: FamiliarPad's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
 	equal(ns.PageUnitSlot("", "bottom"), nil, "A on its own is reserved (the game's Jump)")
 	equal(ns.PageUnitSlot("", "up"), 2, "D-pad up is slot 2 of the top bar")
@@ -17,7 +17,7 @@ function Run(ns)
 	MOCK.actions[slot] = { "spell", 12294 }
 	MOCK.Fire("ACTIONBAR_SLOT_CHANGED", slot)
 	equal(MOCK.BindingOf("PAD1"), nil, "a slot the game filled is the game's to fire: A isn't taken")
-	contains(ns.ActionText(ns.CombatAction("LT", "bottom").shows), "12294", "Padline shows its spell")
+	contains(ns.ActionText(ns.CombatAction("LT", "bottom").shows), "12294", "FamiliarPad shows its spell")
 
 	-- A taken for another layer: LT + A still fires the game's slot.
 	ns.SetBind("", "bottom", "idle", { kind = "command", name = "TARGETNEARESTENEMY" })
@@ -28,7 +28,7 @@ function Run(ns)
 	equal(MOCK.fired[1], "action:" .. slot, "LT + A fires the crossbar slot the game filled")
 
 	ns.SetBind("LT", "bottom", "combat", { kind = "spell", id = 7384 })
-	equal(MOCK.actions[slot][2], 7384, "setting In Combat in Padline fills the game's slot, as its Bind would")
+	equal(MOCK.actions[slot][2], 7384, "setting In Combat in FamiliarPad fills the game's slot, as its Bind would")
 
 	MOCK.actions[slot] = nil
 	MOCK.Fire("ACTIONBAR_SLOT_CHANGED", slot)
@@ -36,7 +36,7 @@ function Run(ns)
 	MOCK.Triggers(true, false)
 	MOCK.Press("PAD1")
 	MOCK.Triggers(false, false)
-	equal(MOCK.fired[1], "spell:7384", "slot emptied: Padline's own bind fires")
+	equal(MOCK.fired[1], "spell:7384", "slot emptied: FamiliarPad's own bind fires")
 
 	-- The game sends ACTIONBAR_SLOT_CHANGED each time a slot's action is USED too (the author's log,
 	-- 9 Dec: every cast re-made all ten buttons, felt as input delay). Only a change of what

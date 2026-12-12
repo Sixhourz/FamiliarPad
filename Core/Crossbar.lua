@@ -5,10 +5,10 @@
 --   in each bar: 1 D-pad left, 2 up, 3 right, 4 down; 5 X (left), 6 Y (top), 7 B (right), 8 A
 --   slots 5 to 8 of the Top bar are reserved (the game's Jump, Interact and menu buttons)
 --
--- Padline reads them as each button's In Combat action: a button backed by a crossbar slot
+-- FamiliarPad reads them as each button's In Combat action: a button backed by a crossbar slot
 -- fires that slot (type "action"), so the spellbook's Bind, which fills the slot, fills
--- Padline's layout too, with nothing to copy. Shoulders, sticks and back buttons have no
--- crossbar slot and keep Padline's own binds. Page 1 only for now.
+-- FamiliarPad's layout too, with nothing to copy. Shoulders, sticks and back buttons have no
+-- crossbar slot and keep FamiliarPad's own binds. Page 1 only for now.
 
 local _, ns = ...
 
@@ -72,20 +72,20 @@ function ns.CrossbarAction(layer, spot)
 	return { kind = "action", slot = slot, shows = shows, flyout = kind == "flyout" or nil }
 end
 
--- What a button does in a fight: the crossbar's slot if it holds something, else Padline's.
+-- What a button does in a fight: the crossbar's slot if it holds something, else FamiliarPad's.
 function ns.CombatAction(layer, spot)
 	local crossbar = ns.CrossbarAction(layer, spot)
 	if crossbar then
 		return crossbar
 	end
 	local bind = ns.GetBind(layer, spot)
-	-- (Nothing set: Padline's own targeting on the shoulders and their layers, Core/Targeting.lua.)
-	-- (Start: Padline's Main Menu, Core/MainMenu.lua.)
+	-- (Nothing set: FamiliarPad's own targeting on the shoulders and their layers, Core/Targeting.lua.)
+	-- (Start: FamiliarPad's Main Menu, Core/MainMenu.lua.)
 	return bind and bind.combat or (ns.MainMenuAction and ns.MainMenuAction(layer, spot))
 		or (ns.DefaultAction and ns.DefaultAction(layer, spot)) or nil
 end
 
--- The game's own face buttons on the bare layer, which Padline leaves alone until changed
+-- The game's own face buttons on the bare layer, which FamiliarPad leaves alone until changed
 -- (mainactionbarframe.lua, the top bar's reserved slots): A Jump, X Interact, Y Inspect, B Back.
 ns.GAME_FACE = {
 	bottom = { kind = "game", name = "JUMP", atlas = "gamepad-ability-icon-jump" },
@@ -95,7 +95,7 @@ ns.GAME_FACE = {
 	-- (The stick clicks, in the game's controller mode: L3 its Auto Run, R3 its ping, a tap pings
 	-- and a hold opens the ping wheel. Bound by the game's own binding context, which Lua can't
 	-- read: GAME_FACTS, "The game's own L3 and R3". as: the action that is the same thing in
-	-- Padline, for moving it. Held list items 7 and 17, the author 11 Dec.)
+	-- FamiliarPad, for moving it. Held list items 7 and 17, the author 11 Dec.)
 	l3 = { kind = "game", name = "TOGGLEAUTORUN", texture = "Interface\\Icons\\INV_Boots_05",
 		as = { kind = "command", name = "TOGGLEAUTORUN" } },
 	r3 = { kind = "game", name = "PING", texture = "Interface\\Icons\\Spell_Fire_Flare",
@@ -103,16 +103,16 @@ ns.GAME_FACE = {
 }
 
 -- What a button does In Combat, for every screen that shows it (the bar, Keybindings, the
--- Binds list, Quick Bind): Padline's action or default, the crossbar slot, or the game's own face
+-- Binds list, Quick Bind): FamiliarPad's action or default, the crossbar slot, or the game's own face
 -- button. nil: nothing.
 function ns.ButtonAction(layer, spot)
 	return ns.CombatAction(layer, spot) or (layer == "" and not ns.GameFaceOff(spot) and ns.GAME_FACE[spot]) or nil
 end
 
 -- The game's own action taken off its bare face button (the author, 10 Dec: "I cannot unbind Back
--- when it's in the default position"): saved as the button's "off", as Padline's default
+-- when it's in the default position"): saved as the button's "off", as FamiliarPad's default
 -- targeting is (ns.DefaultOff), so each spec has its own and Reset To Default and Undo treat it
--- as any bind. Padline then takes the button and it does nothing, until something is put on it.
+-- as any bind. FamiliarPad then takes the button and it does nothing, until something is put on it.
 function ns.GameFaceOff(spot)
 	local bind = ns.GAME_FACE[spot] and ns.GetBind and ns.GetBind("", spot)
 	return bind and bind.off and true or false
@@ -133,8 +133,8 @@ end
 
 -- What the player has put on a button, as one bundle to move (Quick Bind): the In Combat
 -- action (the crossbar slot's, where the button has one), the Out of Combat one and the Hold.
--- nil: nothing of the player's (the game's own action or Padline's default isn't theirs to
--- move). Second value: true if the slot holds something Padline can't carry (a flyout, a set).
+-- nil: nothing of the player's (the game's own action or FamiliarPad's default isn't theirs to
+-- move). Second value: true if the slot holds something FamiliarPad can't carry (a flyout, a set).
 function ns.ButtonOwn(layer, spot)
 	local bind = ns.GetBind(layer, spot) or {}
 	local crossbar = ns.CrossbarAction(layer, spot)
@@ -213,7 +213,7 @@ function ns.SetCrossbar(layer, spot, action)
 		return false
 	end
 	if action and not PICKUP[action.kind] then
-		-- (A command can't live in an action slot: empty it, so Padline's bind is used.)
+		-- (A command can't live in an action slot: empty it, so FamiliarPad's bind is used.)
 		action = nil
 	end
 	local util = GamepadActionBarBindingUtil

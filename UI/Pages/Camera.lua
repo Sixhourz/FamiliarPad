@@ -1,7 +1,7 @@
 -- Camera and feel: WoW Forever's own controller camera and movement settings, in the game's
 -- order, with its names, descriptions and defaults (blizzard_settingsdefinitions_shared/
 -- gamepad.lua, RegisterGamepadCameraSettings; the English text below is Forever's own
--- GlobalStrings, only used if the game's are missing). Padline keeps no copy: each row reads
+-- GlobalStrings, only used if the game's are missing). FamiliarPad keeps no copy: each row reads
 -- and writes the game's setting.
 
 local _, ns = ...

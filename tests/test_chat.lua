@@ -40,11 +40,11 @@ function Run(ns)
 	-- The quick chat ring is made once, as the player's own ring.
 	local ring = ns.char.rings.quickchat
 	check(ring and #ring.slices == 8, "the Quick Chat ring starts with eight phrases")
-	equal(ns.SliceAttributes(ring.slices[1]).macrotext, "/padline say On my way", "a phrase is a macro")
-	SlashCmdList.PADLINE("say On my way")
+	equal(ns.SliceAttributes(ring.slices[1]).macrotext, "/fpad say On my way", "a phrase is a macro")
+	SlashCmdList.FAMILIARPAD("say On my way")
 	equal(MOCK.said[#MOCK.said][2], "SAY", "alone, a phrase goes to say")
 	MOCK.group = "party"
-	SlashCmdList.PADLINE("say Pull now")
+	SlashCmdList.FAMILIARPAD("say Pull now")
 	equal(MOCK.said[#MOCK.said][2], "PARTY", "in a group, to party")
 
 	-- A whisper and a party line arrive.
@@ -55,9 +55,9 @@ function Run(ns)
 	equal(ns.chat.whisper, "Mirelle", "the last whisper is remembered by short name")
 	equal(#ns.chat.lines.PARTY, 2, "two lines kept per channel")
 
-	SlashCmdList.PADLINE("chat")
+	SlashCmdList.FAMILIARPAD("chat")
 	local frame = Chat.Frame()
-	check(frame and frame:IsShown(), "/padline chat opens the keyboard")
+	check(frame and frame:IsShown(), "/fpad chat opens the keyboard")
 	local state = Chat.State()
 	equal(state.channel, "PARTY", "in a group it starts on Party")
 	contains(frame.recent[2]:GetText(), "wait", "the channel's last lines show above the box")
@@ -82,7 +82,7 @@ function Run(ns)
 	-- Circle is Back (group 4 review): it leaves with the typed text kept for the next time.
 	MOCK.Pad("PAD2")
 	check(not frame:IsShown(), "Circle leaves the keyboard")
-	SlashCmdList.PADLINE("chat")
+	SlashCmdList.FAMILIARPAD("chat")
 	equal(state.text, "Hi therE", "and the typed text is still there when it opens again")
 	-- One keyboard (rule 9): chat and Search draw the same UI.Keyboard; the key with focus has the
 	-- gold outline.
@@ -137,8 +137,8 @@ function Run(ns)
 	Chat.Open()
 	MOCK.EnterCombat()
 	check(not frame:IsShown(), "a fight closes the keyboard")
-	-- (Back to what it was: Padline's Main Menu, on {menu} by default. tests/test_mainmenu.lua.)
-	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "and gives Menu back as it was")
+	-- (Back to what it was: FamiliarPad's Main Menu, on {menu} by default. tests/test_mainmenu.lua.)
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "and gives Menu back as it was")
 	Chat.Open()
 	check(not frame:IsShown(), "it doesn't open in a fight")
 	MOCK.LeaveCombat()

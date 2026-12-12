@@ -70,7 +70,7 @@ function Run(ns)
 	MOCK.Flush()
 	local bind = ns.GetBind("LT", "bottom")
 	equal(bind and bind.idle and bind.idle.name, "MOUNT", "LT + A gets the mount as its Out of Combat action")
-	local button = _G["PadlineButton" .. ns.SPOT.bottom.index]
+	local button = _G["FamiliarPadButton" .. ns.SPOT.bottom.index]
 	-- (Never script: the game asks before running it, and it taints. the author, 9 Dec.)
 	equal(button and button:GetAttribute("l-idle-macrotext"), "/cast [nomounted] Pinto\n/dismount [mounted]",
 		"the button casts the favourite mount that can be used here, by name, and gets off again")
@@ -88,7 +88,7 @@ function Run(ns)
 	MOCK.Triggers(false, false)
 	MOCK.Advance(0.1)
 	MOCK.Flush()
-	button = _G["PadlineButton" .. ns.SPOT.right.index]
+	button = _G["FamiliarPadButton" .. ns.SPOT.right.index]
 	equal(button and button:GetAttribute("r-idle-macrotext"), "/use item:4599", "Eat / Drink uses the highest-level food you can eat (not the level 45 one at 40)")
 	MOCK.bagLinks[0] = { MOCK.Link(117, "Tough Jerky"), MOCK.Link(8952, "Roasted Quail") }
 	MOCK.Fire("BAG_UPDATE_DELAYED")
@@ -127,7 +127,7 @@ function Run(ns)
 	equal(MOCK.fired[1], "macro:/click MainMenuBarBackpackButton", "Open All Bags clicks the backpack")
 	check(not ns.CanFireCommand("TOGGLEGUILDTAB"), "a command with no button to click isn't offered, never run as script")
 	for _, entry in ipairs(ns.SPOTS) do
-		local button = _G["PadlineButton" .. entry.index]
+		local button = _G["FamiliarPadButton" .. entry.index]
 		for attribute, value in pairs(button and button.attributes or {}) do
 			check(not (type(value) == "string" and value:find("/run", 1, true)), entry.spot .. " " .. tostring(attribute) .. ": no script")
 		end

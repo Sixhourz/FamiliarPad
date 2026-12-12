@@ -1,11 +1,11 @@
 -- Quick Bind (the author, 9 Dec: the Keybindings page "still feels very confusing ... it's difficult
 -- to know at a glance where that really sits on the screen"): binding on the real screen, on
 -- the real bar. It is the game's own Edit Action Bars (the spellbook's Bind, then Y:
--- actionbareditframe.lua), press for press, and extended (the author, 9 Dec: Padline "is creating a
+-- actionbareditframe.lua), press for press, and extended (the author, 9 Dec: FamiliarPad "is creating a
 -- conflicting flow from WoW Forever's ... match it and extend it"; the one rule: "this is
 -- good"). Boards M1 to M6.
 --
--- Scope. Padline's window closes and the bar lights up where it sits, opened to all four sets
+-- Scope. FamiliarPad's window closes and the bar lights up where it sits, opened to all four sets
 -- whatever the bar's layout. One rule for every button: press it, with the triggers or
 -- shoulders held for its set as in play, and it is selected; what is on it is in hand.
 --   As the game:   its two boxes, in its own words, in the middle of the screen: Edit Action
@@ -13,7 +13,7 @@
 --                  action in hand, Bind to Action Bar ("Press the button combination you want
 --                  to use for:", the action). Another button pressed takes what is in hand;
 --                  what was there comes into hand.
---   Padline's way (the author, 11 Dec 1:16 PM: "I can't bind anything to the X default set ... holding
+--   FamiliarPad's way (the author, 11 Dec 1:16 PM: "I can't bind anything to the X default set ... holding
 --   for circle and square is going to annoy a lot of people"; 1:17 PM picked Options): every
 --                  pad button places or selects, bare A, B, X and Y too, with one press; no
 --                  holds anywhere. The game's X Unbind and B Cancel move into Options ({menu}),
@@ -29,7 +29,7 @@
 --   What comes into hand (the author, 9 Dec: "it picks it up and grabs it from the Bar. Ours does
 --   this, but not always"):
 --     the player's own action: it moves, its slot empty meanwhile;
---     Padline's default (Target Nearest Friend on LB): it moves too, the default taken off;
+--     FamiliarPad's default (Target Nearest Friend on LB): it moves too, the default taken off;
 --     the game's own action on a bare face button (Jump, Interact, Inspect, Back): an action like
 --       any other (the author, 11 Dec: "the full gamepad should be rebindable"). Its button is drawn
 --       empty while it is in hand; it moves, the game's button left with nothing (ns.SetGameFaceOff),
@@ -40,7 +40,7 @@
 --       the game moves it, so only between buttons of the bar.
 -- From a row of Keybindings › Binds it opens with that action in hand, as the spellbook's Bind
 -- does with a spell: the next button takes it, and the list comes back.
--- {menu} with nothing selected leaves; Escape leaves too. Opened from Keybindings, the Quick Bind special action and /padline bind.
+-- {menu} with nothing selected leaves; Escape leaves too. Opened from Keybindings, the Quick Bind special action and /fpad bind.
 --
 -- Promises.
 --  1. While it is open every pad button is Quick Bind's: nothing is cast and no game window
@@ -555,7 +555,7 @@ end
 
 -- A button pressed with nothing in hand: it is selected, and what is on it is in hand.
 --   the player's own action: it moves (its slot is empty meanwhile, as in the game);
---   Padline's default (Target Nearest Friend on LB): it moves too, the default taken off;
+--   FamiliarPad's default (Target Nearest Friend on LB): it moves too, the default taken off;
 --   the game's own face action (Jump, Interact, Inspect, Back): it moves too, its button drawn
 --     empty meanwhile, the game's button left with nothing once it lands (the author, 11 Dec);
 --   a flyout or a set in the crossbar slot: it moves slot to slot, as the game moves it.
@@ -584,7 +584,7 @@ local function Select(layer, spot)
 		SayHand(Text(sel.own), keys, Icon(sel.own),
 			sel.game and "The game's own: put on another button, it moves there" or nil, sel.own)
 	else
-		-- (What the game itself has on a shoulder layer's button, while Padline's Targeting is off.)
+		-- (What the game itself has on a shoulder layer's button, while FamiliarPad's Targeting is off.)
 		local game = not shows and ns.SHOULDER_SPOT[layer] and not ns.GetBind(layer, spot) and ns.GameLayerAction
 			and not ns.OwnTargeting() and ns.GameLayerAction(layer, spot) or nil
 		Say(("%s: %s"):format(keys, game and game.text or ns.ActionText(shows)),
@@ -749,7 +749,7 @@ local function LandCarry(layer, spot)
 	end
 	local _, fixed = ns.ButtonOwn(layer, spot)
 	if fixed then
-		SayHand(entry.text, nil, entry.action, "That button holds something of the game's that Padline can't move: press another")
+		SayHand(entry.text, nil, entry.action, "That button holds something of the game's that FamiliarPad can't move: press another")
 		return
 	end
 	-- (A special action that belongs out of a fight, Mount, goes on as Out of Combat; with Out
@@ -827,7 +827,7 @@ local function OptionsList()
 			elseif what == "back" then
 				Quick.Leave()
 			elseif what == "close" then
-				-- (From the list: Padline's window stays shut, as Close does everywhere.)
+				-- (From the list: FamiliarPad's window stays shut, as Close does everywhere.)
 				Quick.Leave(state.carry ~= nil)
 			end
 		end,
@@ -875,7 +875,7 @@ function host:Chosen(which, action, text, from)
 	end
 	Draw()
 end
--- (The Advanced view's Button rules, for the button chosen for: in Padline's window.)
+-- (The Advanced view's Button rules, for the button chosen for: in FamiliarPad's window.)
 function host:Rules(layer, spot)
 	Quick.Leave(true)
 	UI.Open("Keybindings", "Binds")
@@ -917,7 +917,7 @@ end
 
 -- Leaving with buttons still down (an action from the list just placed, R2 + Square): Quick Bind
 -- stays, eating their presses and releases, until every one is up, as the game's Edit Action Bars
--- waits for the release. Else the press that placed it reached Padline's button too, and the
+-- waits for the release. Else the press that placed it reached FamiliarPad's button too, and the
 -- window that came back took R2's release, so the bar stayed on R2 (the author's log, 11 Dec 7:58 AM).
 local LEAVE_WAIT = 3 -- (seconds at most)
 local function AnyHeld()
@@ -1125,7 +1125,7 @@ function Quick.Frame()
 end
 
 -- Opens it. how.carry: an entry of the lists (UI.ActionTabs) in hand; how.choose = { layer,
--- spot }: Choose Action for that button and nothing else; how.back: the page of Padline's
+-- spot }: Choose Action for that button and nothing else; how.back: the page of FamiliarPad's
 -- window to show again after (Keybindings › Binds if none); how.slot, with how.choose: the flyout
 -- picks for a place that is not the button's bind (UI.Flyout's Aim).
 function Quick.Enter(how)
@@ -1150,7 +1150,7 @@ function Quick.Enter(how)
 	end
 	UI.BindCancel()
 	overlay:Show()
-	-- (Asked of the pad itself, as Padline's window does for a layer held: UI.HeldLayer.)
+	-- (Asked of the pad itself, as FamiliarPad's window does for a layer held: UI.HeldLayer.)
 	state.ticker = C_Timer.NewTicker(0.05, Quick.Update)
 	if state.carry then
 		SayHand(state.carry.text, nil, state.carry.action, "Hold {lt}, {rt}, {lb} or {rb} first for that set")
@@ -1203,7 +1203,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 		ns.Print("Quick Bind closed: a fight started.")
 	end
 end)
--- The game's Gamepad mode goes off: Padline is off.
+-- The game's Gamepad mode goes off: FamiliarPad is off.
 ns.Listen("ACTIVE_CHANGED", function(_, on)
 	if not on and state then
 		Quick.Leave(true)

@@ -527,7 +527,7 @@ function Fly:Show()
 		elseif other then
 			where = ("Now on %s. Choosing it here moves it."):format(ns.BindKeys(other.layer, other.spot))
 		elseif fixed then
-			where = ("Also on %s, Padline's own."):format(ns.BindKeys(fixed.layer, fixed.spot))
+			where = ("Also on %s, FamiliarPad's own."):format(ns.BindKeys(fixed.layer, fixed.spot))
 		elseif entry.game and not ns.CombatAction("", entry.game) then
 			where = ("Also on {%s}, the game's own."):format(entry.game)
 		else

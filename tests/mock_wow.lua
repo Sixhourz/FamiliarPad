@@ -1,4 +1,4 @@
--- A small stand-in for the WoW Forever client, copied from Hitlist (the author's own addon) and grown for Padline.
+-- A small stand-in for the WoW Forever client, copied from Hitlist (the author's own addon) and grown for FamiliarPad.
 -- Frames remember what they're told; the game state (bags, bank, instance, target, loot,
 -- item cache) lives in MOCK and the tests change it, then fire events with MOCK.Fire.
 -- It can't draw anything, so layout and looks still need checking in game.

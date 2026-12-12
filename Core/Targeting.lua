@@ -1,8 +1,8 @@
--- Padline's own targeting (the author, 9 Dec: "if they are WoW Forever's own buttons when we use
--- Padline, then I think we should switch to using our own ... so it matches WoW Forever's own
--- one-to-one"). LB and RB are Padline's buttons, as Controller Forever takes them (it puts
+-- FamiliarPad's own targeting (the author, 9 Dec: "if they are WoW Forever's own buttons when we use
+-- FamiliarPad, then I think we should switch to using our own ... so it matches WoW Forever's own
+-- one-to-one"). LB and RB are FamiliarPad's buttons, as Controller Forever takes them (it puts
 -- Target Friend on LB and Target Enemy on RB): the game's two targeting bars and its Shortcuts
--- bar never show, and every button of those layers is a bind of Padline's like any other.
+-- bar never show, and every button of those layers is a bind of FamiliarPad's like any other.
 --
 -- What each button does until it is changed is Forever's own, one for one, from its files
 -- (targetactionbars/friendlytargetingactionbar.lua, hostiletargetingactionbar.lua,
@@ -12,7 +12,7 @@
 --   LB + A / X / B / Y     self, pet, the target's target, the next target marker
 --   LB + D-pad             party member 1 to 4 (up, right, down, left)
 --   RB + A / X / B / Y     the last enemy, Shoot (Auto Shot), the target's target, the marker before
---   LB + RB + A / X / B    focus, sheathe, bags;  D-pad down: chat (Padline's keyboard)
+--   LB + RB + A / X / B    focus, sheathe, bags;  D-pad down: chat (FamiliarPad's keyboard)
 --   LB + RB + L3 / R3      Center Camera, Flip Camera; the right stick zooms (Core/Zoom.lua)
 --   LT + LB                the class ring (a paladin's auras, a pet's actions), where the game
 --                          had its class button
@@ -23,7 +23,7 @@
 --
 -- A tap is the shoulder let go with no other button pressed meanwhile (Core/Press.lua). Unbind
 -- on an action put over one of these gives the default back; Unbind on the default itself, or
--- putting its action on another button, takes it off (ns.DefaultOff). With the setting off (Targeting › Padline's
+-- putting its action on another button, takes it off (ns.DefaultOff). With the setting off (Targeting › FamiliarPad's
 -- Targeting), the shoulders are the game's again, as before.
 
 local _, ns = ...
@@ -73,10 +73,10 @@ local DEFAULTS = {
 }
 
 -- The game's class button on LT + LB (classspellflyout.lua, petactionflyout.lua), as a ring of
--- Padline's: a paladin's auras, a hunter's or warlock's pet actions.
+-- FamiliarPad's: a paladin's auras, a hunter's or warlock's pet actions.
 local CLASS_RING = { PALADIN = "auras", HUNTER = "pet", WARLOCK = "pet" }
 
--- What a button does until it is changed, with Padline's targeting on: nil on every other
+-- What a button does until it is changed, with FamiliarPad's targeting on: nil on every other
 -- layer and spot.
 function ns.DefaultAction(layer, spot)
 	if not ns.OwnTargeting() then
@@ -91,7 +91,7 @@ function ns.DefaultAction(layer, spot)
 	if list and list[spot] then
 		return list[spot]
 	end
-	-- (LT + LB was the game's class button, switched off below: Padline's ring of the same.)
+	-- (LT + LB was the game's class button, switched off below: FamiliarPad's ring of the same.)
 	if layer == "LT" and spot == "lb" then
 		local _, class = UnitClass("player")
 		local ring = CLASS_RING[class or ""]
@@ -112,7 +112,7 @@ function ns.DefaultOff(layer, spot, off)
 	local entry = binds[layer][spot] or {}
 	entry.off = off and true or nil
 	binds[layer][spot] = next(entry) and entry or nil
-	ns.Log("bind", "%s: Padline's default %s", ns.BindName(layer, spot), off and "off" or "back")
+	ns.Log("bind", "%s: FamiliarPad's default %s", ns.BindName(layer, spot), off and "off" or "back")
 	if ns.ApplyBinds then
 		ns.ApplyBinds("default " .. (off and "off" or "back"))
 	end
@@ -121,8 +121,8 @@ end
 -- A target marker on the target: the next one (step 1) or the one before (step -1), off after
 -- the last, as the game's own button does it (targetactionbars/shared.lua). SetRaidTarget is
 -- forbidden to addon code in this game (the author's log, 9 Dec: Mark Next did nothing), so the
--- marker is given by the game's own secure action "raidtarget" on a button of Padline's,
--- PadlineMark, which the bound button's macro clicks ("/click PadlineMark LeftButton 1" the
+-- marker is given by the game's own secure action "raidtarget" on a button of FamiliarPad's,
+-- FamiliarPadMark, which the bound button's macro clicks ("/click FamiliarPadMark LeftButton 1" the
 -- next, "RightButton" the one before): Controller Forever's way. Its snippet can't ask the
 -- game which marker the target wears, so the button is told ("pl-at") whenever the target or
 -- a marker changes out of a fight; in a fight it walks on from the last one it gave.
@@ -163,7 +163,7 @@ function ns.MarkButton()
 	if markButton or not SecureHandlerWrapScript or InCombatLockdown() then
 		return markButton
 	end
-	local button = CreateFrame("Button", "PadlineMark", UIParent, "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
+	local button = CreateFrame("Button", "FamiliarPadMark", UIParent, "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
 	button:SetSize(1, 1)
 	button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -20, 20)
 	button:RegisterForClicks("AnyDown")
@@ -234,12 +234,12 @@ end
 ns.SPECIALS.MARKNEXT = {
 	text = "Next Target Marker",
 	icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",
-	Macro = function() return "/click PadlineMark LeftButton 1" end,
+	Macro = function() return "/click FamiliarPadMark LeftButton 1" end,
 }
 ns.SPECIALS.MARKPREVIOUS = {
 	text = "Previous Target Marker",
 	icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
-	Macro = function() return "/click PadlineMark RightButton 1" end,
+	Macro = function() return "/click FamiliarPadMark RightButton 1" end,
 }
 -- Pings (the author, 9 Dec: "Is ping a special action that's available?"). The game's own secure
 -- /ping, as its Ping keys send it (slashcommandsoverrides.lua, PingManager:SendMacroPing): on
@@ -270,7 +270,7 @@ Ping("PINGASSIST", 4, "PING_TYPE_ASSIST", "Assist", "Spell_Holy_Heal")
 ns.SPECIALS.SHEATHE = {
 	text = "Sheathe/Unsheathe Weapon",
 	icon = "Interface\\Icons\\UI_WarMode",
-	Macro = function() return "/padline sheathe" end,
+	Macro = function() return "/fpad sheathe" end,
 }
 ns.SPECIALS.SHOOT = {
 	text = "Shoot",
@@ -300,7 +300,7 @@ end)
 -- The game's class buttons (the round one under each side bar: a paladin's auras on LT + LB).
 -- They are not bindings: while one is SHOWN its own OnUpdate reads the two keys and opens its
 -- pop-up from the game's code (classactionflyout.lua), whatever the keys are bound to. With the
--- shoulders Padline's, LT + LB is a button of Padline's, so the game's slot is switched off the
+-- shoulders FamiliarPad's, LT + LB is a button of FamiliarPad's, so the game's slot is switched off the
 -- way Controller Forever does it (facts from its notes, own code): a "*" attribute is read
 -- before the plain one the game writes, so an empty macro there makes its click do nothing;
 -- and the slot is hidden, and hides itself again from secure code whenever the game shows it
@@ -364,7 +364,7 @@ local function ApplyEmulate(off)
 				ns.db.emulateBefore = ns.db.emulateBefore or {}
 				ns.db.emulateBefore[name] = now
 				SetCVar(name, "none")
-				ns.Log("bind", "%s was %s: set to none while the shoulders are Padline's", name, now)
+				ns.Log("bind", "%s was %s: set to none while the shoulders are FamiliarPad's", name, now)
 			end
 		end
 	elseif ns.db.emulateBefore then
@@ -398,7 +398,7 @@ function ns.ApplyClassSlots()
 	did = SwitchSlot("Right", off) or did
 	if did or not off then
 		slotsOff = off
-		ns.Log("bind", "the game's class buttons %s", off and "switched off: {lt} + {lb} is Padline's" or "left to the game")
+		ns.Log("bind", "the game's class buttons %s", off and "switched off: {lt} + {lb} is FamiliarPad's" or "left to the game")
 	end
 	return true
 end
@@ -411,10 +411,10 @@ end)
 ns.On("PLAYER_ENTERING_WORLD", function() ns.ApplyClassSlots() end)
 ns.Listen("BINDS_APPLIED", function() ns.ApplyClassSlots() end)
 
--- The setting (Targeting › Padline's Targeting).
+-- The setting (Targeting › FamiliarPad's Targeting).
 function ns.SetOwnTargeting(on)
 	ns.db.ownTargeting = on and true or false
-	ns.Log("ui", "Padline's Targeting: %s", on and "On" or "Off")
-	ns.ApplyBinds("Padline's Targeting " .. (on and "on" or "off"))
+	ns.Log("ui", "FamiliarPad's Targeting: %s", on and "On" or "Off")
+	ns.ApplyBinds("FamiliarPad's Targeting " .. (on and "on" or "off"))
 	ns.ApplyClassSlots()
 end

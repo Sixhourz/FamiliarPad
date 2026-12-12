@@ -7,14 +7,14 @@
 -- own Bind there (the game's Bind only knows LT and RT), and pages of that bar.
 --
 -- Promises:
---  1. Wherever Padline waits for "the button for this", LB or RB held first means its layer:
+--  1. Wherever FamiliarPad waits for "the button for this", LB or RB held first means its layer:
 --     the next button pressed gets the action on that layer.
 --  2. A shoulder pressed by itself binds nothing while it is down. Let go with nothing else
 --     pressed, the shoulder itself gets the action, as before.
 --  3. A shoulder has no place on a shoulder layer (the two are never held for a third button).
---  4. A button with an action of Padline's on a shoulder layer does it while that shoulder is
+--  4. A button with an action of FamiliarPad's on a shoulder layer does it while that shoulder is
 --     held; its In Combat and Out of Combat actions, a Hold and a ring work as on any layer.
---  5. Every button Padline has nothing for on that layer stays the game's targeting button, and
+--  5. Every button FamiliarPad has nothing for on that layer stays the game's targeting button, and
 --     so does a taken button's other shoulder layer.
 --  6. With a trigger held too, the trigger's layer wins, as in the game.
 --  7. After such a press, the release tells the game the shoulder was used (an up click of that
@@ -22,7 +22,7 @@
 --     target the nearest friend or enemy.
 --  8. The game's setting that swaps the two shoulders' bars is followed, and so is its "toggle"
 --     setting: the layer is the one whose bar the game shows.
---  9. Padline's bar shows the action where the game's targeting button was, and the game's
+--  9. FamiliarPad's bar shows the action where the game's targeting button was, and the game's
 --     buttons everywhere else on that bar.
 -- 10. Keybindings has a tab for each shoulder layer and the List a column; an unchanged button
 --     there says it is the game's.
@@ -92,7 +92,7 @@ local function Press(key, shoulder, lt)
 end
 
 function Run(ns)
-	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	-- (These are the game's own shoulders: FamiliarPad's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
 	local UI = ns.UI
 	local Bar = UI.Bar
@@ -221,8 +221,8 @@ function Run(ns)
 	equal(clicks[1], "HostileTest 6 up", "and the hostile bar's marker button up on the release")
 	MOCK.fired, clicks = {}, {}
 	Press("PAD1")
-	equal(MOCK.fired[1], nil, "A alone isn't Padline's action")
-	-- 5. In a fight LB + A has nothing of Padline's (Mount is Out of Combat): the game's button.
+	equal(MOCK.fired[1], nil, "A alone isn't FamiliarPad's action")
+	-- 5. In a fight LB + A has nothing of FamiliarPad's (Mount is Out of Combat): the game's button.
 	MOCK.EnterCombat()
 	MOCK.fired, clicks = {}, {}
 	Press("PAD1", "lb")
@@ -274,7 +274,7 @@ function Run(ns)
 	ns.db.bar.all = true
 	local slotA, slotX = Bar.bars[""].slots.bottom, Bar.bars[""].slots.left
 	hostile:Show()
-	equal(slotA.spell, MS, "RB held: A on Padline's bar shows RB + A's spell")
+	equal(slotA.spell, MS, "RB held: A on FamiliarPad's bar shows RB + A's spell")
 	equal(slotX.icon.texture, "Interface\\Icons\\HostileTest5", "and X the game's targeting button")
 	hostile:Hide()
 	check(slotA.spell ~= MS, "RB let go: A's own again")

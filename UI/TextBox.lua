@@ -15,7 +15,7 @@ local function Make()
 	UI.Name(box, "textbox")
 	box:SetSize(720, 460)
 	box:SetPoint("CENTER")
-	-- (Above Padline's window, which is DIALOG: the box was drawn behind it, the author 11 Dec.)
+	-- (Above FamiliarPad's window, which is DIALOG: the box was drawn behind it, the author 11 Dec.)
 	box:SetFrameStrata("FULLSCREEN_DIALOG")
 	box:EnableMouse(true)
 	box:EnableGamePadButton(true)
@@ -39,7 +39,7 @@ local function Make()
 	edit:SetMaxLetters(0)
 	edit:SetAutoFocus(false)
 	-- (As Hitlist's copy box, which shows its text in the game: ChatFontSmall, a width and no
-	-- height of its own. Padline's had a height and showed nothing, 8 Dec.)
+	-- height of its own. FamiliarPad's had a height and showed nothing, 8 Dec.)
 	edit:SetFontObject("ChatFontSmall")
 	edit:SetWidth(650)
 	scroll:SetScrollChild(edit)
@@ -85,10 +85,10 @@ local function Make()
 	UI.AddRoot(box)
 end
 
--- (the author's screenshots read Padline's colours lighter than set, 10 Dec: GAME_FACTS "Colours".)
+-- (the author's screenshots read FamiliarPad's colours lighter than set, 10 Dec: GAME_FACTS "Colours".)
 -- A strip of swatches above the text, each one solid, its set value written under it, and
 -- the game's own yellow text at the end. In a screenshot, the grey reading 808080 means the
--- screen is true and only Padline's look is off; reading lighter means the whole screen is
+-- screen is true and only FamiliarPad's look is off; reading lighter means the whole screen is
 -- lifted (HDR or the game's gamma). list: { { name, { r, g, b } }, ... }.
 local SWATCH_W, SWATCH_H, SWATCH_GAP = 64, 28, 10
 local function Hex(rgb)
@@ -126,7 +126,7 @@ local function Swatches(list)
 		strip.cells[index].fill:Hide()
 		strip.cells[index].label:Hide()
 	end
-	-- (the game's own yellow, drawn by the game's font object with no colour of Padline's)
+	-- (the game's own yellow, drawn by the game's font object with no colour of FamiliarPad's)
 	strip.game:ClearAllPoints()
 	strip.game:SetPoint("TOPLEFT", #list * (SWATCH_W + SWATCH_GAP), -6)
 	strip.game:SetText("Game yellow")

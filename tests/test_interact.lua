@@ -1,7 +1,7 @@
 -- Interact (Core/Interact.lua, UI/Pages/Interact.lua): the game's own list, with one line the
 -- player can change: a spell or an item where the game would Attack. Scope, promises and the
 -- in-game done test are in the spec doc; the promises are at the top of Core/Interact.lua. Here:
---  1. until the Attack line is changed, X is the game's (Padline doesn't take the button);
+--  1. until the Attack line is changed, X is the game's (FamiliarPad doesn't take the button);
 --  2. an "enemy targeted" case of the old Interact Button carries over, the others don't;
 --  3. out of a fight the press follows the game's list as Lua reads it: the pick where the game
 --     would Attack (a targeted enemy, or one in front with none targeted), the game's own press
@@ -55,7 +55,7 @@ end
 function Run(ns)
 	local UI = ns.UI
 	ns.db.welcomed = true
-	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	-- (These are the game's own shoulders: FamiliarPad's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
 	local function PressX()
 		MOCK.fired = {}
@@ -78,7 +78,7 @@ function Run(ns)
 	local PICK = "macro:/target [@target,harm,nodead][@mouseover,harm,nodead][@softenemy,harm,nodead]\n/startattack\n/cast Judgement of Righteousness"
 	local AFTER = "macro:/click GameInteract LeftButton 1\n/click GameInteract LeftButton\n/cast [@target,harm,nodead] Judgement of Righteousness"
 
-	-- 1. Fresh: nothing of Padline's on X.
+	-- 1. Fresh: nothing of FamiliarPad's on X.
 	equal(ns.InteractActive(), false, "the Attack line is the game's to start")
 	equal(MOCK.BindingOf("PAD3"), nil, "so X is the game's own button")
 	equal(ns.InteractPick(), nil, "and the bar shows the game's picture")
@@ -95,7 +95,7 @@ function Run(ns)
 
 	-- 3. Out of a fight.
 	ns.SetInteractSpell({ kind = "spell", id = JUDGEMENT })
-	check(MOCK.BindingOf("PAD3") ~= nil, "a pick: Padline takes X")
+	check(MOCK.BindingOf("PAD3") ~= nil, "a pick: FamiliarPad takes X")
 	equal(ns.Interact().swing, true, "Start Attack Too is on to start")
 	PressX()
 	equal(Clicks(), "GameInteract down, GameInteract up", "no target: the game's Interact, down and up (a hold loots all)")

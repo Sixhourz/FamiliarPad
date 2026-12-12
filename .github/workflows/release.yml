@@ -1,4 +1,4 @@
-# A tag vX.Y.Z (or vX.Y.Z-beta.N / -alpha.N) runs the tests, then packages Padline and
+# A tag vX.Y.Z (or vX.Y.Z-beta.N / -alpha.N) runs the tests, then packages FamiliarPad and
 # uploads it to CurseForge with the tag's CHANGELOG.md section as its notes. The token is the
 # CF_API_TOKEN secret; it is never written anywhere else.
 name: release
@@ -24,5 +24,5 @@ jobs:
       # packager uploads as the release notes (.pkgmeta manual-changelog). A tag with no section
       # stops the release, so "## Unreleased" must be renamed before tagging.
       - run: python tools/changelog_section.py "${GITHUB_REF_NAME#v}" CHANGELOG.md
-      # Needs "## X-Curse-Project-ID:" in Padline.toc once the CurseForge project exists.
+      # Needs "## X-Curse-Project-ID:" in FamiliarPad.toc once the CurseForge project exists.
       - uses: BigWigsMods/packager@v2

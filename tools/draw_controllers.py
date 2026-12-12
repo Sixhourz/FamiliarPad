@@ -1,4 +1,4 @@
-"""Draws Padline's own pictures of the controllers ConsolePort has none for (the 2026 Steam
+"""Draws FamiliarPad's own pictures of the controllers ConsolePort has none for (the 2026 Steam
 Controller and the Legion Go S) into Media/Controllers as 512 x 512 TGA files, and prints each
 button's place in pixels of a 1024 x 1024 picture for ns.PICTURES in Core/Devices.lua.
 

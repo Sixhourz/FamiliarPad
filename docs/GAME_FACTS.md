@@ -24,7 +24,7 @@ modern client (the retail engine with Classic data).
 | Controller Forever (CurseForge id 1715514) | How a working addon does a thing in Forever | Download the zip, unzip, read. All Rights Reserved: facts only |
 | ConsolePort (github.com/seblindfors/ConsolePort) | Screens and flow the author likes; needs the game's Gamepad mode OFF, so its input code doesn't apply | Artistic 2.0 |
 | hated-wow MCP 0.6.1 (only on the author's PC) | Lint and TOC checks | Its Forever data is beta build 70009 and its function list doesn't cover Forever |
-| the author's debug log | What happened in the game | Debug on, `/reload`, then `WTF\Account\<account>\SavedVariables\Padline.lua` |
+| the author's debug log | What happened in the game | Debug on, `/reload`, then `WTF\Account\<account>\SavedVariables\FamiliarPad.lua` |
 
 The files say what the game's code does. They do not say what the engine lets an addon do
 (taint, secret values, what a secure button may run). That is only known from the game, from a
@@ -49,22 +49,22 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   `/click QuestLogMicroButton` (Forever's map and quest log are one window; retail's name is
   `WorldMapMicroButton`), `/click MainMenuBarBackpackButton`, `CharacterMicroButton`,
   `SpellbookMicroButton` / `PlayerSpellsMicroButton`, `TalentMicroButton`, `MainMenuMicroButton`.
-  A click on a game button counts as the player's own press. Padline: `ns.COMMAND_CLICK`.
-  (Unseen in Padline until the author presses it.)
+  A click on a game button counts as the player's own press. FamiliarPad: `ns.COMMAND_CLICK`.
+  (Unseen in FamiliarPad until the author presses it.)
 - **CF.** A mount is cast by name: `/cast [nomounted] <name>` then `/dismount [mounted]`. The Mount
   Journal's "random favourite" is script only.
 - **File.** `ERR_NOT_IN_COMBAT` is "You can't do that while in combat" (GlobalStrings, 1.60.1.71309);
-  `UIErrorsFrame:AddMessage(text, 1, 0.1, 0.1)` puts it in the game's red error line. Padline
-  says it when asked to open in a fight. (Unseen in Padline.)
+  `UIErrorsFrame:AddMessage(text, 1, 0.1, 0.1)` puts it in the game's red error line. FamiliarPad
+  says it when asked to open in a fight. (Unseen in FamiliarPad.)
 - **CF.** Controller Forever's menu closes on `PLAYER_REGEN_DISABLED` and doesn't open in a fight.
-  Padline's window does the same since the redesign of 10 Dec.
+  FamiliarPad's window does the same since the redesign of 10 Dec.
 - **Unseen.** The game's metal window frame is the layout `ButtonFrameTemplateNoPortrait` of
   `NineSliceLayouts`, drawn with `NineSliceUtil.ApplyLayoutByName(frame, name)` (atlases
   `UI-Frame-Metal-Corner*`, `_UI-Frame-Metal-Edge*`, `!UI-Frame-Metal-Edge*`; CF draws its Game's
-  border from the same pieces). Padline's window uses it; how much of the edge it covers
+  border from the same pieces). FamiliarPad's window uses it; how much of the edge it covers
   (`UI.FRAME`) is a guess until measured in the game.
 - **CF.** Adding a button to the Game Menu's own list taints Log Out; hiding `GameMenuFrame` from
-  addon code taints the bars. Padline's Game Menu button is its own secure child of the menu and
+  addon code taints the bars. FamiliarPad's Game Menu button is its own secure child of the menu and
   closes the menu with a `/click` of the game's B button.
 - **File.** The game's mixins for bar buttons (`ActionBarActionButtonMixin` and its Update, OnLoad,
   spell alerts) register the frame into the game's shared lists. Never mix them into an addon
@@ -98,7 +98,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   string, and refuses curly braces ("The function keyword is not permitted").
 - **Seen.** A button bound to several keys gets ONE release: the first of those keys let go
   after their presses. The other keys' releases never arrive. So two keys that must both report
-  a release need two buttons (the ring: `PadlineStick1` to `4`, one per direction).
+  a release need two buttons (the ring: `FamiliarPadStick1` to `4`, one per direction).
 - **File.** A wrapped or handler snippet gets `control` (the header's handle), not `owner`.
   `ClearBindings`, `SetBindingClick` and `SetFrameRef` are methods of a handle only inside a
   snippet; outside, use the global functions. `SetBindingClick` needs a named target.
@@ -111,7 +111,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **File + seen.** A snippet reads a frame kept in an attribute as nil
   (`restrictedframes.lua` `HANDLE:GetAttribute` scrubs everything but strings, numbers, booleans
   and frame handles). So a snippet can never copy a `clickbutton` from one attribute to
-  another. Padline did, for the release of the game's buttons: the release never arrived
+  another. FamiliarPad did, for the release of the game's buttons: the release never arrived
   (the author's log, 9 Dec). The test mock now scrubs the same way.
 - **File.** The game's Interact button is a hold handler of 0.5 s (`mainactionbarframe.lua`,
   `inputbuttonutility.lua` `CreateHoldClickHandler`): the tap is the RELEASE inside 0.5 s, and
@@ -126,28 +126,28 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   the button's `TogglePopup`).
 - **File.** `SecureStateDriver` re-checks its condition every 0.2 s.
 - **File.** Macro conditions cannot see health, auras, cooldowns or power.
-- **Seen.** A key Padline binds to its own button loses the game's binding on that key
-  completely: nothing of Padline's can run a game binding that has no button to click. The View
+- **Seen.** A key FamiliarPad binds to its own button loses the game's binding on that key
+  completely: nothing of FamiliarPad's can run a game binding that has no button to click. The View
   button's tap is the game's "focus the pop-up" (`TOGGLEUIFOCUS`, so Release Spirit can be
-  reached); a Hold of Padline's on View takes that away.
+  reached); a Hold of FamiliarPad's on View takes that away.
 
-- **Seen.** Opening the game's chat edit box from Padline's code (`ChatFrameUtil.OpenChat` /
+- **Seen.** Opening the game's chat edit box from FamiliarPad's code (`ChatFrameUtil.OpenChat` /
   `InsertLink`, from the bags' Link in Chat) was blocked ("Interface action failed because of an
   AddOn"), and afterwards the game's own `SetPreferredGamepadInteractTarget()` was FORBIDDEN as
-  Padline's each time it drew Interact, until a reload (the author's log, 10 Dec). Never open the game's
-  chat from Padline: links go into Padline's own chat keyboard.
+  FamiliarPad's each time it drew Interact, until a reload (the author's log, 10 Dec). Never open the game's
+  chat from FamiliarPad: links go into FamiliarPad's own chat keyboard.
 - **Seen.** A Cross that a menu takes still clicks the secure button its binding points at:
   clear the button's `type1` in its PreClick (which runs before the click reads it) unless the
   press is meant to use the item (the bags' Inspect equipped the item, 10 Dec).
 - **Seen.** At a vendor (the author's log, 10 Dec 6:39 PM): the second visit, with the vendor as an
   interactable target, the game's `SetPreferredGamepadInteractTarget()` turned FORBIDDEN in the
   frame the vendor's window opened, blamed on TradeSkillMaster, and from then on every Back press
-  (the game's bar button, clicked by Padline's `/click`) was FORBIDDEN `SpellStopCasting`,
+  (the game's bar button, clicked by FamiliarPad's `/click`) was FORBIDDEN `SpellStopCasting`,
   `SpellStopTargeting`, `ClearTarget`, until a reload. The first visit, target not interactable,
-  showed nothing. In that frame Padline also marked the window ignored for the pointer
+  showed nothing. In that frame FamiliarPad also marked the window ignored for the pointer
   (`SmartNavigation_MarkFrameIgnored`) and closed the game's bags (`CloseAllBags`), and on the
   first visit's close called `CloseMerchant()`, all from its own code. Whether TradeSkillMaster
-  does it with Padline off: **not known yet** (test: Padline off, TSM on, target a vendor, open
+  does it with FamiliarPad off: **not known yet** (test: FamiliarPad off, TSM on, target a vendor, open
   it, leave, press Back).
 - **CF.** Never open, close or mark the game's windows from add-on code (`OpenAllBags`,
   `CloseAllBags`, `ShowUIPanel`, `HideUIPanel`, the pointer's marks, `InsertLink`): it runs the
@@ -156,21 +156,21 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   and its bar buttons' clicks are FORBIDDEN (CF's TaintWatch record of 17 Oct; its Preview and
   BagRead notes). CF fades a game frame with an Alpha animation of its own aimed at it
   (`SetTarget`), nothing set on the frame, and closes a game window by clicking the game's own
-  button from a secure macro. Padline leaves a vendor that way since 11 Dec (`/click
+  button from a secure macro. FamiliarPad leaves a vendor that way since 11 Dec (`/click
   MerchantFrameCloseButton`, unseen); it still sets the vendor's window aside with the pointer's
   mark and closes the game's bags there, until the vendor is redone so the game's windows keep
   working as the game made them (the author, 10 Dec evening; docs/TODO.md).
 - **CF.** Among override bindings with priority the newest wins, and the game's pointer binds its
   keys again for a window it points at (the vendor window's delayed update did it): CF puts its
   own back over them after (`Binds:putBackOver`). So a vendor window that is only faded, not
-  marked, can take the pad's keys while unseen; that is why Padline's mark can't simply go.
+  marked, can take the pad's keys while unseen; that is why FamiliarPad's mark can't simply go.
 - **File.** `merchantframe.lua` (vanilla, 5613337): the window's OnShow calls `OpenAllBags(self)`,
   its OnHide `CloseMerchant()` and `CloseAllBags(self)`; the window is a `ButtonFrameTemplate`, so
   its close button is `MerchantFrameCloseButton` (merchantframe.xml 5613830).
 - **Unseen.** Once the game blocks its own Back (any of `SpellStopCasting`, `SpellStopTargeting`,
-  `ClearTarget`, whoever is blamed), Padline puts its own Back on Circle until a reload:
+  `ClearTarget`, whoever is blamed), FamiliarPad puts its own Back on Circle until a reload:
   `/stopspelltarget`, `/stopcasting`, `/cleartarget` from its secure button (`ns.OWN_BACK`).
-- **Seen.** `C_GamepadTargeting` called by Padline works out of a fight (Target In Direction,
+- **Seen.** `C_GamepadTargeting` called by FamiliarPad works out of a fight (Target In Direction,
   the author 10 Dec). In a fight: not yet seen.
 
 ## Ground spells (Core/Ground.lua)
@@ -188,19 +188,19 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   crosshair; the line twice at an enemy target throws it there (CF, 6 Nov; their 29 Oct note said a
   second `/use` never throws it, and was overtaken). An item's circle with nobody targeted, and Pet
   Move To's, can't be dropped by any macro (Blizzard stopped `/petmoveto [@cursor]` in 7.3.5): CF
-  then arms a left click on the next press. Padline leaves both to the game.
+  then arms a left click on the next press. FamiliarPad leaves both to the game.
 - **CF.** A lower rank is cast by name with its rank, `Rain of Fire(Rank 2)`, and only when it is
   lower than the rank the game casts by that name (`C_Spell.GetSpellInfo(name).spellID`): a talent's
   version (Vanguard's Charge) can carry the same "Rank 1" as the old spell, and the name with that
   rank cast the old one (CF `castValue`, Forms.lua, 10-19). The rank is the one number in the
   subtext, in any language ("Rang 3"; CF 11-10). A name with brackets of its own gets `()` after it.
-  Padline does this for a bind that holds only an id (a crossbar slot), and casts a bind that names
+  FamiliarPad does this for a bind that holds only an id (a crossbar slot), and casts a bind that names
   its spell (a ring's slice) by name, as its own spell attribute does.
 - **File.** `C_Spell.GetSpellSubtext` reads `""` until the game has loaded the spell's text;
   `C_Spell.IsSpellDataCached(id)` says whether it has, `C_Spell.RequestLoadSpellData(id)` asks, and
   `SPELL_TEXT_UPDATE` (spellID) / `SPELL_DATA_LOAD_RESULT` (spellID, success) say it came (all in
   Forever's lists, Ketho `forever`). CF doesn't wait (it rebuilds 2 s after login and after each
-  fight). Padline leaves a spell whose text isn't loaded to the game's own two presses (which cast
+  fight). FamiliarPad leaves a spell whose text isn't loaded to the game's own two presses (which cast
   the bind's rank) and writes the buttons again out of a fight when the text arrives: never the
   highest rank by mistake.
 - **Unseen.** Where the crosshair is for `[@cursor]` from the pad (the middle of the screen, or
@@ -222,29 +222,29 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   (`GamepadMode.IsLeftModifierDown`, its modifier callback, its own bar): it follows the trigger
   through the key's own binding (`GAMEPADLEFTMOD`). CF recorded "Bottom" for two seconds after the
   triggers were let go (10-11), so it shows the set and binds the buttons itself, asking the pad
-  (`TriggerTap.lua`, setkeys and `cr-nb-bare`). Padline's bar asks the pad for such a trigger, and
+  (`TriggerTap.lua`, setkeys and `cr-nb-bare`). FamiliarPad's bar asks the pad for such a trigger, and
   follows its button's press and release (`ns.TriggerDown`, `DOUBLE_TAP_TRIGGER`); before 11 Dec it
   waited on the game's callback and never moved (the author: "it can also prevent using the trigger
   normally").
-- **Padline.** A mark never outlives its trigger: a press of a trigger that isn't a second press
+- **FamiliarPad.** A mark never outlives its trigger: a press of a trigger that isn't a second press
   clears it, and so does the clock's next look (0.2 s) once the pad says that trigger is up. A
   second press's release lost to another bind left the mark up in the tests, and the next plain
   hold was the Double Tap set. Lua asks "is this trigger held" of one helper (`ns.TriggerHeld`);
-  the game's bar in use (`GetActiveBar`) is not asked while a trigger's key is Padline's. Each press, release, wait and mark is in the recorder (`press` lines).
-- **Padline.** The mark lives on the press header (`dtmark`); every taken button's press reads it
-  first. While a switch is On the eight bar buttons and both stick clicks are Padline's, so every
+  the game's bar in use (`GetActiveBar`) is not asked while a trigger's key is FamiliarPad's. Each press, release, wait and mark is in the recorder (`press` lines).
+- **FamiliarPad.** The mark lives on the press header (`dtmark`); every taken button's press reads it
+  first. While a switch is On the eight bar buttons and both stick clicks are FamiliarPad's, so every
   press is seen. The second press's own release is never a tap (a missed release once turned the
   next tap into a Double Tap in the tests).
-- **File.** While a Padline screen has the pad (Quick Bind), the trigger buttons hear nothing: the
+- **File.** While a FamiliarPad screen has the pad (Quick Bind), the trigger buttons hear nothing: the
   window reads the pad itself on each look for the tap and the hold (`UI.DoubleTapWatch`).
-- **Unseen.** With LT / RT bound to Padline's buttons: the game's own trigger sets, and LT as Shift
-  (`GamePadEmulateShift`), still work. `/padline check` has a Double Tap line and two steps.
-- **Known limit.** Only Padline's own buttons end the wait for the second press. A press of a button
+- **Unseen.** With LT / RT bound to FamiliarPad's buttons: the game's own trigger sets, and LT as Shift
+  (`GamePadEmulateShift`), still work. `/fpad check` has a Double Tap line and two steps.
+- **Known limit.** Only FamiliarPad's own buttons end the wait for the second press. A press of a button
   the game keeps (View, Start when the Main Menu ring is off, the paddles, the shoulders with the
   game's own targeting) between a tap and the second press isn't seen: tap {lt}, that button, then
-  {lt} inside the wait still opens the Double Tap set. The shoulders with Padline's own targeting
-  (the default) and Start with the Main Menu ring are Padline's and do end it (`test_doubletap.lua`).
-  Padline takes no more buttons for this (overseer, 11 Dec).
+  {lt} inside the wait still opens the Double Tap set. The shoulders with FamiliarPad's own targeting
+  (the default) and Start with the Main Menu ring are FamiliarPad's and do end it (`test_doubletap.lua`).
+  FamiliarPad takes no more buttons for this (overseer, 11 Dec).
 
 ## Healer D-pad (Core/Healer.lua)
 
@@ -261,21 +261,21 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **File.** In restricted code (`restrictedenvironment.lua`, fdid 7276832): `UnitExists`,
   `UnitIsDead`, `UnitPlayerOrPetInParty`, `PlayerCanAssist`, `PlayerInGroup()` ("party", "raid" or
   nil) and `SecureCmdOptionParse` can be called; the press reads them on each press.
-- **Padline.** Never written on the game's buttons: the D-pad, and each button with a heal on any set
-  (marked `<set>-help` out of a fight), are Padline's own while it is on, and those buttons carry the
+- **FamiliarPad.** Never written on the game's buttons: the D-pad, and each button with a heal on any set
+  (marked `<set>-help` out of a fight), are FamiliarPad's own while it is on, and those buttons carry the
   unit (`unit` attribute on the press). Off, nothing is taken. Bound as a special action (Healer
   {dpad}) the same buttons are taken while Off too, so the action can switch it on in a fight. Alone
   and in a raid every press is as Off. Picks: Up / Down next and previous member (empty places
   skipped), Left you, Right your focus if it is in the party.
-- **Padline.** Targeting a second friend straight after a first doesn't change the driver's state, so
+- **FamiliarPad.** Targeting a second friend straight after a first doesn't change the driver's state, so
   it doesn't end a pick; the pick lets the friendly target go (`/cleartarget [help]`), so a friend
   targeted after a pick is always a change.
 - **Known behaviour.** A dead friend targeted is "none" to the driver (`nodead`), so a resurrection
   goes to the pick (or you), not to the dead target. Picking the dead member with the D-pad works: a
   dead pick stays picked (overseer, 11 Dec).
-- **Unseen.** All of it: the unit on Padline's buttons, `/cleartarget [help]` keeping an enemy, the
+- **Unseen.** All of it: the unit on FamiliarPad's buttons, `/cleartarget [help]` keeping an enemy, the
   driver, picking in a fight, the green edge on the game's party frames (and which of the three
-  names Forever uses), the name over the D-pad. `/padline check` has a Healer line and two steps.
+  names Forever uses), the name over the D-pad. `/fpad check` has a Healer line and two steps.
 
 ## Walk Group Frames (Core/GroupWalk.lua)
 
@@ -290,8 +290,8 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   highlights it with `GamepadRaidTargetingHoverMode`. The bar's hide stops it. With
   `GamepadUsePartyTargeting` in a party, the D-pad is party1 up, party2 right, party3 down,
   party4 left. Opening any game window (`FrameControlsManager`, 7375357) stops it too.
-- **Why Padline walks on its own.** Starting `GroupTargeting` or `SmartNavigation` from add-on code
-  would taint the pointer every game window uses. So the walk is Padline's: the press header
+- **Why FamiliarPad walks on its own.** Starting `GroupTargeting` or `SmartNavigation` from add-on code
+  would taint the pointer every game window uses. So the walk is FamiliarPad's: the press header
   holds the steps, the D-pad's press picks the next unit and runs `/target <unit>`, as Healer
   {dpad} moves its pick. A snippet can't ask where a frame is, nor `UnitIsUnit`
   (`restrictedenvironment.lua` 7276832: UnitExists, UnitIsDead, UnitIsGhost,
@@ -303,7 +303,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   `compactpartyframe.lua` 7557034 `RefreshMembers`: player then party1-4, or raid1-5 in a raid).
 - **CF.** Controller Forever has no group walk of its own; it makes the game's L1 prompt clear
   (`inputLegend:SetAlpha(0)` and an `OnShow` hook, on roster changes and a second later;
-  Skins.lua), never hides or rewires it. Padline does the same while it holds L1.
+  Skins.lua), never hides or rewires it. FamiliarPad does the same while it holds L1.
 - **Unseen in game:** the walk itself, in a fight, and the prompt cleared.
 
 ## Values the game keeps secret in a fight
@@ -354,19 +354,19 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   melee. The list is local to its file: it can be read around, not changed.
 - **CF.** The macro condition `[@softinteract,exists]` sees units only, never a world object
   (ore, a chest, a mailbox). Controller Forever reads the game's pick from Lua out of a fight
-  and marks its button; in a fight it can't. (Padline does the same since 9 Dec:
+  and marks its button; in a fight it can't. (FamiliarPad does the same since 9 Dec:
   `ns.GameInteractLine` in `Core/Interact.lua` reads the game's questions, and the mark is the
   attribute `padline-imark` on X. Tests only, unseen in the game.)
 - **CF.** For "maybe an object" in a fight, Controller Forever's press runs the game's Interact
   first (`/click <the game's Interact button> LeftButton 1` and `LeftButton 0`, a tap) and its
   own lines after it, in one macro. The game's press uses the object if one is in reach. The
   game's Interact button's name is long (69 letters, CF's note): a macro holds 255.
-  (Padline does this since 9 Dec for "in a fight, no living enemy targeted, no unit in front":
+  (FamiliarPad does this since 9 Dec for "in a fight, no living enemy targeted, no unit in front":
   the two clicks, then `/cast [@target,harm,nodead] <the pick>`; `ns.InteractAfterMacro`. If
   the text is over 255 the press is the game's own. Unseen in the game: that the cast line sees
   the target the game's press just made, and that the swing isn't toggled off by it.)
 - **Seen.** For an NPC with its own cursor (vendor, innkeeper, trainer's book) the game draws X's
-  picture with `SetUnitCursorTexture(texture, unit)`. (Unseen: Padline drawing it the same way.)
+  picture with `SetUnitCursorTexture(texture, unit)`. (Unseen: FamiliarPad drawing it the same way.)
 - **File.** L1 held shows the friendly targeting bar, R1 the hostile one, both the Shortcuts bar
   (swapped by `GamepadSwapTargetModifiers`). Friendly: A self, X pet, B the target's target, Y
   next marker, D-pad party 1 to 4 (up, right, down, left) or raid navigation. Hostile: A last
@@ -379,7 +379,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **Seen.** the author's PC has `GamePadEmulateShift=PADLTRIGGER` and `GamePadEmulateCtrl=PADLSHOULDER`
   (Forever's defaults).
 - **CF.** Controller Forever takes L1 and R1 fully and puts its own actions on them (L1
-  `/targetfriend`, R1 `/targetenemy`). Padline does the same since 9 Dec (`Core/Targeting.lua`,
+  `/targetfriend`, R1 `/targetenemy`). FamiliarPad does the same since 9 Dec (`Core/Targeting.lua`,
   unseen in the game).
 - **CF.** A shoulder that is the game's stand-in for Ctrl (`GamePadEmulateCtrl=PADLSHOULDER`,
   Forever's default) doesn't fire as its own key on the press: it is set to `none` while the
@@ -393,7 +393,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - **File.** Target markers are not protected: `SetRaidTarget("target", n)` runs from addon code
   (0 clears). Party members are `/target party1` to `party4`; the last enemy `/targetlastenemy`.
 - **File.** The game's pointer skips a frame marked with `SmartNavigation_MarkFrameIgnored`.
-- **Seen.** Padline needs the game's Gamepad mode on (as Controller Forever does).
+- **Seen.** FamiliarPad needs the game's Gamepad mode on (as Controller Forever does).
 
 - **File.** The spellbook's Bind (actionbareditframe.lua 7050698) takes the pad with a binding
   group: `GamepadMode.CreateBindingGroup`, then `BlockDpadAndFaceButtons`, `BlockKeys` and
@@ -407,15 +407,15 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   button combination you want to change."; an empty slot only gets "Selected slot did not
   contain an action to move". Bind (a spell in hand from the spellbook) replaces what is on the
   slot. It reaches only the game's action slots (the four trigger sets): not the shoulder
-  sets, the buttons off the bar, special actions, rings, Out of Combat or Hold. Padline's Quick
+  sets, the buttons off the bar, special actions, rings, Out of Combat or Hold. FamiliarPad's Quick
   Bind keeps those presses and adds the rest.
 - **File.** ConsolePort (Artistic 2.0, facts only) lists every binding under headers that open
   and close, each row its picture, name and button or Not Bound (ConsolePort_Config,
   Model/Loadout.lua, View/Settings/DataProvider.lua); spells are picked per slot elsewhere.
-  Padline's Keybindings › Binds is one list for both.
+  FamiliarPad's Keybindings › Binds is one list for both.
 - **CF.** Controller Forever has no binding mode on the game screen (its Quick Binds is a menu
   tab of fixed actions). Its Edit Layout takes the sticks with a full-screen frame and
-  `EnableGamePadStick`. Padline's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.
+  `EnableGamePadStick`. FamiliarPad's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.
 
 - **File.** Holding a shoulder natively starts the game's targeting by direction
   (`blizzard_gamepadtargeting/targetlogic.lua`): `GamepadTargetLogic:BeginTargeting(filter)` sets
@@ -424,14 +424,14 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   are the game's engine. While the shoulder is held the right stick zooms the camera instead
   of turning it, R3 flips the camera and L3 centres it (`GamepadHUDModifierBindings`). Letting
   go calls `C_GamepadTargeting.Disable()`, which says whether a target was picked; if not, and
-  nothing else was pressed, the game targets the nearest one. Padline's own L1 / R1 take the
+  nothing else was pressed, the game targets the nearest one. FamiliarPad's own L1 / R1 take the
   shoulders, so none of this runs. Both shoulders held is the HUD binding group: the right
   stick's axis calls `CameraZoomIn` / `CameraZoomOut(cameraZoomSpeed × how far × elapsed)`, L3 is
   `CenterCamera`, R3 `FlipCameraYaw(180)`, turned back when the modifier is let go (`targetlogic.lua`,
   build 1.60.1.71309). **CF.** Its shoulders zoom with LB + RB held through `CameraZoomIn` from
   addon code, in a fight too; `CenterCamera` and `FlipCameraYaw` are callable by addons.
-  Padline does the same from `Core/Zoom.lua`, reading L3 / R3 from the pad's state rather than
-  taking them: a Padline button on L3 has no crossbar slot to fall back on, so the game's own L3
+  FamiliarPad does the same from `Core/Zoom.lua`, reading L3 / R3 from the pad's state rather than
+  taking them: a FamiliarPad button on L3 has no crossbar slot to fall back on, so the game's own L3
   would be lost. (Unseen in the game: which way the stick zooms; whether `Disable()` on a tap
   can itself pick a target.) **CF.** Its Target Swinger calls `BeginTargeting` /
   `EndTargeting` on the game's `GamepadTargetLogic` itself, only once the right stick is pushed
@@ -444,7 +444,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   nothing offers a way to add to them: an addon's entry written in is addon-touched (tainted)
   data the wheel reads each time it fills. Controller Forever adds nothing there, and watches
   `segmentOptions` for taint.
-- **File.** The wheel's names and pictures, for Padline's own Main Menu (`Core/MainMenu.lua`):
+- **File.** The wheel's names and pictures, for FamiliarPad's own Main Menu (`Core/MainMenu.lua`):
   `RADIAL_LABEL_*` (Bags, Professions, Character, Talents, Quest & Maps, Chat, Game Menu,
   Spellbook; Group Finder, Legacy, Shop, Communities, Social, View Buffs, Minimap Settings,
   Collections; Clock, Calendar, PvP; `RADIAL_LABEL_TARGET_EMOTES` Emotes,
@@ -463,7 +463,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   3919). Its handler acts only on the down (`targetactionbars/shared.lua` SetButtonHandler: `if down
   or upAndDown`), so a bare `/click` of it (an up) does nothing. The game disables the button when
   BuffFrame has no aura, but refreshes that only while the Shortcuts bar shows. Same bar: button 2
-  is View Objectives, 4 is Chat (the chat box's `SetGamepadFocus`). Unseen: from Padline's ring.
+  is View Objectives, 4 is Chat (the chat box's `SetGamepadFocus`). Unseen: from FamiliarPad's ring.
 - **CF.** Sticks reach frames each frame as the real sticks that moved (Left, Right, Gyro), then
   what the game does with each (Movement, Camera, Look), in that order; a frame that takes sticks
   (`EnableGamePadStick`) gets both sticks, and keeps what it gets unless it lets input through
@@ -471,7 +471,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   to 0 here. So, as Controller Forever's wheels do (`ControllerForever_Wheel.lua` camHold, proved
   in its game 11 Nov), a watcher frame that lets everything through and a catcher that keeps
   everything, shown just before the events to hold: `Core/StickHold.lua`.
-- **Seen (11 Dec, the author's 7:58 AM log).** A window that takes the pad's keys as it opens (Padline's
+- **Seen (11 Dec, the author's 7:58 AM log).** A window that takes the pad's keys as it opens (FamiliarPad's
   window coming back after Quick Bind) gets the release of a trigger held through it: the game's
   crossbar modifier (`GamepadMode.IsRightModifierDown`) stays down until the next press of that
   trigger. The pad's own state (`C_GamePad.GetDeviceMappedState`) is right: the bar asks it too.
@@ -482,7 +482,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   or with `GamepadUsePartyTargeting` off it starts `GroupTargeting`: the game's pointer on the frames,
   the D-pad walks them (grid, wrapping) and each step `Click()`s the frame (targets it), or only
   highlights with `GamepadRaidTargetingHoverMode`. Otherwise the D-pad is party1 to 4. With
-  Padline's own targeting on L1 the bar never shows, so the hint points at nothing. CF sets the
+  FamiliarPad's own targeting on L1 the bar never shows, so the hint points at nothing. CF sets the
   footer's `inputLegend` alpha to 0 (Skins.lua), never hides or rewires it.
 - **Seen (11 Dec, the author's 8:02 AM log on 300384e).** Keeping only the Camera event does not stop the
   camera: every ring close logged 502 Camera events kept, and still the camera turned while he
@@ -505,13 +505,13 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   Main Menu's Social is that slash in its secure macro.
 - **Seen (11 Dec, the author's log).** A ring's secure frame logged `IsGamePadStickEnabled` true with
   Cast On: Stick Release, though `EnableGamePadStick(false)` ran, then `SetScript("OnGamePadStick")`
-  after it; and walking stopped while rings were open. Padline's ring frames now set no stick
+  after it; and walking stopped while rings were open. FamiliarPad's ring frames now set no stick
   script and take no stick.
 - **File.** How the game's own wheel picks (`GamepadRadialMixin:ProcessInput`): the slice changes
   only while the stick is more than half out (length squared over 0.25); it is chosen when the
   stick comes back under 0.2 (squared 0.04), so the spring-back between can't change it. No face
   button chooses; R3 cancels (the stick must come back to the middle before it picks again).
-  Padline's rings: out of a fight the slice lit is the pick (the screen writes it to the ring's
+  FamiliarPad's rings: out of a fight the slice lit is the pick (the screen writes it to the ring's
   frame); in a fight the stick is read at each direction key, on the way back only while half out;
   a slice holds until 5 degrees past its edge (the author hit neighbours, 11 Dec). The game sends no
   direction key while the stick moves inside one quarter.
@@ -527,14 +527,14 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   Menu: in all of 71346's gamepad and game menu Lua only `gamemenuframe.lua` and `gamepadradial.lua` call
   it. The game's Back (`mainactionbarframe.lua` 461, `BackFunction`) stops a cast, a spell waiting for its
   target, clears the target, or lands a taxi; never the Game Menu. `MainMenuMicroButton` is no secure
-  button (`mainmenubarmicrobuttons.xml` 344) and its only check is the pointer. So Padline's pick is
-  `/padline gamemenu place` (the button's place under `GetCursorPosition`, alpha 0, its anchors kept and
+  button (`mainmenubarmicrobuttons.xml` 344) and its only check is the pointer. So FamiliarPad's pick is
+  `/fpad gamemenu place` (the button's place under `GetCursorPosition`, alpha 0, its anchors kept and
   put back on the next frame), `/click MainMenuMicroButton` (the game's own code: `CloseMenus`,
-  `CloseAllWindows`, `ShowUIPanel`), `/padline gamemenu after` (not open: Cross armed as before, out of
-  a fight). Each macro line runs on its own, so the click is not run by Padline's code. **Seen**
+  `CloseAllWindows`, `ShowUIPanel`), `/fpad gamemenu after` (not open: Cross armed as before, out of
+  a fight). Each macro line runs on its own, so the click is not run by FamiliarPad's code. **Seen**
   working in the author's game (11 Dec 3:04 PM CT: "works perfectly", main d48f847).
 - **Seen (11 Dec 2:37 PM CT log).** the author picked Game Menu twice and pressed Circle; the Game Menu came
-  0.5 s and 1.1 s after Circle. Circle was Padline's Back (the game's Back, above): it can't open it,
+  0.5 s and 1.1 s after Circle. Circle was FamiliarPad's Back (the game's Back, above): it can't open it,
   and Cross, not Circle, was armed. The recorder logs only the pad, so what opened it is not in the log.
 - **File.** Minimap Settings: `MinimapCluster.Tracking.Button:OpenMenu()` (gamepadradial.lua 786),
   a DropdownButton with no global name, in a hidden frame; its menu opens on a mouse press down
@@ -550,10 +550,10 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
   text's ends, not at fixed offsets beside it.
 - **CF.** The game's own Start wheel opens from an addon by a click of the game's own button
   for the Start binding, `InputFunctionBindingButton_PADFORWARD` (`ControllerForever_RuleBar.lua`
-  ~5230: `CLICK InputFunctionBindingButton_PADFORWARD:LeftButton`). Padline's View Buffs and
+  ~5230: `CLICK InputFunctionBindingButton_PADFORWARD:LeftButton`). FamiliarPad's View Buffs and
   Minimap Settings send it a down and an up from a macro (`/click ... LeftButton 1`, then `0`);
   without that button they are greyed. (Unseen in the game: that the wheel opens this way
-  while Padline holds Start.)
+  while FamiliarPad holds Start.)
 - **Not yet seen.** An add-on's `HookScript("OnAttributeChanged")` on a secure frame runs when
   a snippet sets one of its attributes, in a fight too (ConsolePort and the game's own secure
   headers rely on it): the Main Menu redraws its page this way when L1 / R1 change it.
@@ -583,7 +583,7 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - `Interface\CharacterFrame\TempPortraitAlphaMask` (UI.Round) is a circle with a soft margin of
   its own: a texture masked by it shows a few per cent smaller than its size. Sized to meet the ring's
   rim exactly, it left a ring of the world showing between the fill and the rim (the author's Main Menu
-  screenshot, 11 Dec, `ingame-11dec/mainmenu-gap-slices-rim.png`). So the wheel's fill is Padline's
+  screenshot, 11 Dec, `ingame-11dec/mainmenu-gap-slices-rim.png`). So the wheel's fill is FamiliarPad's
   own disc (`Media/Ring/Disc.tga`), drawn out to the middle of the rim. Fine for icons, where a soft
   edge is wanted; never for a fill that must meet other art.
 - A wheel fill at 0.96 still let a bright nameplate's text show through on a bright sea (same
@@ -613,9 +613,9 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   three, and was cut. (The mock now wraps by words and counts max lines.)
 - **Seen, cause not known.** Colours in the author's screenshots are lighter than set: the focus outline
   set #f0b44c reads #ffff62, its fill #232a33 reads #38414d, the On switch #7fd17f reads #bbffd0.
-  Whether the whole screen is lifted (HDR or the game's gamma) or Padline's textures are, is to
-  be told apart with the game's own yellow beside Padline's swatches: `/padline check` shows them
-  above its text (black, grey 808080, white, then Padline's own), so one screenshot tells. Change
+  Whether the whole screen is lifted (HDR or the game's gamma) or FamiliarPad's textures are, is to
+  be told apart with the game's own yellow beside FamiliarPad's swatches: `/fpad check` shows them
+  above its text (black, grey 808080, white, then FamiliarPad's own), so one screenshot tells. Change
   no colour until then.
 
 ## Target Tooltip (UI/TargetTooltip.lua)
@@ -624,12 +624,12 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   (1.60.1.71346) sets the temp CVars `SoftTargetTooltipEnemy` and `SoftTargetTooltipFriend` to 0. The tooltip
   on the enemy under the crosshair is the mouse-over tooltip: GameTooltip at its default anchor.
 - No Lua file of 71346 names `SoftTargetTooltipDurationMs`. Show For's "As the Game's Soft Target" shows only
-  where `GetCVar` returns a time for it; otherwise the default is 5 s. `/padline check` prints all four
+  where `GetCVar` returns a time for it; otherwise the default is 5 s. `/fpad check` prints all four
   SoftTargetTooltip* values. Not yet seen in the game.
 - Controller Forever (ControllerForever_TargetTooltip.lua, read for facts) uses its own GameTooltipTemplate
   frame, never GameTooltip, shown on PLAYER_TARGET_CHANGED at the default anchor or above GameTooltip. Its
   health bar is hidden and its watch steps do nothing: in a fight the unit's health is a secret number.
-- GameTooltipTemplate finds its lines by the tooltip's name, so the frame is named (PadlineTargetTooltip).
+- GameTooltipTemplate finds its lines by the tooltip's name, so the frame is named (FamiliarPadTargetTooltip).
 - SetOwner empties a tooltip, and GameTooltip_SetDefaultAnchor calls SetOwner: moving it means filling it again.
 
 ## The Escape order ({menu} Goes Back First, Core/MainMenu.lua)
@@ -652,28 +652,28 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   71346 (gamepad, gamepadui, input, cursor) names them, so what the first checks is not known (a CVar such
   as `GamePadCursorAutoEnable`, the cursor's state, or both). The game menu (7110243) and `ShowUIPanel` /
   `CloseAllWindows` (7110224) call it the same way: on when something opens, off when it closes.
-- **Seen.** Never register a handler in the game's Escape order. Padline registered one (AddOnPost2,
+- **Seen.** Never register a handler in the game's Escape order. FamiliarPad registered one (AddOnPost2,
   at PLAYER_LOGIN, whatever the setting). In the author's game (11 Dec 12:15 PM CT, project files
-  `Padline/ingame-11dec/Padline-saved-1216pm.lua`) the log has `taint FORBIDDEN SpellStopCasting()
-  (Padline)`, `FORBIDDEN SpellStopTargeting() (Padline)` and `FORBIDDEN UNKNOWN() (Padline)` again and
+  `project files ingame-11dec, saved 12:16 PM`) the log has `taint FORBIDDEN SpellStopCasting()
+  (FamiliarPad)`, `FORBIDDEN SpellStopTargeting() (FamiliarPad)` and `FORBIDDEN UNKNOWN() (FamiliarPad)` again and
   again (104.432 s on, and 3.416, 3.713, 5.830, 25.691 s after a reload): the handler list is an add-on's
   write, so `ToggleGameMenu` ran the game's own steps (Casting, the target clear) tainted, and they
   were blocked. With a friendly NPC targeted, Start opened the Game Menu instead of clearing the
   target. Keyboard Escape went through the same list, so it was hit too, the setting Off included.
-  Removed; `tests/verify.py` fails on any `RegisterGameMenuEscHandler` in Padline's code.
-- **Seen.** Padline's handler pressed Start's secure button with `button:Click()` from that tainted
+  Removed; `tests/verify.py` fails on any `RegisterGameMenuEscHandler` in FamiliarPad's code.
+- **Seen.** FamiliarPad's handler pressed Start's secure button with `button:Click()` from that tainted
   call: `RestrictedInfrastructure.lua:593: Invalid access of managed environments table` (stack:
   `SecureHandlers.lua:72`, `Click`, `Core/MainMenu.lua:317`, `securecallfunction`,
   `Blizzard_GameMenuEsc.lua:101`, `ToggleGameMenu`). A tainted caller can't run a button's secure
   snippet.
-- So {menu} Goes Back First (the author, 12:19 PM: back out, then Padline's Main Menu, in and out of fights)
+- So {menu} Goes Back First (the author, 12:19 PM: back out, then FamiliarPad's Main Menu, in and out of fights)
   is built without that order: out of a fight, while the game's own lists say something is open
   (`GetUIPanel` for each panel place, a shown `UISpecialFrames` entry, a pop-up, a menu,
-  `SpellIsTargeting()`, `GameMenuFrame`), Padline's override binds Start to TOGGLEGAMEMENU, so the game's
+  `SpellIsTargeting()`, `GameMenuFrame`), FamiliarPad's override binds Start to TOGGLEGAMEMENU, so the game's
   Escape closes it in its own order; it follows by post-hooks (`hooksecurefunc` on `ShowUIPanel`,
   `HideUIPanel`, `ToggleGameMenu`, `CloseSpecialWindows`, `StaticPopup_Show/Hide`), the spell-cast event
   and a quarter-second check out of a fight. Otherwise, and always from `PLAYER_REGEN_DISABLED`, Start is
-  Padline's own secure button: its snippet reads `SecureCmdOptionParse("[@target,exists] back")` (the same
+  FamiliarPad's own secure button: its snippet reads `SecureCmdOptionParse("[@target,exists] back")` (the same
   call Interact's pick and the button rules make) and with a target runs the game's own Back as Circle
   does, the `/click` of the game's top-bar button at index 7 (`ns.GameButton("", "right")`), down on the
   press and up on the release; without one it opens the Main Menu. **Seen** working in the author's game
@@ -687,26 +687,26 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   window, Edit Mode, the map or a pop-up puts its own set of keys on top of the game's core set
   (`GamepadSharedUtility.InputBindingManager:AddBindingSet`, each key a priority
   `SetOverrideBindingClick` on UIParent). When the set goes, `RemoveSet` (and `ClearBindings`)
-  binds its keys again from the core set: newest of all, so it wins over Padline's priority
+  binds its keys again from the core set: newest of all, so it wins over FamiliarPad's priority
   binds, and the game's empty bar button takes the press (`CLICK :LeftButton` in the log).
 - **Seen (the author's 3:20 PM log, 11 Dec).** After Edit Mode closed, and earlier after the map,
   every face button and the D-pad went to `CLICK :LeftButton` until a reload; Start and the
-  shoulders, which no game set had taken, stayed Padline's. The same nameless clicks are in the
+  shoulders, which no game set had taken, stayed FamiliarPad's. The same nameless clicks are in the
   9, 10 and 11 Dec logs.
 - **Controller Forever (ControllerForever_Binds.lua).** Post-hooks on `AddBindingSet`,
   `RemoveSet` and `ClearBindings`; once the stack changed, its binds go back on top, but never
   over a key a game set still holds.
-- **Padline (Core/Press.lua `ns.WatchGameStack`).** Post-hooks on `RemoveSet` and
+- **FamiliarPad (Core/Press.lua `ns.WatchGameStack`).** Post-hooks on `RemoveSet` and
   `ClearBindings`; the frame after, if only the core set is up, `ns.ApplyBinds` sets every
-  Padline bind again (log: "the game's own controls let go"). In a fight it waits for the end.
+  FamiliarPad bind again (log: "the game's own controls let go"). In a fight it waits for the end.
   Unseen in the game.
 
 ## The game's own L3 and R3 (Auto Run, ping)
 
 - **Seen.** the author's game: L3 auto runs and R3 pings (a tap pings, a hold opens the ping wheel), with
-  no add-on. His recorder (`Padline-saved-*.lua`, 11 Dec) reads `PADLSTICK now: (nothing) · game's
+  no add-on. His recorder (his saved file, 11 Dec) reads `PADLSTICK now: (nothing) · game's
   own: (nothing)`: these keys are bound by the game's controller binding context, which
-  `GetBindingAction` doesn't show. So Padline lists them from what is known (`ns.GAME_FACE.l3`,
+  `GetBindingAction` doesn't show. So FamiliarPad lists them from what is known (`ns.GAME_FACE.l3`,
   `.r3`), as it lists A's Jump.
 - **File.** `TOGGLEPINGSYSTEM` is a plain binding in context `GamepadModeInGameCore`
   (blizzard_gamepad/bindings.xml, fdid 6188183, lines 10-12): `GamepadMode.TogglePingSystem(keystate
@@ -720,29 +720,29 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   the stick clicks' only function bindings are Center Camera / Flip Camera under the HUD modifier
   (6856499, lines 216-217) and the radial wheel's Cancel (gamepadradial.lua 8131543, line 503). So no
   game button can be clicked down and up for them.
-- **Padline.** Both need the key itself, press and release: a button holding Auto Run
+- **FamiliarPad.** Both need the key itself, press and release: a button holding Auto Run
   (`TOGGLEAUTORUN`) or Ping (`TOGGLEPINGLISTENER`) has its key bound straight to that command
   (`ns.StraightKey`, Core/Press.lua), but only where nothing else needs the key: no Hold, no Button
   rules, no Out of Combat action of another kind, and nothing on any other set of that button, of
-  Padline's or in a crossbar slot (a key bound straight does the same with a trigger held). So the
+  FamiliarPad's or in a crossbar slot (a key bound straight does the same with a trigger held). So the
   stick clicks and the paddles, never a face button or the D-pad. Elsewhere Ping is one press of
-  `/ping` (no wheel) and Auto Run runs `/padline autorun`, which says why. **CF** binds the ping key
+  `/ping` (no wheel) and Auto Run runs `/fpad autorun`, which says why. **CF** binds the ping key
   straight too (`ControllerForever_RuleBar.lua`, "Ping Wheel"), and found `TOGGLEPINGSYSTEM` from an
-  add-on took A (11-10); Padline leaves the game's own R3 alone instead.
+  add-on took A (11-10); FamiliarPad leaves the game's own R3 alone instead.
 - **Unseen.** That a key bound straight to `TOGGLEPINGLISTENER` opens the wheel on a hold and the
   stick picks with the pad; that `TOGGLEAUTORUN` bound to a paddle runs.
 
 ## Targeting reach and the crosshair's swing timer
 
-- WoW Forever 1.60.1 has no `targetNearestDistance` (the author's /padline check, 11 Dec 4:49 PM: "missing (default nil)"). None of
+- WoW Forever 1.60.1 has no `targetNearestDistance` (the author's /fpad check, 11 Dec 4:49 PM: "missing (default nil)"). None of
   its 45 Options definition files (`blizzard_settingsdefinitions_*`, 71346) has a targeting range; Controller Forever sets none
   either. `TargetNearestEnemy` takes no range. So the reach of a tap on {lb} / {rb} is the game's own and can't be set.
-  /padline check lists which hidden reach settings exist (SoftTarget*Range and others), unproven in game.
+  /fpad check lists which hidden reach settings exist (SoftTarget*Range and others), unproven in game.
 - The crosshair's swing timer (`gamepadreticle.xml` 6429359, l.8-90): 26x26 on the dot. Parts, all on one 78x78 canvas in
   `gamepadpressandhold.blp` (8525024): `loadBar-BG` (dark track), `loadBar-glw-BG` (soft glow, Alpha 0 to 1 over the swing),
   `loadBar` (radial fill), `spinnerTip` (bright head at the top with its tail anticlockwise, Rotation -360 over the swing: one
   clockwise turn riding the fill's front edge). While it shows, the game fades the dot out (`gamepadreticle.lua` 6429360 l.39-45).
-  Padline's hold ring copies the look with its own frames (texture SetRotation per frame, alpha by progress), never the game's.
+  FamiliarPad's hold ring copies the look with its own frames (texture SetRotation per frame, alpha by progress), never the game's.
 
 ## Not yet known
 
@@ -750,16 +750,16 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   line shows if not), and the icons `INV_Misc_Note_01` and `INV_Jewelry_Ring_03` (its Macros and Rings tabs).
 - Whether Quick Bind's full-screen frame holds the character still (left stick) and stops every
   pad button reaching the game.
-- Whether L2 held makes L1 arrive as its own key (`/padline wheeltest`).
-- Whether `C_EditMode.SaveLayouts` from Padline saves cleanly.
+- Whether L2 held makes L1 arrive as its own key (`/fpad wheeltest`).
+- Whether `C_EditMode.SaveLayouts` from FamiliarPad saves cleanly.
 
 - Why a ring stops the character (the author, 9 Dec, item 18). With Cast On: Stick Release nothing of
-  Padline's takes the walking stick; no ring was opened in either log. Ring logging now says,
+  FamiliarPad's takes the walking stick; no ring was opened in either log. Ring logging now says,
   at open and close, who has the sticks and how far the walking stick was pushed.
-- Whether `C_GamepadTargeting.SetFilter` / `Enable` / `Disable` called by Padline itself work
+- Whether `C_GamepadTargeting.SetFilter` / `Enable` / `Disable` called by FamiliarPad itself work
   in a fight and draw the game's ring (Controller Forever reaches the same calls through the
   game's `GamepadTargetLogic`; `Core/Aim.lua` logs a refusal once), and whether the camera
-  still turns with the stick while it runs (Padline rests it with the two camera speeds).
+  still turns with the stick while it runs (FamiliarPad rests it with the two camera speeds).
 
 ## Bags
 
@@ -771,6 +771,6 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
 - **Read.** Bagnon (Wildpants `features/autoDisplay.lua`) replaces nine of the game's bag
   functions with its own and calls the original only when its frame didn't handle it.
   Controller Forever leaves the game's bags open underneath, faded, and follows the
-  `EventRegistry` messages. Padline hooks after the game's toggle functions and closes the
+  `EventRegistry` messages. FamiliarPad hooks after the game's toggle functions and closes the
   game's bags in the same frame, except at a vendor, where it fades them (11 Dec). The bag key's
   close is the same kind of call CF avoids: next to change (docs/TODO.md).

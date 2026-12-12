@@ -1,5 +1,5 @@
 -- Holding what a stick does (walking, turning the camera) while the stick itself still reaches the
--- game, so its direction keys still come (Cast On: Stick Release, Core/Press.lua) and Padline can
+-- game, so its direction keys still come (Cast On: Stick Release, Core/Press.lua) and FamiliarPad can
 -- read it from the pad (C_GamePad.GetDeviceMappedState). One helper for every place that needs
 -- it (rule 9): an open ring, L1 + R1 zoom, the Rings page's Live Preview.
 --

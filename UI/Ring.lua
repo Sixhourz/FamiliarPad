@@ -180,7 +180,7 @@ end
 
 -- The Main Menu ring's look (Core/MainMenu.lua; the author, 11 Dec 11:15 PM CT: "should look slightly
 -- different to indicate significance"; 11:38 PM CT: "fine if it deviates from the original design
--- so it's obvious it's Padline's"). Padline's wheel, bigger than any other ring, each entry the
+-- so it's obvious it's FamiliarPad's"). FamiliarPad's wheel, bigger than any other ring, each entry the
 -- game's own radial icon drawn bare with its name under it, always shown (other rings show only
 -- the picked one's name); the picked entry's name large in the hub; above the rim, in a band of
 -- its own, the game's banner with the title, the page dots and L1 / R1; under the wheel the
@@ -194,12 +194,12 @@ UI.GAME_RING = {
 	at = 0.72, -- where an entry (icon and name together) sits, as a part of the radius
 	icon = 36,
 	gap = 2, -- between an icon and its name
-	lines = 2, -- a name wraps to two lines at most ("Padline Edit Mode", "Quest & Maps")
+	lines = 2, -- a name wraps to two lines at most ("FamiliarPad Edit Mode", "Quest & Maps")
 }
 local G = UI.GAME_RING
 
--- The radial sounds (the game's wheel's own, soundkitconstants at 1.60.1), on Padline's motion
--- and sound setting like every other sound of Padline's.
+-- The radial sounds (the game's wheel's own, soundkitconstants at 1.60.1), on FamiliarPad's motion
+-- and sound setting like every other sound of FamiliarPad's.
 UI.SOUNDS.radialOpen = { "UI_GAMEPAD_RADIAL_OPEN", 370991 }
 UI.SOUNDS.radialClose = { "UI_GAMEPAD_RADIAL_CLOSE", 371001 }
 UI.SOUNDS.radialPick = { "UI_GAMEPAD_RADIAL_HIGHLIGHT", 370996 }
@@ -453,7 +453,7 @@ function UI.RingLayout(ring)
 		display.name:SetMaxLines(4)
 		ring.display = display
 		ring.frame:HookScript("OnShow", function()
-			-- (Gamepad mode off closes every root of Padline's, this one too, UI/Shell.lua: it
+			-- (Gamepad mode off closes every root of FamiliarPad's, this one too, UI/Shell.lua: it
 			-- shows again with its ring. It was left hidden, so rings opened unseen after that.)
 			display:Show()
 			open = open + 1
@@ -473,7 +473,7 @@ function UI.RingLayout(ring)
 			if ns.RingCamera and ring.id then ns.RingCamera(true, ring) end
 			ns.Log("ring", "open %s", ring.name)
 			-- (the author, 9 Dec: the character stops while a ring is open. With Cast On: Stick
-			-- Release nothing of Padline's takes the walking stick, so what the game has is
+			-- Release nothing of FamiliarPad's takes the walking stick, so what the game has is
 			-- written down: the next log shows what holds it.)
 			if ns.Logging("ring") then
 				local frame, keys = ring.frame, {}

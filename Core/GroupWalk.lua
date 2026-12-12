@@ -1,5 +1,5 @@
 -- Walk Group Frames (the author, 11 Dec): the game's own L1 walk over the party and raid frames, on a
--- button he picks, since Padline's targeting holds L1. Hold the special action's button: its
+-- button he picks, since FamiliarPad's targeting holds L1. Hold the special action's button: its
 -- press targets where the walk stands (the last member it targeted, else the top-left frame), and
 -- while it is held the bare D-pad steps over the frames as the screen shows them and targets
 -- each, in a fight too. Let go, the D-pad is as before.
@@ -11,14 +11,14 @@
 --   (friendlytargetingactionbar.lua) starts it while L1 is held, in a raid, with raid-style party
 --   frames, or with GamepadUsePartyTargeting off; it starts on the target's frame, else top-left.
 --   All of it is the game's own Lua: driving it from an add-on would taint the pointer that every
---   game window uses (the author's rule on the game's windows). So Padline walks on its own secure
+--   game window uses (the author's rule on the game's windows). So FamiliarPad walks on its own secure
 --   header, the way Healer {dpad} moves its pick (Core/Healer.lua), and targets with "/target".
 --   A snippet can't ask where a frame is or which unit is the target (restrictedenvironment.lua),
 --   and secure frames don't move in a fight, so the steps are worked out out of a fight from where
 --   the frames are and kept on the header: "walk-<dir>-<unit>" for every unit and direction.
 --
--- In Padline (nothing bound in a fight, rule 3):
---   While the special action is on a button, the four D-pad buttons are Padline's. The header
+-- In FamiliarPad (nothing bound in a fight, rule 3):
+--   While the special action is on a button, the four D-pad buttons are FamiliarPad's. The header
 --   holds "walkbtn" (the held button's number in GetGamePadState), "walkset" (its set) and "walkat"
 --   (where the walk stands); the press (Core/Press.lua) walks when that button is held and the set
 --   pressed is its set. Off its button, nothing of it is left on the header.
@@ -248,7 +248,7 @@ local START = [[
 local start
 local function Start()
 	if not start and not InCombatLockdown() then
-		start = CreateFrame("Button", "PadlineGroupWalk", UIParent, "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
+		start = CreateFrame("Button", "FamiliarPadGroupWalk", UIParent, "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
 		start:SetSize(1, 1)
 		start:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -20, 20)
 		start:RegisterForClicks("AnyDown")
@@ -267,7 +267,7 @@ ns.SPECIALS.GROUPWALK = {
 	icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02",
 	Macro = function()
 		Start()
-		return "/click PadlineGroupWalk LeftButton 1"
+		return "/click FamiliarPadGroupWalk LeftButton 1"
 	end,
 }
 
@@ -288,7 +288,7 @@ function ns.GroupWalkApply(active)
 	local set = layer and ns.LAYER_ATTRIBUTE[layer]
 	header:SetAttribute("walkbtn", spot and ButtonNumber(spot) or nil)
 	header:SetAttribute("walkset", set or nil)
-	-- (On a shoulder's own bare set with Padline's targeting, a press with the shoulder held is
+	-- (On a shoulder's own bare set with FamiliarPad's targeting, a press with the shoulder held is
 	-- that shoulder's set.)
 	header:SetAttribute("walkalso", set == "n-" and (spot == "lb" or spot == "rb") and (spot .. "-") or nil)
 	if not layer then
@@ -319,10 +319,10 @@ ns.On("EDIT_MODE_LAYOUTS_UPDATED", function() SyncSoon("Edit Mode") end)
 
 -- The game's L1 hint ---------------------------------------------------------------------------
 -- Under raid-style party frames the game shows an L1 prompt for its own walk (RaidTargeting
--- FreeSelection's footer). While Padline holds L1 the game's walk never starts, so the prompt
+-- FreeSelection's footer). While FamiliarPad holds L1 the game's walk never starts, so the prompt
 -- points at nothing: made clear, as Controller Forever does (Skins.lua), never hidden or
 -- rewired, since the game's prompt footers are part of its controller handling (the author's own
--- exception to the windows rule, 11 Dec). Back to as it was once Padline lets L1 go.
+-- exception to the windows rule, 11 Dec). Back to as it was once FamiliarPad lets L1 go.
 local hintHooked, hintCleared = false, false
 local function HintLegend()
 	local selection = rawget(_G, "RaidTargetingFreeSelection")
@@ -330,7 +330,7 @@ local function HintLegend()
 	local legend = type(footer) == "table" and footer.inputLegend
 	return type(legend) == "table" and legend.SetAlpha and legend or nil
 end
-function ns.PadlineHoldsL1()
+function ns.FamiliarPadHoldsL1()
 	return ns.SpotButton and ns.SpotButton("lb") ~= nil or false
 end
 function ns.GameL1Hint()
@@ -338,7 +338,7 @@ function ns.GameL1Hint()
 	if not legend then
 		return nil
 	end
-	local hold = ns.PadlineHoldsL1()
+	local hold = ns.FamiliarPadHoldsL1()
 	if hold then
 		if legend:GetAlpha() ~= 0 then
 			legend:SetAlpha(0)
@@ -347,7 +347,7 @@ function ns.GameL1Hint()
 		if not hintHooked and legend.HookScript then
 			hintHooked = true
 			legend:HookScript("OnShow", function(self)
-				if ns.PadlineHoldsL1() then
+				if ns.FamiliarPadHoldsL1() then
 					self:SetAlpha(0)
 				end
 			end)
@@ -358,7 +358,7 @@ function ns.GameL1Hint()
 	end
 	return hold and "clear" or "shown"
 end
--- (Read only, for /padline check.)
+-- (Read only, for /fpad check.)
 function ns.GameL1HintState()
 	local legend = HintLegend()
 	if not legend then

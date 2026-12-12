@@ -37,8 +37,8 @@ local function PieceRows(game)
 				label = piece.name, kind = "text",
 				get = function() return Where(piece) end,
 				open = Open(piece),
-				about = game and "One of the game's own pieces. Edit Mode moves it, sizes it ({lt} {rt}, in the steps WoW's Edit Mode uses), and saves both in the game's own Edit Mode layout, so they stay with Padline off. Its other settings stay in the game's Edit Mode."
-					or "One of Padline's pieces. Edit Mode moves it, sizes it ({lt} {rt}), and can show it only in or out of combat, hide it or lock it.",
+				about = game and "One of the game's own pieces. Edit Mode moves it, sizes it ({lt} {rt}, in the steps WoW's Edit Mode uses), and saves both in the game's own Edit Mode layout, so they stay with FamiliarPad off. Its other settings stay in the game's Edit Mode."
+					or "One of FamiliarPad's pieces. Edit Mode moves it, sizes it ({lt} {rt}), and can show it only in or out of combat, hide it or lock it.",
 			})
 		end
 	end
@@ -85,7 +85,7 @@ UI.AddPage({
 					default = 1, format = function(value) return value and ("%d%%"):format(math.floor(value * 100 + 0.5)) or "" end,
 					about = "How big this window is. It never grows past the screen: on a small screen it stays as big as fits." },
 			} },
-			{ "Padline's pieces", PieceRows(false) },
+			{ "FamiliarPad's pieces", PieceRows(false) },
 		}
 		local columns = { first }
 		local game = PieceRows(true)

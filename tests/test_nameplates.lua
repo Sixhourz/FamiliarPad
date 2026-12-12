@@ -1,6 +1,6 @@
--- Nameplates: Padline's start values are set once on first load and the game's old values
+-- Nameplates: FamiliarPad's start values are set once on first load and the game's old values
 -- kept; Put Back the Game's Values restores them; the page shows the game's settings with
--- Game beside them and Y gives Padline's start value; quest marks show a skull and 5/12 for a
+-- Game beside them and Y gives FamiliarPad's start value; quest marks show a skull and 5/12 for a
 -- kill, a bag and 2/8 for an item, never a finished objective, never on a friend, two at
 -- most, and go when the quest log changes.
 
@@ -43,7 +43,7 @@ function Run(ns)
 	MOCK.Pad("PADDRIGHT")
 	equal(GetCVar("nameplateSize"), "4", "D-pad right makes the game's nameplates bigger")
 	MOCK.Pad("PAD4")
-	equal(GetCVar("nameplateSize"), "3", "Y puts back Padline's start value")
+	equal(GetCVar("nameplateSize"), "3", "Y puts back FamiliarPad's start value")
 	local _, style = RowOf(page, "Style")
 	equal(style and style.get(), "1", "Style: the game's own, left as it is (Default)")
 	local stackIndex = RowOf(page, "Stack Nameplates: Friendly Units")

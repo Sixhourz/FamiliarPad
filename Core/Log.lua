@@ -1,15 +1,15 @@
--- Debug mode: one switch (Help › Debug, /padline debug) that writes down what Padline sees,
+-- Debug mode: one switch (Help › Debug, /fpad debug) that writes down what FamiliarPad sees,
 -- decides and does at every layer, so a bug can be found from one file. Off, ns.Log returns
 -- at once and keeps nothing.
 --
 -- Each line: seconds since login, the layer, and a short labelled text:
 --   "  12.418 input   A down · Button · tap"
 -- Layers: header, input, press, cast, bind, taint, ui, layout, speed, error. Each but header
--- and error can be turned off on its own (PadlineDB.debug.layers). The in-game check's
+-- and error can be turned off on its own (FamiliarPadDB.debug.layers). The in-game check's
 -- results (layer "check") are kept even with Debug off: they are asked for.
 --
--- The lines live in PadlineDB.debug.lines (the newest 3,000, or as set), so they survive a reload or
--- a crash and the author can send the saved file. /padline debug copy shows them in a box to copy.
+-- The lines live in FamiliarPadDB.debug.lines (the newest 3,000, or as set), so they survive a reload or
+-- a crash and the author can send the saved file. /fpad debug copy shows them in a box to copy.
 -- Nothing personal is kept: no chat text, no other players' names.
 
 local _, ns = ...
@@ -67,13 +67,13 @@ function ns.Log(layer, text, ...)
 	end
 end
 
--- The header: what Padline is and where, so a log read later says what it ran on.
+-- The header: what FamiliarPad is and where, so a log read later says what it ran on.
 function ns.Header()
 	local version, build, _, interface = GetBuildInfo()
 	local width, height = GetPhysicalScreenSize()
 	local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
 	local device = ns.DeviceName and ns.DeviceName() or "?"
-	return ("Padline %s · game %s.%s · %s · %s · %dx%d @%.2f"):format(ns.Version(), version, build, interface,
+	return ("FamiliarPad %s · game %s.%s · %s · %s · %dx%d @%.2f"):format(ns.Version(), version, build, interface,
 		device, width, height, scale)
 end
 
@@ -144,7 +144,7 @@ for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
 	end)
 end
 
--- Padline's own errors: a handler wrapped with ns.Safe(fn, where) logs the error and its stack
+-- FamiliarPad's own errors: a handler wrapped with ns.Safe(fn, where) logs the error and its stack
 -- and passes it on to the game as before.
 function ns.Safe(fn, where)
 	return function(...)
@@ -171,13 +171,13 @@ ns.Command("debug", function(rest)
 	rest = rest:lower()
 	if rest == "copy" then
 		if ns.UI.ShowText then
-			ns.UI.ShowText("Padline debug log", ns.LogText())
+			ns.UI.ShowText("FamiliarPad debug log", ns.LogText())
 		else
-			ns.Print("%d lines kept, in PadlineDB.debug.lines", #Settings().lines)
+			ns.Print("%d lines kept, in FamiliarPadDB.debug.lines", #Settings().lines)
 		end
 	elseif rest == "state" then
 		ns.LogState("asked for")
-		ns.Print(ns.DebugOn() and "state written to the log" or "debug is off: turn it on first (/padline debug)")
+		ns.Print(ns.DebugOn() and "state written to the log" or "debug is off: turn it on first (/fpad debug)")
 	elseif rest == "clear" then
 		ns.ClearLog()
 		ns.Print("log cleared")
@@ -188,14 +188,14 @@ ns.Command("debug", function(rest)
 	else
 		ns.SetDebug(not ns.DebugOn())
 		if ns.DebugOn() then
-			ns.Print("debug on: recording everything. Play until it goes wrong, then /reload and send the file WTF\\Account\\<your account>\\SavedVariables\\Padline.lua")
+			ns.Print("debug on: recording everything. Play until it goes wrong, then /reload and send the file WTF\\Account\\<your account>\\SavedVariables\\FamiliarPad.lua")
 		else
 			ns.Print("debug off (%d lines kept)", #Settings().lines)
 		end
 	end
 end, "debug on or off; debug state, debug copy, debug clear, debug layout")
 
--- /padline perf: what Padline costs, from the game's own add-on profiler (C_AddOnProfiler).
+-- /fpad perf: what FamiliarPad costs, from the game's own add-on profiler (C_AddOnProfiler).
 function ns.SpeedReport()
 	local profiler, metrics = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
 	if not (profiler and profiler.GetAddOnMetric and metrics) then
@@ -205,7 +205,7 @@ function ns.SpeedReport()
 		local ok, value = pcall(profiler.GetAddOnMetric, ns.name, metrics[name])
 		return ok and value or nil
 	end
-	local lines = { ("Padline %s, the game's add-on profiler:"):format(ns.Version()) }
+	local lines = { ("FamiliarPad %s, the game's add-on profiler:"):format(ns.Version()) }
 	for _, entry in ipairs({ { "RecentAverageTime", "Recent average: %.3f ms a frame" },
 		{ "SessionAverageTime", "Since login: %.3f ms a frame" }, { "PeakTime", "Peak: %.2f ms" },
 		{ "CountTimeOver5Ms", "Frames over 5 ms: %d" } }) do
@@ -222,4 +222,4 @@ ns.Command("perf", function()
 	for _, line in ipairs(ns.SpeedReport()) do
 		ns.Print(line)
 	end
-end, "what Padline costs a frame, from the game's profiler")
+end, "what FamiliarPad costs a frame, from the game's profiler")

@@ -1,7 +1,7 @@
 -- The game's own controls stack (Core/Press.lua, ns.WatchGameStack; the author, 11 Dec 3:20 PM CT: "I can't
 -- press any buttons" after Edit Mode closed). A game window puts its set of keys on top; when it goes,
--- the game binds its own core keys again, newest of all, so they won over Padline's until a reload.
--- Now, the frame after the stack is back to the core set alone, Padline's binds go back on top
+-- the game binds its own core keys again, newest of all, so they won over FamiliarPad's until a reload.
+-- Now, the frame after the stack is back to the core set alone, FamiliarPad's binds go back on top
 -- (Controller Forever's way). While a game set is still up its keys stay the game's; in a fight it
 -- waits for the fight's end.
 
@@ -38,12 +38,12 @@ end
 
 function Run(ns)
 	local manager = GamepadSharedUtility.InputBindingManager
-	local A = "PadlineButton" .. ns.SPOT.bottom.index
+	local A = "FamiliarPadButton" .. ns.SPOT.bottom.index
 	local function On(key)
 		return (MOCK.BindingOf(key) or {}).target
 	end
-	check(ns.watchingStack, "Padline watches the game's controls stack from login")
-	equal(On("PAD1"), A, "Cross is Padline's")
+	check(ns.watchingStack, "FamiliarPad watches the game's controls stack from login")
+	equal(On("PAD1"), A, "Cross is FamiliarPad's")
 
 	-- Edit Mode (a game set on the face buttons and the D-pad) opens: its keys are the game's.
 	local editMode = { name = "InputFunctionBindingButton_PAD1", keys = { "PAD1", "PADDUP" } }
@@ -56,15 +56,15 @@ function Run(ns)
 	manager:AddBindingSet(map)
 	manager:RemoveSet(editMode)
 	MOCK.Advance(0.1)
-	equal(On("PAD1"), "", "one set gone, another still up: Padline takes nothing back")
+	equal(On("PAD1"), "", "one set gone, another still up: FamiliarPad takes nothing back")
 
 	-- The map closes too: the game binds its own core keys again (newest), and the frame after,
-	-- Padline's go back on top.
+	-- FamiliarPad's go back on top.
 	manager:RemoveSet(map)
 	equal(On("PAD1"), "", "the game's core key at once (its nameless bar button)")
 	MOCK.Advance(0.1)
-	equal(On("PAD1"), A, "the frame after: Cross is Padline's again")
-	equal(On("PADDUP"), "PadlineButton" .. ns.SPOT.up.index, "and the D-pad")
+	equal(On("PAD1"), A, "the frame after: Cross is FamiliarPad's again")
+	equal(On("PADDUP"), "FamiliarPadButton" .. ns.SPOT.up.index, "and the D-pad")
 	MOCK.Press("PAD1")
 	MOCK.Press("PAD1", true)
 
@@ -76,13 +76,13 @@ function Run(ns)
 	equal(On("PAD1"), "", "in a fight: the game's key until the fight ends")
 	MOCK.LeaveCombat()
 	MOCK.Advance(0.1)
-	equal(On("PAD1"), A, "the fight over: Padline's again")
+	equal(On("PAD1"), A, "the fight over: FamiliarPad's again")
 
 	-- ClearBindings (the game emptying its stack) does the same.
 	SetOverrideBindingClick(UIParent, true, "PAD1", "", "LeftButton")
 	manager:ClearBindings()
 	MOCK.Advance(0.1)
-	equal(On("PAD1"), A, "after the game clears its stack: Padline's")
+	equal(On("PAD1"), A, "after the game clears its stack: FamiliarPad's")
 
 	GamepadSharedUtility = nil
 end

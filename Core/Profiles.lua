@@ -1,12 +1,12 @@
--- Profiles: a profile is everything Padline sets up, kept together: the binds of a spec, the
+-- Profiles: a profile is everything FamiliarPad sets up, kept together: the binds of a spec, the
 -- player's own rings, the bar and the Edit Mode places.
 --
 -- Each spec of each character is a profile of its own and is used automatically when that
--- spec is (its binds are PadlineCharDB.binds[spec]). Saved profiles (PadlineDB.profiles, by
+-- spec is (its binds are FamiliarPadCharDB.binds[spec]). Saved profiles (FamiliarPadDB.profiles, by
 -- name) are copies any character can take: Save As Profile keeps the one in use; Saved Profile + Copy
 -- puts a saved one into the spec in use, and Undo puts back what was there for 10 minutes.
 -- Share: a profile as text (Copy To Clipboard), and Import reads such text back, keeping only
--- actions Padline knows. Reset To Default empties the spec's binds, so every button is the
+-- actions FamiliarPad knows. Reset To Default empties the spec's binds, so every button is the
 -- game's own again. All of it waits for the end of a fight.
 
 local _, ns = ...
@@ -15,7 +15,7 @@ ns.defaults.profiles = {} -- name -> snapshot
 ns.charDefaults.undo = nil -- { at = time, snapshot } before the last copy or reset
 
 local UNDO_SECONDS = 600
-local PREFIX = "Padline1:"
+local PREFIX = "FamiliarPad1:"
 
 local function Copy(value)
 	if type(value) ~= "table" then
@@ -258,12 +258,12 @@ local function Decode(text, at, depth)
 end
 
 -- A shared text can't carry code: a ring's chat slice runs its text as a macro, so from a
--- text only Padline's own say / chat lines and one-word emotes (/wave) are kept; other slices
+-- text only FamiliarPad's own say / chat lines and one-word emotes (/wave) are kept; other slices
 -- keep only their kind, id and name.
 local SLICE_KINDS = { spell = true, item = true, macro = true, pet = true, marker = true, toy = true, special = true }
 local function SafeChat(text)
 	return type(text) == "string" and not text:find("[\r\n]")
-		and (text:match("^/padline say [^/]") or text:match("^/padline chat") or text:match("^/%a+$")) ~= nil
+		and (text:match("^/fpad say [^/]") or text:match("^/fpad chat") or text:match("^/%a+$")) ~= nil
 end
 local function SafeRings(rings)
 	if type(rings) ~= "table" then
@@ -293,7 +293,7 @@ ns.SafeRings = SafeRings
 function ns.ReadProfileText(text)
 	text = (text or ""):gsub("%s", "")
 	if text:sub(1, #PREFIX) ~= PREFIX then
-		return nil, "not a Padline profile"
+		return nil, "not a FamiliarPad profile"
 	end
 	local ok, value = pcall(Decode, text, #PREFIX + 1, 0)
 	if not ok or type(value) ~= "table" or type(value.binds) ~= "table" then

@@ -1,4 +1,4 @@
-"""Draws the parts of Padline's ring wheel into Media/Ring as TGA files: Padline's own art, made
+"""Draws the parts of FamiliarPad's ring wheel into Media/Ring as TGA files: FamiliarPad's own art, made
 to sit beside WoW Forever's own wheel (its Start menu): a bronze rim and hub, and a soft light for the slice
 picked. UI/Wheel.lua puts them together for any number of slices; the dark fill behind them (its
 darkness is a setting) and the dividers between the slices are drawn in the game.

@@ -33,7 +33,7 @@ function Run(ns)
 	MOCK.ResolveLayout()
 	local window = UI.window
 
-	-- 1. The title band: Padline in the game's yellow, 20; L3 beside Simple / Advanced (12).
+	-- 1. The title band: FamiliarPad in the game's yellow, 20; L3 beside Simple / Advanced (12).
 	local _, size = window.title:GetFont()
 	equal(size, 20, "the title is 20")
 	local r, g, b = window.title:GetTextColor()
@@ -172,8 +172,8 @@ function Run(ns)
 	UI.Toggle()
 	check(not window:IsShown(), "it doesn't open in a fight")
 	equal(errors[#errors], ERR_NOT_IN_COMBAT, "the game's own words say why")
-	SlashCmdList.PADLINE("")
-	check(not window:IsShown(), "nor with /padline")
+	SlashCmdList.FAMILIARPAD("")
+	check(not window:IsShown(), "nor with /fpad")
 	MOCK.combat = false
 	MOCK.Fire("PLAYER_REGEN_ENABLED")
 	check(not window:IsShown(), "nothing is queued: it stays shut after the fight")

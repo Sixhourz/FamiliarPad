@@ -1,4 +1,4 @@
--- Interface › Cast Bar: your cast bar (Padline's, the game's or none; where, how wide, what it
+-- Interface › Cast Bar: your cast bar (FamiliarPad's, the game's or none; where, how wide, what it
 -- says) and the target's (the game's own on the Target Frame, with an orange edge when its
 -- spell can be interrupted). The bar itself is UI/CastBar.lua.
 
@@ -30,7 +30,7 @@ UI.AddPage({
 		note = function()
 			local show = ns.db.cast.show
 			if show == "game" then
-				return "Live: the box marks where the game draws its cast bar. It fills on a real cast. Position, Width and the rows under them are for Padline's cast bar."
+				return "Live: the box marks where the game draws its cast bar. It fills on a real cast. Position, Width and the rows under them are for FamiliarPad's cast bar."
 			elseif show == "none" then
 				return "Live: Show is None, so no cast bar shows."
 			end
@@ -52,13 +52,13 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Your Cast Bar", {
-					Row("choice", "Show", "show", "Padline's cast bar, the game's own, or none. Padline's follows where you put it below.", {
-						choices = { { "padline", "Padline Cast Bar" }, { "game", "Game's Cast Bar" }, { "none", "None" } } }),
-					Row("choice", "Position", "where", "Above Padline's bar; where the game's Cast Bar is (Edit Mode moves it there); or below the middle of the screen.", {
+					Row("choice", "Show", "show", "FamiliarPad's cast bar, the game's own, or none. FamiliarPad's follows where you put it below.", {
+						choices = { { "padline", "FamiliarPad Cast Bar" }, { "game", "Game's Cast Bar" }, { "none", "None" } } }),
+					Row("choice", "Position", "where", "Above FamiliarPad's bar; where the game's Cast Bar is (Edit Mode moves it there); or below the middle of the screen.", {
 						width = 160, choices = { { "bar", "Above the bar" }, { "game", "Where Edit Mode puts it" }, { "centre", "Screen centre" } } }),
-					Row("slider", "Width", "width", "How wide Padline's cast bar is.", {
+					Row("slider", "Width", "width", "How wide FamiliarPad's cast bar is.", {
 						min = 150, max = 600, step = 10, format = function(value) return value and ("%d px"):format(value) or "" end }),
-					Row("slider", "Height", "height", "How tall Padline's cast bar is.", {
+					Row("slider", "Height", "height", "How tall FamiliarPad's cast bar is.", {
 						min = 12, max = 32, step = 2, format = function(value) return value and ("%d px"):format(value) or "" end }),
 					Row("toggle", "Show Spell Name", "name", "The spell's name above the bar."),
 					Row("choice", "Show Time Left", "time", "The time left above the bar, with or without the cast's whole time.", {
@@ -73,7 +73,7 @@ UI.AddPage({
 						choices = { { "edge", "Orange edge" }, { "game", "Game's look" } } }),
 				} },
 				{ "Advanced", {
-					Row("toggle", "Hide Game Cast Bar", "hideGame", "The game's own cast bar is made see-through while Padline's shows. It is never moved or hidden, so nothing is blocked in a fight."),
+					Row("toggle", "Hide Game Cast Bar", "hideGame", "The game's own cast bar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight."),
 					Row("toggle", "Latency Shading", "latency", "The end of the bar is shaded by your latency: a button pressed in the shade still starts the next spell in time."),
 				}, advanced = true },
 			},

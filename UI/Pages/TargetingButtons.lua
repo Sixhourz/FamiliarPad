@@ -3,8 +3,8 @@
 --
 -- Scope. A read-only page: what each shoulder does tapped, and every button of the L1, the R1 and
 -- the L1 + R1 sets, with the game's own name for its action, read from the binds as they are now
--- (ns.CombatAction: Padline's defaults, Core/Targeting.lua, and what you put there). Yours marks a
--- button changed from Padline's start; Game's marks the game's own hold of both shoulders (the
+-- (ns.CombatAction: FamiliarPad's defaults, Core/Targeting.lua, and what you put there). Yours marks a
+-- button changed from FamiliarPad's start; Game's marks the game's own hold of both shoulders (the
 -- camera, Core/Zoom.lua). Nothing to step through: Triangle opens Quick Bind to change one. The
 -- same list (UI.TargetingButtons, one widget) shows on the setup guide's Targeting page, and Help
 -- has a row that opens this tab.
@@ -14,7 +14,7 @@
 --     isn't listed.
 --  2. A button the player changed says Yours; nothing else is marked but the game's own camera.
 --  3. A button is named as its picture, the D-pad by its direction's picture (rule 8).
---  4. Padline's Targeting off: the page says so and lists nothing (the game's own bars then).
+--  4. FamiliarPad's Targeting off: the page says so and lists nothing (the game's own bars then).
 --  5. The page passes the layout check at every size, every button of every set bound.
 --
 -- Done when seen in the game: Targeting › Targeting Buttons lists L1 tapped Target Nearest Friend,
@@ -94,7 +94,7 @@ function UI.TargetingButtons(parent, options)
 	list.empty:SetPoint("TOPLEFT")
 	list.empty:SetWidth(options.width)
 	list.empty:SetJustifyH("LEFT")
-	list.empty:SetText("Needs Padline's Targeting (Game's Targeting tab). Off, {lb} and {rb} are the game's own targeting bars.")
+	list.empty:SetText("Needs FamiliarPad's Targeting (Game's Targeting tab). Off, {lb} and {rb} are the game's own targeting bars.")
 	-- A set's heading: the game's section bar (as Keybindings › Binds' sections), its pictures in the
 	-- rows' picture column and on one centre line with its words (the author, 11 Dec: "headers are
 	-- aligned bad").

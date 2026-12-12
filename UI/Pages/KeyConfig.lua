@@ -2,7 +2,7 @@
 -- 9 Dec: "they're 2 tabs. Config + Binds"). Board D3. What is on each button is the Binds tab.
 --   Hold Time: how long a press is before it is a Hold (it was under Your Controller).
 --   Out of Combat Buttons: off, no button uses its Out of Combat action; they stay saved.
---   Copy From Another Spec: this spec gets the other spec's buttons, as Padline saved them.
+--   Copy From Another Spec: this spec gets the other spec's buttons, as FamiliarPad saved them.
 --   Double Tap {lt} / {rt}, Double Tap Speed: Core/DoubleTap.lua (both Off at first).
 --   Reset Keybindings: every bind off this spec (it was under Profiles; renamed in redesign
 --   group 2 so it no longer shares Triangle's word, Reset To Default).
@@ -50,8 +50,8 @@ function ns.CopySpec(group)
 	return ns.ApplyProfile({ binds = ns.CopyTable(binds) }, "copied spec " .. tostring(group))
 end
 
--- What a reset leaves: every button as Padline starts, the game's own and Padline's targeting.
-local RESET_SAID = "Every button is back to how Padline starts: the game's own, and Padline's targeting on {lb} and {rb} while Padline's Targeting is on."
+-- What a reset leaves: every button as FamiliarPad starts, the game's own and FamiliarPad's targeting.
+local RESET_SAID = "Every button is back to how FamiliarPad starts: the game's own, and FamiliarPad's targeting on {lb} and {rb} while FamiliarPad's Targeting is on."
 
 local function RefreshAll(page)
 	if page.items and UI.ArrangeDocked then
@@ -104,18 +104,18 @@ UI.AddPage({
 						get = function() return ns.db.idleButtons end,
 						set = function(value) ns.SetIdleButtons(value) end,
 						about = "On: a button can do something else out of a fight (a mount, food), its Out of Combat action. Off: every button does its In Combat action all the time; the Out of Combat actions stay saved." },
-					{ label = "{menu} Opens Padline's Main Menu", kind = "toggle", default = true,
+					{ label = "{menu} Opens FamiliarPad's Main Menu", kind = "toggle", default = true,
 						get = function() return ns.db.mainMenu.start end,
 						set = function(value)
 							ns.MainMenu.SetStart(value)
 							RefreshAll(page) -- ({menu} Goes Back First greys with it)
 						end,
-						about = "On: {menu} opens Padline's Main Menu, with everything on the game's own menu wheel, with Padline's own on its first page. Off: {menu} opens the game's own wheel again. Turning Padline off gives it back too." },
+						about = "On: {menu} opens FamiliarPad's Main Menu, with everything on the game's own menu wheel, with FamiliarPad's own on its first page. Off: {menu} opens the game's own wheel again. Turning FamiliarPad off gives it back too." },
 					{ label = "{menu} Goes Back First", kind = "toggle", default = false,
 						get = function() return ns.MainMenu.BackFirst() end,
 						set = function(value) ns.MainMenu.SetBackFirst(value) end,
 						dim = function() return not ns.db.mainMenu.start end,
-						about = "On: {menu} backs out first. A window, a pop-up or a spell waiting for its target: the game closes it, in its own order, as Escape does. Your target: cleared, as {right} does. Once nothing is left, {menu} opens Padline's Main Menu. In a fight it clears the target, then opens the Main Menu (a window open in a fight closes with {right}). Off: {menu} opens the Main Menu at once. Needs {menu} Opens Padline's Main Menu." },
+						about = "On: {menu} backs out first. A window, a pop-up or a spell waiting for its target: the game closes it, in its own order, as Escape does. Your target: cleared, as {right} does. Once nothing is left, {menu} opens FamiliarPad's Main Menu. In a fight it clears the target, then opens the Main Menu (a window open in a fight closes with {right}). Off: {menu} opens the Main Menu at once. Needs {menu} Opens FamiliarPad's Main Menu." },
 				} },
 			},
 			{
@@ -158,8 +158,8 @@ UI.AddPage({
 								UI.ShowResult(page, ("This spec has the buttons of %s now. Undo is under Reset Keybindings, for 10 minutes."):format(ns.SpecName(pick)))
 							end
 						end,
-						about = "Each spec keeps its own buttons. {dpadlr} picks another spec; {bottom} puts its buttons on this one, in place of what is here. It happens at once, with no question: an Undo row shows under Reset Keybindings for 10 minutes. Only what Padline saved is copied: a spell put on a button there with the spellbook's own Bind isn't known here." },
-					{ label = "Reset Keybindings", kind = "text", get = function() return "As Padline starts" end,
+						about = "Each spec keeps its own buttons. {dpadlr} picks another spec; {bottom} puts its buttons on this one, in place of what is here. It happens at once, with no question: an Undo row shows under Reset Keybindings for 10 minutes. Only what FamiliarPad saved is copied: a spell put on a button there with the spellbook's own Bind isn't known here." },
+					{ label = "Reset Keybindings", kind = "text", get = function() return "As FamiliarPad starts" end,
 						openLabel = "Reset",
 						open = function()
 							if ns.ResetProfile() then

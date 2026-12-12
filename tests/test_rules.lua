@@ -43,7 +43,7 @@ function Run(ns)
 		{ when = "focus", action = { kind = "spell", id = PUMMEL } },
 	})
 	equal(#ns.Rules("", "bottom"), 3, "three rules kept")
-	check(MOCK.BindingOf("PAD1") ~= nil, "a button with rules is Padline's")
+	check(MOCK.BindingOf("PAD1") ~= nil, "a button with rules is FamiliarPad's")
 
 	equal(Press("PAD1"), "spell:78", "no rule true: the In Combat action")
 	MOCK.conditions = { ["stance:2"] = true }
@@ -130,7 +130,7 @@ function Run(ns)
 	check(hinted, "and its hints name Rules in the Advanced view")
 	MOCK.Pad("PADRSTICK")
 	local page = UI.CurrentPage()
-	check(not UI.QuickBind.IsOpen() and UI.window:IsShown(), "R3: Quick Bind closes and Padline's window is back")
+	check(not UI.QuickBind.IsOpen() and UI.window:IsShown(), "R3: Quick Bind closes and FamiliarPad's window is back")
 	equal(page.tab, "Rules", "on the button's rules")
 	equal(page.lines[1].when:GetText(), "In Stance 2", "rule 1's when")
 	equal(page.lines[1].action:GetText(), ns.ActionText({ kind = "spell", id = REVENGE }), "and what it does")

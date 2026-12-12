@@ -4,13 +4,13 @@
 -- Up from the top row of keys reaches the suggestions; A puts the word in.
 -- Above the text box: the last two lines of the channel you're typing in.
 --
--- Text starting with "/" is a slash command: it runs through PadlineChatRun, a secure macro
+-- Text starting with "/" is a slash command: it runs through FamiliarPadChatRun, a secure macro
 -- button that every pad key is bound to while the keyboard is open out of a fight (UI.PadKeys);
 -- Menu's press sets its macro in PreClick and then runs it. A fight closes it; Quick Chat's
 -- ring works in one.
 --
 -- Chat.Ask(title, note, text, most, done): the same keyboard asks for a name (Rename a ring):
--- no channels, Options is Done, Circle leaves it unchanged. It sits above Padline's window
+-- no channels, Options is Done, Circle leaves it unchanged. It sits above FamiliarPad's window
 -- (the author, 11 Dec: the paste box for Rename was drawn behind the ring cards).
 
 local _, ns = ...
@@ -83,8 +83,8 @@ local function QuickLists()
 	local phrases = {}
 	local ring = ns.char.rings[ns.QUICK_CHAT_RING]
 	for _, slice in ipairs(ring and ring.slices or {}) do
-		if slice.kind == "chat" and slice.text:find("^/padline say ") then
-			table.insert(phrases, { name = slice.name, text = slice.text:gsub("^/padline say ", "") })
+		if slice.kind == "chat" and slice.text:find("^/fpad say ") then
+			table.insert(phrases, { name = slice.name, text = slice.text:gsub("^/fpad say ", "") })
 		end
 	end
 	local people, seen = {}, {}
@@ -516,7 +516,7 @@ local function Make()
 		ns.Log("ui", "close chat keyboard")
 	end)
 
-	run = CreateFrame("Button", "PadlineChatRun", UIParent, "SecureActionButtonTemplate")
+	run = CreateFrame("Button", "FamiliarPadChatRun", UIParent, "SecureActionButtonTemplate")
 	run:RegisterForClicks("AnyDown")
 	run:SetAttribute("useOnKeyDown", true)
 	run:Hide()
@@ -563,9 +563,9 @@ function Chat.Open(how)
 	Chat.Refresh()
 end
 
--- Opens the keyboard with text added at the end (an item's link from the bags). Padline's own
--- keyboard, never the game's edit box: opening that from Padline's code was blocked by the game
--- and left Padline's taint on the game's controller code until a reload (the author, 10 Dec).
+-- Opens the keyboard with text added at the end (an item's link from the bags). FamiliarPad's own
+-- keyboard, never the game's edit box: opening that from FamiliarPad's code was blocked by the game
+-- and left FamiliarPad's taint on the game's controller code until a reload (the author, 10 Dec).
 function Chat.Insert(text)
 	Chat.Open()
 	if not (frame and frame:IsShown()) then
@@ -595,7 +595,7 @@ function Chat.Close()
 	end
 end
 
--- Asks for a short text (a ring's name) on the same keyboard, above Padline's window. done(text)
+-- Asks for a short text (a ring's name) on the same keyboard, above FamiliarPad's window. done(text)
 -- runs on Options (Done) with the text trimmed; Circle leaves without it. Not in a fight.
 function Chat.Ask(title, note, text, most, done)
 	if InCombatLockdown() then
@@ -614,7 +614,7 @@ function Chat.Ask(title, note, text, most, done)
 	state.text, state.cursor, state.shift = text, #text, text == ""
 	state.quick = nil
 	state.row, state.col = 2, 1
-	-- (Above Padline's window, which is DIALOG too: the author, 11 Dec.)
+	-- (Above FamiliarPad's window, which is DIALOG too: the author, 11 Dec.)
 	frame:SetFrameStrata("FULLSCREEN_DIALOG")
 	frame:Show()
 	frame:Raise()

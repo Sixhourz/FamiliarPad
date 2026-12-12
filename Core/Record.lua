@@ -1,17 +1,17 @@
 -- The recorder (the author, 8 Dec: "We NEED debugging to work to figure out everything that's happening
 -- and record everything so I can give it to you"). With Debug on it writes down, by itself:
 --
---   state   a full picture: Padline's settings that decide a press, the game's settings that
+--   state   a full picture: FamiliarPad's settings that decide a press, the game's settings that
 --           touch the pad, and for every pad button who has it now (the game's binding or
---           Padline's button) and what Padline holds for it on each layer. Written when Debug
---           is turned on, at login, after every re-bind and by /padline debug state.
+--           FamiliarPad's button) and what FamiliarPad holds for it on each layer. Written when Debug
+--           is turned on, at login, after every re-bind and by /fpad debug state.
 --   input   every pad button going down and coming up, read from the pad itself (so a press
 --           that reached nothing is still seen), with who had the key at that moment; each
 --           stick leaving and coming back to the middle.
 --   game    what the game did around it: target and soft target changes (their kind only,
 --           never a name), fights, the red error text, casts sent, failed and done, bindings
 --           changed, a setting changed, the game's own Interact picture changing.
---   error   an error in any of Padline's event handlers, with where.
+--   error   an error in any of FamiliarPad's event handlers, with where.
 --
 -- Off, nothing here runs: no events are listened to and nothing is read each frame.
 -- Nothing personal is kept: units are written as their kind ("enemy npc"), never by name.
@@ -70,7 +70,7 @@ local function GameInteract()
 end
 
 -- Everything the game's Interact looks at to choose what a press does (its list in
--- mainactionbarframe.lua, interactActions), and what Padline's own button would do.
+-- mainactionbarframe.lua, interactActions), and what FamiliarPad's own button would do.
 function ns.InteractState()
 	local button, texture = GameInteract()
 	local parts = {
@@ -91,9 +91,9 @@ function ns.InteractState()
 		table.insert(parts, key .. "->" .. tostring(GetBindingAction(key, true)))
 	end
 	if ns.InteractActive then
-		-- (Padline's Interact: whether Attack is the player's, and what the next press does:
+		-- (FamiliarPad's Interact: whether Attack is the player's, and what the next press does:
 		-- s the pick, g the game's own, c the game's and then the pick.)
-		table.insert(parts, "Padline's Attack=" .. (ns.InteractActive() and ("set, next press " .. ns.InteractNext()) or "the game's")
+		table.insert(parts, "FamiliarPad's Attack=" .. (ns.InteractActive() and ("set, next press " .. ns.InteractNext()) or "the game's")
 			.. " · game line=" .. ns.GameInteractLine())
 	end
 	return table.concat(parts, " · ")
@@ -128,7 +128,7 @@ function ns.LogState(why)
 		ns.Log("state", text, ...)
 	end
 	Line("---- %s ----", why or "state")
-	Line("Padline %s · group %s · fight %s · castOn %s · ring stick %s", ns.Active() and "on" or "OFF",
+	Line("FamiliarPad %s · group %s · fight %s · castOn %s · ring stick %s", ns.Active() and "on" or "OFF",
 		tostring(ns.TalentGroup and ns.TalentGroup()), InCombatLockdown() and "y" or "n",
 		tostring(ns.db.rings and ns.db.rings.castOn), tostring(ns.db.rings and ns.db.rings.stick))
 	local values = {}
@@ -171,7 +171,7 @@ function ns.LogState(why)
 		end
 		Line("key %-14s %-6s now: %s%s%s", key, spot or "", now ~= "" and now or "(nothing)",
 			now ~= base and (" · game's own: " .. (base ~= "" and base or "(nothing)")) or "",
-			#held > 0 and (" · Padline: " .. table.concat(held, "; ")) or "")
+			#held > 0 and (" · FamiliarPad: " .. table.concat(held, "; ")) or "")
 	end
 end
 
@@ -220,7 +220,7 @@ local function Poll()
 			table.sort(held)
 			-- (The modifiers the game counts as held: Forever makes LT its Shift and LB its Ctrl
 			-- (GamePadEmulateShift / Ctrl). Whether LT + LB reaches a binding as SHIFT-PADLSHOULDER
-			-- decides if L1 + L2 can be Padline's without taking L1 alone from the game.)
+			-- decides if L1 + L2 can be FamiliarPad's without taking L1 alone from the game.)
 			local mods = (IsShiftKeyDown and IsShiftKeyDown() and "SHIFT-" or "") .. (IsControlKeyDown and IsControlKeyDown() and "CTRL-" or "")
 				.. (IsAltKeyDown and IsAltKeyDown() and "ALT-" or "")
 			ns.Log("input", "%s %s -> %s%s%s%s", key, pressed and "DOWN" or "up", bound ~= "" and bound or "(nothing)",
@@ -338,7 +338,7 @@ end
 
 -- The game's own Bind (the spellbook's Bind and Edit Action Bars, the character panel's Bind on an
 -- item): every one is GamepadActionBarEditFrame's (actionbareditframe.lua). Written down only, so
--- a log shows what it does beside Padline (the author, 11 Dec: "the native binding doesn't work").
+-- a log shows what it does beside FamiliarPad (the author, 11 Dec: "the native binding doesn't work").
 local editHooked = false
 local EDIT_CALLS = { "BindItem", "BindSpell", "BindSpellBookItem", "BindMacro", "EnterEditMode", "ExitBindingMode",
 	"ExitEditMode", "CaptureActionInput" }
@@ -411,10 +411,10 @@ ns.On("PLAYER_LOGIN", function()
 end)
 
 
--- /padline wheeltest: does LT + LB reach a binding as its own key? For 60 seconds (out of a
+-- /fpad wheeltest: does LT + LB reach a binding as its own key? For 60 seconds (out of a
 -- fight) every modifier form of LB and RB is bound to a plain button that only writes what
 -- arrived, in chat and in the log. Plain LB and RB are left alone. the author, 9 Dec: the answer
--- decides whether the class wheel combo can be Padline's without taking LB from the game.
+-- decides whether the class wheel combo can be FamiliarPad's without taking LB from the game.
 local probe
 local FORMS = { "SHIFT-", "CTRL-", "ALT-", "CTRL-SHIFT-", "ALT-SHIFT-", "ALT-CTRL-", "ALT-CTRL-SHIFT-" }
 ns.Command("wheeltest", function()
@@ -423,7 +423,7 @@ ns.Command("wheeltest", function()
 		return
 	end
 	if not probe then
-		probe = CreateFrame("Button", "PadlineProbe", UIParent)
+		probe = CreateFrame("Button", "FamiliarPadProbe", UIParent)
 		probe:RegisterForClicks("AnyDown", "AnyUp")
 		probe:SetScript("OnClick", function(_, form, down)
 			local mods = (IsShiftKeyDown() and "SHIFT-" or "") .. (IsControlKeyDown() and "CTRL-" or "") .. (IsAltKeyDown() and "ALT-" or "")
@@ -436,7 +436,7 @@ ns.Command("wheeltest", function()
 	end
 	for _, key in ipairs({ "PADLSHOULDER", "PADRSHOULDER" }) do
 		for _, form in ipairs(FORMS) do
-			SetOverrideBindingClick(probe, true, form .. key, "PadlineProbe", form .. key)
+			SetOverrideBindingClick(probe, true, form .. key, "FamiliarPadProbe", form .. key)
 		end
 	end
 	ns.Log("check", "wheeltest: on for 60 seconds")

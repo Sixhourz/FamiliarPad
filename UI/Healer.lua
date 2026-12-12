@@ -1,7 +1,7 @@
 -- Healer {dpad} on the screen (Core/Healer.lua): a green edge round the pick's party frame, and the
--- name of who the next heal goes to above the D-pad on Padline's bar (UI/Bar.lua draws the bare
+-- name of who the next heal goes to above the D-pad on FamiliarPad's bar (UI/Bar.lua draws the bare
 -- D-pad's slots as the picker's arrows).
---   The edge is a frame of Padline's per party frame, made out of a fight and anchored to the
+--   The edge is a frame of FamiliarPad's per party frame, made out of a fight and anchored to the
 --   game's frame without touching it; it shows and hides as the pick changes, in a fight too.
 --   With no party frame to find (another unit frame addon), nothing is drawn there and the tab
 --   says the name on the bar is the only mark.

@@ -38,7 +38,7 @@ function Run(ns)
 	SetCVar("GamePadCameraYawSpeed", "1.5")
 	SetCVar("GamePadCameraPitchSpeed", "1.2")
 	MOCK.Stick(0, 0)
-	check(ns.AimTargeting(), "on to start, with Padline's Targeting")
+	check(ns.AimTargeting(), "on to start, with FamiliarPad's Targeting")
 
 	-- 1. A shoulder held shows the ring at once (the game's way, the author 10 Dec); a release with
 	-- the stick never pushed is its tap.
@@ -164,7 +164,7 @@ function Run(ns)
 	MOCK.Stick(0, 0)
 	ns.SetAimTargeting(true)
 	ns.SetOwnTargeting(false)
-	check(not ns.AimTargeting(), "Padline's Targeting off: this is off too")
+	check(not ns.AimTargeting(), "FamiliarPad's Targeting off: this is off too")
 	ns.SetOwnTargeting(true)
 
 	-- 7. A call the game refuses breaks nothing.

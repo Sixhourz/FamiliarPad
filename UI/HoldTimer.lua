@@ -63,7 +63,7 @@ Hold.Progress = Progress
 
 -- The copy on the crosshair (the author, 11 Dec 4:25 PM): the ring alone, centred on the game's
 -- crosshair dot (GamepadReticle) at the size of the game's own swing timer there, drawn just over
--- it, else on the middle of the screen. Nothing of the game's crosshair is touched: Padline's own
+-- it, else on the middle of the screen. Nothing of the game's crosshair is touched: FamiliarPad's own
 -- frame only sits on it. The Hold's picture sits in the ring's middle, over the dot, dim while the
 -- ring fills and bright once letting go does the Hold (the author, 11 Dec 4:48 PM: "missing a spell icon
 -- in the middle"); the game's own swing timer fades the dot out while it shows, so the dot hidden

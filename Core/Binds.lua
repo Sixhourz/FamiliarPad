@@ -1,6 +1,6 @@
 -- Saved binds: for each talent group, each layer and each spot, what the button does.
 --
---   PadlineCharDB.binds[group][layer][spot] = { combat = action, idle = action, hold = action }
+--   FamiliarPadCharDB.binds[group][layer][spot] = { combat = action, idle = action, hold = action }
 --
 -- combat is the In Combat action, and also what the button does out of a fight when idle is
 -- empty. idle is the Out of Combat action (Interact on A, Eat / Drink). hold fires after half a
@@ -84,7 +84,7 @@ function ns.SetBind(layer, spot, which, action, group)
 	entry[which] = action and { kind = action.kind, id = action.id, name = action.name, text = action.text } or nil
 	binds[layer][spot] = next(entry) and entry or nil
 	-- The In Combat action of a button with a crossbar slot lives in that slot, so the game's
-	-- own bar and the spellbook's Bind agree with Padline.
+	-- own bar and the spellbook's Bind agree with FamiliarPad.
 	if which == "combat" and ns.SetCrossbar then
 		ns.SetCrossbar(layer, spot, action)
 	end

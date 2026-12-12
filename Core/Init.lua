@@ -1,6 +1,6 @@
--- Padline's start: the namespace every file shares, saved settings and their defaults,
--- events, and /padline. Every other file adds to ns; nothing else is global but PadlineDB,
--- PadlineCharDB and SLASH_PADLINE1 (the tests fail on any other).
+-- FamiliarPad's start: the namespace every file shares, saved settings and their defaults,
+-- events, and /fpad. Every other file adds to ns; nothing else is global but FamiliarPadDB,
+-- FamiliarPadCharDB, SLASH_FAMILIARPAD1 and SLASH_FAMILIARPAD2 (the tests fail on any other).
 
 local addonName, ns = ...
 ns.name = addonName
@@ -20,7 +20,7 @@ function ns.Print(text, ...)
 		text = text:format(...)
 	end
 	-- (Buttons named as tokens show as their pictures in chat too: Core/Devices.lua.)
-	print("|cfff0b44cPadline|r: " .. (ns.Keys and ns.Keys(text, 16) or text))
+	print("|cfff0b44cFamiliarPad|r: " .. (ns.Keys and ns.Keys(text, 16) or text))
 end
 
 -- Fills target with every default it lacks, tables inside tables too, so a saved file from
@@ -118,7 +118,7 @@ function ns.On(event, fn)
 	table.insert(listeners[event], fn)
 end
 
--- Padline's own messages between files (the game refuses names it doesn't know as events):
+-- FamiliarPad's own messages between files (the game refuses names it doesn't know as events):
 -- ns.Listen("BINDS_APPLIED", fn) and ns.Send("BINDS_APPLIED", ...).
 local heard = {}
 function ns.Listen(message, fn)
@@ -135,9 +135,9 @@ ns.On("ADDON_LOADED", function(_, name)
 	if name ~= addonName then
 		return
 	end
-	PadlineDB = Fill(type(PadlineDB) == "table" and PadlineDB or {}, ns.defaults)
-	PadlineCharDB = Fill(type(PadlineCharDB) == "table" and PadlineCharDB or {}, ns.charDefaults)
-	ns.db, ns.char = PadlineDB, PadlineCharDB
+	FamiliarPadDB = Fill(type(FamiliarPadDB) == "table" and FamiliarPadDB or {}, ns.defaults)
+	FamiliarPadCharDB = Fill(type(FamiliarPadCharDB) == "table" and FamiliarPadCharDB or {}, ns.charDefaults)
+	ns.db, ns.char = FamiliarPadDB, FamiliarPadCharDB
 	if ns.OnLoad then
 		for _, fn in ipairs(ns.OnLoad) do
 			fn()
@@ -145,12 +145,12 @@ ns.On("ADDON_LOADED", function(_, name)
 	end
 end)
 
--- Padline is for the game's Gamepad mode (Options, Gamepad). With that off, Padline is off, for
+-- FamiliarPad is for the game's Gamepad mode (Options, Gamepad). With that off, FamiliarPad is off, for
 -- all intents and purposes (the author, 8 Dec): no bar, no buttons taken, no windows, the game's own
 -- bags, Start menu, Game Menu and cast bar as the game has them. The game's own pad bar and
 -- menus go by the same answer (InputUtil.IsGamepadUIEnabled, blizzard_sharedxml/mainline/
 -- inpututil.lua), and the game says when it changes (INPUT_DEVICE_INTERFACE_TRANSITION).
---   ns.Active()                 whether Padline is on now
+--   ns.Active()                 whether FamiliarPad is on now
 --   ns.Asleep()                 for anything that would open: true, and one line saying why, while off
 --   ns.Listen("ACTIVE_CHANGED") fn(message, on): each part turns itself on or off
 local active = true
@@ -172,14 +172,14 @@ function ns.Asleep()
 	if active then
 		return false
 	end
-	ns.Print("Padline is off while the game's Gamepad mode is off.")
+	ns.Print("FamiliarPad is off while the game's Gamepad mode is off.")
 	return true
 end
 local function LookAgain()
 	local now = GamepadMode()
 	if now ~= active then
 		active = now
-		ns.Log("ui", "the game's Gamepad mode is %s: Padline is %s", now and "on" or "off", now and "on" or "off")
+		ns.Log("ui", "the game's Gamepad mode is %s: FamiliarPad is %s", now and "on" or "off", now and "on" or "off")
 		ns.Send("ACTIVE_CHANGED", now)
 	end
 end
@@ -201,7 +201,7 @@ function ns.AfterLoad(fn)
 	table.insert(ns.OnLoad, fn)
 end
 
--- /padline words: each first word is a command a file adds with ns.Command(word, fn, help).
+-- /fpad words: each first word is a command a file adds with ns.Command(word, fn, help).
 local commands, order = {}, {}
 function ns.Command(word, fn, help)
 	if not commands[word] then
@@ -214,8 +214,9 @@ ns.Command("version", function()
 	ns.Print("version %s", ns.Version())
 end, "the version you have")
 
-SLASH_PADLINE1 = "/padline"
-SlashCmdList.PADLINE = function(text)
+SLASH_FAMILIARPAD1 = "/familiarpad"
+SLASH_FAMILIARPAD2 = "/fpad"
+SlashCmdList.FAMILIARPAD = function(text)
 	local word, rest = (text or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	word = word:lower()
 	local command = commands[word]
@@ -228,6 +229,6 @@ SlashCmdList.PADLINE = function(text)
 		return
 	end
 	for _, name in ipairs(order) do
-		ns.Print("/padline %s: %s", name, commands[name].help)
+		ns.Print("/fpad %s: %s", name, commands[name].help)
 	end
 end

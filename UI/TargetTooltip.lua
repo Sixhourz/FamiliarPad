@@ -5,7 +5,7 @@
 -- Facts (docs/GAME_FACTS.md, "Target Tooltip"): Forever 1.60.1.71346 turns its own soft-target
 -- tooltip off for enemies and friends in Gamepad mode (blizzard_gamepad/core.lua, temp CVars
 -- SoftTargetTooltipEnemy / Friend = 0); what shows on the enemy under the crosshair is the game's
--- mouse-over tooltip, GameTooltip at its default anchor. So this is a tooltip of Padline's own,
+-- mouse-over tooltip, GameTooltip at its default anchor. So this is a tooltip of FamiliarPad's own,
 -- as Controller Forever's (its own GameTooltipTemplate frame, never GameTooltip, which the
 -- crosshair owns), at the game's default tooltip spot, or just above GameTooltip while that shows.
 --   - One tooltip for one unit: while GameTooltip shows the target itself, ours waits hidden,
@@ -13,7 +13,7 @@
 --   - In a fight too. Its health bar is hidden and its watch steps do nothing: the game hands it
 --     the unit's health, a secret number there, which addon code can't compare or keep
 --     (Controller Forever's errors and "Lua Taint" of 10-12 and 11-28 Nov).
---   - It hides with no target, while Padline's window or a ring is open, in a vehicle and in a
+--   - It hides with no target, while FamiliarPad's window or a ring is open, in a vehicle and in a
 --     cinematic.
 
 local _, ns = ...
@@ -140,7 +140,7 @@ local function Frame()
 	if not frame then
 		-- (Named: GameTooltipTemplate finds its lines by the tooltip's name. The one named
 		-- tooltip the tests allow, with its lines.)
-		frame = CreateFrame("GameTooltip", "PadlineTargetTooltip", UIParent, "GameTooltipTemplate")
+		frame = CreateFrame("GameTooltip", "FamiliarPadTargetTooltip", UIParent, "GameTooltipTemplate")
 		pcall(QuietHealthBar, frame)
 		frame:Hide()
 		-- (Again a frame later: the game may name the unit just after it shows.)

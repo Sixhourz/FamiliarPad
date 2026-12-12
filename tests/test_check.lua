@@ -1,4 +1,4 @@
--- /padline check: the automatic part finds what the game has (functions, pictures, nameplate
+-- /fpad check: the automatic part finds what the game has (functions, pictures, nameplate
 -- settings, what secure snippets get) and the report lists the things to try with the pad.
 -- Its lines go into the log even with Debug off. Help › Check In Game shows it in the box.
 
@@ -20,7 +20,7 @@ function Run(ns)
 	text = table.concat(text, "\n")
 	contains(text, "Secure snippets can call: GetGamePadState PlayerInCombat SecureCmdOptionParse @unit", "the secure code's functions are checked in a snippet")
 	contains(text, "Soft interact: Plainstrider (the macro check [@softinteract,exists] says yes)", "what soft interact points at, and what the macro check says")
-	contains(text, "Bags take the pad's keys: {bottom} = CLICK PadlineBagUse:LeftButton, {left} = CLICK PadlineBagUse:left", "the bags' bindings win over Padline's own")
+	contains(text, "Bags take the pad's keys: {bottom} = CLICK FamiliarPadBagUse:LeftButton, {left} = CLICK FamiliarPadBagUse:left", "the bags' bindings win over FamiliarPad's own")
 	contains(ns.CheckReport(), "Bags take the pad's keys: A = CLICK", "the report to copy names the buttons in words")
 	check(not ns.CheckReport():find("{%l+}"), "and leaves no token")
 	check(not UI.Bags.Frame():IsShown(), "and the bags close again")
@@ -40,14 +40,14 @@ function Run(ns)
 		if line:find(" check ") then kept = kept + 1 end
 	end
 	check(kept >= 5, "the results go into the log with Debug off")
-	SlashCmdList.PADLINE("check")
+	SlashCmdList.FAMILIARPAD("check")
 	local box = UI.TextBox()
-	check(box:IsShown(), "/padline check shows the report in the box")
+	check(box:IsShown(), "/fpad check shows the report in the box")
 	-- (As read-only lines, not one long text in the copy box: the box drew none of the report in
 	-- the author's game, 8 to 11 Dec.)
 	check(box.list and box.list:IsShown(), "as lines the D-pad moves")
 	check(not box.edit:GetParent():IsShown(), "not in the copy box")
-	equal(box.list.rows[1]:GetText(), "Padline check", "the first line on top")
+	equal(box.list.rows[1]:GetText(), "FamiliarPad check", "the first line on top")
 	local all = table.concat(box.list.all, "\n")
 	contains(all, "should read 808080", "every line of the report is there, the swatches' too")
 	local longest = 0
@@ -74,11 +74,11 @@ function Run(ns)
 	box:GetScript("OnGamePadButtonDown")(box, "PADDUP")
 	equal(box.list.top, first, "D-pad Up: back")
 	-- The colour swatches above the text (GAME_FACTS "Colours"): black, grey, white, then
-	-- Padline's own as set, each with its value under it, and the game's own yellow text.
+	-- FamiliarPad's own as set, each with its value under it, and the game's own yellow text.
 	local strip = box.swatches
 	check(strip and strip:IsShown(), "the check's box shows the colour swatches")
 	local swatches = ns.CheckSwatches()
-	check(#swatches == 8, "eight swatches: black, grey, white and five of Padline's")
+	check(#swatches == 8, "eight swatches: black, grey, white and five of FamiliarPad's")
 	equal(UI.SwatchHex(swatches[2][2]), "808080", "the grey is exactly half")
 	equal(UI.SwatchHex(swatches[4][2]), "f0b44c", "Focus is the gold as set")
 	contains(strip.cells[4].label:GetText(), "Focus", "each swatch is named")

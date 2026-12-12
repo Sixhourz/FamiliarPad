@@ -1,7 +1,7 @@
 -- Rings: the ring manager (as ConsolePort's Ring Manager), two tabs and one page it opens.
 --   Rings:   as ConsolePort's (the author, 8 Dec): About this ring on the left, the ring drawn big in
 --            the middle as it looks in the game, and the ring list on the right (From the game,
---            Filled by Padline, Yours, + New Ring). One focus (redesign group 3): the lit spot.
+--            Filled by FamiliarPad, Yours, + New Ring). One focus (redesign group 3): the lit spot.
 --            The list works like tabs: Up / Down change the ring (wrapping), and the ring
 --            showing is gold with a gold bar, no outline. The right stick (or D-pad left /
 --            right) picks a spot; A Replace (Add on the + spot) opens Add To Ring; X Remove;
@@ -12,7 +12,7 @@
 --            A puts it in that spot and goes back; B goes back.
 --   Options: this ring's Keybindings, stick and Remember Last Pick, Rename, Clear All, Delete
 --            Ring (those two ask first, UI.Confirm), and the options for every ring.
--- Only your own rings change. Padline's rings fill themselves from what you know and carry.
+-- Only your own rings change. FamiliarPad's rings fill themselves from what you know and carry.
 
 local _, ns = ...
 local UI = ns.UI
@@ -20,7 +20,7 @@ local S, C = UI.SIZES, UI.COLOR
 
 local ASIDE_W = 280
 local SLOT, BIG_SLOT = 44, 54
--- Forever's own class rings; the rest of Padline's rings fill from bags, pet and markers.
+-- Forever's own class rings; the rest of FamiliarPad's rings fill from bags, pet and markers.
 -- (The Main Menu is the game's own Start menu, Core/MainMenu.lua: from the game too.)
 local FROM_GAME = { auras = true, blessings = true, seals = true, demons = true, stones = true, mainmenu = true }
 
@@ -234,7 +234,7 @@ local ringsPage, itemsPage, optionsPage, cardsPage
 ---------------------------------------------------------------------------------------------
 -- Rings tab: the rings as cards (the AccountRings board, agreed 11 Dec; ConsolePort's ring list,
 -- the author: "the same grouping and UI"). Groups on the Binds section bar, folding: this character by
--- name, My Account (every character has it), From the game (Padline fills them). A card: the name
+-- name, My Account (every character has it), From the game (FamiliarPad fills them). A card: the name
 -- in gold, "N Items", its bind here as button pictures or a muted Not Bound, and one big round
 -- picture on the right. A + card ends each group you can add to: {bottom} there makes an empty
 -- ring in that group. D-pad moves card to card; {bottom} opens the ring editor, {top} binds,
@@ -549,7 +549,7 @@ function cardsPage:Describe(item)
 		self.ringKind:SetText(("%d %s"):format(item.count, item.count == 1 and "ring" or "rings"))
 		self.binding:SetText("")
 		self.where:SetText(item.bar == "account" and "Rings every character on this account has."
-			or item.bar == "game" and "Rings Padline fills itself from what you know and carry. They can be copied, not changed."
+			or item.bar == "game" and "Rings FamiliarPad fills itself from what you know and carry. They can be copied, not changed."
 			or ("Rings only %s has."):format(me))
 	elseif item.plus then
 		self.ringName:SetText("New Ring")
@@ -570,7 +570,7 @@ function cardsPage:Describe(item)
 		self.binding:SetText(ns.WhereBound({ kind = "ring", name = item.id }))
 		self.where:SetText(account and "Every character on this account has it. A change here changes it for all of them; its options go with it. Binds stay each character's own."
 			or ns.IsOwnRing(item.id) and ("Only %s has it. {left} More › Move to puts it in My Account, so every character has it."):format(me)
-			or "Padline fills it from what you know and carry. {left} More › Copy to makes one of your own from it.")
+			or "FamiliarPad fills it from what you know and carry. {left} More › Copy to makes one of your own from it.")
 	end
 end
 
@@ -610,7 +610,7 @@ local function MoreList(page, item, card)
 			end
 			local name = ns.rings[id] and ns.rings[id].name or "?"
 			if what == "rename" then
-				-- (Padline's keyboard, above the window: the paste box was behind the cards, the author 11 Dec.)
+				-- (FamiliarPad's keyboard, above the window: the paste box was behind the cards, the author 11 Dec.)
 				UI.Chat.Ask("Rename " .. name, "Up to 32 letters.", name, 32, function(text)
 					ns.RenameRing(id, text)
 					Done(("Renamed to %s."):format(ns.rings[id] and ns.rings[id].name or text))
@@ -806,7 +806,7 @@ function ringsPage:Show()
 	UI.ShowResult(self, self.message)
 	self.message = nil
 	if ring and not own then
-		self.note:SetText("Padline fills this ring from what you know and carry. Make your own with the + card on the Rings tab, or More › Copy to.")
+		self.note:SetText("FamiliarPad fills this ring from what you know and carry. Make your own with the + card on the Rings tab, or More › Copy to.")
 	else
 		self.note:SetText("")
 	end

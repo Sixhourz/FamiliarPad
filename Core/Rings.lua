@@ -4,8 +4,8 @@
 -- on the press and, on the release, reads the stick (GetGamePadState) and returns "sN" so the
 -- game's secure button performs slice N's action. Letting go in the middle picks nothing.
 --
--- A ring: { id, name, built = true for Padline's own, slices = { action, ... } } where each
--- action is a Padline action (spell, item, macro, pet). Padline's own rings are made from
+-- A ring: { id, name, built = true for FamiliarPad's own, slices = { action, ... } } where each
+-- action is a FamiliarPad action (spell, item, macro, pet). FamiliarPad's own rings are made from
 -- what the character knows (UI/RingSources.lua) each time the spellbook or bags change, out
 -- of a fight. A bind may be { kind = "ring", name = id }.
 --
@@ -20,10 +20,10 @@ local _, ns = ...
 -- rings do (the author, 8 Dec); "button": when the button that opened it is let go.
 ns.defaults.rings = { stickMin = 0.45, stick = "Right", remember = false, castOn = "stick", walk = true }
 ns.charDefaults.rings = {} -- the player's own rings, by id: { name, slices = { action } }
--- Each ring's own options (any ring, Padline's too), by id: { stick = "Right" | "Left",
+-- Each ring's own options (any ring, FamiliarPad's too), by id: { stick = "Right" | "Left",
 -- remember = "on" | "off" }; a missing one follows Every Ring (ns.db.rings).
 ns.charDefaults.ringOptions = {}
--- My Account rings (the author, 11 Dec 9:18 AM CT: rings every character shares), in PadlineDB: the same
+-- My Account rings (the author, 11 Dec 9:18 AM CT: rings every character shares), in FamiliarPadDB: the same
 -- shape, ids "acct<n>" so no character's ring is ever overwritten. Their options travel with them;
 -- binds stay each character's own.
 ns.defaults.accountRings = {}
@@ -178,8 +178,8 @@ function ns.RingStick(wanted)
 end
 
 -- Cast on Stick Release needs the sticks' directions as keys, which the game makes only with its
--- setting GamePadStickAxisButtons on (off by default). Padline turns it on while that choice is
--- in use, keeps what it was, and puts it back when the choice changes or Padline is off.
+-- setting GamePadStickAxisButtons on (off by default). FamiliarPad turns it on while that choice is
+-- in use, keeps what it was, and puts it back when the choice changes or FamiliarPad is off.
 local STICK_KEYS = { "PADRSTICKUP", "PADRSTICKRIGHT", "PADRSTICKDOWN", "PADRSTICKLEFT",
 	"PADLSTICKUP", "PADLSTICKRIGHT", "PADLSTICKDOWN", "PADLSTICKLEFT" }
 function ns.RingStickKeys()
@@ -327,7 +327,7 @@ local function MakeSecure(ring)
 	ns.RingTakeStick(ring)
 	ring.frame:Hide()
 	-- (Like the game's own binding buttons: no size or place, only key bindings click it.)
-	ring.button = CreateFrame("Button", "PadlineRing" .. index, UIParent, "SecureActionButtonTemplate")
+	ring.button = CreateFrame("Button", "FamiliarPadRing" .. index, UIParent, "SecureActionButtonTemplate")
 	ring.button:RegisterForClicks("AnyUp", "AnyDown")
 	ring.button:SetAttribute("pressAndHoldAction", true)
 	SecureHandlerSetFrameRef(ring.button, "ring", ring.frame)
@@ -403,7 +403,7 @@ local function Apply(ring)
 	end
 end
 
--- A ring of Padline's own: name and a function giving its slices now.
+-- A ring of FamiliarPad's own: name and a function giving its slices now.
 -- look (optional): { game = true } draws it as the Main Menu ring (UI/Ring.lua), atlas its
 -- picture where a bind shows it.
 function ns.AddRingSource(id, name, Make, about, look)
@@ -573,7 +573,7 @@ local function Rebind(from, to)
 end
 
 -- A ring copied into the other place (or `account` when given): its name, slices and options.
--- Any ring may be copied, Padline's too (what it holds now). Returns the new id.
+-- Any ring may be copied, FamiliarPad's too (what it holds now). Returns the new id.
 function ns.CopyRing(id, account)
 	local from = ns.OwnRing(id) or ns.rings[id]
 	if not from then
@@ -655,7 +655,7 @@ function ns.SetRingSlice(id, index, action)
 	local slices = ns.OwnRing(id).slices
 	local copy = { kind = action.kind, id = action.id, name = action.name, text = action.text }
 	if copy.kind == "spell" and not copy.name and C_Spell then
-		-- (A spell in a ring is cast by name, so its highest rank: the same as Padline's rings.)
+		-- (A spell in a ring is cast by name, so its highest rank: the same as FamiliarPad's rings.)
 		local info = C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(copy.id)
 		copy.name = C_Spell.GetSpellName and C_Spell.GetSpellName(copy.id) or info and info.name
 	end

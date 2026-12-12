@@ -5,8 +5,8 @@
 -- What it is: the game's own. With its targeting bars, a shoulder held starts
 -- C_GamepadTargeting (blizzard_gamepadtargeting/targetlogic.lua: SetFilter, Enable), the game
 -- draws its ring at the character's feet at once and the right stick picks who it points at;
--- letting go (Disable) keeps the pick, and with nothing picked the release is a tap. Padline's
--- own targeting takes the shoulders, so the game never starts it: Padline starts and ends it the
+-- letting go (Disable) keeps the pick, and with nothing picked the release is a tap. FamiliarPad's
+-- own targeting takes the shoulders, so the game never starts it: FamiliarPad starts and ends it the
 -- same way, on the hold (the author, 10 Dec: "only shows the target circle ... when I start moving the
 -- right stick"; it waited for the stick before, Controller Forever's way). The game's own calls
 -- are made directly; nothing is written into the game's tables.
@@ -14,8 +14,8 @@
 -- Scope: a shoulder held by itself whose tap is Target Nearest Friend (friends) or Target
 -- Nearest Enemy (enemies), wherever the player put them (the author, 10 Dec: "if I switch the
 -- targeting bindings, R1 still takings the target in direction"). Only the shoulders: they are
--- the buttons whose tap waits for the release, so a hold costs nothing. Only with Padline's
--- Targeting on, in play (no window of Padline's or the game's has the pad). Both shoulders held
+-- the buttons whose tap waits for the release, so a hold costs nothing. Only with FamiliarPad's
+-- Targeting on, in play (no window of FamiliarPad's or the game's has the pad). Both shoulders held
 -- is the camera (Core/Zoom.lua).
 --
 -- Promises:
@@ -26,9 +26,9 @@
 --     picking ends and the stick is that button's until the shoulder is let go and held again.
 --  4. While the stick picks, the camera rests (ns.CameraHold), and goes back as it ends.
 --  5. Letting the shoulder go ends it and keeps the target; after a push that release is no tap.
---  6. It ends at once when a trigger or the other shoulder is held, when Padline's buttons lose
---     the pad (a window), and when Padline goes off.
---  7. Off (Targeting › Target In Direction), or Padline's Targeting off: nothing of this runs.
+--  6. It ends at once when a trigger or the other shoulder is held, when FamiliarPad's buttons lose
+--     the pad (a window), and when FamiliarPad goes off.
+--  7. Off (Targeting › Target In Direction), or FamiliarPad's Targeting off: nothing of this runs.
 --  8. A call the game refuses is logged once and nothing else breaks.
 --
 -- Done when seen in the game: hold R1: the game's ring shows at your feet at once; push the right
@@ -97,10 +97,10 @@ local function Pad()
 	}
 end
 
--- Padline's play buttons have the pad: the shoulder's key still clicks one of them.
+-- FamiliarPad's play buttons have the pad: the shoulder's key still clicks one of them.
 local function InPlay(spot)
 	local action = GetBindingAction and GetBindingAction(SHOULDER[spot][1], true) or ""
-	return action:find("^CLICK PadlineButton") ~= nil
+	return action:find("^CLICK FamiliarPadButton") ~= nil
 end
 
 local function Stop(why)
@@ -193,7 +193,7 @@ end)
 
 ns.Listen("ACTIVE_CHANGED", function(_, on)
 	if not on then
-		Stop("Padline off")
+		Stop("FamiliarPad off")
 	end
 end)
 

@@ -29,7 +29,7 @@
 -- Promises.
 --  1. Every action that can go on a button is in the list, once in its own section.
 --  2. A row's button is where the action is now: what the bar shows first, "+1" for each more.
---  3. Unbind never touches the game's own buttons (Jump on A) or Padline's default targeting.
+--  3. Unbind never touches the game's own buttons (Jump on A) or FamiliarPad's default targeting.
 --  4. Nothing here changes a button without a press of A or X on its row.
 --  5. The page passes the layout check at every size, with the longest names.
 --  6. Quick Bind is reached like any row; the list is never more than one level deep.

@@ -1,13 +1,13 @@
 ## Interface: 16001
-## Title: Padline
+## Title: FamiliarPad
 ## Notes: A simpler controller addon for WoW Forever: binds, an on-screen bar that changes like Forever's, rings, Edit Mode for handhelds, bags and chat.
 ## Author: the author
 ## Version: @project-version@
 ## Category: Interface
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01
 ## X-License: GPL-3.0
-## SavedVariables: PadlineDB
-## SavedVariablesPerCharacter: PadlineCharDB
+## SavedVariables: FamiliarPadDB
+## SavedVariablesPerCharacter: FamiliarPadCharDB
 
 Core\Init.lua
 Core\Log.lua

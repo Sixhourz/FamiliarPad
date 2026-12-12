@@ -1,4 +1,4 @@
--- Logging in with the game's Gamepad mode off: Padline starts off. Nothing of it shows, no
+-- Logging in with the game's Gamepad mode off: FamiliarPad starts off. Nothing of it shows, no
 -- button is taken, and the setup guide waits for Gamepad mode instead of opening by itself.
 
 function BeforeLoad()
@@ -11,10 +11,10 @@ function BeforeLoad()
 end
 
 function Run(ns)
-	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	-- (These are the game's own shoulders: FamiliarPad's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
 	local UI, Bar = ns.UI, ns.UI.Bar
-	check(not ns.Active(), "logged in with Gamepad mode off: Padline is off")
+	check(not ns.Active(), "logged in with Gamepad mode off: FamiliarPad is off")
 	check(not Bar.root:IsShown(), "no bar")
 	equal(GamepadMainActionBarFrame:GetAlpha() or 1, 1, "the game's bar is left as it is")
 	ns.SetBind("LT", "bottom", "idle", { kind = "spell", id = 20154 })

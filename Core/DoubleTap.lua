@@ -14,13 +14,13 @@
 --   Players complained when a trigger held for its usual set, let go and pressed again soon after
 --   opened the Double Tap set: Fast is the default.
 --
--- In Padline (no binding is ever made in a fight, rule 3):
---   While a switch is On, that trigger's key is bound once, out of a fight, to PadlineTrigger1
---   (LT) or PadlineTrigger2 (RT). Its press and release run the tap, the wait and the mark, on the
+-- In FamiliarPad (no binding is ever made in a fight, rule 3):
+--   While a switch is On, that trigger's key is bound once, out of a fight, to FamiliarPadTrigger1
+--   (LT) or FamiliarPadTrigger2 (RT). Its press and release run the tap, the wait and the mark, on the
 --   press header (Core/Press.lua). The wait is counted on the Hold's clock.
 --   The mark is the header's "dtmark" ("ll-" or "rr-"): every taken button's press reads it first
 --   and is that set's action, or nothing (an empty button never falls through). While a switch is
---   On the eight bar buttons and both stick clicks are Padline's, so every press is seen.
+--   On the eight bar buttons and both stick clicks are FamiliarPad's, so every press is seen.
 --   The mark goes on the trigger's release, when the other trigger is held at a press, and when a
 --   fight starts or ends with no trigger held.
 
@@ -31,8 +31,8 @@ ns.DOUBLE_TAP_SPEEDS = { { "fast", "Fast" }, { "normal", "Normal" }, { "slow", "
 ns.DOUBLE_TAP_TICKS = { fast = 2, normal = 3, slow = 5 }
 -- Each trigger: its key, its layer and attribute prefix, and its secure button's name.
 ns.DOUBLE_TAP = {
-	{ which = "LT", key = "PADLTRIGGER", layer = "LTLT", prefix = "ll-", own = "lt", other = "rt", name = "PadlineTrigger1" },
-	{ which = "RT", key = "PADRTRIGGER", layer = "RTRT", prefix = "rr-", own = "rt", other = "lt", name = "PadlineTrigger2" },
+	{ which = "LT", key = "PADLTRIGGER", layer = "LTLT", prefix = "ll-", own = "lt", other = "rt", name = "FamiliarPadTrigger1" },
+	{ which = "RT", key = "PADRTRIGGER", layer = "RTRT", prefix = "rr-", own = "rt", other = "lt", name = "FamiliarPadTrigger2" },
 }
 -- (Controller Forever binds every modifier mix of a trigger's key: LT may stand in for Shift.)
 local MODIFIERS = { "", "SHIFT-", "CTRL-", "ALT-", "CTRL-SHIFT-", "ALT-SHIFT-", "ALT-CTRL-", "ALT-CTRL-SHIFT-" }
@@ -213,7 +213,7 @@ ns.pressHeader:HookScript("OnAttributeChanged", function(_, name, value)
 	end
 end)
 
--- Whether a trigger's key is Padline's now ("LT" / "RT"): bound to its button, out of a fight.
+-- Whether a trigger's key is FamiliarPad's now ("LT" / "RT"): bound to its button, out of a fight.
 -- Then the game's own idea of which set is held goes stale (Controller Forever, recorded 10-11:
 -- "Bottom" for two seconds after the triggers were let go), so the pad is asked instead.
 function ns.DoubleTapBound(which)
@@ -233,8 +233,8 @@ function ns.TriggerDown(which)
 end
 
 -- THE answer to "is this trigger held" for Lua ("LT" / "RT"): the game's own modifier, unless the
--- trigger's key is Padline's (then it is stale: the pad says). Every Lua reader of the trigger
--- sets uses it (UI/Bar.lua Bar.HeldLayer); Padline's window asks the pad itself (UI.HeldLayer).
+-- trigger's key is FamiliarPad's (then it is stale: the pad says). Every Lua reader of the trigger
+-- sets uses it (UI/Bar.lua Bar.HeldLayer); FamiliarPad's window asks the pad itself (UI.HeldLayer).
 function ns.TriggerHeld(which)
 	if ns.DoubleTapBound(which) then
 		return ns.TriggerDown(which)

@@ -29,7 +29,7 @@
 --  8. The tooltips open on the side of the bags with room for them.
 --
 -- Using an item has to go through the game's secure code: out of a fight every pad key is bound
--- to PadlineBagUse (UI.PadKeys), a secure item button pointed at the selected item's first slot,
+-- to FamiliarPadBagUse (UI.PadKeys), a secure item button pointed at the selected item's first slot,
 -- and only A's press finds its "type1". A fight closes the window and it doesn't open in one
 -- (the game's own bags do): the pad stays the player's, and items are used from a ring.
 
@@ -51,7 +51,7 @@ local MARGIN, ABOVE_BAG_BAR = 24, 100 -- from the screen's edge; Bottom Right si
 local POSITIONS = { left = true, middle = true, right = true, bottomright = true, edit = true }
 
 local frame, use
--- (The game's vendor window set aside while Padline's vendor view is up: GameVendor.)
+-- (The game's vendor window set aside while FamiliarPad's vendor view is up: GameVendor.)
 local vendorAside = false
 -- The vendor window's own close button, clicked as the game (a secure macro).
 Bags.VENDOR_CLOSE = "/click MerchantFrameCloseButton"
@@ -315,7 +315,7 @@ local function ShowTooltip()
 		return
 	end
 	-- (The game places Currently Equipped again whenever it draws it again, a held Shift, say:
-	-- Padline's placing follows each time.)
+	-- FamiliarPad's placing follows each time.)
 	if not comparing and TooltipComparisonManager and TooltipComparisonManager.AnchorShoppingTooltips then
 		comparing = true
 		hooksecurefunc(TooltipComparisonManager, "AnchorShoppingTooltips", PlaceTooltips)
@@ -332,7 +332,7 @@ local function ShowTooltip()
 		GameTooltip:SetBuybackItem(entry.buyback.index)
 	end
 	GameTooltip:Show()
-	-- Currently Equipped, for gear: the game draws it, Padline places it.
+	-- Currently Equipped, for gear: the game draws it, FamiliarPad places it.
 	if entry.row and GameTooltip_ShowCompareItem and C_Item.IsEquippableItem and C_Item.IsEquippableItem(entry.row.itemID) then
 		GameTooltip_ShowCompareItem(GameTooltip)
 	else
@@ -699,7 +699,7 @@ local function ChangeTab(delta)
 end
 
 -- Bind, as the game's bag menu has it (containerframe.lua, CONTEXT_ACTION_LABEL_BIND_TO_GAMEPAD_ACTION_BAR):
--- the item waits for a button, Padline's bar lights up as for the spellbook's Bind and follows
+-- the item waits for a button, FamiliarPad's bar lights up as for the spellbook's Bind and follows
 -- LT and RT, and the button pressed (with LT or RT held for that layer) gets the item as its
 -- In Combat action, in the game's crossbar slot as the game's Bind would put it. Menu cancels.
 local function StopBinding()
@@ -731,7 +731,7 @@ local MENU = {
 	{ "Inspect", function(row)
 		if DressUpItemLink then DressUpItemLink(row.link) end
 	end },
-	-- (Into Padline's chat keyboard, not the game's edit box: ChatFrameUtil.OpenChat from here was
+	-- (Into FamiliarPad's chat keyboard, not the game's edit box: ChatFrameUtil.OpenChat from here was
 	-- blocked by the game and tainted its controller code until a reload. the author, 10 Dec.)
 	{ "Link in Chat", function(row)
 		Bags.Close()
@@ -1183,7 +1183,7 @@ local function Make()
 		end
 	end)
 
-	use = CreateFrame("Button", "PadlineBagUse", UIParent, "SecureActionButtonTemplate")
+	use = CreateFrame("Button", "FamiliarPadBagUse", UIParent, "SecureActionButtonTemplate")
 	use:RegisterForClicks("AnyDown")
 	use:SetAttribute("useOnKeyDown", true)
 	use:Hide()
@@ -1192,8 +1192,8 @@ local function Make()
 	-- the author saw Inspect equip the item, 10 Dec.)
 	-- A press that leaves the vendor (Circle, Options) also clicks the game's own close button on
 	-- the vendor's window, from the same secure button: the window closes as the game, as if
-	-- the player had clicked it. (Closing it from Padline's code, CloseMerchant, ran the game's
-	-- window and controller code as Padline's: GAME_FACTS, taint.)
+	-- the player had clicked it. (Closing it from FamiliarPad's code, CloseMerchant, ran the game's
+	-- window and controller code as FamiliarPad's: GAME_FACTS, taint.)
 	UI.PadKeys(frame, use, "bottom", function(spot)
 		local go = Bags.Pad(spot)
 		if InCombatLockdown() then
@@ -1295,7 +1295,7 @@ ns.On("MERCHANT_UPDATE", function() Bags.Refresh() end)
 
 -- The game's vendor window, out of the way or back: see-through (hidden would close the
 -- vendor), and out of the game's controller pointer's reach. Without the second the yellow
--- pointer went looking for the window's buttons while Padline's list was up (the author, 8 Dec).
+-- pointer went looking for the window's buttons while FamiliarPad's list was up (the author, 8 Dec).
 -- The game has a mark for it (blizzard_gamepadsmartnavigation/utility.lua:
 -- SmartNavigation_MarkFrameIgnored, a frame and all its children; _ClearIgnoreStatus undoes it).
 local function GameVendor(aside)
@@ -1316,7 +1316,7 @@ end
 Bags.GameVendor = GameVendor
 
 -- At a vendor the game's own window steps aside (still open, so the vendor stays open) and
--- Padline's opens on Sell; leaving the vendor closes it.
+-- FamiliarPad's opens on Sell; leaving the vendor closes it.
 ns.Listen("VENDOR_CHANGED", function(_, open)
 	if not ns.db.bags.use or (open and not ns.Active()) then
 		return
@@ -1333,16 +1333,16 @@ ns.Listen("VENDOR_CHANGED", function(_, open)
 	end
 end)
 
--- The game's bags open Padline's bags instead, when Use Padline's Bags is on: every way the
+-- The game's bags open FamiliarPad's bags instead, when Use FamiliarPad's Bags is on: every way the
 -- game toggles them (containerframe.lua: ToggleAllBags, the Open All Bags key; ToggleBackpack;
--- ToggleBag, which is what a click of the game's backpack button calls, and so Padline's own
--- Open All Bags action: the author, 9 Dec, "opens the default bags, and not the Padline ones"). The
+-- ToggleBag, which is what a click of the game's backpack button calls, and so FamiliarPad's own
+-- Open All Bags action: the author, 9 Dec, "opens the default bags, and not the FamiliarPad ones"). The
 -- game's own bag frames are closed again in the same frame, before they are drawn.
 -- (After the game's function, never in place of it: Bagnon swaps the game's nine bag functions
 -- for its own (Wildpants autoDisplay.lua), which makes every caller run as an add-on; the game
 -- then refuses protected things from them. A hook after the call leaves the game's code its own.)
 -- At a vendor the game opens its bags itself (merchantframe.lua OpenAllBags(self)): they close
--- again, Padline's vendor view is the bag there. Mail, the bank, the auction house and trade
+-- again, FamiliarPad's vendor view is the bag there. Mail, the bank, the auction house and trade
 -- keep the game's bags, which those windows use. In a fight the game's bags show.
 ns.AfterLoad(function()
 	local function Mine()
@@ -1366,7 +1366,7 @@ ns.AfterLoad(function()
 			return
 		end
 		toggledAt = now
-		-- (At a vendor Padline's bag is the vendor view, already open: the key closes nothing.)
+		-- (At a vendor FamiliarPad's bag is the vendor view, already open: the key closes nothing.)
 		if not ns.atVendor then
 			Bags.Toggle()
 		end
@@ -1404,4 +1404,4 @@ ns.Command("bags", function()
 	if not ns.Asleep() then
 		Bags.Toggle()
 	end
-end, "open Padline's bags")
+end, "open FamiliarPad's bags")

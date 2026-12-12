@@ -1,8 +1,8 @@
 -- Forever's own face buttons on the bare layer (Interact on X, Inspect on Y, Back on B, Jump on
 -- A) aren't actions: the game draws each on its own button and changes the picture as things
--- change (what Interact would do now, Back on a flight, the flash while attacking). Padline's
+-- change (what Interact would do now, Back on a flight, the flash while attacking). FamiliarPad's
 -- Button bar shows the game's buttons as they are, on black as the game's, and follows them.
--- A press the game's bar takes shows on Padline's slot for the bar it went to. The class
+-- A press the game's bar takes shows on FamiliarPad's slot for the bar it went to. The class
 -- action buttons show the two buttons that press them as pictures, for the controller in use.
 
 local faces = {}
@@ -83,12 +83,12 @@ function Run(ns)
 		check(not slots[spot].range:IsShown() and not slots[spot].checked:IsShown(), spot .. ": no range dot, no border")
 	end
 
-	-- The game changes a picture: Padline's follows.
+	-- The game changes a picture: FamiliarPad's follows.
 	faces.x.SpecialActionIcon:SetTexture("Interface\\Cursor\\Attack")
 	main:UpdateInteractIcons()
-	equal(slots.left.icon.texture, "Interface\\Cursor\\Attack", "an enemy targeted: Interact turns to Attack on Padline's too")
-	-- A vendor targeted (the author, 9 Dec: Padline's Interact went black). The game draws the unit's
-	-- cursor straight onto its texture, which leaves nothing to copy: Padline draws it the same way.
+	equal(slots.left.icon.texture, "Interface\\Cursor\\Attack", "an enemy targeted: Interact turns to Attack on FamiliarPad's too")
+	-- A vendor targeted (the author, 9 Dec: FamiliarPad's Interact went black). The game draws the unit's
+	-- cursor straight onto its texture, which leaves nothing to copy: FamiliarPad draws it the same way.
 	MOCK.units.target = MOCK.units.target or {}
 	UnitIsInteractable = function(unit) return unit == "target" end
 	SetUnitCursorTexture = function(texture, unit)
@@ -99,7 +99,7 @@ function Run(ns)
 	main:UpdateInteractIcons()
 	equal(slots.left.icon.texture, "cursor of target", "a vendor targeted: the unit's cursor picture, drawn as the game draws it")
 	-- An NPC that only talks has no cursor picture of its own: the game falls back to its cog
-	-- (the author, 9 Dec: Padline's slot was black there, the game's showed a cog wheel).
+	-- (the author, 9 Dec: FamiliarPad's slot was black there, the game's showed a cog wheel).
 	SetUnitCursorTexture = function(texture)
 		texture:SetTexture(nil)
 		return false
@@ -129,11 +129,11 @@ function Run(ns)
 	faces.b.SpecialActionIcon:SetTexture("Interface\\VEHICLES\\UI-Vehicles-Button-Exit-Down")
 	main:UpdateBackIcons()
 	equal(slots.right.icon.texture, "Interface\\VEHICLES\\UI-Vehicles-Button-Exit-Down", "on a flight: Back turns to Leave")
-	-- Attacking: the game flashes its Interact button; so does Padline's.
+	-- Attacking: the game flashes its Interact button; so does FamiliarPad's.
 	faces.x.flashingNow = true
 	main:RefreshAttackFlash()
 	local tick = Bar.root:GetScript("OnUpdate")
-	check(tick ~= nil, "the game's Interact flashes: Padline's does")
+	check(tick ~= nil, "the game's Interact flashes: FamiliarPad's does")
 	tick(Bar.root, 0.05)
 	check(slots.left.flash:IsShown(), "the flash is on")
 	-- Buttons mashed while it flashes (the author, 9 Dec: "visually the animations stop"). Each press
@@ -173,7 +173,7 @@ function Run(ns)
 	local before = slots.bottom:GetWidth()
 	main:PressActionButton(8, "LeftButton", true)
 	MOCK.ResolveLayout()
-	Near(slots.bottom:GetWidth(), before - 4, "the game presses A on its top bar: Padline's Button + A shows pressed")
+	Near(slots.bottom:GetWidth(), before - 4, "the game presses A on its top bar: FamiliarPad's Button + A shows pressed")
 	equal(slots.bottom.border.atlas, "gamepad-actionbar-circleslot-border-pressed", "with the pressed border")
 	main:PressActionButton(8, "LeftButton", false)
 	MOCK.ResolveLayout()
@@ -183,13 +183,13 @@ function Run(ns)
 	before = rt:GetWidth()
 	main:PressActionButton(8, "LeftButton", true)
 	MOCK.ResolveLayout()
-	Near(rt:GetWidth(), before - 4, "the press goes to the game's right bar: Padline's RT + A shows it")
+	Near(rt:GetWidth(), before - 4, "the press goes to the game's right bar: FamiliarPad's RT + A shows it")
 	unit.active = unit.actionBars.topBar
 	main:PressActionButton(8, "LeftButton", false)
 	MOCK.ResolveLayout()
 	Near(rt:GetWidth(), before, "let go after the bar changed: the slot that went down comes back")
 
-	-- Once Padline takes a button, its slot shows Padline's action.
+	-- Once FamiliarPad takes a button, its slot shows FamiliarPad's action.
 	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
 	ns.SetBind("", "bottom", "idle", { kind = "spell", id = 20154 })
 	equal(slots.bottom.icon.texture, 135960, "A given a spell: the slot shows the spell")
@@ -201,7 +201,7 @@ function Run(ns)
 	local action = Bar.extras.actions[1]
 	unit.LeftClassAction:Show()
 	MOCK.Flush()
-	check(action.holder:IsShown(), "the game shows a class action button: so does Padline")
+	check(action.holder:IsShown(), "the game shows a class action button: so does FamiliarPad")
 	equal(action.keys.glyphs[1].picture.atlas, "gamepad-xbox1-trigger-lb-normal", "its first button: LB's picture")
 	equal(action.keys.glyphs[2].picture.atlas, "gamepad-xbox1-trigger-lt-normal", "then LT's")
 	equal(action.keys.plus[1].atlas, "gamepad-symbols-plus", "with the game's plus between")

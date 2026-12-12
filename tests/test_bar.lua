@@ -13,7 +13,7 @@ function BeforeLoad()
 	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
 	MOCK.spells[20271] = { "Judgement", 135959 }
 	GamepadMainActionBarFrame = CreateFrame("Frame", nil, UIParent)
-	-- (The game's own press of a button Padline hasn't taken: Padline watches it.)
+	-- (The game's own press of a button FamiliarPad hasn't taken: FamiliarPad watches it.)
 	function GamepadMainActionBarFrame:PressActionButton() end
 	-- (PlayStation's L2 is one of the game's newer pictures, with room round it for its shadow.)
 	MOCK.atlasInfo["gamepad-ps-triggerl2-normal"] = { width = 76, height = 75 }
@@ -329,12 +329,12 @@ function Run(ns)
 	Settle()
 	Near(left:GetWidth(), before, "let go: back, whatever is held by then")
 	equal(left.border.atlas, "gamepad-actionbar-circleslot-border-normal", "with its own border")
-	-- (A button Padline hasn't taken is pressed by the game's bar: the same look.)
+	-- (A button FamiliarPad hasn't taken is pressed by the game's bar: the same look.)
 	local a = top.slots.bottom
 	before = a:GetWidth()
 	GamepadMainActionBarFrame:PressActionButton(8, "LeftButton", true)
 	Settle()
-	Near(a:GetWidth(), before - 4, "the game presses its A: Padline's slot shows it")
+	Near(a:GetWidth(), before - 4, "the game presses its A: FamiliarPad's slot shows it")
 	GamepadMainActionBarFrame:PressActionButton(8, "LeftButton", false)
 	Settle()
 	Near(a:GetWidth(), before, "and lets go")
@@ -376,11 +376,11 @@ function Run(ns)
 	GamepadActionBarEditFrame:Show()
 	GamepadActionBarEditFrame:GetScript("OnShow")(GamepadActionBarEditFrame)
 	equal(GamepadActionBarEditFrame.PageUnit:GetAlpha(), 0, "Bind waiting: the game's copy of the bar is see-through")
-	check(top.keybind:IsShown(), "and Padline's held bar lights up for binding")
+	check(top.keybind:IsShown(), "and FamiliarPad's held bar lights up for binding")
 	GamepadActionBarEditFrame:Hide()
 	GamepadActionBarEditFrame:GetScript("OnHide")(GamepadActionBarEditFrame)
 	equal(GamepadActionBarEditFrame.PageUnit:GetAlpha(), 1, "Bind done: the game's copy back")
-	check(not top.keybind:IsShown(), "Padline's bar back to normal")
+	check(not top.keybind:IsShown(), "FamiliarPad's bar back to normal")
 
 	-- On the screen at every size, at the smallest and biggest bar.
 	for _, size in ipairs(MOCK.SCREENS) do

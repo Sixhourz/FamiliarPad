@@ -93,7 +93,7 @@ function Run(ns)
 		MOCK.Press("PAD2", true)
 		MOCK.Press("PAD4", true)
 		equal(#MOCK.fired, 0, "the ring's button let go with the stick out: nothing cast, and not Circle's action either" .. where)
-		check(not tostring(GetBindingAction("PAD2")):find("PadlineMenuKeys", 1, true), "Circle is Circle again" .. where)
+		check(not tostring(GetBindingAction("PAD2")):find("FamiliarPadMenuKeys", 1, true), "Circle is Circle again" .. where)
 		-- Cast on Stick Release, a slice lit and its direction down: Circle, then the stick back.
 		MOCK.fired = {}
 		MOCK.Stick(0, 0)
@@ -226,7 +226,7 @@ function Run(ns)
 	MOCK.fired = {}
 	MOCK.Press("PAD4")
 	check(MOCK.BindingOf("PADLSTICKRIGHT") == nil, "only the aiming stick's directions are bound, not the moving stick's")
-	equal(GetBindingAction("PADRSTICKRIGHT"), "CLICK PadlineStick2:LeftButton", "each direction on its own button")
+	equal(GetBindingAction("PADRSTICKRIGHT"), "CLICK FamiliarPadStick2:LeftButton", "each direction on its own button")
 	-- (The screen follows the stick every frame, and what it lights is what is picked: each move
 	-- here is a frame.)
 	local function Frame(x, y)

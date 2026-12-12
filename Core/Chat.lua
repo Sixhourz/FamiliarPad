@@ -1,7 +1,7 @@
 -- Chat: what the keyboard and the quick chat ring need. The last lines of each channel and who
 -- talked to you lately are kept in memory only, never in the saved file. Sending uses the
 -- game's SendChatMessage; slash commands go through a secure macro button (UI/Chat.lua).
--- Quick chat: a ring of short phrases. Each phrase is a macro ("/padline say On my way") that
+-- Quick chat: a ring of short phrases. Each phrase is a macro ("/fpad say On my way") that
 -- picks the channel when it runs: raid, else party, else say.
 
 local _, ns = ...
@@ -159,14 +159,14 @@ end
 -- can change it like any ring).
 ns.QUICK_CHAT_RING = "quickchat"
 ns.QUICK_CHAT = {
-	{ name = "On my way", text = "/padline say On my way" },
-	{ name = "Pull now", text = "/padline say Pull now" },
-	{ name = "Thanks!", text = "/padline say Thanks!" },
+	{ name = "On my way", text = "/fpad say On my way" },
+	{ name = "Pull now", text = "/fpad say Pull now" },
+	{ name = "Thanks!", text = "/fpad say Thanks!" },
 	{ name = "/wave", text = "/wave" },
-	{ name = "Need a minute", text = "/padline say Need a minute" },
+	{ name = "Need a minute", text = "/fpad say Need a minute" },
 	{ name = "/cheer", text = "/cheer" },
-	{ name = "Inc!", text = "/padline say Inc!" },
-	{ name = "Reply", text = "/padline chat reply", icon = 133471 }, -- INV_Letter_15
+	{ name = "Inc!", text = "/fpad say Inc!" },
+	{ name = "Reply", text = "/fpad chat reply", icon = 133471 }, -- INV_Letter_15
 }
 
 ns.AfterLoad(function()

@@ -67,7 +67,7 @@ UI.AddPage({
 				end
 				RefreshAll(page)
 			end,
-			-- (Deleting a saved profile can't be undone, so it asks first in Padline's one dialog,
+			-- (Deleting a saved profile can't be undone, so it asks first in FamiliarPad's one dialog,
 			-- Cancel first; redesign group 6. What happened shows in the result line.)
 			clearLabel = "Delete",
 			clear = function()
@@ -88,7 +88,7 @@ UI.AddPage({
 			{
 				{ "This profile", {
 					{ label = "In Use", kind = "text", get = function() return ns.ProfileName() end,
-						about = "The profile in use: this character and spec. Each spec keeps its own binds, and Padline switches with the spec." },
+						about = "The profile in use: this character and spec. Each spec keeps its own binds, and FamiliarPad switches with the spec." },
 					{ label = "Save As Profile", kind = "text", get = function() return #Names() .. " saved" end,
 						open = function()
 							local saved = ns.SaveProfile(ns.ProfileName())
@@ -117,7 +117,7 @@ UI.AddPage({
 						about = "The profile in use as text, to paste to a friend or keep somewhere safe." },
 					{ label = "Import", kind = "text", get = function() return "Paste" end,
 						open = function()
-							UI.AskText("Import a profile", "Paste a Padline profile's text, then {bottom} (or Enter).", function(text)
+							UI.AskText("Import a profile", "Paste a FamiliarPad profile's text, then {bottom} (or Enter).", function(text)
 								local snapshot, why = ns.ReadProfileText(text)
 								if not snapshot then
 									UI.ShowResult(page, ("Not imported: %s."):format(why))
@@ -130,7 +130,7 @@ UI.AddPage({
 								UI.ShowResult(page, ("Imported as %s. Saved Profile, then Copy, puts it into the profile in use."):format(name))
 							end)
 						end,
-						about = "Reads a profile someone shared. It is kept as a saved profile; Saved Profile, then Copy, puts it into use. Only actions Padline knows are kept." },
+						about = "Reads a profile someone shared. It is kept as a saved profile; Saved Profile, then Copy, puts it into use. Only actions FamiliarPad knows are kept." },
 				} },
 			},
 		})

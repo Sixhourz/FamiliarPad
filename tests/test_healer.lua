@@ -1,4 +1,4 @@
--- Healer {dpad} (Core/Healer.lua): the spec's promises (Padline spec: Ground Spells, Double Tap,
+-- Healer {dpad} (Core/Healer.lua): the spec's promises (FamiliarPad spec: Ground Spells, Double Tap,
 -- Healer D-pad, step 3), on the secure stand-in.
 --  1. With it Off, no button, binding or attribute differs from today.
 --  2. With it on, no press ever changes or clears an enemy target (unless Target Who You Pick).
@@ -38,7 +38,7 @@ local function Fire(key)
 	return MOCK.fired[1], MOCK.firedUnit
 end
 
--- Every attribute Padline writes on its bound buttons and its header, and every key it binds (as
+-- Every attribute FamiliarPad writes on its bound buttons and its header, and every key it binds (as
 -- tests/test_doubletap.lua).
 local PRESS_STATE = { type = true, typerelease = true, macrotext = true, macro = true, spell = true, item = true,
 	action = true, unit = true, upmacro = true, useOnKeyDown = true, pressAndHoldAction = true,
@@ -58,7 +58,7 @@ local function Snapshot(ns)
 		end
 	end
 	for name, frame in pairs(_G) do
-		if type(name) == "string" and name:match("^PadlineButton%d+$") and type(frame) == "table" and bound[name] then
+		if type(name) == "string" and name:match("^FamiliarPadButton%d+$") and type(frame) == "table" and bound[name] then
 			for key, value in pairs(frame.attributes or {}) do
 				if not PRESS_STATE[key] then
 					local shown = type(value) == "table" and (value.GetName and value:GetName() or "frame") or tostring(value)
@@ -87,7 +87,7 @@ function Run(ns)
 	ns.SetBind("LT", "top", "combat", { kind = "spell", id = HOLY })
 	ns.SetBind("", "down", "combat", { kind = "spell", id = CHARGE }) -- (the D-pad's own bind)
 	ns.SetBind("RT", "up", "combat", { kind = "spell", id = CAT })
-	local A = "spell:" .. FLASH -- (the bare face buttons have no crossbar slot: Padline's own)
+	local A = "spell:" .. FLASH -- (the bare face buttons have no crossbar slot: FamiliarPad's own)
 	local LT_Y = "action:" .. ns.CrossbarSlot("LT", "top")
 	local DOWN = "action:" .. ns.CrossbarSlot("", "down")
 	local RT_UP = "action:" .. ns.CrossbarSlot("RT", "up")
@@ -108,14 +108,14 @@ function Run(ns)
 	MOCK.spells[999] = { "Blessing of Might", 135908 }
 	check(ns.IsHealSpell(999), "a Blessing by its name")
 
-	-- On: the D-pad and every button with a heal are Padline's.
+	-- On: the D-pad and every button with a heal are FamiliarPad's.
 	ns.SetHealer(true)
 	for _, key in ipairs({ "PADDUP", "PADDDOWN", "PADDLEFT", "PADDRIGHT", "PAD1", "PAD4" }) do
-		check(MOCK.BindingOf(key) ~= nil, key .. " is Padline's while it is on")
+		check(MOCK.BindingOf(key) ~= nil, key .. " is FamiliarPad's while it is on")
 	end
-	local a = _G["PadlineButton" .. ns.SPOT.bottom.index]
+	local a = _G["FamiliarPadButton" .. ns.SPOT.bottom.index]
 	equal(a:GetAttribute("n-combat-help"), true, "A's Flash of Light carries the mark")
-	equal(_G["PadlineButton" .. ns.SPOT.up.index]:GetAttribute("r-combat-help"), nil, "RT + Up's Cat Form doesn't")
+	equal(_G["FamiliarPadButton" .. ns.SPOT.up.index]:GetAttribute("r-combat-help"), nil, "RT + Up's Cat Form doesn't")
 
 	-- 9. Alone: every button as with it Off.
 	local fired, unit = Fire("PADDDOWN")
@@ -310,7 +310,7 @@ function Run(ns)
 	contains(page.box.now.raw, "Alone: {dpad} does its own binds.", "alone: the box says so")
 	MOCK.group = "party"
 
-	-- /padline check.
+	-- /fpad check.
 	local said = {}
 	for _, line in ipairs(ns.CheckGame()) do
 		table.insert(said, line.text)

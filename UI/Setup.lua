@@ -1,11 +1,11 @@
 -- The setup guide, reworked 10 Dec (the author picked "Build it, ending on the real bar"; spec doc
--- section "Setup guide rework"). It opens the first time Padline does, and from Help › Run Setup
+-- section "Setup guide rework"). It opens the first time FamiliarPad does, and from Help › Run Setup
 -- Again. For players new to a controller and for those who used the game's own controller mode.
---   Welcome: what Padline is, beside the controller's picture. Default (one press) or Custom.
---   Default: Padline's L1 / R1 targeting, bags, nameplates and quest marks. No button is bound
+--   Welcome: what FamiliarPad is, beside the controller's picture. Default (one press) or Custom.
+--   Default: FamiliarPad's L1 / R1 targeting, bags, nameplates and quest marks. No button is bound
 --     or unbound. (The chat keyboard is not in it: a hold on Create takes the game's pop-up focus,
 --     so Release Spirit can't be reached that way, the author 9 Dec. Pick Each offers it.)
---   Custom: Your controller, Targeting, Padline's screens. The guide docks to the side like Live
+--   Custom: Your controller, Targeting, FamiliarPad's screens. The guide docks to the side like Live
 --     Preview and the real game is the preview: the card with focus is put on for trying, Cross
 --     keeps it, Circle goes back and puts back what was there, closing puts back what wasn't kept.
 --   The end: the guide closes onto the real bar, lit as Quick Bind lights it, with a strip above
@@ -25,7 +25,7 @@ local STRIP_W = 780
 local CARD_W, CARD_H = 430, 92
 local PICTURE_W, PICTURE_H = 420, 294 -- (the controller's part of the 1024 picture: 960 x 672)
 local CUSTOM = { "controller", "targeting", "screens" }
-local CUSTOM_NAME = { controller = "Your controller", targeting = "Targeting", screens = "Padline's screens" }
+local CUSTOM_NAME = { controller = "Your controller", targeting = "Targeting", screens = "FamiliarPad's screens" }
 
 local frame, side
 -- page: welcome, controller, targeting, screens, pick, bar. at: the card (or row) with focus.
@@ -35,7 +35,7 @@ local state = { page = "welcome", at = 1 }
 ---------------------------------------------------------------------------
 -- What the choices change
 
--- Padline's screens: { key, label, about, get(), set(on) }.
+-- FamiliarPad's screens: { key, label, about, get(), set(on) }.
 local CHAT_HOLD = { kind = "special", name = "CHAT" }
 local function ChatOnView()
 	local bind = ns.GetBind("", "view")
@@ -82,7 +82,7 @@ local function SetScreens(wanted)
 	ns.Send("SCREENS_CHANGED")
 end
 
--- The controller Padline finds by itself (the device setting on auto).
+-- The controller FamiliarPad finds by itself (the device setting on auto).
 local function FoundDevice()
 	local saved = ns.db.device
 	ns.db.device = "auto"
@@ -101,25 +101,25 @@ end
 local function Cards(page)
 	if page == "welcome" then
 		return {
-			{ "Default", "One press: Padline's screens and targeting. Every other button stays the game's.", "default", true },
+			{ "Default", "One press: FamiliarPad's screens and targeting. Every other button stays the game's.", "default", true },
 			{ "Custom", "Controller, targeting, screens: three short pages.", "custom" },
 		}
 	elseif page == "controller" then
 		local other = state.other or ns.DEVICE_TYPES[1]
 		return {
-			{ ns.DEVICE_LABEL[FoundDevice()] or "This controller", "The one Padline found. Button pictures everywhere follow it.", "auto", true },
+			{ ns.DEVICE_LABEL[FoundDevice()] or "This controller", "The one FamiliarPad found. Button pictures everywhere follow it.", "auto", true },
 			{ "Another controller", "{dpadlr} picks: " .. (ns.DEVICE_LABEL[other] or other) .. ".", other },
 		}
 	elseif page == "targeting" then
 		return {
-			{ "Padline's", "Tap: the nearest friend or enemy. Hold and push {rstick}: the one that way.", true, true },
+			{ "FamiliarPad's", "Tap: the nearest friend or enemy. Hold and push {rstick}: the one that way.", true, true },
 			{ "The game's", "Hold, then pick with {rstick}. {lb} and {rb}'s sets stay the game's.", false },
 		}
 	elseif page == "screens" then
 		return {
 			{ "All", "Bags, nameplates and quest marks.", "all", true },
-			{ "Pick each", "Each of Padline's screens On or Off.", "pick" },
-			{ "The game's", "None of Padline's: the game's own bags and nameplates.", "none" },
+			{ "Pick each", "Each of FamiliarPad's screens On or Off.", "pick" },
+			{ "The game's", "None of FamiliarPad's: the game's own bags and nameplates.", "none" },
 		}
 	end
 	return {}
@@ -200,7 +200,7 @@ local function Make()
 
 	frame.heading = UI.Text(frame, "GameFontNormal", C.gold)
 	frame.heading:SetPoint("TOP", 0, -10)
-	frame.heading:SetText("Padline")
+	frame.heading:SetText("FamiliarPad")
 
 	-- Custom's progress (not tabs: L1 / R1 don't move it): Custom, a dot for each page, Step 2 of 3.
 	frame.progress = CreateFrame("Frame", nil, frame)
@@ -347,7 +347,7 @@ local function Dot(dot, on)
 end
 
 -- Where the guide sits: Welcome in the middle; Custom docked down the left like Live Preview
--- (UI/Shell.lua's sizes); the end above Padline's bar.
+-- (UI/Shell.lua's sizes); the end above FamiliarPad's bar.
 local function Place(page)
 	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
 	frame:ClearAllPoints()
@@ -398,7 +398,7 @@ local function Changed()
 	local parts = {}
 	local kept = state.kept
 	if kept.targeting ~= nil then
-		table.insert(parts, kept.targeting and "Padline's targeting on {lb} {rb}" or "the game's targeting on {lb} {rb}")
+		table.insert(parts, kept.targeting and "FamiliarPad's targeting on {lb} {rb}" or "the game's targeting on {lb} {rb}")
 	end
 	if kept.controller ~= nil then
 		table.insert(parts, "pictures for " .. (ns.DEVICE_LABEL[ns.DeviceType()] or "your controller"))
@@ -410,7 +410,7 @@ local function Changed()
 		end
 	end
 	if #on > 0 then
-		table.insert(parts, "Padline's " .. table.concat(on, ", "))
+		table.insert(parts, "FamiliarPad's " .. table.concat(on, ", "))
 	end
 	return #parts > 0 and ("Set: " .. table.concat(parts, "; ") .. ".") or "Nothing changed: everything is as the game has it."
 end
@@ -447,10 +447,10 @@ function Setup.Refresh()
 		local width = WELCOME_W - x - 40
 		frame.title:SetPoint("TOPLEFT", x, -70)
 		frame.title:SetWidth(width)
-		frame.title:SetText("Welcome to Padline")
+		frame.title:SetText("Welcome to FamiliarPad")
 		frame.sub:SetPoint("TOPLEFT", frame.title, "BOTTOMLEFT", 0, -12)
 		frame.sub:SetWidth(width)
-		frame.sub:SetText("Padline adds to the game's controller mode.\nAny spell, item or ring on any button.\nBags and nameplates made for a pad.")
+		frame.sub:SetText("FamiliarPad adds to the game's controller mode.\nAny spell, item or ring on any button.\nBags and nameplates made for a pad.")
 		local y = -210
 		for index, entry in ipairs(Cards(page)) do
 			local card = frame.cards[index]
@@ -519,11 +519,11 @@ function Setup.Refresh()
 			elseif page == "targeting" then
 				-- (Every button of the sets is listed on Targeting › Targeting Buttons. The list itself
 				-- doesn't fit the docked guide under its cards at 1280x800, so it is named here.)
-				trying = (entry and entry[3]) and "{lb} and {rb} work Padline's way in the game beside: try them. Every button of their sets: Help › Targeting Buttons."
+				trying = (entry and entry[3]) and "{lb} and {rb} work FamiliarPad's way in the game beside: try them. Every button of their sets: Help › Targeting Buttons."
 					or "{lb} and {rb} work the game's way in the game beside: try them."
 			else
 				trying = entry and entry[3] == "none" and "The game's own bags and nameplates show now."
-					or "The nameplates around you change now; bags open Padline's way."
+					or "The nameplates around you change now; bags open FamiliarPad's way."
 			end
 			local list = { { "dpadud", "Move" }, { "bottom", "Choose" }, { "right", "Back" }, { "menu", "Close" } }
 			if page == "controller" then
@@ -546,7 +546,7 @@ function Setup.Refresh()
 		side:SetSize(PICTURE_W, PICTURE_H + 40)
 		side:SetPoint("TOPLEFT", frame, "TOPRIGHT", 40, -24)
 		local tag = page == "controller" and ("Live · Trying: " .. (Cards(page)[state.at] or {})[1])
-			or page == "targeting" and ("Live · Trying: " .. ((Cards(page)[state.at] or {})[3] and "Padline's" or "the game's") .. " targeting")
+			or page == "targeting" and ("Live · Trying: " .. ((Cards(page)[state.at] or {})[3] and "FamiliarPad's" or "the game's") .. " targeting")
 			or "Live · Trying: " .. ((page == "pick" and "Pick each") or (Cards(page)[state.at] or {})[1] or "")
 		side.tag.text:SetText(tag)
 		side.tag:SetWidth(math.floor(side.tag.text:GetStringWidth() + 16))
@@ -574,7 +574,7 @@ function Setup.Refresh()
 	frame.notOnBar:SetPoint("TOPLEFT", S.pad, -86)
 	frame.notOnBar:SetWidth(width)
 	frame.notOnBar:SetText("Not on the bar: {lb} {rb} " .. (ns.OwnTargeting() and "target" or "the game's targeting")
-		.. " · {menu} Game Menu · hold {l3} + {r3}: Padline.")
+		.. " · {menu} Game Menu · hold {l3} + {r3}: FamiliarPad.")
 	frame.notOnBar:Show()
 	local y = -86 - math.floor(frame.notOnBar:GetStringHeight()) - 12
 	if state.showResult or state.note then
@@ -653,7 +653,7 @@ end
 local function Default()
 	Keep("targeting", true)
 	Keep("screens", "all")
-	state.result = "Default set: Padline's targeting on {lb} {rb}, and Padline's bags, nameplates and quest marks. Every other button is the game's."
+	state.result = "Default set: FamiliarPad's targeting on {lb} {rb}, and FamiliarPad's bags, nameplates and quest marks. Every other button is the game's."
 	state.showResult = true
 	Go("bar")
 end
@@ -689,7 +689,7 @@ function Setup.Pad(spot)
 				elseif UI.RingDemo(true) then
 					state.ring = true
 				else
-					state.note = "No ring has anything in it yet: Padline › Rings makes one."
+					state.note = "No ring has anything in it yet: FamiliarPad › Rings makes one."
 				end
 			else
 				Go("welcome")
@@ -841,7 +841,7 @@ ns.defaults.setupSeen = false
 ns.defaults.setsTried = false
 
 -- A fight closes the guide, so every button is the player's again at once; what was only being
--- tried goes back (Padline's Targeting waits for the fight to end by itself).
+-- tried goes back (FamiliarPad's Targeting waits for the fight to end by itself).
 ns.On("PLAYER_REGEN_DISABLED", function()
 	if frame and frame:IsShown() then
 		Setup.Finish()

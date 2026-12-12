@@ -25,7 +25,7 @@ local function Row(kind, label, key, about, extra)
 	return row
 end
 
--- The game's own Show Numbers for Cooldowns (CVar countdownForCooldowns), which Padline's
+-- The game's own Show Numbers for Cooldowns (CVar countdownForCooldowns), which FamiliarPad's
 -- slots follow as the game's do. Left out where the game has no such setting.
 local function CooldownNumbers()
 	local cvar = "countdownForCooldowns"
@@ -42,7 +42,7 @@ local function CooldownNumbers()
 		get = function() return GetCVar(cvar) == "1" end,
 		set = function(value) SetCVar(cvar, value and "1" or "0") end,
 		default = default,
-		about = "The seconds left counted down on a slot's cooldown. The game's own setting: its bars and Padline's follow it.",
+		about = "The seconds left counted down on a slot's cooldown. The game's own setting: its bars and FamiliarPad's follow it.",
 	}
 end
 
@@ -66,7 +66,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Bar",
 	title = "Bar",
-	sub = "Padline's bar: four bars of eight, one for each set, like Forever's.",
+	sub = "FamiliarPad's bar: four bars of eight, one for each set, like Forever's.",
 	live = {
 		side = "left",
 		note = "Live: the bar on your screen changes as you change a row.",
@@ -78,7 +78,7 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Bar", {
-					Row("toggle", "Show Bar", "show", "Padline's bar at the bottom of the screen. Off: no bar; the buttons still work."),
+					Row("toggle", "Show Bar", "show", "FamiliarPad's bar at the bottom of the screen. Off: no bar; the buttons still work."),
 					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times }),
 					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's, Button above, {lt} left, {rt} right, {lt} + {rt} below. Row: side by side. Compact: one bar, the set held.",
@@ -100,9 +100,9 @@ UI.AddPage({
 			{
 				{ "The game's bar", {
 					Row("toggle", "Hide the Game's Bar", "hideGame",
-						"The game's own crossbar is made see-through while Padline's shows. It is never moved or hidden, so nothing is blocked in a fight."),
+						"The game's own crossbar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight."),
 					Row("toggle", "Bind from the Spellbook Here", "bindHere",
-						"When the spellbook's Bind waits for a button, Padline's bar lights up in place of the game's."),
+						"When the spellbook's Bind waits for a button, FamiliarPad's bar lights up in place of the game's."),
 				} },
 			},
 		})

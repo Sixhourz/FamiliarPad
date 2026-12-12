@@ -1,7 +1,7 @@
 -- Binds become presses without changing anything of the game's first: LT and RT stay Forever's
--- own, an untouched button keeps the game's binding, and only a button changed in Padline is
+-- own, an untouched button keeps the game's binding, and only a button changed in FamiliarPad is
 -- taken. Its snippet picks the layer from the triggers held and the fight, on the press; a
--- Hold acts on the release; a layer Padline has nothing for does what the game would.
+-- Hold acts on the release; a layer FamiliarPad has nothing for does what the game would.
 
 local MS, OP, EAT, HEAL, SEAL = 12294, 7384, 5512, 635, 20154
 
@@ -34,11 +34,11 @@ local function Press(key, lt, rt)
 end
 
 function Run(ns)
-	-- (These are the game's own shoulders: Padline's Targeting off. On: tests/test_targeting.lua.)
+	-- (These are the game's own shoulders: FamiliarPad's Targeting off. On: tests/test_targeting.lua.)
 	ns.SetOwnTargeting(false)
-	-- (the author's one exception, 11 Dec: Start opens Padline's Main Menu, on by default. tests/test_mainmenu.lua.)
+	-- (the author's one exception, 11 Dec: Start opens FamiliarPad's Main Menu, on by default. tests/test_mainmenu.lua.)
 	equal(ns.BoundButtons(), 1, "first start: one button taken from the game, Start, for the Main Menu")
-	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "PadlineButton" .. ns.SPOT.menu.index, "Start opens Padline's Main Menu")
+	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "Start opens FamiliarPad's Main Menu")
 	equal(MOCK.BindingOf("PAD1"), nil, "A keeps the game's own binding")
 	equal(GetCVar("GamePadEmulateShift"), "none", "LT stays the game's: not made the pad's Shift")
 
@@ -48,7 +48,7 @@ function Run(ns)
 	equal(MOCK.actions[slot] and MOCK.actions[slot][2], OP, "LT + X: Overpower in the game's crossbar slot")
 	equal(MOCK.BindingOf("PAD3"), nil, "X still the game's: its crossbar does it")
 
-	-- A gets Mortal Strike in a fight and Interact out of one: now Padline takes A.
+	-- A gets Mortal Strike in a fight and Interact out of one: now FamiliarPad takes A.
 	ns.SetBind("", "bottom", "combat", { kind = "spell", id = MS })
 	ns.SetBind("", "bottom", "idle", { kind = "command", name = "TARGETNEARESTENEMY" })
 	check(MOCK.BindingOf("PAD1") ~= nil, "A is taken once it has an Out of Combat action")
@@ -62,7 +62,7 @@ function Run(ns)
 	equal(MOCK.fired[1], "spell:" .. MS, "in a fight, In Combat, chosen at the press: nothing bound again")
 	MOCK.LeaveCombat()
 
-	-- The same button on another layer: the game's crossbar slot when Padline has nothing.
+	-- The same button on another layer: the game's crossbar slot when FamiliarPad has nothing.
 	ns.SetBind("RT", "bottom", "combat", { kind = "spell", id = EAT })
 	MOCK.fired = {}
 	Press("PAD1", false, true)
@@ -119,7 +119,7 @@ function Run(ns)
 	MOCK.fired = {}
 	Press("PAD3")
 	equal(MOCK.fired[1], "macro:/targetfriend", "out of a fight X does its Out of Combat action")
-	-- Jump as an action of Padline's own, on a Hold's tap: down and up together on the release.
+	-- Jump as an action of FamiliarPad's own, on a Hold's tap: down and up together on the release.
 	ns.SetBind("", "dleft", "combat", { kind = "command", name = "JUMP" })
 	ns.SetBind("", "dleft", "hold", { kind = "spell", id = HEAL })
 	wipe(gameClicks)
@@ -191,7 +191,7 @@ function Run(ns)
 	-- Binds row or Reset To Default (the author, 11 Dec: "the full gamepad should be rebindable").
 	ns.SetBind("", "right", "hold", nil)
 	ns.SetBind("", "right", "combat", nil)
-	check(MOCK.BindingOf("PAD2") ~= nil, "B cleared: Padline keeps it, empty, the game's Back stays off")
+	check(MOCK.BindingOf("PAD2") ~= nil, "B cleared: FamiliarPad keeps it, empty, the game's Back stays off")
 	ns.SetGameFaceOff("right", false)
 	equal(MOCK.BindingOf("PAD2"), nil, "B given back to the game")
 
@@ -203,7 +203,7 @@ function Run(ns)
 	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED")
 	check(MOCK.BindingOf("PAD1") ~= nil, "back to group 1: A taken again")
 
-	SlashCmdList.PADLINE("debug")
+	SlashCmdList.FAMILIARPAD("debug")
 	MOCK.EnterCombat()
 	Press("PAD1")
 	MOCK.Fire("UNIT_SPELLCAST_SENT", "player", "", "", MS)
@@ -213,14 +213,14 @@ function Run(ns)
 	equal(ns.BindName("LT", "bottom", "ps"), "L2 + Cross", "names follow the controller")
 	equal(ns.BindName("LTRT", "p1", "deck"), "L2 + R2 + L4", "the Deck's back buttons")
 	-- The game blocks its own Back (another add-on's taint, the author's log of 10 Dec): Circle does
-	-- Padline's own stand-in until a reload, nothing of the game's button.
+	-- FamiliarPad's own stand-in until a reload, nothing of the game's button.
 	ns.SetOwnTargeting(false)
 	equal(MOCK.BindingOf("PAD2"), nil, "B is the game's own Back")
 	MOCK.Fire("ADDON_ACTION_FORBIDDEN", "TradeSkillMaster", "SpellStopCasting()")
-	check(MOCK.BindingOf("PAD2") ~= nil, "blocked: Padline takes B")
+	check(MOCK.BindingOf("PAD2") ~= nil, "blocked: FamiliarPad takes B")
 	local clicksWas, firedWas = #gameClicks, #MOCK.fired
 	Press("PAD2")
-	equal(MOCK.fired[firedWas + 1], "macro:" .. ns.OWN_BACK, "B runs Padline's own Back")
+	equal(MOCK.fired[firedWas + 1], "macro:" .. ns.OWN_BACK, "B runs FamiliarPad's own Back")
 	equal(#gameClicks, clicksWas, "and never clicks the game's Back button")
 	contains(ns.LogText(), "blamed on TradeSkillMaster", "the log says who the game blamed")
 	MOCK.Fire("ADDON_ACTION_FORBIDDEN", "TradeSkillMaster", "ClearTarget()")

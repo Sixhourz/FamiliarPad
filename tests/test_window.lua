@@ -1,4 +1,4 @@
--- The window: opens with /padline, every page passes the layout check at the Deck's size,
+-- The window: opens with /fpad, every page passes the layout check at the Deck's size,
 -- 1080p and ultrawide, the pad moves along the rail and changes a setting, Y puts it back.
 
 function BeforeLoad()
@@ -12,8 +12,8 @@ local SIZES = MOCK.SCREENS
 function Run(ns)
 	local UI = ns.UI
 	ns.db.welcomed = true -- (the first open is the setup guide: tests/test_setup.lua)
-	SlashCmdList.PADLINE("")
-	check(UI.window and UI.window:IsShown(), "/padline opens the window")
+	SlashCmdList.FAMILIARPAD("")
+	check(UI.window and UI.window:IsShown(), "/fpad opens the window")
 	for _, size in ipairs(SIZES) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.FitToScreen()
@@ -59,7 +59,7 @@ function Run(ns)
 			tags[item.frame.text:GetText()] = item.frame.gameTag and item.frame.gameTag:IsShown() or false
 		end
 	end
-	equal(tags["Quest marks"], false, "Nameplates: Padline's quest marks have no Game tag")
+	equal(tags["Quest marks"], false, "Nameplates: FamiliarPad's quest marks have no Game tag")
 	equal(tags["Nameplates"], true, "Nameplates: the game's group says Game on its heading")
 	UI.Open("Camera and feel", "Camera")
 	local page = UI.CurrentPage()
@@ -87,7 +87,7 @@ function Run(ns)
 	check(UI.window:IsShown(), "after that it opens as usual")
 	UI.Toggle()
 
-	-- Hold L3 + R3 for a second: Padline opens, once per hold. (Time goes in tenths, as the
+	-- Hold L3 + R3 for a second: FamiliarPad opens, once per hold. (Time goes in tenths, as the
 	-- ticker reads the pad.)
 	local function Wait(seconds)
 		for _ = 1, math.floor(seconds * 10 + 0.5) do MOCK.Advance(0.1) end
@@ -97,7 +97,7 @@ function Run(ns)
 	Wait(0.5)
 	check(not UI.window:IsShown(), "half a second: not yet")
 	Wait(0.6)
-	check(UI.window:IsShown(), "a second: Padline opens")
+	check(UI.window:IsShown(), "a second: FamiliarPad opens")
 	Wait(2)
 	check(UI.window:IsShown(), "and stays open while still held")
 	MOCK.padState.buttons = {}

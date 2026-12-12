@@ -3,7 +3,7 @@
 -- Interact looks at. Off, nothing is listened to or read.
 
 function Run(ns)
-	equal(#PadlineDB.debug.lines, 0, "off: nothing kept")
+	equal(#FamiliarPadDB.debug.lines, 0, "off: nothing kept")
 	MOCK.padState = { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } }, buttons = { false, false, false, false } }
 	C_GamePad.ButtonBindingToIndex = C_GamePad.ButtonBindingToIndex or function() return nil end
 	local real = C_GamePad.ButtonBindingToIndex
@@ -14,7 +14,7 @@ function Run(ns)
 	-- (The game's own Bind frame, written down only: actionbareditframe.lua.)
 	GamepadActionBarEditFrame = CreateFrame("Frame")
 	function GamepadActionBarEditFrame:BindSpell() self:Show() end
-	SlashCmdList.PADLINE("debug")
+	SlashCmdList.FAMILIARPAD("debug")
 	GamepadActionBarEditFrame:BindSpell(635)
 	contains(ns.LogText(), "game's Bind: BindSpell 635 · its frame shown true · page", "the game's Bind is written down, with its page and set")
 	rawset(_G, "GamepadActionBarEditFrame", nil)
@@ -54,18 +54,18 @@ function Run(ns)
 	MOCK.Fire("UI_ERROR_MESSAGE", 50, "Out of range.")
 	contains(ns.LogText(), "red text: Out of range.", "the game's red text is written")
 
-	SlashCmdList.PADLINE("debug")
+	SlashCmdList.FAMILIARPAD("debug")
 	equal(GetCVar("scriptErrors"), "0", "and the setting is put back when Debug goes off")
-	local count = #PadlineDB.debug.lines
+	local count = #FamiliarPadDB.debug.lines
 	MOCK.padState.buttons[3] = true
 	Frame()
 	MOCK.Fire("PLAYER_TARGET_CHANGED")
-	equal(#PadlineDB.debug.lines, count, "off: nothing more is kept")
-	-- /padline wheeltest: the modifier forms of LB go to a probe that writes what arrived; plain
+	equal(#FamiliarPadDB.debug.lines, count, "off: nothing more is kept")
+	-- /fpad wheeltest: the modifier forms of LB go to a probe that writes what arrived; plain
 	-- LB is left alone.
-	SlashCmdList.PADLINE("wheeltest")
-	equal(GetBindingAction("SHIFT-PADLSHOULDER"), "CLICK PadlineProbe:SHIFT-PADLSHOULDER", "wheeltest binds LT's form of LB to the probe")
-	check(GetBindingAction("PADLSHOULDER") ~= "CLICK PadlineProbe:PADLSHOULDER", "plain LB is left alone")
+	SlashCmdList.FAMILIARPAD("wheeltest")
+	equal(GetBindingAction("SHIFT-PADLSHOULDER"), "CLICK FamiliarPadProbe:SHIFT-PADLSHOULDER", "wheeltest binds LT's form of LB to the probe")
+	check(GetBindingAction("PADLSHOULDER") ~= "CLICK FamiliarPadProbe:PADLSHOULDER", "plain LB is left alone")
 	MOCK.Press("SHIFT-PADLSHOULDER")
 	local found
 	for _, line in ipairs(ns.db.debug.lines) do

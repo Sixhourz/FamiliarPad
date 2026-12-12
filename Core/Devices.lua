@@ -3,7 +3,7 @@
 -- type gives the spots their names (A on Xbox is Cross on PlayStation and B on Switch).
 --
 -- key: the game's binding key for the spot. LT and RT are the layer triggers, never bound
--- to an action themselves: they stay WoW Forever's own crossbar modifiers, and Padline's
+-- to an action themselves: they stay WoW Forever's own crossbar modifiers, and FamiliarPad's
 -- press snippet reads which are held (Core/Press.lua).
 
 local _, ns = ...
@@ -32,7 +32,7 @@ end
 ns.LAYERS_ORDER = { "", "LT", "RT", "LTRT" }
 -- Every layer a button can be bound on: those four, and the two shoulder layers. While LB or RB
 -- is held the game shows its own bar (its targeting buttons, blizzard_gamepadactionbars/
--- targetactionbars); a button Padline is given an action for there does that instead, and every
+-- targetactionbars); a button FamiliarPad is given an action for there does that instead, and every
 -- other button of that bar stays the game's (tests/test_shoulderlayers.lua has the promises).
 -- LB + RB together is a layer of its own (the author, 8 Dec: "combo of L1 + R1 is not recognized"):
 -- the game shows its Shortcuts bar then, and the same rule holds there.
@@ -160,7 +160,7 @@ end
 
 -- Controller pictures (Media/Controllers, from ConsolePort; see its README) and where each
 -- button sits on them, in pixels of the 1024 x 1024 picture. Paddles sit on the grips.
-local MEDIA = "Interface\\AddOns\\Padline\\Media\\Controllers\\"
+local MEDIA = "Interface\\AddOns\\FamiliarPad\\Media\\Controllers\\"
 ns.PICTURES = {
 	Xbox = { file = MEDIA .. "Xbox", spots = {
 		lt = { 230, 225 }, rt = { 794, 225 }, lb = { 300, 252 }, rb = { 724, 252 }, view = { 440, 410 }, menu = { 585, 410 },
@@ -183,7 +183,7 @@ ns.PICTURES = {
 		l3 = { 362, 362 }, r3 = { 660, 362 }, up = { 188, 290 }, down = { 188, 382 }, dleft = { 142, 335 }, dright = { 234, 335 },
 		top = { 835, 285 }, left = { 782, 338 }, right = { 888, 338 }, bottom = { 835, 392 },
 		p1 = { 130, 700 }, p2 = { 894, 700 }, p3 = { 130, 780 }, p4 = { 894, 780 } } },
-	-- Padline's own drawings (tools/draw_controllers.py prints these places).
+	-- FamiliarPad's own drawings (tools/draw_controllers.py prints these places).
 	SteamController = { file = MEDIA .. "SteamController", spots = {
 		lt = { 200, 242 }, rt = { 824, 242 }, lb = { 290, 266 }, rb = { 734, 266 }, view = { 380, 318 }, menu = { 644, 318 },
 		l3 = { 410, 400 }, r3 = { 614, 400 }, up = { 230, 314 }, down = { 230, 406 }, dleft = { 184, 360 }, dright = { 276, 360 },
@@ -308,7 +308,7 @@ function ns.GlyphAtlases()
 	return out
 end
 
--- Button pictures in a sentence. the author's rule: a button is never spelled out; wherever Padline
+-- Button pictures in a sentence. the author's rule: a button is never spelled out; wherever FamiliarPad
 -- names one, it shows that button's picture for the controller in use. So a text names a
 -- button as a token, "{bottom}" or "{lt}" (a spot of ns.SPOTS, or one of the extras below), and
 -- ns.Keys swaps each token for the picture. Every text made with UI.Text does this by itself

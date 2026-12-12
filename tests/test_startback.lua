@@ -1,10 +1,10 @@
 -- {menu} Goes Back First (Core/MainMenu.lua, Core/Press.lua; the author, 11 Dec 12:19 PM CT: "back out,
--- and when there's nothing left, it opens Padline, inside and outside of combat"). Off by default.
+-- and when there's nothing left, it opens FamiliarPad, inside and outside of combat"). Off by default.
 -- On: out of a fight, while the game's own lists say something is open, Start is the game's Game
--- Menu key (its Escape order closes it); with nothing open, Start is Padline's button, whose
+-- Menu key (its Escape order closes it); with nothing open, Start is FamiliarPad's button, whose
 -- secure snippet does the game's own Back with a target (the /click of the game's bar Back, as
 -- Circle) and opens the Main Menu without one, in a fight too. A fight starting puts Start back on
--- Padline's button. Padline adds nothing to the game's Escape order; keyboard Escape is the game's.
+-- FamiliarPad's button. FamiliarPad adds nothing to the game's Escape order; keyboard Escape is the game's.
 
 local clicks = {}
 function BeforeLoad()
@@ -46,7 +46,7 @@ function Run(ns)
 		local binding = MOCK.BindingOf("PADFORWARD") or {}
 		return binding.target
 	end
-	local PADLINE = "PadlineButton" .. ns.SPOT.menu.index
+	local PADLINE = "FamiliarPadButton" .. ns.SPOT.menu.index
 	-- (The game's Escape order closes the window, as CloseSpecialWindows would.)
 	RegisterGameMenuEscHandler(GameMenuEscPriority.AddOnPost, function()
 		if window:IsShown() then window:Hide() return true end
@@ -55,7 +55,7 @@ function Run(ns)
 	end)
 
 	check(not MainMenu.BackFirst(), "Off by default")
-	equal(Bound(), PADLINE, "Off: Start is Padline's button")
+	equal(Bound(), PADLINE, "Off: Start is FamiliarPad's button")
 	MOCK.units.target = "Creature-0-1-36-1-299-0000000001"
 	Start()
 	check(ring:IsShown(), "Off: Start opens the Main Menu, a target or not")
@@ -64,7 +64,7 @@ function Run(ns)
 
 	MainMenu.SetBackFirst(true)
 	MOCK.units.target = nil
-	equal(Bound(), PADLINE, "On, nothing open: Start is Padline's button")
+	equal(Bound(), PADLINE, "On, nothing open: Start is FamiliarPad's button")
 	Start()
 	check(ring:IsShown(), "nothing open, no target: the Main Menu")
 	Start()
@@ -87,12 +87,12 @@ function Run(ns)
 	window:Show()
 	MainMenu.Follow()
 	equal(Bound(), "TOGGLEGAMEMENU", "a window of UISpecialFrames open: Start is the game's Game Menu key")
-	contains(ns.startWhy or "", "TestSpecialWindow", "and Padline knows why")
+	contains(ns.startWhy or "", "TestSpecialWindow", "and FamiliarPad knows why")
 	MOCK.gameMenus = 0
 	Start()
 	check(not window:IsShown(), "Start: the game's Escape order closes it")
 	check(not ring:IsShown(), "and no Main Menu yet")
-	equal(Bound(), PADLINE, "nothing open now: Start is Padline's button again (the game's Escape post-hooked)")
+	equal(Bound(), PADLINE, "nothing open now: Start is FamiliarPad's button again (the game's Escape post-hooked)")
 	Start()
 	check(ring:IsShown(), "next Start: the Main Menu")
 	equal(MOCK.gameMenus, 0, "the game's Game Menu never opened")
@@ -113,14 +113,14 @@ function Run(ns)
 	equal(Bound(), "TOGGLEGAMEMENU", "the Game Menu open: Start closes it, as Escape does")
 	GameMenuFrame:Hide()
 	MainMenu.Follow()
-	equal(Bound(), PADLINE, "all closed: Padline's button")
+	equal(Bound(), PADLINE, "all closed: FamiliarPad's button")
 
-	-- A fight: Start is Padline's button whatever is open; the target first, then the Main Menu.
+	-- A fight: Start is FamiliarPad's button whatever is open; the target first, then the Main Menu.
 	window:Show()
 	MainMenu.Follow()
 	equal(Bound(), "TOGGLEGAMEMENU", "a window open before the fight")
 	MOCK.EnterCombat()
-	equal(Bound(), PADLINE, "a fight starts: Start is Padline's button again")
+	equal(Bound(), PADLINE, "a fight starts: Start is FamiliarPad's button again")
 	MOCK.units.target = "Creature-0-1-36-1-299-0000000001"
 	wipe(clicks)
 	Start()
@@ -137,20 +137,20 @@ function Run(ns)
 	window:Hide()
 	MainMenu.Follow()
 
-	-- The keyboard's Escape is the game's: Padline is nowhere in its order.
+	-- The keyboard's Escape is the game's: FamiliarPad is nowhere in its order.
 	MOCK.gameMenus = 0
 	ToggleGameMenu()
 	equal(MOCK.gameMenus, 1, "keyboard Escape with nothing open: the game's Game Menu")
-	check(not ring:IsShown(), "never Padline's Main Menu")
+	check(not ring:IsShown(), "never FamiliarPad's Main Menu")
 
-	-- Once the game has blocked its own Back: Padline's own stand-in, as on Circle.
+	-- Once the game has blocked its own Back: FamiliarPad's own stand-in, as on Circle.
 	ns.backBlocked = "Test"
 	ns.ApplyBinds("test")
-	equal(_G[PADLINE]:GetAttribute("n-backfirst"), ns.OWN_BACK, "the game's Back blocked: Padline's own Back")
+	equal(_G[PADLINE]:GetAttribute("n-backfirst"), ns.OWN_BACK, "the game's Back blocked: FamiliarPad's own Back")
 	ns.backBlocked = nil
 	ns.ApplyBinds("test")
 
-	-- Off again: Start is Padline's button, a target or not.
+	-- Off again: Start is FamiliarPad's button, a target or not.
 	MainMenu.SetBackFirst(false)
 	equal(_G[PADLINE]:GetAttribute("n-backfirst"), nil, "Off: no Back on Start")
 	window:Show()

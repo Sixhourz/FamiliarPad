@@ -380,7 +380,7 @@ UI.ArrangeDocked = Arrange
 
 -- A group of the game's own settings says so once, on its heading (G1Open, part D): a small
 -- "Game" tag after the heading's words, in the blue the game's own settings are marked with.
--- A group is all the game's or all Padline's, never mixed, so no row repeats it.
+-- A group is all the game's or all FamiliarPad's, never mixed, so no row repeats it.
 function UI.GameTag(parent, after)
 	local tag = CreateFrame("Frame", nil, parent)
 	UI.Name(tag, "setting.game")
@@ -762,7 +762,7 @@ UI.RowValue, UI.ChangeRow = ValueText, Change
 -- page, moving shows each choice live, as Left / Right do, and {right} puts the old one back.
 local LIST_ROWS = 8
 -- Its look (held list item 1, the author 11 Dec 12:22 PM: the white outline and the old checkbox tick
--- weren't Padline's): the game's small box, its diamond metal frame (the NineSlice "Dialog" layout,
+-- weren't FamiliarPad's): the game's small box, its diamond metal frame (the NineSlice "Dialog" layout,
 -- as its own pop-ups), with the game's gold glow for a diamond frame round it while it is open
 -- (it has the attention: the author's rule, 2:31 PM), and the current choice marked with the game's own
 -- dropdown mark, a yellow dot (common-dropdown-icon-radialtick-yellow), as its own menus. Plain

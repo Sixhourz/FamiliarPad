@@ -1,7 +1,7 @@
--- Interface › Nameplates: Padline's quest marks, then WoW Forever's own nameplate settings
+-- Interface › Nameplates: FamiliarPad's quest marks, then WoW Forever's own nameplate settings
 -- (marked Game), with the game's names and descriptions. The English text is Forever's own
 -- GlobalStrings (1.60.1), used only if the game's are missing. Each row changes the game's
--- setting; Y puts back Padline's start value (Core/Nameplates.lua). A setting the game doesn't
+-- setting; Y puts back FamiliarPad's start value (Core/Nameplates.lua). A setting the game doesn't
 -- have isn't shown. The details (aggro, cast bars, auras) are on an Advanced tab.
 
 local _, ns = ...
@@ -25,7 +25,7 @@ local function Toggle(cvar, global, fallback, tip, tipFallback)
 		get = function() return GetCVar(cvar) == "1" end,
 		set = function(value) SetCVar(cvar, value and "1" or "0") end,
 		default = default,
-		about = Label(tip, tipFallback) .. (start and " Padline starts it at a value for a controller and a small screen." or ""),
+		about = Label(tip, tipFallback) .. (start and " FamiliarPad starts it at a value for a controller and a small screen." or ""),
 	}
 end
 
@@ -157,7 +157,7 @@ local function Style()
 		get = function() return GetCVar(cvar) end,
 		set = function(value) SetCVar(cvar, value) end,
 		default = default,
-		about = Label("UNIT_NAMEPLATES_STYLE_TOOLTIP", "Controls the way the contents of nameplates are displayed on the screen.") .. " Padline leaves it as the game has it.",
+		about = Label("UNIT_NAMEPLATES_STYLE_TOOLTIP", "Controls the way the contents of nameplates are displayed on the screen.") .. " FamiliarPad leaves it as the game has it.",
 	}
 end
 
@@ -195,7 +195,7 @@ UI.AddPage({
 				default = 1,
 				format = function(value) return value and ("%d%%"):format(math.floor(value * 100 + 0.5)) or "" end,
 				about = "How big the quest marks and their counts are beside the nameplate." },
-			{ label = "Set Padline's Start Values", kind = "text",
+			{ label = "Set FamiliarPad's Start Values", kind = "text",
 				get = function() return ns.db.nameplates.started and "Set" or "Not set" end,
 				open = function()
 					ns.StartNameplates(true)
@@ -217,7 +217,7 @@ UI.AddPage({
 						if row.frame then UI.RefreshRow(row) end
 					end
 				end,
-				about = "A puts back every value the game had before Padline's start values." },
+				about = "A puts back every value the game had before FamiliarPad's start values." },
 		}
 		local which = Rows({
 			Toggle("nameplateShowAll", "UNIT_NAMEPLATES_AUTOMODE", "Always Show Nameplates",

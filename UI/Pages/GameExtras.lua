@@ -1,6 +1,6 @@
 -- Interface › Combat Tools: the game's own switches for its Cooldown Manager, Swing Timer and
 -- Damage Meter (the author, 8 Dec, from the game's Options › Advanced: "Were these ever added
--- anywhere?"). Each row is the game's setting itself, marked "Game": Padline keeps nothing of
+-- anywhere?"). Each row is the game's setting itself, marked "Game": FamiliarPad keeps nothing of
 -- its own. Names are the game's (blizzard_settingsdefinitions_frame/advancedoptions.lua):
 --   cooldownViewerEnabled           Enable Cooldown Manager
 --   showSwingTimer                  Enable Swing Timer

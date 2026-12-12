@@ -2,9 +2,9 @@
 -- wheel (its Start menu) does. the author, 8 Dec, with a picture of the game's: "It has visual
 -- elements so it doesn't blend in with the background. Ours needs similar stuff". The game's
 -- is one picture of eight slices (gamepad-radial-menu-wheelbg, blizzard_gamepad/ui/radials);
--- a Padline ring has from 1 to 12, so this one is put together: a dark fill (a disc out to the
+-- a FamiliarPad ring has from 1 to 12, so this one is put together: a dark fill (a disc out to the
 -- middle of the rim, lighter by the hub and darker toward the rim as the game's, so a little of
--- the world shows through: the author, 11 Dec), a bronze rim and hub (Padline's own art, Media/Ring, drawn by tools/draw_ring.py), a bronze divider between
+-- the world shows through: the author, 11 Dec), a bronze rim and hub (FamiliarPad's own art, Media/Ring, drawn by tools/draw_ring.py), a bronze divider between
 -- each two slices, and the slice picked lit as a whole.
 --
 --   local wheel = UI.Wheel(parent)       drawn in the middle of parent
@@ -21,7 +21,7 @@
 local _, ns = ...
 local UI = ns.UI
 
-local MEDIA = "Interface\\AddOns\\Padline\\Media\\Ring\\"
+local MEDIA = "Interface\\AddOns\\FamiliarPad\\Media\\Ring\\"
 UI.WHEEL = { icons = 0.65, hubIn = 0.355, hubOut = 0.40, rimIn = 0.945, rimOut = 0.985 }
 local FILL = { 22 / 255, 11 / 255, 10 / 255 }
 -- A divider: three lines on each other, dark, bronze, then a light one along the middle, each
@@ -36,7 +36,7 @@ local function Set(wheel, radius, count, darkness)
 	local W = UI.WHEEL
 	wheel.radius, wheel.count = radius, count
 	wheel.rim:SetSize(2 * radius, 2 * radius)
-	-- (The fill is Padline's own disc, drawn out to the middle of the rim: its edge is always under
+	-- (The fill is FamiliarPad's own disc, drawn out to the middle of the rim: its edge is always under
 	-- the rim. A round mask's soft margin left a ring of the world showing between the two: the author's
 	-- screenshot of the Main Menu, 11 Dec.)
 	wheel.fill:SetSize(2 * radius, 2 * radius)

@@ -1,8 +1,8 @@
--- The cast bar (Interface › Cast Bar): Padline's own bar for your casts, or the game's, or none;
+-- The cast bar (Interface › Cast Bar): FamiliarPad's own bar for your casts, or the game's, or none;
 -- and the target's cast bar, the game's own on the Target Frame, with an orange edge when its
 -- spell can be interrupted.
 --
--- Padline's bar sits above Padline's bar, where the game's Cast Bar is (so Edit Mode's Cast Bar
+-- FamiliarPad's bar sits above FamiliarPad's bar, where the game's Cast Bar is (so Edit Mode's Cast Bar
 -- piece moves it), or below the middle of the screen. It reads the game's cast functions
 -- (UnitCastingInfo, UnitChannelInfo) on the spell cast events and runs only while a cast does.
 -- The game's own cast bar is made see-through, never hidden or moved, so nothing taints, the
@@ -15,14 +15,14 @@ local C = UI.COLOR
 
 ns.defaults.cast = {
 	show = "padline", -- "padline", "game" or "none"
-	where = "bar", -- "bar" (above Padline's bar), "game" (where the game's Cast Bar is), "centre"
+	where = "bar", -- "bar" (above FamiliarPad's bar), "game" (where the game's Cast Bar is), "centre"
 	width = 300,
 	height = 18,
 	name = true,
 	time = "left", -- "left" (1.2 s), "total" (1.2 / 3.0 s) or "off"
 	target = "game", -- "game" (on the Target Frame) or "off"
 	interrupt = "edge", -- "edge" (orange edge when it can be interrupted) or "game"
-	hideGame = true, -- the game's cast bar see-through while Padline's shows
+	hideGame = true, -- the game's cast bar see-through while FamiliarPad's shows
 	latency = true,
 }
 
@@ -37,7 +37,7 @@ local FAILED = { 1, 0.341, 0.278, 1 }
 local frame
 local cast -- { name, start, finish (seconds), channel } while casting
 
--- (With the game's Gamepad mode off, Padline is off: the cast bars are the game's own.)
+-- (With the game's Gamepad mode off, FamiliarPad is off: the cast bars are the game's own.)
 local ASLEEP = { show = "game", target = "game", interrupt = "game" }
 local function Set(key)
 	if ASLEEP[key] and not ns.Active() then
@@ -101,7 +101,7 @@ local function OnUpdate(_, elapsed)
 	end
 end
 
--- The game's own cast bar: see-through while Padline's shows (or when None is picked).
+-- The game's own cast bar: see-through while FamiliarPad's shows (or when None is picked).
 function CastBar.GameBar()
 	local game = _G.PlayerCastingBarFrame or _G.CastingBarFrame
 	if not game or InCombatLockdown() then
@@ -172,7 +172,7 @@ function CastBar.Target()
 	end
 end
 
--- Where Padline's bar sits.
+-- Where FamiliarPad's bar sits.
 function CastBar.Place()
 	if not frame then
 		return
@@ -308,7 +308,7 @@ end
 
 -- Live preview with Show: Game's Cast Bar (the author, 9 Dec: "cast bar shows nothing in live
 -- preview"). The game draws its bar only during a real cast, and its frame is the game's to
--- run, so no test cast goes on it: a box of Padline's shows where it sits (where Edit Mode put
+-- run, so no test cast goes on it: a box of FamiliarPad's shows where it sits (where Edit Mode put
 -- it), for the live view's mark to stand on. With None nothing shows, and the page says so.
 local ghost
 function CastBar.Ghost()

@@ -4,7 +4,7 @@
 -- round the button for its shadow, so the button itself fills the box. Buttons the game has no
 -- picture for (back paddles) are drawn as a key with their name on it.
 --
--- Used wherever Padline names a button: the author's rule is that a button is always shown, never
+-- Used wherever FamiliarPad names a button: the author's rule is that a button is always shown, never
 -- spelled out.
 --
 --   local glyph = UI.Glyph(parent, 20)

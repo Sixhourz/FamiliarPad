@@ -19,12 +19,12 @@
 --   A snippet may ask UnitExists, UnitIsDead, UnitPlayerOrPetInParty, PlayerCanAssist(unit) and
 --   PlayerInGroup() ("party" / "raid" / nil) (restrictedenvironment.lua, file 7276832).
 --   CF writes "unit" on the game's own bar buttons and recorded that a careless write there
---   taints them (9 Nov). Padline never does: only its own taken buttons carry the unit.
+--   taints them (9 Nov). FamiliarPad never does: only its own taken buttons carry the unit.
 --
--- In Padline (no binding is ever made in a fight, rule 3):
+-- In FamiliarPad (no binding is ever made in a fight, rule 3):
 --   The press header holds "heal" (on), "healpick" (a unit), "healfriend", "healover" and
 --   "healtarget" (Target Who You Pick). While it is on, or its special action is on a button, the
---   four D-pad buttons are Padline's, and so is every button with a helpful spell on any set; each
+--   four D-pad buttons are FamiliarPad's, and so is every button with a helpful spell on any set; each
 --   layer whose action is a helpful spell carries a mark ("<prefix><mode>help"). The press
 --   (Core/Press.lua) gives a marked layer its unit, and a bare D-pad press in a party moves the
 --   pick and does nothing else. In a raid or alone, every button does what it does with it Off.
@@ -73,12 +73,12 @@ function ns.HealerTargetPick()
 	return saved and saved.targetPick == true or false
 end
 
--- Whether its special action is on any button (then the buttons are Padline's even while Off, so
+-- Whether its special action is on any button (then the buttons are FamiliarPad's even while Off, so
 -- the special action can switch it on in a fight).
 local function SpecialBound()
 	return ns.SpecialPlace("HEALER") ~= nil
 end
--- Whether the D-pad and the helpful spells' buttons are Padline's now.
+-- Whether the D-pad and the helpful spells' buttons are FamiliarPad's now.
 function ns.HealerTakes()
 	return ns.HealerOn() or SpecialBound()
 end
@@ -116,7 +116,7 @@ function ns.IsHealSpell(id)
 	return helpful and true or false
 end
 
--- Whether a layer's action gets the pick: a helpful spell, as a Padline bind or in a crossbar slot,
+-- Whether a layer's action gets the pick: a helpful spell, as a FamiliarPad bind or in a crossbar slot,
 -- that isn't made into a macro (a ground spell's one press, Core/Ground.lua, decides itself).
 function ns.HealMark(action)
 	if type(action) ~= "table" or not ns.HealerTakes() then
@@ -161,7 +161,7 @@ local TOGGLE = [[
 local toggle
 local function Toggle()
 	if not toggle and not InCombatLockdown() then
-		toggle = CreateFrame("Button", "PadlineHealer", UIParent, "SecureHandlerBaseTemplate")
+		toggle = CreateFrame("Button", "FamiliarPadHealer", UIParent, "SecureHandlerBaseTemplate")
 		toggle:RegisterForClicks("AnyDown")
 		toggle:Hide()
 		SecureHandlerWrapScript(toggle, "OnClick", header, TOGGLE)
@@ -181,12 +181,12 @@ ns.SPECIALS.HEALER = {
 	icon = "Interface\\Icons\\Spell_Holy_FlashHeal",
 	Macro = function()
 		Toggle()
-		return "/click PadlineHealer LeftButton 1"
+		return "/click FamiliarPadHealer LeftButton 1"
 	end,
 }
 
 -- From ns.ApplyBinds, out of a fight: the header's switches from the saved ones, the friend watch
--- while the buttons are Padline's. With it Off and its special action on no button, nothing of it
+-- while the buttons are FamiliarPad's. With it Off and its special action on no button, nothing of it
 -- is left on the header.
 local driver, applying = false, false
 function ns.HealerApply(active)

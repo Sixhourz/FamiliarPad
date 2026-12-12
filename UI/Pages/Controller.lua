@@ -1,7 +1,7 @@
 -- Camera and feel › Your Controller: which controller is in your hands. Every screen then
 -- draws its button pictures. Binds are saved by spot, so changing it keeps every bind where the
 -- thumb expects it. Automatic goes by the name the game reads from the pad. (Hold Time is
--- under Keybindings › Config.) Padline's Window: Motion and Sound (the look pass, UI/Look.lua).
+-- under Keybindings › Config.) FamiliarPad's Window: Motion and Sound (the look pass, UI/Look.lua).
 
 local _, ns = ...
 local UI = ns.UI
@@ -34,7 +34,7 @@ UI.AddPage({
 						about = "Automatic picks this from the name above. Other controller uses Xbox pictures." },
 				} },
 				-- (The look pass, 11 Dec: the one setting for its motion and sound. Off keeps the art.)
-				{ "Padline's Window", {
+				{ "FamiliarPad's Window", {
 					{ label = "Motion and Sound", kind = "toggle", default = true,
 						get = function() return ns.db.motion ~= false end,
 						set = function(value) ns.db.motion = value and true or false end,

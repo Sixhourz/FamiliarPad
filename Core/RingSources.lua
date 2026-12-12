@@ -1,4 +1,4 @@
--- Padline's own rings, made from what the character has: the spells it knows (by name, from
+-- FamiliarPad's own rings, made from what the character has: the spells it knows (by name, from
 -- the spellbook, so the highest rank is cast), the items in its bags and its pet's actions.
 -- Food and drink, potions and markers come from MiniPie (the author's own, Rings/Sources.lua);
 -- the paladin and warlock rings are the groups Forever puts in its own class rings.

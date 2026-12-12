@@ -1,15 +1,15 @@
--- The pieces Edit Mode (UI/EditMode.lua) can move: Padline's own (its bar, its rings) and the
+-- The pieces Edit Mode (UI/EditMode.lua) can move: FamiliarPad's own (its bar, its rings) and the
 -- game's (Player Frame, Target Frame, Minimap...). Every place is the piece's middle, counted
 -- from the middle of the screen in the screen's own units, as the game's Edit Mode counts.
 --
--- Padline's pieces keep their place in PadlineDB.layout and can also be sized, shown only in
+-- FamiliarPad's pieces keep their place in FamiliarPadDB.layout and can also be sized, shown only in
 -- or out of a fight, hidden and locked.
 --
 -- The game's pieces are moved where the game's Edit Mode keeps them: in the game's own layout
--- (C_EditMode.GetLayouts / SaveLayouts), so they stay put with Padline turned off and the
+-- (C_EditMode.GetLayouts / SaveLayouts), so they stay put with FamiliarPad turned off and the
 -- game's Edit Mode shows the same places. When the layout in use is one of the game's
--- presets (which can't be changed), Padline saves a copy named "Padline" and uses that, as
--- the game asks for a new layout when a preset is changed. Padline never calls the game's
+-- presets (which can't be changed), FamiliarPad saves a copy named "FamiliarPad" and uses that, as
+-- the game asks for a new layout when a preset is changed. FamiliarPad never calls the game's
 -- Edit Mode window's own functions (that would taint it); only C_EditMode. Size and the
 -- game's other piece settings stay in the game's Edit Mode.
 
@@ -25,10 +25,11 @@ ns.defaults.layout = {
 	grid = false, -- Show Grid: lines across the screen while Edit Mode is open (the author, 8 Dec)
 	gridSize = 40, -- the grid's spacing, in screen units; with Snap on, pieces snap to it too
 	speed = "normal", -- Move Speed: how fast {lstick} slides a piece ("slow", "normal", "fast")
-	window = 1, -- Window Size: Padline's window, as a share of its own size (it still fits the screen)
+	window = 1, -- Window Size: FamiliarPad's window, as a share of its own size (it still fits the screen)
 }
 
-local LAYOUT_NAME = "Padline"
+local LAYOUT_NAME = "FamiliarPad"
+local OLD_LAYOUT_NAME = "Padline" -- (the add-on's name before FamiliarPad: OLD_NAME_OK)
 
 local function UIParentMiddle()
 	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
@@ -61,9 +62,9 @@ local function Own(piece)
 	return piece
 end
 
--- Padline's bar: the middle of the bar; nil = its start place, bottom middle.
+-- FamiliarPad's bar: the middle of the bar; nil = its start place, bottom middle.
 Own({
-	id = "bar", name = "Padline Bar",
+	id = "bar", name = "FamiliarPad Bar",
 	Frame = function() return ns.UI and ns.UI.Bar and ns.UI.Bar.root end,
 	Get = function(piece)
 		local frame = piece:Frame()
@@ -225,7 +226,7 @@ local GAME = {
 	{ "buffbars", "BuffBarCooldownViewer", "HUD_EDIT_MODE_COOLDOWN_VIEWER_BUFF_BAR_LABEL", "Tracked Bars" },
 }
 
--- A game piece's size (the author, 8 Dec: "Padline can't resize the elements?"): its own size setting
+-- A game piece's size (the author, 8 Dec: "FamiliarPad can't resize the elements?"): its own size setting
 -- in the game's Edit Mode, the one WoW's Edit Mode shows as a slider in percent. Ranges and the
 -- way a value is kept come from the game itself (EditModeSettingDisplayInfoManager,
 -- editmodesettingdisplayinfo.lua). Which setting is the piece's size, by system:
@@ -425,8 +426,8 @@ end
 -- (EditModeManagerFrame.registeredSystemFrames, each with .system, .systemIndex and its own name,
 -- .systemNameString), read only. Shown here as the game's Edit Mode shows them: a piece that is
 -- on the screen, or one whose Show box in the game's Edit Mode is ticked even while it shows
--- nothing (the Damage Meter out of a fight, the second status bar). A piece Padline has made
--- see-through (the game's controller bar, under Padline's) isn't one: Padline Bar moves it.
+-- nothing (the Damage Meter out of a fight, the second status bar). A piece FamiliarPad has made
+-- see-through (the game's controller bar, under FamiliarPad's) isn't one: FamiliarPad Bar moves it.
 local SHOW_SETTING = { DamageMeter = "ShowDamageMeter", SecondaryStatusTrackingBarContainer = "ShowStatusTrackingBar2" }
 local ALWAYS = { MainStatusTrackingBarContainer = true }
 local fromGame = {}
@@ -552,10 +553,21 @@ function ns.SaveGameLayout(moves)
 	local active = saved.activeLayout
 	local layout, added
 	if active <= #presets then
-		-- A preset: save a copy of it as "Padline" (or use the one saved before) and switch to it.
+		-- A preset: save a copy of it as "FamiliarPad" (or use the one saved before) and switch to it.
 		for index, other in ipairs(saved.layouts) do
 			if other.layoutName == LAYOUT_NAME then
 				layout, active = other, #presets + index
+			end
+		end
+		-- (The add-on's old name, before FamiliarPad: the author's copy is taken over and renamed, never
+		-- copied again. Saved below with the moves.)
+		if not layout then
+			for index, other in ipairs(saved.layouts) do
+				if other.layoutName == OLD_LAYOUT_NAME then
+					layout, active = other, #presets + index
+					other.layoutName = LAYOUT_NAME
+					ns.Log("ui", "Edit Mode: the layout %s is now %s", OLD_LAYOUT_NAME, LAYOUT_NAME)
+				end
 			end
 		end
 		if not layout then

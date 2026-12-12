@@ -3,23 +3,23 @@
 -- its HUD binding group (blizzard_gamepadtargeting/targetlogic.lua, GamepadHUDModifierBindings):
 -- the right stick's up and down zoom (CameraZoomIn / CameraZoomOut, cameraZoomSpeed times how far
 -- the stick is pushed, each frame), L3 centres the camera (CenterCamera) and R3 held turns it round
--- (FlipCameraYaw 180, turned back on the release or when the shoulders are let go). Padline's own
+-- (FlipCameraYaw 180, turned back on the release or when the shoulders are let go). FamiliarPad's own
 -- targeting takes the shoulders, so none of it ran: it is done here instead, as Controller Forever
 -- does (ControllerForever_Shoulders.lua: the zoom with LB + RB held; it may call these in a fight).
 --
--- Scope: the zoom while both shoulders are held and Padline's buttons have the pad; L3 and R3
--- pressed meanwhile centre and turn the camera (read here, not taken from the game: a Padline
+-- Scope: the zoom while both shoulders are held and FamiliarPad's buttons have the pad; L3 and R3
+-- pressed meanwhile centre and turn the camera (read here, not taken from the game: a FamiliarPad
 -- button on L3 has nothing to do with no shoulder held, and the game's own L3 would be lost);
 -- Center Camera, Flip Camera, Zoom In and Zoom Out as special actions for any button.
 --
 -- Promises:
---  1. With Padline's Targeting on, L1 + R1 held and the right stick pushed up zooms in, down zooms
+--  1. With FamiliarPad's Targeting on, L1 + R1 held and the right stick pushed up zooms in, down zooms
 --     out, as fast as the game's own; in a fight too.
 --  2. While both are held the camera doesn't turn with that stick (ns.StickHold: its Camera share
 --     is held, the stick still read here), and turns again once either is let go. (It used to set
 --     the game's camera speeds to their least, 0.1, so the camera still crept: the author, 11 Dec.)
 --  3. A camera turned round by Flip Camera turns back when the shoulders are let go, as the game's.
---  4. Nothing runs with Padline's Targeting off: the game's own holds are back then.
+--  4. Nothing runs with FamiliarPad's Targeting off: the game's own holds are back then.
 --
 -- Done when seen in the game: hold L1 and R1, push the right stick up: the camera comes in; down:
 -- it goes out; the camera doesn't turn meanwhile. Press L3 with both held: the camera centres
@@ -129,7 +129,7 @@ end)
 
 ns.Listen("ACTIVE_CHANGED", function(_, on)
 	if not on then
-		Stop("Padline off")
+		Stop("FamiliarPad off")
 	end
 end)
 

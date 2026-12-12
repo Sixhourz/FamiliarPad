@@ -1,4 +1,4 @@
--- Padline's one dialog (redesign group 3, the Style board): it asks before a step that can't be
+-- FamiliarPad's one dialog (redesign group 3, the Style board): it asks before a step that can't be
 -- undone, and only then. UI.Confirm(title, text, yes, onYes) shows a box over the window: the
 -- title, a line naming what goes, and two buttons, Cancel first and with the focus, then yes
 -- (named for the step: "Delete Ring", never "OK"). Left / Right move between them, A chooses,

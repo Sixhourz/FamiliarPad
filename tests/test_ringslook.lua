@@ -49,7 +49,7 @@ function Run(ns)
 	local wheel = display.wheel
 	equal(wheel.fill:GetAlpha(), 0.85, "Background: the wheel's fill, 85% dark to start")
 	contains(wheel.rim.texture, "Media\\Ring\\Wheel", "a rim and a hub round it")
-	-- (The fill is Padline's own disc as big as the rim: its edge, drawn out to the middle of the
+	-- (The fill is FamiliarPad's own disc as big as the rim: its edge, drawn out to the middle of the
 	-- rim, is always under it, so no ring of the world shows between them: the author, 11 Dec.)
 	contains(wheel.fill.texture, "Media\\Ring\\Disc", "the fill is the disc drawn to the middle of the rim")
 	equal(math.floor(wheel.fill:GetWidth() + 0.5), math.floor(wheel.rim:GetWidth() + 0.5), "as big as the rim")
@@ -82,7 +82,7 @@ function Run(ns)
 	equal(slot.border.atlas, "gamepad-actionbar-circleslot-border-selected", "and is lit")
 	check(wheel.slice:IsShown(), "with the slice lit")
 	near(wheel.slice.rotation, -2 * math.pi / wheel.count, 0.001, "the whole of slice 2 lit, turned to it")
-	equal(wheel.slice.texture, "Interface\\AddOns\\Padline\\Media\\Ring\\Slice" .. wheel.count, "a wedge the size of one slice")
+	equal(wheel.slice.texture, "Interface\\AddOns\\FamiliarPad\\Media\\Ring\\Slice" .. wheel.count, "a wedge the size of one slice")
 	equal(wheel.spokes[1][2].colorTexture[1], UI.COLOR.gold[1], "the divider before it gold")
 	equal(wheel.spokes[2][2].colorTexture[1], UI.COLOR.gold[1], "and the one after it")
 	check(wheel.spokes[3][2].colorTexture[1] ~= UI.COLOR.gold[1], "the other bronze")

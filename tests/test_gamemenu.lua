@@ -1,5 +1,5 @@
--- The Game Menu's Padline button: it sits under Options and the game's buttons below move down;
--- laid out again it doesn't move twice; A closes the menu with the game's own B and Padline
+-- The Game Menu's FamiliarPad button: it sits under Options and the game's buttons below move down;
+-- laid out again it doesn't move twice; A closes the menu with the game's own B and FamiliarPad
 -- opens once; with the game's controller menus off it clicks Return to Game instead; in a fight
 -- the secure button is left alone and still works.
 
@@ -62,20 +62,20 @@ end
 function Run(ns)
 	ns.db.welcomed = true -- (the first open shows the setup guide; that has its own test)
 	local UI = ns.UI
-	local button = _G.PadlineGameMenu
-	check(button ~= nil, "Padline made its Game Menu button at login")
+	local button = _G.FamiliarPadGameMenu
+	check(button ~= nil, "FamiliarPad made its Game Menu button at login")
 	if not button then
 		return
 	end
 	equal(button:GetParent(), menu, "a direct child of the Game Menu, where the game's cursor finds it")
-	equal(button:GetText(), "Padline", "it says Padline")
+	equal(button:GetText(), "FamiliarPad", "it says FamiliarPad")
 
 	local function Near(a, b) return a and b and math.abs(a - b) < 0.5 end
 	local function Placed(when)
 		check(button:IsShown(), "shown " .. when)
 		check(Near(button:GetTop(), byText.Options:GetBottom()), "right under Options " .. when)
-		local edit = _G.PadlineGameMenuEditMode
-		check(edit and edit:IsShown() and Near(edit:GetTop(), button:GetBottom()), "Padline Edit Mode right under it " .. when)
+		local edit = _G.FamiliarPadGameMenuEditMode
+		check(edit and edit:IsShown() and Near(edit:GetTop(), button:GetBottom()), "FamiliarPad Edit Mode right under it " .. when)
 		check(edit and Near(byText.AddOns:GetTop(), edit:GetBottom() - 20), "AddOns moved down under both " .. when)
 		check(Near(byText["Exit Game"]:GetTop(), byText["Log Out"]:GetBottom()), "Log Out and Exit Game still together " .. when)
 	end
@@ -91,27 +91,27 @@ function Run(ns)
 	Placed("laid out again")
 	equal(menu:GetHeight(), height, "laid out again, it doesn't grow twice")
 
-	-- A on it: the game's B closes the menu, then Padline opens, once for the press and release.
+	-- A on it: the game's B closes the menu, then FamiliarPad opens, once for the press and release.
 	MOCK.Advance(1)
 	button:Click("LeftButton", true)
 	check(not menu:IsShown(), "the press closed the Game Menu the game's own way")
 	button:Click("LeftButton", false)
 	MOCK.Advance(0.1)
-	check(UI.window and UI.window:IsShown(), "Padline opened")
+	check(UI.window and UI.window:IsShown(), "FamiliarPad opened")
 	UI.window:Hide()
 	MOCK.Advance(0.1)
 	check(not UI.window:IsShown(), "the release didn't open it a second time")
 
-	-- Padline Edit Mode under Padline (the author, 8 Dec 9:28 PM CT: not over the game's Edit Mode button).
-	local edit = _G.PadlineGameMenuEditMode
+	-- FamiliarPad Edit Mode under FamiliarPad (the author, 8 Dec 9:28 PM CT: not over the game's Edit Mode button).
+	local edit = _G.FamiliarPadGameMenuEditMode
 	menu:Show()
-	equal(edit:GetText(), "Padline Edit Mode", "it says Padline Edit Mode")
+	equal(edit:GetText(), "FamiliarPad Edit Mode", "it says FamiliarPad Edit Mode")
 	check(not Near(edit:GetTop(), byText["Edit Mode"]:GetTop()), "not over the game's Edit Mode button")
 	MOCK.Advance(1)
 	edit:Click("LeftButton", true)
 	check(not menu:IsShown(), "the press closes the menu the game's own way")
 	MOCK.Advance(0.1)
-	check(UI.EditMode.State() ~= nil and UI.EditMode.State().pieces ~= nil, "and Padline's Edit Mode opens")
+	check(UI.EditMode.State() ~= nil and UI.EditMode.State().pieces ~= nil, "and FamiliarPad's Edit Mode opens")
 	UI.EditMode.Leave(true)
 
 	-- Controller menus off: the menu has Return to Game, and the button clicks that.
@@ -125,7 +125,7 @@ function Run(ns)
 	button:Click("LeftButton", true)
 	check(not menu:IsShown(), "Return to Game closed the menu")
 	MOCK.Advance(0.1)
-	check(UI.window:IsShown(), "and Padline opened")
+	check(UI.window:IsShown(), "and FamiliarPad opened")
 	UI.window:Hide()
 	menu.closeButton = nil
 
@@ -136,14 +136,14 @@ function Run(ns)
 	MOCK.combat = true
 	MOCK.Fire("PLAYER_REGEN_DISABLED")
 	menu:Show()
-	check(Near(byText.AddOns:GetTop(), _G.PadlineGameMenuEditMode:GetBottom() - 20), "in a fight, AddOns still moves down under both")
+	check(Near(byText.AddOns:GetTop(), _G.FamiliarPadGameMenuEditMode:GetBottom() - 20), "in a fight, AddOns still moves down under both")
 	MOCK.Advance(1)
 	button:Click("LeftButton", true)
 	check(not menu:IsShown(), "in a fight, the press still closes the menu")
 	MOCK.Advance(0.1)
-	-- (Redesign group 1, promise 9: Padline doesn't open in a fight. The game's own words show in
+	-- (Redesign group 1, promise 9: FamiliarPad doesn't open in a fight. The game's own words show in
 	-- its red error line, and nothing is queued.)
-	check(not UI.window:IsShown(), "and Padline doesn't open in a fight")
+	check(not UI.window:IsShown(), "and FamiliarPad doesn't open in a fight")
 	equal(errors[#errors], ERR_NOT_IN_COMBAT, "the game's own words say why, in its error line")
 	MOCK.combat = false
 	MOCK.Fire("PLAYER_REGEN_ENABLED")

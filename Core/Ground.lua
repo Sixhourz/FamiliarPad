@@ -2,7 +2,7 @@
 -- of Fire, Blizzard, Flamestrike, Hurricane, Volley, Flare, Distract) takes two presses in the
 -- game, one to show the circle and one to drop it. This turns it into one press.
 --
---   Press Twice      the game's way. Nothing of Padline's changes (the default).
+--   Press Twice      the game's way. Nothing of FamiliarPad's changes (the default).
 --   At Your Target   the cast written twice in one macro: the first line puts the circle on the
 --                    target, the second drops it there. A harmful spell needs a living enemy, a
 --                    helpful one (Healing Rain) anyone living. With nobody to drop it on, With No
@@ -18,7 +18,7 @@
 -- 29 Oct, said a second /use never throws it). Show the Circle with an item is the item's own
 -- press: no macro can drop an item's circle.
 --
--- In Padline: ns.GroundMacro(action) is the one place the macro text is made. Core/Press.lua
+-- In FamiliarPad: ns.GroundMacro(action) is the one place the macro text is made. Core/Press.lua
 -- puts it on a layer in place of the action, and takes a button whose crossbar slot holds a
 -- ground spell (its other sets still do what the game's slots hold); rings do the same with their
 -- slices (Core/Rings.lua). All written out of a fight, when the setting or a slot changes.
@@ -199,7 +199,7 @@ local function Helpful(id)
 	return C_Spell.IsSpellHelpful(id) and not (C_Spell.IsSpellHarmful and C_Spell.IsSpellHarmful(id)) and true or false
 end
 
--- The spell or item an action stands for: a Padline bind, or a crossbar slot ({ kind = "action",
+-- The spell or item an action stands for: a FamiliarPad bind, or a crossbar slot ({ kind = "action",
 -- shows = ... }). nil for anything else (a macro of the player's own decides for itself).
 local function Thing(action)
 	if type(action) ~= "table" then
@@ -229,7 +229,7 @@ function ns.GroundMacro(action, mode, noTarget)
 		if not yes then
 			return nil
 		end
-		-- (A bind that names its spell is cast by name, as Padline's own spell attribute does: a
+		-- (A bind that names its spell is cast by name, as FamiliarPad's own spell attribute does: a
 		-- ring's slice, its highest rank. One that holds only an id, with that id's rank.)
 		slash, value = "/cast ", thing.name or CastName(thing.id, name)
 		if not value then

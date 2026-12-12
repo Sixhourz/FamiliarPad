@@ -1,4 +1,4 @@
--- Interface › Bags: whether the game's bag key opens Padline's bags, where they open and how big
+-- Interface › Bags: whether the game's bag key opens FamiliarPad's bags, where they open and how big
 -- (UI/Bags.lua), and what happens on its own at a vendor (both Off to start: selling and paying
 -- should be the player's own press).
 
@@ -24,8 +24,8 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Bags", {
-					Toggle("Use Padline's Bags", "use", "The game's bag key and a vendor open Padline's bags. Off: the game's own bags."),
-					{ label = "Open Bags", kind = "text", get = function() return "/padline bags" end,
+					Toggle("Use FamiliarPad's Bags", "use", "The game's bag key and a vendor open FamiliarPad's bags. Off: the game's own bags."),
+					{ label = "Open Bags", kind = "text", get = function() return "/fpad bags" end,
 						open = function() UI.window:Hide() UI.Bags.Open() end,
 						about = "Opens them now. A Special action or a ring can open them too." },
 				} },

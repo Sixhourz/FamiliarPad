@@ -5,7 +5,7 @@
 --     section for General, each spec, Items, Macros, Special actions and Rings, with counts;
 --  3. sections open and close with A; the list runs in two columns, D-pad Left / Right hop them;
 --  4. a row shows its button, or Not Bound; Special actions is one section with its four
---     groups inside as headings that focus skips; the game's own buttons and Padline's
+--     groups inside as headings that focus skips; the game's own buttons and FamiliarPad's
 --     defaults show too; the prompt line names only what works (redesign group 2);
 --  5. A on a row is Bind: Quick Bind opens with it in hand, the next button takes it, the
 --     list comes back and shows it; X is Unbind, the game's own face action too;
@@ -232,8 +232,8 @@ function Run(ns)
 	At("Target Nearest Enemy")
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDDOWN")
-	contains(Line().count:GetText(), "trigger-rb", "Target Nearest Enemy shows RB: Padline's default targeting")
-	check(ns.CombatAction("", "rb") ~= nil, "set up: RB has Padline's default")
+	contains(Line().count:GetText(), "trigger-rb", "Target Nearest Enemy shows RB: FamiliarPad's default targeting")
+	check(ns.CombatAction("", "rb") ~= nil, "set up: RB has FamiliarPad's default")
 	MOCK.Pad("PAD3")
 	equal(ns.DefaultAction("", "rb"), nil, "X takes a default off its button too (the author, 9 Dec: \"I can't unbind them\")")
 	contains(page.result.text:GetText(), "is off its button", "and the panel says so")
@@ -335,7 +335,7 @@ function Run(ns)
 		rows[index] = row.label
 		at[row.label] = index
 	end
-	equal(table.concat(rows, ", "), "Hold Time, Hold Timer, Hold Timer Delay, Crosshair Hold Ring Size, Out of Combat Buttons, {menu} Opens Padline's Main Menu, {menu} Goes Back First, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Copy From Another Spec, Reset Keybindings, Undo", "its eleven settings, and the Undo row")
+	equal(table.concat(rows, ", "), "Hold Time, Hold Timer, Hold Timer Delay, Crosshair Hold Ring Size, Out of Combat Buttons, {menu} Opens FamiliarPad's Main Menu, {menu} Goes Back First, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Copy From Another Spec, Reset Keybindings, Undo", "its eleven settings, and the Undo row")
 	-- Double Tap (Core/DoubleTap.lua, tests/test_doubletap.lua): both Off, Fast.
 	equal(UI.RowValue(rows["Double Tap Speed"]), "Fast", "Double Tap Speed starts Fast")
 	check(not rows["Double Tap {lt}"].get() and not rows["Double Tap {rt}"].get(), "both Double Tap switches start Off")
@@ -350,7 +350,7 @@ function Run(ns)
 	rows["Hold Time"].set(3)
 	-- Out of Combat Buttons.
 	ns.SetBind("LT", "left", "idle", JUDGE)
-	local button = _G["PadlineButton" .. ns.SPOT.left.index]
+	local button = _G["FamiliarPadButton" .. ns.SPOT.left.index]
 	check(button:GetAttribute("l-idle-type") ~= nil, "a button with an Out of Combat action uses it")
 	rows["Out of Combat Buttons"].set(false)
 	equal(button:GetAttribute("l-idle-type"), nil, "Out of Combat Buttons off: no button uses its Out of Combat action")

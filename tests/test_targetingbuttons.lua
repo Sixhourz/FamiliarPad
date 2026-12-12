@@ -39,7 +39,7 @@ function Run(ns)
 		return table.concat(titles, " | ")
 	end
 
-	-- 1. From the binds: Padline's start.
+	-- 1. From the binds: FamiliarPad's start.
 	local groups = UI.TargetingGroups()
 	local by = {}
 	for _, group in ipairs(groups) do
@@ -149,7 +149,7 @@ function Run(ns)
 	MOCK.uiParentSize = { 1920, 1080 }
 	UI.FitToScreen()
 
-	-- 4. Padline's Targeting off.
+	-- 4. FamiliarPad's Targeting off.
 	ns.SetOwnTargeting(false)
 	UI.ShowPage(page)
 	check(page.list.empty:IsShown(), "off: the page says so")

@@ -1,8 +1,8 @@
 -- The game's Start menu (GamepadRadial, Blizzard_GamePad): where it opens. Its look is the
--- game's own wheel, which Padline's rings are now drawn like (UI/Wheel.lua; until 8 Dec Padline
+-- game's own wheel, which FamiliarPad's rings are now drawn like (UI/Wheel.lua; until 8 Dec FamiliarPad
 -- hid the game's wheel behind a plain dark circle to match its rings, the wrong way round).
 -- It stays the game's own menu: opening the game's windows from an addon's code breaks the
--- controller's focus, so Padline only changes where it sits and its size (its scale and place),
+-- controller's focus, so FamiliarPad only changes where it sits and its size (its scale and place),
 -- never what it does. The game's place is to the right of the middle (x = 312, as
 -- blizzard_gamepad/ui/radials/gamepadradial.xml has it), at the game's size.
 
@@ -29,9 +29,9 @@ function Start.Apply()
 	if not menu or InCombatLockdown() then
 		return
 	end
-	-- (With the game's Gamepad mode off, Padline is off: the menu is where the game has it.)
+	-- (With the game's Gamepad mode off, FamiliarPad is off: the menu is where the game has it.)
 	local where = ns.Active() and ns.db.ringLook.startAt or "game"
-	-- (The game's place and size: left alone, unless Padline moved it this session.)
+	-- (The game's place and size: left alone, unless FamiliarPad moved it this session.)
 	if where == "game" and not Start.moved then
 		return
 	end

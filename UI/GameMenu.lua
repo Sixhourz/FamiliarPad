@@ -1,20 +1,20 @@
--- A Padline button in the game's Game Menu (Start › Game Menu, or Escape; the one with Options
--- and Log Out), so someone who doesn't know Hold L3 + R3 or /padline can still find Padline.
+-- A FamiliarPad button in the game's Game Menu (Start › Game Menu, or Escape; the one with Options
+-- and Log Out), so someone who doesn't know Hold L3 + R3 or /fpad can still find FamiliarPad.
 --
 -- How the Game Menu works in Forever 1.60.1 (blizzard_gamemenu/shared/gamemenuframe.lua and
 -- blizzard_sharedxml/shared/frame/mainmenuframetemplates.lua): each time it shows, InitButtons
 -- takes its buttons from a pool and Layout stacks them (36 high, no gap, sections 20 apart).
--- Padline doesn't add to that list: a button the game's list holds runs its click from the
+-- FamiliarPad doesn't add to that list: a button the game's list holds runs its click from the
 -- game's own code, and a click handler of an addon's in there would count every button of the
--- menu (Log Out, Exit Game) as touched by an addon. So the button is Padline's own, a direct
+-- menu (Log Out, Exit Game) as touched by an addon. So the button is FamiliarPad's own, a direct
 -- child of the menu (the game's controller cursor finds buttons there), placed under Options
 -- (or the Shop, if the game shows one) after every Layout, with the game's buttons below moved
 -- down to make room.
 --
 -- Closing the menu: an addon that hides the Game Menu from its own code marks the game's window
 -- handling as an addon's, and the game's bars can be blocked in the next fight. So the button is
--- a secure one that closes the menu the game's own way, then Padline opens:
---   * with the game's controller menus on (Padline needs the Gamepad setting on, so nearly
+-- a secure one that closes the menu the game's own way, then FamiliarPad opens:
+--   * with the game's controller menus on (FamiliarPad needs the Gamepad setting on, so nearly
 --     always): it presses the game's own B (the menu's Back, InputFunctionBindingButton_PAD2);
 --   * with them off the menu has a Return to Game button (AddCloseButton), and it clicks that.
 -- A secure button can't be shown, moved or changed in a fight, so it is made at login and placed
@@ -27,8 +27,8 @@ local UI = ns.UI
 local GameMenu = {}
 UI.GameMenu = GameMenu
 
-GameMenu.NAME = "PadlineGameMenu"
-GameMenu.EDIT_NAME = "PadlineGameMenuEditMode"
+GameMenu.NAME = "FamiliarPadGameMenu"
+GameMenu.EDIT_NAME = "FamiliarPadGameMenuEditMode"
 GameMenu.HEIGHT = 36 -- MainMenuFrameButtonTemplate (mainmenuframetemplates.xml); the game's buttons stack with no gap
 GameMenu.BACK = "/click InputFunctionBindingButton_PAD2 LeftButton 1\n/click InputFunctionBindingButton_PAD2 LeftButton 0"
 
@@ -86,7 +86,7 @@ local function Aim(menu, which)
 	end
 end
 
--- After the press has closed the game's menu, Padline opens (once: the press and the release
+-- After the press has closed the game's menu, FamiliarPad opens (once: the press and the release
 -- both come through, and a mouse click acts on the release).
 local function Open()
 	local now = GetTime()
@@ -101,7 +101,7 @@ local function Open()
 	end)
 end
 
--- Padline Edit Mode, a second button right under Padline (the author, 8 Dec 9:28 PM CT: lying over the
+-- FamiliarPad Edit Mode, a second button right under FamiliarPad (the author, 8 Dec 9:28 PM CT: lying over the
 -- game's own Edit Mode button was buggy; the game's Edit Mode button stays the game's).
 local function OpenEditMode()
 	local now = GetTime()
@@ -136,12 +136,12 @@ function GameMenu.Make()
 	if button or not menu or InCombatLockdown() then
 		return button
 	end
-	button = MakeOne(GameMenu.NAME, "Padline", menu, Open)
-	editButton = MakeOne(GameMenu.EDIT_NAME, "Padline " .. (type(HUD_EDIT_MODE_MENU) == "string" and HUD_EDIT_MODE_MENU or "Edit Mode"), menu, OpenEditMode)
+	button = MakeOne(GameMenu.NAME, "FamiliarPad", menu, Open)
+	editButton = MakeOne(GameMenu.EDIT_NAME, "FamiliarPad " .. (type(HUD_EDIT_MODE_MENU) == "string" and HUD_EDIT_MODE_MENU or "Edit Mode"), menu, OpenEditMode)
 	return button
 end
 
--- After each Layout of the game's menu: Padline and Padline Edit Mode under Options (or the
+-- After each Layout of the game's menu: FamiliarPad and FamiliarPad Edit Mode under Options (or the
 -- Shop), the rest down.
 function GameMenu.Place()
 	local menu = _G.GameMenuFrame
@@ -150,7 +150,7 @@ function GameMenu.Place()
 	end
 	local line, all = GameButtons(menu)
 	if not InCombatLockdown() then
-		-- (With the game's Gamepad mode off, Padline is off: the menu is the game's own.)
+		-- (With the game's Gamepad mode off, FamiliarPad is off: the menu is the game's own.)
 		if not line or not ns.Active() then
 			button:Hide()
 			editButton:Hide()

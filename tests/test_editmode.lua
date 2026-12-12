@@ -1,6 +1,6 @@
 -- Edit Mode: boxes for every piece, the D-pad jumps toward a piece, A picks up, the left stick
 -- slides, the D-pad nudges, snapping lines up with the middle, B puts back, LT / RT size,
--- Y Options, X hides, Menu saves (the game's pieces into the game's own layout, a "Padline"
+-- Y Options, X hides, Menu saves (the game's pieces into the game's own layout, a "FamiliarPad"
 -- copy when a preset is in use), B leaves and puts everything back, a fight closes it.
 
 local saves, added = MOCK.editModeSaves, MOCK.editModeAdded
@@ -29,7 +29,7 @@ function Run(ns)
 	local page = UI.CurrentPage()
 	local labels = {}
 	for _, row in ipairs(page.rows) do labels[row.label] = row end
-	check(labels["Player Frame"] and labels["Target Frame"] and labels["Padline Bar"], "the page lists the game's pieces and Padline's")
+	check(labels["Player Frame"] and labels["Target Frame"] and labels["FamiliarPad Bar"], "the page lists the game's pieces and FamiliarPad's")
 	contains(labels["Target Frame"].get(), "X +300, Y +250", "and where each is")
 
 	UI.Select(page, 1)
@@ -110,7 +110,7 @@ function Run(ns)
 	near(Place(player)[2], 250, 0.01, "B puts it back where it was")
 	equal(state.changes, 1, "and that isn't a change")
 
-	-- Padline's bar: size, Options, Show.
+	-- FamiliarPad's bar: size, Options, Show.
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
 	equal(state.at, bar, "D-pad down twice to the bar")
@@ -169,8 +169,8 @@ function Run(ns)
 	equal(state.held, nil, "a locked piece won't pick up")
 
 	-- Options closes through the game's unsaved box (group 4 review: Options means the same in
-	-- every piece); Save and Exit saves: Padline's settings stay, the game's pieces go into a
-	-- "Padline" copy of the preset.
+	-- every piece); Save and Exit saves: FamiliarPad's settings stay, the game's pieces go into a
+	-- "FamiliarPad" copy of the preset.
 	local words = {}
 	for _, text in ipairs(EM.Overlay().hints) do
 		if text:IsShown() then
@@ -192,7 +192,7 @@ function Run(ns)
 	local saved = saves[1]
 	equal(#saved.layouts, 3, "the two presets and the new layout")
 	local layout = saved.layouts[3]
-	equal(layout.layoutName, "Padline", "a copy of the preset named Padline")
+	equal(layout.layoutName, "FamiliarPad", "a copy of the preset named FamiliarPad")
 	equal(layout.layoutType, 1, "an account layout")
 	equal(saved.activeLayout, 3, "and in use")
 	equal(added[1] and added[1][1], 3, "the game is told a layout was added")
@@ -249,7 +249,7 @@ function Run(ns)
 	equal(point .. " " .. px, "CENTER -300", "Player Frame's own anchor is back")
 	equal(#saves, 1, "nothing saved")
 
-	-- Y on Padline's piece: Reset To Default.
+	-- Y on FamiliarPad's piece: Reset To Default.
 	EM.Enter()
 	state = EM.State()
 	MOCK.Pad("PAD4")
@@ -346,7 +346,7 @@ function Run(ns)
 		check(overlay.statusBar:GetBottom() > overlay.hintBar:GetTop(), "the status line over it")
 	end
 	EM.Leave(true)
-	-- With a character layout saved, the "Padline" copy goes before it (the game keeps account
+	-- With a character layout saved, the "FamiliarPad" copy goes before it (the game keeps account
 	-- layouts first), and a frame at scale 0.5 saves its offsets in its own scale.
 	local getLayouts = C_EditMode.GetLayouts
 	C_EditMode.GetLayouts = function()
@@ -356,15 +356,26 @@ function Run(ns)
 	local before = #saves
 	ns.SaveGameLayout({ { TargetFrame, 100, 50 } })
 	local info = saves[before + 1]
-	equal(info.layouts[3].layoutName .. ", " .. info.layouts[4].layoutName, "Padline, Mine",
-		"the Padline copy goes before a character layout")
+	equal(info.layouts[3].layoutName .. ", " .. info.layouts[4].layoutName, "FamiliarPad, Mine",
+		"the FamiliarPad copy goes before a character layout")
 	equal(info.activeLayout, 3, "and is the one in use")
 	local scaled = info.layouts[3].systems[2].anchorInfo
 	equal(scaled.offsetX .. " " .. scaled.offsetY, "200 100", "offsets in the frame's own scale")
 	TargetFrame:SetScale(1)
+	-- The layout the add-on made under its old name is taken over and renamed, never copied again
+	-- (the author's game has one: the rename, 11 Dec 5:40 PM).
+	C_EditMode.GetLayouts = function()
+		return { activeLayout = 2, layouts = { { layoutName = "Pad" .. "line", layoutType = 1, systems = { { system = TargetFrame.system, systemIndex = TargetFrame.systemIndex } } } } }
+	end
+	before = #saves
+	ns.SaveGameLayout({ { TargetFrame, 100, 50 } })
+	info = saves[before + 1]
+	equal(#info.layouts, 3, "no second copy: the two presets and the old one")
+	equal(info.layouts[3].layoutName, "FamiliarPad", "the old one renamed FamiliarPad")
+	equal(info.activeLayout, 3, "and in use")
 	C_EditMode.GetLayouts = getLayouts
 
-	-- A game piece's size (the author, 8 Dec: "Padline can't resize the elements?"): LT / RT step it by
+	-- A game piece's size (the author, 8 Dec: "FamiliarPad can't resize the elements?"): LT / RT step it by
 	-- the game's own step, the frame shows it, and Save writes the game's setting into its layout.
 	local function Find(id)
 		for _, piece in ipairs(EM.State().pieces) do
@@ -414,7 +425,7 @@ function Run(ns)
 		[11] = { setting = 11, type = 2, minValue = 120, maxValue = 800, stepSize = 1, isCompositeNumberSetting = true,
 			compositeNumberHundredsSetting = 2, compositeNumberTensAndOnesSetting = 3 },
 	}
-	local chat = CreateFrame("Frame", "PadlineTestChat", UIParent)
+	local chat = CreateFrame("Frame", "FamiliarPadTestChat", UIParent)
 	chat:SetSize(430, 190)
 	chat:SetPoint("CENTER", UIParent, "CENTER", -500, -300)
 	chat.system, chat.systemIndex, chat.systemNameString = 5, 1, "Chat Frame"
@@ -462,7 +473,7 @@ function Run(ns)
 	EM.Leave(true)
 	check(chat:GetWidth() ~= wide and chat:GetHeight() ~= tall, "leaving without saving puts its size back")
 	EditModeManagerFrame = nil
-	_G.PadlineTestChat = nil
+	_G.FamiliarPadTestChat = nil
 
 	-- Every piece the game's own Edit Mode has, from its list (the author, 8 Dec: the XP and reputation
 	-- bars and the Damage Meter were missing).
@@ -496,7 +507,7 @@ function Run(ns)
 	check(names[PlayerFrame.systemNameString or ""] or names["Player Frame"] or names["PlayerFrame"], "the pieces on the screen")
 	local count = 0
 	for _ in pairs(names) do count = count + 1 end
-	equal(count, 3, "and not the game's controller bar under Padline's")
+	equal(count, 3, "and not the game's controller bar under FamiliarPad's")
 	C_EditMode.GetAccountSettings = function() return {} end
 	names = {}
 	for _, piece in ipairs(ns.PiecesInUse()) do

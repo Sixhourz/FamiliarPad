@@ -106,7 +106,7 @@ page = UI.AddPage({
 			},
 			{
 				{ "Game Start menu", {
-					Row("choice", "Position", "startAt", "Where the game's Start menu opens: the game's place (right of the middle, at the game's size), the middle of the screen or where rings open (both at the rings' size, and over the bar). It keeps the game's own look, which Padline's rings follow.", {
+					Row("choice", "Position", "startAt", "Where the game's Start menu opens: the game's place (right of the middle, at the game's size), the middle of the screen or where rings open (both at the rings' size, and over the bar). It keeps the game's own look, which FamiliarPad's rings follow.", {
 						width = 160, choices = { { "game", "The game's place" }, { "centre", "Screen centre" }, { "rings", "Where rings open" } } }),
 				} },
 			},

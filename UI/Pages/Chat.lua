@@ -12,7 +12,7 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Chat", {
-					{ label = "Open Chat Keyboard", kind = "text", get = function() return "/padline chat" end,
+					{ label = "Open Chat Keyboard", kind = "text", get = function() return "/fpad chat" end,
 						open = function() UI.window:Hide() UI.Chat.Open() end,
 						about = "Opens it now. Keybindings can put Chat Keyboard on a button (Special actions)." },
 					{ label = "Suggest Words", kind = "toggle", default = ns.defaults.chat.suggest,

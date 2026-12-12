@@ -1,7 +1,7 @@
 -- The Main Menu ring (the author, 11 Dec 11:13 PM CT: "we cannot add anything to WoW's default game
 -- menu wheel ... we'd want everything that exists and our own"; 11:15 PM CT: "Reuse its icons
--- please. The game menu wheel should look slightly different"). Padline's own copy of the game's
--- Start wheel, made as one of Padline's built-in rings (rule 9: Core/Rings.lua, UI/Ring.lua).
+-- please. The game menu wheel should look slightly different"). FamiliarPad's own copy of the game's
+-- Start wheel, made as one of FamiliarPad's built-in rings (rule 9: Core/Rings.lua, UI/Ring.lua).
 --
 -- Everything here is the game's own: its entries, places, pages, names (RADIAL_LABEL_*) and
 -- icons (gamepad-radial-icon-*), from blizzard_gamepad gamepadradial.lua (fdid 8131543) at
@@ -10,18 +10,18 @@
 -- the thumb learns it (overseer, 11 Dec): the game's own at its compass points.
 --
 -- Each place is a secure press: a /click of the game's own button for that window, or a slash
--- command. Nothing is opened from Padline's Lua (an add-on opening the game's windows breaks the
+-- command. Nothing is opened from FamiliarPad's Lua (an add-on opening the game's windows breaks the
 -- game's controller handling of them: Controller Forever's notes, the author's rule of 10 Dec). The
 -- game's wheel itself can't be added to: an add-on's entry is tainted data it reads each time it
 -- fills (docs/GAME_FACTS.md). Three of its entries need another way in. View Buffs presses the
 -- game's own button for it on its LB + RB Shortcuts bar (as Controller Forever's View Buffs does;
 -- the author saw it work, typed in chat, 11 Dec). The game's Game Menu button answers only a real mouse
 -- pointer over it, so Game Menu gives {bottom} the game's own Game Menu key for a few seconds
--- (Controller Forever's wheel does the same). Chat opens Padline's Chat Keyboard. Minimap Settings
+-- (Controller Forever's wheel does the same). Chat opens FamiliarPad's Chat Keyboard. Minimap Settings
 -- is not here: it opens only from the game's own wheel or with the mouse (the author, 11 Dec: opening
 -- the game's wheel for it "isn't needed").
 --
--- Padline's own on the page it opens on: Padline, Quick Bind, Padline Edit Mode and Reload UI
+-- FamiliarPad's own on the page it opens on: FamiliarPad, Quick Bind, FamiliarPad Edit Mode and Reload UI
 -- (the author, 11 Dec 11:38 PM CT; Reload UI the overseer's call). A fixed layout: nothing here is
 -- edited from the Rings page. Start opens it, on by default (the author's own exception to "a first
 -- enable takes over nothing"): ns.db.mainMenu.start (Core/MainMenu.lua, below).
@@ -49,9 +49,9 @@ local function Label(global, fallback)
 end
 
 -- An entry: key, the game's name (its global and the English text), the game's icon atlas, and
--- how it opens: command (a game command Padline already fires, ns.CommandMacro), click (the game's
+-- how it opens: command (a game command FamiliarPad already fires, ns.CommandMacro), click (the game's
 -- buttons, the first this client has), press (a game button that acts on the down press: a down,
--- then an up), slash (a slash command) or special (Padline's own special action). usable: greyed
+-- then an up), slash (a slash command) or special (FamiliarPad's own special action). usable: greyed
 -- while it says no (unusable: the word why). about: a line for the Rings page.
 local E = {}
 E.groupfinder = { label = { "RADIAL_LABEL_GROUP_FINDER", "Group Finder" }, icon = "gamepad-radial-icon-groupfinder", click = { "LFDMicroButton" } }
@@ -81,7 +81,7 @@ E.character = { label = { "RADIAL_LABEL_CHARACTER", "Character" }, icon = "gamep
 E.talents = { label = { "RADIAL_LABEL_TALENTS", "Talents" }, icon = "gamepad-radial-icon-talents", command = "TOGGLETALENTS" }
 E.quests = { label = { "RADIAL_LABEL_QUEST_MAPS", "Quest & Maps" }, icon = "gamepad-radial-icon-quests", command = "TOGGLEQUESTLOG" }
 E.chat = { label = { "RADIAL_LABEL_CHAT", "Chat" }, icon = "gamepad-radial-icon-chat", special = "CHAT",
-	about = "Opens Padline's Chat Keyboard. The game's own Chat opens only from the game's own wheel." }
+	about = "Opens FamiliarPad's Chat Keyboard. The game's own Chat opens only from the game's own wheel." }
 -- Game Menu, in one press (the author, 11 Dec 2:37 PM CT: "a must"). The game's button for it
 -- (MainMenuMicroButton) acts only with the mouse pointer over it (MainMenuMicroButtonMixin:OnClick,
 -- IsMouseOver, mainmenubarmicrobuttons.lua 71346); that check is all that stops a click. So the
@@ -91,18 +91,18 @@ E.chat = { label = { "RADIAL_LABEL_CHAT", "Chat" }, icon = "gamepad-radial-icon-
 -- a few seconds (MainMenu.Arm), out of a fight.
 MainMenu.GAME_MENU_BUTTON = "MainMenuMicroButton"
 E.gamemenu = { label = { "RADIAL_LABEL_GAME_MENU", "Game Menu" }, icon = "gamepad-radial-icon-gamemenu",
-	slash = "/padline gamemenu place\n/click " .. MainMenu.GAME_MENU_BUTTON .. "\n/padline gamemenu after",
+	slash = "/fpad gamemenu place\n/click " .. MainMenu.GAME_MENU_BUTTON .. "\n/fpad gamemenu after",
 	arm = "TOGGLEGAMEMENU", about = "Opens the game's Game Menu, in a fight too." }
 E.spellbook = { label = { "RADIAL_LABEL_SPELLBOOK", "Spellbook" }, icon = "gamepad-radial-icon-spellbook", command = "TOGGLESPELLBOOK" }
 E.clock = { label = { "RADIAL_LABEL_CLOCK", "Clock" }, icon = "gamepad-radial-icon-stopwatch", click = { "TimeManagerClockButton" }, slash = "/stopwatch" }
 E.calendar = { label = { "RADIAL_LABEL_CALENDAR", "Calendar" }, icon = "gamepad-radial-icon-calendar", click = { "GameTimeFrame" }, slash = "/calendar" }
 E.pvp = { label = { "RADIAL_LABEL_PVP", "PvP" }, icon = "Crosshair_PVP_128", slash = "/pvp" }
-E.padline = { label = { nil, "Padline" }, icon = "gamepad-radial-icon-controllermap", special = "OPENPADLINE", own = true,
-	about = "Opens Padline's window. Out of a fight only." }
+E.padline = { label = { nil, "FamiliarPad" }, icon = "gamepad-radial-icon-controllermap", special = "OPENPADLINE", own = true,
+	about = "Opens FamiliarPad's window. Out of a fight only." }
 E.quickbind = { label = { nil, "Quick Bind" }, icon = "gamepad-radial-icon-editcrossbars-up", special = "QUICKBIND", own = true,
 	about = "Opens Quick Bind. Out of a fight only." }
-E.editmode = { label = { nil, "Padline Edit Mode" }, icon = "gamepad-radial-icon-editradials-up", slash = "/padline edit", own = true,
-	about = "Opens Padline Edit Mode. Out of a fight only." }
+E.editmode = { label = { nil, "FamiliarPad Edit Mode" }, icon = "gamepad-radial-icon-editradials-up", slash = "/fpad edit", own = true,
+	about = "Opens FamiliarPad Edit Mode. Out of a fight only." }
 E.reload = { label = { "RELOADUI", "Reload UI" }, icon = "gamepad-radial-icon-gamemenu2", slash = "/reload", own = true,
 	about = "Reloads the interface." }
 -- The Emotes page: the game's eight target emotes, in its order, drawn as words (no icons).
@@ -117,12 +117,12 @@ for _, emote in ipairs(EMOTES) do
 end
 MainMenu.ENTRIES = E
 
--- The pages in Padline's order: slice 1 at the top, then clockwise (ns.SliceAt), each page its own
--- size. the author, 11 Dec 11:38 PM CT: "More slices on the main page so Padline's own slices are a part
+-- The pages in FamiliarPad's order: slice 1 at the top, then clockwise (ns.SliceAt), each page its own
+-- size. the author, 11 Dec 11:38 PM CT: "More slices on the main page so FamiliarPad's own slices are a part
 -- of the main page." Left: the game's eight at its places, less Minimap Settings (closed up). Middle, the page it opens on: ten,
--- the game's eight in its order (Character north, Game Menu south) with Padline and Reload UI
+-- the game's eight in its order (Character north, Game Menu south) with FamiliarPad and Reload UI
 -- between them. Right (R1): the game's three, closed up (its five empty places gone), then Quick
--- Bind and Padline Edit Mode (the author, 11 Dec 3:16 PM CT: the main page was too crowded with twelve).
+-- Bind and FamiliarPad Edit Mode (the author, 11 Dec 3:16 PM CT: the main page was too crowded with twelve).
 -- Emotes: the game's eight at its places.
 MainMenu.PAGE_KEYS = {
 	{ "shop", "legacy", "groupfinder", "collections", "buffs", "social", "communities" },
@@ -145,8 +145,8 @@ function MainMenu.Macro(entry)
 	return ns.ClickMacro(entry.click) or entry.slash
 end
 
--- The game's button an entry's press clicks (nil: a slash command or Padline's own), for the log
--- and /padline check.
+-- The game's button an entry's press clicks (nil: a slash command or FamiliarPad's own), for the log
+-- and /fpad check.
 function MainMenu.Target(entry)
 	if entry.press then
 		return entry.press
@@ -167,7 +167,7 @@ function MainMenu.Label(entry)
 	return Label(entry.label[1] or "", entry.label[2])
 end
 
--- One page's slices in Padline's order, each a "menu" action:
+-- One page's slices in FamiliarPad's order, each a "menu" action:
 -- { kind = "menu", name = key, text = label, macro, atlas, about, own, words, target, usable }.
 function MainMenu.PageSlices(page)
 	local slices = {}
@@ -298,12 +298,12 @@ ns.AddRingSource(MainMenu.ID, Label("FRAME_LABEL_MAIN_MENU", "Main Menu"), funct
 	pages.down = Label("RADIAL_LABEL_TOGGLE_SIT", "Sit / Stand")
 	pages.back = Label("BACK", "Back")
 	return pages[MainMenu.FIRST], pages
-end, "The game's own menu wheel as a Padline ring: everything on its wheel, in its places, with Padline's own on the page it opens on. {lb} / {rb} change page, {up} is Emotes, {down} is Sit / Stand. Its order is fixed.",
+end, "The game's own menu wheel as a FamiliarPad ring: everything on its wheel, in its places, with FamiliarPad's own on the page it opens on. {lb} / {rb} change page, {up} is Emotes, {down} is Sit / Stand. Its order is fixed.",
 	{ game = true, atlas = "gamepad-radial-icon-gamemenu" })
 
 -- Start opens it (the author, 11 Dec 11:38 PM CT: "On by default"), on its own (no trigger or shoulder
 -- held: those sets stay as they were, so a ring bound there isn't listed seven times). The switch (Keybindings › Config) gives Start back
--- to the game's wheel; so do turning Padline off and disabling it, since then Padline takes no
+-- to the game's wheel; so do turning FamiliarPad off and disabling it, since then FamiliarPad takes no
 -- button at all (Core/Press.lua). Start is no button Quick Bind can put anything on.
 ns.defaults.mainMenu = { start = true }
 function MainMenu.Action(layer, spot)
@@ -323,18 +323,18 @@ function MainMenu.SetStart(on)
 end
 
 -- {menu} Goes Back First (the author, 11 Dec 9:31-9:35 AM CT: "I just want to hook into it natively";
--- 12:19 PM: "back out, and when there's nothing left, it opens Padline, inside and outside of
+-- 12:19 PM: "back out, and when there's nothing left, it opens FamiliarPad, inside and outside of
 -- combat"). Off by default. On:
 --   Out of a fight, while the game's own lists say something is open (a window in the game's
 --   panel places, one of UISpecialFrames, a pop-up, a menu, a spell waiting for its target, the
 --   Game Menu), Start is the game's own Game Menu key, TOGGLEGAMEMENU: its Escape order closes
---   that, in its order. Once nothing is open, Start is Padline's button again.
---   Padline's button (in a fight too, decided in its secure snippet, Core/Press.lua): with a
+--   that, in its order. Once nothing is open, Start is FamiliarPad's button again.
+--   FamiliarPad's button (in a fight too, decided in its secure snippet, Core/Press.lua): with a
 --   target, the game's own Back, as Circle presses it (the /click of the game's bar button);
 --   without one, the Main Menu.
---   As a fight starts Start is Padline's button, whatever is open (a window open in a fight
+--   As a fight starts Start is FamiliarPad's button, whatever is open (a window open in a fight
 --   closes with {right}).
--- Padline adds no step to the game's Escape order and never presses a button from its Lua: a
+-- FamiliarPad adds no step to the game's Escape order and never presses a button from its Lua: a
 -- handler of an add-on's in that order taints all of it (the author's game, 11 Dec 12:15 PM CT:
 -- GAME_FACTS, "The Escape order"). Not with the Main Menu Off: Start is the game's own wheel then.
 function MainMenu.BackFirst()
@@ -347,7 +347,7 @@ function MainMenu.SetBackFirst(on)
 	ns.ApplyBinds("Start Goes Back First " .. (on and "on" or "off"))
 end
 
--- What the game's own lists say is open, or nil: no list of named windows of Padline's, only the
+-- What the game's own lists say is open, or nil: no list of named windows of FamiliarPad's, only the
 -- game's (UIParent's panel places, UISpecialFrames, its pop-ups, its menus, a spell waiting for its
 -- target, the Game Menu). Read out of a fight.
 local PANELS = { "left", "center", "right", "doublewide", "fullscreen" }
@@ -413,7 +413,7 @@ ns.On("PLAYER_LOGIN", Hook)
 for _, event in ipairs({ "CURRENT_SPELL_CAST_CHANGED", "PLAYER_REGEN_ENABLED" }) do
 	ns.On(event, Follow)
 end
--- (A fight starting: Start is Padline's button again, while that can still be changed.)
+-- (A fight starting: Start is FamiliarPad's button again, while that can still be changed.)
 ns.On("PLAYER_REGEN_DISABLED", function()
 	if ns.ApplyStartKey and MainMenu.BackFirst() then
 		ns.ApplyStartKey(true)

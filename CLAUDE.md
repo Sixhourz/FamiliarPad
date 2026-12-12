@@ -1,4 +1,6 @@
-# Padline
+# FamiliarPad
+
+Why it exists (the author, 11 Dec, the grounding for all future work): FamiliarPad extends WoW Forever's gamepad where Blizzard doesn't let you, while keeping function, behavior, flows and look familiar to someone coming from Forever's own gamepad, from the controller to the interface. Every choice is checked against that.
 
 the author's controller addon for WoW Forever (1.60.1, interface 16001). Public on CurseForge, GPL-3.0.
 
@@ -25,7 +27,7 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 
 1. Own code only. Controller Forever is All Rights Reserved: read it for facts, never copy.
    MiniPie and Hitlist are the author's: their code may be reused.
-2. Globals: only `PadlineDB`, `PadlineCharDB`, `SLASH_PADLINE1`, and named secure buttons
+2. Globals: only `FamiliarPadDB`, `FamiliarPadCharDB`, `SLASH_FAMILIARPAD1`, `SLASH_FAMILIARPAD2`, and named secure buttons
    the tests list. The tests fail on any other.
    Named tooltips (their lines and health bar too) are allowed one by one in `TOOLTIP_GLOBALS`.
 3. Never re-bind pad buttons during a fight; the press decides in secure code.

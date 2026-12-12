@@ -1,7 +1,7 @@
--- Padline's own targeting (the author, 9 Dec: "we should switch to using our own ... so it matches
+-- FamiliarPad's own targeting (the author, 9 Dec: "we should switch to using our own ... so it matches
 -- WoW Forever's own one-to-one").
 --
--- Scope: LB and RB are Padline's buttons, and so is every button of their layers. What each
+-- Scope: LB and RB are FamiliarPad's buttons, and so is every button of their layers. What each
 -- does until changed is what Forever's own targeting bars do. Not in scope: the D-pad over raid
 -- frames in a raid, and the Shortcuts bar's buttons that hand the pad to the game's own frames.
 --
@@ -12,14 +12,14 @@
 --     party member 1 to 4. + Y: the next target marker.
 --  3. RB held + A / X / B / Y: the last enemy, Shoot (by the ranged weapon), the target's
 --     target, the marker before.
---  4. LB + RB held + A / X / B: focus, sheathe, bags; D-pad down: Padline's chat keyboard.
+--  4. LB + RB held + A / X / B: focus, sheathe, bags; D-pad down: FamiliarPad's chat keyboard.
 --  5. A button with nothing there (RB + D-pad) does nothing: never the bare button's action.
 --  6. Every one of these can be changed like any bind; Unbind Key gives the default back.
 --  7. Nothing of the game's targeting is clicked, and no script runs from a button.
---  8. The game's class buttons under the side bars are switched off, so LT + LB is Padline's.
+--  8. The game's class buttons under the side bars are switched off, so LT + LB is FamiliarPad's.
 --  9. With a trigger held, the trigger's layer wins, and a shoulder pressed then acts at once.
--- 10. Padline's bar and Keybindings show these actions on the shoulder layers.
--- 11. With Padline's Targeting off, the shoulders are the game's again.
+-- 10. FamiliarPad's bar and Keybindings show these actions on the shoulder layers.
+-- 11. With FamiliarPad's Targeting off, the shoulders are the game's again.
 --
 -- Done when seen in the game: tap L1 with a friend near (targeted), hold L1 and press Cross
 -- (yourself targeted, and letting go of L1 targets nobody else), tap R1 at an enemy, hold L2
@@ -83,7 +83,7 @@ end
 
 function Run(ns)
 	local UI = ns.UI
-	check(ns.OwnTargeting(), "Padline's Targeting is on from the start")
+	check(ns.OwnTargeting(), "FamiliarPad's Targeting is on from the start")
 
 	-- 1. The taps.
 	local downFired = Shoulder("PADLSHOULDER")
@@ -109,19 +109,19 @@ function Run(ns)
 	equal(MOCK.fired[1], "macro:/targetlastenemy", "RB + A: the last enemy")
 	Shoulder("PADRSHOULDER", "PAD2")
 	equal(MOCK.fired[1], "macro:/assist", "RB + B: the target's target")
-	-- (The markers: the game's own secure action on Padline's button, clicked by the macro.
+	-- (The markers: the game's own secure action on FamiliarPad's button, clicked by the macro.
 	-- SetRaidTarget itself is forbidden to addons here: the author's log, 9 Dec.)
-	check(PadlineMark ~= nil, "the marker button is there by name, for the macro to click")
-	equal(PadlineMark:GetAttribute("type"), "raidtarget", "and it is the game's own marker action")
-	equal(PadlineMark:GetAttribute("unit"), "target", "on the target")
+	check(FamiliarPadMark ~= nil, "the marker button is there by name, for the macro to click")
+	equal(FamiliarPadMark:GetAttribute("type"), "raidtarget", "and it is the game's own marker action")
+	equal(FamiliarPadMark:GetAttribute("unit"), "target", "on the target")
 	Shoulder("PADLSHOULDER", "PAD4")
-	equal(MOCK.fired[1], "macro:/click PadlineMark LeftButton 1", "LB + Y: the next marker, by a click of the marker button")
+	equal(MOCK.fired[1], "macro:/click FamiliarPadMark LeftButton 1", "LB + Y: the next marker, by a click of the marker button")
 	equal(MOCK.fired[2], "raidtarget:set:1", "no marker: the first")
 	equal(#MOCK.fired, 2, "one marker a press (the release gives none)")
 	Shoulder("PADLSHOULDER", "PAD4")
 	equal(MOCK.fired[2], "raidtarget:set:2", "then the next")
 	Shoulder("PADRSHOULDER", "PAD4")
-	equal(MOCK.fired[1], "macro:/click PadlineMark RightButton 1", "RB + Y: the marker before")
+	equal(MOCK.fired[1], "macro:/click FamiliarPadMark RightButton 1", "RB + Y: the marker before")
 	equal(MOCK.fired[2], "raidtarget:set:1", "back to the first")
 	Shoulder("PADRSHOULDER", "PAD4")
 	equal(MOCK.fired[2], "raidtarget:clear", "before the first: off")
@@ -168,28 +168,28 @@ function Run(ns)
 	local marker = 5
 	GetRaidTargetIndex = function() return marker end
 	MOCK.Fire("PLAYER_TARGET_CHANGED")
-	equal(PadlineMark:GetAttribute("pl-at"), 5, "a new target: the button knows the marker it wears")
+	equal(FamiliarPadMark:GetAttribute("pl-at"), 5, "a new target: the button knows the marker it wears")
 	MOCK.fired = {}
-	PadlineMark:Click("LeftButton", true)
+	FamiliarPadMark:Click("LeftButton", true)
 	equal(MOCK.fired[1], "raidtarget:set:6", "and the next press gives the one after it")
-	PadlineMark:Click("LeftButton", false)
+	FamiliarPadMark:Click("LeftButton", false)
 	equal(#MOCK.fired, 1, "a release gives none")
 	marker = nil
 	MOCK.Fire("RAID_TARGET_UPDATE")
-	equal(PadlineMark:GetAttribute("pl-at"), 0, "a marker taken off by someone else: known too")
+	equal(FamiliarPadMark:GetAttribute("pl-at"), 0, "a marker taken off by someone else: known too")
 	-- In a fight nothing may be told to the button: it walks on from the last it gave.
 	MOCK.combat = true
 	marker = 3
 	local okFight = pcall(MOCK.Fire, "PLAYER_TARGET_CHANGED")
 	check(okFight, "a target change in a fight touches no secure button")
-	equal(PadlineMark:GetAttribute("pl-at"), 0, "in a fight the button keeps its own count")
+	equal(FamiliarPadMark:GetAttribute("pl-at"), 0, "in a fight the button keeps its own count")
 	MOCK.combat = false
 	MOCK.Fire("PLAYER_REGEN_ENABLED")
-	equal(PadlineMark:GetAttribute("pl-at"), 3, "after the fight it is told again")
+	equal(FamiliarPadMark:GetAttribute("pl-at"), 3, "after the fight it is told again")
 	GetRaidTargetIndex = nil
 	MOCK.units.target = nil
 	MOCK.Fire("PLAYER_TARGET_CHANGED")
-	check(ns.StepMarker == nil, "no code of Padline's calls SetRaidTarget")
+	check(ns.StepMarker == nil, "no code of FamiliarPad's calls SetRaidTarget")
 
 	-- Pings: the game's own /ping, a unit first, else the spot; by number, in the game's words.
 	local ping = ns.SPECIALS.PINGATTACK
@@ -211,7 +211,7 @@ function Run(ns)
 
 	-- 7. No script, no game targeting button.
 	for _, entry in ipairs(ns.SPOTS) do
-		local button = _G["PadlineButton" .. entry.index]
+		local button = _G["FamiliarPadButton" .. entry.index]
 		for attribute, value in pairs(button and button.attributes or {}) do
 			check(not (type(value) == "string" and value:find("/run", 1, true)), entry.spot .. " " .. tostring(attribute) .. ": no script")
 		end
@@ -253,7 +253,7 @@ function Run(ns)
 	equal(GetCVar("GamePadEmulateCtrl"), "none", "LB is no longer the game's stand-in for Ctrl (it would not arrive as a key)")
 	equal(GetCVar("GamePadEmulateShift"), "PADLTRIGGER", "a trigger's stand-in is left alone")
 
-	-- LT + LB: Padline's ring where the game's class button was.
+	-- LT + LB: FamiliarPad's ring where the game's class button was.
 	MOCK.class = "PALADIN"
 	if ns.rings.auras then
 		local ringDefault = ns.DefaultAction("LT", "lb")
@@ -291,7 +291,7 @@ function Run(ns)
 	MOCK.Flush()
 	MOCK.ResolveLayout()
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
-		check(false, "keybindings with Padline's targeting: " .. problem.text)
+		check(false, "keybindings with FamiliarPad's targeting: " .. problem.text)
 	end
 	UI.Toggle()
 
@@ -308,9 +308,9 @@ function Run(ns)
 	equal(UI.Bar.ShoulderHeld(), "LBRB", "both shoulders down: the bar shows their layer")
 	MOCK.Advance(0.3)
 	equal(UI.Bar.ShoulderHeld(), "LBRB", "still held on the pad: still shown")
-	-- (Let go while another window had the keys: no release reaches Padline's buttons.)
+	-- (Let go while another window had the keys: no release reaches FamiliarPad's buttons.)
 	MOCK.Shoulders(false, false)
-	_G.PadlineButton9.keyHeld, _G.PadlineButton10.keyHeld = nil, nil
+	_G.FamiliarPadButton9.keyHeld, _G.FamiliarPadButton10.keyHeld = nil, nil
 	MOCK.Advance(0.3)
 	equal(UI.Bar.ShoulderHeld(), nil, "let go with the release lost: the bar is back within a moment")
 	C_GamePad.ButtonBindingToIndex = indexWas
@@ -419,13 +419,13 @@ function Run(ns)
 
 	-- 11. Off: the game's again.
 	ns.SetOwnTargeting(false)
-	equal(ns.DefaultAction("LB", "bottom"), nil, "off: no default of Padline's")
+	equal(ns.DefaultAction("LB", "bottom"), nil, "off: no default of FamiliarPad's")
 	check(not ns.SpotChanged("lb") and not ns.SpotChanged("bottom"), "off: the shoulders and A are the game's")
 	check(not ns.ClassSlotsOff(), "and the game's class buttons are its own again")
-	equal(unit.LeftClassAction:GetAttribute("*type1"), nil, "nothing of Padline's left on them")
+	equal(unit.LeftClassAction:GetAttribute("*type1"), nil, "nothing of FamiliarPad's left on them")
 	equal(GetCVar("GamePadEmulateCtrl"), "PADLSHOULDER", "and LB stands in for Ctrl again")
 	ns.SetOwnTargeting(true)
-	check(ns.SpotChanged("lb"), "on again: LB is Padline's")
+	check(ns.SpotChanged("lb"), "on again: LB is FamiliarPad's")
 	MainMenuBarBackpackButton = nil
 	GamepadMainActionBarFrame = nil
 	GameInspect = nil

@@ -129,7 +129,7 @@ function Run(ns)
 	contains(page.liveNote:GetText(), "test cast", "the gold line says what runs")
 	ns.db.cast.show = "game"
 	UI.CastBar.Apply()
-	check(not cast:IsShown(), "Show = Game's Cast Bar: Padline's goes")
+	check(not cast:IsShown(), "Show = Game's Cast Bar: FamiliarPad's goes")
 	UI.Select(page, page.selected)
 	check(not mark:IsShown(), "with no cast bar of the game's to find, so does the mark")
 	-- (the author, 9 Dec: "cast bar shows nothing in live preview", Show = Game's Cast Bar.)
@@ -156,7 +156,7 @@ function Run(ns)
 	check(ghost:IsShown(), "(the game's again: the box is back)")
 	ns.db.cast.show = "padline"
 	UI.CastBar.Apply()
-	check(cast:IsShown(), "back to Padline's: the test cast is back")
+	check(cast:IsShown(), "back to FamiliarPad's: the test cast is back")
 
 	-- Interface › Rings look: a ring held open where rings open, at their size.
 	page = OpenLive("Interface", "Rings look")

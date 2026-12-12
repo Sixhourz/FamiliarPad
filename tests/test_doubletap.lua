@@ -1,4 +1,4 @@
--- Double Tap (Core/DoubleTap.lua): the spec's promises (Padline spec: Ground Spells, Double Tap,
+-- Double Tap (Core/DoubleTap.lua): the spec's promises (FamiliarPad spec: Ground Spells, Double Tap,
 -- Healer D-pad, step 2), as presses and clock counts on the secure stand-in.
 --  1. With both switches Off, the triggers' keys are not bound and no button differs from today.
 --  2. Tap, then hold inside the wait: every button does its Double Tap action, or nothing, until
@@ -31,7 +31,7 @@ local function Fire(key)
 	return MOCK.fired[1]
 end
 
--- Every attribute Padline writes out of a fight and every key it binds (as tests/test_ground.lua).
+-- Every attribute FamiliarPad writes out of a fight and every key it binds (as tests/test_ground.lua).
 local PRESS_STATE = { type = true, typerelease = true, macrotext = true, macro = true, spell = true, item = true,
 	action = true, unit = true, upmacro = true, useOnKeyDown = true, pressAndHoldAction = true,
 	["padline-now"] = true, ["padline-last"] = true, ["padline-pending"] = true, ["padline-tap"] = true,
@@ -46,7 +46,7 @@ local function Snapshot(ns)
 		end
 	end
 	for name, frame in pairs(_G) do
-		if type(name) == "string" and name:match("^PadlineButton%d+$") and type(frame) == "table" and bound[name] then
+		if type(name) == "string" and name:match("^FamiliarPadButton%d+$") and type(frame) == "table" and bound[name] then
 			for key, value in pairs(frame.attributes or {}) do
 				if not PRESS_STATE[key] then
 					local shown = type(value) == "table" and (value.GetName and value:GetName() or "frame") or tostring(value)
@@ -92,14 +92,14 @@ function Run(ns)
 	equal(ns.LayerTitle("RTRT"), "{rt} {rt} + Button", "and its title")
 	equal(ns.BindName("LTLT", "bottom", "xbox"), "LT LT + A", "and in words for the log")
 
-	-- On: LT's key, with every modifier mix, goes to Padline's trigger button; the bar's buttons
+	-- On: LT's key, with every modifier mix, goes to FamiliarPad's trigger button; the bar's buttons
 	-- and the stick clicks are taken.
 	ns.SetDoubleTap("LT", true)
-	equal((MOCK.BindingOf("PADLTRIGGER") or {}).target, "PadlineTrigger1", "On: LT's key is Padline's")
-	equal((MOCK.BindingOf("SHIFT-PADLTRIGGER") or {}).target, "PadlineTrigger1", "with Shift too (LT may stand in for it)")
+	equal((MOCK.BindingOf("PADLTRIGGER") or {}).target, "FamiliarPadTrigger1", "On: LT's key is FamiliarPad's")
+	equal((MOCK.BindingOf("SHIFT-PADLTRIGGER") or {}).target, "FamiliarPadTrigger1", "with Shift too (LT may stand in for it)")
 	equal(MOCK.BindingOf("PADRTRIGGER"), nil, "RT's switch is Off: RT isn't")
 	for _, key in ipairs({ "PADDLEFT", "PADDUP", "PADDRIGHT", "PADDDOWN", "PAD1", "PAD2", "PAD3", "PAD4", "PADLSTICK", "PADRSTICK" }) do
-		check(MOCK.BindingOf(key) ~= nil, key .. " is Padline's while Double Tap is On")
+		check(MOCK.BindingOf(key) ~= nil, key .. " is FamiliarPad's while Double Tap is On")
 	end
 
 	-- 4. One tap: nothing new; the usual sets work.
@@ -242,7 +242,7 @@ function Run(ns)
 
 	-- RT RT: its own switch.
 	ns.SetDoubleTap("RT", true)
-	equal((MOCK.BindingOf("PADRTRIGGER") or {}).target, "PadlineTrigger2", "RT's key is Padline's")
+	equal((MOCK.BindingOf("PADRTRIGGER") or {}).target, "FamiliarPadTrigger2", "RT's key is FamiliarPad's")
 	Trigger(false, true, "PADRTRIGGER")
 	Trigger(false, false, "PADRTRIGGER", true)
 	Trigger(false, true, "PADRTRIGGER")
@@ -296,9 +296,9 @@ function Run(ns)
 	equal(Bar.DoubleTapShown(), nil, "let go: no Double Tap set on the bar")
 	equal(ltBar.slots.bottom.spell, OP, "LT's bar shows its own set again")
 	check(not Bar.triggers.lt.twin:IsShown(), "with LT's picture once")
-	check(Bar.bars.LT.state ~= "held", "and resting: the game's modifier, stale while LT's key is Padline's, isn't asked")
+	check(Bar.bars.LT.state ~= "held", "and resting: the game's modifier, stale while LT's key is FamiliarPad's, isn't asked")
 	-- (the author, 11 Dec: "it can also prevent using the trigger normally". The game's modifier doesn't
-	-- follow LT while its key is Padline's: the bar follows LT's own button and the pad.)
+	-- follow LT while its key is FamiliarPad's: the bar follows LT's own button and the pad.)
 	Trigger(true, false, "PADLTRIGGER")
 	check(Bar.bars.LT.state == "held", "LT held on its own: LT's bar is the held one")
 	equal(Bar.HeldLayer(), "LT", "the set held: LT")
@@ -314,7 +314,7 @@ function Run(ns)
 	Trigger(true, false, "PADLTRIGGER")
 	equal(ns.DoubleTapHeld(), "LTLT", "tap, then hold: LT LT")
 	MOCK.Triggers(false, false) -- (let go, but the release is lost)
-	_G.PadlineTrigger1.keyHeld = nil
+	_G.FamiliarPadTrigger1.keyHeld = nil
 	Trigger(true, false, "PADLTRIGGER")
 	equal(ns.DoubleTapHeld(), nil, "LT pressed again: no Double Tap set left from before")
 	equal(Fire("PAD1"), LT_A, "LT + A, Overpower")
@@ -326,7 +326,7 @@ function Run(ns)
 	Trigger(true, false, "PADLTRIGGER")
 	equal(ns.DoubleTapHeld(), "LTLT", "tap, then hold: LT LT again")
 	MOCK.Triggers(false, false)
-	_G.PadlineTrigger1.keyHeld = nil
+	_G.FamiliarPadTrigger1.keyHeld = nil
 	MOCK.UpdateDrivers()
 	equal(ns.DoubleTapHeld(), nil, "its release lost: the clock's next look ends it")
 	equal(Bar.DoubleTapShown(), nil, "and the bar shows it")
@@ -415,20 +415,20 @@ function Run(ns)
 	Tick()
 	Quick.Leave(true)
 
-	-- /padline check names the switches and what the triggers are bound to.
+	-- /fpad check names the switches and what the triggers are bound to.
 	ns.SetDoubleTap("LT", true)
 	local said = {}
 	for _, line in ipairs(ns.CheckGame()) do
 		table.insert(said, line.text)
 	end
 	said = table.concat(said, "\n")
-	contains(said, "Double Tap: LT On, RT Off, Speed fast; LT: CLICK PadlineTrigger1:LeftButton", "the check's line: switches and LT's binding")
+	contains(said, "Double Tap: LT On, RT Off, Speed fast; LT: CLICK FamiliarPadTrigger1:LeftButton", "the check's line: switches and LT's binding")
 	contains(said, "set held: none", "and the set held")
 
-	-- A shoulder that is Padline's (its own targeting) between the tap and the second press ends
+	-- A shoulder that is FamiliarPad's (its own targeting) between the tap and the second press ends
 	-- the wait, as the bar's buttons do. (A button the game keeps isn't seen: GAME_FACTS.)
 	ns.SetOwnTargeting(true)
-	check(MOCK.BindingOf("PADRSHOULDER") ~= nil, "own targeting: the shoulders are Padline's")
+	check(MOCK.BindingOf("PADRSHOULDER") ~= nil, "own targeting: the shoulders are FamiliarPad's")
 	TapLT()
 	Fire("PADRSHOULDER")
 	Trigger(true, false, "PADLTRIGGER")

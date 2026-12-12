@@ -1,5 +1,5 @@
 -- The look pass (the author, 11 Dec 9:57 PM CT, "Game art, motion and sound"; spec doc section "Look
--- pass"): the game's own art on Padline's screens, a little motion and the game's interface
+-- pass"): the game's own art on FamiliarPad's screens, a little motion and the game's interface
 -- sounds. One of each part, here, used by every screen (rule 9):
 --   UI.HasArt(...)          the game has every one of these atlases (asked once each)
 --   UI.Strip(frame)          three pieces of art, left and right at their own shape, the middle
@@ -8,12 +8,12 @@
 --   UI.Divider(frame, edge)  the game's divider, or the plain line
 --   UI.IconEdge(icon)        a picture's own edge cut off (no dark square behind it)
 --   UI.IconFrame(icon)       the spellbook's gold frame round a picture (About)
---   UI.Sound(kind)           the game's own sound for a press on Padline's own screens
+--   UI.Sound(kind)           the game's own sound for a press on FamiliarPad's own screens
 --   UI.Glide(row, from)      the focus glides from the row it was on
 --   UI.FadeIn(frame, ...)    a page or the window comes in
 --   UI.Glow(region)          the result line glows once
 -- Every atlas is the game's (KNOWN_ATLASES, "not yet seen drawn"). A client without one draws
--- that part in the plain look, never a white box, and /padline check names it. Motion and
+-- that part in the plain look, never a white box, and /fpad check names it. Motion and
 -- sound follow one setting (Camera and feel › Your Controller › Motion and Sound, On); Off
 -- keeps the art. Nothing here runs each frame: the game's own animation groups move things.
 
@@ -76,7 +76,7 @@ function UI.HasArt(...)
 	end
 	return true
 end
--- The look's pictures this client lacks (for /padline check).
+-- The look's pictures this client lacks (for /fpad check).
 function UI.MissingArt()
 	local list = {}
 	for _, name in ipairs(UI.LOOK_ATLASES) do
@@ -219,7 +219,7 @@ end
 
 -- How far the game's gold glow (gamepad-uiframemetal-focus) sits out from a metal frame: its
 -- bright inner line on the frame's edge, as the game's own windows wear it (the author's screenshot of
--- the game's Character window, 11 Dec 2:08 PM). Measured from his screenshot of Padline's at 26 /
+-- the game's Character window, 11 Dec 2:08 PM). Measured from his screenshot of FamiliarPad's at 26 /
 -- 24 out: the line sat 15 out from the frame.
 UI.GLOW_OUT = { x = 11, y = 9 }
 -- A title in the frame's band (the game's metal frame, UI.FRAME.top): its button pictures are drawn
@@ -241,7 +241,7 @@ function UI.Lively()
 end
 
 -- The game's own interface sounds (soundkitconstants at 1.60.1), on the SFX channel, played only
--- from Padline's own screens' handlers, so never while one of the game's windows has the pad.
+-- from FamiliarPad's own screens' handlers, so never while one of the game's windows has the pad.
 UI.SOUNDS = {
 	move = { "SCROLLBAR_STEP", 229883 }, -- (Controller Forever's on each move)
 	tab = { "IG_CHARACTER_INFO_TAB", 841 }, -- (the game's Settings tabs)

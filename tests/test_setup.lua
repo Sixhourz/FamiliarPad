@@ -1,5 +1,5 @@
 -- The setup guide (reworked 10 Dec; spec doc "Setup guide rework"): it opens the first time
--- Padline does, on Welcome. Default is one press: Padline's targeting on L1 / R1 and Padline's
+-- FamiliarPad does, on Welcome. Default is one press: FamiliarPad's targeting on L1 / R1 and FamiliarPad's
 -- screens, every other button exactly as it was. Custom is three docked pages where the card with
 -- focus is put on for trying: Cross keeps it, Circle goes back and puts it back, closing puts back
 -- what wasn't kept, a fight closes it and puts back. It ends on the real bar, lit as Quick Bind
@@ -10,7 +10,7 @@ function BeforeLoad()
 	MOCK.geometry = true
 end
 
--- Every pad button the game has, alone and with the modifiers Padline's sets use.
+-- Every pad button the game has, alone and with the modifiers FamiliarPad's sets use.
 local PAD_KEYS = { "PAD1", "PAD2", "PAD3", "PAD4", "PAD5", "PAD6", "PADDUP", "PADDDOWN", "PADDLEFT", "PADDRIGHT",
 	"PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER", "PADLSTICK", "PADRSTICK", "PADBACK", "PADFORWARD",
 	"PADSYSTEM", "PADSOCIAL", "PADPADDLE1", "PADPADDLE2", "PADPADDLE3", "PADPADDLE4" }
@@ -42,9 +42,9 @@ function Run(ns)
 		MOCK.Pad(key)
 		MOCK.Triggers(false, false)
 	end
-	-- What every button does: Padline's binds; what each button of the four sets does (the
-	-- game's crossbar slot, or Padline's bind); and the binding of every pad key, alone and with
-	-- the modifiers, but L1 / R1 and the buttons of their sets. (Padline's targeting takes those
+	-- What every button does: FamiliarPad's binds; what each button of the four sets does (the
+	-- game's crossbar slot, or FamiliarPad's bind); and the binding of every pad key, alone and with
+	-- the modifiers, but L1 / R1 and the buttons of their sets. (FamiliarPad's targeting takes those
 	-- as Controller Forever does, so L1 + Cross can be Target Self; with no shoulder held each
 	-- still does the game's action, which the sets' line checks.)
 	local function Buttons()
@@ -67,7 +67,7 @@ function Run(ns)
 		return Serial(ns.Binds()) .. Serial(sets) .. Serial(keys)
 	end
 
-	-- First login with Padline: the guide opens by itself a few seconds in, on Welcome.
+	-- First login with FamiliarPad: the guide opens by itself a few seconds in, on Welcome.
 	check(not (Setup.Frame() and Setup.Frame():IsShown()), "not straight away at login")
 	MOCK.Advance(UI.WELCOME_DELAY)
 	local frame = Setup.Frame()
@@ -96,7 +96,7 @@ function Run(ns)
 	check(UI.window:IsShown(), "the next open is the settings window")
 	UI.Toggle()
 
-	-- Default: one press. Padline's targeting on L1 / R1 and Padline's screens; no other button.
+	-- Default: one press. FamiliarPad's targeting on L1 / R1 and FamiliarPad's screens; no other button.
 	ns.db.bags.use, ns.db.questMarks.show = false, false
 	if ns.db.nameplates.started then
 		ns.PutBackNameplates()
@@ -110,7 +110,7 @@ function Run(ns)
 	equal(state.page, "bar", "Default goes straight to the bar")
 	equal(Buttons(), buttons, "Default changes no other button: every bind, every button of the four sets and every other pad key is as it was")
 	equal(Serial(ns.GetBind("", "view")), viewBefore, "the chat keyboard isn't put on View: View keeps the game's pop-up focus (the author, 9 Dec)")
-	check(ns.OwnTargeting(), "Padline's targeting on")
+	check(ns.OwnTargeting(), "FamiliarPad's targeting on")
 	check(ns.db.bags.use and ns.db.nameplates.started and ns.db.questMarks.show, "bags, nameplates and quest marks on")
 	check(frame.result:IsShown(), "the result line says what Default set")
 	check(frame.result.text:GetText():find("Every other button is the game's", 1, true) ~= nil, "and that every other button is the game's")
@@ -177,8 +177,8 @@ function Run(ns)
 	equal(state.page, "targeting", "Cross keeps it: Targeting")
 	equal(state.kept.controller, "auto", "kept")
 
-	-- Targeting: Padline's is tried at once; L1 and R1 go through to the game.
-	check(ns.OwnTargeting(), "Padline's targeting on, for trying")
+	-- Targeting: FamiliarPad's is tried at once; L1 and R1 go through to the game.
+	check(ns.OwnTargeting(), "FamiliarPad's targeting on, for trying")
 	local hints = {}
 	for _, text in ipairs(frame.hintTexts) do
 		if text:IsShown() then table.insert(hints, text:GetText() or "") end
@@ -187,10 +187,10 @@ function Run(ns)
 	frame:GetScript("OnGamePadButtonDown")(frame, "PADLSHOULDER")
 	check(frame.propagate, "L1 goes through to the game on Targeting")
 	frame:GetScript("OnGamePadButtonDown")(frame, "PAD1")
-	-- (Cross went to the guide, not the game: Padline's kept.)
-	equal(state.page, "screens", "Cross keeps it: Padline's screens")
+	-- (Cross went to the guide, not the game: FamiliarPad's kept.)
+	equal(state.page, "screens", "Cross keeps it: FamiliarPad's screens")
 	check(not frame.propagate, "Cross is the guide's")
-	check(state.kept.targeting == true and ns.OwnTargeting(), "Padline's targeting kept")
+	check(state.kept.targeting == true and ns.OwnTargeting(), "FamiliarPad's targeting kept")
 
 	-- Screens: All is tried; Circle goes back and puts back what was there.
 	check(ns.db.bags.use and ns.db.nameplates.started, "All is on for trying")
@@ -241,7 +241,7 @@ function Run(ns)
 	Pad("PADDDOWN")
 	Pad("PAD1")
 	Pad("PAD1")
-	check(ns.OwnTargeting(), "Padline's targeting on for trying")
+	check(ns.OwnTargeting(), "FamiliarPad's targeting on for trying")
 	Pad("PADFORWARD")
 	check(not frame:IsShown(), "Options closes")
 	check(not ns.OwnTargeting(), "and the game's targeting is back: it was only tried")
@@ -288,7 +288,7 @@ function Run(ns)
 			state.page = entry[1]
 			state.at = entry[2] or 1
 			state.showResult = entry[1] == "bar"
-			state.result = entry[1] == "bar" and "Default set: Padline's targeting on {lb} {rb}, and Padline's bags, nameplates and quest marks. Every other button is the game's." or nil
+			state.result = entry[1] == "bar" and "Default set: FamiliarPad's targeting on {lb} {rb}, and FamiliarPad's bags, nameplates and quest marks. Every other button is the game's." or nil
 			Setup.Refresh()
 			MOCK.ResolveLayout()
 			for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do

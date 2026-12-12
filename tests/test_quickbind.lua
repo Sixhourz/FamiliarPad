@@ -16,7 +16,7 @@
 --  9. nothing is lost: a fight with an action loose in hand puts it on the empty button;
 -- 10. an action in hand from the list (Keybindings › Binds) lands on the next button, moves
 --     off its old one, and the list comes back;
--- 11. Menu leaves: bar and window as before; /padline bind and the special action open it.
+-- 11. Menu leaves: bar and window as before; /fpad bind and the special action open it.
 -- 18. the game's own action on a bare face button can be unbound (the author, 10 Dec: Back on Circle
 --     couldn't be); the box is as tall as what it says, the row off the bar holds its mark.
 
@@ -515,7 +515,7 @@ function Run(ns)
 	ns.SetBind("", "bottom", "combat", nil)
 	ns.SetGameFaceOff("bottom", false)
 	-- Placed with buttons still down (the author's log, 11 Dec 7:58 AM: R2 + Square from the list; the
-	-- Square reached Padline's button too, and the bar stayed on R2 after he let go).
+	-- Square reached FamiliarPad's button too, and the bar stayed on R2 after he let go).
 	for _, order in ipairs({ "R2 first", "Square first" }) do
 		check(Quick.Enter({ carry = { action = SEAL, text = "Seal of Righteousness" } }), "in hand, " .. order)
 		Hold(false, true)
@@ -580,11 +580,11 @@ function Run(ns)
 	check(not mark:IsShown(), "the mark is gone")
 	UI.window:Hide()
 
-	SlashCmdList.PADLINE("bind")
-	check(Quick.IsOpen(), "/padline bind opens it")
+	SlashCmdList.FAMILIARPAD("bind")
+	check(Quick.IsOpen(), "/fpad bind opens it")
 	MOCK.Pad("PADFORWARD")
 	check(not UI.window:IsShown(), "opened without the window, it leaves without it")
-	equal(ns.SpecialMacro("QUICKBIND"), "/padline bind", "the special action runs the same command")
+	equal(ns.SpecialMacro("QUICKBIND"), "/fpad bind", "the special action runs the same command")
 	local listed = false
 	for _, entry in ipairs(ns.SpecialActions()) do
 		listed = listed or entry.action.name == "QUICKBIND"
@@ -671,7 +671,7 @@ function Run(ns)
 	equal(applied, 1, "Put Back putting the other back: once")
 	equal(Slot("LT", "left"), 20271, "the two have swapped")
 
-	-- 15. Padline's default on a shoulder (Target Nearest Friend on LB) moves like any action,
+	-- 15. FamiliarPad's default on a shoulder (Target Nearest Friend on LB) moves like any action,
 	-- and Unbind takes it off (the author, 9 Dec: "is there no way to unbind the default L1/R1").
 	Hold(false, false, true)
 	MOCK.Pad("PADLSHOULDER")
@@ -763,7 +763,7 @@ function Run(ns)
 	equal(Bar.Shows("", "bottom"), nil, "and its slot shows nothing")
 	equal(Quick.State().sel, nil, "the hand is empty")
 	MOCK.Pad("PADFORWARD")
-	check(MOCK.BindingOf("PAD1") ~= nil, "Padline takes A, so the game's Jump doesn't run")
+	check(MOCK.BindingOf("PAD1") ~= nil, "FamiliarPad takes A, so the game's Jump doesn't run")
 	ns.SetGameFaceOff("bottom", false)
 	local back = ns.ButtonAction("", "bottom")
 	check(back and back.kind == "game" and back.name == "JUMP", "put back: A is the game's Jump again")
@@ -835,7 +835,7 @@ function Run(ns)
 	for _ = 1, 3 do Tick() end
 	inspect = ns.ButtonAction("", "top")
 	check(inspect and inspect.kind == "game" and inspect.name == "INSPECT", "Inspect put on Y from the list: the game's own Inspect")
-	check(not ns.GameFaceOff("top") and not (ns.GetBind("", "top") and ns.GetBind("", "top").combat), "Y holds no bind of Padline's")
+	check(not ns.GameFaceOff("top") and not (ns.GetBind("", "top") and ns.GetBind("", "top").combat), "Y holds no bind of FamiliarPad's")
 	equal(ns.ButtonAction("", "left"), nil, "Inspect left X: one button")
 	-- A spell put on a face button from the list replaces the game's action (as the spellbook's Bind).
 	Close()
@@ -863,7 +863,7 @@ function Run(ns)
 	Tick()
 	local back = ns.ButtonAction("", "right")
 	check(back and back.kind == "game" and back.name == "BACK", "B pressed: the game's own Back is on Circle again")
-	check(not ns.GameFaceOff("right") and not (ns.GetBind("", "right") and ns.GetBind("", "right").combat), "not off, and no copy of Padline's")
+	check(not ns.GameFaceOff("right") and not (ns.GetBind("", "right") and ns.GetBind("", "right").combat), "not off, and no copy of FamiliarPad's")
 	equal(ns.CombatAction("LT", "left"), nil, "L2 + Square is empty")
 	ns.ResetProfile()
 	Close()

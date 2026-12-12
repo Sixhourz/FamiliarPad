@@ -5,17 +5,17 @@ local UI = ns.UI
 
 -- What's new in this version, as the changelog says it (CHANGELOG.md), in short.
 ns.WHATS_NEW = table.concat({
-	"Padline 1.0 (first version)",
+	"FamiliarPad 1.0 (first version)",
 	"",
 	"- Keybindings: everything you can bind in one list, and Quick Bind on your real bar; {bottom} {left} {top} {right} start as the game's own.",
 	"- Each button: In Combat, Out of Combat and Hold actions, and rings.",
 	"- Targeting, Camera and Nameplates: WoW Forever's own settings, with the game's names.",
 	"- Special actions (in the Keybindings list): Mount, Eat / Drink and more on any button.",
-	"- Padline's bar changes set like the game's.",
+	"- FamiliarPad's bar changes set like the game's.",
 	"- Edit Mode made for the pad.",
 	"- Profiles: one per spec, saved, shared and imported.",
 	"- Bags and chat made for the pad.",
-	"- Debug: records everything Padline does, to find a bug from one file.",
+	"- Debug: records everything FamiliarPad does, to find a bug from one file.",
 }, "\n")
 
 local helpPage = UI.AddPage({
@@ -33,18 +33,18 @@ local helpPage = UI.AddPage({
 					{ label = "Targeting Buttons", kind = "text", get = function() return "Targeting" end,
 						open = function() UI.Open("Targeting", "Targeting Buttons") end,
 						about = "What each button does while you hold {lb} or {rb}, as your binds are now." },
-					{ label = "Speed Check", kind = "text", get = function() return "/padline perf" end,
+					{ label = "Speed Check", kind = "text", get = function() return "/fpad perf" end,
 						open = function() UI.ShowText("Speed check", table.concat(ns.SpeedReport(), "\n")) end,
-						about = "What Padline costs each frame, from the game's own add-on profiler." },
-					{ label = "Run Setup Again", kind = "text", get = function() return "/padline setup" end,
+						about = "What FamiliarPad costs each frame, from the game's own add-on profiler." },
+					{ label = "Run Setup Again", kind = "text", get = function() return "/fpad setup" end,
 						open = function() UI.Setup.Open() end,
-						about = "The setup guide: Default in one press, or Custom: your controller, targeting and Padline's screens. Closing it changes nothing you didn't keep." },
-					{ label = "Check In Game", kind = "text", get = function() return "/padline check" end,
-						open = function() UI.ShowLines("Padline check", ns.CheckReport(), "To send it: the saved file has it, in the debug log.", ns.CheckSwatches()) end,
-						about = "Checks what Padline needs from the game, and lists a few things to try with the pad." },
+						about = "The setup guide: Default in one press, or Custom: your controller, targeting and FamiliarPad's screens. Closing it changes nothing you didn't keep." },
+					{ label = "Check In Game", kind = "text", get = function() return "/fpad check" end,
+						open = function() UI.ShowLines("FamiliarPad check", ns.CheckReport(), "To send it: the saved file has it, in the debug log.", ns.CheckSwatches()) end,
+						about = "Checks what FamiliarPad needs from the game, and lists a few things to try with the pad." },
 					{ label = "Something Not Working", kind = "text", get = function() return "Debug" end,
 						open = function() UI.Open("Help", "Debug") end,
-						about = "Debug writes down everything Padline does. Turn it on, play until the bug happens, then copy the log." },
+						about = "Debug writes down everything FamiliarPad does. Turn it on, play until the bug happens, then copy the log." },
 					{ label = "What's New", kind = "text", get = function() return ns.Version() end,
 						open = function() UI.ShowText("What's new", ns.WHATS_NEW, "Changes in this version.") end,
 						about = "The changes in this version." },
@@ -55,18 +55,18 @@ local helpPage = UI.AddPage({
 					{ label = "Hold {l3} + {r3} to Open", kind = "toggle", default = ns.defaults.holdToOpen,
 						get = function() return ns.db.holdToOpen end,
 						set = function(value) ns.db.holdToOpen = value end,
-						about = "Holding both sticks in for a second opens or closes Padline from anywhere, in a fight too." },
+						about = "Holding both sticks in for a second opens or closes FamiliarPad from anywhere, in a fight too." },
 				} },
 				{ "About", {
 					{ label = "Version", kind = "text", get = function() return ns.Version() end,
-						about = "Padline is the author's own addon, free under the GPL-3.0 licence. Most controller pictures are ConsolePort's, used with credit." },
+						about = "FamiliarPad is the author's own addon, free under the GPL-3.0 licence. Most controller pictures are ConsolePort's, used with credit." },
 				} },
 			},
 		})
 	end,
 })
 
--- Debug: Help › Debug (also /padline debug).
+-- Debug: Help › Debug (also /fpad debug).
 local GROUPS = {
 	{ "Controller (presses, delay to cast)", { "input", "press", "cast" } },
 	{ "Binds", { "bind" } },
@@ -93,7 +93,7 @@ UI.AddPage({
 	tab = "Debug",
 	back = helpPage, -- (B goes back to Help, then closes; the author couldn't back out, 8 Dec)
 	title = "Debug",
-	sub = "Writes down everything Padline sees and does, so a bug can be found from one file. Off costs nothing.",
+	sub = "Writes down everything FamiliarPad sees and does, so a bug can be found from one file. Off costs nothing.",
 	Build = function(page, frame)
 		local lines = {}
 		for _, count in ipairs(ns.LINES_KEPT) do
@@ -107,12 +107,12 @@ UI.AddPage({
 		logRows = {
 			{ label = "Check Layout Now", kind = "text", get = function() return "Run" end,
 				open = function() UI.DebugLayout() end,
-				about = "Checks everything Padline shows for overlaps, cut-off text and pieces off the screen, and shows the report." },
+				about = "Checks everything FamiliarPad shows for overlaps, cut-off text and pieces off the screen, and shows the report." },
 			{ label = "Copy Log", kind = "text", get = function() return "Open Box" end,
-				open = function() UI.ShowText("Padline debug log", ns.LogText()) end,
+				open = function() UI.ShowText("FamiliarPad debug log", ns.LogText()) end,
 				about = "Shows the log in a box, selected, to copy and send." },
 			{ label = "Clear Log", kind = "text", get = function() return #ns.db.debug.lines .. " lines" end,
-				-- (The log can't come back, so it asks first in Padline's one dialog; redesign group 6.
+				-- (The log can't come back, so it asks first in FamiliarPad's one dialog; redesign group 6.
 				-- The prompt line shows only what works on each row: no fixed list here.)
 				openLabel = "Clear Log",
 				open = function()
@@ -131,7 +131,7 @@ UI.AddPage({
 					{ label = "Debug", kind = "toggle", default = false,
 						get = function() return ns.DebugOn() end,
 						set = function(value) ns.SetDebug(value) end,
-						about = "Turn it on, play until the bug happens, then reload and send the saved file (SavedVariables\\Padline.lua), or Copy Log. It records every button and stick of the pad and who had it, the target and Interact changing, casts, the game's red text, errors, and a full list of who holds each button. It survives a reload or crash. No chat text or names are kept." },
+						about = "Turn it on, play until the bug happens, then reload and send the saved file (SavedVariables\\FamiliarPad.lua), or Copy Log. It records every button and stick of the pad and who had it, the target and Interact changing, casts, the game's red text, errors, and a full list of who holds each button. It survives a reload or crash. No chat text or names are kept." },
 					{ label = "Lines Kept", kind = "choice", choices = lines, default = 3000,
 						get = function() return ns.db.debug.max end,
 						set = function(value) ns.db.debug.max = value end,

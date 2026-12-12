@@ -1,9 +1,9 @@
 -- Edit Mode, made for the pad: every piece that can move (Core/Pieces.lua) gets a blue box and
 -- its name over the screen.
 --   Picking:  D-pad or right stick jumps to the nearest piece that way · A Pick Up · X Hide
---             (Padline's pieces) · Y Reset To Default (Padline's) or Undo (the game's) ·
+--             (FamiliarPad's pieces) · Y Reset To Default (FamiliarPad's) or Undo (the game's) ·
 --             Create Each Piece in Turn · B Back, Menu Close (both leave)
---   Holding:  left stick slides · D-pad nudges 1 · LT / RT size (Padline's) · L3 Snap ·
+--   Holding:  left stick slides · D-pad nudges 1 · LT / RT size (FamiliarPad's) · L3 Snap ·
 --             A Put Down · B Put Back · Y Options
 --   Options:  D-pad up / down row, left / right change by 1 · LB / RB by 10 · B back
 -- Snapping lines a piece's middle up with the middle of the screen or another piece's middle.
@@ -162,7 +162,7 @@ local function PaintAll()
 	end
 	PlaceHead()
 	local piece = state.held or state.at
-	overlay.status:SetText(("Edit Mode · Padline    %s: %s    Snap: %s (%s)    Changes: %d"):format(
+	overlay.status:SetText(("Edit Mode · FamiliarPad    %s: %s    Snap: %s (%s)    Changes: %d"):format(
 		state.held and "Moving" or "Piece", piece and piece.name or "none",
 		ns.db.layout.snap and "On" or "Off", Glyph("l3"), state.changes))
 	if state.held then
@@ -881,7 +881,7 @@ function EditMode.Save()
 			table.insert(moves, { piece:Frame(), state.places[piece][1], state.places[piece][2], setting, value,
 				piece.dims and piece.dims.Saved() or nil })
 		elseif piece.id == "bar" then
-			-- (Padline's bar is the game's bar drawn again: the game's goes to the same place, so
+			-- (FamiliarPad's bar is the game's bar drawn again: the game's goes to the same place, so
 			-- its flyouts open there too.)
 			local game = _G.GamepadMainActionBarFrame
 			if game and game.system ~= nil then

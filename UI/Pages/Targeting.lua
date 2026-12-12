@@ -1,7 +1,7 @@
 -- Targeting: WoW Forever's own controller targeting settings, in the game's order, with its
 -- names and descriptions (blizzard_settingsdefinitions_shared/gamepad.lua: the Targeting and
 -- Raid Targeting Options sections; controls.lua: Interact Key Sound Cue). The English text is
--- Forever's own GlobalStrings, only used if the game's are missing. Padline leaves Forever's
+-- Forever's own GlobalStrings, only used if the game's are missing. FamiliarPad leaves Forever's
 -- targeting as it is: each row reads and writes the game's own setting, and its default is
 -- the game's.
 
@@ -37,7 +37,7 @@ local function AimLine(picks, label)
 end
 function UI.AimAbout()
 	if not ns.OwnTargeting() then
-		return "Needs Padline's Targeting."
+		return "Needs FamiliarPad's Targeting."
 	end
 	local lines = { AimLine("enemies", "Enemies"), AimLine("friends", "Friends"), "Tap: the nearest, as before.",
 		"Camera: {lb} + {rb} + {rstick}.", "In a fight: let go of the shoulder before the stick." }
@@ -45,9 +45,9 @@ function UI.AimAbout()
 end
 
 -- Targeting Distance (held list item 13, the author 11 Dec): how far the game's Target Nearest Enemy /
--- Friend look, which is what Padline's {lb} / {rb} run (Core/Targeting.lua). The game's own
+-- Friend look, which is what FamiliarPad's {lb} / {rb} run (Core/Targeting.lua). The game's own
 -- setting, targetNearestDistance, in yards; its default is the game's. The row shows only where
--- the game has the setting (/padline check says).
+-- the game has the setting (/fpad check says).
 local DISTANCE = "targetNearestDistance"
 function ns.TargetDistanceDefault()
 	local ok, value = pcall(function() return C_CVar and C_CVar.GetCVarDefault and C_CVar.GetCVarDefault(DISTANCE) end)
@@ -74,14 +74,14 @@ UI.AddPage({
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "Padline", {
+				{ "FamiliarPad", {
 					{
-						label = "Padline's Targeting",
+						label = "FamiliarPad's Targeting",
 						kind = "toggle",
 						get = function() return ns.OwnTargeting() end,
 						set = function(value) ns.SetOwnTargeting(value) end,
 						default = true,
-						about = "On: {lb} and {rb} are Padline's. Tapped, each does the bind on it (Target Nearest Friend and Target Nearest Enemy until you change them); held, each is a set of buttons, all listed under Targeting Buttons. Off: the game's own targeting bars, as without Padline. It waits for a fight to end.",
+						about = "On: {lb} and {rb} are FamiliarPad's. Tapped, each does the bind on it (Target Nearest Friend and Target Nearest Enemy until you change them); held, each is a set of buttons, all listed under Targeting Buttons. Off: the game's own targeting bars, as without FamiliarPad. It waits for a fight to end.",
 					},
 					{
 						label = "Target In Direction",
@@ -163,7 +163,7 @@ UI.AddPage({
 		}
 		UI.StandardPage(page, frame, {
 			{
-				{ "Padline", {
+				{ "FamiliarPad", {
 					onRow,
 					{
 						label = "Show For",

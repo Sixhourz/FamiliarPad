@@ -1,7 +1,7 @@
--- Target Tooltip: targeting something shows its tooltip, in Padline's own named tooltip, at the
+-- Target Tooltip: targeting something shows its tooltip, in FamiliarPad's own named tooltip, at the
 -- game's default spot; it goes after Show For (a new target starts the time again), or stays
 -- until the target changes; never two for one unit (it waits while GameTooltip shows the
--- target, and sits above GameTooltip when that shows another); hidden with Padline's window,
+-- target, and sits above GameTooltip when that shows another); hidden with FamiliarPad's window,
 -- a ring, a vehicle, a cinematic; Off shows none; in a fight its health bar stays quiet.
 -- Show For has no "As the Game's Soft Target" when the client has no such time, and greys out
 -- while the switch is Off. The page fits at every size.
@@ -31,8 +31,8 @@ function Run(ns)
 	-- Targeting shows it, for 5 s.
 	MOCK.units.wolf = WOLF
 	MOCK.Target(WOLF)
-	local tip = _G.PadlineTargetTooltip
-	check(tip ~= nil, "its own tooltip, named PadlineTargetTooltip")
+	local tip = _G.FamiliarPadTargetTooltip
+	check(tip ~= nil, "its own tooltip, named FamiliarPadTargetTooltip")
 	check(tip ~= GameTooltip, "never GameTooltip, which the crosshair owns")
 	check(tip:IsShown(), "targeting shows it")
 	equal(tip.unit, "target", "for the target")
@@ -89,10 +89,10 @@ function Run(ns)
 	check(not tip:IsShown(), "and gone when there is no target")
 	Tip.SetShowFor(5)
 
-	-- In the way: Padline's window, a ring, a vehicle, a cinematic.
+	-- In the way: FamiliarPad's window, a ring, a vehicle, a cinematic.
 	MOCK.Target(WOLF)
 	UI.Open("Targeting", "Game's Targeting")
-	check(not tip:IsShown(), "Padline's window opens: hidden")
+	check(not tip:IsShown(), "FamiliarPad's window opens: hidden")
 	UI.window:Hide()
 	check(tip:IsShown(), "window closed within the time: back")
 	ns.SetBind("LT", "top", "combat", { kind = "ring", name = "auras" })
@@ -220,7 +220,7 @@ function Run(ns)
 	MOCK.Triggers(false, false)
 	ns.db.ringLook.tips = nil
 
-	-- /padline check names the game's soft-target tooltip settings.
+	-- /fpad check names the game's soft-target tooltip settings.
 	local found
 	for _, line in ipairs(ns.CheckGame()) do
 		if line.text:find("^Target Tooltip:") then found = line.text end

@@ -4,7 +4,7 @@
 -- pick from the same ones.
 --   UI.ActionTabs(how): { { name, icon, entries, special = true for Special actions }, ... }:
 --     General and each spec of the spellbook, then Items, Macros, Special actions, Rings.
---     how.ring: what a ring's spot can hold instead (Items, Mounts, Macros, Padline's own
+--     how.ring: what a ring's spot can hold instead (Items, Mounts, Macros, FamiliarPad's own
 --     Special actions, Toys); how.allow(action): only those (a tab left with none goes).
 --   UI.ActionColumn(parent, height, name): the one column of those tabs, down the left of a
 --     picker's actions, each with its picture and name, {lt} above and {rt} under;
@@ -160,7 +160,7 @@ local OTHER_TABS = {
 	{ name = "Special actions", source = Commands, sub = "Special action", icon = "Interface\\Icons\\INV_Misc_Gear_01", special = true },
 	{ name = "Rings", source = Rings, sub = "Ring", icon = "Interface\\Icons\\INV_Jewelry_Ring_03" },
 }
--- What a ring can hold besides spells. (A ring's spot runs a macro, so only Padline's own
+-- What a ring can hold besides spells. (A ring's spot runs a macro, so only FamiliarPad's own
 -- special actions, not the game's commands; mounts are the mount spells you have.)
 local function Mounts()
 	local list = {}
@@ -208,7 +208,7 @@ local function Toys()
 end
 
 -- (Mounts and Toys: not yet proven in Forever, whose mounts may all be bag items. Each tab shows
--- only if the game has its list; /padline check reports C_MountJournal.)
+-- only if the game has its list; /fpad check reports C_MountJournal.)
 local RING_TABS = {
 	{ name = "Items", source = Items, sub = "Item", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
 	{ name = "Mounts", source = Mounts, sub = "Mount", icon = "Interface\\Icons\\Ability_Mount_RidingHorse",
@@ -469,7 +469,7 @@ function UI.PlaceKeys(places, game, builtin)
 	elseif count > 0 then
 		keys = ns.BindKeys(places[1].layer, places[1].spot)
 	end
-	-- (A way in that is built in, not a bind: holding L3 + R3 for Open Padline, the zoom's hold.)
+	-- (A way in that is built in, not a bind: holding L3 + R3 for Open FamiliarPad, the zoom's hold.)
 	if builtin then
 		keys, count = keys or builtin, count + 1
 	end

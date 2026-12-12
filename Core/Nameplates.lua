@@ -1,21 +1,21 @@
 -- WoW Forever's own nameplate settings (blizzard_settingsdefinitions_frame/nameplates.lua,
--- 1.60.1): Padline shows and changes the game's settings themselves, never copies. Some are
+-- 1.60.1): FamiliarPad shows and changes the game's settings themselves, never copies. Some are
 -- plain on / off or number settings; others are "bitfields", one setting holding several
 -- checkboxes (Stack Nameplates: Enemy Units, Friendly Units), read and written one box at a
 -- time with C_CVar.GetCVarBitfield / SetCVarBitfield, box n = the game's Enum value n.
 --
--- Start values: on Padline's first load, each setting the game has is set once to a value
+-- Start values: on FamiliarPad's first load, each setting the game has is set once to a value
 -- for a controller and a small screen (the table below, the author's ask: "defaults should be best
 -- for controller and handheld"; the author, 8 Dec: fine on first load, not only when picked). The
 -- game's own values from before are kept: Put Back the Game's Values (Nameplates page, or Off
--- in the setup guide's Screens step) puts them all back, and Set Padline's Start Values sets
+-- in the setup guide's Screens step) puts them all back, and Set FamiliarPad's Start Values sets
 -- them again.
 
 local _, ns = ...
 
 ns.defaults.nameplates = {
 	started = false, -- the start values were set (once)
-	before = {}, -- setting -> the game's value before Padline set its start value (as the game keeps it)
+	before = {}, -- setting -> the game's value before FamiliarPad set its start value (as the game keeps it)
 }
 
 local function Exists(cvar)
@@ -48,7 +48,7 @@ function ns.DefaultBox(cvar, box)
 	return math.floor(byte / 2 ^ (index % 6)) % 2 == 1
 end
 
--- Padline's start values: { setting, value } for plain ones, { setting, box = n, on } for a box.
+-- FamiliarPad's start values: { setting, value } for plain ones, { setting, box = n, on } for a box.
 -- Size starts one step above the game's own.
 local function SizeStart()
 	local default = tonumber(Default("nameplateSize")) or 2
@@ -72,7 +72,7 @@ ns.NAMEPLATE_START = {
 	{ "nameplateEnemyNpcAuraDisplay", box = 2, on = true }, -- Personal Debuffs: your own dots
 }
 
--- Padline's start value of one setting (or box), or nil if it has none.
+-- FamiliarPad's start value of one setting (or box), or nil if it has none.
 function ns.NameplateStart(cvar, box)
 	for _, entry in ipairs(ns.NAMEPLATE_START) do
 		if entry[1] == cvar and entry.box == box then
@@ -115,7 +115,7 @@ end
 ns.StartNameplates = Start
 ns.On("PLAYER_LOGIN", function() Start() end)
 
--- Puts back every value the game had before Padline's start values.
+-- Puts back every value the game had before FamiliarPad's start values.
 function ns.PutBackNameplates()
 	local count = 0
 	for cvar, value in pairs(ns.db.nameplates.before) do

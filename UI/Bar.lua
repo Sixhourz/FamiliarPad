@@ -22,8 +22,8 @@
 -- (UI/BarSlot.lua): the cooldown, the count, grey when it can't be used, the range dot, the
 -- cast crossing the slot.
 --
--- Padline's bar is all of Forever's: while the game swaps one of its override bars in for a
--- layer (the targeting bars on LB and RB, shortcuts, stance, vehicle), Padline's bar for that
+-- FamiliarPad's bar is all of Forever's: while the game swaps one of its override bars in for a
+-- layer (the targeting bars on LB and RB, shortcuts, stance, vehicle), FamiliarPad's bar for that
 -- layer shows that bar's buttons; the game's own face buttons (Jump, Interact, Inspect, Back),
 -- the shoulder icons and the class action buttons are drawn too, and the bar sits where the
 -- game's is.
@@ -100,7 +100,7 @@ function Bar.TriggerAtlas(side, deviceType)
 	return "gamepad-actionbar-fx-trigger" .. side .. "-top" .. suffix
 end
 
--- A call on the game's own frames: logged, never stopping Padline, if the game refuses it.
+-- A call on the game's own frames: logged, never stopping FamiliarPad, if the game refuses it.
 local function Try(where, fn)
 	local ok, err = pcall(fn)
 	if not ok then
@@ -115,7 +115,7 @@ end
 
 -- The layer the triggers make now: Forever's own crossbar modifiers (GamepadMode, in
 -- blizzard_gamepad/utility/bindings/holdbindings.lua).
--- (While a Padline window holds the pad's keys, the game's modifiers don't hear LT and RT, so
+-- (While a FamiliarPad window holds the pad's keys, the game's modifiers don't hear LT and RT, so
 -- the pad itself is asked too.)
 -- (unknown: nil instead of false when the pad can't be read.)
 local function PadDown(key, unknown)
@@ -131,7 +131,7 @@ function Bar.HeldLayer()
 	if Bar.demo then
 		return Bar.demo -- (Interface › Set change plays the change by itself, UI/Live.lua)
 	end
-	-- (Core/DoubleTap.lua: the game's modifier, or the pad while the trigger's key is Padline's.
+	-- (Core/DoubleTap.lua: the game's modifier, or the pad while the trigger's key is FamiliarPad's.
 	-- A trigger the pad says is up is up: its release can go to a window that took the pad's keys
 	-- as it opened, and the game's modifier stays down (the author's log of 11 Dec 7:58 AM: placed from
 	-- the Binds list with R2 held, the bar stayed on R2 until the next press of it).)
@@ -144,7 +144,7 @@ end
 -- action if it has one.
 -- (PLAYER_REGEN_DISABLED comes before the lockdown starts, so the bar keeps its own flag.)
 local fighting = false
--- The game's own face buttons on the bare layer, which Padline leaves alone until changed
+-- The game's own face buttons on the bare layer, which FamiliarPad leaves alone until changed
 -- (blizzard_gamepadactionbars/mainactionbarframe.lua, the top bar's reserved slots): A Jump,
 -- X Interact, Y Inspect (the target's menu), B Back (stop casting or targeting, clear the
 -- target, land a flight). Shown with the game's own icons.
@@ -258,8 +258,8 @@ local function LitUp(spell)
 end
 
 -- The shoulder layer showing on the Button bar now: the game's targeting bar of LB or RB is
--- over it, or that shoulder is a button of Padline's and is down (the game's bar never shows
--- then). A button with an action of Padline's on that layer shows it, since its press does it;
+-- over it, or that shoulder is a button of FamiliarPad's and is down (the game's bar never shows
+-- then). A button with an action of FamiliarPad's on that layer shows it, since its press does it;
 -- every other button there shows the game's.
 local shoulderDown = {}
 local function ShoulderShown(layer, cover)
@@ -304,7 +304,7 @@ local function FillSlot(slot, layer)
 	if own then
 		layer = shoulder
 	elseif shoulder and not cover and ns.OwnTargeting() then
-		-- (Padline's own targeting: a button with nothing on the shoulder's layer does nothing
+		-- (FamiliarPad's own targeting: a button with nothing on the shoulder's layer does nothing
 		-- while it is held, so it shows nothing; never the bare button's action.)
 		action, layer = nil, shoulder
 	end
@@ -608,14 +608,14 @@ function Bar.Wanted()
 	return (when == "combat") == (fighting or InCombatLockdown())
 end
 
--- The game's own bar: see-through while Padline's shows (its alpha survives the game
+-- The game's own bar: see-through while FamiliarPad's shows (its alpha survives the game
 -- showing it again after the spellbook's Bind). Never hidden or moved, so nothing taints.
 --
--- Padline's bar is the whole of Forever's: what the game's bar would show, Padline's shows in
+-- FamiliarPad's bar is the whole of Forever's: what the game's bar would show, FamiliarPad's shows in
 -- its place. Forever's override bars (the targeting bars on LB and RB, shortcuts, stance,
--- vehicle) are drawn on Padline's bar for the layer they cover (MirrorSlot), and so are the
+-- vehicle) are drawn on FamiliarPad's bar for the layer they cover (MirrorSlot), and so are the
 -- shoulder buttons' icons and the class action buttons (Extras below). The game's stay
--- see-through, and Padline's bar sits where the game's is, so the game's flyouts (which open
+-- see-through, and FamiliarPad's bar sits where the game's is, so the game's flyouts (which open
 -- from its own buttons) open in the right place.
 local hooked = {}
 local RefreshSoon -- (set below: now, and again a moment later, once the game has redrawn its own)
@@ -653,7 +653,7 @@ function Bar.GameBar()
 		Try("game bar alpha", function() game:SetAlpha(alpha) end)
 		ns.Log("bar", "game's bar alpha %d", alpha)
 	end
-	-- (An override bar or class action button showing or hiding changes what Padline's shows.)
+	-- (An override bar or class action button showing or hiding changes what FamiliarPad's shows.)
 	for _, bar in ipairs(ns.OverrideBars and ns.OverrideBars() or {}) do
 		Hook(bar, "OnShow", "OnHide")
 	end
@@ -679,7 +679,7 @@ function Bar.GameBar()
 			end
 		end
 	end
-	-- (A press of a button Padline hasn't taken goes through the game's bar: the game says
+	-- (A press of a button FamiliarPad hasn't taken goes through the game's bar: the game says
 	-- which, down and up. The slot shows pressed for as long as it is down, as the game's.)
 	if not hooked.press and game.PressActionButton then
 		hooked.press = true
@@ -692,7 +692,7 @@ function Bar.GameBar()
 			if down then
 				local unit = game.PageUnit
 				local active = unit and unit.GetActiveBar and unit:GetActiveBar()
-				-- (The game's bar in use is stale while a trigger's key is Padline's.)
+				-- (The game's bar in use is stale while a trigger's key is FamiliarPad's.)
 				local stale = ns.DoubleTapBound("LT") or ns.DoubleTapBound("RT")
 				layer = (not stale and LayerOfGameBar(active)) or Bar.HeldLayer()
 			end
@@ -782,7 +782,7 @@ function Bar.Extras()
 		local lit = unit and unit[key .. "ShoulderHighlight"]
 		shoulder.lit:SetShown(lit ~= nil and lit:IsShown() == true)
 		local shown = unit == nil or not unit[key .. "ShoulderBackground"] or unit[key .. "ShoulderBackground"]:IsShown()
-		-- (Padline's own targeting: the slot shows what a tap of the shoulder does now. Its
+		-- (FamiliarPad's own targeting: the slot shows what a tap of the shoulder does now. Its
 		-- default: the game's own picture. Something else put there: that action's. Nothing:
 		-- no slot. the author, 9 Dec: the two stayed after he moved the actions off.)
 		local own
@@ -844,7 +844,7 @@ local function WatchShoulders()
 end
 
 function Bar.Press(layer, spot, isDown)
-	-- (A shoulder layer's buttons are on the Button bar. A shoulder of Padline's going down or
+	-- (A shoulder layer's buttons are on the Button bar. A shoulder of FamiliarPad's going down or
 	-- up changes what that bar shows.)
 	if ns.SHOULDER_SPOT[layer or ""] then
 		layer = ""
@@ -950,7 +950,7 @@ end
 -- Each of the game's events redraws only what it changes: a cooldown event the swipes, a use
 -- event the colours. Only a change of what a slot holds fills it again (Bar.Refresh).
 
--- Every slot that shows an action of Padline's or the crossbar's (not one mirrored from a game
+-- Every slot that shows an action of FamiliarPad's or the crossbar's (not one mirrored from a game
 -- button). only: just the slots holding this crossbar slot, or casting this spell.
 local function Each(fn, key, value)
 	if not root then
@@ -1160,7 +1160,7 @@ ns.On("PLAYER_LOGIN", function()
 		mode.RegisterCrossBarModifierStateChanged(function() Bar.Update(true) end, Bar)
 	end
 end)
--- ...and Padline's trigger buttons, while a trigger's key is theirs (Double Tap): the game says
+-- ...and FamiliarPad's trigger buttons, while a trigger's key is theirs (Double Tap): the game says
 -- nothing then.
 ns.Listen("DOUBLE_TAP_TRIGGER", function() Bar.Update(true) end)
 ns.On("PLAYER_REGEN_DISABLED", function()
@@ -1181,7 +1181,7 @@ for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 	ns.On(event, function() Bar.Refresh() end)
 end
 ns.On("PLAYER_REGEN_ENABLED", function() Bar.GameBar() end)
--- The game's bar moved in the game's Edit Mode: follow it (unless Padline's Edit Mode placed
+-- The game's bar moved in the game's Edit Mode: follow it (unless FamiliarPad's Edit Mode placed
 -- this bar, which saves the game's bar to the same place).
 ns.On("EDIT_MODE_LAYOUTS_UPDATED", function()
 	if not InCombatLockdown() then
@@ -1189,7 +1189,7 @@ ns.On("EDIT_MODE_LAYOUTS_UPDATED", function()
 	end
 end)
 -- What the override bars show changes with the target, raid marks, party, focus and forms. The
--- game redraws its buttons on the same events, maybe after Padline: look again a moment later.
+-- game redraws its buttons on the same events, maybe after FamiliarPad: look again a moment later.
 local again = false
 function RefreshSoon()
 	Bar.Refresh()
@@ -1334,5 +1334,5 @@ for event, fn in pairs(CASTS) do
 		end
 	end)
 end
--- A press of one of Padline's own buttons, down and up (Core/Press.lua).
+-- A press of one of FamiliarPad's own buttons, down and up (Core/Press.lua).
 ns.Listen("PRESS", function(_, layer, spot, isDown) Bar.Press(layer, spot, isDown) end)

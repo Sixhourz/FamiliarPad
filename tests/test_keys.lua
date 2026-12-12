@@ -1,5 +1,5 @@
 -- the author's rule from the first look in the game: a button is never spelled out. A text names a
--- button as a token ("{lt}"), and every text Padline draws shows the button's picture for the
+-- button as a token ("{lt}"), and every text FamiliarPad draws shows the button's picture for the
 -- controller in use instead (ns.Keys, UI.Text).
 
 function BeforeLoad()

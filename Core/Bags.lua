@@ -1,7 +1,7 @@
 -- Bags: what is in them, one row per item (one cell in the grid, UI/Bags.lua). Stacks of the same
 -- item add up wherever they sit (12 Conjured Bread in three bags is one row of 12). Each row knows its slots, its group
 -- (Gear, Use, Trade, Quest, Other, Junk), whether the game marks it new, and what a vendor pays.
--- Junk is every grey item plus anything marked as junk (PadlineDB.bags.junk[itemID]).
+-- Junk is every grey item plus anything marked as junk (FamiliarPadDB.bags.junk[itemID]).
 -- At a vendor: Sell Junk, Repair All, Buy and Buyback, all with the game's own functions.
 
 local _, ns = ...
