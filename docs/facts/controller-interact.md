@@ -84,3 +84,15 @@
   (0 clears). Party members are `/target party1` to `party4`; the last enemy `/targetlastenemy`.
 - **File.** The game's pointer skips a frame marked with `SmartNavigation_MarkFrameIgnored`.
 - **Seen.** FamiliarPad needs the game's Gamepad mode on (as Controller Forever does).
+
+## The game's controller code, read through `ns.Game`
+
+- **Seen (the author's saved files of 4:19 PM and 4:21 PM CT, 12 Dec; game 1.60.1 build 71346).**
+  Every line of `Game/CONTRACT.lua` matched: `/fpad check` said "The game's controller code: 22 of
+  22 as expected", with "Blocked actions since login or /reload: 0". After the reload with the
+  fight-end queue the state lines said "waiting for the fight's end: nothing". No fight happened,
+  so the queue's run at a fight's end is still **Unseen**.
+- **Seen (same file).** Each re-bind after one of the game's sets closes ("speed re-bind (the
+  game's own controls let go: a set closed)") took 14 to 22 ms, about one frame each time chat
+  or a game window closes; over the session that averages 0.115 ms a frame. Not a regression: a
+  cost the key owner (`Core/KeyOwner.lua`) could cut later by writing only what changed.
