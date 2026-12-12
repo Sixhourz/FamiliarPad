@@ -218,10 +218,12 @@ function CastBar.GameBar()
 	end
 	KeepAlpha(game, GameAlpha, "game cast bar alpha")
 	local alpha = GameAlpha()
-	if game:GetAlpha() ~= alpha and not (alpha == 1 and InCombatLockdown()) then
+	local was = game:GetAlpha()
+	if was ~= alpha and not (alpha == 1 and InCombatLockdown()) then
 		Try("game alpha", function() game:SetAlpha(alpha) end)
-		ns.Log("ui", "game's cast bar alpha %d", alpha)
 	end
+	-- (Logged on every load, Show change and preview end, changed or not: the overseer's ask.)
+	ns.Log("ui", "game's cast bar alpha %.2f (wanted %d, Show %s)", game:GetAlpha(), alpha, tostring(Set("show")))
 end
 
 -- The target's cast bar: the game's own, see-through when Off; the orange edge on top of it.
@@ -638,6 +640,7 @@ end
 -- Bar shows. A real cast takes the bar over; the test comes back when the page next asks.
 function CastBar.Test(on)
 	CastBar.testing = on or nil
+	CastBar.GameBar()
 	CastBar.Ghost()
 	if UI.CastRing then
 		UI.CastRing.Test(on) -- (the ring on the crosshair runs its own test cast beside it)

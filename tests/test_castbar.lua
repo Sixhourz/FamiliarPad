@@ -132,6 +132,13 @@ function Run(ns)
 	equal(PlayerCastingBarFrame:GetAlpha(), 0, "None: no cast bar at all")
 	ns.db.cast.show = "padline"
 	CB.Apply()
+	equal(PlayerCastingBarFrame:GetAlpha(), 0, "None, then FamiliarPad's: the game's stays see-through")
+	PlayerCastingBarFrame:ApplyAlpha(1.0)
+	equal(PlayerCastingBarFrame:GetAlpha(), 0, "even after the game sets it back at a cast")
+	PlayerCastingBarFrame:SetAlpha(1)
+	CB.Test(true)
+	CB.Test(false)
+	equal(PlayerCastingBarFrame:GetAlpha(), 0, "a live preview's end puts it back too")
 
 	-- The target's bar.
 	MOCK.units.target = { name = "Kobold" }
