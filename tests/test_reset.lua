@@ -113,6 +113,8 @@ function Run(ns)
 	box = UI.ConfirmFrame()
 	equal(box.buttons[2].text:GetText(), "Hold to Reset Everything", "the yes button says to hold")
 	check(box.holder:IsShown(), "with the hold ring beside its name")
+	contains(box.hints:GetText(), "Hold to Reset", "the prompt says to hold")
+	contains(box.text:GetText(), "every bind, in every spec, on this character", "the box lists what goes back")
 	equal(box.at, 1, "the focus starts on Cancel")
 	MOCK.Pad("PADDRIGHT")
 	MOCK.padState.buttons[1] = true
@@ -196,6 +198,17 @@ function Run(ns)
 		MOCK.ResolveLayout()
 		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 			check(false, ("the box at %dx%d: %s"):format(screen[1], screen[2], problem.text))
+		end
+		MOCK.Pad("PAD2")
+		UI.Open("Profiles")
+		page = UI.CurrentPage()
+		UI.Select(page, (RowOf(page, "Reset Everything")))
+		MOCK.Pad("PAD1")
+		check(UI.ConfirmShown(), ("Reset Everything's box at %dx%d"):format(screen[1], screen[2]))
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
+			check(false, ("Reset Everything at %dx%d: %s"):format(screen[1], screen[2], problem.text))
 		end
 		MOCK.Pad("PAD2")
 	end

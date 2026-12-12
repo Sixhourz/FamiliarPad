@@ -123,11 +123,11 @@ UI.AddPage({
 				{ "Start over", {
 					-- (Spec part F: held, not pressed, since it changes everything; saved first as
 					-- Before Reset, so it can be brought back.)
-					{ label = "Reset Everything", kind = "text", get = function() return "Settings, binds, rings" end,
+					{ label = "Reset Everything", kind = "text", get = function() return "Every setting, bind and ring \226\128\186" end,
 						openLabel = "Reset",
 						open = function()
 							UI.Confirm("Reset Everything?",
-								"Every setting, this character's binds in every spec, its rings, and where the bar and rings sit go back to how FamiliarPad came.\n\nFirst they are saved as the profile " .. ns.BEFORE_RESET .. ": Saved Profile, then Copy, brings them back.",
+								"FamiliarPad goes back to how it came, as on the day you installed it:\n\226\128\162 every setting, on every tab\n\226\128\162 every bind, in every spec, on this character\n\226\128\162 your rings, and where your bar, rings and Main Menu sit\n\nFirst, your setup is saved as the profile " .. ns.BEFORE_RESET .. ", so Profiles can put it all back.",
 								"Reset Everything", function()
 									local done, why = UI.ResetEverything()
 									if not done then
@@ -137,7 +137,7 @@ UI.AddPage({
 									pick = ns.BEFORE_RESET
 									RefreshAll(page)
 									UI.ShowResult(page, "Everything is as FamiliarPad came. Saved Profile " .. ns.BEFORE_RESET .. ", then Copy, brings it back.")
-								end, { hold = true, after = "My Account rings stay: every character shares them." })
+								end, { hold = true, short = "Reset", after = "My Account rings stay: every character shares them." })
 						end,
 						about = "Puts every setting, this character's binds in every spec, its rings and the layout back to how FamiliarPad came. Hold {bottom} until the ring fills. It saves the profile " .. ns.BEFORE_RESET .. " first, so nothing is lost. My Account rings stay." },
 				} },

@@ -10,6 +10,7 @@
 --     then "and n more". how.after: a line under them ("Nothing else changes.").
 --   how.yesFirst: the focus starts on yes, so Cross does it and Circle cancels (a step the box
 --     has just listed in full).
+--   how.short: the prompt line's word for yes in hold mode ("Hold to Reset").
 --   how.hold: yes is done by holding Cross until the hold ring fills (HOLD_SECONDS), the ring of
 --     a Hold on the bar (UI.Slot.HoldTimer); letting go early does nothing (Reset Everything).
 
@@ -230,7 +231,7 @@ function UI.Confirm(title, text, yes, onYes, how)
 	local height = 24 + box.title:GetStringHeight() + 10 + box.text:GetStringHeight() + listHeight + afterHeight + 20 + BUTTON_H + 16
 		+ box.hints:GetStringHeight() + 24
 	box.panel:SetHeight(math.ceil(height))
-	local yesHint = how.hold and ("Hold " .. yes) or "Choose"
+	local yesHint = how.hold and ("Hold to " .. (how.short or yes)) or "Choose"
 	box.hints:SetText(("{dpadlr} Move      {bottom} %s      {right} Cancel"):format(yesHint))
 	Draw()
 	box:Show()
