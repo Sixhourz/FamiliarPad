@@ -122,6 +122,35 @@ function Run(ns)
 	equal(style.frame.value:GetText(), "Your Own", "an angle changed by hand: Moving Style says Your Own at once")
 	style.set("Follow")
 
+	-- The same in the window's own layout, not in Live Preview (the author, 12 Dec 5:19 PM: the two must
+	-- agree), and each layout shows what the other changed once it is back.
+	MOCK.Pad("PAD2")
+	local normal = UI.CurrentPage()
+	check(normal ~= page and not normal.docking, "Back: the window's own layout")
+	local function Named(on, label)
+		for _, row in ipairs(on.rows) do
+			if row.label == label then return row end
+		end
+	end
+	local nStyle, nTravel, nCombat = Named(normal, "Moving Style"), Named(normal, "Movement Face Angle"), Named(normal, "Movement Face Angle Combat")
+	equal(nStyle.frame.value:GetText(), "Follow", "what Live Preview set shows in the window's own layout")
+	equal(nCombat.frame.value:GetText(), "0°", "and its angles")
+	Pick(normal, "Moving Style")
+	UI.ChangeRow(nStyle, -1) -- (Follow -> Balanced)
+	equal(nStyle.frame.value:GetText(), "Balanced", "not in Live Preview: Left on Moving Style, Balanced")
+	equal(nTravel.frame.value:GetText(), "115°", "Movement Face Angle 115° at once there too")
+	equal(nCombat.frame.value:GetText(), "115°", "and Combat 115°")
+	UI.ChangeRow(nTravel, 1)
+	equal(nStyle.frame.value:GetText(), "Your Own", "an angle by hand: Your Own at once there too")
+	MOCK.Pad("PADRSTICK")
+	page = UI.CurrentPage()
+	check(page.docking, "R3: Live Preview again")
+	equal(Named(page, "Moving Style").frame.value:GetText(), "Your Own", "Live Preview shows what the window's own layout set")
+	equal(Named(page, "Movement Face Angle").frame.value:GetText(), "116°", "and the angle")
+	style = Named(page, "Moving Style")
+	style.set("Follow")
+	UI.RefreshRow(style)
+
 	-- The rows under it show them too; another row, Back and leaving hide them.
 	for _, label in ipairs({ "Movement Face Angle", "Movement Face Angle Combat", "Backpedal Stick Threshold" }) do
 		Pick(page, label)
