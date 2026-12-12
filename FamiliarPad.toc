@@ -58,6 +58,7 @@ UI\Wheel.lua
 UI\Ring.lua
 UI\TargetTooltip.lua
 UI\CastBar.lua
+UI\Crosshair.lua
 UI\StartMenu.lua
 UI\GameMenu.lua
 UI\Actions.lua
@@ -77,6 +78,7 @@ UI\Pages\Healer.lua
 UI\Pages\Camera.lua
 UI\Pages\Controller.lua
 UI\Pages\OnScreen.lua
+UI\Pages\Crosshair.lua
 UI\Pages\Nameplates.lua
 UI\Pages\Bags.lua
 UI\Pages\Chat.lua

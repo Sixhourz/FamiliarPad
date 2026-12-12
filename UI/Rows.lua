@@ -8,7 +8,8 @@
 --
 -- A row: { label, kind, get = fn() value, set = fn(value), default, choices = { { value, text } },
 --   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn(),
---   icon = fn() texture (a picture before the value), dim = fn() true while it does nothing (greyed,
+--   icon = fn() texture (a picture before the value), iconColour = fn() r, g, b (its tint),
+--   a choice's third entry: its picture in the choice list, dim = fn() true while it does nothing (greyed,
 --   and the pad leaves its value alone: Show For while the Target Tooltip is Off) }
 
 local _, ns = ...
@@ -61,6 +62,9 @@ local function Refresh(row)
 		local icon = row.icon()
 		frame.icon:SetShown(icon ~= nil)
 		frame.icon:SetTexture(icon)
+		if row.iconColour then
+			frame.icon:SetVertexColor(row.iconColour())
+		end
 	end
 	if row.kind == "toggle" then
 		local on = row.get()
@@ -913,6 +917,11 @@ local function ListMake(parent)
 			UI.Fill(line.tick, C.title)
 			UI.Round(line, line.tick)
 		end
+		-- (A choice with a picture, its third entry, shows it after the mark: Interface › Crosshair.)
+		line.pic = line:CreateTexture(nil, "ARTWORK")
+		line.pic:SetSize(20, 20)
+		line.pic:SetPoint("LEFT", 28, 0)
+		line.pic:Hide()
 		line.text = UI.Text(line, "GameFontHighlight", C.text)
 		line.text:SetPoint("LEFT", 28, 0)
 		line.text:SetPoint("RIGHT", -8, 0)
@@ -951,11 +960,18 @@ function ListDraw()
 	if list.at > list.top + LIST_ROWS - 1 then
 		list.top = list.at - LIST_ROWS + 1
 	end
+	local pictures = false
+	for _, choice in ipairs(row.choices) do
+		pictures = pictures or choice[3] ~= nil
+	end
 	for index, line in ipairs(list.lines) do
 		local at = list.top + index - 1
 		local choice = row.choices[at]
 		line:SetShown(choice ~= nil)
 		if choice then
+			line.pic:SetShown(choice[3] ~= nil)
+			line.pic:SetTexture(choice[3])
+			line.text:SetPoint("LEFT", pictures and 56 or 28, 0)
 			line.text:SetText(choice[2])
 			line.tick:SetShown(at == list.ticked)
 			UI.ListRowOn(line, at == list.at)
@@ -1031,7 +1047,7 @@ function UI.OpenChoiceList(row)
 	local probe = list.lines[1].text
 	for _, choice in ipairs(row.choices) do
 		probe:SetText(choice[2])
-		longest = math.max(longest, probe:GetStringWidth())
+		longest = math.max(longest, probe:GetStringWidth() + (choice[3] and 28 or 0))
 	end
 	-- (A menu of actions, row.menu, opened on a card: no value of its own, nothing ticked, from
 	-- 160 wide to the card's width plus a bit, under or over row.anchor.)

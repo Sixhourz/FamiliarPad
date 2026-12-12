@@ -773,6 +773,13 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   `loadBar` (radial fill), `spinnerTip` (bright head at the top with its tail anticlockwise, Rotation -360 over the swing: one
   clockwise turn riding the fill's front edge). While it shows, the game fades the dot out (`gamepadreticle.lua` 6429360 l.39-45).
   FamiliarPad's hold ring copies the look with its own frames (texture SetRotation per frame, alpha by progress), never the game's.
+- The crosshair itself (`gamepadreticle.xml` 6429359 l.3-4, 94-95; `gamepadreticle.lua` 6429360, 1.60.1.71346): `GamepadReticle`
+  (32x32, strata LOW, shown by `InitForGamepad`, placed by `Recenter` at `GetCursorCenterPosition` and again on
+  `DISPLAY_SIZE_CHANGED`), its child frame `Icons` (all points) and the dot `Icons.StandardIcon`
+  (`TempPortraitAlphaMask`, 4x4, ARTWORK). The game only ever shows or hides `Icons` (`OnUpdate`: hidden while the mouse
+  pointer shows) and fades `Icons` (`UIFrameFadeOut` / `FadeIn` 0.1 s round the swing timer); it never sets the dot's own
+  alpha. So FamiliarPad's crosshair looks (UI/Crosshair.lua) are a frame of its own made a child of `Icons`, and the dot is
+  faded by its own alpha, never hidden: the game's code moves, hides and fades the mark with the dot. **Unseen** in game.
 
 ## Not yet known
 

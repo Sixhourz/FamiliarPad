@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Unreleased
 
 ### Added
+- Interface › Crosshair: what the game's aiming dot looks like. Game's Dot (at first) leaves the game's own dot exactly as it is; Bigger Dot, Small Cross, Open Circle and Dot in Circle draw FamiliarPad's own mark in its place, in White, Game Yellow, Green or Red, Small, Medium or Large, with a thin Dark Edge so it reads on snow and lit walls. It sits where the game puts the dot, hides when the mouse pointer shows and fades under the game's swing timer and the hold timer's ring, as the game's dot does. The list shows each look's picture, and the real crosshair changes as you change a row.
 - The rail's section pictures are the game's own Start-wheel pictures (the controller map, the edit bars, targeting, the gear, the spyglass, the book, the question mark), whole and with no dark square behind them; Rings has FamiliarPad's own ring drawn small. The Main Menu's FamiliarPad, Quick Bind and Edit Mode slices and the pickers' Rings tab use the same pictures. Reload UI has its own: the game's gold round arrow.
 - Keybindings › Config › Crosshair Hold Ring Size: Small (the game's swing timer's size), Medium or Large, for the hold timer's copy on the crosshair; the Hold's picture grows with it.
 - Choice lists wear the game's own small box: its diamond metal frame with the gold glow round it while it is open, and the game's dropdown dot on the current choice, in place of the white outline and the old checkbox tick.

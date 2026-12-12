@@ -159,6 +159,9 @@ local function Stop(spot)
 		UI.Slot.HoldTimer(cross.slot, nil)
 		cross:Hide()
 		newest = nil
+		if UI.Crosshair then
+			UI.Crosshair.Cover(false) -- (the crosshair look shows again)
+		end
 	end
 end
 
@@ -178,6 +181,9 @@ local function Start(spot, layer, ticks, need)
 		cross.icon:SetShown(type(hold) == "table" and UI.ShowIcon(cross.icon, hold) or false)
 		cross:Show()
 		newest = spot
+		if UI.Crosshair then
+			UI.Crosshair.Cover(true) -- (the crosshair look fades under it, as the game's dot under its swing timer)
+		end
 	end
 	Draw()
 	driver:SetScript("OnUpdate", Draw)
