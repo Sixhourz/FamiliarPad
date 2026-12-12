@@ -25,10 +25,17 @@ for _, side in ipairs({ "Left", "Right" }) do
 		"CF, unseen: Switching off the game's class button (facts/controller-interact.md)")
 end
 
--- Caught, undecided (reported to the overseer, 12 Dec):
+-- (The overseer's ruling, 12 Dec.) The rank on the name line of an action's tooltip (the author, 11 Dec): GameTooltip
+-- is the game's shared tooltip, drawn into by its owner, and FamiliarPad touches that one line only while its own
+-- control owns the tip. Widget calls only (SetText and SetTextColor aren't guarded; Show, Hide are). Unseen.
+for _, method in ipairs({ "Show", "Hide" }) do
+	Allow("UI/Flyout.lua", "call", method, "GameTooltipTextRight1",
+		"GameTooltip is the game's shared tooltip, drawn into by its owner; only while FamiliarPad's control owns it. Unseen")
+end
+
+-- Caught, undecided (reported to the overseer, 12 Dec). Ruled NOT allowed: stays here until the Fixes lane's fix
+-- (a side table keyed by the plate) lands, then comes out in the next commit.
 Undecided("Core/QuestMarks.lua", "write", "padlineMarks", "UIParent%.<child>",
 	"writes a field onto the game's nameplate frame")
 Undecided("Core/QuestMarks.lua", "write", "padlineUnit", "UIParent%.<child>",
 	"writes a field onto the game's nameplate frame")
-Undecided("UI/Flyout.lua", "call", "Hide", "GameTooltipTextRight1", "hides a line of the game's GameTooltip")
-Undecided("UI/Flyout.lua", "call", "Show", "GameTooltipTextRight1", "shows a line of the game's GameTooltip")
