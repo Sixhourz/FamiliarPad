@@ -803,6 +803,7 @@ end
 ResetFx()
 
 
+ns.SafeSlot("level reached")
 local function ShowLevel(level)
 	if not (Motion() and PB.Shows()) then
 		return

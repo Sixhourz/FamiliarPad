@@ -111,6 +111,7 @@ end
 
 -- After the game has placed them (and when a setting changes): Size, and the place Position says.
 local SampleFollows
+ns.SafeSlot("bag place", { kind = "secure" })
 function GameBags.Place()
 	if SampleFollows then
 		SampleFollows()

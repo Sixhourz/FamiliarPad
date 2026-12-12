@@ -417,6 +417,7 @@ end
 
 -- Makes every ring's slices again (spellbook, bags, pet changed). Out of a fight only: in one, once
 -- it ends (ns.WhenSafe, Core/Safe.lua), with the newest reason.
+ns.SafeSlot("rings rebuild", { kind = "secure" })
 function ns.RebuildRings(why)
 	if InCombatLockdown() then
 		local after = "after the fight: " .. (why or "change")

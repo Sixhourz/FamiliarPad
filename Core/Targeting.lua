@@ -385,6 +385,7 @@ function ns.ClassSlotsOff()
 	return slotsOff == true
 end
 -- Out of a fight only (the slots are protected); in one it waits for the fight's end.
+ns.SafeSlot("class slots", { kind = "secure" })
 function ns.ApplyClassSlots()
 	if InCombatLockdown() then
 		ns.WhenSafe("class slots", function() ns.ApplyClassSlots() end, { kind = "secure" })
