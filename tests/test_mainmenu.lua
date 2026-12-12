@@ -93,7 +93,7 @@ function Run(ns)
 	equal(ring.name, "Main Menu", "named as the game's own: Main Menu")
 	equal(#ring.pages, 4, "four pages: Left, Middle, Right and Emotes")
 	equal(#ring.pages[1] .. " " .. #ring.pages[2] .. " " .. #ring.pages[3] .. " " .. #ring.pages[4], "9 10 7 8",
-		"Left 9 (the game's 8, Minimap Settings opening FamiliarPad's own page, and View Objectives), Middle 10 (the game's 8, FamiliarPad, Reload UI), Right 7 (the game's 3, Quick Bind, FamiliarPad Edit Mode, Hide Chat, Start Immersion), Emotes 8")
+		"Left 9 (the game's 8, Minimap Settings opening FamiliarPad's own menu by the minimap, and View Objectives), Middle 10 (the game's 8, FamiliarPad, Reload UI), Right 7 (the game's 3, Quick Bind, FamiliarPad Edit Mode, Hide Chat, Start Immersion), Emotes 8")
 	equal(ring.slices, ring.pages[2], "it opens on the Middle page, as the game's own")
 	-- Everything the game's wheel has, and FamiliarPad's own on the page it opens on.
 	local all = {}
@@ -466,7 +466,8 @@ function Run(ns)
 	_G.ObjectiveTrackerFrame = nil
 
 	-- Minimap Settings (Left page, slice 7 of 9): the game's opens a menu only the mouse can open,
-	-- so FamiliarPad's opens its own Minimap Settings page: the game's tracking list as switches, and its zoom.
+	-- so FamiliarPad's opens its own menu by the minimap, the game's one to one (UI/MinimapMenu.lua,
+	-- tests/test_minimapmenu.lua); /fpad minimap page is the page of switches.
 	MOCK.fired = {}
 	Start()
 	MOCK.Press("PADLSHOULDER")
@@ -476,7 +477,12 @@ function Run(ns)
 	Choose(7, 9)
 	equal(MOCK.fired[1], "macro:/fpad minimap", "Minimap Settings: FamiliarPad's /fpad minimap")
 	RunMacro("/fpad minimap")
-	check(UI.window and UI.window:IsShown(), "it opens FamiliarPad's window")
+	check(UI.MinimapMenu.IsOpen(), "it opens FamiliarPad's Minimap Settings by the minimap")
+	check(not (UI.window and UI.window:IsShown()), "not FamiliarPad's window")
+	UI.MinimapMenu.Pad("right")
+	check(not UI.MinimapMenu.IsOpen(), "Circle closes it")
+	RunMacro("/fpad minimap page")
+	check(UI.window and UI.window:IsShown(), "/fpad minimap page opens FamiliarPad's window")
 	local mapPage = UI.CurrentPage()
 	equal(mapPage, UI.MinimapPage, "on Minimap Settings")
 	equal(mapPage.back, UI.CombatToolsPage, "whose Back is Interface › Combat Tools, where its row is")

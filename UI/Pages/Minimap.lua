@@ -13,7 +13,8 @@
 -- page is that list as switches, in the game's order and words, plus the zoom its {rstick} does
 -- there (Minimap:SetZoom). The game's own two that sit in its Options too (trivial and account
 -- quests) are left to the game: its menu writes them into Settings as well.
--- The Main Menu's Minimap Settings slice opens this page (/fpad minimap, Core/MainMenu.lua).
+-- The Main Menu's Minimap Settings slice opens the menu by the minimap instead (UI/MinimapMenu.lua,
+-- the author 12 Dec 4:44 PM CT: the game's menu one to one); this page stays on Interface › Combat Tools.
 
 local _, ns = ...
 local UI = ns.UI
@@ -38,28 +39,66 @@ local function Shown(index)
 			return nil -- (always-on, conditional, or one the game's Options also owns)
 		end
 	end
+	info.index = index
+	info.spellID = info.spellID or (type(filter) == "table" and filter.spellID) or nil
 	return info
 end
 ns.MinimapTracking = Shown
 
-local function TypeRow(index)
+-- The game's menu order (blizzard_minimap mainline minimap.lua 5612558, MiniMapTrackingButton
+-- SetupMenu): a hunter's own tracking first (subType 1, HUNTER_TRACKING), then the townsfolk
+-- (subType 2), then the rest; in each, by index, a low-priority spell (Track Warboards) last.
+-- The pictures it puts beside them: the profession atlases for Find Fish, Minerals and Herbs.
+local LOW_PRIORITY = { [261764] = true }
+ns.MINIMAP_TRACKING_ATLAS = {
+	[43308] = "Professions_Tracking_Fish", [2580] = "Professions_Tracking_Ore", [8388] = "Professions_Tracking_Ore",
+	[2383] = "Professions_Tracking_Herb", [8387] = "Professions_Tracking_Herb", [122026] = "WildBattlePetCapturable",
+}
+function ns.MinimapTrackingList()
+	local list = {}
+	local map = C_Minimap
+	local count = map and map.GetNumTrackingTypes and map.GetNumTrackingTypes() or 0
+	local hunter = select(2, UnitClass("player")) == "HUNTER"
+	for index = 1, count do
+		local info = Shown(index)
+		if info then
+			info.group = (hunter and info.subType == 1) and 1 or info.subType == 2 and 2 or 3
+			info.low = LOW_PRIORITY[info.spellID] and 1 or 0
+			table.insert(list, info)
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.group ~= b.group then
+			return a.group < b.group
+		elseif a.low ~= b.low then
+			return a.low < b.low
+		end
+		return a.index < b.index
+	end)
+	return list
+end
+
+local function TypeRow(position)
+	local function At()
+		return ns.MinimapTrackingList()[position]
+	end
 	return {
 		label = "Tracking", kind = "toggle",
 		Label = function()
-			local info = Shown(index)
+			local info = At()
 			return info and info.name or "Tracking"
 		end,
-		shown = function() return Shown(index) ~= nil end,
+		shown = function() return At() ~= nil end,
 		get = function()
-			local info = Shown(index)
+			local info = At()
 			return info and info.active and true or false
 		end,
 		set = function(value)
-			local info = Shown(index)
+			local info = At()
 			if not info then
 				return
 			end
-			C_Minimap.SetTracking(index, value and true or false)
+			C_Minimap.SetTracking(info.index, value and true or false)
 			ns.Log("ui", "minimap tracking: %s %s", tostring(info.name), value and "on" or "off")
 		end,
 		about = "The game's own minimap tracking, as its Minimap Settings has it: what the minimap marks. The game keeps it.",
@@ -123,6 +162,10 @@ function UI.OpenMinimapPage()
 	end
 end
 
-ns.Command("minimap", function()
-	UI.OpenMinimapPage()
-end, "opens Minimap Settings (Interface › Combat Tools): the game's minimap tracking")
+ns.Command("minimap", function(rest)
+	if rest == "page" or not UI.MinimapMenu then
+		UI.OpenMinimapPage()
+	else
+		UI.MinimapMenu.Open()
+	end
+end, "opens Minimap Settings by the minimap: the game's tracking and zoom; /fpad minimap page: the page")

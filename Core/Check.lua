@@ -169,6 +169,10 @@ ns.GAME_ATLASES = {
 	"gamepad-hud-actionbar-channel-fill", "gamepad-hud-actionbar-casting-complete-glow",
 	"gamepad-press&hold-loadbar-bg", "gamepad-press&hold-loadbar-glw-bg", "gamepad-press&hold-spinnertip",
 	"gamepad-uiframediamondmetal-focus-small", "common-dropdown-icon-radialtick-yellow",
+	-- (Minimap Settings by the minimap, UI/MinimapMenu.lua: the game's menu tick box and tick, and the
+	-- pictures its tracking menu puts beside Find Fish, Minerals, Herbs and Track Pets)
+	"common-dropdown-ticksquare", "common-dropdown-icon-checkmark-yellow",
+	"Professions_Tracking_Fish", "Professions_Tracking_Ore", "Professions_Tracking_Herb", "WildBattlePetCapturable",
 	"gamepad-hud-actionbar-channel-complete-glow",
 }
 

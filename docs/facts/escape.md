@@ -58,8 +58,15 @@
   minimaputil fdid 6036440, camelot minimapconstants fdid 8390661): C_Minimap.GetNumTrackingTypes, GetTrackingInfo(i)
   (a table: name, texture, active, type, subType, spellID), GetTrackingFilter(i) (filterID, spellID),
   C_Minimap.SetTracking(i, on). The menu lists a type when MinimapConstants.OPTIONAL_FILTERS[filterID] is true or it has
-  a spellID (Find Herbs). The right stick zooms there (Minimap_ZoomIn/Out = Minimap:SetZoom). So the Main Menu's slice
-  opens FamiliarPad's own Minimap Settings page with the same list (UI/Pages/Minimap.lua, also a row on Interface › Combat Tools). UNSEEN in game.
+  a spellID (Find Herbs). While it is open the right stick zooms a step each 0.15 s (MiniMapTrackingButton
+  GamepadHandleRStick: Minimap_ZoomIn/Out = Minimap:SetZoom), and its footer is Select, {rstick} Zoom, Back. Its order:
+  a hunter's own (subType 1) first, townsfolk (subType 2), the rest, each by index with Track Warboards (261764) last.
+- **File.** No other way in: the button has no name and no OnClick (camelot minimaptrackingbutton.xml 8539485), so no
+  `/click`; no key command opens it (bindings_camelot.xml 6179899 has only MINIMAPZOOMIN / OUT, TOGGLEMINIMAP); the
+  wheel's slices are plain frames. Controller Forever 3.9.69 has nothing for it. Opening it from add-on code would run
+  `GamepadMode.ActivateBindingGroup` (the controls stack) with the add-on's mark. So the Main Menu's slice opens
+  FamiliarPad's own menu by the minimap, the game's one to one (UI/MinimapMenu.lua, the author 12 Dec 4:44 PM CT;
+  tests/test_minimapmenu.lua); the page of switches stays on Interface › Combat Tools. UNSEEN in game.
 - The game's wheel has no entry that shows or hides the quest tracker. View Objectives is the LB + RB Shortcuts bar's
   D-pad Up (shortcutsactionbar.lua SetUpDpadTop, atlas gamepad-radial-icon-quests): button
   GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton2 calls FrameControlsManager:FrameShown(

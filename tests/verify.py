@@ -39,7 +39,7 @@ ADDON = TESTS.parent
 # FamiliarPadHealer (Healer D-pad: its special action switches it on and off, in a fight too).
 # FamiliarPadGroupWalk (Walk Group Frames: its special action targets where the walk stands).
 # FamiliarPadSpellbookKeys (the spellbook's Bind and Edit Action Bar keys while it is open, and the bag's
-# Triangle on an item: UI/GameBind.lua). FamiliarPadBagMenu (the bag item menu's keys and its Feed Pet: UI/BagMenu.lua).
+# Triangle on an item: UI/GameBind.lua). FamiliarPadBagMenu (the bag item menu's keys and its Feed Pet: UI/BagMenu.lua). FamiliarPadMinimapMenu (Minimap Settings' keys: UI/MinimapMenu.lua).
 # Named tooltips, one by one (GameTooltipTemplate finds its lines by the tooltip's name): the
 # Target Tooltip and the lines and health bar the template names after it.
 ALLOWED_GLOBALS = {"FamiliarPadDB", "FamiliarPadCharDB", "SLASH_FAMILIARPAD1", "SLASH_FAMILIARPAD2"}
@@ -196,6 +196,16 @@ KNOWN_ATLASES = {
     # in the atlas tables at 1.60.1.71346, not yet seen drawn from FamiliarPad.
     "gamepad-uiframediamondmetal-focus-small",
     "common-dropdown-icon-radialtick-yellow",
+    # Minimap Settings by the minimap (UI/MinimapMenu.lua, 12 Dec): the game's menu tick box and tick (blizzard_menu
+    # menutemplates), and the pictures its tracking menu puts beside Find Fish, Minerals, Herbs and Track Pets
+    # (blizzard_minimap mainline minimap.lua 5612558, TRACKING_SPELL_OVERRIDE_ATLAS); in the atlas tables
+    # (Ketho/BlizzardInterfaceResources forever AtlasInfo), not yet seen drawn from FamiliarPad.
+    "common-dropdown-ticksquare",
+    "common-dropdown-icon-checkmark-yellow",
+    "Professions_Tracking_Fish",
+    "Professions_Tracking_Ore",
+    "Professions_Tracking_Herb",
+    "WildBattlePetCapturable",
     # The slider (UI.Slider, 11 Dec): MinimalSliderWithSteppersTemplate's pieces, atlas 1973 (file 4567914) in the
     # game's atlas tables at 1.60.1.71346 (UiTextureAtlasElement), not yet seen drawn from FamiliarPad.
     "Minimal_SliderBar_Left",
@@ -1049,7 +1059,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys", "FamiliarPadSpellbookKeys", "FamiliarPadBagMenu")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys", "FamiliarPadSpellbookKeys", "FamiliarPadBagMenu", "FamiliarPadMinimapMenu")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))
