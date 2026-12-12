@@ -78,6 +78,10 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    shipped text or commit author (the author, 12 Dec: the add-on goes public). Write "the author", or
    "the player" where it means whoever plays. Commits follow rule 6. The old history is cleaned before
    the repo goes public (`docs/PUBLISH.md`).
+13. The game's private controller code (GamepadMode, its FrameControlsManager, SmartNavigation, the key stack,
+   the game's pad bar, bag, Start wheel, Edit Mode) is read through `ns.Game` only (`Game/`, its lines in
+   `Game/CONTRACT.lua`), and a walk of a game frame's children through `Game.Children`. verify.py's
+   `GAME_DOOR_WAITING` lists the files not moved yet; it only shrinks.
 
 ## Releasing
 
