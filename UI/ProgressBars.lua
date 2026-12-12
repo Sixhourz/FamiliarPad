@@ -30,6 +30,7 @@ ns.defaults.progress = {
 	style = "bars", -- "bars" or "rings" (the author: Rings Off at first)
 	words = "short", -- "short", "full" or "change" (Only on Change)
 	pet = true, -- Pet Experience
+	background = "dark", -- Background: "dark" (the board's plate), "light" or "none" (the author, 12 Dec 1:36 PM CT)
 	height = 12, -- Thin 8, Normal 12, Thick 16: the experience bar; reputation 2/3 of it, the pet's half
 	motion = true,
 	width = 596, -- the game's gamepad bar width (STATUS_BAR_CONTAINER_WIDTH_GAMEPAD, 1192 / 2)
@@ -40,6 +41,13 @@ local PB = {}
 UI.ProgressBars = PB
 
 PB.HOLDERS = { "MainStatusTrackingBarContainer", "SecondaryStatusTrackingBarContainer" }
+-- Background: how strong the plate, its shadow and its edge are (the author picked Dark / Light / None,
+-- 12 Dec 1:36 PM CT, after asking what the black behind the bars was). Dark is the board's plate.
+PB.BACKGROUNDS = {
+	dark = { plate = 0.67, shadow = 0.35, edge = 0.9 },
+	light = { plate = 0.33, shadow = 0.17, edge = 0.5 },
+	none = { plate = 0, shadow = 0, edge = 0 },
+}
 PB.HEIGHTS = { { 8, "Thin" }, { 12, "Normal" }, { 16, "Thick" } }
 PB.RING_SIZES = { [8] = 48, [12] = 56, [16] = 64 }
 local NOTCHES = 10 -- (STATUS_BAR_NUM_SEGMENTS_GAMEPAD)
@@ -934,8 +942,19 @@ local function StandIn(index)
 end
 
 -- Everything as the settings say.
+-- The plate as Background says.
+function PB.Plate()
+	local how = PB.BACKGROUNDS[Set("background")] or PB.BACKGROUNDS.dark
+	root.plate:SetAlpha(how.plate / 0.67)
+	root.shadow:SetAlpha(how.shadow / 0.35)
+	for _, line in ipairs(root.edge.lines) do
+		line:SetAlpha(how.edge / 0.9)
+	end
+end
+
 function PB.Apply()
 	Make()
+	PB.Plate()
 	if not PB.Shows() then
 		ResetFx()
 	end

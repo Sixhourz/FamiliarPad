@@ -77,6 +77,23 @@ function Run(ns)
 	equal(PB.Set("height"), 12, "Height: Normal (12)")
 	equal(PB.Set("width"), 596, "596 wide, the game's gamepad bar width")
 
+	-- Background (the author, 12 Dec 1:36 PM CT): Dark at first, as the board; Light half as dark; None, no plate.
+	equal(PB.Set("background"), "dark", "Background: Dark at first")
+	local function Strength() return root.plate:GetAlpha() * 0.67, root.shadow:GetAlpha() * 0.35, root.edge.lines[1]:GetAlpha() * 0.9 end
+	local plate, shadow, edgeAlpha = Strength()
+	check(math.abs(plate - 0.67) < 0.01 and math.abs(shadow - 0.35) < 0.01 and math.abs(edgeAlpha - 0.9) < 0.01, "Dark: the board's plate")
+	ns.db.progress.background = "light"
+	PB.Apply()
+	plate = Strength()
+	check(math.abs(plate - 0.33) < 0.01, "Light: half as dark")
+	ns.db.progress.background = "none"
+	PB.Apply()
+	plate, shadow, edgeAlpha = Strength()
+	check(plate == 0 and shadow == 0 and edgeAlpha == 0, "None: no plate, no shadow, no edge")
+	check(rows.xp.bar:IsShown(), "and the bars still show")
+	ns.db.progress.background = nil
+	PB.Apply()
+
 	-- Promise 1 and 2: short labelled words on screen.
 	check(root:IsShown(), "FamiliarPad's bars show")
 	check(rows.xp:IsShown() and rows.rep:IsShown() and not rows.pet:IsShown(), "experience and the watched reputation; no pet")
@@ -314,7 +331,7 @@ function Run(ns)
 	for _, row in ipairs(page.rows) do
 		if row.progress then table.insert(labels, row.label) end
 	end
-	equal(table.concat(labels, ","), "Show,Style,Words,Pet Experience,Height,Motion", "its rows")
+	equal(table.concat(labels, ","), "Show,Style,Words,Background,Pet Experience,Height,Motion", "its rows")
 
 	-- Promise 8 (layout): fits at three sizes with the longest faction name, the name never over the value.
 	MOCK.factions[999] = { "Wildhammer Clan of the Aerie Peak Gryphon Riders", 5, 3720, 3000, 9000 }
