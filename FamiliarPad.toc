@@ -119,6 +119,7 @@ UI\Pages\Profiles.lua
 UI\Pages\Help.lua
 UI\Pages\Search.lua
 UI\GameBags.lua
+UI\BagTabs.lua
 UI\BagMenu.lua
 UI\BagMoves.lua
 UI\Chat.lua

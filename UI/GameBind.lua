@@ -99,6 +99,10 @@ local function Wanted(key)
 	if key == SQUARE and UI.BagMoves and UI.BagMoves.Want() then
 		return true
 	end
+	-- ({lb} / {rb} in the game's bag: FamiliarPad's item tabs, UI/BagTabs.lua.)
+	if key ~= SQUARE and key ~= TRIANGLE then
+		return UI.BagTabs ~= nil and UI.BagTabs.Wanted()
+	end
 	if not (ns.db and ns.db.spellbookQuickBind and ns.Active and ns.Active()) then
 		return false
 	end
@@ -117,7 +121,11 @@ function GameBind.Refresh()
 	if not owner or InCombatLockdown() then
 		return
 	end
-	for _, key in ipairs({ SQUARE, TRIANGLE }) do
+	local keys = { SQUARE, TRIANGLE }
+	for _, key in ipairs(UI.BagTabs and UI.BagTabs.KEYS or {}) do
+		table.insert(keys, key)
+	end
+	for _, key in ipairs(keys) do
 		local want = Wanted(key)
 		if want then
 			SetOverrideBindingClick(owner, true, key, owner:GetName(), key)
@@ -125,7 +133,7 @@ function GameBind.Refresh()
 			SetOverrideBinding(owner, true, key, nil)
 		end
 		if (want and true or nil) ~= held[key] then
-			ns.Log("ui", "spellbook: %s %s", key, want and "opens Quick Bind" or "is the game's again")
+			ns.Log("ui", "spellbook: %s %s", key, want and "is FamiliarPad's" or "is the game's again")
 		end
 		held[key] = want or nil
 	end
@@ -141,6 +149,12 @@ end
 -- The press: {left} with the spell the pointer is on, {top} with nothing in hand.
 local function Pressed(key)
 	if InCombatLockdown() then
+		return
+	end
+	if key ~= SQUARE and key ~= TRIANGLE then
+		if UI.BagTabs and UI.BagTabs.Wanted() then
+			UI.BagTabs.Press(key)
+		end
 		return
 	end
 	if key == TRIANGLE and UI.BagMenu and UI.BagMenu.Wanted() then

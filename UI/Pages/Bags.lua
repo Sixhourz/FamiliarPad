@@ -24,6 +24,10 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Bags", {
+					{ label = "Item Tabs", kind = "toggle", default = ns.defaults.bags.tabs,
+						get = function() return ns.db.bags.tabs ~= false end,
+						set = function(value) UI.BagTabs.SetOn(value) end,
+						about = "On: tabs stand on top of the game's bag: All, Gear, Use, Trade, Quest, Junk. {lb} and {rb} step through them. All is the game's bag as it is; every other tab shows its kind only, and the bag keeps its size. The bag opens on All. Off: the game's bag without tabs. With BagPad on there are none." },
 					{ label = "FamiliarPad's Look", kind = "toggle", default = true,
 						get = function() return ns.db.bags.look ~= false end,
 						set = function(value) UI.GameBags.SetLook(value) end,

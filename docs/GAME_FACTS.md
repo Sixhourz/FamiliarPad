@@ -961,6 +961,21 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   them carried the grid's anchor. So not every picture `GamepadBagBar:GetBagButton` gives is in the bag's grid;
   whoever moves cells next takes only the things on the anchor most cells have. Still unseen in the game: cells
   dealt out to other places with the pointer working, and whether cells are protected in a fight.
+- Item Tabs (UI/BagTabs.lua, 12 Dec; board BagTabs): a tab shows one kind by leaving every other cell and the bag
+  pictures with no anchor, and dealing its own cells onto the game's places from the top left. No anchor is the
+  game's own state for the slots of a bag folded on the bag bar (`UpdateItemLayout` lays out only the others), and
+  BagPad Forever 1.5.4 (UI/Layout.lua) leaves a hidden keyring's slots that way: "a shown button without a position
+  isn't drawn", and it says the pointer skips them. Its tabs' frame is on UIParent, as BagPad's header buttons
+  are (Input/HeaderNav.lua: the game builds the pointer's grid from the bag frame's children). {lb} / {rb} are taken
+  the way {top} is for the item menu (UI/GameBind.lua); BagPad takes the same two in the bag with its own catcher
+  (Input/Shoulders.lua). Controller Forever has no tabs: its own bag window has sections, jumped with LB / RB.
+  Unproven until seen in the game: (1) that the pointer walks a tab's items cleanly; (2) that the pointer's grid
+  follows a step. The grid is built again only in the game's own `Update` (`UpdateSearchBox`), which add-on code must
+  not call; BagPad's own note: after its change "the navigation grid is out of date until its next refresh (any bag
+  update, or reopening the bags)". FamiliarPad asks for that Update by `C_NewItems.RemoveNewItem` on a slot that is
+  not new (the game's own call, containerframe.lua l.395, l.1738), hoping for `BAG_NEW_ITEMS_UPDATED` (l.612:
+  `self:Update()`). Whether the game sends it for a slot that isn't new is not known: the log line "bag tabs: the
+  game drew its bag again after the step" or "did not draw" and `/fpad check`'s Bag tabs line say which.
 - A bag item's cooldown is drawn by the game's own cell (`ContainerFrameItemButtonMixin:UpdateCooldown`,
   containerframe.lua 5613773 l.1990: `C_Container.GetContainerItemCooldown(bag, slot)` into
   `CooldownFrame_Set(self.Cooldown, start, duration, enable)`, on every bag update and `BAG_UPDATE_COOLDOWN`).
