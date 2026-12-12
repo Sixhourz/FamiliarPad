@@ -709,6 +709,7 @@ TRIANGLE = {
     "Space": "on a keyboard (Search, chat)",
     "Invite": "on a person (quick chat)",
     "Skip": "on the setup guide's Bind step (First Steps 2; board SetupFlow screen 8, the author approved 12 Dec)",
+    "Skip This Step": "on a First Steps chip on Home (the author, 12 Dec: \"these card steps should be skippable\")",
     "Quick Bind": "on any row of Keybindings › Binds (the author's pick, 10 Dec); on the read-only Targeting › Targeting Buttons (11 Dec)",
 }
 TRIANGLE_HINT = re.compile(r'\{\s*"top",([^}]*)\}')

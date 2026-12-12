@@ -238,6 +238,58 @@ function Run(ns)
 	local _, anchor2 = page.cards[1]:GetPoint(1)
 	equal(anchor2, page.hero, "and the cards are under the hero, as before")
 
+	-- The plate says the player's own buttons (the author, 12 Dec: it showed {rb} / {lb} when his were elsewhere).
+	contains(FS.TargetLine(), "{rb} Nearest Enemy", "Target: the enemy tap where it is now")
+	contains(FS.TargetLine(), "{lb} Nearest Friend", "and the friend tap")
+	ns.SetBind("", "rb", "combat", { kind = "command", name = "TARGETSELF" })
+	ns.SetBind("LT", "r3", "combat", { kind = "command", name = "TARGETNEARESTENEMY" })
+	local line = FS.TargetLine()
+	check(not line:find("{rb} Nearest Enemy", 1, true), "Nearest Enemy moved off {rb}: the plate no longer says {rb}")
+	contains(line, "{r3} Nearest Enemy", "it names the button it is on now")
+	ns.SetBind("", "rb", "combat", nil)
+	ns.SetBind("LT", "r3", "combat", nil)
+	ns.db.aimTargeting = false
+	check(not FS.TargetLine():find("That Way", 1, true), "Target In Direction off: no Hold + {rstick}")
+	ns.db.aimTargeting = true
+	contains(FS.OpenLine(), "Hold {l3} + {r3} for 1 Second", "FamiliarPad: the hold, said as a hold")
+	ns.SetBind("LTRT", "view", "combat", { kind = "special", name = "OPENPADLINE" })
+	contains(FS.OpenLine(), "{view}", "and any button Open FamiliarPad is bound to")
+	ns.db.holdToOpen = false
+	check(not FS.OpenLine():find("{l3}", 1, true), "the hold off in Help: not said")
+	ns.SetBind("LTRT", "view", "combat", nil)
+	contains(FS.OpenLine(), "Not Bound", "neither: where to bind it")
+	ns.db.holdToOpen = true
+
+	-- Skip This Step from Home ({top}).
+	for key in pairs(FS.Saved().done) do FS.Saved().done[key] = nil end
+	FS.Start()
+	page.rowKind = nil
+	UI.Open("Home")
+	equal(page.zone, "row", "(on the row)")
+	local at = ns.FIRST_STEPS[page.rowAt].key
+	MOCK.Pad("PAD4")
+	check(FS.Saved().skipped[at] and not FS.Saved().done[at], "Skip This Step: skipped, unticked")
+	check(FS.Current() ~= at, "the next one is now")
+	for key in pairs(FS.Saved().done) do FS.Saved().done[key] = nil end
+
+	-- Camera and feel › Moving Style: the guide's Moving choice has a setting in the window.
+	UI.Open("Camera and feel", "Camera")
+	local camera = UI.CurrentPage()
+	local style
+	for _, row in ipairs(camera.rows) do
+		if row.label == "Moving Style" then style = row end
+	end
+	check(style, "Camera has Moving Style")
+	if style then
+		equal(style.get(), "game", "the game's at first")
+		style.set("Tank")
+		equal(GetCVar("GamePadFaceMovementMaxAngleCombat"), "180", "Tank: In Combat 180")
+		equal(style.get(), "Tank", "and it reads Tank")
+		SetCVar("GamePadFaceMovementMaxAngle", "40")
+		equal(style.format(style.get()), "Your Own", "angles set by hand: Your Own")
+		style.set("game")
+	end
+
 	-- 9. The layout: the plate, Home's row, Help's row at every size.
 	FS.Saved().allShown = false
 	for key in pairs(FS.Saved().done) do FS.Saved().done[key] = nil end

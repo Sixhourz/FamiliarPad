@@ -53,6 +53,45 @@ local function Degrees(value)
 	return value and ("%d°"):format(value) or ""
 end
 
+-- Moving Style: the two face angles as one choice (the author, 12 Dec: the setup guide's Moving page had
+-- no setting in the window). ConsolePort's Movement cards' numbers (facts only): { travel, combat }.
+-- The setup guide's Moving page uses this one list (rule 9).
+ns.MOVING_STYLES = {
+	{ "Tank", "In Combat: sidesteps and backs up. Travel: turns.", { 0, 180 } },
+	{ "Balanced", "Always sidesteps, turns only when pushed back.", { 115, 115 } },
+	{ "Follow", "Always turns. Never backs up.", { 0, 0 } },
+}
+local GAME_MOVING = { 0, 105 } -- (the game's own defaults)
+local FACE = { "GamePadFaceMovementMaxAngle", "GamePadFaceMovementMaxAngleCombat" }
+local function MovingStyle()
+	local travel, combat = tonumber(GetCVar(FACE[1])) or 0, tonumber(GetCVar(FACE[2])) or 105
+	if travel == GAME_MOVING[1] and combat == GAME_MOVING[2] then
+		return "game"
+	end
+	for _, entry in ipairs(ns.MOVING_STYLES) do
+		if entry[3][1] == travel and entry[3][2] == combat then
+			return entry[1]
+		end
+	end
+	return "own"
+end
+local function SetMovingStyle(value)
+	local angles = value == "game" and GAME_MOVING
+	for _, entry in ipairs(ns.MOVING_STYLES) do
+		if entry[1] == value then
+			angles = entry[3]
+		end
+	end
+	if angles then
+		SetCVar(FACE[1], tostring(angles[1]))
+		SetCVar(FACE[2], tostring(angles[2]))
+	end
+end
+local MOVING_CHOICES = { { "game", "The Game's" } }
+for _, entry in ipairs(ns.MOVING_STYLES) do
+	table.insert(MOVING_CHOICES, { entry[1], entry[1] })
+end
+
 UI.AddPage({
 	section = "Camera and feel",
 	tab = "Camera",
@@ -97,6 +136,23 @@ UI.AddPage({
 			},
 			{
 				{ "Moving", {
+					{ label = "Moving Style", kind = "choice", choices = MOVING_CHOICES, default = "game",
+						get = MovingStyle, set = SetMovingStyle,
+						format = function(value)
+							for _, choice in ipairs(MOVING_CHOICES) do
+								if choice[1] == value then return choice[2] end
+							end
+							return "Your Own"
+						end,
+						about = function()
+							local lines = { "How your character turns when you walk with {lstick}: both Movement Face Angles below in one choice, as the setup guide's Moving page sets them.", "" ,
+								"The Game's: In Combat sidesteps, Travel turns (0° and 105°)." }
+							for _, entry in ipairs(ns.MOVING_STYLES) do
+								table.insert(lines, entry[1] .. ": " .. entry[2])
+							end
+							table.insert(lines, "Your Own: the two angles below set by hand.")
+							return table.concat(lines, "\n")
+						end },
 					Row("slider", "GAMEPAD_MOVEMENT_FACE_ANGLE", "Movement Face Angle", "GamePadFaceMovementMaxAngle", 0,
 						"OPTION_TOOLTIP_GAMEPAD_MOVEMENT_FACE_ANGLE", "Stick angle past the set value will make the player face the stick movement; otherwise, the player strafes while facing the camera direction. Only applies when not in combat.",
 						{ min = 0, max = 180, step = 1, format = Degrees }),

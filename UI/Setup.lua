@@ -137,11 +137,7 @@ local function MovingWords(travel, combat)
 	end
 	return ("In Combat: %s. Travel: %s."):format(Part(combat), Part(travel))
 end
-Setup.MOVING = {
-	{ "Tank", "In Combat: sidesteps and backs up. Travel: turns.", { 0, 180 } },
-	{ "Balanced", "Always sidesteps, turns only when pushed back.", { 115, 115 } },
-	{ "Follow", "Always turns. Never backs up.", { 0, 0 } },
-}
+Setup.MOVING = ns.MOVING_STYLES -- (UI/Pages/Camera.lua: Camera and feel › Moving Style shows the same list)
 
 -- Each page's cards: { title, lines, value, recommended }.
 local function Cards(page)
@@ -158,8 +154,8 @@ local function Cards(page)
 		}
 	elseif page == "targeting" then
 		return {
-			{ "FamiliarPad's", "Tap: the nearest friend or enemy. Hold and push {rstick}: the one that way.", true, true },
-			{ "The game's", "Hold, then pick with {rstick}. {lb} and {rb}'s sets stay the game's.", false },
+			{ "FamiliarPad's", "You choose what each {lb} / {rb} button does (Keybindings). Taps and holds start as the game's.", true, true },
+			{ "The game's", "The game's own targeting bars. What {lb} / {rb} + a button does can't be changed.", false },
 		}
 	elseif page == "screens" then
 		return {
@@ -669,7 +665,7 @@ function Setup.Refresh()
 			Hints({ { "dpadud", "Move" }, { "bottom", screen and "Change" or "Choose" }, { "right", "Back" }, { "menu", "Close" } })
 		elseif page == "moving" then
 			frame.title:SetText("Moving")
-			frame.sub:SetText("Highlight one and push {lstick} to try it.")
+			frame.sub:SetText("Highlight one and push {lstick} to try it.\nLater: Camera and feel › Camera › Moving Style.")
 			frame.key:ClearAllPoints()
 			frame.key:SetPoint("TOPLEFT", S.pad, -150)
 			frame.key:SetWidth(width)
@@ -687,7 +683,11 @@ function Setup.Refresh()
 			Hints({ { "lstick", "Try" }, { "dpadud", "Move" }, { "bottom", "Choose" }, { "right", "Back" }, { "menu", "Close" } })
 		else
 			frame.title:SetText(CUSTOM_NAME[page] .. (page == "targeting" and " on {lb} / {rb}" or ""))
-			frame.sub:SetText(page == "controller" and "Button pictures everywhere follow it." or "Highlight one and try it in the game.")
+			local later = page == "controller" and "Camera and feel › Your Controller"
+				or page == "targeting" and "Targeting › Game's Targeting › FamiliarPad's Targeting"
+				or "Interface › Bags and Nameplates"
+			frame.sub:SetText((page == "controller" and "Button pictures everywhere follow it." or "Highlight one and try it in the game.")
+				.. "\nLater: " .. later .. ".")
 			local y = -160
 			for index, entry in ipairs(Cards(page)) do
 				local card = frame.cards[index]

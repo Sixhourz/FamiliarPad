@@ -8,8 +8,8 @@
 --   Beside it: What's New in this version (a few lines, and a card that shows everything new),
 --   then the checks: the game's Gamepad setting, a controller, and another controller add-on on.
 --   Between the hero and the cards, while they run: First Steps (Core/FirstSteps.lua; spec "Setup
---   guide and First Steps", promise 5): "n of 6 done" and the six chips; {bottom} Try It, {left}
---   Hide First Steps. After the six, once seen: Next, for this character (a chip opens its page and
+--   guide and First Steps", promise 5): "n of 6 done" and the six chips; {bottom} Try It, {top}
+--   Skip This Step, {left} Skip All (Hide First Steps). After the six, once seen: Next, for this character (a chip opens its page and
 --   leaves). No chips: no row, and Home is as before.
 
 local _, ns = ...
@@ -456,7 +456,7 @@ function page:Show()
 	UI.ShowResult(self, self.message)
 	self.message = nil
 	if self.zone == "row" and self.rowKind == "steps" then
-		self.hints = { { "bottom", "Try It" }, { "left", "Hide First Steps" }, { "dpad", "Move" }, { "lbrb", "Section" }, { "right", "Back" } }
+		self.hints = { { "bottom", "Try It" }, { "top", "Skip This Step" }, { "left", "Skip All" }, { "dpad", "Move" }, { "lbrb", "Section" }, { "right", "Back" } }
 	elseif self.zone == "row" then
 		self.hints = { { "bottom", "Open" }, { "left", "Hide" }, { "dpad", "Move" }, { "lbrb", "Section" }, { "right", "Back" } }
 	else
@@ -500,6 +500,16 @@ local function RowPad(self, spot)
 				UI.Setup.OpenStrip()
 			end
 			return true
+		end
+	elseif spot == "top" and self.rowKind == "steps" then
+		-- Skip This Step (the author, 12 Dec: "these card steps should be skippable"): it stays unticked
+		-- here, and the next one shows.
+		local step = ns.FIRST_STEPS[self.rowAt]
+		if FS.Saved().done[step.key] then
+			self.message = "Already done."
+		else
+			FS.Skip(step.key, "skipped from Home")
+			self.message = step.name .. " skipped."
 		end
 	elseif spot == "left" then
 		if self.rowKind == "next" then

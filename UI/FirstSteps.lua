@@ -100,7 +100,7 @@ local function Draw(now)
 		Make()
 	end
 	local step = now.step
-	frame.head:SetText(("First Steps · %d of 6"):format(step.index))
+	frame.head:SetText(("First Steps · %d of 6"):format(step.index) .. (now.done and "" or "   ·   Skip: FamiliarPad › Home"))
 	frame.name:ClearAllPoints()
 	if now.done then
 		frame.tick:Show()

@@ -48,22 +48,74 @@ local function InteractSpot()
 end
 FirstSteps.InteractSpot = InteractSpot
 
+-- Where an action is now, in tokens ("{rb}", "{lt} + {bottom}", "Hold {left}"), from the player's own
+-- binds (the author, 12 Dec: the plate showed {rb} / {lb} when his targeting was elsewhere). nil: on no button.
+local function Where(action)
+	local best
+	for _, place in ipairs(ns.Places and ns.Places(action) or {}) do
+		local rank = (place.which == "combat" and 1 or place.which == "idle" and 2 or 3) + (place.layer == "" and 0 or 3)
+		if not best or rank < best.rank then
+			best = { rank = rank, place = place }
+		end
+	end
+	if not best then
+		return nil
+	end
+	local keys = ns.BindKeys(best.place.layer, best.place.spot)
+	return best.place.which == "hold" and ("Hold " .. keys) or keys
+end
+FirstSteps.Where = Where
+
+local ENEMY = { kind = "command", name = "TARGETNEARESTENEMY" }
+local FRIEND = { kind = "command", name = "TARGETNEARESTFRIEND" }
+local OPEN = { kind = "special", name = "OPENPADLINE" }
+
+local function TargetLine()
+	if not (ns.OwnTargeting and ns.OwnTargeting()) then
+		return "Hold {rb} or {lb}   {rstick} Pick   The game's targeting"
+	end
+	local parts = {}
+	local enemy, friend = Where(ENEMY), Where(FRIEND)
+	if enemy then table.insert(parts, enemy .. " Nearest Enemy") end
+	if friend then table.insert(parts, friend .. " Nearest Friend") end
+	if ns.AimTargeting and ns.AimTargeting() and ns.AimShoulder and (ns.AimShoulder("enemies") or ns.AimShoulder("friends")) then
+		table.insert(parts, "Hold + {rstick} That Way")
+	end
+	if #parts == 0 then
+		return "Not Bound: Keybindings › All Actions › Target Nearest Enemy"
+	end
+	return table.concat(parts, "   ")
+end
+FirstSteps.TargetLine = TargetLine
+
+-- FamiliarPad's window: the hold of {l3} + {r3} (Help › Opening) and any button Open FamiliarPad is on.
+local function OpenLine()
+	local parts = {}
+	if ns.db and ns.db.holdToOpen then
+		table.insert(parts, "Hold {l3} + {r3} for 1 Second")
+	end
+	local bound = Where(OPEN)
+	if bound then
+		table.insert(parts, bound)
+	end
+	if #parts == 0 then
+		return "Not Bound: Keybindings › All Actions › Open FamiliarPad"
+	end
+	return table.concat(parts, " or ") .. ": Open or Close"
+end
+FirstSteps.OpenLine = OpenLine
+
 -- The six. key, name, line (what the strip or the plate says), plate (shown on the plate while
 -- playing; else on the guide's strip).
 ns.FIRST_STEPS = {
 	{ key = "sets", name = "Sets", line = function() return "Hold {lt}, {rt} or both: the bar shows that set." end },
 	{ key = "bind", name = "Bind", line = function() return "{bottom} Quick Bind: pick a spell, press the button it goes on." end },
-	{ key = "target", name = "Target", plate = true, line = function()
-		if ns.OwnTargeting and ns.OwnTargeting() then
-			return "{rb} Nearest Enemy   {lb} Nearest Friend   Hold + {rstick} That Way"
-		end
-		return "Hold {rb} or {lb}   {rstick} Pick   The game's targeting"
-	end },
+	{ key = "target", name = "Target", plate = true, line = TargetLine },
 	{ key = "interact", name = "Interact", plate = true, line = function()
 		return "{" .. InteractSpot() .. "} Talk, Loot, Open   In reach only"
 	end },
 	{ key = "menu", name = "Main Menu", plate = true, line = function() return "{menu} Open   {rstick} Point   {bottom} Choose" end },
-	{ key = "open", name = "FamiliarPad", plate = true, line = function() return "Hold {l3} + {r3}: Open or Close, Anywhere" end },
+	{ key = "open", name = "FamiliarPad", plate = true, line = OpenLine },
 }
 local INDEX = {}
 for index, step in ipairs(ns.FIRST_STEPS) do
