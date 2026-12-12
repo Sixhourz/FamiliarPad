@@ -22,6 +22,14 @@
 --     in hand (C_Container.SplitContainerItem, as the game's StackSplitFrame does);
 --   Share in Chat: the link in FamiliarPad's chat keyboard (the game's chat is never opened from here);
 --   Destroy Item (red, last): the game's own box asks (C_Item.ConfirmDeleteItem, as the game's entry).
+--
+-- The character panel (the author, 12 Dec 8:34 AM: "binding from character panel needs the same treatment as
+-- binding from a bag"): the same list on {top} on a worn item with a Use (a trinket), with Quick Bind
+-- and Share in Chat. The game's own (camelot paperdollframe.lua 7300285, CreateGamepadPromptedBindings):
+-- {top} on a slot ("ButtonContext_PaperDollItemSlotButton") is More Actions with Toggle Item Compare,
+-- Bind to Gamepad Action Bar (GamepadActionBarEditFrame:BindItem), Share in Chat and Use, built in a
+-- local as the bag's is, so nothing can be added to it. On a worn item with no Use {top} stays the
+-- game's: the list would hold Share in Chat alone. Controller Forever 3.9.68 has nothing for this.
 
 local _, ns = ...
 local UI = ns.UI
@@ -40,6 +48,7 @@ local MODEL_W, MODEL_H = 220, 300
 local FEED_PET = 6991
 
 local frame, keys, model
+local Usable, Focus
 local state -- { bag, slot, itemID, link, rows, at, amount, most, inspect } while open
 
 local function Word(name, fallback)
@@ -47,10 +56,36 @@ local function Word(name, fallback)
 	return type(value) == "string" and value ~= "" and value or fallback
 end
 
--- The game's bag pointer, when it is on an item of the bag.
+-- A worn item under the game's pointer in the character panel: the same shape as a bag item's info,
+-- with `worn` its inventory slot. Not while the panel is hidden or in its character view ({left}:
+-- there {top} is Reset View and the pointer still names the slot).
+local function Worn(button)
+	local panel, doll = rawget(_G, "CharacterFrame"), rawget(_G, "PaperDollFrame")
+	if type(button.GetID) ~= "function" or not (panel and panel.IsShown and panel:IsShown()) then
+		return nil
+	end
+	local viewer = type(doll) == "table" and doll.CharacterViewerFooter or nil
+	if type(viewer) == "table" and (viewer.isShown == true or (viewer.IsShown and viewer:IsShown())) then
+		return nil
+	end
+	local slot = button:GetID()
+	local id = GetInventoryItemID and GetInventoryItemID("player", slot)
+	if not id then
+		return nil
+	end
+	local link = GetInventoryItemLink("player", slot)
+	return button, { itemID = id, hyperlink = link, iconFileID = GetInventoryItemTexture("player", slot) or C_Item.GetItemIconByID(id),
+		quality = GetInventoryItemQuality and GetInventoryItemQuality("player", slot), stackCount = 1, worn = slot,
+		itemName = C_Item.GetItemNameByID and C_Item.GetItemNameByID(id) }
+end
+
+-- The game's pointer, when it is on an item of the bag or on a worn item.
 local function Pointed()
 	local nav = rawget(_G, "SmartNavigation")
 	local ok, button = pcall(function() return nav and nav.GetCurrentButton and nav:GetCurrentButton() end)
+	if ok and type(button) == "table" and button.buttonContext == "ButtonContext_PaperDollItemSlotButton" then
+		return Worn(button)
+	end
 	if not ok or type(button) ~= "table" or button.buttonContext ~= "ButtonContext_ContainerFrameItemButton" then
 		return nil
 	end
@@ -72,6 +107,10 @@ end
 
 Menu.BagPadOn = BagPadOn
 
+function Usable(id)
+	return ((C_Item.IsUsableItem and C_Item.IsUsableItem(id)) or (C_Item.GetItemSpell and C_Item.GetItemSpell(id))) and true or false
+end
+
 function Menu.IsOpen()
 	return frame ~= nil and frame:IsShown()
 end
@@ -81,26 +120,38 @@ function Menu.Wanted()
 	if not (ns.db and ns.db.bagItemMenu ~= false and ns.Active and ns.Active()) or InCombatLockdown() then
 		return false
 	end
-	if Menu.IsOpen() or (UI.QuickBind and UI.QuickBind.IsOpen()) or BagPadOn() then
-		return false
-	end
-	if not (UI.GameBags and UI.GameBags.HasPad()) then
+	if Menu.IsOpen() or (UI.QuickBind and UI.QuickBind.IsOpen()) then
 		return false
 	end
 	-- (At a vendor {top} is the game's: Core/Bags.lua's own flag, MERCHANT_SHOW to MERCHANT_CLOSED.)
 	if ns.atVendor or (CursorHasItem and CursorHasItem()) then
 		return false
 	end
-	return Pointed() ~= nil
+	local _, info = Pointed()
+	if not info then
+		return false
+	end
+	if info.worn then
+		return Usable(info.itemID) -- (a worn item: only for Quick Bind)
+	end
+	-- (BagPad's own item menu is on {top} in the bag; the character panel it leaves alone.)
+	return not BagPadOn() and UI.GameBags and UI.GameBags.HasPad() or false
 end
 
 -- The rows that apply to an item, in their order.
 local function Rows(info, bag, slot)
 	local rows = {}
 	local id = info.itemID
-	local usable = (C_Item.IsUsableItem and C_Item.IsUsableItem(id)) or (C_Item.GetItemSpell and C_Item.GetItemSpell(id))
-	if usable then
+	if Usable(id) then
 		table.insert(rows, { kind = "quickbind", text = "Quick Bind" })
+	end
+	if info.worn then
+		-- (A worn item: Quick Bind and Share in Chat. The rest is a bag's.)
+		local link = info.hyperlink
+		if link then
+			table.insert(rows, { kind = "share", text = Word("SHARE_IN_CHAT", "Share in Chat") })
+		end
+		return rows, link
 	end
 	if C_Item.IsDressableItemByID and C_Item.IsDressableItemByID(id) then
 		table.insert(rows, { kind = "inspect", text = "Inspect" })
@@ -312,7 +363,7 @@ local function Make()
 	frame.name.padlineMayCut = true
 	frame.rows = {}
 	for index = 1, 6 do
-		local row = UI.ListRow(frame, "bagmenu.row", ROW_H - 2)
+		local row = UI.ListRow(frame, "bagmenu.row", ROW_H)
 		row:SetPoint("TOPLEFT", PAD, -(UI.FRAME.top + 4 + (index - 1) * ROW_H))
 		row:SetPoint("RIGHT", -PAD, 0)
 		row.text = UI.Text(row, "GameFontHighlight", C.text)
@@ -366,10 +417,13 @@ function Menu.Open()
 	if not frame then
 		Make()
 	end
-	local bag, slot = cell:GetBagID(), cell:GetID()
+	local bag, slot
+	if not info.worn then
+		bag, slot = cell:GetBagID(), cell:GetID()
+	end
 	local rows, link = Rows(info, bag, slot)
-	state = { bag = bag, slot = slot, itemID = info.itemID, link = link, rows = rows, at = 1,
-		most = info.stackCount or 1 }
+	state = { bag = bag, slot = slot, worn = info.worn, itemID = info.itemID, link = link, rows = rows, at = 1,
+		most = info.stackCount or 1, focus = Focus() }
 	frame.icon:SetTexture(info.iconFileID)
 	local name = info.itemName or (link and link:match("%[(.-)%]")) or ""
 	local r, g, b = 1, 1, 1
@@ -388,6 +442,13 @@ function Menu.Open()
 	return true
 end
 
+-- The window the game gives the controller to now (read only).
+function Focus()
+	local mode = rawget(_G, "GamepadMode")
+	local fcm = type(mode) == "table" and mode.FrameControlsManager or nil
+	return type(fcm) == "table" and fcm.focusedFrame or nil
+end
+
 -- The game's controls stack changed while the list is open: a game menu came up ({top}, More
 -- Actions) and the list goes; else its keys go on top again (UI.PadKeys, newest).
 function Menu.StackChanged()
@@ -396,11 +457,18 @@ function Menu.StackChanged()
 	end
 	-- (The window the game gives the pad to, read only: the bag, or a menu over it. the author's 12:55 AM
 	-- log: More Actions open = "window with the pad" a nameless menu frame.)
-	local mode = rawget(_G, "GamepadMode")
-	local fcm = type(mode) == "table" and mode.FrameControlsManager or nil
-	local focus = type(fcm) == "table" and fcm.focusedFrame or nil
+	local focus = Focus()
 	local bag = UI.GameBags and UI.GameBags.Frame()
-	if (focus ~= nil and bag ~= nil and focus ~= bag) or not (UI.GameBags and UI.GameBags.HasPad()) or not Pointed() then
+	local gone
+	if state.worn then
+		-- (The character panel: whatever window had the controller when the list opened still has it,
+		-- and the pointer is on that worn item.)
+		local _, info = Pointed()
+		gone = focus ~= state.focus or not (info and info.worn == state.worn and info.itemID == state.itemID)
+	else
+		gone = (focus ~= nil and bag ~= nil and focus ~= bag) or not (UI.GameBags and UI.GameBags.HasPad()) or not Pointed()
+	end
+	if gone then
 		Menu.Close("the game's window took the controller")
 		return
 	end
@@ -411,7 +479,7 @@ end
 
 -- The bag changed under the list (the item moved, sold, used up): rows again, or closed.
 ns.On("BAG_UPDATE_DELAYED", function()
-	if not (Menu.IsOpen() and state) then
+	if not (Menu.IsOpen() and state) or state.worn then
 		return
 	end
 	local info = C_Container.GetContainerItemInfo(state.bag, state.slot)
@@ -423,6 +491,13 @@ ns.On("BAG_UPDATE_DELAYED", function()
 	state.most = info.stackCount or 1
 	state.at = math.min(state.at, #state.rows)
 	Draw()
+end)
+
+-- The worn item changed under the list: closed.
+ns.On("PLAYER_EQUIPMENT_CHANGED", function()
+	if Menu.IsOpen() and state and state.worn and GetInventoryItemID("player", state.worn) ~= state.itemID then
+		Menu.Close("the item is gone")
+	end
 end)
 
 -- (For the tests.)

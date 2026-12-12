@@ -257,6 +257,81 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	bag:UnfocusGamepad()
 	ToggleAllBags()
+
+	-- 8. The character panel (the author, 12 Dec 8:34 AM): {top} on a worn item with a Use opens the same list,
+	-- Quick Bind and Share in Chat; on a worn item with no Use, and in the character view, the game's.
+	local TRINKET, RING = 999302, 999303
+	MOCK.cached[TRINKET], MOCK.cached[RING] = "Rune of Duty", "Plain Band"
+	local worn = { [13] = TRINKET, [11] = RING }
+	local wasID, wasLink, wasSpell, wasUsable = GetInventoryItemID, GetInventoryItemLink, C_Item.GetItemSpell, C_Item.IsUsableItem
+	GetInventoryItemID = function(_, slot) return worn[slot] end
+	GetInventoryItemLink = function(_, slot) return worn[slot] and MOCK.Link(worn[slot], MOCK.cached[worn[slot]]) end
+	C_Item.GetItemSpell = function(id) if id == TRINKET then return "Duty", 1 end end
+	C_Item.IsUsableItem = function(id) return id == TRINKET end
+	local hadPanel, hadDoll = rawget(_G, "CharacterFrame"), rawget(_G, "PaperDollFrame")
+	CharacterFrame = CreateFrame("Frame", nil, UIParent)
+	CharacterFrame:SetSize(400, 500)
+	CharacterFrame:SetPoint("CENTER")
+	PaperDollFrame = { CharacterViewerFooter = { isShown = false } }
+	local function Slot(id)
+		local button = CreateFrame("Button", nil, CharacterFrame)
+		button:SetSize(37, 37)
+		button:SetPoint("TOPLEFT", 20, -60)
+		button:SetID(id)
+		button.buttonContext = "ButtonContext_PaperDollItemSlotButton"
+		return button
+	end
+	local trinket, ring = Slot(13), Slot(11)
+	fcm.focusedFrame = CharacterFrame
+	MOCK.navButton = trinket
+	manager:AddBindingSet(footer)
+	equal(On("PAD4"), OURS, "character panel, a trinket with a Use: FamiliarPad's")
+	MOCK.navButton = ring
+	manager:AddBindingSet(footer)
+	check(On("PAD4") ~= OURS, "a worn item with no Use: the game's")
+	MOCK.navButton = trinket
+	PaperDollFrame.CharacterViewerFooter.isShown = true
+	manager:AddBindingSet(footer)
+	check(On("PAD4") ~= OURS, "the character view: the game's (Reset View)")
+	PaperDollFrame.CharacterViewerFooter.isShown = false
+	manager:AddBindingSet(footer)
+	Triangle()
+	check(Menu.IsOpen(), "{top} on the trinket opens the list")
+	equal(Rows(), "quickbind share", "a worn trinket: Quick Bind, Share in Chat")
+	equal(Menu.Frame().name:GetText(), "Rune of Duty", "its name in the band")
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(Menu.Frame()))) do
+			check(false, ("the item menu on a worn item at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	manager:AddBindingSet(footer)
+	check(Menu.IsOpen(), "the footer binding itself again leaves it open")
+	fcm.focusedFrame = CreateFrame("Frame", nil, UIParent) -- (the game's More Actions took the controller)
+	manager:AddBindingSet(footer)
+	check(not Menu.IsOpen(), "another window with the controller: closed")
+	fcm.focusedFrame = CharacterFrame
+	manager:AddBindingSet(footer)
+	Triangle()
+	worn[13] = nil
+	MOCK.Fire("PLAYER_EQUIPMENT_CHANGED", 13, true)
+	check(not Menu.IsOpen(), "the trinket taken off: closed")
+	worn[13] = TRINKET
+	manager:AddBindingSet(footer)
+	Triangle()
+	MOCK.Pad("PAD1")
+	MOCK.Flush()
+	check(not Menu.IsOpen() and UI.QuickBind.IsOpen(), "Quick Bind: open with the trinket in hand")
+	contains(ns.LogText(), "bag item menu: quickbind", "from the list")
+	UI.QuickBind.Leave()
+	CharacterFrame:Hide()
+	manager:AddBindingSet(footer)
+	check(On("PAD4") ~= OURS, "the panel closed: the game's")
+	GetInventoryItemID, GetInventoryItemLink, C_Item.GetItemSpell, C_Item.IsUsableItem = wasID, wasLink, wasSpell, wasUsable
+	CharacterFrame, PaperDollFrame = hadPanel, hadDoll
 	manager:RemoveSet(footer)
 	GamepadSharedUtility, GamepadMode, SmartNavigation = nil, nil, nil
 end

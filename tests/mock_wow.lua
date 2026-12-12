@@ -1403,6 +1403,8 @@ C_Container = C_Container or {}
 function C_Container.GetContainerNumSlots(bag) return #(M.bagLinks[bag] or {}) end
 function C_Container.GetContainerItemLink(bag, slot) return (M.bagLinks[bag] or {})[slot] end
 function GetInventoryItemLink(unit, slot) return unit == "player" and M.gearLinks[slot] or nil end
+function GetInventoryItemTexture(unit, slot) return unit == "player" and M.gearLinks[slot] and 134400 or nil end
+function GetInventoryItemQuality(unit, slot) return unit == "player" and M.gearLinks[slot] and 2 or nil end
 function C_Item.GetItemCount(itemID, includeBank)
 	return (M.bags[itemID] or 0) + (includeBank and M.bank[itemID] or 0)
 end

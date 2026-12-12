@@ -37,7 +37,7 @@ UI.AddPage({
 								UI.GameBind.Refresh()
 							end
 						end,
-						about = "On: {top} on an item opens FamiliarPad's list beside it: Quick Bind, Inspect, Feed Pet, Split Stack, Share in Chat, Destroy Item, the ones that apply. {top} again is the game's own More Actions. Off: {top} is the game's More Actions at once. With BagPad on, its own item menu has {top}." },
+						about = "On: {top} on an item opens FamiliarPad's list beside it: Quick Bind, Inspect, Feed Pet, Split Stack, Share in Chat, Destroy Item, the ones that apply. {top} again is the game's own More Actions. Off: {top} is the game's More Actions at once. With BagPad on, its own item menu has {top}. In the character panel, {top} on a worn item with a Use opens it too: Quick Bind, Share in Chat." },
 					{ label = "Quick Moves", kind = "toggle", default = ns.defaults.bagQuickMoves,
 						get = function() return ns.db.bagQuickMoves ~= false end,
 						set = function(value)

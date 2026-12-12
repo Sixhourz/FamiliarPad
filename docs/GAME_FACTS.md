@@ -918,6 +918,16 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   own Delete dialog asks), Feed Pet as a secure spell button (spell 6991, `target-bag` / `target-slot`), Inspect
   in FamiliarPad's own model (`DressUpModel:TryOn(link)`), never the game's Dressing Room. Unproven until seen in
   the game: the key-on-top while the footer shows Triangle; Feed Pet by secure attributes on Forever.
+- The character panel (camelot paperdollframe.lua 7300285, `PaperDollFrameMixin:CreateGamepadPromptedBindings`): on a
+  worn item's slot (`buttonContext == "ButtonContext_PaperDollItemSlotButton"`, its `GetID()` the inventory slot)
+  Cross is Select (the equipment flyout; Repair, Apply), Square is the character view, Triangle is More Actions:
+  Toggle Item Compare, Bind to Gamepad Action Bar (`GamepadActionBarEditFrame:BindItem(GetInventoryItemID(...))`,
+  for an item with a Use or any equippable), Share in Chat, Use. The menu is built in a local, as the bag's: nothing
+  can be added. In the character view (`PaperDollFrame.CharacterViewerFooter`) Triangle is Reset View. Controller
+  Forever 3.9.68 has nothing for the character panel's Bind. FamiliarPad's Item Menu takes Triangle on a worn item
+  with a Use, the bag's way (the author, 12 Dec 8:34 AM). Unproven until seen in the game: that the panel's footer binds
+  itself again on every pointer move as the bag's does (FamiliarPad's key is put on top on each change of the
+  game's controls stack), and that `CharacterViewerFooter.isShown` is set while the character view is up.
 - The game's own Bind of an item (`GamepadActionBarEditFrame:BindItem`, actionbareditframe.lua 7050698) places it
   with `AssignActionToGamepadStandardSlot` on the slot pressed. On a bare face button that is the top bar's
   reserved slot (nothing placed). Leaving it from add-on code (`ExitBindingMode`) runs `ShowUIPanel` /
