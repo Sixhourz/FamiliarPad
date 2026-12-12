@@ -271,9 +271,7 @@ end
 local row -- FamiliarPad's copy of the row: row.bg, row.edge, row.prompts (a pool), row.text
 local dimmed = {}
 local hookedLegends = {}
-local LEGEND_PAD, PROMPT_GAP = 10, 15 -- (inputlegendpromptgroup.lua: LEGEND_BACKGROUND_PADDING, STANDARD_PROMPT_PADDING)
-local ROW_BG, ROW_EDGE = "gamepad-footer-slot-bg", "gamepad-footer-slot-frameneutral"
-local PROMPT_TEMPLATE = "InputPromptOneIconWithTextTemplate"
+local PROMPT_TEMPLATE = UI.HintRow.TEMPLATE -- (the row, its look and layout: UI/HintRow.lua)
 
 -- The legend (hint row) under the window a button is in: the bag's footer.
 local function LegendOf(button)
@@ -312,55 +310,11 @@ local function Row()
 	if row then
 		return row
 	end
-	row = CreateFrame("Frame", nil, UIParent)
-	UI.Name(row, "bagmoves.row")
+	row = UI.HintRow.New(UIParent, "bagmoves.row")
 	row:SetFrameStrata("DIALOG")
 	row:EnableMouse(false)
 	row:SetClampedToScreen(true)
-	row.bg = row:CreateTexture(nil, "BACKGROUND")
-	row.bg:SetAllPoints()
-	row.edge = row:CreateTexture(nil, "BORDER")
-	row.edge:SetAllPoints()
-	row.prompts = {}
-	row:Hide()
 	return row
-end
-
--- One prompt of ours, from the game's own template; a stand-in of the same parts where the template
--- isn't there (the template is the game's: never failing in the game, but checked).
-local function NewPrompt(template)
-	local ok, prompt = pcall(CreateFrame, "Frame", nil, row, template or PROMPT_TEMPLATE)
-	if ok and prompt and prompt.SetPromptText and prompt.ControlDescText then
-		return prompt
-	end
-	prompt = CreateFrame("Frame", nil, row)
-	prompt:SetSize(24, 24)
-	prompt.glyph = UI.Glyph(prompt, 24)
-	prompt.glyph:SetPoint("LEFT")
-	prompt.ControlDescText = CreateFrame("Frame", nil, prompt)
-	prompt.ControlDescText:SetPoint("LEFT", prompt.glyph, "RIGHT", 4, 0)
-	prompt.ControlDescText.FontString = UI.Text(prompt.ControlDescText, "GameFontNormal")
-	prompt.ControlDescText.FontString:SetPoint("LEFT")
-	function prompt:SetPromptInputIconKey(_, key)
-		local spot = "left"
-		for _, entry in ipairs(ns.SPOTS or {}) do
-			if entry.key == key then
-				spot = entry.spot
-			end
-		end
-		self.key = key
-		self.glyph:Set(spot)
-	end
-	function prompt:SetPromptText(text)
-		self.ControlDescText.FontString:SetText(text)
-		local width = self.ControlDescText.FontString:GetStringWidth() or 0
-		self.ControlDescText:SetSize(width, 12)
-		self:SetWidth(24 + 4 + width)
-	end
-	function prompt:EnableOrDisablePrompt(on)
-		self.ControlDescText:SetAlpha(on and 1 or 0.5)
-	end
-	return prompt
 end
 
 -- The template a game prompt was made from (promptFrame.template is the legend's name for it).
@@ -379,7 +333,7 @@ local function Copy(index, from, key, text, enabled)
 		if prompt then
 			prompt:Hide()
 		end
-		prompt = NewPrompt(template)
+		prompt = UI.HintRow.Prompt(row, template)
 		prompt.madeFrom = template
 		row.prompts[index] = prompt
 	end
@@ -457,29 +411,25 @@ function Moves.Draw()
 	if not placed then
 		table.insert(list, math.min(2, #list + 1), { key = squareKey, text = want.label })
 	end
-	-- Laid out as the game lays its row out.
-	local x, height = LEGEND_PAD, 24
+	-- Laid out as the game lays its row out (one row, as wide as it takes).
+	local shown = {}
 	for index, entry in ipairs(list) do
 		local prompt = Copy(index, entry.from, entry.key, entry.text, true)
 		if entry.text == want.label then
 			row.text = prompt.ControlDescText.FontString
 			row.square = prompt
 		end
-		prompt:ClearAllPoints()
-		prompt:SetPoint("TOPLEFT", row, "TOPLEFT", x, -LEGEND_PAD)
-		x = x + prompt:GetWidth() + PROMPT_GAP
-		height = math.max(height, prompt:GetHeight())
+		shown[index] = prompt
 	end
 	for index = #list + 1, #row.prompts do
 		row.prompts[index]:Hide()
 	end
-	row:SetSize(x - PROMPT_GAP + LEGEND_PAD, height + 2 * LEGEND_PAD)
+	UI.HintRow.Lay(row, shown)
 	-- Its ground and edge: the game row's own, as they are now (neutral or focused).
 	local bgAtlas = container and container.backgroundSlot and container.backgroundSlot:GetAtlas()
 	local edgeAtlas = container and container.backgroundBorder and container.backgroundBorder:GetAtlas()
-	row.bg:SetAtlas(bgAtlas or ROW_BG)
-	row.edge:SetAtlas(edgeAtlas or ROW_EDGE)
-	row.edge:SetShown(not (container and container.backgroundBorder and not container.backgroundBorder:IsShown()))
+	UI.HintRow.Dress(row, bgAtlas, edgeAtlas,
+		not (container and container.backgroundBorder and not container.backgroundBorder:IsShown()))
 	-- Where: over the game's row, at its scale; it grows away from the modifier part when the row has
 	-- one, else to the left (the bag sits at the screen's right).
 	row:ClearAllPoints()

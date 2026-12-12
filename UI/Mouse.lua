@@ -99,7 +99,7 @@ end
 -- click for each picture; a hint for a group of buttons (the D-pad's Change, Move) has no one
 -- button to press, so it takes none: the row's own arrows and boxes do those.
 local PAIRS = { lbrb = { "lb", "rb" }, ltrt = { "lt", "rt" }, leftright = { "dleft", "dright" } }
-local NONE = { dpad = true, dpadud = true, dpadlr = true, press = true, ltlt = true, rtrt = true,
+local NONE = { dpad = true, dpadud = true, dpadlr = true, press = true, holds = true, ltlt = true, rtrt = true,
 	doubletap = true, ls = true, rs = true }
 Mouse.HINT_PAIRS, Mouse.HINT_NONE = PAIRS, NONE
 

@@ -308,6 +308,7 @@ function Run(ns)
 	equal(MOCK.sounds[1], 841, "RT: the tab sound")
 	check(fly.strip.buttons[2].wash and fly.strip.buttons[2].wash:IsShown(), "its tabs a column, the one showing on the game's list highlight")
 	check(fly.glow ~= nil and fly.dressed, "the flyout in the window's frame and glow, its cells in the bar's slot art")
+	check(overlay.hintBar:IsShown() and not overlay.tab:IsShown(), "Choose Action open: the box and its tab hidden, its prompts on the line")
 	MOCK.Pad("PADLTRIGGER")
 	wipe(MOCK.sounds)
 	MOCK.Pad("PAD2")
@@ -319,6 +320,7 @@ function Run(ns)
 		if text:IsShown() then table.insert(hinted, text.raw or text:GetText() or "") end
 	end
 	contains(table.concat(hinted, " | "), "{right} Back", "an empty button selected: the prompt line says {right} Back")
+	contains(hinted[#hinted], "Back", "Back last, as in the game's row")
 	MOCK.Pad("PAD2") -- (the author, 11 Dec 3:01 PM: B backs out of an empty button selected)
 	check(Quick.IsOpen() and not Quick.State().sel and not Quick.State().carry, "B: nothing selected, Quick Bind stays")
 	MOCK.Pad("PAD2")
@@ -646,11 +648,42 @@ function Run(ns)
 	Quick.Enter()
 	MOCK.Flush()
 	MOCK.ResolveLayout()
-	local banner = overlay.banner
+	local banner, tab = overlay.banner, overlay.tab
 	local middle = (banner:GetTop() + banner:GetBottom()) / 2
-	near(middle, 1080 / 2 + 110, 2, "the box sits just above the middle of the screen")
+	-- (Board QuickBindTab: the box moves up by its tab's height, so the two end where the box did.)
+	near(middle, 1080 / 2 + 110 + tab:GetHeight(), 2, "the box sits above the middle of the screen, up by its tab")
 	near((banner:GetLeft() + banner:GetRight()) / 2, 1920 / 2, 2, "and in the middle across")
 	equal(overlay.tag:GetText(), "Edit Action Bars", "the game's title with nothing selected")
+	-- Its prompts on a tab hung under it, as the game's bind window (promptedbindingfooter.lua):
+	-- the legend's top left on the box's bottom left, as wide as the box, the game's hint row art.
+	check(tab:IsShown() and not overlay.hintBar:IsShown(), "the prompts on the box's tab, no line at the screen's foot")
+	near(tab:GetLeft(), banner:GetLeft(), 0.5, "the tab starts at the box's left")
+	near(tab:GetTop(), banner:GetBottom(), 0.5, "right under the box")
+	near(tab:GetWidth(), banner:GetWidth(), 0.5, "as wide as the box")
+	equal(tab.bg.atlas or tab.bg:GetAtlas(), "gamepad-footer-slot-bg", "the game's hint row ground")
+	equal(tab.edge.atlas or tab.edge:GetAtlas(), "gamepad-footer-slot-frameneutral", "and its edge")
+	local order = {}
+	for _, text in ipairs(tab.texts) do
+		if text:IsShown() then
+			table.insert(order, text.spot)
+		end
+	end
+	equal(table.concat(order, " "), "press menu holds", "the game's order: any button, Options, then the shoulders and triggers")
+	local holds = 0
+	for _, text in ipairs(tab.texts) do
+		if text:IsShown() and (text.raw or text:GetText() or ""):find("Hold: Show Its Buttons", 1, true) then
+			holds = holds + 1
+			contains(text.raw or text:GetText(), "{lb}{rb}{lt}{rt}", "one Hold prompt with the shoulders and the triggers")
+		end
+	end
+	equal(holds, 1, "one Hold prompt, not two")
+	for _, text in ipairs(tab.texts) do
+		if text:IsShown() then
+			check(text:GetLeft() >= tab:GetLeft() + 9.5 and text:GetRight() <= tab:GetRight() - 9.5
+				and text:GetBottom() >= tab:GetBottom() and text:GetTop() <= tab:GetTop(), "each prompt inside its tab, 10 in")
+		end
+	end
+	check(tab:GetBottom() > Bar.Box():GetTop(), "the tab is clear of the bar")
 
 	-- 14. The game's own action on a face button: it is in hand, and moves to another button,
 	-- the game's button left with nothing (the author, 11 Dec: Back stayed on Circle after it moved).
@@ -947,7 +980,12 @@ function Run(ns)
 			check(r == UI.COLOR.title[1] and g == UI.COLOR.title[2] and b == UI.COLOR.title[3], "in the game's yellow, " .. where)
 			local blocks = Slots(slot)
 			table.insert(blocks, overlay.banner)
-			table.insert(blocks, overlay.hintBar)
+			table.insert(blocks, overlay.tab)
+			check(overlay.tab:IsShown() and Screen(overlay.tab).bottom > Screen(Bar.Box()).top + 24,
+				"the box's tab keeps clear of the bar, " .. where)
+			check(not Touch(Screen(overlay.tab), Screen(overlay.extras)), "and of Not on the Bar, " .. where)
+			local tabBox, screenTop = Screen(overlay.tab), (UIParent:GetHeight() or 768) * (UIParent:GetEffectiveScale() or 1)
+			check(Screen(overlay.banner).top <= screenTop and tabBox.left >= 0, "the box and its tab on the screen, " .. where)
 			local tagBlocks = { unpack(blocks) }
 			if ns.IN_BAR[case[2]] then
 				table.insert(tagBlocks, overlay.extras)

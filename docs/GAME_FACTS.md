@@ -1211,6 +1211,13 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
   A disabled prompt's words are at alpha 0.5. FamiliarPad's To Bank / To Bags / Attach draws the
   row again from these templates, in the game's order, and makes the game's container clear
   (`UI/BagMoves.lua`). (Unseen in the game: that row.)
+- **File.** The game's bind window (`blizzard_gamepadactionbars/actionbareditframe.lua` fdid 7050698,
+  `SetUpInfoFrameFooters`) hangs such a row from its box with `GamepadSharedUtility.CreatePromptedBindingFooter`
+  (`promptedbindingfooter.lua` fdid 7419447, `ApplyInputLegendAttachment`): the legend's TOPLEFT on the
+  box's BOTTOMLEFT, offset 0, 0; with `OVERFLOW_TYPE.WRAP` it is as wide as the box and wraps, rows 11
+  apart. Its prompts go in `KEYS_IN_SORT_ORDER`: face bottom, face left, face top, D-pad, menu, shoulders,
+  sticks, triggers, face right (Back) last. One helper draws this row for FamiliarPad (`UI/HintRow.lua`):
+  the bank prompts and Quick Bind's tab under its box. (Unseen in the game: Quick Bind's tab.)
 - **File.** With the game's Gamepad mode on, `ToggleAllBags` goes straight to the combined bag
   frame (`containerframe.lua`); the backpack button's click calls `ToggleBag(0)`; the vendor's
   window calls `OpenAllBags(self)` and later `CloseAllBags(self)`, which only closes bags that

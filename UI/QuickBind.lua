@@ -58,7 +58,7 @@
 --  7. Options lists only what the state allows: in hand Unbind, Put Back, Choose Action, Close,
 --     and with a spell that can have it, "Start Attack: Off" / "On" after Put Back (the author, 12 Dec
 --     12:47 AM; Cross flips it and the list stays open, Core/StartAttack.lua); an empty button selected Choose Action, Close; from a list Back to the List, Close. The
---     prompt line says "Press a button: Put It Here" (or Select It) and "{menu} Options". With an
+--     tab under the box says "Press a button: Put It Here" (or Select It) and "{menu} Options". With an
 --     empty button selected, bare {top} is Choose Action too (the author, 11 Dec 1:59 PM) and bare
 --     {right} goes back to nothing selected (the author, 11 Dec 3:01 PM); any other press still selects.
 --  8. The flyout never covers the bar, and keeps a size that can be read. While it is open the box
@@ -72,7 +72,7 @@
 --     B pressed to back out put the action on B).
 --
 -- Done when seen in the game: open it: the window is gone, the bar shows all four sets, the
--- box in the middle says Edit Action Bars, the prompt line "Press a button: Select It" and
+-- box in the middle says Edit Action Bars, its tab "Press a button: Select It" and
 -- "{menu} Options". Hold LT, press X: that slot is empty and marked, the box says Bind to
 -- Action Bar and names the spell. Hold LT, press A: the spell is on LT + A and what was there
 -- is in hand, with no pause. Hold LT, press X: it goes on LT + X (the two swapped). Press X
@@ -129,9 +129,12 @@ local UNBIND, CANCEL, BACK = UI.UNBIND, Game("FRAME_ACTION_CANCEL", "Cancel"), G
 -- (the author, 11 Dec 1:17 PM, replacing the hold of 9:24 AM: every pad button places or selects, so
 -- no button is Unbind, Cancel or Back here; {menu} opens Options for those. Holding a trigger or
 -- shoulder shows that set's buttons on the bar; group 4 review: "Hold: That Set" didn't read.)
-local HINTS_PICK = { { "press", "Press a Button: Change It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Close" } }
-local HINTS_HAND = { { "press", "Press a Button: Put It Here" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "menu", "Options" } }
-local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "ltrt", "Hold: Show Its Buttons" }, { "lbrb", "Hold: Show Its Buttons" }, { "top", "Choose Action" }, { "right", "Back" }, { "menu", "Options" } }
+-- (The author, 12 Dec 10:29 AM: as in the game's own bind window, the prompts sit on a tab hung under
+-- the box, not in a line at the screen's foot: UI.HintRow, in the game's order, Back last. The two
+-- Hold prompts are one: every shoulder and trigger shows its buttons the same way. Board QuickBindTab.)
+local HINTS_PICK = { { "press", "Press a Button: Change It" }, { "holds", "Hold: Show Its Buttons" }, { "menu", "Close" } }
+local HINTS_HAND = { { "press", "Press a Button: Put It Here" }, { "holds", "Hold: Show Its Buttons" }, { "menu", "Options" } }
+local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "holds", "Hold: Show Its Buttons" }, { "top", "Choose Action" }, { "right", "Back" }, { "menu", "Options" } }
 local HINTS_CARRY = HINTS_HAND
 
 -- The box's sizes: its width, the gap under the divider, the picture (40) and the room the
@@ -289,13 +292,33 @@ local function SayHand(name, from, action, note, own)
 end
 -- The box sits in the middle of the screen, as the game's (the author, 9 Dec: "more to the middle
 -- ... instead of the top"); at the top while Choose Action's list is open over the bar.
+-- With its tab under it the box moves up by the tab's height, so the two end where the box alone
+-- did and the bar keeps the room it had (the mark and the action in hand go over their slot); never
+-- off the top of the screen.
 local function PlaceBanner(choosing)
 	overlay.banner:ClearAllPoints()
 	if choosing then
 		overlay.banner:SetPoint("TOP", 0, -24)
 	else
-		overlay.banner:SetPoint("CENTER", 0, 110)
+		local tab = overlay.tab:IsShown() and overlay.tab:GetHeight() or 0
+		local most = ((UIParent:GetHeight() or 768) - (overlay.banner:GetHeight() or 0)) / 2 - 8
+		overlay.banner:SetPoint("CENTER", 0, math.min(110 + tab, most))
 	end
+end
+
+-- The box's prompts on its tab (the game's hint row hung from the box's BOTTOMLEFT, as wide as the
+-- box, wrapping), the line at the screen's foot hidden. overlay.hints: the tab's texts.
+local function TabHints(list)
+	overlay.hintBar:Hide()
+	overlay.tab:Show()
+	UI.HintRow.Words(overlay.tab, list, overlay.banner:GetWidth() or BANNER_WIDTH)
+	overlay.hints = overlay.tab.texts
+end
+-- While Choose Action is open (the box hidden), its prompts stay on the line at the screen's foot.
+local function LineHints(list)
+	overlay.tab:Hide()
+	overlay.hintBar:Show()
+	UI.PieceHints(overlay.hintBar, overlay.lineTexts, list)
 end
 
 -- (the author, 10 Dec, at 3440x1440: the row was hard to read, its button pictures small and the
@@ -413,10 +436,10 @@ local function Icon(own)
 	return own.combat or own.idle or own.hold or (own.icon and { kind = "game", texture = own.icon }) or nil
 end
 
--- What the mark keeps clear of: every button on screen, the box, the prompt line, and for a bar
+-- What the mark keeps clear of: every button on screen, the box, its tab, the prompt line, and for a bar
 -- button the row off the bar (UI/QuickMark.lua, promises 3 and 4).
 local function Blocks(target, extra)
-	local list, seen = { overlay.banner, overlay.hintBar }, {}
+	local list, seen = { overlay.banner, overlay.tab, overlay.hintBar }, {}
 	if not extra then
 		table.insert(list, overlay.extras)
 	end
@@ -541,16 +564,17 @@ local function Draw()
 	UI.Bar.Quick(choosing and choosing.layer or state.layer)
 	ShowExtras()
 	overlay.host:SetShown(choosing ~= nil)
-	PlaceBanner(choosing ~= nil)
 	overlay.banner:SetShown(choosing == nil)
 	if choosing then
+		PlaceBanner(true)
 		PlaceFlyout()
 		overlay.flyout:Show()
-		UI.PieceHints(overlay.hintBar, overlay.hints, overlay.flyout.hints)
+		LineHints(overlay.flyout.hints)
 	else
 		overlay.flyout:Hide()
-		UI.PieceHints(overlay.hintBar, overlay.hints, WithDoubleTap(state.carry and HINTS_CARRY
+		TabHints(WithDoubleTap(state.carry and HINTS_CARRY
 			or sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or HINTS_PICK))
+		PlaceBanner(false)
 	end
 	MarkNow()
 	-- (The Bind step's walk, opened from the guide's Try It: its line at the box's foot, UI/BindWalk.lua.)
@@ -982,7 +1006,7 @@ local function OptionsList()
 		label = "Options", kind = "choice", menu = true, choices = choices,
 		parent = overlay, frame = overlay.banner, anchor = overlay.banner,
 		hints = function(list)
-			UI.PieceHints(overlay.hintBar, overlay.hints, list)
+			TabHints(list)
 		end,
 		get = function() return nil end,
 		set = function(what, entry)
@@ -1072,7 +1096,7 @@ function Quick.Pad(spot)
 			return
 		end
 		if state and state.choosing then
-			UI.PieceHints(overlay.hintBar, overlay.hints, overlay.flyout.hints)
+			LineHints(overlay.flyout.hints)
 		end
 		return
 	end
@@ -1236,7 +1260,11 @@ local function Make()
 	-- (A legend, not a box: the window's own prompt band, the game's divider over it, no edge or
 	-- glow. The author, 11 Dec 2:31 PM, agreed: the glow only on what has your attention.)
 	UI.Divider(hints, "TOP")
-	overlay.hintBar, overlay.hints = hints, {}
+	overlay.hintBar, overlay.lineTexts = hints, {}
+	-- The box's tab: the game's hint row hung from its BOTTOMLEFT (promptedbindingfooter.lua 7419447).
+	overlay.tab = UI.HintRow.New(overlay, "quick.tab")
+	overlay.tab:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 0, 0)
+	overlay.hints = overlay.tab.texts
 
 	-- The buttons the bar has no slot for, in the corner over the hints.
 	local extras = CreateFrame("Frame", nil, overlay)

@@ -225,7 +225,7 @@ KNOWN_ATLASES = {
     # atlas tables (UiTextureAtlasMember); not yet seen drawn from FamiliarPad (the author's screenshot settles each)
     "gamepad-radial-icon-groupfinder",
     "gamepad-radial-icon-minimapsettings",  # gamepadradial.lua l.790, the wheel's Minimap Settings (tracking)
-    "gamepad-footer-slot-bg",  # inputlegendpromptgroup.lua (fdid 6220154) l.8, the hint row's ground (UI/BagMoves.lua)
+    "gamepad-footer-slot-bg",  # inputlegendpromptgroup.lua (fdid 6220154) l.8, the hint row's ground (UI/HintRow.lua: bags, Quick Bind)
     "gamepad-footer-slot-frameneutral",  # inputlegendpromptgroup.lua l.7, the hint row's edge
     "gamepad-radial-icon-legacy",
     "gamepad-radial-icon-shop",

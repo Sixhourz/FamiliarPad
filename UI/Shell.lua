@@ -419,7 +419,7 @@ end
 
 -- One hint: the button's own picture, as the game's prompts show it, then what it does.
 -- (Tokens: UI.Text draws them, Core/Devices.lua. A paddle has no picture and shows its name.)
-local HINT_KEYS = { lbrb = "{lb}{rb}", ltrt = "{lt}{rt}", ls = "{lstick}", rs = "{rstick}",
+local HINT_KEYS = { lbrb = "{lb}{rb}", ltrt = "{lt}{rt}", holds = "{lb}{rb}{lt}{rt}", ls = "{lstick}", rs = "{rstick}",
 	ltlt = "{lt}{lt}", rtrt = "{rt}{rt}", doubletap = "{lt}{lt} {rt}{rt}", leftright = "{left}{right}" }
 UI.HINT_KEY_SIZE = 18
 function UI.HintText(spot, label)

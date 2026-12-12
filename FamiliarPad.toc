@@ -62,6 +62,7 @@ UI\Look.lua
 UI\Glyph.lua
 UI\Mouse.lua
 UI\Shell.lua
+UI\HintRow.lua
 UI\Rows.lua
 UI\Live.lua
 UI\Icons.lua
