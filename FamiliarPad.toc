@@ -87,6 +87,7 @@ UI\ProgressBars.lua
 UI\StartMenu.lua
 UI\GameMenu.lua
 UI\Actions.lua
+UI\ActionItem.lua
 UI\Flyout.lua
 UI\QuickMark.lua
 UI\QuickBind.lua

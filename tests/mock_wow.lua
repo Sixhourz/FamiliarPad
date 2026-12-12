@@ -71,6 +71,10 @@ MOCK = {
 		["options_list_active"] = { file = 1318750, width = 187, height = 21, leftTexCoord = 0.589844, rightTexCoord = 0.772461, topTexCoord = 0.000976562, bottomTexCoord = 0.0214844 },
 		["options_horizontaldivider"] = { file = 1318750, width = 630, height = 1, leftTexCoord = 0.000976562, rightTexCoord = 0.616211, topTexCoord = 0.143555, bottomTexCoord = 0.144531 },
 		["spellbook-item-iconframe"] = { file = 5506565, width = 138, height = 131, leftTexCoord = 0.854492, rightTexCoord = 0.989258, topTexCoord = 0.136719, bottomTexCoord = 0.264648 },
+		-- The spellbook item's backplate and the Settings category list (1.60.1.71346, UiTextureAtlasMember).
+		["spellbook-item-backplate"] = { file = 5506565, width = 256, height = 64, leftTexCoord = 0.311523, rightTexCoord = 0.561523, topTexCoord = 0.305664, bottomTexCoord = 0.368164 },
+		["options_categoryheader_1"] = { file = 1318750, width = 199, height = 144, leftTexCoord = 0.000976562, rightTexCoord = 0.195312, topTexCoord = 0.000976562, bottomTexCoord = 0.141602 },
+		["options_list_hover"] = { file = 1318750, width = 187, height = 21, leftTexCoord = 0.774414, rightTexCoord = 0.957031, topTexCoord = 0.000976562, bottomTexCoord = 0.0214844 },
 		-- The choice list's look (UI/Rows.lua): the game's diamond frame glow and its dropdown mark, 1.60.1.71346.
 		["gamepad-uiframediamondmetal-focus-small"] = { file = 6227333, width = 55, height = 55, leftTexCoord = 0.394531, rightTexCoord = 0.448242, topTexCoord = 0.586914, bottomTexCoord = 0.640625 },
 		["common-dropdown-icon-radialtick-yellow"] = { file = 5390329, width = 18, height = 18, leftTexCoord = 0.138672, rightTexCoord = 0.173828, topTexCoord = 0.449219, bottomTexCoord = 0.519531 },

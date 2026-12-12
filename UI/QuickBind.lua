@@ -307,18 +307,20 @@ local function PlaceBanner(choosing)
 end
 
 -- The box's prompts on its tab (the game's hint row hung from the box's BOTTOMLEFT, as wide as the
--- box, wrapping), the line at the screen's foot hidden. overlay.hints: the tab's texts.
+-- box, wrapping). overlay.hints: the tab's texts. No line at the screen's foot.
 local function TabHints(list)
-	overlay.hintBar:Hide()
 	overlay.tab:Show()
 	UI.HintRow.Words(overlay.tab, list, overlay.banner:GetWidth() or BANNER_WIDTH)
 	overlay.hints = overlay.tab.texts
 end
--- While Choose Action is open (the box hidden), its prompts stay on the line at the screen's foot.
-local function LineHints(list)
+-- While Choose Action is open (the box hidden), its prompts hang the same way under it (board
+-- QuickBindTab, step 4: held until Choose Action showed names, built with board ActionNames).
+local function FlyHints(list)
 	overlay.tab:Hide()
-	overlay.hintBar:Show()
-	UI.PieceHints(overlay.hintBar, overlay.lineTexts, list)
+	local tab = overlay.flyTab
+	tab:Show()
+	UI.HintRow.Words(tab, list, overlay.host:GetWidth())
+	overlay.hints = tab.texts
 end
 
 -- (the author, 10 Dec, at 3440x1440: the row was hard to read, its button pictures small and the
@@ -439,7 +441,7 @@ end
 -- What the mark keeps clear of: every button on screen, the box, its tab, the prompt line, and for a bar
 -- button the row off the bar (UI/QuickMark.lua, promises 3 and 4).
 local function Blocks(target, extra)
-	local list, seen = { overlay.banner, overlay.tab, overlay.hintBar }, {}
+	local list, seen = { overlay.banner, overlay.tab }, {}
 	if not extra then
 		table.insert(list, overlay.extras)
 	end
@@ -513,6 +515,9 @@ local function PlaceFlyout()
 	end
 	local host, box = overlay.host, UI.Bar and UI.Bar.Box and UI.Bar.Box()
 	local width, height = UI.FlyoutSize()
+	-- (Its prompts' tab hangs under it: the two together are what must fit, and the pointer starts
+	-- under the tab when the flyout is over the bar.)
+	local tab = overlay.flyTab:IsShown() and overlay.flyTab:GetHeight() or 0
 	local screenW, screenH = UIParent:GetWidth() or 1280, UIParent:GetHeight() or 768
 	local top, bottom = box and box.GetTop and box:GetTop(), box and box.GetBottom and box:GetBottom()
 	if not (top and bottom) then
@@ -526,16 +531,16 @@ local function PlaceFlyout()
 	local over, under = screenH - math.max(top, targetTop or top) - BannerRoom() - POINTER, bottom - 56 - POINTER
 	local above = over >= under or not ns.IN_BAR[choosing.spot]
 	local room = math.max(above and over or under, 120)
-	local scale = math.max(0.5, math.min(1, room / height, (screenW - 16) / width))
+	local scale = math.max(0.5, math.min(1, room / (height + tab), (screenW - 16) / width))
 	host:SetScale(scale)
 	host:ClearAllPoints()
 	local x = math.max(8, math.min(screenW - 8 - width * scale, aim - width * scale / 2))
 	if above then
-		host:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, (math.max(top, targetTop or top) + POINTER) / scale)
+		host:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, (math.max(top, targetTop or top) + POINTER) / scale + tab)
 	else
 		host:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale, (bottom - POINTER) / scale)
 	end
-	overlay.flyout:Point((aim - x) / scale, above)
+	overlay.flyout:Point((aim - x) / scale, above, above and tab or 0)
 	overlay.above = above
 end
 Quick.PlaceFlyout = PlaceFlyout
@@ -567,10 +572,11 @@ local function Draw()
 	overlay.banner:SetShown(choosing == nil)
 	if choosing then
 		PlaceBanner(true)
-		PlaceFlyout()
 		overlay.flyout:Show()
-		LineHints(overlay.flyout.hints)
+		FlyHints(overlay.flyout.hints)
+		PlaceFlyout()
 	else
+		overlay.flyTab:Hide()
 		overlay.flyout:Hide()
 		TabHints(WithDoubleTap(state.carry and HINTS_CARRY
 			or sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or HINTS_PICK))
@@ -1096,7 +1102,8 @@ function Quick.Pad(spot)
 			return
 		end
 		if state and state.choosing then
-			LineHints(overlay.flyout.hints)
+			FlyHints(overlay.flyout.hints)
+			PlaceFlyout()
 		end
 		return
 	end
@@ -1252,15 +1259,6 @@ local function Make()
 	overlay.banner = banner
 	overlay.parts = {}
 
-	local hints = CreateFrame("Frame", nil, overlay)
-	UI.Name(hints, "quick.hints")
-	hints:SetPoint("BOTTOM", 0, 8)
-	hints:SetSize(780, S.hints)
-	UI.Background(hints, C.window)
-	-- (A legend, not a box: the window's own prompt band, the game's divider over it, no edge or
-	-- glow. The author, 11 Dec 2:31 PM, agreed: the glow only on what has your attention.)
-	UI.Divider(hints, "TOP")
-	overlay.hintBar, overlay.lineTexts = hints, {}
 	-- The box's tab: the game's hint row hung from its BOTTOMLEFT (promptedbindingfooter.lua 7419447).
 	overlay.tab = UI.HintRow.New(overlay, "quick.tab")
 	overlay.tab:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 0, 0)
@@ -1302,6 +1300,10 @@ local function Make()
 	UI.AddRoot(hostFrame)
 	overlay.host = hostFrame
 	overlay.flyout = UI.Flyout(host, hostFrame)
+	-- Choose Action's tab: the same row, hung from the flyout's BOTTOMLEFT, as wide as it.
+	overlay.flyTab = UI.HintRow.New(hostFrame, "quick.flytab")
+	overlay.flyTab:SetPoint("TOPLEFT", hostFrame, "BOTTOMLEFT", 0, 0)
+	overlay.flyTab.padlineOverhang = true -- (it hangs under the flyout on purpose, as the game's legend under its box)
 
 	overlay:SetScript("OnGamePadButtonDown", function(self, key)
 		if not InCombatLockdown() then -- (blocked in a fight)

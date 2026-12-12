@@ -322,23 +322,44 @@ end
 -- column every tab is in view at once, and the same column is on every picker ("consistent
 -- pattern everywhere", 2:23 PM). Only when they truly don't fit does it scroll: the run that
 -- holds the one showing, and "a to b of n" under it, as the Binds lists say it.
-UI.ACTION_SIDE = 178 -- (the column's width: a paladin's longest, "Special actions", whole)
-local SIDE_ROW, SIDE_ICON, SIDE_KEY, SIDE_COUNT = 28, 20, 28, 18
+-- Its look is the game's own Settings category list (the author, 12 Dec 11:52 AM: the dark box read odd
+-- and the column could take more room; board ActionNames, approved 12:55 PM): blizzard_settingspanel.xml
+-- (fdid 5612678) CategoryList 199 wide; blizzard_categorylist.lua (5614145) Options_CategoryHeader_1
+-- (199 by 144: the head's bar, then its side lines) behind the head, Options_List_Active on the entry
+-- showing, Options_List_Hover on the one under the pointer. Rows 32, pictures 24.
+UI.ACTION_SIDE = 199
+local SIDE_ROW, SIDE_ICON, SIDE_KEY, SIDE_COUNT, SIDE_FOOT = 32, 24, 36, 18, 6
+local SIDE_INSET = 6 -- (the entries sit 6 in from the column's sides, inside the head's side lines)
+local HEAD_ART, HEAD_TOP = "options_categoryheader_1", 40 -- (the bar is the art's first 40 rows; the rest its side lines)
 local Strip = {}
 Strip.__index = Strip
 
 -- How many of count tabs a column of this height shows at once (a line under them says which
 -- when not all fit).
 function UI.ActionColumnRows(height, count)
-	local rows = math.floor((height - SIDE_KEY - 4) / SIDE_ROW)
+	local rows = math.floor((height - SIDE_KEY - SIDE_FOOT) / SIDE_ROW)
 	if count and count > rows then
-		rows = math.floor((height - SIDE_KEY - SIDE_COUNT - 4) / SIDE_ROW)
+		rows = math.floor((height - SIDE_KEY - SIDE_COUNT - SIDE_FOOT) / SIDE_ROW)
 	end
 	return math.max(1, rows)
 end
 -- The height a column needs for count tabs, all in view.
 function UI.ActionColumnHeight(count)
-	return SIDE_KEY + count * SIDE_ROW + 4
+	return SIDE_KEY + count * SIDE_ROW + SIDE_FOOT
+end
+
+-- A band of rows of an atlas (from top to bottom, in the art's own rows), from its place in its file
+-- (C_Texture.GetAtlasInfo: SetTexCoord after SetAtlas would count from the whole file); nil without it.
+local function AtlasRows(texture, atlas, top, bottom)
+	local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+	if not (info and info.file and info.height and info.height > 0) then
+		return nil
+	end
+	local t, b = info.topTexCoord, info.bottomTexCoord
+	texture:SetTexture(info.file)
+	texture:SetTexCoord(info.leftTexCoord, info.rightTexCoord, t + (b - t) * top / info.height,
+		t + (b - t) * math.min(bottom, info.height) / info.height)
+	return texture
 end
 
 -- head: words for the head row in place of {lt} and {rt}, on the one picker whose L2 / R2 stay the
@@ -347,24 +368,33 @@ function UI.ActionColumn(parent, height, name, head)
 	local frame = CreateFrame("Frame", nil, parent)
 	UI.Name(frame, name)
 	frame:SetSize(UI.ACTION_SIDE, height)
-	-- (A shade under the column, so it reads as one piece beside the actions.)
-	frame.shade = UI.Fill(frame:CreateTexture(nil, "BACKGROUND"), { 0, 0, 0, 0.28 })
-	frame.shade:SetAllPoints()
+	-- (The Settings list's head: its bar at its own height, its side lines stretched down the column.)
+	if UI.HasArt(HEAD_ART) then
+		frame.headBar = AtlasRows(frame:CreateTexture(nil, "BACKGROUND", nil, 1), HEAD_ART, 0, HEAD_TOP)
+		frame.headSides = AtlasRows(frame:CreateTexture(nil, "BACKGROUND", nil, 1), HEAD_ART, HEAD_TOP, 144)
+	end
+	if frame.headBar and frame.headSides then
+		frame.headBar:SetPoint("TOPLEFT")
+		frame.headBar:SetPoint("TOPRIGHT")
+		frame.headBar:SetHeight(HEAD_TOP)
+		frame.headSides:SetPoint("TOPLEFT", 0, -HEAD_TOP)
+		frame.headSides:SetPoint("BOTTOMRIGHT")
+	end
 	local strip = setmetatable({ frame = frame, height = height, name = name, buttons = {}, first = 1 }, Strip)
 	strip.prev = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
 	strip.prev.keySize = 18
-	strip.prev:SetPoint("LEFT", frame, "TOPLEFT", 8, -SIDE_KEY / 2)
+	strip.prev:SetPoint("LEFT", frame, "TOPLEFT", 12, -16)
 	strip.prev:SetText("{lt}")
 	strip.next = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
 	strip.next.keySize = 18
-	strip.next:SetPoint("RIGHT", frame, "TOPRIGHT", -8, -SIDE_KEY / 2)
+	strip.next:SetPoint("RIGHT", frame, "TOPRIGHT", -12, -16)
 	strip.next:SetText("{rt}")
 	strip.count = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted)
 	strip.count:SetPoint("BOTTOM", 0, 3)
 	strip.count:Hide()
 	if head then
 		strip.next:Hide()
-		strip.prev:SetWidth(UI.ACTION_SIDE - 16)
+		strip.prev:SetWidth(UI.ACTION_SIDE - 24)
 		strip.prev:SetJustifyH("LEFT")
 		strip.prev:SetWordWrap(false)
 		strip.prev:SetText(head)
@@ -378,25 +408,39 @@ end
 local function SideTab(strip, index)
 	local button = CreateFrame("Button", nil, strip.frame)
 	UI.Name(button, strip.name and (strip.name .. ".tab") or "tabs.tab")
-	button:SetSize(UI.ACTION_SIDE, SIDE_ROW)
+	local width = UI.ACTION_SIDE - 2 * SIDE_INSET
+	button:SetSize(width, SIDE_ROW)
 	button.bg = UI.Fill(button:CreateTexture(nil, "BACKGROUND", nil, 2), UI.COLOR.selected)
 	button.bg:SetAllPoints()
 	button.bg:Hide()
 	if UI.HasArt("options_list_active") then
 		button.wash = button:CreateTexture(nil, "BACKGROUND", nil, 3)
 		button.wash:SetAtlas("options_list_active")
-		button.wash:SetAllPoints()
+		button.wash:SetPoint("LEFT")
+		button.wash:SetPoint("RIGHT")
+		button.wash:SetHeight(SIDE_ROW - 4)
 		button.wash:Hide()
+	end
+	-- (Under the pointer: the game's Options_List_Hover, as its Settings list.)
+	if UI.HasArt("options_list_hover") then
+		button.hover = button:CreateTexture(nil, "BACKGROUND", nil, 4)
+		button.hover:SetAtlas("options_list_hover")
+		button.hover:SetPoint("LEFT")
+		button.hover:SetPoint("RIGHT")
+		button.hover:SetHeight(SIDE_ROW - 4)
+		button.hover:Hide()
+		button:HookScript("OnEnter", function(self) self.hover:SetShown(not self.on) end)
+		button:HookScript("OnLeave", function(self) self.hover:Hide() end)
 	end
 	button.edge = UI.Outline(button, 2)
 	button.edge:SetShown(false)
 	button.icon = button:CreateTexture(nil, "ARTWORK")
 	button.icon:SetSize(SIDE_ICON, SIDE_ICON)
-	button.icon:SetPoint("LEFT", 10, 0)
+	button.icon:SetPoint("LEFT", 8, 0)
 	UI.IconEdge(button.icon)
 	button.label = UI.Text(button, "GameFontHighlight", UI.COLOR.text)
-	button.label:SetPoint("LEFT", button.icon, "RIGHT", 8, 0)
-	button.label:SetWidth(UI.ACTION_SIDE - 10 - SIDE_ICON - 8 - 6)
+	button.label:SetPoint("LEFT", button.icon, "RIGHT", 10, 0)
+	button.label:SetWidth(width - 8 - SIDE_ICON - 10 - 6)
 	button.label:SetJustifyH("LEFT")
 	button.label:SetWordWrap(false)
 	button.label.padlineMayCut = true -- (a name past the column's width ends "…": a hunter's "Beast Mastery" is whole)
@@ -428,7 +472,7 @@ function Strip:Set(tabs, index, onPick)
 		button:SetShown(shown)
 		if shown then
 			button:ClearAllPoints()
-			button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, -SIDE_KEY - (i - first) * SIDE_ROW)
+			button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", SIDE_INSET, -SIDE_KEY - (i - first) * SIDE_ROW)
 			local on = i == index
 			UI.Picture(button.icon, tab.icon or 134400, SIDE_ICON) -- (Rings: FamiliarPad's own ring, whole)
 			button.icon:Show()
@@ -442,6 +486,9 @@ function Strip:Set(tabs, index, onPick)
 				button.wash:SetShown(on)
 			else
 				button.bg:SetShown(on)
+			end
+			if button.hover and on then
+				button.hover:Hide()
 			end
 		end
 	end

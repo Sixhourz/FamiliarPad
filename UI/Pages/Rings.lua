@@ -709,7 +709,9 @@ end
 ---------------------------------------------------------------------------------------------
 -- The ring editor, with Add To Ring in it (the author, 11 Dec 12:27 PM CT; board RingEditorList, approved
 -- 12 Dec 9:36 AM CT): one page. The left half is everything a ring can hold, in the shared tab
--- column (L2 / R2, the D-pad Left onto it: rule 10) and its rows (D-pad Up / Down); the right half
+-- column (L2 / R2, the D-pad Left onto it: rule 10) and THE grid of action items, two a row with their
+-- names (UI.ActionGrid, compact; board RingNames, the author 12 Dec 12:23 PM: one shared piece for every
+-- list of actions), the D-pad moving through it; the right half
 -- is the ring at its real size, its name, whose it is, how many and its button over it. The ring's
 -- own stick picks the spot, so one hand moves through the list while the other points at the ring.
 -- {bottom}: the lit row goes in the picked spot (Add on the + spot, Replace on a filled one, Move Here
@@ -718,8 +720,9 @@ end
 -- Bind, then back here). {right}: Back to Rings. A ring from the game shows on the right and the
 -- left says how to make one you can change: no list.
 ---------------------------------------------------------------------------------------------
-local LIST_W = 600
-local ITEMS_VISIBLE = 12
+local ITEM_COLUMNS, ITEM_ROWS, ITEM_W = 2, 7, 184
+local GRID_W, GRID_H = UI.ActionGridSize("compact", ITEM_W, ITEM_COLUMNS, ITEM_ROWS)
+local LIST_W = UI.ACTION_SIDE + 12 + GRID_W + UI.SCROLL_LANE
 
 ringsPage = { section = "Rings", tab = "Ring", title = "Rings", hidden = true,
 	sub = "The ring drawn as it will look in the game.", tabIndex = 1, at = 1, top = 1 }
@@ -729,17 +732,21 @@ function ringsPage:Build(frame)
 	self.listHead = UI.Text(frame, "GameFontNormalSmall", C.muted)
 	self.listHead:SetPoint("TOPLEFT", S.pad, -14)
 	self.listHead:SetText("Add To Ring")
-	self.strip = UI.ActionColumn(frame, ITEMS_VISIBLE * S.row, "rings.kinds")
+	self.strip = UI.ActionColumn(frame, GRID_H, "rings.kinds")
 	self.strip.frame:SetPoint("TOPLEFT", S.pad, -36)
-	local rowsW = LIST_W - UI.ACTION_SIDE - 12
-	UI.PickLines(self, frame, { visible = ITEMS_VISIBLE, height = S.row, name = "rings.row", width = rowsW,
-		place = function(line, index)
-			line:SetPoint("TOPLEFT", self.strip.frame, "TOPRIGHT", 12, -(index - 1) * S.row)
-			line:SetWidth(rowsW)
-		end,
-		choose = function() self:OnPad("bottom") end })
+	self.items = UI.ActionGrid(frame, "rings.grid", { size = "compact", width = ITEM_W, columns = ITEM_COLUMNS,
+		rows = ITEM_ROWS,
+		click = function(at)
+			if self.list and self.list[at] then
+				self.at = at
+				self.strip:Leave()
+				self:OnPad("bottom")
+			end
+		end })
+	self.items.frame:SetPoint("TOPLEFT", self.strip.frame, "TOPRIGHT", 12, 0)
+	self.empty = self.items.empty
 	self.listCount = UI.Text(frame, "GameFontHighlightSmall", C.muted)
-	self.listCount:SetPoint("TOPLEFT", self.strip.frame, "BOTTOMRIGHT", 12, -6)
+	self.listCount:SetPoint("TOPLEFT", self.items.frame, "BOTTOMLEFT", 0, -6)
 	-- (A ring from the game: in place of the list, how to make one you can change.)
 	self.note = UI.Text(frame, "GameFontHighlight", C.muted)
 	self.note:SetPoint("TOPLEFT", S.pad, -40)
@@ -846,24 +853,30 @@ function ringsPage:Show()
 	self.tabList = own and UI.ActionTabs({ ring = true }) or {}
 	self.tabIndex = math.max(1, math.min(self.tabIndex or 1, math.max(#self.tabList, 1)))
 	local tab = self.tabList[self.tabIndex]
-	self.list = tab and tab.entries or {}
+	self.list = {}
+	for _, entry in ipairs(tab and tab.entries or {}) do
+		if not entry.header then
+			table.insert(self.list, entry) -- (a grid has no headings: the tab names the kind)
+		end
+	end
+	self.at = math.max(1, math.min(self.at or 1, math.max(1, #self.list)))
 	self.strip.frame:SetShown(own)
+	self.items.frame:SetShown(own)
 	self.listHead:SetShown(own)
 	if own then
 		self.strip:Set(self.tabList, self.tabIndex, function(index)
 			self.tabIndex, self.at, self.top = index, 1, 1
 			self:Show()
 		end)
-		UI.PickDraw(self, function(entry)
-			local at = entry.action and ns.RingSpotOf(edit.id, entry.action)
-			return at and ("|cff7fd17fIn Ring · Spot %d|r"):format(at) or ""
-		end)
+		local picking = not self.strip.focused
+		self.top = self.items:Draw(self.list, self.at, self.wheelTop or self.top, function(entry, at)
+			local spot = entry.action and ns.RingSpotOf(edit.id, entry.action)
+			return { picked = at == self.at and picking, line = spot and ("In Ring · Spot %d"):format(spot) or "",
+				lineColor = C.green }
+		end, self.wheelTop ~= nil)
+		self.wheelTop = self.wheelTop and self.top
 		self.listCount:SetText(tab and ("%d in %s"):format(#self.list, tab.name) or "")
 	else
-		for _, line in ipairs(self.lines) do
-			line:Hide()
-		end
-		if self.scroll then self.scroll:Set(1, ITEMS_VISIBLE, 0) end
 		self.empty:Hide()
 		self.listCount:SetText("")
 	end
@@ -951,10 +964,25 @@ function ringsPage:Choose()
 	ns.Log("ui", "rings: %s -> %s spot %d", name, tostring(edit.id), spot)
 end
 
+-- The mouse wheel scrolls the grid, the pick stays (UI.WheelScroll; UI.WheelDone on the next press).
+function ringsPage:Wheel(delta)
+	if not Own() then
+		return
+	end
+	self.wheelTop = math.max(1, (self.wheelTop or self.top or 1) + (delta > 0 and -1 or 1))
+	self:Show()
+end
+
 function ringsPage:OnPad(spot)
 	local own = Own()
-	if own and UI.PickMove(self, spot) then
-		-- (moved in the list, or onto / off the tab column)
+	local count = #(self.list or {})
+	if own and self.strip:Pad(spot, { at = self.at or 1, columns = ITEM_COLUMNS, count = count, tab = self.tabIndex,
+		tabs = #(self.tabList or {}), top = self.top,
+		SetTab = function(index) self.tabIndex, self.at, self.top = index, 1, 1 end,
+		SetAt = function(at) self.at = at end }) then
+		-- (onto / off the tab column, or through it)
+	elseif own and (spot == "up" or spot == "down" or spot == "dleft" or spot == "dright") then
+		self.at = UI.GridMove(self.at or 1, count, ITEM_COLUMNS, spot)
 	elseif spot == "up" or spot == "down" or spot == "dleft" or spot == "dright" then
 		-- (A ring from the game: nothing to move through.)
 	elseif spot == "lt" or spot == "rt" then

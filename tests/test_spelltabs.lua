@@ -131,8 +131,8 @@ function Run(ns)
 	MOCK.Pad("PADDLEFT")
 	check(Focused(add.strip), "Add To Ring: {dleft} goes onto the tab column, its tab outlined")
 	local litRow = false
-	for _, line in ipairs(add.lines) do
-		litRow = litRow or (line.selected and line.selected:IsShown())
+	for _, item in ipairs(add.items.items) do
+		litRow = litRow or (item:IsShown() and item.picked:IsShown())
 	end
 	check(not litRow, "and no row of the list keeps the focus")
 	MOCK.Pad("PADDRIGHT")

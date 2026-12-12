@@ -640,6 +640,21 @@ micro buttons xml 7465599, inputicontexture.lua 7009739.
 - A wheel fill at 0.96 still let a bright nameplate's text show through on a bright sea (same
   screenshot): the Main Menu's fill is solid (1).
 
+## The spellbook's item and the Settings list (UI/ActionItem.lua, UI.ActionColumn)
+
+- **File.** The game's spellbook item (`blizzard_spellbookitem.xml` fdid 5408623, 1.60.1.71346): 220 by 60;
+  its button 40 at the left, the picture 36; the gold frame `spellbook-item-iconframe` at the button's
+  TOPLEFT -11, 1 and BOTTOMRIGHT 1, -7 (`blizzard_spellbookitem.lua` 5408635); the name at x 50 with the
+  sub-line under it, the two centred together (its TextContainer); the backplate `spellbook-item-backplate`
+  (256 by 64, file 5506565) at alpha 0.33 on CENTER 5, -5. `blizzard_spellbookframe.xml` (5484850) sets them
+  3 a row, 15 apart across and 10 down.
+- **File.** The game's Settings category list (`blizzard_settingspanel.xml` 5612678): CategoryList 199 wide;
+  `blizzard_categorylist.xml` (5612422): head 30, entries 20; `blizzard_categorylist.lua` (5614145):
+  `Options_CategoryHeader_1` (199 by 144, file 1318750: its bar in the top rows, side lines below) behind the
+  head, `Options_List_Active` on the selected entry, `Options_List_Hover` on the pointed one. A part of an
+  atlas is cut from its place in the file (`C_Texture.GetAtlasInfo`): `SetTexCoord` after `SetAtlas` counts
+  from the whole file. (Unseen in the game: FamiliarPad's column in this art.)
+
 ## Forms, stances and the game's override bars
 
 - **File.** The game's class button is the forms flyout for a druid (flyout 262, left class slot,

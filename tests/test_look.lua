@@ -85,8 +85,14 @@ function Run(ns)
 	-- 3. All Actions.
 	local tab = page.strip.buttons[page.tabIndex]
 	check(tab.wash and tab.wash:IsShown() and tab.wash.atlas == "options_list_active", "the column's tab showing: the game's list highlight")
-	local cell = page.cells[page.at - (page.topRow - 1) * 6]
-	check(cell.picked:IsShown() and cell.picked.atlas == "gamepad-actionbar-squareslot-border-selected", "the cell picked: the bar's selected border")
+	local cell = page.items:ItemAt(page.at)
+	check(cell.picked:IsShown() and cell.picked.atlas == "gamepad-actionbar-squareslot-border-selected", "the action picked: the bar's selected border")
+	-- (Board ActionNames: each action the game's spellbook item, the column the game's Settings list.)
+	check(cell.frame and cell.frame.atlas == "spellbook-item-iconframe", "each action's picture in the spellbook's frame")
+	check(cell.plate and cell.plate.atlas == "spellbook-item-backplate" and math.abs(cell.plate:GetAlpha() - 0.33) < 0.01,
+		"and the spellbook's torn-paper backplate behind it, at the game's 0.33")
+	check(page.strip.frame.headBar and page.strip.frame.headBar:IsShown(), "the column's head: the game's Settings list head bar")
+	equal(page.strip.frame:GetWidth(), 199, "the column as wide as the game's Settings list")
 	local dividers = 0
 	for _, atlas in ipairs(MOCK.atlasesUsed) do
 		if atlas == "options_horizontaldivider" then dividers = dividers + 1 end

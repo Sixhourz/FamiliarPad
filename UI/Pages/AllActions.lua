@@ -4,10 +4,11 @@
 -- "a full list of everything that can be bound"; 11 Dec 4:54 PM: one layout, Choose Action's).
 --
 -- Scope. Choose Action's own layout: the tab column down the left (UI.ActionColumn), the grid
--- of actions (UI.ActionCell, the same cells), and beside them About this action. The column, in
+-- of actions (UI.ActionGrid: the game's spellbook items at their full size, three a row and seven
+-- rows, board ActionNames), and beside them About this action. The column, in
 -- order: Not on a Button (the spells you know that are on no button), General, each spec of the
 -- spellbook, Items, Macros, Special actions, Rings (UI.ActionTabs: one list, rule 9). Under each
--- cell, where the action is: its button's pictures (UI.PlaceKeys); a cell on no button is dimmed
+-- action's name, where it is: its button's pictures (UI.PlaceKeys); one on no button is dimmed
 -- and says Not on a button.
 --   {bottom} on a cell: Quick Bind with the action in hand (the window closes, the bar lights up,
 --   the next button pressed takes it), then this page again. {left}: Unbind; on several buttons
@@ -44,10 +45,8 @@ local S, C = UI.SIZES, UI.COLOR
 
 local ASIDE_W = 300
 local FRAMED = UI.ICON_FRAME
-local COLUMNS, ROWS = 6, 6
-local CELL_W, CELL_H = 116, 84
-local ICON_TOP = 6 -- (the icon's top in its cell; its button's line under it)
-local KEYS_H = 20
+local COLUMNS, ROWS = 3, 7
+local ITEM_SIZE = "full"
 local GAP = 16
 local GRID_X = S.pad + UI.ACTION_SIDE + GAP
 local LOOSE = "Not on a Button"
@@ -171,32 +170,14 @@ local function Draw(self)
 	end)
 	self.strip:Head(self.strip.focused and HEAD_ON or HEAD)
 
-	-- The grid, scrolled so the cell with focus shows.
-	local row = math.floor((self.at - 1) / COLUMNS) + 1
-	self.topRow = math.max(1, math.min(self.topRow or 1, row))
-	if row > self.topRow + ROWS - 1 then
-		self.topRow = row - ROWS + 1
-	end
-	for index, cell in ipairs(self.cells) do
-		local at = (self.topRow - 1) * COLUMNS + index
-		local entry = self.list[at]
-		UI.ActionCellShow(cell, entry, entry ~= nil and at == self.at and not self.strip.focused, false)
-		if entry then
-			local keys = Keys(self, entry)
-			cell.keys:SetText(keys or "Not on a button")
-			local color = keys and C.text or C.muted
-			cell.keys:SetTextColor(color[1], color[2], color[3], 1)
-			cell.keys:Show()
-			-- (Dimmed: on no button.)
-			cell.icon:SetDesaturated(not keys)
-			cell.icon:SetAlpha(keys and 1 or 0.55)
-		else
-			cell.keys:Hide()
-		end
-		cell:SetShown(#self.list > 0) -- (an empty tab: its words alone, no empty sockets under them)
-	end
-	self.scroll:Set(self.topRow, ROWS, math.ceil(#self.list / COLUMNS))
-	self.empty:SetShown(#self.list == 0)
+	-- The grid, scrolled so the action with focus shows.
+	local picking = not self.strip.focused
+	self.topRow = self.items:Draw(self.list, self.at, self.topRow, function(entry, at)
+		local keys = Keys(self, entry)
+		-- (Dimmed: on no button.)
+		return { picked = at == self.at and picking, line = keys or "Not on a button",
+			lineColor = keys and C.text or C.muted, dim = not keys }
+	end)
 	self.empty:SetText(tab and tab.loose and "Every spell you know is on a button." or "Nothing here yet.")
 
 	local entry = self.list[self.at]
@@ -297,8 +278,7 @@ local function Unbind(self, entry)
 		return
 	end
 	if #Spots(self, entry) > 1 then
-		local cell = self.cells[self.at - (self.topRow - 1) * COLUMNS]
-		UI.OpenChoiceList(UnbindList(self, entry, cell or self.grid))
+		UI.OpenChoiceList(UnbindList(self, entry, self.items:ItemAt(self.at) or self.grid))
 		return true
 	end
 	Unbound(self, entry, ns.UnbindAction(entry.action, nil, entry.game))
@@ -356,51 +336,32 @@ function page:Build(frame)
 	UI.Line(aside, "LEFT")
 
 	-- Down the left, the tabs: the D-pad's alone here (the rule 10 exception, see the top).
-	self.strip = UI.ActionColumn(frame, ROWS * CELL_H, "allactions.tabs", HEAD)
+	local gridW, gridH = UI.ActionGridSize(ITEM_SIZE, nil, COLUMNS, ROWS)
+	self.strip = UI.ActionColumn(frame, gridH, "allactions.tabs", HEAD)
 	self.strip.frame:SetPoint("TOPLEFT", S.pad, -UI.PAGE_TOP)
 
-	local grid = CreateFrame("Frame", nil, frame)
-	UI.Name(grid, "allactions.grid")
-	grid:SetPoint("TOPLEFT", GRID_X, -UI.PAGE_TOP)
-	grid:SetSize(COLUMNS * CELL_W + UI.SCROLL_GAP + UI.SCROLL_BAR, ROWS * CELL_H) -- (its scroll bar's lane too)
-	self.grid, self.cells = grid, {}
-	local dressed = UI.ActionCellDressed()
-	for index = 1, COLUMNS * ROWS do
-		local cell = UI.ActionCell(grid, "allactions.cell", CELL_W - 8, CELL_H - 4, dressed, function()
-			local at = (self.topRow - 1) * COLUMNS + index
-			if self.list and self.list[at] then
-				self.at = at
-				self.strip:Leave()
+	-- THE grid of action items (UI/ActionItem.lua).
+	local function Focus(at)
+		if self.list and self.list[at] then
+			self.at = at
+			self.strip:Leave()
+			return true
+		end
+	end
+	self.items = UI.ActionGrid(frame, "allactions.grid", { size = ITEM_SIZE, columns = COLUMNS, rows = ROWS,
+		click = function(at)
+			if Focus(at) then
 				self:OnPad("bottom")
 			end
-		end)
-		local column, row = (index - 1) % COLUMNS, math.floor((index - 1) / COLUMNS)
-		cell:SetPoint("TOPLEFT", column * CELL_W + 4, -row * CELL_H - 2)
-		cell.icon:ClearAllPoints()
-		cell.icon:SetPoint("TOP", cell, "TOP", 0, -ICON_TOP)
-		-- Where it is: its button's pictures, or Not on a button.
-		cell.keys = UI.Text(cell, "GameFontHighlightSmall", C.text)
-		cell.keys.keySize = 16
-		cell.keys:SetPoint("BOTTOM", cell, "BOTTOM", 0, 2)
-		cell.keys:SetSize(CELL_W - 8, KEYS_H)
-		cell.keys:SetJustifyH("CENTER")
-		cell.keys:SetWordWrap(false)
-		cell.keys.padlineMayCut = true -- (three buttons and a count end "…"; the panel has them all)
-		UI.Mouse.Hover(cell, function()
-			local at = (self.topRow - 1) * COLUMNS + index
-			if self.list and self.list[at] then
-				self.at = at
-				self.strip:Leave()
+		end,
+		hover = function(at)
+			if at ~= self.at and Focus(at) then
 				Draw(self)
 			end
-		end)
-		self.cells[index] = cell
-	end
-	self.scroll = UI.ScrollBar(self.cells[COLUMNS], self.cells[COLUMNS * ROWS])
-	self.empty = UI.Text(grid, "GameFontHighlight", C.muted)
-	self.empty:SetPoint("TOPLEFT", 10, -16)
-	self.empty:SetWidth(COLUMNS * CELL_W - 20)
-	self.empty:SetJustifyH("LEFT")
+		end })
+	self.items.frame:SetPoint("TOPLEFT", GRID_X, -UI.PAGE_TOP)
+	self.grid, self.cells = self.items.frame, self.items.items
+	self.scroll, self.empty = self.items.scroll, self.items.empty
 
 	-- About the cell with focus: no gold (gold is focus and the current tab only).
 	local width = ASIDE_W - 2 * S.pad

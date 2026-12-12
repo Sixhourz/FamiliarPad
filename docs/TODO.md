@@ -272,8 +272,10 @@ Folded together (9 Dec, on the author's go):
   kinds. One look.
 - The round cut: `UI.Round` for the ring's slices, the Rings manager's, Quick Bind's row of buttons off the bar,
   and the wheel. (The bar's slots keep the game's own slot masks.)
-- Pick lists: `UI.PickLines` / `UI.PickDraw` / `UI.PickMove` (UI/Rows.lua) for the Rule picker and the Rings Items page (the Interact
-  picker went 9 Dec: Change opens Choose Action).
+- Pick lists: `UI.PickLines` / `UI.PickDraw` / `UI.PickMove` (UI/Rows.lua) for the Rule picker (the Interact
+  picker went 9 Dec: Change opens Choose Action; the Rings editor's Add To Ring moved to `UI.ActionGrid` 12 Dec).
+- Lists of actions: `UI.ActionGrid` / `UI.ActionItem` (UI/ActionItem.lua, 12 Dec, board ActionNames) for Choose Action,
+  All Actions and Add To Ring; Your Buttons' callouts wear the same dress (`UI.ActionItemDress`).
 - The setup guide's four sets show the buttons held (`ns.LayerHeld`), not "Button".
 
 Rule from here: before a list, a helper or a widget is written, look for the one that exists and extend it.

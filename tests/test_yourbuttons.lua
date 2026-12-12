@@ -93,20 +93,24 @@ function Run(ns)
 	check(row.left >= grid.left - 0.5 and row.left + row.width <= frame.left + frame.width - 8, "L1, the three tabs and R1 all inside")
 	local next = MOCK.Rect(page.fly.chipNext)
 	check(next.left + next.width <= frame.left + frame.width - 8, "R1 inside the edge")
-	ns.SetBind("", "down", "combat", { kind = "spell", id = page.fly.list[1].action.id })
+	local was = ns.CombatAction("", "up")
+	ns.SetBind("", "up", "combat", { kind = "spell", id = page.fly.list[1].action.id })
 	page.fly:Show()
 	MOCK.ResolveLayout()
-	for index, cell in ipairs(page.fly.cells) do
-		if cell:IsShown() and cell.badge:IsShown() then
-			local badge, icon = MOCK.Rect(cell.badge), MOCK.Rect(cell.icon)
-			check(badge.width <= icon.width + 0.5, "a cell's badge is never wider than its icon (" .. index .. ")")
-			check(badge.bottom + badge.height <= icon.bottom + 0.5, "under its icon, never over it (" .. index .. ")")
-		end
-		if cell:IsShown() and cell.mine then
-			check(not cell.mine:IsShown(), "no gold edge on the action the button does now (" .. index .. ")")
+	local nows = 0
+	for index, item in ipairs(page.fly.cells) do
+		if item:IsShown() then
+			local line, box = MOCK.Rect(item.line), MOCK.Rect(item)
+			check(line.left + line.width <= box.left + box.width + 0.5, "an item's line stays inside it (" .. index .. ")")
+			if item.line:GetText() == "Now" then
+				nows = nows + 1
+				local r, g, b = item.line:GetTextColor()
+				check(r == UI.COLOR.title[1] and g == UI.COLOR.title[2], "Now in gold (" .. index .. ")")
+			end
 		end
 	end
-	ns.SetBind("", "down", "combat", nil)
+	equal(nows, 1, "the action the button does now says Now")
+	ns.SetBind("", "up", "combat", was)
 	page.fly:Show()
 	local entry = page.fly.list[page.fly.at]
 	check(entry ~= nil, "an action to pick")

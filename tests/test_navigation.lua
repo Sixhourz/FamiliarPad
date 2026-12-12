@@ -99,8 +99,8 @@ function Run(ns)
 
 	-- 5. A tab with more than the grid holds scrolls, with a bar.
 	local bar = editor.scroll
-	equal(editor.tabList[editor.tabIndex].name, "General", "General: 14 spells fit the grid")
-	check(not bar:IsShown(), "a tab that fits has no bar")
+	equal(editor.tabList[editor.tabIndex].name, "General", "General first")
+	equal(bar:IsShown(), #editor.list > #editor.cells, "a bar only when the tab doesn't fit the grid")
 	local keyTab
 	for index, tab in ipairs(editor.tabList) do
 		if tab.name == "Special actions" then keyTab = index end

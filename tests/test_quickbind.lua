@@ -308,7 +308,13 @@ function Run(ns)
 	equal(MOCK.sounds[1], 841, "RT: the tab sound")
 	check(fly.strip.buttons[2].wash and fly.strip.buttons[2].wash:IsShown(), "its tabs a column, the one showing on the game's list highlight")
 	check(fly.glow ~= nil and fly.dressed, "the flyout in the window's frame and glow, its cells in the bar's slot art")
-	check(overlay.hintBar:IsShown() and not overlay.tab:IsShown(), "Choose Action open: the box and its tab hidden, its prompts on the line")
+	check(overlay.flyTab:IsShown() and not overlay.tab:IsShown(), "Choose Action open: the box and its tab hidden, its prompts on its own tab")
+	local flyWords = {}
+	for _, text in ipairs(overlay.flyTab.texts) do
+		if text:IsShown() then table.insert(flyWords, text.spot) end
+	end
+	equal(flyWords[1], "bottom", "Choose first, as the game's row")
+	equal(flyWords[#flyWords], "right", "Back last")
 	MOCK.Pad("PADLTRIGGER")
 	wipe(MOCK.sounds)
 	MOCK.Pad("PAD2")
@@ -359,6 +365,13 @@ function Run(ns)
 		check(scale <= 1 and scale >= 0.5, ("the flyout keeps a size that can be read at %dx%d (%.2f)"):format(size[1], size[2], scale))
 		local top, bottom = host:GetTop() * scale, host:GetBottom() * scale
 		check(bottom >= box:GetTop() or top <= box:GetBottom(), ("the flyout doesn't cover the bar at %dx%d"):format(size[1], size[2]))
+		-- (Its prompts on a tab hung under it, board QuickBindTab step 4: the tab clear of the bar too.)
+		local tab = overlay.flyTab
+		check(tab:IsShown(), ("Choose Action's prompts on its tab at %dx%d"):format(size[1], size[2]))
+		near(tab:GetTop(), host:GetBottom(), 0.5, ("the tab right under the flyout at %dx%d"):format(size[1], size[2]))
+		near(tab:GetWidth(), host:GetWidth(), 0.5, ("as wide as it at %dx%d"):format(size[1], size[2]))
+		local tabBottom = tab:GetBottom() * tab:GetEffectiveScale()
+		check(tabBottom >= box:GetTop() or top <= box:GetBottom(), ("the tab doesn't cover the bar at %dx%d"):format(size[1], size[2]))
 		check(not banner:IsShown(), ("the box is hidden while Choose Action is open at %dx%d (the author, 11 Dec)"):format(size[1], size[2]))
 		check(host:GetLeft() * scale >= 0 and host:GetRight() * scale <= size[1], ("and is on the screen at %dx%d"):format(size[1], size[2]))
 		local slot = Bar.SlotOf("LT", "down")
@@ -456,7 +469,7 @@ function Run(ns)
 	end
 	MOCK.Flush()
 	MOCK.ResolveLayout()
-	check(fly.chipRow:GetWidth() <= 6 * 78 + 0.5, "L1, the three tabs with pictures and R1 fit over the grid")
+	check(fly.chipRow:GetWidth() <= fly.grid:GetWidth() + 0.5, "L1, the three tabs with pictures and R1 fit over the grid")
 	ns.SetBind("LT", "up", "combat", nil)
 	ns.SetBind("LT", "up", "idle", nil)
 	ns.SetIdleButtons(idleWas)
@@ -656,7 +669,7 @@ function Run(ns)
 	equal(overlay.tag:GetText(), "Edit Action Bars", "the game's title with nothing selected")
 	-- Its prompts on a tab hung under it, as the game's bind window (promptedbindingfooter.lua):
 	-- the legend's top left on the box's bottom left, as wide as the box, the game's hint row art.
-	check(tab:IsShown() and not overlay.hintBar:IsShown(), "the prompts on the box's tab, no line at the screen's foot")
+	check(tab:IsShown() and not overlay.flyTab:IsShown(), "the prompts on the box's tab, no line at the screen's foot")
 	near(tab:GetLeft(), banner:GetLeft(), 0.5, "the tab starts at the box's left")
 	near(tab:GetTop(), banner:GetBottom(), 0.5, "right under the box")
 	near(tab:GetWidth(), banner:GetWidth(), 0.5, "as wide as the box")

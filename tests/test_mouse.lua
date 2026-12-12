@@ -266,18 +266,22 @@ function Run(ns)
 	local ring = ns.NewRing()
 	UI.EditRing(ring, 1)
 	local editor = UI.CurrentPage()
+	-- (A grid of action items now, board RingNames: the wheel scrolls a row of the grid at a time.)
+	local grid = editor.items
+	local shown = grid.columns * grid.rows
 	for index, tab in ipairs(editor.tabList) do
-		if #tab.entries > editor.pickVisible + 3 then editor.tabIndex = index end
+		if #tab.entries > shown + grid.columns then editor.tabIndex = index end
 	end
 	editor:Show()
-	if #editor.list > editor.pickVisible + 3 then
+	if #editor.list > shown + grid.columns then
 		local at = editor.at
 		window:GetScript("OnMouseWheel")(window, -1)
-		equal(editor.at, at, "a list of picks: the wheel leaves the pick")
-		equal(editor.top, 1 + UI.WHEEL_ROWS, "and scrolls by three rows")
+		equal(editor.at, at, "a grid of picks: the wheel leaves the pick")
+		equal(editor.top, 2, "and scrolls by a row")
 		UI.Pad("down")
-		equal(editor.at, at + 1, "the pad moves the pick")
-		check(editor.top <= editor.at and editor.at < editor.top + editor.pickVisible, "and brings it back into view")
+		equal(editor.at, at + grid.columns, "the pad moves the pick")
+		local row = math.floor((editor.at - 1) / grid.columns) + 1
+		check(editor.top <= row and row < editor.top + grid.rows, "and brings it back into view")
 	end
 	ns.DeleteRing(ring)
 	UI.Open(toggle.page.section, toggle.page.tab)

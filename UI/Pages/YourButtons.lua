@@ -23,7 +23,8 @@ local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
 local ASIDE_W = 280
-local CALLOUT_W, CALLOUT_H, ICON, CORNER = 228, 52, 34, 16
+local CALLOUT_W, CALLOUT_H, ICON, CORNER = 228, 52, 32, 16
+local ICON_X = 50 -- (the button's picture first, then the action's in the spellbook's frame: board ActionNames)
 local SET_H, SET_GAP = 34, 14
 local SET_PAD, SET_TAB_GAP, SET_MORE_W = 24, 6, 26 -- (a set tab's room round its name, between tabs, a "..." and its gap)
 local ROW_STEP = 72 -- (8 a side; closer when back buttons add rows: the most is 10 a side)
@@ -132,8 +133,8 @@ local function MakeCallout(self, area, spot)
 	local callout = UI.ListRow(area, "yourbuttons.callout", CALLOUT_H)
 	callout:SetWidth(CALLOUT_W)
 	callout.spot = spot
-	callout.back = UI.Background(callout, C.box)
-	callout.back:SetDrawLayer("BACKGROUND", -1)
+	-- (The same dress as every action item, the author 12 Dec 12:21 PM: the spellbook's torn-paper
+	-- backplate behind, the picture in its gold frame; the flat box and its outline went. UI.ActionItemDress.)
 	if PADDLE[spot] then
 		-- (a dashed edge: a back button, under the controller)
 		callout.dashes = {}
@@ -156,8 +157,6 @@ local function MakeCallout(self, area, spot)
 				table.insert(callout.dashes, line)
 			end
 		end
-	else
-		callout.line = UI.Outline(callout, 1, C.line)
 	end
 	callout.key = UI.Text(callout, "GameFontHighlight", C.text)
 	callout.key.keySize = 24
@@ -165,20 +164,27 @@ local function MakeCallout(self, area, spot)
 	callout.key:SetText("{" .. spot .. "}")
 	callout.icon = callout:CreateTexture(nil, "ARTWORK")
 	callout.icon:SetSize(ICON, ICON)
-	callout.icon:SetPoint("LEFT", 46, 0)
-	-- (an empty socket where the action's picture goes)
+	callout.icon:SetPoint("LEFT", ICON_X, 0)
+	-- (an empty socket where the action's picture goes: the bar's own empty slot)
 	local socket = CreateFrame("Frame", nil, callout)
 	UI.Name(socket, "yourbuttons.socket")
 	socket:SetAllPoints(callout.icon)
-	UI.Outline(socket, 1, C.edge)
+	if UI.HasArt("gamepad-actionbar-slot-bg-empty") then
+		socket.slot = socket:CreateTexture(nil, "ARTWORK")
+		socket.slot:SetAtlas("gamepad-actionbar-slot-bg-empty")
+		socket.slot:SetAllPoints()
+	else
+		UI.Outline(socket, 1, C.edge)
+	end
 	callout.empty = socket
+	callout.frameArt, callout.plate = UI.ActionItemDress(callout, callout.icon, 34, 14, 4, -8)
 	callout.corner = callout:CreateTexture(nil, "OVERLAY")
 	callout.corner:SetSize(CORNER, CORNER)
 	callout.corner:SetPoint("BOTTOMRIGHT", callout.icon, "BOTTOMRIGHT", 4, -4)
 	callout.corner.padlineOverhang = true -- (it sits over the picture's corner on purpose)
 	callout.name = UI.Text(callout, "GameFontHighlight", C.text)
 	callout.name:SetPoint("LEFT", callout.icon, "RIGHT", 10, 0)
-	callout.name:SetWidth(CALLOUT_W - 46 - ICON - 10 - 8)
+	callout.name:SetWidth(CALLOUT_W - ICON_X - ICON - 10 - 8)
 	callout.name:SetJustifyH("LEFT")
 	callout.name:SetWordWrap(false)
 	callout.name.padlineMayCut = true -- (About has it whole)

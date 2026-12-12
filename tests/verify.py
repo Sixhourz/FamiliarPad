@@ -173,6 +173,9 @@ KNOWN_ATLASES = {
     "options_list_active",  # file 1318750; the row highlight (the game's radial menu, gamepadradial.xml fdid 8131544)
     "options_horizontaldivider",  # file 1318750; the game's Settings divider
     "spellbook-item-iconframe",  # file 5506565; the spellbook's icon frame
+    "spellbook-item-backplate",  # file 5506565 (256x64); blizzard_spellbookitem.xml (fdid 5408623) Backplate, alpha 0.33 (UI/ActionItem.lua)
+    "options_categoryheader_1",  # file 1318750 (199x144); blizzard_categorylist.lua (fdid 5614145) the Settings list's head (UI.ActionColumn)
+    "options_list_hover",  # file 1318750 (187x21); blizzard_categorylist.lua, the Settings list's pointed entry
     # Quick Bind's mark and its row off the bar (UI/QuickMark.lua, UI/QuickBind.lua, 11 Dec): the game's action bar
     # art, in its atlas tables at 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from FamiliarPad.
     # (The -c60 glow and focus art was listed here from the atlas tables; the author's /fpad check, 11 Dec 9:30 PM,

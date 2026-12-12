@@ -8,10 +8,11 @@
 --     (UI.ActionTabs: the same lists as Keybindings › All Actions). LT and RT change the tab.
 --  3. Over the actions, which of the button's three is being chosen: In Combat (what the bar
 --     shows), Out of Combat or Hold. LB and RB change which.
---  4. The tab's actions, six a row, four rows, the rest scrolls, each in the bar's own square
---     slot (its edge and shadow); the rest of the grid the bar's empty sockets. The one picked
---     wears the game's gold selected border and focus shadow (Quick Bind's mark); the one the
---     button does now, the game's lighter hover edge.
+--  4. The tab's actions, three a row, four rows, the rest scrolls, each the game's spellbook item
+--     with its name (UI.ActionItem, compact; the author, 12 Dec 11:00 AM: names couldn't be seen, worst
+--     in Special actions; 11:51 AM: three a row). The line under the name says where it sits: its
+--     buttons, or Now in gold on what this button does. The one picked wears the game's gold
+--     selected border and focus shadow (Quick Bind's mark) and its name turns gold.
 --  5. Under it all, one line: the picked action's picture, name and where it is now. Beside the
 --     flyout, the game's own tooltip for it.
 -- A puts it on the button; if the player had it on another button, it moves (it comes off
@@ -32,37 +33,25 @@ local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
 local PAD, GAP = 14, 12
--- (Three rows, each with a line under the icon for where it sits: the author's run, 11 Dec 9:30 PM, the
--- badge in the corner hid the picture and its widest stuck out of the cell. Three rows of 76 keep about
--- the flyout as tall as the column of tabs; 78 wide gives the tabs over the grid room for L1 and
--- R1 inside.)
-local COLUMNS, ROWS = 6, 3
-local CELL_W, CELL_H, ICON = 78, 76, 48
-local ICON_TOP = 2 -- (the icon's top in its cell; the line of where it sits under it)
-local ATTACK_CHIP = 11 -- (Start Attack's mark beside that line: the room between the icon and the cell's edge)
-local GRID_W = COLUMNS * CELL_W
+-- (The game's spellbook items, compact, three a row and four rows: board ActionNames.)
+local COLUMNS, ROWS = 3, 4
+local ITEM_SIZE = "compact"
+local GRID_W, GRID_H = UI.ActionGridSize(ITEM_SIZE, nil, COLUMNS, ROWS)
+GRID_W = GRID_W + UI.SCROLL_LANE -- (its scroll bar's lane)
 local WIDTH = PAD + UI.ACTION_SIDE + GAP + GRID_W + PAD
 local TOP = UI.FRAME.top + 6 -- (under the title band)
 local HEAD_H = 26 -- (which of the three, over the actions)
 -- (Tall enough for every tab of a class with three specs, all in view: General, the three,
 -- Items, Macros, Special actions, Rings. Kept short enough to sit between the bar and the box
 -- on a small screen: 1069x668 leaves it 340 at half size.)
-local BODY = math.max(HEAD_H + 6 + ROWS * CELL_H, UI.ActionColumnHeight(8))
+local BODY = math.max(HEAD_H + 6 + GRID_H, UI.ActionColumnHeight(8))
 local INFO_H = 48 -- (two lines: the Replace notice's question and where else the action leaves)
 local HEIGHT = TOP + BODY + 6 + INFO_H + UI.FRAME.bottom + 2
--- The bar's own slot art for a cell (the game's, at 1.60.1): its edge, its shadow, its empty
--- socket, and for the one picked the selected border and focus shadow (as Quick Bind's mark).
-local SLOT = {
-	edge = "gamepad-actionbar-squareslot-border-normal", now = "gamepad-actionbar-squareslot-border-hover",
-	picked = "gamepad-actionbar-squareslot-border-selected", focus = "gamepad-actionbar-focus-bg-square",
-	shadow = "gamepad-actionbar-squareslot-dropshadow", empty = "gamepad-actionbar-slot-bg-empty",
-}
 local KEY_W = 34
 local CHIP_W = { combat = 86, idle = 110, hold = 56 }
 local CHIP_ICON = 22 -- (a tab's picture and the gap after it: UI.TabShow's 18 + 4)
 local QUESTION_ICON = 134400 -- (TabShow's picture until UI.ShowIcon puts the action's own on it)
 local SLOT_CHIP_W = 150 -- (a slot's one chip: "In Place of Attack")
-local BADGE_H, BADGE_KEY, BADGE_SMALLEST = 20, 14, 10
 local NOTICE_ICON, NOTICE_KEYS_W = 28, 196
 
 local CHOOSE_TITLE = "Choose Action"
@@ -85,147 +74,6 @@ local function Whichs()
 		end
 	end
 	return list
-end
-
-local function Art(cell, layer, sub, atlas, size)
-	local texture = cell:CreateTexture(nil, layer, nil, sub)
-	texture:SetAtlas(atlas)
-	texture:SetSize(size, size)
-	texture:SetPoint("CENTER", cell.icon, "CENTER")
-	texture:Hide()
-	return texture
-end
-
--- THE action cell (rule 9): Choose Action's grid and Keybindings › All Actions. An action in the
--- bar's own square slot, as UI.ActionCellShow draws it. dressed: the game has the slot art
--- (UI.ActionCellDressed), else the plain look. onClick() runs on a click. The caller places it;
--- the icon sits in its middle (move cell.icon and the art follows).
-UI.ACTION_ICON = ICON
-function UI.ActionCellDressed()
-	return UI.HasArt(SLOT.edge, SLOT.now, SLOT.picked, SLOT.focus, SLOT.shadow, SLOT.empty)
-end
-function UI.ActionCell(parent, name, width, height, dressed, onClick)
-	local cell = CreateFrame("Button", nil, parent)
-	UI.Name(cell, name)
-	cell:SetSize(width, height)
-	cell.dressed = dressed
-	cell.icon = cell:CreateTexture(nil, "ARTWORK")
-	cell.icon:SetSize(ICON, ICON)
-	cell.icon:SetPoint("CENTER")
-	if dressed then
-		-- (The game's slot art, sized from its own: edges 64 to the icon's 64, the selected border
-		-- 80, the shadow 88, the focus shadow 138 to the border's 80.)
-		local picked = math.floor(ICON * 80 / 64 + 0.5)
-		cell.focus = Art(cell, "BACKGROUND", 1, SLOT.focus, math.floor(picked * 64 / 80 + 0.5)) -- (the button's own size: actionbarbutton.xml)
-		cell.shadow = Art(cell, "BACKGROUND", 2, SLOT.shadow, math.floor(ICON * 88 / 64 + 0.5))
-		cell.socket = Art(cell, "BORDER", 0, SLOT.empty, ICON)
-		cell.edge = Art(cell, "OVERLAY", 0, SLOT.edge, ICON)
-		cell.mine = Art(cell, "OVERLAY", 1, SLOT.now, ICON)
-		cell.picked = Art(cell, "OVERLAY", 2, SLOT.picked, picked)
-		UI.IconEdge(cell.icon)
-	else
-		-- (Two frames the icon's size: the edge of the one picked, thick, and of the one the
-		-- button does now, thin.)
-		cell.pick = CreateFrame("Frame", nil, cell)
-		cell.pick:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -3, 3)
-		cell.pick:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", 3, -3)
-		cell.picked = UI.Outline(cell.pick, 3)
-		cell.now = CreateFrame("Frame", nil, cell)
-		cell.now:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -2, 2)
-		cell.now:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", 2, -2)
-		cell.mine = UI.Outline(cell.now, 1)
-	end
-	UI.Mouse.Click(cell, onClick)
-	return cell
-end
-
--- One cell: an action (entry), or an empty socket (nil); picked or what the button does now.
-function UI.ActionCellShow(cell, entry, picked, mine)
-	if entry then
-		if entry.atlas then
-			cell.icon:SetAtlas(entry.atlas)
-		else
-			cell.icon:SetTexture(entry.icon or 134400)
-		end
-	end
-	if not cell.dressed then
-		cell:SetShown(entry ~= nil)
-		cell.picked:SetShown(picked)
-		cell.mine:SetShown(mine)
-		return
-	end
-	cell:Show()
-	cell.icon:SetShown(entry ~= nil)
-	cell.socket:SetShown(entry == nil)
-	cell.shadow:SetShown(entry ~= nil)
-	cell.edge:SetShown(not picked and not mine)
-	cell.edge:SetAlpha(entry and 0.9 or 0.45)
-	cell.mine:SetShown(mine)
-	cell.picked:SetShown(picked)
-	cell.focus:SetShown(picked)
-end
-
--- (The icon at the top of its cell, the line under it; the slot art follows the icon.)
-local function MoveIcon(cell)
-	for _, part in ipairs({ "icon", "focus", "shadow", "socket", "edge", "mine", "picked", "pick", "now" }) do
-		local region = cell[part]
-		if region and region.ClearAllPoints then
-			local w, h = region:GetSize()
-			region:ClearAllPoints()
-			if part == "icon" then
-				region:SetPoint("TOP", cell, "TOP", 0, -ICON_TOP)
-			elseif part == "shadow" then
-				region:SetPoint("CENTER", cell.icon, "CENTER", 0, -2)
-			elseif part == "pick" or part == "now" then
-				local out = part == "pick" and 3 or 2
-				region:SetPoint("TOPLEFT", cell.icon, "TOPLEFT", -out, out)
-				region:SetPoint("BOTTOMRIGHT", cell.icon, "BOTTOMRIGHT", out, -out)
-			else
-				region:SetPoint("CENTER", cell.icon, "CENTER")
-			end
-			if part ~= "pick" and part ~= "now" and w and w > 0 then
-				region:SetSize(w, h)
-			end
-		end
-	end
-end
-
-local function MakeCell(fly, parent, index)
-	local cell = UI.ActionCell(parent, "flyout.cell", CELL_W - 8, CELL_H - 4, fly.dressed, function()
-		local at = (fly.topRow - 1) * COLUMNS + index
-		if fly.list and fly.list[at] then
-			fly.at = at
-			fly:Choose()
-		end
-	end)
-	local column, row = (index - 1) % COLUMNS, math.floor((index - 1) / COLUMNS)
-	cell:SetPoint("TOPLEFT", column * CELL_W + 4, -row * CELL_H - 2)
-	MoveIcon(cell)
-	-- Where it sits already: the first button's pictures under the icon, never wider than it and
-	-- never over it (spec E, promise 3; All Actions' line under its icons). On the action the
-	-- button does now, Now, as Quick Bind's box marks it (UI.NowTag).
-	cell.badge = CreateFrame("Frame", nil, cell)
-	UI.Name(cell.badge, "flyout.badge")
-	cell.badge:SetPoint("TOP", cell.icon, "BOTTOM", 0, -1)
-	cell.badge:SetSize(ICON, BADGE_H)
-	cell.badge.text = UI.Text(cell.badge, "GameFontHighlightSmall", C.text)
-	cell.badge.text.keySize = BADGE_KEY
-	cell.badge.text:SetPoint("CENTER", 0, 0)
-	cell.badge.text:SetWordWrap(false)
-	cell.badge.text.padlineMayCut = true -- (four buttons at the smallest end "…"; the tooltip has them)
-	cell.badge:Hide()
-	-- (Start Attack On: its mark at the right end of that line, clear of the picture.)
-	cell.attack = UI.AttackChip(cell, ATTACK_CHIP)
-	cell.attack:SetPoint("LEFT", cell.badge, "RIGHT", 0, 0)
-	cell.nowTag = UI.NowTag(cell)
-	cell.nowTag:SetPoint("TOP", cell.icon, "BOTTOM", 0, -2)
-	cell.nowTag:Hide()
-	return cell
-end
-
--- A button's pictures run together, for a badge: "{lt}{left}" for "{lt} + {left}".
-local function Compact(keys)
-	return (keys:gsub(" %+ ", ""))
 end
 
 -- Where an action sits now, other than here: its places (FamiliarPad's binds and defaults), then
@@ -279,7 +127,7 @@ function UI.Flyout(host, parent)
 		fly.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
 		fly.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
 	end
-	fly.dressed = UI.ActionCellDressed()
+	fly.dressed = UI.HasArt("spellbook-item-iconframe", "spellbook-item-backplate")
 	local band = CreateFrame("Frame", nil, frame)
 	band:SetAllPoints()
 	band:SetFrameLevel(frame:GetFrameLevel() + 25)
@@ -323,20 +171,17 @@ function UI.Flyout(host, parent)
 	rule:SetSize(GRID_W, 1)
 	UI.Divider(rule, "TOP")
 
-	local grid = CreateFrame("Frame", nil, frame)
-	UI.Name(grid, "flyout.grid")
-	grid:SetPoint("TOPLEFT", gridX, -TOP - HEAD_H - 6)
-	grid:SetSize(COLUMNS * CELL_W, ROWS * CELL_H)
-	fly.grid, fly.cells = grid, {}
-	for index = 1, COLUMNS * ROWS do
-		fly.cells[index] = MakeCell(fly, grid, index)
-	end
-	fly.scroll = UI.ScrollBar(fly.cells[COLUMNS], fly.cells[COLUMNS * ROWS])
-	fly.empty = UI.Text(grid, "GameFontHighlight", C.muted)
-	fly.empty:SetPoint("TOPLEFT", 10, -16)
-	fly.empty:SetWidth(COLUMNS * CELL_W - 20)
-	fly.empty:SetJustifyH("LEFT")
-	fly.empty:SetText("Nothing here yet.")
+	-- The actions: THE grid of action items (UI/ActionItem.lua).
+	fly.items = UI.ActionGrid(frame, "flyout.grid", { size = ITEM_SIZE, columns = COLUMNS, rows = ROWS,
+		click = function(at)
+			if fly.list and fly.list[at] then
+				fly.at = at
+				fly:Choose()
+			end
+		end })
+	fly.items.frame:SetPoint("TOPLEFT", gridX, -TOP - HEAD_H - 6)
+	fly.grid, fly.cells = fly.items.frame, fly.items.items
+	fly.scroll, fly.empty = fly.items.scroll, fly.items.empty
 
 	local info = CreateFrame("Frame", nil, frame)
 	UI.Name(info, "flyout.info")
@@ -428,13 +273,15 @@ function UI.Flyout(host, parent)
 end
 
 -- Aims the pointer: x from the flyout's left edge, in its own units; below = under the flyout.
-function Fly:Point(x, below)
+-- drop: how far under the flyout's bottom the pointer starts (its prompts' tab hangs there).
+function Fly:Point(x, below, drop)
 	x = math.max(16, math.min(WIDTH - 16, x))
 	local edge, tip = below and "BOTTOMLEFT" or "TOPLEFT", below and -10 or 10
-	self.pointer[1]:SetStartPoint(edge, self.frame, x - 10, 0)
-	self.pointer[1]:SetEndPoint(edge, self.frame, x, tip)
-	self.pointer[2]:SetStartPoint(edge, self.frame, x + 10, 0)
-	self.pointer[2]:SetEndPoint(edge, self.frame, x, tip)
+	local from = below and -(drop or 0) or 0
+	self.pointer[1]:SetStartPoint(edge, self.frame, x - 10, from)
+	self.pointer[1]:SetEndPoint(edge, self.frame, x, from + tip)
+	self.pointer[2]:SetStartPoint(edge, self.frame, x + 10, from)
+	self.pointer[2]:SetEndPoint(edge, self.frame, x, from + tip)
 	self.pointerAt = x
 end
 
@@ -680,39 +527,17 @@ function Fly:Show()
 	self.at = math.max(1, math.min(self.at or 1, math.max(1, #self.list)))
 	self:ShowTabs()
 
-	-- The grid, scrolled so the picked icon shows.
-	local row = math.floor((self.at - 1) / COLUMNS) + 1
-	self.topRow = math.max(1, math.min(self.topRow or 1, row))
-	if row > self.topRow + ROWS - 1 then
-		self.topRow = row - ROWS + 1
-	end
+	-- The grid, scrolled so the picked action shows. Each item's line: where it sits now (spec E,
+	-- promise 3: never a surprise), or Now on what this button does (UI.NowTag's gold).
 	local now = ns.ActionKey(self:Current(self.which))
 	local map = ns.BoundMap()
-	for index, cell in ipairs(self.cells) do
-		local at = (self.topRow - 1) * COLUMNS + index
-		local entry = self.list[at]
-		-- (The badge: where it sits now, this button too.)
-		local keys = entry and not self.slot and UI.PlaceKeys(ns.Places(entry.action, map), entry.game)
-		local isNow = entry ~= nil and now ~= nil and ns.ActionKey(entry.action) == now
-		cell.nowTag:SetShown(isNow)
-		cell.badge:SetShown(keys and not isNow and true or false)
-		if keys and not isNow then
-			local first = keys:match("^(.-)  |c") or keys
-			-- (As big as fits under the icon: smaller pictures for three buttons, never wider.)
-			local size = BADGE_KEY
-			repeat
-				cell.badge.text.keySize = size
-				cell.badge.text:SetText(Compact(first))
-				size = size - 1
-			until cell.badge.text:GetStringWidth() <= ICON or size < BADGE_SMALLEST
-			cell.badge.text:SetWidth(ICON)
-		end
-		cell.attack:SetShown(entry ~= nil and UI.AttackOn(entry.action))
-		-- (Gold is the cursor's alone: the action the button does now is marked Now, not edged.)
-		UI.ActionCellShow(cell, entry, entry ~= nil and at == self.at and not self.strip.focused, false)
-	end
-	self.scroll:Set(self.topRow, ROWS, math.ceil(#self.list / COLUMNS))
-	self.empty:SetShown(#self.list == 0)
+	local picking = not self.strip.focused
+	self.topRow = self.items:Draw(self.list, self.at, self.topRow, function(entry, at)
+		local isNow = now ~= nil and ns.ActionKey(entry.action) == now
+		local keys = not self.slot and UI.PlaceKeys(ns.Places(entry.action, map), entry.game) or nil
+		return { picked = at == self.at and picking, line = isNow and "Now" or keys or "",
+			lineColor = isNow and C.title or C.text }
+	end)
 
 	-- The line under the grid: the picked action and where it is now.
 	local entry = self.list[self.at]

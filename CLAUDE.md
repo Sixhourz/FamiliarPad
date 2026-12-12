@@ -54,7 +54,7 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 8. A button is never spelled out in a text the player sees: name it as a token (`{lt}`, `{bottom}`,
    `ns.BindKeys`), which `UI.Text` draws as the button's picture. The tests fail on a name.
 9. Reuse before writing (the author, 9 Dec): one list, one helper, one widget for each thing, used everywhere it shows
-   (`ns.SPECIAL_ACTIONS`, `UI.ActionTabs`, `UI.Tab`, `UI.Round`, `UI.PickLines`). Look for the one that exists and extend it.
+   (`ns.SPECIAL_ACTIONS`, `UI.ActionTabs`, `UI.ActionGrid` / `UI.ActionItem` for every list of actions, `UI.Tab`, `UI.Round`, `UI.PickLines`). Look for the one that exists and extend it.
 10. Spells are shown in the spellbook's own tabs, never as one list with spec headings (the author, 10 Dec,
    asked more than once): every picker of actions has one column of tabs on L2 / R2 down the left of its
    actions (the author, 11 Dec: a row lost context), General and each spec with the spellbook's picture and name,

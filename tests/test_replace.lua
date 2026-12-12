@@ -124,13 +124,12 @@ function Run(ns)
 	-- 6. The badges.
 	Open("LB", "up")
 	local seal = Pick("Seal of Righteousness")
-	local cell = fly.cells[fly.at - (fly.topRow - 1) * 6]
-	check(cell.badge:IsShown(), "Seal's cell has a badge")
-	contains(cell.badge.text:GetText(), "trigger-rt", "of where it sits: RT held")
-	check(not cell.badge.text:GetText():find(" + ", 1, true), "its pictures run together")
+	-- (Board ActionNames: where it sits is the line under its name.)
+	local cell = fly.items:ItemAt(fly.at)
+	contains(cell.line:GetText(), "trigger-rt", "Seal's line says where it sits: RT held")
 	Pick(LONG)
-	cell = fly.cells[fly.at - (fly.topRow - 1) * 6]
-	check(not cell.badge:IsShown(), "an action on no button: no badge")
+	cell = fly.items:ItemAt(fly.at)
+	equal(cell.line:GetText(), "", "an action on no button: an empty line")
 	check(seal ~= nil, "set up")
 
 	-- 7. Layout with the notice up and the longest names.
