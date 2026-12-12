@@ -143,68 +143,72 @@ function Run(ns)
 	equal(UI.CurrentPage(), rings, "Cross makes the ring and opens it")
 	check(ns.IsOwnRing(id) and not ns.IsAccountRing(id), "a ring of this character's own")
 	equal(ns.char.rings[id].name, "Ring 1", "named Ring 1")
-	contains(Legend(), " Spot", "the editor's D-pad steps the spots")
+	contains(Legend(), " Move", "the editor's D-pad moves through the list (the stick picks the spot)")
 	equal(rings.ringName:GetText(), "Ring 1", "and shows it")
-	contains(rings.ringKind:GetText(), "0 of 12", "empty")
+	contains(rings.ringKind:GetText(), "Your ring · 0 of 12 Items", "empty, whose it is, under its name")
+	contains(rings.ringKind:GetText(), "Not Bound", "and its button: none yet")
 
-	-- A on the + spot: Add To Ring, and the pick goes in that spot.
-	MOCK.Pad("PAD1")
-	equal(UI.CurrentPage(), UI.RingItemsPage, "A on the + spot opens Add To Ring")
-	local items = UI.CurrentPage()
-	contains(items.note:GetText(), "spot 1", "it says where the pick goes")
-	contains(items.ringName:GetText(), "Adding to Ring 1", "and which ring, in sentence case")
-	-- The spellbook's own tabs (the author, 10 Dec): one row on L2 / R2, each spec with its picture.
+	-- Add To Ring is in the editor (board RingEditorList, the author 12 Dec): the list on the left, the
+	-- ring on the right, one page.
+	check(UI.RingItemsPage == nil, "no Add To Ring page any more")
+	-- The spellbook's own tabs (the author, 10 Dec): the shared column on L2 / R2, each spec with its picture.
 	local names = {}
-	for index, tab in ipairs(items.tabList) do
+	for index, tab in ipairs(rings.tabList) do
 		names[index] = tab.name
 	end
 	equal(table.concat(names, ","), "Holy,Retribution,Items,Mounts,Macros,Special actions,Toys",
 		"tabs: each spellbook tab, then Items, Mounts, Macros, Special actions, Toys")
-	equal(items.strip.buttons[1].icon.texture, 135920, "the Holy tab shows the spellbook's Holy picture")
-	equal(items.strip.buttons[1].label:GetText(), "Holy", "and its name")
-	for _, entry in ipairs(items.list) do
+	equal(rings.strip.buttons[1].icon.texture, 135920, "the Holy tab shows the spellbook's Holy picture")
+	equal(rings.strip.buttons[1].label:GetText(), "Holy", "and its name")
+	for _, entry in ipairs(rings.list) do
 		check(not entry.header, "no spec headings in the list")
 	end
-	equal(items.list[items.at].text, "Concentration Aura", "Holy first, in spellbook order")
+	equal(rings.list[rings.at].text, "Concentration Aura", "Holy first, in spellbook order")
+	contains(rings.listCount:GetText(), "in Holy", "how many in the tab, under the rows")
+	contains(rings.put:GetText(), "Concentration Aura in spot 1", "the line under the ring says where the lit row goes")
+	contains(Legend(), "Add", "Cross says Add on the + spot")
+	-- Cross: in the picked spot, and the pick moves on to the new + spot.
 	MOCK.Pad("PAD1")
-	equal(UI.CurrentPage(), rings, "choosing goes back to the Rings tab")
+	equal(UI.CurrentPage(), rings, "it stays on the editor")
 	equal(ns.char.rings[id].slices[1].id, CONCENTRATION, "Concentration Aura is in spot 1")
 	equal(#ns.rings[id].slices, 1, "the ring is made again with it")
 	contains(rings.result.text:GetText(), "spot 1", "and says so, as the result line")
-
-	-- Add To Ring's A adds to the first free spot; an In Ring one comes out.
-	UI.ShowPage(UI.RingItemsPage)
-	items.tabIndex, items.at, items.top = 1, 1, 1
-	items:Show()
+	equal(edit.spot, 2, "the pick moves on to the new + spot")
+	contains(rings.lines[1].count:GetText(), "In Ring · Spot 1", "the row says where it is")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PAD1")
-	equal(ns.char.rings[id].slices[2].id, DEVOTION, "Devotion Aura went in spot 2")
-	contains(items.lines[2].count:GetText(), "In Ring", "and is marked In Ring")
+	equal(ns.char.rings[id].slices[2].id, DEVOTION, "Cross again: Devotion Aura in spot 2")
+	equal(edit.spot, 3, "and on to the next + spot")
 	MOCK.Pad("PAD1")
-	equal(#ns.char.rings[id].slices, 1, "A on a ticked one takes it out")
-	MOCK.Pad("PAD1")
+	equal(#ns.char.rings[id].slices, 2, "one already in the ring, on the + spot: nothing doubles")
 	for _ = 1, 3 do
 		MOCK.Pad("PADRTRIGGER")
 	end
-	equal(items.tabList[items.tabIndex].name, "Mounts", "R2 steps the tabs: Mounts")
-	equal(UI.CurrentPage(), items, "and stays on Add To Ring (L2 / R2 are its tabs here)")
-	equal(items.list[1].text, "Brown Horse", "Mounts: only the collected one")
+	equal(rings.tabList[rings.tabIndex].name, "Mounts", "R2 steps the tabs: Mounts")
+	equal(UI.CurrentPage(), rings, "and stays on the editor (L2 / R2 are its tabs here)")
+	equal(rings.list[1].text, "Brown Horse", "Mounts: only the collected one")
 	MOCK.Pad("PAD1")
 	equal(ns.char.rings[id].slices[3].kind, "spell", "a mount goes in as its spell")
 	for _ = 1, 3 do
 		MOCK.Pad("PADRTRIGGER")
 	end
-	equal(items.list[1].text, "Ethereal Portal", "Toys")
+	equal(rings.list[1].text, "Ethereal Portal", "Toys")
 	MOCK.Pad("PAD1")
 	local toy = ns.char.rings[id].slices[4]
 	equal(toy.kind .. " " .. toy.id, "toy 54452", "a toy")
 	equal(ns.rings[id].button:GetAttribute("*typerelease-s4"), "toy", "the ring's button uses it as a toy")
 	MOCK.Pad("PADLTRIGGER")
-	equal(items.list[1].text, ns.ActionText(ns.SPECIAL_ACTIONS[5].action), "Special actions: the shared list's own order")
+	equal(rings.list[1].text, ns.ActionText(ns.SPECIAL_ACTIONS[5].action), "Special actions: the shared list's own order")
 	MOCK.Pad("PAD1")
 	contains(ns.rings[id].button:GetAttribute("*macrotext-s5") or "", "/stopattack", "a special action runs its macro")
+	-- The D-pad Left goes onto the tab column, Right back to the rows (rule 10).
+	MOCK.Pad("PADDLEFT")
+	check(rings.strip.focused, "Left: onto the tab column")
+	MOCK.Pad("PADDRIGHT")
+	check(not rings.strip.focused, "Right: back to the rows")
 
 	-- The stick picks a spot; X removes it.
+	rings.tabIndex, rings.at, rings.top = 1, 1, 1
 	UI.ShowPage(rings)
 	MOCK.Stick(0, 1)
 	rings.frame:GetScript("OnUpdate")(rings.frame, 0.02)
@@ -229,6 +233,12 @@ function Run(ns)
 	equal(edit.spot, 2, "stick up and right: spot 2 of 6 (five and the + spot)")
 	MOCK.Stick(0, 0)
 	equal(rings.drawing.name:GetText(), "Devotion Aura", "the middle names it")
+	-- On a filled spot, a row not in the ring replaces it; the line says so.
+	rings.tabIndex, rings.at = 2, 1
+	rings:Show()
+	check(not ns.RingSpotOf(id, rings.list[1].action), "(a Retribution row, not in the ring)")
+	contains(rings.put:GetText(), "in place of Devotion Aura", "Cross would replace what is there, and says so")
+	contains(Legend(), "Replace", "Cross says Replace")
 	-- It looks the way Interface › Rings look makes rings look.
 	local lit = rings.drawing.slots[2]
 	check(lit:GetWidth() > rings.drawing.slots[1]:GetWidth(), "the picked spot is bigger")
@@ -243,35 +253,43 @@ function Run(ns)
 	MOCK.Pad("PAD3")
 	equal(#ns.char.rings[id].slices, 4, "X removes it")
 	contains(rings.result.text:GetText(), "Devotion Aura came out of spot 2", "and the result line names what went")
-	contains(Legend(), " Spot", "the prompt line says the D-pad steps the spots")
+	-- Replace: a row not in the ring, on a filled spot; the pick stays.
+	edit.spot = 1
+	rings.tabIndex, rings.at, rings.top = 1, 2, 1
+	rings:Show()
+	equal(rings.list[rings.at].text, "Devotion Aura", "Devotion Aura lit")
+	MOCK.Pad("PAD1")
+	equal(ns.char.rings[id].slices[1].id, DEVOTION, "it replaced spot 1")
+	equal(#ns.char.rings[id].slices, 4, "nothing added")
+	equal(edit.spot, 1, "after a replace the pick stays")
 	-- From a spot, one already in the ring says Move Here, and moves.
 	local moving = ns.char.rings[id].slices[2] -- (the mount)
-	edit.spot = 1
-	UI.AddToRing(1)
-	items.tabIndex, items.at, items.top = 1, 1, 1
-	for index, tab in ipairs(items.tabList) do
-		if tab.name == "Mounts" then items.tabIndex = index end
+	for index, tab in ipairs(rings.tabList) do
+		if tab.name == "Mounts" then rings.tabIndex = index end
 	end
-	items:Show()
-	equal(items.list[1].text, "Brown Horse", "on Mounts")
+	rings.at, rings.top = 1, 1
+	rings:Show()
+	equal(rings.list[1].text, "Brown Horse", "on Mounts")
 	contains(Legend(), "Move Here", "a mount already in the ring: Cross says Move Here")
+	contains(rings.put:GetText(), "from spot 2 to spot 1", "and the line under the ring says from where to where")
 	MOCK.Pad("PAD1")
 	equal(ns.char.rings[id].slices[1].id, moving.id, "it moved to spot 1")
 	contains(rings.result.text:GetText(), "moved from spot", "and the result line says so")
 	equal(#ns.char.rings[id].slices, 4, "nothing doubled")
-	equal(ns.char.rings[id].slices[2].kind, "spell", "the next one moves up")
+	equal(edit.spot, 1, "after a move the pick stays")
 
-	-- A full ring says so.
+	-- A full ring has no + spot; Cross replaces.
 	for n = 1, 12 do
 		ns.char.rings[id].slices[n] = { kind = "item", id = 1000 + n }
 	end
 	ns.RebuildRings("test")
-	UI.ShowPage(UI.RingItemsPage)
-	items.tabIndex, items.at, items.top = 1, 1, 1
-	items:Show()
+	rings.tabIndex, rings.at, rings.top = 1, 1, 1
+	edit.spot = 12
+	rings:Show()
+	equal(#rings.drawing.slots, 12, "a full ring: twelve spots, no + spot")
 	MOCK.Pad("PAD1")
-	contains(items.result.text:GetText(), "full", "a full ring says so")
-	equal(#ns.char.rings[id].slices, 12, "and takes nothing")
+	equal(#ns.char.rings[id].slices, 12, "Cross replaces: still twelve")
+	equal(ns.char.rings[id].slices[12].id, CONCENTRATION, "the lit row in spot 12")
 	ns.ClearRing(id)
 
 	-- Options: Keybindings waits for a button (LT held picks the set).

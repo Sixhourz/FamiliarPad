@@ -110,13 +110,12 @@ function Run(ns)
 	check(UI.CurrentPage() ~= all, "R2 is the window's tab here, not the column's")
 	UI.window:Hide()
 
-	-- Add To Ring.
+	-- Add To Ring, inside the ring editor (the author, 12 Dec).
 	local id = ns.NewRing()
-	UI.RingEdit.id = id
 	UI.Open("Rings", "Rings")
-	UI.AddToRing(1)
+	UI.EditRing(id, 1)
 	local add = UI.CurrentPage()
-	equal(add, UI.RingItemsPage, "Add To Ring opens")
+	equal(add, UI.RingsPage, "the ring editor, with Add To Ring in it, opens")
 	Holds("Add To Ring", add.tabList, add.strip, add.list)
 	-- The D-pad onto the column and back (the author, 11 Dec, held item 9: the standard on every picker).
 	local function Focused(strip)
