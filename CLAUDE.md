@@ -27,6 +27,10 @@ the author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
   Every board in `project/canvas.json` carries its `page`; a new one goes on its part's page, in the
   "Boards not built yet" row (moved up to "Built" once built), with the frame on a free spot. Re-read
   `canvas.json` just before each publish. Link a board as `#artboard-<Name>`, a page as `#page-<id>`.
+- Mockups always use the game's actual in-game UI elements (the author, 12 Dec, said more than once): real atlases,
+  textures, frames, glyphs and icons from the game files, FamiliarPad's own built look, or his screenshots. Never
+  invent a stand-in, a flat or dashed placeholder, or a look of your own, and never deviate from the real element.
+  If the real one can't be found, say so on the board and ask; don't draw a guess.
 
 ## Rules
 
