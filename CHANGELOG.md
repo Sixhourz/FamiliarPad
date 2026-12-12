@@ -44,6 +44,8 @@ Plain words: what a player notices, not what the code does.
 - /padline check shows a row of colour swatches above its text, each with the colour it should be, so one screenshot tells whether colours look lighter because of the screen or because of Padline.
 
 ### Fixed
+- Keybindings › Your Buttons: the box beside a button lists what it does in each set with the action's picture, one line each, cut with … when a name is long, instead of plain wrapped text.
+- Keybindings › Your Buttons: with many sets in use, the sets row no longer runs past the page: the tabs draw closer, and if they still don't fit, the row shows the tabs round the one you are on with … at either end for more.
 - A spell bound from the Spellbook while it is open shows on its new button at once. Before, the bar kept showing it on both buttons until the Spellbook closed.
 - "Interface action failed because of an AddOn" (blamed on FamiliarPad) after closing a bag item's More Actions menu: FamiliarPad no longer adds Quick Bind to that menu, since any add-on's entry there causes it. A bag item's Bind stays the game's own. Quick Bind takes items from its own lists.
 - Less hitching when binding and on Keybindings › All Actions: a re-bind now writes only what changed on each button (it rewrote some 15,000 settings, nearly all empty, each time), the spellbook is read once until it changes instead of on every All Actions visit, and the list of binds is no longer rebuilt on every lookup. With Debug on, a step that takes 2 ms or more is written in the log with its time.

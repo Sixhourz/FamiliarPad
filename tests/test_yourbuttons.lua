@@ -17,6 +17,7 @@ function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
 	MOCK.spells[20271] = { "Judgement", 135959 }
+	MOCK.spells[99998] = { "Sheathe and Unsheathe the Exceptionally Long Weapon", 135961 }
 	MOCK.spellbook = { { "General", 135000, { 20271 } }, { "Retribution", 135001, { 20154 } } }
 end
 
@@ -163,7 +164,31 @@ function Run(ns)
 	check(p1 and l3 and p1.left == l3.left and p1.bottom < l3.bottom, "at the foot of the left column")
 	check(not page.noPaddles:IsShown(), "the line goes")
 
+	-- 6b. About's "in the other sets": a row each, the action's picture and its name on one line
+	-- (held list item 20, the author 11 Dec: names with no pictures, a long one on two lines).
+	ns.SetBind("LT", "left", "combat", { kind = "spell", id = 20154 })
+	ns.SetBind("LB", "left", "combat", { kind = "spell", id = 99998 })
+	page.layer, page.spot, page.focus = "", "left", nil
+	page:Show()
+	local rows = {}
+	for _, row in ipairs(page.otherRows) do
+		if row:IsShown() then
+			rows[row.text:GetText()] = row
+		end
+	end
+	local seal = rows["Seal of Righteousness"]
+	check(seal ~= nil, "LT + Square's Seal of Righteousness has its row")
+	check(seal and seal.icon:IsShown() and seal.icon:GetTexture() == 135960, "with its picture")
+	local long = rows["Sheathe and Unsheathe the Exceptionally Long Weapon"]
+	check(long and long.icon:IsShown(), "a long name has its picture too")
+	check(long and long.text.wrap == false, "and stays on one line, cut with ...")
+	check(not page.others:IsShown(), "no Nothing. line with rows shown")
+	ns.SetBind("LT", "left", "combat", nil)
+	ns.SetBind("LB", "left", "combat", nil)
+
 	-- 7.
+	ns.SetBind("LB", "left", "combat", { kind = "spell", id = 99998 })
+	page.layer, page.spot = "", "left"
 	ns.db.paddlesSeen = { p1 = true, p2 = true, p3 = true, p4 = true }
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }

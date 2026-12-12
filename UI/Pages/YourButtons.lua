@@ -25,7 +25,9 @@ local S, C = UI.SIZES, UI.COLOR
 local ASIDE_W = 280
 local CALLOUT_W, CALLOUT_H, ICON, CORNER = 228, 52, 34, 16
 local SET_H, SET_GAP = 34, 14
+local SET_PAD, SET_TAB_GAP, SET_MORE_W = 24, 6, 26 -- (a set tab's room round its name, between tabs, a "..." and its gap)
 local ROW_STEP = 72 -- (8 a side; closer when back buttons add rows: the most is 10 a side)
+local OTHER_H, OTHER_ICON, OTHER_KEYS_W, OTHER_MAX = 26, 20, 92, 10 -- (About's "in the other sets" rows)
 local LINE_OUT = 14 -- (the line leaves a callout level, then goes to its button)
 UI.YOUR_BUTTONS = { callout = CALLOUT_W, height = CALLOUT_H }
 
@@ -244,6 +246,35 @@ function page:Build(frame)
 	self.others:SetWidth(inner)
 	self.others:SetJustifyH("LEFT")
 	self.others:SetSpacing(6)
+	-- (The same button in the other sets, one row each: its buttons, the action's picture and its
+	-- name on one line, cut with "..." when long. Held list item 20, the author 11 Dec: names without
+	-- pictures, and a long one wrapped onto a second line.)
+	self.otherRows = {}
+	self.OtherRow = function(index)
+		local row = self.otherRows[index]
+		if row then
+			return row
+		end
+		row = CreateFrame("Frame", nil, aside)
+		UI.Name(row, "yourbuttons.other")
+		row:SetSize(inner, OTHER_H)
+		row:SetPoint("TOPLEFT", self.otherHead, "BOTTOMLEFT", 0, -8 - (index - 1) * OTHER_H)
+		row.keys = UI.Text(row, "GameFontHighlightSmall", C.text)
+		row.keys.keySize = 16
+		row.keys:SetPoint("LEFT")
+		row.keys:SetJustifyH("LEFT")
+		row.icon = row:CreateTexture(nil, "ARTWORK")
+		row.icon:SetSize(OTHER_ICON, OTHER_ICON)
+		row.icon:SetPoint("LEFT", OTHER_KEYS_W, 0)
+		row.text = UI.Text(row, "GameFontHighlightSmall", C.text)
+		row.text:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+		row.text:SetWidth(inner - OTHER_KEYS_W - OTHER_ICON - 6)
+		row.text:SetJustifyH("LEFT")
+		row.text:SetWordWrap(false)
+		row.text.padlineMayCut = true
+		self.otherRows[index] = row
+		return row
+	end
 	self.result = UI.ResultLine(aside, inner)
 	self.result:SetPoint("BOTTOMLEFT", S.pad, S.pad)
 
@@ -440,8 +471,11 @@ function page:Show()
 		self.spot = "bottom"
 	end
 	Hints(self)
-	-- The sets row.
-	local previous = self.setLabel
+	-- The sets row. It stays left of About (held list item 19, the author 11 Dec: "L1 + R1 + Button" ran
+	-- off the row's end, under About's button picture): first the room in each tab halves (the gap
+	-- between them stays, the layout check's least); if that's not enough, the tabs round the set shown are kept and a "..." each end says
+	-- there are more ({dleft} {dright} still go through them all).
+	local current = 1
 	for index, layer in ipairs(sets) do
 		local tab = self.sets[index]
 		if not tab then
@@ -454,18 +488,72 @@ function page:Show()
 			self.sets[index] = tab
 		end
 		tab.layer = layer
-		tab:ClearAllPoints()
-		tab:SetPoint("LEFT", previous, "RIGHT", index == 1 and 10 or 6, 0)
 		tab.label.keySize = 18
 		UI.TabShow(tab, ns.LayerTitle(layer), layer == self.layer)
-		tab:SetWidth(math.floor(tab.label:GetStringWidth() + 24))
 		tab.edge:SetShown(self.focus == "sets" and layer == self.layer)
-		tab:Show()
-		previous = tab
+		tab.textW = math.ceil(tab.label:GetStringWidth())
+		if layer == self.layer then
+			current = index
+		end
 	end
 	for index = #sets + 1, #self.sets do
 		self.sets[index]:Hide()
 	end
+	local frameW = self.frame:GetWidth() or 0
+	local room = frameW - ASIDE_W - S.pad - (S.pad + math.ceil(self.setLabel:GetStringWidth() or 0) + 10)
+	local function Width(from, to, pad, gap)
+		local total = 0
+		for index = from, to do
+			total = total + self.sets[index].textW + pad + (index > from and gap or 0)
+		end
+		return total
+	end
+	local pad, gap = SET_PAD, SET_TAB_GAP
+	if frameW > 0 and Width(1, #sets, pad, gap) > room then
+		pad = math.floor(SET_PAD / 2)
+	end
+	local first, last = 1, #sets
+	if frameW > 0 and #sets > 0 and Width(1, #sets, pad, gap) > room then
+		-- (Round the set shown: one more each side in turn while they fit, with room for the "...".)
+		local more = SET_MORE_W
+		first, last = current, current
+		local grew = true
+		while grew do
+			grew = false
+			for _, step in ipairs({ 1, -1 }) do
+				local a, b = first, last
+				if step == 1 then b = b + 1 else a = a - 1 end
+				if a >= 1 and b <= #sets and Width(a, b, pad, gap) + (a > 1 and more or 0) + (b < #sets and more or 0) <= room then
+					first, last, grew = a, b, true
+				end
+			end
+		end
+	end
+	self.setsBefore = self.setsBefore or UI.Text(self.frame, "GameFontHighlightSmall", C.muted)
+	self.setsAfter = self.setsAfter or UI.Text(self.frame, "GameFontHighlightSmall", C.muted)
+	self.setsBefore:SetText("...")
+	self.setsAfter:SetText("...")
+	self.setsBefore:ClearAllPoints()
+	self.setsBefore:SetPoint("LEFT", self.setLabel, "RIGHT", 10, 0)
+	self.setsBefore:SetShown(first > 1)
+	local previous, after = first > 1 and self.setsBefore or self.setLabel, nil
+	for index = 1, #sets do
+		local tab = self.sets[index]
+		if index < first or index > last then
+			tab:Hide()
+		else
+			tab:SetWidth(tab.textW + pad)
+			tab:ClearAllPoints()
+			tab:SetPoint("LEFT", previous, "RIGHT", previous == self.setLabel and 10 or (previous == self.setsBefore and 6 or gap), 0)
+			tab:Show()
+			previous, after = tab, tab
+		end
+	end
+	self.setsAfter:ClearAllPoints()
+	if after then
+		self.setsAfter:SetPoint("LEFT", after, "RIGHT", 6, 0)
+	end
+	self.setsAfter:SetShown(last < #sets and after ~= nil)
 
 	-- The picture and the callouts.
 	local device = ns.DevicePicture()
@@ -562,22 +650,37 @@ function page:Describe()
 		local tint = (which == "combat" and says.dim or not action and which ~= "combat") and C.muted or C.text
 		row.text:SetTextColor(tint[1], tint[2], tint[3], 1)
 	end
+	for _, row in ipairs(self.otherRows) do
+		row:Hide()
+	end
+	self.others:Show()
 	if self.focus == "sets" then
 		self.otherHead:SetText("")
 		self.others:SetText("{dleft} {dright} change the set; the callouts follow.")
 		return
 	end
 	self.otherHead:SetText(("{%s} in the other sets"):format(spot))
-	local lines = {}
+	local count = 0
 	for _, layer in ipairs(self.setList or {}) do
-		if layer ~= self.layer then
+		if layer ~= self.layer and count < OTHER_MAX then
 			local other = UI.ButtonCallout(layer, spot)
 			if not other.dim then
-				table.insert(lines, ("%s  %s"):format(ns.BindKeys(layer, spot), other.text))
+				count = count + 1
+				local row = self.OtherRow(count)
+				row.keys:SetText(ns.BindKeys(layer, spot))
+				local pictured = other.action and UI.ShowIcon(row.icon, other.action)
+				if other.game then
+					ShowGame(row.icon, other.game)
+					pictured = true
+				end
+				row.icon:SetShown(pictured and true or false)
+				row.text:SetText(other.text)
+				row:Show()
 			end
 		end
 	end
-	self.others:SetText(#lines > 0 and table.concat(lines, "\n") or "Nothing.")
+	self.others:SetShown(count == 0)
+	self.others:SetText(count == 0 and "Nothing." or "")
 end
 
 -- Choose Action beside the callout, its pointer to it: to the right of a left-hand callout, to the
