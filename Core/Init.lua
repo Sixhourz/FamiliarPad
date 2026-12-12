@@ -248,6 +248,8 @@ ns.MENU_ICONS = {
 	editmode = "gamepad-radial-icon-editradials-up",
 	camera = "gamepad-radial-icon-inspecthud-up", -- Camera and feel: the spyglass
 	profiles = "gamepad-radial-icon-questlog-up", -- the book
-	help = "gamepad-radial-icon-gamemenu", -- the question mark (the game's own Game Menu too)
+	-- (Help keeps the question mark though the Main Menu's Game Menu slice is the same picture: the
+	-- game's own there, and the two never show on one screen. The overseer's call, 12 Dec: leave it.)
+	help = "gamepad-radial-icon-gamemenu", -- the question mark
 	reload = "UI-RefreshButton", -- Reload UI: the game's gold round arrow (its own, the gear is Interface's)
 }

@@ -110,6 +110,18 @@ end
 -- they open, at their size, as a live preview (UI.RingDemo), under the piece's box.
 Own({
 	id = "ring", name = "Ring", size = { 300, 300 },
+	-- (Its box is the wheel the preview shows, at the rings' size: the author saw the wheel spill past a
+	-- 300 box, 11 Dec. Edit Mode board EditModeRings.)
+	Size = function()
+		local UI, scale = ns.UI, ns.db.layout.ringScale or 1
+		local from = UI.RingDemoSource and UI.RingDemoSource("ring")
+		local count = from and from.slices and #from.slices or 0
+		if count == 0 or not UI.WheelRadius then
+			return 300 * scale, 300 * scale
+		end
+		local across = 2 * UI.WheelRadius(count) + 8
+		return across * scale, across * scale
+	end,
 	Preview = function(on) return ns.UI.RingDemo(on, false, "ring") end,
 	Frame = function() return nil end,
 	Get = function()

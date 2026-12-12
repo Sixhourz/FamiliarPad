@@ -585,6 +585,24 @@ local function Place(demo)
 	demo.frame:ClearAllPoints()
 	demo.frame:SetPoint("CENTER", UIParent, "CENTER", (at and at.x or 0) / scale, (at and at.y or 0) / scale)
 end
+-- The ring a preview shows: the Main Menu itself, or the ring with the most slices, the first by
+-- name among equals (the same one each time; never the Main Menu: it has a look and a place of its own).
+function UI.RingDemoSource(which)
+	if which == "mainmenu" then
+		return ns.MainMenu and ns.rings and ns.rings[ns.MainMenu.ID]
+	end
+	local from
+	for _, ring in pairs(ns.rings or {}) do
+		local count = ring.slices and #ring.slices or 0
+		local most = from and #from.slices or 0
+		local own = not (ring.look and ring.look.game)
+		if own and (count > most or (count > 0 and count == most and tostring(ring.id) < tostring(from.id))) then
+			from = ring
+		end
+	end
+	return from
+end
+
 function UI.RingDemo(on, replay, which)
 	which = which or "ring"
 	local demo = demos[which]
@@ -594,21 +612,7 @@ function UI.RingDemo(on, replay, which)
 		end
 		return nil
 	end
-	local from
-	if which == "mainmenu" then
-		from = ns.MainMenu and ns.rings[ns.MainMenu.ID]
-	else
-		-- (The ring with the most slices, the first by name among equals: the same one each time.
-		-- Never the Main Menu: it has a look and a place of its own.)
-		for _, ring in pairs(ns.rings) do
-			local count = ring.slices and #ring.slices or 0
-			local most = from and #from.slices or 0
-			local own = not (ring.look and ring.look.game)
-			if own and (count > most or (count > 0 and count == most and tostring(ring.id) < tostring(from.id))) then
-				from = ring
-			end
-		end
-	end
+	local from = UI.RingDemoSource(which)
 	if not from then
 		return nil
 	end

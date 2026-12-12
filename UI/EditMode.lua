@@ -79,6 +79,12 @@ local function Box(piece)
 	end
 	box.name = UI.Text(box, "GameFontNormal", C.text)
 	box.name:SetPoint("CENTER")
+	-- (A picked ring's name sits on a tag above its box, clear of the wheel's own text: the author, 11 Dec
+	-- 12:59 PM, the Main Menu's and the Ring's names printed over each other. Board EditModeRings.)
+	box.tag = UI.Fill(box:CreateTexture(nil, "ARTWORK"), { 0, 0, 0, 0.7 })
+	box.tag:SetPoint("TOPLEFT", box.name, "TOPLEFT", -8, 4)
+	box.tag:SetPoint("BOTTOMRIGHT", box.name, "BOTTOMRIGHT", 8, -4)
+	box.tag:Hide()
 	-- The spot it was picked up from, while held.
 	box.ghost = CreateFrame("Frame", nil, overlay)
 	UI.Name(box.ghost, "edit.ghost", "overlay")
@@ -124,6 +130,7 @@ local function Paint(box)
 	box:ClearAllPoints()
 	box:SetPoint("CENTER", overlay, "CENTER", (left + right) / 2, (bottom + top) / 2)
 	box:SetSize(math.max(right - left, 40), math.max(top - bottom, 24))
+	box.cx, box.cy, box.top, box.room = (left + right) / 2, (bottom + top) / 2, top, halfH - top
 	-- (the author, 8 Dec: the box picked must stand out. Picked or held: a gold edge three times as
 	-- thick and a gold wash; the others: a thin blue edge and a faint fill.)
 	local on = state.held == piece or state.at == piece
@@ -142,7 +149,23 @@ local function Paint(box)
 	else
 		UI.Fill(box.fill, { 0.30, 0.55, 1, 0.10 })
 	end
-	box:SetFrameLevel(overlay:GetFrameLevel() + (on and 20 or 5))
+	-- (A ring's box lies under the other pieces' until picked, so the pieces it covers keep their
+	-- names on top: the Player Frame under the Main Menu, the author's screenshot 11 Dec.)
+	box:SetFrameLevel(overlay:GetFrameLevel() + (on and 20 or piece.Preview and 2 or 5))
+	box.name:ClearAllPoints()
+	box.tag:Hide()
+	if on and piece.Preview then
+		if box.room > 40 then
+			box.name:SetPoint("BOTTOM", box, "TOP", 0, 8)
+		else
+			box.name:SetPoint("TOP", box, "TOP", 0, -10)
+		end
+		box.tag:Show()
+		box.named = "tag"
+	else
+		box.name:SetPoint("CENTER", box, "CENTER")
+		box.named = "middle"
+	end
 	local name = piece.name
 	if Hidden(piece) then
 		name = name .. " · Hidden"
@@ -155,11 +178,59 @@ local function Paint(box)
 	box:SetAlpha(Hidden(piece) and 0.7 or 1)
 end
 
+-- Two names never sit on each other (the author, 11 Dec: "Main Menu" and "Ring" in one spot): where
+-- two would meet in the middles of their boxes, the bigger box's goes to its top.
+local function SpreadNames()
+	local middle = {}
+	for _, box in pairs(state.boxes) do
+		if box.named == "middle" and box:IsShown() then
+			table.insert(middle, box)
+		end
+	end
+	table.sort(middle, function(a, b)
+		local aw, ah = a:GetSize()
+		local bw, bh = b:GetSize()
+		return aw * ah < bw * bh
+	end)
+	for index, box in ipairs(middle) do
+		for other = 1, index - 1 do
+			local near = middle[other]
+			if near.named == "middle" then
+				local across = ((box.name:GetStringWidth() or 0) + (near.name:GetStringWidth() or 0)) / 2 + 8
+				if math.abs(box.cx - near.cx) < across and math.abs(box.cy - near.cy) < 24 then
+					box.name:ClearAllPoints()
+					box.name:SetPoint("TOP", box, "TOP", 0, -8)
+					box.named = "top"
+					break
+				end
+			end
+		end
+	end
+end
+
+-- A ring's wheel shows only while its box is picked or held (the author, 11 Dec 12:59 PM: both wheels drawn
+-- at once was "not what I had in mind").
+local function ShowPreviews()
+	state.preview = state.preview or {}
+	for _, piece in ipairs(state.pieces) do
+		if piece.Preview then
+			local want = piece == state.at or piece == state.held
+			if state.preview[piece] ~= want then
+				state.preview[piece] = want
+				piece.Preview(want)
+			end
+		end
+	end
+end
+EditMode.ShowPreviews = ShowPreviews
+
 local PlaceHead
 local function PaintAll()
+	ShowPreviews()
 	for _, box in pairs(state.boxes) do
 		Paint(box)
 	end
+	SpreadNames()
 	PlaceHead()
 	local piece = state.held or state.at
 	overlay.status:SetText(("Edit Mode · FamiliarPad    %s: %s    Snap: %s (%s)    Changes: %d"):format(
@@ -821,12 +892,7 @@ function EditMode.Enter()
 	end
 	state.at = state.pieces[1]
 	-- (Pieces that show only while held, the rings and the Main Menu, are held open under their
-	-- boxes as a live preview: the author, 11 Dec.)
-	for _, piece in ipairs(state.pieces) do
-		if piece.Preview then
-			piece.Preview(true)
-		end
-	end
+	-- boxes as a live preview while picked: PaintAll, ShowPreviews.)
 	overlay:Show()
 	Grid()
 	Say("")
