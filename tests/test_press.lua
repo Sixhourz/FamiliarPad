@@ -83,9 +83,47 @@ function Run(ns)
 	MOCK.fired = {}
 	MOCK.Press("PAD2")
 	MOCK.UpdateDrivers()
+	MOCK.Press("PAD2", true)
+	equal(MOCK.fired[1], "spell:" .. SEAL, "one count, before the hold timer shows: still the tap")
+	-- Let go early (the author, 12 Dec): once the hold timer's ring shows (Hold Timer Delay, two counts),
+	-- letting go before the Hold casts nothing, not the tap.
+	equal(ns.pressClock:GetAttribute("earlyticks"), 2, "the clock knows when the ring shows")
+	MOCK.fired = {}
+	MOCK.Press("PAD2")
+	MOCK.UpdateDrivers()
 	MOCK.UpdateDrivers()
 	MOCK.Press("PAD2", true)
-	equal(MOCK.fired[1], "spell:" .. SEAL, "two counts is still a tap")
+	equal(#MOCK.fired, 0, "two counts, the ring up, let go early: nothing casts")
+	-- (Hold Timer Off: no ring ever shows, so a short press stays the tap.)
+	ns.db.holdTimer = "off"
+	ns.SyncHoldClock()
+	equal(ns.pressClock:GetAttribute("earlyticks"), nil, "Hold Timer Off: no early window")
+	MOCK.Press("PAD2")
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers()
+	MOCK.Press("PAD2", true)
+	equal(MOCK.fired[1], "spell:" .. SEAL, "Hold Timer Off: two counts is still a tap")
+	ns.db.holdTimer = nil
+	-- (Hold Timer Delay as long as the Hold: the ring shows only once full, so no early window.)
+	ns.db.holdTimerDelay = 3
+	ns.SyncHoldClock()
+	MOCK.fired = {}
+	MOCK.Press("PAD2")
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers()
+	MOCK.Press("PAD2", true)
+	equal(MOCK.fired[1], "spell:" .. SEAL, "Delay as long as the Hold: two counts is a tap")
+	ns.db.holdTimerDelay = nil
+	ns.SyncHoldClock()
+	-- (In a fight too: the release decides in secure code.)
+	MOCK.EnterCombat()
+	MOCK.fired = {}
+	MOCK.Press("PAD2")
+	MOCK.UpdateDrivers()
+	MOCK.UpdateDrivers()
+	MOCK.Press("PAD2", true)
+	equal(#MOCK.fired, 0, "in a fight, let go early: nothing casts")
+	MOCK.LeaveCombat()
 	MOCK.fired = {}
 	MOCK.Press("PAD2")
 	for _ = 1, 3 do

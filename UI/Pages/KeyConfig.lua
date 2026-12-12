@@ -87,12 +87,18 @@ UI.AddPage({
 					{ label = "Hold Timer", kind = "choice", default = "both",
 						choices = UI.HoldTimer.MODES,
 						get = function() return UI.HoldTimer.Mode() end,
-						set = function(value) UI.HoldTimer.SetMode(value) end,
-						about = "While a button with a Hold is held, a ring fills round it on the bar; once it is full, letting go does the Hold, and the Hold's picture shows. Bar and Crosshair: a small copy under the crosshair too, so your eyes can stay on the fight. Off: no ring." },
+						set = function(value)
+							UI.HoldTimer.SetMode(value)
+							ns.SyncHoldClock()
+						end,
+						about = "While a button with a Hold is held, a ring fills round it on the bar; once it is full, letting go does the Hold, and the Hold's picture shows; let go before then and nothing happens. Bar and Crosshair: a small copy under the crosshair too, so your eyes can stay on the fight. Off: no ring." },
 					{ label = "Hold Timer Delay", kind = "choice", default = 2,
 						choices = UI.HoldTimer.DELAYS,
 						get = function() return UI.HoldTimer.Delay() end,
-						set = function(value) ns.db.holdTimerDelay = value end,
+						set = function(value)
+							ns.db.holdTimerDelay = value
+							ns.SyncHoldClock()
+						end,
 						about = "How long a button is held before the hold timer shows, so a quick tap never shows it. As long as the Hold Time or longer: the ring shows only once it is full." },
 					{ label = "Crosshair Hold Ring Size", kind = "choice", default = UI.HoldTimer.CROSS_DEFAULT,
 						choices = UI.HoldTimer.CROSS_SIZES,

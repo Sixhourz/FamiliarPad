@@ -77,9 +77,28 @@ end
 -- clock is secure, so a change waits for the fight to end (it is only an attribute).
 function ns.SetHoldTicks(ticks)
 	ns.db.holdTicks = ticks
-	if not InCombatLockdown() then
-		ns.pressClock:SetAttribute("ticks", ticks)
+	ns.SyncHoldClock()
+end
+
+-- Let go early (the author, 12 Dec: "if I'm doing a hold spell, and stop before it finishes, the spell
+-- that is also on that slot gets cast afterward"): from the count the hold timer's ring shows at
+-- (Hold Timer Delay, UI/HoldTimer.lua) until the Hold's, a release casts nothing. Before the ring,
+-- it is the tap as ever. With Hold Timer Off no ring ever shows, so a short press stays a tap.
+-- (Controller Forever's Long Press has no such window: its short press is always the tap.)
+function ns.HoldEarlyTicks()
+	if (ns.db.holdTimer or "both") == "off" then
+		return nil
 	end
+	return math.max(1, ns.db.holdTimerDelay or 2)
+end
+
+-- The clock's counts are secure attributes, so a change waits for the fight to end.
+function ns.SyncHoldClock()
+	if InCombatLockdown() then
+		return
+	end
+	ns.pressClock:SetAttribute("ticks", ns.db.holdTicks)
+	ns.pressClock:SetAttribute("earlyticks", ns.HoldEarlyTicks())
 end
 
 local PREFIX = { [""] = "n-", LT = "l-", RT = "r-", LTRT = "lr-", LB = "lb-", RB = "rb-", LBRB = "lbrb-",
@@ -481,7 +500,17 @@ local PRESS = [[
 		return
 	end
 	self:SetAttribute("padline-pending", nil)
-	local held = (self:GetAttribute("padline-ticks") or 0) >= (control:GetFrameRef("clock"):GetAttribute("ticks") or 3)
+	local ticks = self:GetAttribute("padline-ticks") or 0
+	local clock = control:GetFrameRef("clock")
+	local held = ticks >= (clock:GetAttribute("ticks") or 3)
+	-- (Let go early, the author 12 Dec: once the hold timer shows, the press is a Hold or nothing. A
+	-- release after its ring came up and before it filled casts nothing; before the ring, a tap.)
+	local early = clock:GetAttribute("earlyticks")
+	if not held and early and ticks >= early then
+		CLEAR
+		self:SetAttribute("padline-last", "hold let go early: nothing")
+		return
+	end
 	local mode = "hold-"
 	if not held then
 		mode = PlayerInCombat() and "combat-" or "idle-"
@@ -1761,7 +1790,7 @@ function ns.ApplyBinds(why)
 		ns.GroupWalkApply(on)
 	end
 	clock:SetAttribute("count", holds)
-	clock:SetAttribute("ticks", ns.db.holdTicks)
+	ns.SyncHoldClock()
 	ns.Log("bind", "%d buttons taken from the game (%s)", ns.BoundButtons(), why or "login")
 	ns.Send("BINDS_APPLIED")
 	return true
@@ -1776,9 +1805,7 @@ function ns.BoundButtons()
 end
 
 ns.On("PLAYER_REGEN_ENABLED", function()
-	if clock:GetAttribute("ticks") ~= ns.db.holdTicks then
-		clock:SetAttribute("ticks", ns.db.holdTicks) -- (Hold Time changed in the fight)
-	end
+	ns.SyncHoldClock() -- (Hold Time or the hold timer changed in the fight)
 	if pending then
 		local why = pending
 		pending = nil
