@@ -171,7 +171,7 @@ local function FreeText()
 end
 GameBags.FreeText = FreeText
 
--- The band's words: with a note (the kind the pointer is on, UI/BagGroups.lua) between the two.
+-- The band's words: with a note (a kind of item, when a part of the bag names one) between the two.
 local note
 local function Title()
 	local text, free, total = FreeText()

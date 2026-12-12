@@ -935,14 +935,12 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   `UpdateSearchBox` (`SmartNavigation:RefreshButtonGroups`), which `Update` calls right after `UpdateFilterIcon`.
   BagPad Forever 1.5.4 (MIT) places the cells again in post-hooks of `UpdateItemLayout` and `UpdateFilterIcon`, so
   the rebuilt grid matches, and the author saw its grouped bag keep L2 / R2 and the pointer working (11 Dec). FamiliarPad's
-  Group Items (UI/BagGroups.lua) deals the game's own anchors out again in another order: no place is added, so
-  the grid keeps the game's shape. Unproven until seen in the game: that each cell has exactly one anchor after the
-  game's layout (if not, nothing is arranged and `/fpad check` says so), and whether cells are protected in a fight
-  (if they are, the arranging waits for the fight's end).
-  Seen 12 Dec 9:54 AM (first try in the game, main 2ee0bcc): 72 cells and bag pictures were found but not all of
-  them carried the grid's anchor, so nothing was arranged. Not every picture `GamepadBagBar:GetBagButton` gives is
-  in the bag's grid. Since then only the things on the grid's anchor (the one most cells have) are dealt out; the
-  rest are left where the game left them, and the log counts both.
+  Group Items (main 2ee0bcc and adb051a; taken out the same day, 12 Dec: the author wanted tabs by kind, and an
+  order by kind is what the game's Clean Up Bags gives already) dealt the game's own anchors out again in another
+  order. Its first try in the game (9:54 AM) arranged nothing: 72 cells and bag pictures were found but not all of
+  them carried the grid's anchor. So not every picture `GamepadBagBar:GetBagButton` gives is in the bag's grid;
+  whoever moves cells next takes only the things on the anchor most cells have. Still unseen in the game: cells
+  dealt out to other places with the pointer working, and whether cells are protected in a fight.
 - A bag item's cooldown is drawn by the game's own cell (`ContainerFrameItemButtonMixin:UpdateCooldown`,
   containerframe.lua 5613773 l.1990: `C_Container.GetContainerItemCooldown(bag, slot)` into
   `CooldownFrame_Set(self.Cooldown, start, duration, enable)`, on every bag update and `BAG_UPDATE_COOLDOWN`).
