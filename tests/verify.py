@@ -38,6 +38,7 @@ ADDON = TESTS.parent
 # FamiliarPadTrigger1 / 2 (Double Tap: LT's and RT's keys while their switch is On).
 # FamiliarPadHealer (Healer D-pad: its special action switches it on and off, in a fight too).
 # FamiliarPadGroupWalk (Walk Group Frames: its special action targets where the walk stands).
+# FamiliarPadSpellbookKeys (the spellbook's Bind and Edit Action Bar keys while it is open: UI/GameBind.lua).
 # Named tooltips, one by one (GameTooltipTemplate finds its lines by the tooltip's name): the
 # Target Tooltip and the lines and health bar the template names after it.
 ALLOWED_GLOBALS = {"FamiliarPadDB", "FamiliarPadCharDB", "SLASH_FAMILIARPAD1", "SLASH_FAMILIARPAD2"}
@@ -821,7 +822,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "Run"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys", "FamiliarPadSpellbookKeys")}
     failures = list(g.FAILURES.values())
     if leaks:
         failures.append("globals leaked: " + ", ".join(sorted(leaks)))

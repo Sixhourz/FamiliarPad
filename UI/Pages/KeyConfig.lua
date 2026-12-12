@@ -116,6 +116,13 @@ UI.AddPage({
 						set = function(value) ns.MainMenu.SetBackFirst(value) end,
 						dim = function() return not ns.db.mainMenu.start end,
 						about = "On: {menu} backs out first. A window, a pop-up or a spell waiting for its target: the game closes it, in its own order, as Escape does. Your target: cleared, as {right} does. Once nothing is left, {menu} opens FamiliarPad's Main Menu. In a fight it clears the target, then opens the Main Menu (a window open in a fight closes with {right}). Off: {menu} opens the Main Menu at once. Needs {menu} Opens FamiliarPad's Main Menu." },
+					{ label = "Spellbook Opens Quick Bind", kind = "toggle", default = true,
+						get = function() return ns.db.spellbookQuickBind end,
+						set = function(value)
+							ns.db.spellbookQuickBind = value
+							if UI.GameBind then UI.GameBind.Refresh() end
+						end,
+						about = "On: in the spellbook, {left} (Bind) opens Quick Bind with that spell in hand, and {top} (Edit Action Bar) opens Quick Bind. Off: the game's own Bind and Edit Action Bar. A bag item's More Actions has Quick Bind either way." },
 				} },
 			},
 			{

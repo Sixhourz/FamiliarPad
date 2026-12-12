@@ -67,6 +67,7 @@ UI\Actions.lua
 UI\Flyout.lua
 UI\QuickMark.lua
 UI\QuickBind.lua
+UI\GameBind.lua
 UI\Pages\Home.lua
 UI\Pages\YourButtons.lua
 UI\Pages\AllActions.lua

@@ -1215,6 +1215,9 @@ function Quick.Leave(quiet)
 	overlay.host:Hide()
 	overlay:Hide()
 	ns.Log("ui", "quick bind: closed")
+	if UI.GameBind then
+		UI.GameBind.Refresh() -- (the spellbook under it: its two keys are FamiliarPad's again)
+	end
 	if reopen and UI.Open then
 		if back and back.section and back.tab and not back.hidden then
 			UI.Open(back.section, back.tab)

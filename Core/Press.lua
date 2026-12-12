@@ -1632,8 +1632,11 @@ function ns.ApplyBinds(why)
 	wipe(bound)
 	wipe(straightKeys)
 	local holds = 0
-	-- (With the game's Gamepad mode off FamiliarPad takes no button: every key is the game's.)
-	local on = ns.Active()
+	-- (With the game's Gamepad mode off FamiliarPad takes no button: every key is the game's. The
+	-- same while the game's own Bind or Edit Action Bar is open, ns.GameBindOpen: its frame takes
+	-- the presses itself and lets them on to the bindings, so a FamiliarPad button would cast too.
+	-- the author's 4:32 PM log, 11 Dec.)
+	local on = ns.Active() and not (ns.GameBindOpen and ns.GameBindOpen())
 	local healing = ns.HealerTakes and ns.HealerTakes() or false
 	local walking = ns.GroupWalkTakes and ns.GroupWalkTakes() or false
 	for _, entry in ipairs(ns.SPOTS) do
