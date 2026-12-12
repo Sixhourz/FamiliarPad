@@ -948,8 +948,9 @@ def engine_folder():
 
 
 ENGINE = None
+SKIPS = {}  # (test files that skipped, and why: printed with their names)
 UNDECIDED_HITS = {}  # (the write guard's catches not yet ruled on that a test hit: printed at the end)
-ENGINE_FILES = ["widget_api.lua", "mock_wow.lua", "mock_secure.lua", "guard.lua"]
+ENGINE_FILES = ["widget_api.lua", "mock_wow.lua", "mock_secure.lua", "guard.lua", "gamefiles.lua"]
 # FamiliarPad's own names the write guard never walks (its saved settings, set before it loads).
 GUARD_SKIP = ["FamiliarPadDB", "FamiliarPadCharDB"]
 
@@ -959,6 +960,8 @@ def run(test):
     ENGINE = ENGINE or engine_folder()
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(HARNESS)
+    # (The engine's cache of the game's own files, never committed: a test that needs them skips without.)
+    lua.globals().TWIN_CACHE = (ENGINE.parent / "cache").as_posix()
     load = lua.eval("function(code, name) return assert(loadstring(code, '@' .. name)) end")
     call = lua.globals().Call
 
@@ -991,9 +994,11 @@ def run(test):
     for atlas in sorted(set(g.MOCK.atlasesUsed.values())):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
-    leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "Run"}
+    leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "Run", "SKIPPED"}
     leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys", "FamiliarPadSpellbookKeys", "FamiliarPadBagMenu")}
     failures = list(g.FAILURES.values())
+    if g.SKIPPED and not failures:
+        SKIPS[test.name] = g.SKIPPED
     failures += ["write guard: " + v for v in g.MOCK.guard.violations.values()]
     for entry in g.MOCK.guard.undecided.values():
         if entry.hits:
@@ -1034,6 +1039,8 @@ def main():
             print(f"FAIL {test.name}")
             for failure in failures:
                 print("   ", failure)
+        elif test.name in SKIPS:
+            print(f"skip {test.name}: {SKIPS[test.name]}")
         else:
             print(f"ok   {test.name} ({checks} checks)")
     if UNDECIDED_HITS:
