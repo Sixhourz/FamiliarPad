@@ -61,6 +61,10 @@ local function Rows()
 	end
 	-- (Point at Minimap, the test the author picked 12 Dec: UI/MinimapPoint.lua.)
 	table.insert(rows, { kind = "point", text = "Point at Minimap", atlas = UI.MinimapPoint.CROSS })
+	-- (Add-on Buttons, UI/AddonButtons.lua: the box of other add-ons' minimap buttons, while it is On.)
+	if UI.AddonButtons.IsOn() then
+		table.insert(rows, { kind = "addons", text = "Add-on Buttons", atlas = "ui-hud-minimap-addon-indicator" })
+	end
 	return rows
 end
 
@@ -84,7 +88,7 @@ local function Draw()
 			local typed = row.kind == "type"
 			widget.box:SetShown(typed)
 			widget.tick:SetShown(typed and Active(row) and true or false)
-			widget.pic:SetShown((typed or row.kind == "point") and (row.atlas or row.texture) ~= nil)
+			widget.pic:SetShown((typed or row.kind == "point" or row.kind == "addons") and (row.atlas or row.texture) ~= nil)
 			if row.atlas and UI.HasArt(row.atlas) then
 				widget.pic:SetAtlas(row.atlas)
 				widget.pic:SetTexCoord(0, 1, 0, 1)
@@ -162,7 +166,10 @@ local function Run()
 	if not row then
 		return
 	end
-	if row.kind == "point" then
+	if row.kind == "addons" then
+		UI.AddonButtons.Open() -- (it closes this menu: one thing has the pad)
+		return
+	elseif row.kind == "point" then
 		UI.MinimapPoint.Start()
 		UI.Sound("open")
 		Draw()

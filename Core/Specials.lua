@@ -121,6 +121,13 @@ ns.SPECIALS = {
 		icon = "Interface\\Icons\\INV_Misc_Map_01",
 		Macro = function() return "/fpad minimap point" end,
 	},
+	-- (the author, 13 Dec: other add-ons' minimap buttons in one box. UI/AddonButtons.lua.)
+	ADDONBUTTONS = {
+		text = "Add-on Buttons",
+		atlas = "ui-hud-minimap-addon-indicator",
+		icon = "Interface\\Icons\\INV_Misc_Bag_10",
+		Macro = function() return "/fpad addons" end,
+	},
 	OPENPADLINE = {
 		text = "Open FamiliarPad",
 		icon = "Interface\\Icons\\INV_Gizmo_01",
@@ -398,6 +405,8 @@ ns.SPECIAL_ACTIONS = {
 	-- on its row; Help keeps the switch for that.)
 	{ action = { kind = "special", name = "MINIMAPPOINT" }, group = "Everyday", which = "idle",
 		about = "Point at Minimap: puts the pointer on the minimap; move it with {dpad} or {rstick} and the game names the dot under it, and it sticks there. {right} ends it. Out of a fight only." },
+	{ action = { kind = "special", name = "ADDONBUTTONS" }, group = "Everyday", which = "idle",
+		about = "Opens Add-on Buttons: other add-ons' minimap buttons in one box by the minimap. {dpad} moves, {bottom} clicks, {left} right-clicks, {right} closes. Out of a fight only, with Minimap Settings › Add-on Buttons On." },
 	{ action = { kind = "special", name = "OPENPADLINE" }, group = "Everyday", which = "idle",
 		builtin = function() return ns.db and ns.db.holdToOpen and "{l3} + {r3} held" or nil end,
 		about = "Opens FamiliarPad's window, or closes it. Out of a fight only, as the window is." },

@@ -145,6 +145,7 @@ UI\GameTracker.lua
 UI\BagMenu.lua
 UI\MinimapPoint.lua
 UI\MinimapMenu.lua
+UI\AddonButtons.lua
 UI\BagMoves.lua
 UI\Chat.lua
 UI\Setup.lua

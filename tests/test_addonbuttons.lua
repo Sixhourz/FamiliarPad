@@ -1,0 +1,176 @@
+-- Add-on Buttons (UI/AddonButtons.lua): other add-ons' minimap buttons in one box.
+--  1. Off (the default) nothing is taken; On, out of a fight, every add-on button on the minimap goes into
+--     the box and the minimap shows the game's add-on mark with their number; Off gives each back as it was.
+--  2. Never taken: the game's own (a global its code made, a name on the game's list), a map pin (a
+--     name ending in a number), an unnamed frame, one too small or too big, one with no click, a protected
+--     one; LibDBIcon's own list is taken whatever its size.
+--  3. /fpad addons, the mark's click, Minimap Settings' row and the special action open it; not in a fight,
+--     and a fight closes it.
+--  4. A-Z by name; the D-pad moves on the grid; the selected one's own tooltip; {bottom} its left click,
+--     {left} its right click; every pad key is the box's; {right} closes.
+--  5. After a click the keys go back at once and the box closes once no menu is open.
+--  6. Its drag is off while in the box and back after; its add-on placing it again puts it back in its cell.
+--  7. The layout check at every screen.
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.uiParentSize = { 1920, 1080 }
+	Minimap:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -20, -40)
+end
+
+function Run(ns)
+	local UI = ns.UI
+	local Box = UI.AddonButtons
+	ns.db.welcomed = true
+	SlashCmdList.FAMILIARPAD("debug")
+	local function On(key) return GetBindingAction(key) end
+
+	-- Other add-ons' buttons, made as they make them (after FamiliarPad has loaded).
+	local clicks = {}
+	local function Button(name, parent, size, owner)
+		local b = CreateFrame("Button", name, parent or Minimap)
+		b:SetSize(size or 31, size or 31)
+		b:SetPoint("CENTER", Minimap, "CENTER", 60, -60)
+		b:SetScript("OnClick", function(self, which) table.insert(clicks, (name or "?") .. " " .. tostring(which)) end)
+		if name then
+			MOCK.globalOwners[name] = owner or "SomeAddon"
+		end
+		return b
+	end
+	local questie = Button("LibDBIcon10_Questie")
+	local entered = {}
+	questie:SetScript("OnEnter", function() table.insert(entered, "Questie in") end)
+	questie:SetScript("OnLeave", function() table.insert(entered, "Questie out") end)
+	local drag = function() end
+	questie:SetScript("OnDragStart", drag)
+	questie:RegisterForDrag("LeftButton")
+	local hitlist = Button("HitlistMinimapButton")
+	local atlas = Button("LibDBIcon10_AtlasLoot", Minimap, 80) -- (big, but LibDBIcon lists it)
+	local pin = Button("GatherMatePin12")
+	local unnamed = Button(nil)
+	local tiny = Button("TinyMinimapButton", Minimap, 8)
+	local game = Button("GameTimeFrame", Minimap, 31)
+	local gameMade = Button("SomeGameMinimapThing")
+	MOCK.globalOwners.SomeGameMinimapThing = nil -- (the game's own code made it)
+	local noClick = Button("NoClickMinimapButton")
+	noClick:SetScript("OnClick", nil)
+	local guarded = Button("GuardedMinimapButton")
+	guarded.protected = true
+	LibStub = { GetLibrary = function(_, name)
+		if name == "LibDBIcon-1.0" then
+			return { objects = { Questie = questie, AtlasLoot = atlas } }
+		end
+	end }
+
+	-- 1.
+	Box.Gather()
+	check(not Box.Taken(questie) and questie:GetParent() == Minimap, "Off (the default): nothing taken")
+	check(not Box.Mark():IsShown(), "and no mark on the minimap")
+	ns.db.addonButtons.on = true
+	Box.Gather()
+	check(Box.Taken(questie) and Box.Taken(hitlist) and Box.Taken(atlas), "On: LibDBIcon's and the minimap's add-on buttons taken")
+	check(questie:GetParent() ~= Minimap and not questie:IsVisible(), "gone from the minimap")
+	check(Box.Mark():IsShown(), "the game's add-on mark on the minimap")
+	equal(Box.Mark().Text:GetText(), 3, "with how many")
+	-- 2.
+	for _, f in ipairs({ pin, unnamed, tiny, game, gameMade, noClick, guarded }) do
+		check(not Box.Taken(f) and f:GetParent() == Minimap, "left alone: " .. tostring(f:GetName()))
+	end
+	-- 6.
+	equal(questie:GetScript("OnDragStart"), nil, "its drag is off in the box")
+
+	-- 3.
+	SlashCmdList.FAMILIARPAD("addons")
+	check(Box.IsOpen(), "/fpad addons opens the box")
+	check(questie:IsVisible(), "the buttons show in it")
+	local frame = Box.Frame()
+	-- 4.
+	local names = {}
+	for _, f in ipairs(Box.Shown()) do
+		table.insert(names, Box.NameOf(f))
+	end
+	equal(table.concat(names, " | "), "AtlasLoot | Hitlist | Questie", "A-Z by name; LibDBIcon's name, the frame's made readable")
+	equal(frame.name:GetText(), "AtlasLoot", "the selected one's name under the grid")
+	equal(On("PAD1"), "CLICK FamiliarPadAddonButtons:LeftButton", "Cross is the box's")
+	equal(On("PADDRIGHT"), "CLICK FamiliarPadAddonButtons:dright", "and the D-pad")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PADDRIGHT")
+	equal(Box.Selected(), questie, "D-pad Right twice: Questie")
+	equal(entered[#entered], "Questie in", "its own tooltip shows")
+	MOCK.Pad("PADDRIGHT")
+	equal(Box.Selected(), questie, "no further than the row's end")
+	MOCK.Pad("PADDLEFT")
+	equal(entered[#entered], "Questie out", "moving off: its tooltip goes")
+	MOCK.Pad("PADDRIGHT")
+	MOCK.Pad("PAD3")
+	equal(clicks[#clicks], "LibDBIcon10_Questie RightButton", "Square: its right click")
+	-- 5.
+	check(On("PAD1") ~= "CLICK FamiliarPadAddonButtons:LeftButton", "after a click the keys go back at once")
+	DropDownList1 = CreateFrame("Frame", "DropDownList1", UIParent)
+	DropDownList1:Show()
+	Box.Tick(nil, 0.3)
+	check(frame:IsShown(), "the box waits while a menu is open")
+	DropDownList1:Hide()
+	Box.Tick(nil, 0.3)
+	check(not Box.IsOpen() and not frame:IsShown(), "and closes once it is closed")
+	Box.Mark():Click("LeftButton")
+	check(Box.IsOpen(), "the mark's click opens it")
+	MOCK.Pad("PAD1")
+	equal(clicks[#clicks], "LibDBIcon10_AtlasLoot LeftButton", "Cross: its left click")
+	Box.Tick(nil, 0.3)
+	check(not Box.IsOpen(), "closed after the click")
+	-- Minimap Settings' row and the special action.
+	SlashCmdList.FAMILIARPAD("minimap")
+	local menu = UI.MinimapMenu
+	local rows = menu.State().rows
+	equal(rows[#rows].text, "Add-on Buttons", "Minimap Settings by the minimap has an Add-on Buttons row")
+	menu.State().at = #rows
+	MOCK.Pad("PAD1")
+	check(Box.IsOpen() and not menu.IsOpen(), "its row opens the box in its place")
+	MOCK.Pad("PAD2")
+	check(not Box.IsOpen(), "Circle closes it")
+	check(On("PAD2") ~= "CLICK FamiliarPadAddonButtons:right", "and gives the keys back")
+	equal(ns.SpecialMacro("ADDONBUTTONS"), "/fpad addons", "the special action runs /fpad addons")
+	SlashCmdList.FAMILIARPAD("addons")
+	MOCK.EnterCombat()
+	check(not Box.IsOpen(), "a fight closes it")
+	SlashCmdList.FAMILIARPAD("addons")
+	check(not Box.IsOpen(), "and it doesn't open in one")
+	MOCK.LeaveCombat()
+
+	-- 6. Its add-on places it on the minimap again (LibDBIcon's Refresh): back in its cell.
+	SlashCmdList.FAMILIARPAD("addons")
+	questie:ClearAllPoints()
+	questie:SetPoint("CENTER", Minimap, "CENTER", 50, 50)
+	MOCK.Advance(0.1)
+	local _, anchor = questie:GetPoint(1)
+	check(anchor ~= Minimap, "an add-on placing its button again: put back in its cell")
+
+	-- 7.
+	for _, size in ipairs(MOCK.SCREENS) do
+		MOCK.uiParentSize = { size[1], size[2] }
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
+			check(false, ("Add-on Buttons at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	Box.Close("test")
+
+	-- 1. Off: each back as it was.
+	ns.db.addonButtons.on = false
+	Box.Gather()
+	check(questie:GetParent() == Minimap and not Box.Taken(questie), "Off: given back to the minimap")
+	local point, rel, _, x, y = questie:GetPoint(1)
+	equal(point .. tostring(rel == Minimap) .. x .. "," .. y, "CENTERtrue60,-60", "where its add-on put it")
+	equal(questie:GetScale(), 1, "at its own scale")
+	equal(questie:GetScript("OnDragStart"), drag, "its drag back")
+	check(questie:IsVisible(), "shown on the minimap again")
+	check(not Box.Mark():IsShown(), "the mark gone")
+	LibStub, DropDownList1 = nil, nil
+	for _, name in ipairs({ "LibDBIcon10_Questie", "HitlistMinimapButton", "LibDBIcon10_AtlasLoot", "GatherMatePin12",
+		"TinyMinimapButton", "GameTimeFrame", "SomeGameMinimapThing", "NoClickMinimapButton", "GuardedMinimapButton" }) do
+		_G[name] = nil -- (the other add-ons', made for this test only)
+	end
+end

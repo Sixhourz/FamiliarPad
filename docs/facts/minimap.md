@@ -1,6 +1,6 @@
 # The minimap: what an add-on can read, and the pointer
 
-Read before anything that names, marks or points at things on the minimap (Point at Minimap, UI/MinimapPoint.lua;
+Read before anything that names, marks or points at things on the minimap, or moves what sits round it (Point at Minimap, UI/MinimapPoint.lua; Add-on Buttons, UI/AddonButtons.lua;
 Minimap Settings, UI/MinimapMenu.lua). Research 12 Dec (board MinimapNodeNames on the mockups canvas).
 
 ## The dots can't be read
@@ -47,3 +47,26 @@ Minimap Settings, UI/MinimapMenu.lua). Research 12 Dec (board MinimapNodeNames o
 - **File.** The camelot minimap is drawn from the c60 atlas set: `ui-hud-minimap-frame-generic-mask` exists only as
   `-c60` (atlas set 1), and the camelot minimap.lua (fdid 8539480) asks for it and `UI-HUD-Minimap-Frame`.
   Which picture the game uses for a gathering dot is not known (not in objecticonsatlasc60.blp, fdid 8199012).
+
+## Other add-ons' buttons round the minimap (Add-on Buttons, UI/AddonButtons.lua)
+
+- **CF.** Controller Forever 3.9.69 has an Addon Drawer (ControllerForever_MinimapDocker.lua, Off at first): it
+  finds LibDBIcon-1.0's buttons through LibStub (`lib.objects`, `GetButtonList`) and the named add-on buttons among
+  the children of `Minimap`, `MinimapCluster`, its `MinimapContainer` and `MinimapBackdrop`; it never takes a global
+  the game's own code made (`issecurevariable(_G, name)` true), a protected or forbidden frame, map pins (by name), or
+  anything without an OnClick; it parents each into its drawer, scales it to the cell, switches its drag off and puts
+  all of that back when turned off; a small button on the map's edge opens it; with the controller, override
+  bindings make the D-pad move, A and X a left and a right "CLICK <button>" and B close; the drawer closes after a
+  click once any menu it opened (the Menu manager's, DropDownList1-3, a frame anchored to the button) is closed.
+  Out of a fight only with the controller. ConsolePort has nothing for it.
+- **File.** The camelot minimap has the game's own add-on button, `AddonCompartmentFrame` (blizzard_minimap camelot
+  addoncompartment.xml 8539476, .lua 8539478, 1.60.1.71309): a DropdownButton under the clock (`GameTimeFrame`)
+  drawn with the atlas `ui-hud-minimap-addon-indicator` (23 by 22) and the count of add-ons registered with it, and
+  shown only when that count is over 0 (mainline addoncompartment.lua 5612964, `UpdateDisplay`). It lists add-ons
+  that register through their TOC or `AddonCompartmentFrame:RegisterAddon`, as a menu, not their minimap buttons.
+  FamiliarPad never touches it (CF doesn't either); Add-on Buttons draws its own button with the same atlas.
+- **File.** The camelot tracking button is drawn with `ui-hud-minimap-tracking-button` (minimaptrackingbutton.xml
+  8539485). `MiniMapButtonTemplate` (shared minimapbuttontemplate.xml 7735805) is the classic round button.
+- **Unseen.** Whether an add-on's own click (`Button:Click(which)` run from the box's pad press) does everything a
+  mouse click does for every add-on in the author's list (AtlasLoot, Questie, TradeSkillMaster, Leatrix Maps,
+  WhatsTraining, LayerSwap, Forever Dungeon Journal through LibDBIcon; Hitlist, MiniPie, Goldwright their own).

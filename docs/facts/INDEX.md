@@ -23,7 +23,7 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [menus-flyouts.md](menus-flyouts.md): Bag tooltips and cooldowns, the character panel, an item's Bind, spellbook flyouts, Square at the bank and mailbox
 - [chat.md](chat.md): Hiding the game's chat (Hide Chat) and fading the game's parts (Immersion Mode)
 - [bags.md](bags.md): The game's bags
-- [minimap.md](minimap.md): The minimap: its dots can't be read, the game names them only under the real pointer, moving that pointer
+- [minimap.md](minimap.md): The minimap: its dots can't be read, the game names them only under the real pointer, moving that pointer, other add-ons' buttons round it (Add-on Buttons)
 - [window-list.md](window-list.md): The game's window list (L2 / R2 between windows): how a window joins, what still taints, Goldwright, Controller Forever, BagPad
 - [recorder.md](recorder.md): Reading the recorder's lines (input lines are the pad's own state), the key owner as seen On, other add-ons' blocked calls
 - [tracker.md](tracker.md): The objectives tracker: its modules, the pad's moves on it, the watch order, FamiliarPad's zone order and look

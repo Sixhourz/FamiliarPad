@@ -33,4 +33,13 @@ for _, method in ipairs({ "Show", "Hide" }) do
 		"GameTooltip is the game's shared tooltip, drawn into by its owner; only while FamiliarPad's control owns it. Unseen")
 end
 
+-- (Add-on Buttons, 13 Dec.) Other add-ons' minimap buttons, never the game's (UI/AddonButtons.lua's Wanted: issecurevariable
+-- and the game's names): their drag is switched off while they sit in the box and put back after. CF: Controller
+-- Forever's Addon Drawer does the same (3.9.69, MinimapDocker suspendDrag). The twin can't tell another add-on's frame
+-- from the game's, so the targets are the test's add-on buttons by their names. Unseen.
+for _, target in ipairs({ "LibDBIcon10_.*", "HitlistMinimapButton" }) do
+	Allow("UI/AddonButtons.lua", "call", "SetScript", target,
+		"CF, unseen: another add-on's minimap button, its drag off while in Add-on Buttons and back after (not the game's)")
+end
+
 -- Caught, undecided (reported to the overseer): none now. (The nameplate fields went with main 35edc2c.)

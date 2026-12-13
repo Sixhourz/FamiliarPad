@@ -9,6 +9,8 @@ local _, ns = ...
 -- Every game picture (atlas) FamiliarPad draws. tests/verify.py keeps this list and its own
 -- KNOWN_ATLASES (with where each was seen) the same.
 ns.GAME_ATLASES = {
+	-- (Add-on Buttons, UI/AddonButtons.lua: the game's own add-on mark on the minimap)
+	"ui-hud-minimap-addon-indicator",
 	-- (Sample nameplates in Live Preview, UI/NameplateSamples.lua: the game's nameplate art)
 	"UI-HUD-CoolDownManager-Bar", "UI-HUD-CoolDownManager-Bar-BG", "ui-hud-nameplates-importantcast",
 	"UI-HUD-Nameplates-Aggro-Flare", "nameplates-icon-elite-gold",

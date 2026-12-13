@@ -488,7 +488,7 @@ function Run(ns)
 	equal(mapPage.back, UI.CombatToolsPage, "whose Back is Interface › Combat Tools, where its row is")
 	local shownNames = {}
 	for _, row in ipairs(mapPage.rows) do
-		if row.kind == "toggle" and UI.RowShown(row) then
+		if row.kind == "toggle" and UI.RowShown(row) and row.label ~= "Add-on Buttons" then -- (its own group: test_addonbuttons.lua)
 			table.insert(shownNames, row.label)
 		end
 	end

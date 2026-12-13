@@ -142,6 +142,30 @@ UI.MinimapPage = UI.AddPage({
 						end,
 						about = "How close the minimap is, as its own + and - or {rstick} in the game's Minimap Settings. 0 is farthest out." },
 				}, game = true },
+				{ "Add-on Buttons", {
+					{ label = "Add-on Buttons", kind = "toggle", default = ns.defaults.addonButtons.on,
+						get = function() return ns.db.addonButtons.on end,
+						set = function(value)
+							ns.db.addonButtons.on = value and true or false
+							UI.AddonButtons.Gather()
+						end,
+						about = "On: other add-ons' buttons round the minimap go into one box, and the minimap shows one button with how many there are. Click it, or open Add-on Buttons from Minimap Settings by the minimap, or bind the special action: {dpad} moves, {bottom} clicks, {left} right-clicks. The game's own buttons stay. Off: each goes back where its add-on put it." },
+					{ label = "Place", kind = "choice", default = ns.defaults.addonButtons.place, width = 200,
+						choices = (function()
+							local list = {}
+							for _, entry in ipairs(UI.AddonButtons.PLACES) do
+								table.insert(list, { entry[1], entry[2] })
+							end
+							return list
+						end)(),
+						shown = function() return ns.db.addonButtons.on end,
+						get = function() return ns.db.addonButtons.place end,
+						set = function(value)
+							ns.db.addonButtons.place = value
+							UI.AddonButtons.Place()
+						end,
+						about = "Where the Add-on Buttons button sits round the minimap." },
+				} },
 			},
 		})
 		-- (The game's list changes as you learn a tracking spell: the window reads every row again as
