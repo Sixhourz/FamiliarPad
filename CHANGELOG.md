@@ -4,7 +4,6 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
-- The bar shows {lb}'s and {rb}'s sets at its top corners, each with its shoulder's picture under it, so you can see what they hold without holding them (the game's bar only shows a shoulder's set while it is held, and FamiliarPad did the same). Holding the shoulder still shows its set on the top bar, as before, and its picture lights. Row puts them at the two ends; Compact, Show All Bars Off and FamiliarPad's Targeting Off don't show them.
 - The class ring is named for your class: Forms for a druid, Stances for a warrior, Stance Bar for any other class with one (it was "Forms and Stances" for everyone). A paladin no longer gets it beside Auras: the Auras ring is now the game's own aura list, in its order, the aura you are in glowing.
 - Walk Group Frames works with nothing to set up: hold {lt} and {lb} together and {dpad} steps over your party or raid frames as they sit on the screen, targeting each, in a fight too. {lb} held alone is still its own set, whatever you put there. Targeting › Game's Targeting has a Walk Group Frames switch (On at first, with FamiliarPad's Targeting), Targeting Buttons lists it, and the special action Walk Group Frames on a button of your choice moves the hold to that button.
 - Live Preview: the sample nameplates are drawn again the moment a nameplate setting changes (Style, Size, Buff/Debuff Scale and the rest didn't show until you moved to another row).
