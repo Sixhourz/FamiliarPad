@@ -29,6 +29,8 @@
 --      always puts Now back: nothing swapped is ever saved.
 --   4. A time under half a second (row.time) plays four times slower and the tag says Slow ×4
 --      (Live.Stretch, read by what plays it). Only the preview is slowed.
+--   page.live.Changed(row): the row's value changed; a preview drawn from the settings draws again
+--   (the sample nameplates: the author's game, 13 Dec, "Changing the look settings doens't update").
 --   page.live.beforeAfter = false: a page whose rows can't take turns (Camera: you can't feel two
 --   values at once; Interact: its switch moves a pick onto a button).
 --   Target(row) is told the row picked, so the mark can follow the part of the screen it changes.
@@ -323,6 +325,9 @@ function Live.Row(page, row)
 			Unshadow(row)
 			current.now = value
 			current.phase = "now"
+			if page.live.Changed then
+				Try("changed", page.live.Changed, row)
+			end
 			Play()
 		end
 	end

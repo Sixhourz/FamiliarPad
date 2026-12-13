@@ -34,3 +34,6 @@ What is known of the game's nameplates for FamiliarPad's Nameplates pages and th
   driver's `GetNamePlateScale` / `GetNamePlateWidth` / `GetNamePlateHeight` only read. Its preview
   strings: "Previewing - Enemy NPC" (UNIT_NAMEPLATES_PREVIEW_ENEMY_NPC, and _ENEMY_PLAYER,
   _FRIENDLY_NPC, _FRIENDLY_PLAYER), name "Target Name", spell "Spell Name". Not for an add-on: see above.
+- **Seen** (the author's game, 13 Dec). FamiliarPad's samples are its own pictures, so nothing of the
+  game redraws them when a nameplate setting changes: they must be drawn again at each change
+  (`page.live.Changed`). Twin: tests/test_nameplatesamples.lua "Style changed with the pad: the samples are drawn again at once".

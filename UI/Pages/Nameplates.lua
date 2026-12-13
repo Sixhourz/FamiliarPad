@@ -44,6 +44,8 @@ local function Live()
 		noPreview = NoPreview,
 		Focus = function(row) Samples.Show(row) end,
 		Stop = function() Samples.Show(nil) end,
+		-- (drawn again at each change: nothing else redraws them since they stopped replaying a cast)
+		Changed = function() Samples.Update() end,
 		Watch = function(row) return Samples.Watch(row) end,
 	}
 end

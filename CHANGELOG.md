@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Live Preview: the sample nameplates are drawn again the moment a nameplate setting changes (Style, Size, Buff/Debuff Scale and the rest didn't show until you moved to another row).
 - Chat Rules: the Restart On New column is a little wider, so its heading no longer runs into Show For at the game's true letter widths (now measured from the game itself).
 - Live Preview: Before and Now take turns only where the change is in something that moves or waits (Set change, the bar's cooldown, cast, alert and number samples, the progress bars' Motion, the ring's Open Animation and Tooltip Delay, the Interact Prompt's fades). Every other change shows at once and stays. The sample nameplates no longer replay their cast, and the Watch line sits under the sample instead of on its cast bar.
 - Interface › Combat Tools › Minimap Settings: Zoom is now the first row, above the tracking switches.
