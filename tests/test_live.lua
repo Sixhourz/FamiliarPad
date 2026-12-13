@@ -2,26 +2,20 @@
 -- R3 starts its live view, docked as one column down a side of the screen (Back leaves it), and marks the real thing with a gold edge
 -- and a tag naming the row picked. Things that only show in use get a stand-in while the page
 -- shows: the bar playing its layer change, a test cast, a ring held open. Leaving the page, or
--- closing the window, undoes all of it. Docked pages fit every screen.
+-- closing the window, undoes all of it.
 
-local SIZES = MOCK.SCREENS
+-- Docked pages fitting every screen: tests/test_live_fit_*.lua, one page a file (helpers: tests/shared_live.lua).
 
-function BeforeLoad()
-	MOCK.geometry = true
-	MOCK.class = "PALADIN"
-end
+local L = Shared("live")
+BeforeLoad = L.BeforeLoad
 
 function Run(ns)
 	local UI, Live = ns.UI, ns.UI.Live
 	-- A live page opens as any page; R3 starts its live view (the author, 8 Dec).
 	local function OpenLive(section, tab)
-		UI.Open(section, tab)
-		MOCK.Pad("PADRSTICK")
-		return UI.CurrentPage()
+		return L.OpenLive(ns, section, tab)
 	end
-	ns.db.welcomed = true
-	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
-	MOCK.uiParentSize = { 1920, 1080 }
+	L.Start(ns)
 
 	-- A page with nothing live: the window as it was.
 	UI.Open("Keybindings")
@@ -250,7 +244,7 @@ function Run(ns)
 	ns.db.cast.interrupt = "game"
 	UI.Select(page, targetRow)
 	check(not sample.edge:IsShown(), "Game's look: no edge")
-	for _, size in ipairs(SIZES) do
+	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.Select(page, targetRow)
 		MOCK.Flush()
@@ -318,72 +312,8 @@ function Run(ns)
 	equal(UI.window.docked, "left", "Camera: docked, so the world shows")
 	check(page.liveNote:GetText():find("felt, not drawn", 1, true), "its note says it is felt")
 
-	-- Every docked page fits every screen, in both views, with each row picked in turn: every row,
-	-- at the game's own text width (the author's screenshot of Moving, 12 Dec: Moving Style's About
-	-- ran under the prompts and two names into their sliders, on rows a step of 4 skipped).
-	MOCK.letterWidth = 0.56
-	for _, where in ipairs({ { "Interface", "Bar" }, { "Interface", "Set change" }, { "Interface", "Nameplates" },
-		{ "Interface", "Rings look" }, { "Interface", "Cast Bar" }, { "Camera and feel", "Camera" } }) do
-		for which, size in ipairs(SIZES) do
-			MOCK.uiParentSize = { size[1], size[2] }
-			-- (Every row on the smallest screen and at 1080p; every fourth on the rest, so the test
-			-- stays quick.)
-			local step = (which == 1 or which == 4) and 1 or 4
-			for _, view in ipairs({ false, true }) do
-				ns.db.advanced = view
-				OpenLive(where[1], where[2])
-				UI.FitToScreen()
-				page = UI.CurrentPage()
-				check(UI.window:GetWidth() * UI.window:GetScale() <= size[1] * 0.45,
-					("%s at %dx%d: the window leaves the screen to the game"):format(where[2], size[1], size[2]))
-				for index = 1, #page.rows, step do
-					UI.Select(page, index)
-					MOCK.Flush()
-					MOCK.ResolveLayout()
-					for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
-						check(false, ("%s at %dx%d, row %d: %s"):format(where[2], size[1], size[2], index, problem.text))
-					end
-				end
-			end
-		end
-	end
-	ns.db.advanced = false
-	MOCK.letterWidth = nil
-
-	-- The docked window never covers the piece its page previews (group 1 promise 11; overseer,
-	-- 10 Dec: at 1280 wide it covered the left end of the bar). Every layout of the bar, all
-	-- four sets showing, every screen, each row picked in turn (a row may move or grow it).
-	local function Apart(a, b)
-		return a.right <= b.left or b.right <= a.left or a.top <= b.bottom or b.top <= a.bottom
-	end
-	for _, layout in ipairs({ "row", "cross", "compact" }) do
-		ns.db.bar.layout, ns.db.bar.all = layout, true
-		for _, where in ipairs({ { "Interface", "Bar" }, { "Interface", "Set change" }, { "Interface", "Rings look" },
-			{ "Interface", "Cast Bar" } }) do
-			for _, size in ipairs(SIZES) do
-				MOCK.uiParentSize = { size[1], size[2] }
-				OpenLive(where[1], where[2])
-				page = UI.CurrentPage()
-				for index = 1, #page.rows, 3 do
-					UI.Select(page, index)
-					MOCK.Flush()
-					MOCK.ResolveLayout()
-					local piece, dock = UI.PreviewBox(page), UI.DockBox()
-					check(dock ~= nil, where[2] .. ": docked")
-					if piece and dock then
-						check(Apart(piece, dock), ("%s, %s layout, %dx%d, row %d: the docked window (%d to %d across, down to %d) keeps off the piece (%d to %d across, up to %d)")
-							:format(where[2], layout, size[1], size[2], index, dock.left, dock.right, dock.bottom, piece.left, piece.right, piece.top))
-						check(dock.top - dock.bottom >= size[2] * 0.4, ("%s at %dx%d: still a useful height"):format(where[2], size[1], size[2]))
-					end
-				end
-				for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
-					check(false, ("%s, %s layout, at %dx%d: %s"):format(where[2], layout, size[1], size[2], problem.text))
-				end
-			end
-		end
-	end
-	ns.db.bar.layout, ns.db.bar.all = ns.defaults.bar.layout, ns.defaults.bar.all
-	MOCK.uiParentSize = { 1920, 1080 }
+	-- (Every docked page fitting every screen, and the docked window keeping off what it previews, are
+	-- one page a file: tests/test_live_fit_*.lua, the overseer 13 Dec.)
 
 	-- Back to a page with nothing live: the window as it was, nothing left running.
 	OpenLive("Interface", "Cast Bar")

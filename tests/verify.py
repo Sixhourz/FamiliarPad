@@ -1156,6 +1156,17 @@ def run(test):
     for name in ENGINE_FILES:
         run_file(ENGINE / name)
     run_file(TESTS / "guard_allow.lua")
+    # Shared("<name>") runs tests/shared_<name>.lua and gives what it returns: one helper for a group of
+    # test files split from one (the overseer, 13 Dec: each file about 3 minutes at most).
+    shared = {}
+
+    def load_shared(name):
+        if name not in shared:
+            path = TESTS / f"shared_{name}.lua"
+            shared[name] = load(path.read_text(encoding="utf-8"), path.name)()
+        return shared[name]
+
+    lua.globals().Shared = load_shared
     before = set(lua.globals().GlobalNames())
     run_file(test)
     g = lua.globals()
