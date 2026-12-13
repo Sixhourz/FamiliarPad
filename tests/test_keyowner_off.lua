@@ -9,7 +9,7 @@ local MS, OP, SEAL, HEAL = 12294, 7384, 20154, 635
 
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
-	FamiliarPadDB = { dev = { keyOwner = TestKeyOwnerOn } }
+	FamiliarPadDB = { version = 2, dev = { keyOwner = TestKeyOwnerOn } }
 	-- The game's controls stack, as in tests/test_gamestack.lua.
 	local manager = { stack = {} }
 	function manager:AddBindingSet(set)

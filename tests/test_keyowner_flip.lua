@@ -2,7 +2,7 @@
 -- until the next /reload, and /fpad keys says which path is live and that a reload is waiting.
 
 function BeforeLoad()
-	FamiliarPadDB = { dev = { keyOwner = false } }
+	FamiliarPadDB = { version = 2, dev = { keyOwner = false } } -- step 2 would turn it On
 end
 
 function Run(ns)

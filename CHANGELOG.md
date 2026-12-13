@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- FamiliarPad's new key handling is on for everyone, new installs and old saved files alike: one owner sets every button, each kind of window on its own layer, and closing one puts back only its own buttons. Before, it was a developer switch, off unless turned on.
 - `/fpad listtest`: a 5-minute smoke test of the game's window list. A small FamiliarPad test window joins {lt} / {rt} beside the game's windows, a Test Tab sits on the game's bag, and in a fight it tries both again. The log answers each step with YES or NO and lists any blocked action. Off until typed; the Test Tab stays until /reload.
 - Debug log: after each press in one of the game's windows it says where the game's pointer is, whether the bag is open and whether its portrait can be reached, and whose a window with no name is.
 - Interact Prompt: when the plate's words change while it shows (Clear Target to Loot and Loot, one thing and the next), the old words fade out over Fade Out while the new fade in over Fade In, and the plate's width follows. No more snap.

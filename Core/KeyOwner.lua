@@ -34,7 +34,7 @@ K.LEVELS = { "row", "feature", "gamewindow", "modal" }
 local RANK = { row = 1, feature = 2, gamewindow = 3, modal = 4 }
 
 ns.defaults.dev = ns.defaults.dev or {}
-ns.defaults.dev.keyOwner = false
+ns.defaults.dev.keyOwner = true -- On for everyone from version 1 (the author, 12 Dec 7:41 PM CT)
 
 local claims = {} -- owner -> key -> { level, kind, target, mouse, at }
 local declared = {} -- owner -> { level, keys, what }

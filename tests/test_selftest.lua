@@ -86,11 +86,11 @@ function Run(ns)
 
 	-- The key owner's switch is read once at load (Core/KeyOwner.lua): a flip says it waits for /reload.
 	MOCK.ClearPrinted()
-	SlashCmdList.FAMILIARPAD("dev keyowner on")
-	contains(MOCK.Printed(), "keyOwner: saved On. Takes effect at the next /reload; Off until then.", "a switch read at load says it waits for /reload")
-	MOCK.ClearPrinted()
 	SlashCmdList.FAMILIARPAD("dev keyowner off")
-	contains(MOCK.Printed(), "keyOwner: Off (as now; no reload needed)", "set back to the live value: no reload")
+	contains(MOCK.Printed(), "keyOwner: saved Off. Takes effect at the next /reload; On until then.", "a switch read at load says it waits for /reload")
+	MOCK.ClearPrinted()
+	SlashCmdList.FAMILIARPAD("dev keyowner on")
+	contains(MOCK.Printed(), "keyOwner: On (as now; no reload needed)", "set back to the live value: no reload")
 
 	-- Another file's developer switch (Core/KeyOwner.lua's), set before this file loads, survives it.
 	local chunk = assert(loadfile("Core/SelfTest.lua"))

@@ -16,6 +16,13 @@ local _, ns = ...
 ns.UPGRADES = {
 	-- 1 (12 Dec): the first numbered step. It only writes the number.
 	[1] = {},
+	-- 2 (13 Dec): the key owner (Core/KeyOwner.lua) is On for everyone (the author, 12 Dec: "This will be
+	-- default"). A file saved with it Off is put back to the default, which is On.
+	[2] = { account = function(db)
+		if type(db.dev) == "table" and db.dev.keyOwner == false then
+			db.dev.keyOwner = nil
+		end
+	end },
 }
 ns.SETTINGS_VERSION = #ns.UPGRADES
 
