@@ -29,6 +29,8 @@ function Run(ns)
 	local printed = MOCK.Printed()
 	contains(printed, "Key owner: Off", "/fpad keys: the live path")
 	contains(printed, "Key owner after /reload: On", "/fpad keys: what the next /reload brings")
+	local saved = table.concat(FamiliarPadDB.debug and FamiliarPadDB.debug.lines or {}, "\n")
+	contains(saved, "keys: Key owner after /reload: On", "/fpad keys' lines go into the saved file too")
 
 	-- Flipped back before any reload: nothing waits.
 	ns.db.dev.keyOwner = false

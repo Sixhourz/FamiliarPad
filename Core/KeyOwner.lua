@@ -243,8 +243,10 @@ function K.Lines()
 end
 
 ns.Command("keys", function()
+	-- (Also into the saved file, kept with Debug off as the check's lines are: they were asked for.)
 	for _, line in ipairs(K.Lines()) do
 		ns.Print("%s", line)
+		ns.Log("check", "keys: %s", line)
 	end
 end, "each key FamiliarPad holds, who holds it and at what level")
 
