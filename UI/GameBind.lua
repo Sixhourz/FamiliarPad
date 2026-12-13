@@ -119,9 +119,9 @@ function GameBind.Refresh()
 	for _, key in ipairs({ SQUARE, TRIANGLE }) do
 		local want = Wanted(key)
 		if want then
-			SetOverrideBindingClick(owner, true, key, owner:GetName(), key)
+			ns.KeyOwner.Click("spellbook keys", "gamewindow", owner, key, owner:GetName(), key)
 		elseif held[key] then
-			SetOverrideBinding(owner, true, key, nil)
+			ns.KeyOwner.Command("spellbook keys", "gamewindow", owner, key, nil)
 		end
 		if (want and true or nil) ~= held[key] then
 			ns.Log("ui", "spellbook: %s %s", key, want and "is FamiliarPad's" or "is the game's again")
@@ -132,7 +132,7 @@ end
 
 local function LetGo()
 	if owner and not InCombatLockdown() then
-		ClearOverrideBindings(owner)
+		ns.KeyOwner.Clear("spellbook keys", owner)
 	end
 	wipe(held)
 end

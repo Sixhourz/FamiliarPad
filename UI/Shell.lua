@@ -52,11 +52,12 @@ function UI.PadKeys(frame, button, secureSpot, handler, skip)
 	end)
 	local function Set(on)
 		if not InCombatLockdown() then
-			ClearOverrideBindings(button)
+			local owner = "window keys " .. tostring(button:GetName())
+			ns.KeyOwner.Clear(owner, button)
 			if on then
 				for key, spot in pairs(KEY_SPOT) do
 					for _, form in ipairs(skip and skip[spot] and {} or PAD_FORMS) do
-						SetOverrideBindingClick(button, true, form .. key, button:GetName(),
+						ns.KeyOwner.Click(owner, "modal", button, form .. key, button:GetName(),
 							spot == secureSpot and "LeftButton" or spot)
 					end
 				end

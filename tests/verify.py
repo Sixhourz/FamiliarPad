@@ -924,6 +924,26 @@ def regen_problems():
     return problems
 
 
+# THE owner of the keys (the restructure, step B4): every key binding FamiliarPad writes from Lua goes
+# through ns.KeyOwner (Core/KeyOwner.lua); a snippet's own (self:SetBindingClick) stays in secure code and
+# is declared there. A call of the game's binding functions anywhere else fails. Hide Chat never binds.
+# (Any naming of them outside a snippet's method call: a call, _G.SetOverrideBinding(, _G["..."] or a local alias.)
+KEY_WRITE = re.compile(r'(?<![:\w])(SetOverrideBinding\w*|ClearOverrideBindings|SetBinding\w*)(?!\w)')
+
+
+def key_owner_problems():
+    problems = []
+    for name in toc_files():
+        rel = name.replace("\\", "/")
+        if rel == "Core/KeyOwner.lua":
+            continue
+        for number, line in enumerate((ADDON / rel).read_text(encoding="utf-8").splitlines(), 1):
+            found = KEY_WRITE.search(line.split("--", 1)[0])
+            if found:
+                problems.append(f"{rel}:{number}: {found.group(1)} straight: bind through ns.KeyOwner (Core/KeyOwner.lua)")
+    return problems
+
+
 def source_problems():
     problems = []
     for name in toc_files():
@@ -976,7 +996,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad

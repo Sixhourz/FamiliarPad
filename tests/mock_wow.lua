@@ -2611,3 +2611,88 @@ function C_Spell.GetSpellName(spellID)
 	end
 	return M.spells[spellID] and M.spells[spellID][1] or nil -- (a spell's own name, as the game gives it)
 end
+
+-- The game's nameplate code, as far as a nameplate made by an addon meets it (Blizzard_NamePlates,
+-- 1.60.1.71346: blizzard_nameplates.lua 1302854 NamePlateDriverMixin's size getters, blizzard_nameplatebase.lua
+-- 7271844 NamePlateBaseMixin, blizzard_nameplateunitframe.lua 7271845 NamePlateUnitFrameMixin's explicit
+-- values, the Options preview blizzard_settingsdefinitions_frame/nameplates.lua 7406654). Sizes are the
+-- stand-in's own (110 x 45 at Size 2, a tenth more each step), not the game's sums.
+-- MOCK.HideNamePlateCode(): the game's nameplate code isn't there.
+M.namePlateDriverCalls = {}
+NamePlateDriverFrame = CreateFrame("Frame", "NamePlateDriverFrame", UIParent)
+NamePlateDriverFrame.scriptNamePlates = {}
+function NamePlateDriverFrame:GetNamePlateScale(_style)
+	local size = tonumber(GetCVar("nameplateSize")) or 2
+	return { horizontal = 1 + (size - 2) * 0.1, vertical = 1 + (size - 2) * 0.1, classification = 1 }
+end
+function NamePlateDriverFrame:GetNamePlateWidth(_style, scale) return 110 * scale.horizontal end
+function NamePlateDriverFrame:GetNamePlateHeight(_style, scale) return 45 * scale.vertical end
+function NamePlateDriverFrame:RegisterScriptNamePlate(...) table.insert(M.namePlateDriverCalls, { "RegisterScriptNamePlate", ... }) end
+function NamePlateDriverFrame:AcquireUnitFrame(...) table.insert(M.namePlateDriverCalls, { "AcquireUnitFrame", ... }) end
+CVarCallbackRegistry = {}
+function CVarCallbackRegistry:GetCVarNumberOrDefault(cvar) return tonumber(GetCVar(cvar)) end
+Enum.NamePlateStyle = { Modern = 0, Thin = 1, Block = 2, Legacy = 3, CastFocus = 4 }
+NamePlateBaseMixin = {}
+function NamePlateBaseMixin:Init(unitFrameTemplate, driverFrame)
+	self.unitFrameTemplate, self.driverFrame = unitFrameTemplate, driverFrame
+end
+function NamePlateBaseMixin:AcquireUnitFrame()
+	self.UnitFrame = self.driverFrame:AcquireUnitFrame(self)
+	self.UnitFrame:SetParent(self)
+	self.UnitFrame:SetAllPoints(self)
+	self.UnitFrame:SetNamePlateFrame(self)
+end
+function NamePlateBaseMixin:SetUnit(token)
+	self.unitToken = self.explicitUnitToken or token
+	self:ApplyFrameOptions()
+	self.UnitFrame.unit = self.unitToken
+end
+function NamePlateBaseMixin:ClearUnit()
+	self.unitToken = nil
+	self.UnitFrame.unit = nil
+	self.UnitFrame.cleared = (self.UnitFrame.cleared or 0) + 1
+end
+function NamePlateBaseMixin:ApplyFrameOptions()
+	self.UnitFrame.frameOptions = self.explicitEnemyFrameOptions and "enemy" or "friendly"
+end
+local TEMPLATES = M.TEMPLATES
+function TEMPLATES.NamePlateScriptBaseTemplate() end
+function TEMPLATES.NamePlateUnitFrameTemplate(frame)
+	frame.name = frame:CreateFontString(nil, "OVERLAY", "SystemFont_NamePlate")
+	frame.HealthBarsContainer = CreateFrame("Frame", nil, frame)
+	frame.HealthBarsContainer.healthBar = CreateFrame("StatusBar", nil, frame.HealthBarsContainer)
+	frame.CastBarsContainer = CreateFrame("Frame", nil, frame)
+	frame.CastBarsContainer.castBar = CreateFrame("StatusBar", nil, frame.CastBarsContainer)
+	function frame.CastBarsContainer.castBar:SimulateCast(data) self.simulated = data end
+	frame.AurasFrame = CreateFrame("Frame", nil, frame)
+	function frame.AurasFrame:SetActive(on) self.active = on end
+	function frame.AurasFrame:RefreshExplicitAuras() self.refreshed = (self.refreshed or 0) + 1 end
+	function frame.AurasFrame:SetExplicitValues(values) self.values = values end
+	frame.ClassificationFrame = CreateFrame("Frame", nil, frame)
+	function frame.ClassificationFrame:SetExplicitValues(values) self.classification = values.classification end
+	function frame:SetNamePlateFrame(plate) self.namePlateFrame = plate end
+	function frame:IsPlayer() return self.isPlayer == true end
+	function frame:IsFriend() return self.isFriend == true end
+	function frame:IsSimplified() return false end
+	function frame:SetExplicitValues(values)
+		self.explicitIsPlayer, self.explicitIsFriend = values.isPlayer, values.isFriend
+		self.explicitIsMinion, self.explicitIsMinusMob = values.isMinion, values.isMinusMob
+		self.explicitThreatSituation, self.explicitAggroFlash = values.threatSituation, values.aggroFlash
+		self.isPlayer = values.isPlayer == true
+		self.isFriend = values.isFriend == true
+		if self.UpdateNameOverride then
+			self:UpdateNameOverride()
+		end
+		self.AurasFrame:SetExplicitValues(values)
+		self.ClassificationFrame:SetExplicitValues(values)
+	end
+end
+-- The game's priority table and aura order (tableutil.lua, aurautil.lua), as the Options preview fills
+-- its made-up auras: here a plain table.
+TableUtil = { Constants = { AssociativePriorityTable = true } }
+function TableUtil.CreatePriorityTable() return {} end
+AuraUtil = {}
+function AuraUtil.DefaultAuraCompare(a, b) return a.auraInstanceID < b.auraInstanceID end
+function M.HideNamePlateCode()
+	NamePlateBaseMixin, NamePlateDriverFrame = nil, nil
+end

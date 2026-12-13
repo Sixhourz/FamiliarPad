@@ -21,6 +21,7 @@ Game\Bags.lua
 Game\CONTRACT.lua
 Core\Safe.lua
 Core\Upgrade.lua
+Core\KeyOwner.lua
 Core\Devices.lua
 Core\Binds.lua
 Core\Crossbar.lua
@@ -76,6 +77,7 @@ UI\HintRow.lua
 UI\Rows.lua
 UI\Live.lua
 UI\MovingDials.lua
+UI\NameplateSamples.lua
 UI\Icons.lua
 UI\TextBox.lua
 UI\Confirm.lua

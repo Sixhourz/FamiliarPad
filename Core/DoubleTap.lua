@@ -262,7 +262,7 @@ function ns.DoubleTapApply(holds, active)
 			any = true
 			local button = Button(entry)
 			for _, modifier in ipairs(MODIFIERS) do
-				SetOverrideBindingClick(header, true, modifier .. entry.key, button:GetName())
+				ns.KeyOwner.Click("double tap", "feature", header, modifier .. entry.key, button:GetName())
 			end
 			holds = holds + 1
 			clock:SetFrameRef("h" .. holds, button)

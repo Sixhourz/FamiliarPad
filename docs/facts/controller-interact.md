@@ -90,8 +90,18 @@
 - **Seen (the author's saved files of 4:19 PM and 4:21 PM CT, 12 Dec; game 1.60.1 build 71346).**
   Every line of `Game/CONTRACT.lua` matched: `/fpad check` said "The game's controller code: 22 of
   22 as expected", with "Blocked actions since login or /reload: 0". After the reload with the
-  fight-end queue the state lines said "waiting for the fight's end: nothing". No fight happened,
-  so the queue's run at a fight's end is still **Unseen**.
+  fight-end queue the state lines said "waiting for the fight's end: nothing".
+- **Seen (the author's saved file of 5:59 PM CT, 12 Dec; same build).** The fight-end queue
+  (`Core/Safe.lua`) ran at a fight's end, keys first, then secure, as before the queue and as
+  `tests/test_fightend_order.lua` pins. In order: "rebuild queued until the fight ends (the game's
+  own controls let go: a set closed)" (680.783), then at 682.993 "after the fight (the fight ended):
+  hold clock (every fight)", "after the fight (the fight ended): re-bind", "12 buttons taken from the
+  game (after the fight: ...)", the state line "waiting for the fight's end: rings rebuild (secure)",
+  "after the fight (the fight ended): rings rebuild", "rings made again (after the fight:
+  BAG_UPDATE_DELAYED)", "fight ends". An earlier fight (495.016) ran the hold clock alone. No
+  BLOCKED, FORBIDDEN or error lines. That re-bind took 20.7 ms.
+- **Seen (same file).** The settings version (`Core/Upgrade.lua`) was stamped on an account file
+  that had none: `["version"] = 1`.
 - **Seen (same file).** Each re-bind after one of the game's sets closes ("speed re-bind (the
   game's own controls let go: a set closed)") took 14 to 22 ms, about one frame each time chat
   or a game window closes; over the session that averages 0.115 ms a frame. Not a regression: a

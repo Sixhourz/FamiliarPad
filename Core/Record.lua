@@ -542,7 +542,7 @@ ns.Command("wheeltest", function()
 	end
 	for _, key in ipairs({ "PADLSHOULDER", "PADRSHOULDER" }) do
 		for _, form in ipairs(FORMS) do
-			SetOverrideBindingClick(probe, true, form .. key, "FamiliarPadProbe", form .. key)
+			ns.KeyOwner.Click("wheeltest probe", "modal", probe, form .. key, "FamiliarPadProbe", form .. key)
 		end
 	end
 	ns.Log("check", "wheeltest: on for 60 seconds")
@@ -552,7 +552,7 @@ ns.Command("wheeltest", function()
 			C_Timer.After(5, Over) -- (bindings can't change in a fight: again after it)
 			return
 		end
-		ClearOverrideBindings(probe)
+		ns.KeyOwner.Clear("wheeltest probe", probe)
 		ns.Log("check", "wheeltest: over")
 		ns.Print("wheeltest: over.")
 	end
