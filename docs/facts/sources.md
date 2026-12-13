@@ -36,7 +36,8 @@ shared 8419627, shortcuts 8419628, static override bar 8419629, classactionflyou
 camelot/classspellflyout.lua 8484043, blizzard_gamepad bindings.xml 6188183, core.lua 6188365,
 holdbindings.lua 6904397, framecontrolsmanager.lua 7375357, smart navigation utility 6188063,
 restrictedframes.lua 7276835, gamepad settings 6225885, Edit Mode manager 7110239,
-micro buttons xml 7465599, inputicontexture.lua 7009739.
+micro buttons xml 7465599, inputicontexture.lua 7009739, smart navigation securehelper.lua 8587058,
+smartnavigation.lua 6188143, tooltipdatahandler.lua 5613055.
 
 ## Not yet known
 

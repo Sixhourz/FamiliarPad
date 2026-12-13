@@ -23,3 +23,4 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [chat.md](chat.md): Hiding the game's chat (Hide Chat) and fading the game's parts (Immersion Mode)
 - [bags.md](bags.md): The game's bags
 - [minimap.md](minimap.md): The minimap: its dots can't be read, the game names them only under the real pointer, moving that pointer
+- [window-list.md](window-list.md): The game's window list (L2 / R2 between windows): how a window joins, what still taints, Goldwright, Controller Forever, BagPad
