@@ -1,0 +1,39 @@
+## The objectives tracker
+
+- **File.** The tracker (`blizzard_objectivetracker`, 1.60.1.71309: `blizzard_objectivetracker.lua` fdid
+  959083, manager 5828603, module base 5828602, container 5828607 / `.xml` 5828614, block `.xml` 5828601,
+  quests 959085) is the retail one: `ObjectiveTrackerFrame` (All Objectives) holds modules in this order:
+  Scenario, Widgets, Campaign, Quests (`QuestObjectiveTracker`), Adventure, Achievements, Monthly,
+  Initiative, Profession, Bonus, World Quests. Edit Mode gives it Height, Opacity and Text Size (12-20);
+  its filter button is hidden and `TRACKER_FILTER_REMOTE_ZONES` is never used.
+- **File.** The pad's moves on it (`ObjectiveTrackerFrameMixin:SetUpGamepad`, 959083): on a quest's map
+  button {bottom} Focus, {top} Options, {left} Open Quest Map; on its name {bottom} Details, {left}
+  Untrack; on a module heading {bottom} folds it; on a quest's item {left} Bind. The D-pad links are made
+  only for the Quests module's blocks, so a Profession recipe line can't be reached with the pad. View
+  Objectives is the Start wheel's Shortcuts entry (`FrameControlsManager:FrameShown(ObjectiveTrackerFrame)`).
+- **File.** The Quests module lists the watched quests by their watch index (`BuildQuestWatchInfos` and
+  `CompareQuestWatchInfos`, 959085: callings first, then `overridesSortOrder`, then the index); a quest
+  watched again goes to the end of the list. On `ZONE_CHANGED_NEW_AREA`, and on `ZONE_CHANGED` when the map
+  changed, the tracker calls `C_QuestLog.SortQuestWatches()` in its handler (what that sort does is
+  unseen). With `autoQuestWatch` a new quest is watched (`MAX_QUEST_WATCHES` 25).
+  `QUEST_WATCH_LIST_CHANGED` with added plays a fanfare only for a quest with no block yet.
+- **File.** The module's heading words are `Header.Text` (an `AutoScalingFontString`, one line,
+  `ObjectiveTrackerHeaderFont`), set once by `SetHeader`; nothing animates its alpha. Its blocks are
+  pooled per module (`ObjectiveTrackerManager:AcquireFrame(parent, template)`), kept in
+  `usedBlocks[template][questID]` with `block.id` the quest ID, walked by `EnumerateActiveBlocks`;
+  `Update(availableHeight, dirtyUpdate)` lays them out each time. The game never sets a block's alpha.
+- **File.** A quest's item button (`QuestObjectiveItemButtonTemplate`) and its map button are the
+  module's right-edge frames, beside the block, not inside it; the item button sets its secure
+  `questLogIndex` attribute in the layout pass. So a module of an add-on's inside the container taints
+  it, and fading a block leaves those buttons whole.
+- **Built (unseen in the game, main 13 Dec).** FamiliarPad's This Zone First (`Core/ZoneQuests.lua`) puts
+  this zone's quests first by `RemoveQuestWatch` then `AddQuestWatch(questID, watchType)` for the other
+  zones' quests, half a second after the zone events, out of a fight; its Look (`UI/GameTracker.lua`)
+  fades `Header.Text` under its own font string and other zones' blocks to half, after `Update`.
+  "This zone" = the quest log heading equals `GetRealZoneText()`, or `C_QuestLog.IsOnMap`. Unknown until
+  `/fpad check` in the game: whether a folded log heading still lists its quests, what `IsOnMap` answers
+  on Forever, and whether the game's own sort undoes the order.
+  Twin: tests/test_objectives.lua "this zone's quests first, the other zones' after them in the order they had"
+- **Read.** Controller Forever 3.9.69 (`ControllerForever_Quests`) never runs the tracker's code: its
+  Show / Hide is a secure click of the fold button. ConsolePort changes nothing on it. Replacement trackers
+  on Forever (TaskMaster, Bleakfiber's Quest Tracker, Track Your Quests, ForeverQuest) draw their own.

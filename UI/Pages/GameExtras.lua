@@ -1,7 +1,7 @@
 -- Interface › Combat Tools: the game's own switches for its Cooldown Manager, Swing Timer and
 -- Damage Meter (the author, 8 Dec, from the game's Options › Advanced: "Were these ever added
--- anywhere?"). Each row is the game's setting itself, marked "Game": FamiliarPad keeps nothing of
--- its own. Names are the game's (blizzard_settingsdefinitions_frame/advancedoptions.lua):
+-- anywhere?"). Each of those rows is the game's setting itself, marked "Game": FamiliarPad keeps
+-- nothing of its own for them. The Objectives group's two rows are FamiliarPad's (13 Dec). Names are the game's (blizzard_settingsdefinitions_frame/advancedoptions.lua):
 --   cooldownViewerEnabled           Enable Cooldown Manager
 --   showSwingTimer                  Enable Swing Timer
 --   damageMeterEnabled              Enable Damage Meter
@@ -38,7 +38,7 @@ UI.CombatToolsPage = UI.AddPage({
 	section = "Interface",
 	tab = "Combat Tools",
 	title = "Combat Tools",
-	sub = "The game's own Cooldown Manager, Swing Timer and Damage Meter. Edit Mode places them.",
+	sub = "The game's own Cooldown Manager, Swing Timer, Objectives and Damage Meter. Edit Mode places them.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
@@ -50,6 +50,18 @@ UI.CombatToolsPage = UI.AddPage({
 					GameToggle("showSwingTimer", "ENABLE_SWING_TIMER", "Enable Swing Timer",
 						"The game's bar timing your next auto attack swing. The game's own setting."),
 				}, game = true },
+				-- (The game's own objectives tracker, this zone's quests first and in FamiliarPad's look:
+				-- Core/ZoneQuests.lua, UI/GameTracker.lua. Here, not a tab of its own: Interface's tab row is full.)
+				{ Label("OBJECTIVES_TRACKER_LABEL", "Objectives"), {
+					{ label = "This Zone First", kind = "toggle", default = ns.defaults.tracker.zoneFirst,
+						get = function() return ns.db.tracker.zoneFirst ~= false end,
+						set = function(value) ns.ZoneQuests.SetOn(value) end,
+						about = "On: the quests of the zone you are in come first under Quests, the rest after them in the order they had. Only tracked quests move; nothing is tracked or untracked for good. In a fight it waits until the fight ends. Off: the order the game gives them." },
+					{ label = "FamiliarPad's Look", kind = "toggle", default = ns.defaults.tracker.look,
+						get = function() return ns.db.tracker.look ~= false end,
+						set = function(value) UI.GameTracker.SetLook(value) end,
+						about = "On: the Quests heading names the zone and how many of its quests you track, and the other zones' quests are faded. Off: the game's tracker exactly as the game draws it. Every press is the game's either way, and View Objectives works as before." },
+				} },
 			},
 			{
 				{ Label("DAMAGE_METER_LABEL", "Damage Meter"), {

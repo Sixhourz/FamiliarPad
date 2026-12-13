@@ -19,6 +19,7 @@ Game\Pointer.lua
 Game\Bar.lua
 Game\Bags.lua
 Game\List.lua
+Game\Tracker.lua
 Game\CONTRACT.lua
 Core\Safe.lua
 Core\Upgrade.lua
@@ -47,6 +48,7 @@ Core\Pieces.lua
 Core\Nameplates.lua
 Core\QuestMarks.lua
 Core\QuestItems.lua
+Core\ZoneQuests.lua
 Core\Profiles.lua
 Core\Bags.lua
 Core\Chat.lua
@@ -139,6 +141,7 @@ UI\Pages\Profiles.lua
 UI\Pages\Help.lua
 UI\Pages\Search.lua
 UI\GameBags.lua
+UI\GameTracker.lua
 UI\BagMenu.lua
 UI\MinimapPoint.lua
 UI\MinimapMenu.lua

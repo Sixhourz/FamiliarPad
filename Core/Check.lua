@@ -227,6 +227,7 @@ ns.CHECK_STEPS = {
 	"Bank and mail: at a banker, point at an item in your bags: the hint says To Bank on {left}; press it, the item is in the bank. On an item in the bank: To Bags. At a mailbox's Send Mail: Attach. A soulbound item at the mail: the game's {left}.",
 	"Quest Item (Kodo Roundup, the Kodo Kombobulator in your bags): target an Aged Kodo, stand next to it and type /fpad check; then step back about 30 yards and type it again. Say what the Quest Item lines say.",
 	"Clean Up: in the bag, hold {top} on an item: a ring fills over the item, then the game's Clean Up Bags. A tap of {top} is still the Item Menu.",
+	"Objectives: track quests in two zones and stand in one of them. Under Quests, that zone's come first and the heading names the zone and how many (Desolace · 3 Quests); the other zone's quests are faded. View Objectives ({lb} + {rb}, then {up}): {dpad} steps through the quests and {bottom} / {left} / {top} do as before. Type /fpad check and say what the Objectives lines say, then travel to the other zone: the order and the heading follow.",
 	"Progress Bars: /reload. FamiliarPad's experience and reputation bars sit under its bar and the game's own are not seen; the words match the Character window. Kill a creature: the fill slides and +N XP shows for 2 s. Press {view}: full numbers. /fpad check: the Progress Bars lines say the art is there and the game's bars are at alpha 0.",
 }
 
@@ -607,6 +608,17 @@ function ns.CheckGame()
 		-- (Quest Item Prompt step 1, a probe: what the game answers about each quest item in the
 		-- bags against the target and the soft targets. Core/QuestItems.lua.)
 		for _, line in ipairs(ns.QuestItemCheck()) do
+			Add(nil, "%s", line)
+		end
+	end)
+
+	Try("objectives", function()
+		-- (Core/ZoneQuests.lua, UI/GameTracker.lua: the zone, each tracked quest and why it counts as this
+		-- zone's or not, and what FamiliarPad draws on the game's tracker.)
+		for _, line in ipairs(ns.ZoneQuests.CheckLines()) do
+			Add(nil, "%s", line)
+		end
+		for _, line in ipairs(ns.UI.GameTracker.CheckLines()) do
 			Add(nil, "%s", line)
 		end
 	end)
