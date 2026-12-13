@@ -1,0 +1,386 @@
+-- /fpad listtest: does a window of FamiliarPad's own join the game's window list ({lt} / {rt} between
+-- windows) cleanly, and does a button inside the game's bag work in a fight? A probe the author asked for
+-- (13 Dec), off until typed, out of a fight to start. Facts: docs/facts/window-list.md.
+--
+-- What it does, each step logged ("check" lines, kept with Debug off too) with what the game's controller
+-- code keeps and whether each value is still the game's (Game.CleanReads):
+--   1. A small test window of FamiliarPad's own shows; the frame after, it joins the list (Game.JoinList).
+--      Its {right} closes it (its own SmartNavigationCloseHandler); the frame after it hides it leaves.
+--      Focus moving in and out ({lt} / {rt}) and {bottom} on its buttons are logged.
+--   2. A test tab button is made inside the game's bag (a child of it, the way FamiliarPad's bag dress is
+--      made, while the bag is closed), so the game's cursor reaches it with the bag, in a fight too.
+--      {bottom} on it logs whether it was in a fight. It stays until /reload.
+--   3. As a fight starts the test window leaves the list (an add-on can't take one out in a fight), and
+--      once in the fight the probe tries a join and logs whether the game refused it, as the files say.
+--   4. Every blocked or forbidden action while the probe runs is logged with the step before it.
+-- /fpad listtest taint: the same, plus one jump override given as a function on the window's first
+-- button (the way the facts say taints), to show the reads catch it. /reload after that run.
+-- /fpad listtest stop, or 5 minutes: the summary.
+
+local _, ns = ...
+local UI = ns.UI
+local Game = ns.Game
+
+local ListTest = {}
+ns.ListTest = ListTest
+
+local RUN_FOR = 300
+local window, tab, dimmed
+local run -- { started, step, blocked = { {text, step} }, tainted = { [name] = by }, before = { [name] = by }, fightTried }
+
+local function Log(text, ...)
+	ns.Log("check", "listtest: " .. text, ...)
+end
+
+-- The reads, as one line: how many, and which are not the game's.
+local function Reads(step)
+	local reads = Game.CleanReads()
+	local bad = {}
+	for _, read in ipairs(reads) do
+		if not read.secure then
+			table.insert(bad, ("%s (%s)"):format(read.name, tostring(read.by or "?")))
+			if run and step ~= "before" then
+				run.tainted[read.name] = run.tainted[read.name] or tostring(read.by or "?")
+			elseif run then
+				run.before[read.name] = tostring(read.by or "?")
+			end
+		end
+	end
+	Log("%s · %d values read, %s", step, #reads, #bad == 0 and "all the game's" or ("not the game's: " .. table.concat(bad, ", ")))
+	return reads, bad
+end
+ListTest.Reads = Reads
+
+local function Step(name)
+	if run then
+		run.step = name
+	end
+	Reads(name)
+end
+ListTest.Step = Step
+
+-- The smoke test's answers, one per question, said as yes / no in the log and the summary.
+local CHECKS = {
+	{ "join", "a FamiliarPad window joins the list Out of Combat" },
+	{ "focus", "the game's cursor reaches it" },
+	{ "away", "{lt} / {rt} moves from it to a game window" },
+	{ "back", "{lt} / {rt} comes back to it" },
+	{ "button", "{bottom} presses its buttons" },
+	{ "leave", "it leaves the list as it closes" },
+	{ "fightjoin", "it joins the list In Combat" },
+	{ "fightfocus", "the cursor reaches it In Combat" },
+	{ "tab", "the bag's test tab is reached and pressed Out of Combat" },
+	{ "fighttab", "the bag's test tab is reached and pressed In Combat" },
+	{ "fightdim", "the tab dims the bag's items In Combat" },
+}
+local function Answer(key, yes, detail)
+	if not run then
+		return
+	end
+	if run.answers[key] == nil or yes then
+		run.answers[key] = yes
+	end
+	Log("%s %s%s", yes and "YES:" or "NO:", key, detail and (" · " .. detail) or "")
+end
+ListTest.Answer = Answer
+
+local function Later(fn)
+	C_Timer.After(0, fn)
+end
+
+local function MakeButton(parent, text, onClick)
+	local button = CreateFrame("Button", nil, parent)
+	button:SetSize(120, 26)
+	UI.Background(button, UI.COLOR.panel)
+	local label = UI.Text(button, "GameFontHighlight")
+	label:SetPoint("CENTER")
+	label:SetText(text)
+	button.label = label
+	button:SetScript("OnClick", onClick)
+	return button
+end
+
+local function MakeWindow()
+	window = CreateFrame("Frame", nil, UIParent)
+	UI.Name(window, "listtest", "overlay")
+	window:SetSize(300, 150)
+	window:SetPoint("CENTER", UIParent, "CENTER", -380, 60)
+	window:SetFrameStrata("DIALOG")
+	UI.Background(window, UI.COLOR.window)
+	UI.GameFrame(window)
+	local title = UI.Text(window, "GameFontNormal", UI.COLOR.title)
+	title:SetPoint("TOP", 0, -8)
+	title:SetText("Window List Test")
+	local hint = UI.Text(window, "GameFontHighlightSmall")
+	hint:SetPoint("TOP", title, "BOTTOM", 0, -12)
+	hint:SetWidth(270)
+	hint:SetText("{lt} {rt}: this window and the game's · {bottom}: a button · {right}: close")
+	window.buttons = {}
+	for index = 1, 2 do
+		local button = MakeButton(window, "Button " .. index, function()
+			Step(("{bottom} on test button %d"):format(index))
+			Answer("button", true)
+		end)
+		button:SetPoint("BOTTOM", window, "BOTTOM", index == 1 and -65 or 65, 22)
+		window.buttons[index] = button
+	end
+	-- (Called by the game through securecallfunction: these run as FamiliarPad's and stop there.)
+	window.FocusGamepad = function()
+		Step("the game gave the test window the controller")
+		local fight = InCombatLockdown()
+		Answer(fight and "fightfocus" or "focus", true)
+		if run and run.wentAway and not fight then
+			Answer("back", true)
+		end
+	end
+	window.UnfocusGamepad = function()
+		Step("the controller left the test window")
+		Later(function()
+			local now = Game.Focused()
+			if now and now ~= window and window:IsShown() and run then
+				run.wentAway = true
+				Answer("away", true, "to " .. tostring(Game.NameOf(now) or "a game window"))
+			end
+		end)
+	end
+	window.SmartNavigationCloseHandler = function()
+		window:Hide()
+		return true
+	end
+	window:SetScript("OnHide", function()
+		Later(function()
+			if Game.Listed(window) and not InCombatLockdown() then
+				local left = Game.LeaveList(window)
+				Step(left and "test window closed and off the list" or "test window closed, the game kept it listed")
+				Answer("leave", left)
+			end
+		end)
+	end)
+	window:Hide()
+end
+
+-- What a tab could do in a fight: dim the bag's cells outside its group, where they sit. Controller
+-- Forever's way (facts only): an Alpha animation of FamiliarPad's own aimed at the cell (SetTarget),
+-- nothing called or written on the cell. Out of a fight Immersion Mode does the same; whether it holds
+-- on the bag's cells in a fight is what this step shows (each cell's IsProtected and alpha are logged).
+local DIM, DIM_CELLS = 0.35, 6
+local dims = {}
+function ListTest.Dim(on, fight)
+	local bag = Game.Bags()
+	local items = bag and bag.Items
+	if type(items) ~= "table" then
+		Step("dim: the bag has no cells to dim")
+		return
+	end
+	dimmed = on
+	local said = {}
+	for index = 1, math.min(DIM_CELLS, #items) do
+		local cell = items[index]
+		local fade = dims[index]
+		if on then
+			if not fade or fade.cell ~= cell then
+				local group = tab:CreateAnimationGroup()
+				local anim = group:CreateAnimation("Alpha")
+				anim:SetTarget(cell)
+				anim:SetFromAlpha(DIM)
+				anim:SetToAlpha(DIM)
+				anim:SetDuration(1)
+				group:SetLooping("REPEAT")
+				fade = { group = group, cell = cell }
+				dims[index] = fade
+			end
+			fade.group:Play()
+		elseif fade then
+			fade.group:Stop()
+		end
+		table.insert(said, ("%s %s"):format(cell.IsProtected and cell:IsProtected() and "protected" or "plain", "cell"))
+	end
+	Later(function()
+		local alphas = {}
+		for index = 1, math.min(DIM_CELLS, #items) do
+			table.insert(alphas, ("%.2f"):format(items[index]:GetAlpha() or 1))
+		end
+		Step(("dim %s (%s), %d cells (%s), alpha now %s"):format(on and "on" or "off", fight, #said,
+			table.concat(said, ", "), table.concat(alphas, " ")))
+		if on and InCombatLockdown() and #alphas > 0 then
+			Answer("fightdim", tonumber(alphas[1]) < 0.9, "alpha " .. alphas[1])
+		end
+	end)
+end
+
+-- The test tab inside the game's bag: made while the bag is closed and out of a fight.
+local function MakeTab()
+	local bag = Game.Bags()
+	if tab or not bag or Game.Shown(bag) or InCombatLockdown() then
+		return tab ~= nil
+	end
+	tab = MakeButton(bag, "Test Tab", function()
+		local fight = InCombatLockdown() and "In Combat" or "Out of Combat"
+		Step(("{bottom} on the bag's test tab (%s)"):format(fight))
+		Answer(InCombatLockdown() and "fighttab" or "tab", true)
+		ListTest.Dim(not dimmed, fight)
+	end)
+	tab:SetSize(90, 22)
+	tab:SetPoint("BOTTOMLEFT", bag, "TOPLEFT", 8, 2)
+	return true
+end
+
+local function Join()
+	window:Show()
+	Later(function()
+		if not window:IsShown() then
+			return
+		end
+		local joined = Game.JoinList(window)
+		Step(joined and "test window shown and on the list" or "test window shown, the game didn't list it")
+		Answer("join", joined)
+	end)
+end
+
+local function Summary()
+	if not run then
+		return
+	end
+	local tainted = {}
+	for name, by in pairs(run.tainted) do
+		if not run.before[name] then
+			table.insert(tainted, ("%s (%s)"):format(name, by))
+		end
+	end
+	table.sort(tainted)
+	local before = 0
+	for _ in pairs(run.before) do
+		before = before + 1
+	end
+	Log("summary · values turned not the game's: %s · already not the game's before: %d · blocked actions: %d · join tried in a fight: %s",
+		#tainted == 0 and "none" or table.concat(tainted, ", "), before, #run.blocked, run.fightTried or "not tried")
+	for _, blocked in ipairs(run.blocked) do
+		Log("blocked: %s, after: %s", blocked.text, blocked.step)
+	end
+	local yes, no, untried = 0, 0, 0
+	for _, entry in ipairs(CHECKS) do
+		local answer = run.answers[entry[1]]
+		Log("answer · %s: %s", entry[2], answer == true and "YES" or answer == false and "NO" or "not tried")
+		if answer == true then
+			yes = yes + 1
+		elseif answer == false then
+			no = no + 1
+		else
+			untried = untried + 1
+		end
+	end
+	ns.Print("listtest: done. %d yes, %d no, %d not tried. Values turned not the game's: %s. Blocked actions: %d.%s",
+		yes, no, untried, #tainted == 0 and "none" or tostring(#tainted), #run.blocked, run.taint and " /reload now." or "")
+	run = nil
+	if window and window:IsShown() and not InCombatLockdown() then
+		window:Hide()
+	end
+end
+ListTest.Summary = Summary
+
+function ListTest.Start(kind)
+	if kind == "stop" then
+		Summary()
+		return
+	end
+	if InCombatLockdown() then
+		ns.Print("listtest: %s", ERR_NOT_IN_COMBAT or "not in a fight")
+		return
+	end
+	if not Game.FocusManager() then
+		ns.Print("listtest: the game's controller interface isn't on.")
+		return
+	end
+	if run then
+		Summary()
+	end
+	run = { started = GetTime(), step = "start", blocked = {}, tainted = {}, before = {}, taint = kind == "taint", answers = {} }
+	Log("start (%s)", run.taint and "with a function jump: the way that taints" or "clean")
+	Reads("before")
+	if not window then
+		MakeWindow()
+	end
+	if run.taint then
+		local set = Game.FunctionJump(window.buttons[1], function()
+			return window.buttons[2]
+		end)
+		Step(set and "function jump set on test button 1" or "function jump: the game has no way to set one")
+	end
+	local made = MakeTab()
+	Log("bag test tab: %s", tab and "in the game's bag" or (made and "made" or "not made (close the bag and try again)"))
+	Join()
+	local this = run
+	C_Timer.After(RUN_FOR, function()
+		if run == this then
+			Summary()
+		end
+	end)
+	ns.Print("listtest: on for 5 minutes. Open the bag; use {rt} / {lt} between it and the test window; {bottom} on a test button and on the bag's Test Tab; close the test window with {right}. Then start a fight: the test window tries to come back; use {lt} / {rt} and {bottom} on it if it does; open the bag, {bottom} on Test Tab, use a potion. /fpad listtest stop ends it.")
+end
+
+ns.Command("listtest", function(rest)
+	ListTest.Start((rest or ""):lower())
+end, "test a window of FamiliarPad's in the game's window list, and a tab in the game's bag (5 minutes)")
+
+-- A fight: the test window leaves the list first (refused once the fight's lock is on), then the
+-- probe tries one join in the fight and logs the game's answer.
+local function LeaveForFight(why)
+	if not (run and window) then
+		return
+	end
+	if Game.Listed(window) then
+		local left = Game.LeaveList(window)
+		Step(("%s: test window %s"):format(why, left and "off the list" or "still listed"))
+	end
+	if window:IsShown() then
+		window:Hide()
+	end
+end
+ns.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, state)
+	local types, states = Enum and Enum.AddOnRestrictionType, Enum and Enum.AddOnRestrictionState
+	if types and states and kind == types.Combat and state == states.Activating then
+		LeaveForFight("the fight's lock coming")
+	end
+end)
+-- After the fight: a join the game took in it leaves the list now (its OnHide), and a hidden window is
+-- never left listed.
+local function AfterFight()
+	if window and Game.Listed(window) then
+		if window:IsShown() then
+			window:Hide()
+		else
+			Game.LeaveList(window)
+		end
+	end
+	if run then
+		Step("the fight is over")
+	end
+end
+ns.On("PLAYER_REGEN_DISABLED", function()
+	LeaveForFight("a fight")
+	if not (run and window) or run.fightTried then
+		return
+	end
+	C_Timer.After(1, function()
+		if not (run and InCombatLockdown()) or run.fightTried then
+			return
+		end
+		ns.WhenSafe("listtest after the fight", AfterFight) -- (asked inside the fight's lock, so it waits)
+		window:Show()
+		local listed = Game.JoinList(window, true)
+		run.fightTried = listed and "the game listed it" or "the game refused it"
+		Step("join tried in a fight: " .. run.fightTried)
+		Answer("fightjoin", listed)
+		if not listed then
+			window:Hide()
+		end -- (listed: left up for the cursor and {lt} / {rt}; it leaves after the fight)
+	end)
+end)
+for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+	ns.On(event, function(_, addon, call)
+		if run then
+			table.insert(run.blocked, { text = ("%s %s (%s)"):format(event == "ADDON_ACTION_BLOCKED" and "BLOCKED" or "FORBIDDEN",
+				tostring(call), tostring(addon)), step = run.step })
+		end
+	end)
+end

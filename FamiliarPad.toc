@@ -18,6 +18,7 @@ Game\Stack.lua
 Game\Pointer.lua
 Game\Bar.lua
 Game\Bags.lua
+Game\List.lua
 Game\CONTRACT.lua
 Core\Safe.lua
 Core\Upgrade.lua
@@ -143,3 +144,4 @@ UI\MinimapMenu.lua
 UI\BagMoves.lua
 UI\Chat.lua
 UI\Setup.lua
+UI\ListTest.lua

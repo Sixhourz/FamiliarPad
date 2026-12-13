@@ -58,6 +58,14 @@ Files read at 1.60.1.71346 (13 Dec).
   child frames at login only, and never calls the manager or SmartNavigation; it reads
   `isUIFocused`, `focusedFrame`, `shownFrames` and `SmartNavigation.currentButton` only.
 
+- **Unseen (the smoke test, main, 13 Dec).** `/fpad listtest` (UI/ListTest.lua, Game/List.lua) asks the game
+  each of these in the author's game and logs `YES:` / `NO:` per step with `issecurevariable` reads of the
+  manager, the pointer and the controls stack: a FamiliarPad window joining and leaving out of a fight, the
+  cursor and {lt} / {rt} reaching it, one join tried in a fight, a Test Tab inside the game's bag pressed in
+  and out of a fight, and an Alpha animation of FamiliarPad's own dimming bag cells in a fight.
+  Twin: tests/test_listtest.lua "the join in the fight is refused, as the files say" (a stand-in manager:
+  it shows the probe's steps, not the game's answer).
+
 ### Who does it
 
 - **Goldwright 0.7.15** (the author's install; Gamepad.lua, UI.lua 478): every window of its own joins
