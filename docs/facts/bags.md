@@ -80,4 +80,13 @@
   game's or another add-on's, and the recorder now writes such a window's kind, parent and size.
 - Circle in the bag at a vendor (Seen in the log, 12 Dec 6:29 PM): the pad went back to MerchantFrame and the next
   R2 did not move to the bag. Unseen: whether the bag had closed (the game's Back) or only lost the pad.
+- At a vendor the bag menu is the game's own block (File: containerframe.lua 5613773 l.3139-3149):
+  `Gamepad_IsOpenBagDropdownContextActionValid` is false while `MerchantFrame:IsShown()` (the same
+  `Gamepad_IsItemUseBlocked` that makes Square sell), so Clean Up Bags and Manage Bag can't be opened there.
+- Seen 12 Dec 6:54 PM (the author's log, main 2a580b4): vendor open, Sell All Junk, R2: the pad goes to the bag and
+  the pointer lands on `GamepadBackpackButton`, then Right, Down, Right, Left, Left all leave it there; Circle
+  closes the bag ("bag closed") and the pad is the vendor's. A pointer that stays put on every direction means the
+  bag's grid gave no next button (`GetButtonInDirectionGrid` l.1399: an empty grid returns the same button). Cause
+  unproven, and whether the game does this with FamiliarPad off is unseen. The recorder's line now also says
+  "walks <window>, grid n columns n buttons, this button in it / NOT in it" (`Game.PointerPanel`).
 

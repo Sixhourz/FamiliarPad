@@ -28,6 +28,7 @@ Game.CONTRACT = {
 	{ "GamepadMode.FrameControlsManager.shownFrames", "table", "the windows shown (Game.ShownFrames, Game.WindowUp; Hide Chat's GP.Managed)" },
 	{ "SmartNavigation.IsShown", "function", "the pointer up (Game.PointerShown; Hide Chat's GP.Focused)" },
 	{ "GamepadSharedUtility.InputBindingManager.PeekName", "function", "the top set's name (Game.StackTop, the gate's log)" },
+	{ "SmartNavigation.activeInfo", "nil-or-table", "the window the pointer walks and its grid, for the debug log (Game.PointerPanel)" },
 	{ "GamepadRadial", "table", "the Start wheel (Game.Radial; it loads with Blizzard_GamePad)" },
 	-- Hide Chat (Core/ChatHide/Gamepad.lua, Forever Chat Toggle's engine, kept as it is: rule 11) reads these itself.
 	{ "GamepadMode.FrameControlsManager.topSuspendedFrame", "nil-or-table", "Hide Chat's freeze guard walks the suspend chain (GP.SuspendLoop)" },

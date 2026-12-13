@@ -238,8 +238,15 @@ local function Poll()
 					and (" (bag %s slot %s)"):format(tostring(on:GetBagID()), tostring(on:GetID())) or ""
 				local bag = ns.Game.Bags()
 				local portrait = bag and bag.PortraitButton
-				ns.Log("input", "pointer after that press: %s · on %s%s · bag %s · its portrait %s", ns.Game.PointerShown() and "shown" or "hidden",
+				local okPanel, panel, columns, buttons, inGrid = pcall(ns.Game.PointerPanel)
+				local walks = "no window"
+				if okPanel and panel then
+					walks = ("%s, %s"):format(ns.Game.NameOf(panel) or "a nameless window",
+						columns and ("grid %d columns %d buttons, this button %s"):format(columns, buttons, inGrid and "in it" or "NOT in it") or "no grid")
+				end
+				ns.Log("input", "pointer after that press: %s · on %s%s · walks %s · bag %s · its portrait %s", ns.Game.PointerShown() and "shown" or "hidden",
 					on and (on == portrait and "the bag's portrait" or ns.Game.NameOf(on) or "a button with no name") or "nothing", slot,
+					walks,
 					bag and ns.Game.Shown(bag) and "open" or "closed",
 					type(portrait) == "table" and type(portrait.IsVisible) == "function" and (portrait:IsVisible() and "can be reached" or "is not visible") or "missing")
 			end
