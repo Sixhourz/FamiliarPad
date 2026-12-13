@@ -214,7 +214,10 @@ function Samples.Shown(kind)
 	return true
 end
 
-local function Act(base, kind)
+-- The sample the row picked changes: its line under it in gold, the other's white (so it reads with
+-- or without Live Preview's Watch mark).
+local GOLD, WHITE = { 1, 0.82, 0, 1 }, { 1, 1, 1, 1 }
+local function Act(base, kind, picked)
 	local values = {}
 	for key, value in pairs(Samples.AS[kind] or {}) do
 		values[key] = value
@@ -226,6 +229,9 @@ local function Act(base, kind)
 	base:SetAlpha(shown and 1 or DIM)
 	base.caption:SetText(PreviewText(base.UnitFrame) .. (shown and "" or " · Off: the game hides these"))
 	base.caption:SetAlpha(shown and 1 or 0.8)
+	local colour = picked and GOLD or WHITE
+	base.caption:SetTextColor(colour[1], colour[2], colour[3], colour[4])
+	base.picked = picked
 end
 
 local function SampleMarks()
@@ -243,8 +249,8 @@ function Samples.Update()
 		return
 	end
 	Try("place", Place)
-	Try("top", Act, frame.top, state.top)
-	Try("bottom", Act, frame.bottom, state.bottom)
+	Try("top", Act, frame.top, state.top, state.picked == "top" or state.picked == "both")
+	Try("bottom", Act, frame.bottom, state.bottom, state.picked == "bottom" or state.picked == "both")
 	Try("marks", SampleMarks)
 end
 
@@ -283,6 +289,7 @@ function Samples.Show(row)
 	state.top = (kind and TOP[kind]) and kind or "enemy"
 	state.bottom = (kind and not TOP[kind] and Samples.AS[kind]) and kind or "friend"
 	state.marks = row.sampleMarks and true or false
+	state.picked = row.noSample and nil or (not kind or kind == "both") and "both" or TOP[kind] and "top" or "bottom"
 	for _, base in ipairs({ frame.top, frame.bottom }) do
 		if not base.unitToken then
 			Try("unit", base.SetUnit, base, "player")

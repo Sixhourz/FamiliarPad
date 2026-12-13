@@ -61,9 +61,9 @@ function Run(ns)
 	equal(frame.top.UnitFrame.AurasFrame.active, false, "and the player's own auras don't reach them")
 
 	-- The Watch mark and the gold line.
-	local watch = UI.Live.WatchFrame()
-	check(watch and watch:IsShown(), "the Watch mark shows")
-	contains(watch.text:GetText(), "the enemy sample", "and rings the enemy sample")
+	local _, words = Samples.Watch(enemyRow)
+	contains(words, "the enemy sample", "the row's part is the enemy sample")
+	check(frame.top.picked and not frame.bottom.picked, "the enemy sample's line is gold, the friendly one's white")
 	contains(page.liveNote:GetText(), "sample nameplates in the middle", "the gold line points at the samples")
 	equal(UI.Live.NoPreview(page, enemyRow), nil, "a row the samples show has no 'why'")
 
@@ -89,7 +89,8 @@ function Run(ns)
 	Pick(page, "Friendly NPC Nameplates")
 	check(frame.bottom.UnitFrame:IsFriend() and not frame.bottom.UnitFrame:IsPlayer(), "Friendly NPC row: the bottom acts as a friendly NPC")
 	equal(frame.bottom.caption:GetText():match("^[^·]+"):gsub("%s+$", ""), "Previewing - Friendly NPC", "its line says so")
-	contains(watch.text:GetText(), "the friendly sample", "the Watch mark moves to it")
+	contains(select(2, Samples.Watch(page.rows[page.selected])), "the friendly sample", "the row's part moves to it")
+	check(frame.bottom.picked and not frame.top.picked, "and the gold line with it")
 	Pick(page, "Minions")
 	equal(frame.top.UnitFrame.explicitIsMinion, true, "Minions under Enemy: the enemy sample acts as a minion")
 
