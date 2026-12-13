@@ -2643,6 +2643,7 @@ function NamePlateBaseMixin:AcquireUnitFrame()
 	self.UnitFrame:SetNamePlateFrame(self)
 end
 function NamePlateBaseMixin:SetUnit(token)
+	table.insert(M.namePlateDriverCalls, { "SetUnit", token })
 	self.unitToken = self.explicitUnitToken or token
 	self:ApplyFrameOptions()
 	self.UnitFrame.unit = self.unitToken

@@ -65,8 +65,13 @@ local function Try(what, fn, ...)
 end
 
 -- Whether the game's nameplate code is there to draw them.
+-- OFF (the author's game, 12 Dec 6:09 PM CT): the game's nameplate code run from FamiliarPad on the
+-- unit "player" stopped at once: TextStatusBar.lua:110 "attempt to compare a secret number value
+-- (execution tainted by 'FamiliarPad')", from SetUnit -> CompactUnitFrame_UpdateHealth. A unit's
+-- health is a secret value to add-on code. Never run the game's unit frame code on a real unit.
+Samples.GAME_CODE = false
 function Samples.CanDraw()
-	return made ~= false and _G.NamePlateBaseMixin ~= nil and _G.NamePlateDriverFrame ~= nil and _G.Mixin ~= nil
+	return Samples.GAME_CODE and made ~= false and _G.NamePlateBaseMixin ~= nil and _G.NamePlateDriverFrame ~= nil and _G.Mixin ~= nil
 end
 
 -- FamiliarPad's own driver for its samples: the game's base mixin asks it for a unit frame and tells
