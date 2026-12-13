@@ -21,6 +21,23 @@
   proof of his evening list is missing (other add-ons' error lines pushed it past the 3,000 lines kept), so On
   is not the default yet. Its re-binds took 28.4, 14.7, 24.8, 33.7, 30.0, 34.3 and 28.7 ms, against 14 to 22
   ms with it Off in his earlier files.
+- **Seen (the author's 7:52 and 7:54 PM file, 12 Dec, build 71346; copy in project files
+  FamiliarPad/ingame-12dec/FamiliarPad-saved-754pm.lua).** With the key owner On (a 100 s session and a 110 s one):
+  `/fpad keys` says "Key owner: On", 12 keys each "press, row", the ring and ping keys in secure code; 7 re-binds
+  after a game set closed (bags, world map with quest log, Social, chat, Game Menu), all 12 buttons back each time
+  and presses logged straight after; a Circle press that closed Social did not also fire his button; self-test 16
+  PASS, 0 FAIL in both sessions; no BLOCKED or error line in the file. On became the default from this (the author,
+  12 Dec 7:41 PM CT; main 943e09e, upgrade step 2). Promises 18 to 20 stay **seen working in part**: not yet in a
+  file are a set closing in a fight, a bind made in a fight, Double Tap, a FamiliarPad menu's keys over a re-bind,
+  the spellbook, the Game Menu arm, and wheeltest.
+- **Seen (same file).** Re-binds with the same logged work (the 39 "after a re-bind" lines match line for line)
+  took 14.9, 18.0, 15.6, 15.3 ms (login chat docks, bags, world map) and 31.0, 33.9, 31.7 ms (Social, chat, Game
+  Menu). The slow ones are the ones more than 25 s after login (32.9, 95.2, 110.1 s); the chat window was fast at
+  1.8 s and slow at 95.2 s. In the twin the Lua work of a re-bind does not grow with time (1.40 million
+  instructions and about 190 KB of new Lua memory each time, from the first to the 14th, 120 s apart, log full at
+  3,000 lines), so what doubles it is outside FamiliarPad's Lua steps (the game's side of the calls, or Lua's
+  garbage collector running inside one): unproven. Since then each speed line also says the Lua memory before and
+  after (`ns.Timed`), so a fall in it shows a collection ran inside the step.
 - **Seen (the author's 6:39 PM file, 12 Dec).** Blocked calls named after another add-on are the game's own when
   they follow the game's controls stack: each "ScriptErrorsFrame_N set off / set on" pair is followed by the
   same 5 + 3 blocked calls about every 13 ms, with no re-bind line of FamiliarPad's between them, and its

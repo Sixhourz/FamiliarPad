@@ -65,6 +65,8 @@ function Run(ns)
 	ns.SLOW_MS = 0
 	ns.ApplyBinds("test speed")
 	contains(ns.LogText(), "speed   re-bind (test speed)", "a re-bind's time is written down")
+	check(ns.LogText():find("speed   re%-bind %(test speed%) [%d.]+ ms · Lua memory %d+ KB %-> %d+ KB") ~= nil,
+		"with the Lua memory before and after (docs/facts/recorder.md: 15 ms early, 31 ms later)")
 	UI.Open("Keybindings", "Config")
 	contains(ns.LogText(), "speed   page Keybindings › Config", "and a page's")
 	UI.Toggle()

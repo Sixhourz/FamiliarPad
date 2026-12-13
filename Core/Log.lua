@@ -324,11 +324,17 @@ function ns.Timed(label, fn, ...)
 	if not (ns.Logging("speed") and debugprofilestop) then
 		return fn(...)
 	end
+	-- The Lua memory before and after (KB, collectgarbage "count"): a step that got slower with the same work
+	-- (the 7:54 PM file, 12 Dec: re-binds 15 ms early, 31 ms later) shows here whether Lua's collector ran
+	-- inside it (memory after lower than before) or the time went elsewhere (docs/facts/recorder.md).
+	local before = collectgarbage("count")
 	local start = debugprofilestop()
 	local results = { pcall(fn, ...) }
 	local took = debugprofilestop() - start
+	local after = collectgarbage("count")
 	if took >= ns.SLOW_MS then
-		ns.Log("speed", "%s %.1f ms", type(label) == "function" and label() or tostring(label), took)
+		ns.Log("speed", "%s %.1f ms · Lua memory %.0f KB -> %.0f KB", type(label) == "function" and label() or
+			tostring(label), took, before, after)
 	end
 	if not results[1] then
 		error(results[2], 0)
