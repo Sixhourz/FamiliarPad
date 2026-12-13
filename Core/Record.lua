@@ -229,6 +229,20 @@ local function Poll()
 			if pressed and ns.SPOT.left and key == ns.SPOT.left.key then
 				ns.Log("input", "interact at that press: %s", ns.InteractState())
 			end
+			-- (A game window has the pad: where the game's pointer is once the press is done, and whether
+			-- the bag is open. The author, 12 Dec 6:29 PM: "the bag broke" at a vendor, and the log could
+			-- not say whether the pointer was gone or the bag had closed.)
+			if not pressed and ns.Game.WindowUp() then
+				local on = ns.Game.Pointed()
+				local slot = on and type(on.GetBagID) == "function" and type(on.GetID) == "function"
+					and (" (bag %s slot %s)"):format(tostring(on:GetBagID()), tostring(on:GetID())) or ""
+				local bag = ns.Game.Bags()
+				local portrait = bag and bag.PortraitButton
+				ns.Log("input", "pointer after that press: %s · on %s%s · bag %s · its portrait %s", ns.Game.PointerShown() and "shown" or "hidden",
+					on and (on == portrait and "the bag's portrait" or ns.Game.NameOf(on) or "a button with no name") or "nothing", slot,
+					bag and ns.Game.Shown(bag) and "open" or "closed",
+					type(portrait) == "table" and type(portrait.IsVisible) == "function" and (portrait:IsVisible() and "can be reached" or "is not visible") or "missing")
+			end
 		end
 		down[index] = pressed
 	end
@@ -412,7 +426,22 @@ local function FrameName(frame)
 		return "none"
 	end
 	local ok, name = pcall(function() return frame.GetDebugName and frame:GetDebugName() or frame.GetName and frame:GetName() end)
-	return ok and name and name ~= "" and tostring(name) or "a nameless frame"
+	name = ok and name and name ~= "" and tostring(name) or "a nameless frame"
+	-- (A window with no name of its own took the pad at a vendor, the author's log of 12 Dec 6:31 PM:
+	-- "213aa3b13c0". Whose it is: FamiliarPad's own name for it, else its kind, parent and size.)
+	local named = ns.Game.NameOf(frame)
+	if not named and ns.Game.Usable(frame) then
+		local okMore, more = pcall(function()
+			local parent = frame.GetParent and frame:GetParent()
+			return ("%s%s, parent %s, %d x %d"):format(frame.padlineName and ("FamiliarPad's " .. frame.padlineName .. ", ") or "",
+				frame.GetObjectType and frame:GetObjectType() or "?", parent and (ns.Game.NameOf(parent) or parent.padlineName or "nameless") or "none",
+				frame.GetWidth and frame:GetWidth() or 0, frame.GetHeight and frame:GetHeight() or 0)
+		end)
+		if okMore and more then
+			name = name .. " (" .. more .. ")"
+		end
+	end
+	return name
 end
 local function HookStack()
 	local manager = ns.Game.Stack()

@@ -68,3 +68,16 @@
   four. The game's own button draws `gamepad-actionbar-focus-bg-circ` / `-square` at the button's
   size and `gamepad-actionbar-fx-circglw` / `-fx-squareglw` 4 / 5 wider each side
   (`actionbarbutton.xml`, fdid 7050712): FamiliarPad uses those.
+- Reaching the bag's portrait (the bag menu: Clean Up, Manage Bag) with the pad (File: containerframe.lua 5613773
+  l.3558 `SmartNavPanelInfoAdded`): the only way is `SmartNavigation_AddBidirectionalJumpNavigationOverride(
+  GamepadBagBar:GetBagButton(BACKPACK_CONTAINER), UP, self.PortraitButton)`, so Up from the backpack's picture, and
+  only while the portrait passes `IsButtonValid` (visible, valid rect; smartnavigation.lua l.1522). Up from an item
+  only walks or wraps its column. Unseen: the author, 12 Dec 6:31 PM, could not reach it (many Up presses at a
+  vendor); his log could not say which button the pointer was on. The recorder now writes, after each press while a
+  game window has the pad, "pointer after that press: shown / hidden · on <button> · bag open / closed · its
+  portrait can be reached / is not visible". In the same log a window with no name ("213aa3b13c0") took the pad
+  twice just after the vendor opened; FamiliarPad registers no window with the game's controls, so it is the
+  game's or another add-on's, and the recorder now writes such a window's kind, parent and size.
+- Circle in the bag at a vendor (Seen in the log, 12 Dec 6:29 PM): the pad went back to MerchantFrame and the next
+  R2 did not move to the bag. Unseen: whether the bag had closed (the game's Back) or only lost the pad.
+

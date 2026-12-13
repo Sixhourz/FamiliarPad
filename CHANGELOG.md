@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Debug log: after each press in one of the game's windows it says where the game's pointer is, whether the bag is open and whether its portrait can be reached, and whose a window with no name is.
 - Interact Prompt: when the plate's words change while it shows (Clear Target to Loot and Loot, one thing and the next), the old words fade out over Fade Out while the new fade in over Fade In, and the plate's width follows. No more snap.
 - Interface › Nameplates and Nameplate details in Live Preview: two sample nameplates show in the middle of the screen, an enemy above a friendly one, drawn by the game's own nameplate code like its Options preview, so you see every change with nobody near. The row picked decides what they act as (an enemy player, a minion, a friendly NPC...), the glow shows which one changes, and a kind you turn off dims. Quest Marks rows show sample marks beside the enemy one.
 - Minimap Settings has a new last row, Point at Minimap: the game's world map crosshair on the minimap, moved by the D-pad or either stick, sticking on a dot the game names, with the game's own mouse pointer put under it at each press, so the game can name the herb or ore dot there as it does for a mouse. {right} goes back to the list. Out of a fight only.
