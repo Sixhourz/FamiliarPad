@@ -149,6 +149,13 @@ local function Keep(button)
 	return list
 end
 local function Write(button, name, value)
+	-- (In a fight the game refuses the call: nothing is written and nothing kept, so kept never parts from
+	-- what the button holds. Every path is gated out of a fight; this line says one wasn't. The overseer, 13 Dec.)
+	if InCombatLockdown() then
+		ns.Log("error", "a press button's %s written in a fight: refused, not kept (%s)", tostring(name),
+			button.GetName and button:GetName() or "?")
+		return false
+	end
 	local label = name:match("^frameref%-(.+)$")
 	if label and value ~= nil then
 		SecureHandlerSetFrameRef(button, label, value)
@@ -197,11 +204,25 @@ local function Read(button, name)
 	return value
 end
 local writes, skipped = 0, 0
+-- (A re-bind started from inside another, a ring made half-way say, joins it: its Begin and Commit only count,
+-- and the outer one's Commit writes both. The overseer, 13 Dec.)
+local depth = 0
 local function Begin()
+	depth = depth + 1
+	if depth > 1 then
+		return
+	end
 	noted = {}
 	forgetting = ns.db and ns.db.dev and ns.db.dev.fullRebind or nil
 end
 local function Commit()
+	if depth == 0 then
+		return
+	end
+	depth = depth - 1
+	if depth > 0 then
+		return
+	end
 	local list = noted
 	noted = nil
 	if not list then
@@ -232,6 +253,8 @@ ns.PressWriter = {
 	-- What the writer kept for a button, for the check (Core/Check.lua) and the tests.
 	Kept = function(button) return kept[button] end,
 	Counts = function() return writes, skipped end,
+	-- (For the tests: one write through the writer, as the re-bind makes it.)
+	Set = function(button, name, value) Set(button, name, value) end,
 }
 -- (Each kept name and the attribute it stands for, every press button: the names whose button doesn't hold
 -- what was kept. For /fpad check, the self-test and the tests: "Button attributes as written: n of n".)
@@ -1903,13 +1926,16 @@ end
 
 local stackWaiting
 local ApplyBindsNow
+local calls = 0 -- (ns.ApplyBinds inside ns.ApplyBinds: only the outermost call tidies up)
 function ns.ApplyBinds(why)
+	calls = calls + 1
 	local results = { pcall(ns.Timed, function() return "re-bind (" .. tostring(why or "change") .. ")" end,
 		ApplyBindsNow, why) }
+	calls = calls - 1
 	-- (A re-bind that stopped on an error writes nothing it noted: what was kept is still what the buttons hold,
 	-- and the modes' sets are made again from it.)
-	if noted then
-		noted, forgetting = nil, nil
+	if calls == 0 and noted then
+		noted, forgetting, depth = nil, nil, 0
 		ns.PressWriter.Relive()
 	end
 	if not results[1] then
