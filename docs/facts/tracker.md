@@ -41,3 +41,10 @@
 - **Read.** Controller Forever 3.9.69 (`ControllerForever_Quests`) never runs the tracker's code: its
   Show / Hide is a secure click of the fold button. ConsolePort changes nothing on it. Replacement trackers
   on Forever (TaskMaster, Bleakfiber's Quest Tracker, Track Your Quests, ForeverQuest) draw their own.
+- **File.** A quest's item on the tracker: shown when `QuestUtil.QuestShowsItemByIndex(logIndex, isComplete)`
+  says so (959085); the button (`QuestObjectiveItemButtonMixin`, 1368716) takes link, icon, charges and
+  `showItemWhenComplete` from `GetQuestLogSpecialItemInfo(logIndex)` and uses it with
+  `UseQuestLogSpecialItem(logIndex)`. FamiliarPad's Quest Items ring (`Core/RingSources.lua`) holds the
+  same items for the tracked quests, in watch order, and uses each as a bag item (`type` item).
+  (Unseen in the game: that a quest item used as a bag item does what the tracker's button does.)
+  Twin: tests/test_questring.lua "the tracked quests' items, in the tracker's order"

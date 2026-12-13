@@ -149,6 +149,76 @@ ns.AddRingSource("potions", "Potions and Bandages", Items(function(itemID)
 	local classID, subClassID = Class(itemID)
 	return classID == CONSUMABLE and (subClassID == SUB.Potion or subClassID == SUB.Bandage)
 end), "Potions and bandages in your bags.")
+-- Quest Items (the author, 13 Dec 8:23 PM CT, from the tracker ideas: "The only one I really like is #4"):
+-- the items of the quests you track, the ones the game puts on the tracker's item buttons, in the
+-- tracker's order (This Zone First puts this zone's first: Core/ZoneQuests.lua). ConsolePort's rings do
+-- the same (ConsolePort_Rings Auto.lua; read for facts). The game's own way of choosing the item: the
+-- tracker shows a quest's item when QuestUtil.QuestShowsItemByIndex(logIndex, isComplete) says so
+-- (questobjectivetracker.lua 959085), its item from GetQuestLogSpecialItemInfo(logIndex): link, icon,
+-- charges, showItemWhenComplete (the item button, 1368716). Without QuestUtil: a done quest's item
+-- only with showItemWhenComplete.
+local function ItemOfLink(link)
+	return link and tonumber(tostring(link):match("item:(%d+)"))
+end
+function ns.QuestItemSlices()
+	local slices, seen = {}, {}
+	local log = C_QuestLog
+	local special = rawget(_G, "GetQuestLogSpecialItemInfo")
+	if not (log and log.GetNumQuestWatches and log.GetQuestIDForQuestWatchIndex and log.GetLogIndexForQuestID and special) then
+		return slices
+	end
+	for index = 1, log.GetNumQuestWatches() or 0 do
+		local questID = log.GetQuestIDForQuestWatchIndex(index)
+		local logIndex = questID and log.GetLogIndexForQuestID(questID)
+		if logIndex then
+			local ok, link, _, _, showWhenDone = pcall(special, logIndex)
+			local itemID = ok and ItemOfLink(link)
+			local done = log.IsComplete and log.IsComplete(questID)
+			local shows = not done or showWhenDone
+			local util = rawget(_G, "QuestUtil")
+			if util and type(util.QuestShowsItemByIndex) == "function" then
+				local asked, answer = pcall(util.QuestShowsItemByIndex, logIndex, done)
+				if asked then
+					shows = answer and true or false
+				end
+			end
+			if itemID and not seen[itemID] and shows then
+				seen[itemID] = true
+				table.insert(slices, { kind = "item", id = itemID, quest = questID })
+			end
+		end
+	end
+	return slices
+end
+ns.AddRingSource("questitems", "Quest Items", ns.QuestItemSlices,
+	"The items of the quests you track, as the tracker shows them, this zone's first. It fills and empties itself as you take and finish quests.")
+-- (Made again when the tracked quests or their items change, once for many events, only when the
+-- items are not the same: a ring is made again out of a fight only, Core/Rings.lua.)
+local questItemsWere = ""
+local questItemsTimer
+local function QuestItemsChanged()
+	if questItemsTimer then
+		questItemsTimer:Cancel()
+	end
+	questItemsTimer = C_Timer.NewTimer(0.5, function()
+		questItemsTimer = nil
+		local ids = {}
+		for _, slice in ipairs(ns.QuestItemSlices()) do
+			table.insert(ids, slice.id)
+		end
+		local now = table.concat(ids, " ")
+		if now ~= questItemsWere then
+			questItemsWere = now
+			if ns.rings and ns.rings.questitems then
+				ns.RebuildRings("quest items")
+			end
+		end
+	end)
+end
+for _, event in ipairs({ "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_LOG_UPDATE" }) do
+	ns.On(event, QuestItemsChanged)
+end
+
 ns.AddRingSource("markers", "Raid Target Icons", function()
 	local slices = {}
 	for marker = 1, 8 do
