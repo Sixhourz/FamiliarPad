@@ -30,7 +30,11 @@
   this zone's quests first by `RemoveQuestWatch` then `AddQuestWatch(questID, watchType)` for the other
   zones' quests, half a second after the zone events, out of a fight; its Look (`UI/GameTracker.lua`)
   fades `Header.Text` under its own font string and other zones' blocks to half, after `Update`.
-  "This zone" = the quest log heading equals `GetRealZoneText()`, or `C_QuestLog.IsOnMap`. Unknown until
+  "This zone" = the quest log heading equals the zone's name, or `C_QuestLog.IsOnMap`.
+- **Seen (the author's game, 13 Dec).** In an inn `GetRealZoneText()` names the inn ("Elk's Horn Inn"), not
+  the zone. The zone's name is taken from the player's map instead (`C_Map.GetBestMapForUnit("player")`,
+  walked up `parentMapID` to the map of type Zone, `Enum.UIMapType.Zone` 3); the zone text only without a map.
+  Twin: tests/test_objectives.lua "standing in an inn, the zone is the zone's map, not the inn" Unknown until
   `/fpad check` in the game: whether a folded log heading still lists its quests, what `IsOnMap` answers
   on Forever, and whether the game's own sort undoes the order.
   Twin: tests/test_objectives.lua "this zone's quests first, the other zones' after them in the order they had"

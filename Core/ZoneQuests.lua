@@ -27,7 +27,26 @@ function ZoneQuests.On()
 	return ns.db and ns.db.tracker.zoneFirst ~= false and ns.Active() or false
 end
 
+-- The zone's name, never a place inside it (the author, 13 Dec 7:49 PM CT: the heading said "Elk's Horn
+-- Inn", not the zone): the player's map, walked up to its Zone-type map (Enum.UIMapType.Zone, 3; an
+-- inn or a cave is a Micro or Dungeon map inside it). Without a map (in an instance), the game's zone text.
+local ZONE_TYPE = 3
 function ZoneQuests.ZoneName()
+	local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+	local zoneType = Enum and Enum.UIMapType and Enum.UIMapType.Zone or ZONE_TYPE
+	for _ = 1, 8 do
+		local info = map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+		if not info then
+			break
+		end
+		if info.mapType == zoneType and type(info.name) == "string" and info.name ~= "" then
+			return info.name
+		end
+		if (info.mapType or 0) < zoneType then
+			break -- (a continent or above: the player isn't in a zone's map)
+		end
+		map = info.parentMapID
+	end
 	local get = rawget(_G, "GetRealZoneText") or rawget(_G, "GetZoneText")
 	local name = get and get()
 	return type(name) == "string" and name ~= "" and name or nil

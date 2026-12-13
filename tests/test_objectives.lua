@@ -10,7 +10,15 @@ function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.uiParentSize = { 1920, 1080 }
 	MOCK.zone = "Desolace"
-	function GetRealZoneText() return MOCK.zone end
+	-- Where the player stands: an inn (a Micro map) inside the zone's map; the game's zone text names
+	-- the inn there (the author's game, 13 Dec: "Elk's Horn Inn · 8 Quests").
+	function GetRealZoneText() return "Elk's Horn Inn" end
+	MOCK.map = 9001
+	function C_Map.GetMapInfo(mapID)
+		if mapID == 9001 then return { mapID = 9001, name = "Elk's Horn Inn", mapType = 5, parentMapID = 9000 } end
+		if mapID == 9000 then return { mapID = 9000, name = MOCK.zone, mapType = 3, parentMapID = 1414 } end
+		if mapID == 1414 then return { mapID = 1414, name = "Kalimdor", mapType = 2, parentMapID = 947 } end
+	end
 	-- The quest log: a heading, then its quests (C_QuestLog.GetInfo).
 	MOCK.log = {
 		{ title = "Desolace", isHeader = true },
@@ -124,6 +132,7 @@ function Run(ns)
 	-- The heading and the fade.
 	module:Update()
 	equal(T.Words():GetText(), "Desolace · 2 Quests", "the heading names the zone and how many of its quests are tracked")
+	equal(Z.ZoneName(), "Desolace", "standing in an inn, the zone is the zone's map, not the inn")
 	check(T.Words():IsShown(), "FamiliarPad's words show")
 	equal(module.Header.Text:GetAlpha(), 0, "over the game's own, faded")
 	check(module.Header.Text:IsShown(), "faded, never hidden")
