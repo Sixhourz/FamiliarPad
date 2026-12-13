@@ -655,15 +655,17 @@ function ns.CheckGame()
 		-- (This session only, since the last login or /reload: the author's 11:40 PM check counted a
 		-- reloaded-away session's 49.)
 		for _, line in ipairs(ns.SessionLines(ns.db.debug.lines or {})) do
-			line = tostring(line)
+			-- (A folded line counts every time it happened, Core/Log.lua.)
+			local times
+			times, line = ns.LogCount(line)
 			if line:find("BLOCKED", 1, true) or line:find("FORBIDDEN", 1, true) then
-				count = count + 1
+				count = count + times
 				local who = line:match("%(([^()]+)%)%s*$") or "?"
 				if not blamed[who] then
 					blamed[who] = 0
 					table.insert(names, who)
 				end
-				blamed[who] = blamed[who] + 1
+				blamed[who] = blamed[who] + times
 			end
 		end
 		local said = {}

@@ -54,7 +54,8 @@ function Run(ns)
 	local function Count()
 		local count = 0
 		for _, text in ipairs(ns.db.debug.lines) do
-			if tostring(text):find("quest item on target", 1, true) then count = count + 1 end
+			-- (A repeat of the same words folds into a count on its line, Core/Log.lua: each time counts.)
+			if tostring(text):find("quest item on target", 1, true) then count = count + ns.LogCount(text) end
 		end
 		return count
 	end

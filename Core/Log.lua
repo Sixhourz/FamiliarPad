@@ -50,6 +50,25 @@ function ns.Logging(layer)
 end
 
 -- Adds a line: ns.Log("input", "%s down · %s", button, layer). Formats only when kept.
+-- A repeat folds (the author's 12 Dec 6:39 PM file: GatherMate2's taint spam, 1,371 BLOCKED and 678 error-window
+-- lines, pushed his whole test past the 3,000 kept): a line of the game's, taint or error layers whose layer and
+-- text equal one of the last FOLD_BACK lines bumps a count on that line, " [x35, last 276.517]", instead of
+-- adding one. The first occurrence's own words and time stay as they were; ns.LogCount reads the count.
+local FOLD = { taint = true, error = true, game = true }
+local FOLD_BACK = 12
+local recent = {} -- the newest lines that can fold: { at = index, key, head, line, count }
+
+-- How many times a kept line happened, and its words without the count.
+function ns.LogCount(line)
+	line = tostring(line)
+	local head, count = line:match("^(.-) %[x(%d+), last [%-%d%.]+%]$")
+	if head then
+		return tonumber(count), head
+	end
+	return 1, line
+end
+
+-- Adds a line: ns.Log("input", "%s down · %s", button, layer). Formats only when kept.
 function ns.Log(layer, text, ...)
 	if not ns.Logging(layer) then
 		return
@@ -58,11 +77,37 @@ function ns.Log(layer, text, ...)
 		text = text:format(...)
 	end
 	local lines = Settings().lines
-	table.insert(lines, ("%8.3f %-7s %s"):format(GetTime() - start, layer, text))
+	local now = GetTime() - start
+	local key = FOLD[layer] and (layer .. "\0" .. text)
+	if key then
+		for index = #recent, 1, -1 do
+			local entry = recent[index]
+			if entry.key == key and lines[entry.at] == entry.line then
+				entry.count = entry.count + 1
+				entry.line = ("%s [x%d, last %.3f]"):format(entry.head, entry.count, now)
+				lines[entry.at] = entry.line
+				return
+			end
+		end
+	end
+	local line = ("%8.3f %-7s %s"):format(now, layer, text)
+	table.insert(lines, line)
+	if key then
+		table.insert(recent, { at = #lines, key = key, head = line, line = line, count = 1 })
+	end
 	local extra = #lines - (Settings().max or 3000)
 	if extra > 0 then
 		for _ = 1, extra do
 			table.remove(lines, 1)
+		end
+	end
+	-- (Only the last FOLD_BACK lines fold: older entries go, and every entry moves with the lines trimmed.)
+	local oldest = #lines - FOLD_BACK + 1
+	for index = #recent, 1, -1 do
+		local entry = recent[index]
+		entry.at = entry.at - math.max(extra, 0)
+		if entry.at < oldest then
+			table.remove(recent, index)
 		end
 	end
 end
@@ -130,6 +175,7 @@ end
 
 function ns.ClearLog()
 	wipe(Settings().lines)
+	wipe(recent)
 end
 
 -- The lines of this session only: each line starts with the seconds since this login or reload,
