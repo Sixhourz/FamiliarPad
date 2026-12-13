@@ -303,8 +303,14 @@ local function PlaceBanner(choosing)
 		overlay.banner:SetPoint("TOP", 0, -24)
 	else
 		local tab = overlay.tab:IsShown() and overlay.tab:GetHeight() or 0
-		local most = ((UIParent:GetHeight() or 768) - (overlay.banner:GetHeight() or 0)) / 2 - 8
-		overlay.banner:SetPoint("CENTER", 0, math.min(110 + tab, most))
+		local screenH, bannerH = UIParent:GetHeight() or 768, overlay.banner:GetHeight() or 0
+		local most = (screenH - bannerH) / 2 - 8
+		-- (And the tab's foot more than 24 over the bar's box, wherever the bar sits: the cross is taller since
+		-- L1's and R1's sets sit at its top corners, 13 Dec.)
+		local box = UI.Bar and UI.Bar.Box and UI.Bar.Box()
+		local barTop = box and box.GetTop and box:GetTop()
+		local least = barTop and (barTop + 26 + tab + bannerH / 2 - screenH / 2) or -math.huge
+		overlay.banner:SetPoint("CENTER", 0, math.min(math.max(110 + tab, least), most))
 	end
 end
 

@@ -79,7 +79,11 @@ function L.Apart(ns, section, tab)
 				if piece and dock then
 					check(Apart(piece, dock), ("%s, %s layout, %dx%d, row %d: the docked window (%d to %d across, down to %d) keeps off the piece (%d to %d across, up to %d)")
 						:format(tab, layout, size[1], size[2], index, dock.left, dock.right, dock.bottom, piece.left, piece.right, piece.top))
-					check(dock.top - dock.bottom >= size[2] * 0.4, ("%s at %dx%d: still a useful height"):format(tab, size[1], size[2]))
+					-- (A third and a bit on the shortest screen, the Deck's at its largest UI scale: the cross
+					-- is 64 taller since L1's and R1's sets sit at its top corners, 13 Dec, and that screen
+					-- has no room for 40 % above it.)
+					local useful = size[2] < 700 and 0.35 or 0.4
+					check(dock.top - dock.bottom >= size[2] * useful, ("%s at %dx%d: still a useful height"):format(tab, size[1], size[2]))
 				end
 			end
 			for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do

@@ -140,7 +140,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Bar",
 	title = "Bar",
-	sub = "FamiliarPad's bar: four bars of eight, one for each set, like Forever's.",
+	sub = "FamiliarPad's bar: a bar of eight for each set, like Forever's, with {lb}'s and {rb}'s at the top corners.",
 	live = {
 		side = "left",
 		note = function()
@@ -197,9 +197,9 @@ UI.AddPage({
 				{ "Bar", {
 					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times }),
-					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's. Row: side by side. Compact: one bar, the set held.",
+					Row("choice", "Layout", "layout", "How the bars sit. Cross: as Forever's. Row: side by side. Compact: one bar, the set held.",
 						{ choices = { { "cross", "Cross" }, { "row", "Row" }, { "compact", "Compact" } } }),
-					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the set held. Greyed with Layout Compact, which is one bar, the set held.",
+					Row("toggle", "Show All Bars", "all", "All the bars at once. Off: only the bar of the set held. Greyed with Layout Compact, which is one bar, the set held.",
 						{ dim = function() return ns.db.bar.layout == "compact" end }),
 					Row("toggle", "Show Empty Slots", "empty", "Slots with nothing bound still show, so you can see where things go."),
 					Row("toggle", "Button Prompts", "prompts", "Each button's picture on its slot, on the bar held."),

@@ -1,5 +1,6 @@
 -- The on-screen bar: four bars of eight, one per layer, that change the way Forever's own
--- crossbar does when LT or RT is held. It only shows: presses go through Press.lua's secure
+-- crossbar does when LT or RT is held, and (FamiliarPad's own) a bar each for the LB and RB sets
+-- at the top corners. It only shows: presses go through Press.lua's secure
 -- buttons, so nothing here is protected and nothing here can taint a cast.
 --
 -- Copied from Forever 1.60.1's bar (blizzard_gamepadactionbars):
@@ -40,6 +41,9 @@ local Slot = UI.Slot
 -- The layer held, and whether the game's spellbook Bind is waiting (every slot shows then): the slot
 -- fills read them; the layer code and Binding (below) set them.
 local held, binding = nil, false
+-- The shoulders FamiliarPad has and are down now ({ lb = true, rb = true }): the Button bar shows
+-- their set (Bar.Press, Bar.Quick).
+local shoulderDown = {}
 
 ns.defaults.bar = {
 	-- (It sits where the game's bar is; x and y place it only when there's no game bar.)
@@ -80,12 +84,24 @@ local PLACES = {
 	},
 }
 Bar.PLACES = PLACES
-Bar.WHERE = { [""] = { 0, 58 }, LT = { -195, 0 }, RT = { 195, 0 }, LTRT = { 0, -58 } }
+-- (LB and RB: the shoulder sets' own bars, FamiliarPad's, not the game's. The game shows a shoulder's
+-- set only while it is held, in the Button bar's place, and so does FamiliarPad; at rest these two
+-- show what each holds (the author, 13 Dec: "even if targeting is no longer used, it can still be
+-- shown", picked the top corners). In the cross they sit in its two free corners, above LT and RT
+-- and just outside the shoulders' pictures, touching nothing whichever set is held; they never grow
+-- (their set grows on the Button bar). As far in as that allows, so the cross at Size 1.4 still fits
+-- a 1280 x 800 screen at the game's UI scale (1069 wide). The cross's box grows to hold them.)
+Bar.WHERE = { [""] = { 0, 58 }, LT = { -195, 0 }, RT = { 195, 0 }, LTRT = { 0, -58 }, LB = { -260, 92 }, RB = { 260, 92 } }
 Bar.LAYOUTS = {
-	cross = { where = Bar.WHERE, size = { 680, 220 } },
-	row = { where = { [""] = { -420, 0 }, LT = { -140, 0 }, RT = { 140, 0 }, LTRT = { 420, 0 } }, size = { 1140, 130 } },
-	compact = { where = { [""] = { 0, 0 }, LT = { 0, 0 }, RT = { 0, 0 }, LTRT = { 0, 0 } }, size = { 300, 130 } },
+	cross = { where = Bar.WHERE, size = { 760, 284 }, base = 220 },
+	-- (Row: L1's at the left end, R1's at the right, the row's height kept.)
+	row = { where = { [""] = { -420, 0 }, LT = { -140, 0 }, RT = { 140, 0 }, LTRT = { 420, 0 }, LB = { -680, 0 }, RB = { 680, 0 } },
+		size = { 1600, 130 } },
+	compact = { where = { [""] = { 0, 0 }, LT = { 0, 0 }, RT = { 0, 0 }, LTRT = { 0, 0 }, LB = { 0, 0 }, RB = { 0, 0 } }, size = { 300, 130 } },
 }
+-- Every bar FamiliarPad draws: the game's four sets, then the shoulders' two.
+Bar.LAYERS = { "", "LT", "RT", "LTRT", "LB", "RB" }
+local CORNERS = { LB = "lb", RB = "rb" }
 function Bar.Layout()
 	-- (While a button is being bound, Quick Bind or the spellbook's Bind, the bar opens to all
 	-- four sets in the cross, whatever the layout, and goes back after: as the game's own
@@ -276,7 +292,6 @@ end
 -- over it, or that shoulder is a button of FamiliarPad's and is down (the game's bar never shows
 -- then). A button with an action of FamiliarPad's on that layer shows it, since its press does it;
 -- every other button there shows the game's.
-local shoulderDown = {}
 local function ShoulderShown(layer, cover)
 	if cover then
 		return ns.ShoulderLayer(cover)
@@ -367,7 +382,8 @@ local function MakeBar(layer)
 	UI.Name(bar, "bar.layer")
 	bar.layer = layer
 	-- (Wider than the art: the D-pad's left slot reaches past the bar's back, as on Forever's.)
-	bar:SetSize(280, 100)
+	-- (A corner bar never grows, so it needs only its resting slots' room.)
+	bar:SetSize(CORNERS[layer] and 240 or 280, 100)
 	bar:SetPoint("CENTER", root, "CENTER", Bar.WHERE[layer][1], Bar.WHERE[layer][2])
 	-- (Forever's bar has this frame too, LeftButtonFrame / RightButtonFrame in
 	-- actionbartemplates.xml, but always hidden: both of actionbarstyles.lua's styles Hide it.
@@ -421,6 +437,34 @@ local function MakeTrigger(key, side, layer, x)
 	return trigger
 end
 
+-- The shoulder's picture under its corner bar, where LT's is under LT's: lit (the game's "focus"
+-- look) while that shoulder alone is held, its set showing on the Button bar. (No flash or glow:
+-- the game has that art for its triggers only.)
+local labels = {}
+Bar.labels = labels
+local function MakeLabel(layer)
+	local label = CreateFrame("Frame", nil, bars[layer])
+	UI.Name(label, "bar.trigger", "overlay")
+	label:SetSize(24, 24)
+	label:SetPoint("CENTER", bars[layer], "CENTER", 0, -35)
+	label.spot = CORNERS[layer]
+	label.glyph = UI.Glyph(label, 24)
+	label.glyph:SetPoint("CENTER")
+	labels[layer] = label
+	return label
+end
+
+-- Whether the shoulders' own bars show at rest: while FamiliarPad's targeting has the shoulders (off,
+-- they are the game's targeting bars again, which show only while held, as before), with Show All
+-- Bars on and a layout that has room (Compact is one bar). Quick Bind and the spellbook's Bind
+-- open them as they open the other three.
+function Bar.CornersShown()
+	if not (ns.OwnTargeting and ns.OwnTargeting()) then
+		return false
+	end
+	return binding or (Set("all") and Set("layout") ~= "compact") or false
+end
+
 -- The look of each bar for the layer held now.
 -- (held and binding are declared at the top: the slot fills above read binding.)
 
@@ -446,8 +490,23 @@ local function ShowBar(bar, isHeld, animate)
 			slot.shadow:SetAlpha(1)
 		end
 	end
+	if CORNERS[bar.layer] then
+		bar:SetShown(Bar.CornersShown())
+		return
+	end
 	local compact = Set("layout") == "compact"
 	bar:SetShown(isHeld or binding or (Set("all") and not compact))
+end
+
+-- The corner bars' pictures: lit while their shoulder alone is down.
+local function Labels()
+	for layer, label in pairs(labels) do
+		local lit = shoulderDown[label.spot] and not shoulderDown[CORNERS[layer == "LB" and "RB" or "LB"]]
+		local state = lit and "focus" or "normal"
+		if label.glyph.state ~= state then
+			label.glyph:Set(label.spot, state, ns.DeviceType())
+		end
+	end
 end
 
 local function TriggerHeld(trigger, isHeld, animate)
@@ -519,9 +578,10 @@ function Bar.Update(animate)
 	local layer = Bar.HeldLayer()
 	local changed = layer ~= held
 	held = layer
-	for _, each in ipairs(ns.LAYERS_ORDER) do
+	for _, each in ipairs(Bar.LAYERS) do
 		ShowBar(bars[each], each == layer, animate and changed)
 	end
+	Labels()
 	TriggerHeld(triggers.lt, layer == "LT" or layer == "LTRT", animate)
 	TriggerHeld(triggers.rt, layer == "RT" or layer == "LTRT", animate)
 	TriggerHeld(triggers.both1, layer == "LTRT", animate)
@@ -548,7 +608,7 @@ function Bar.Refresh()
 	if not root then
 		return
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(Bar.LAYERS) do
 		for _, slot in pairs(bars[layer].slots) do
 			FillSlot(slot, Shown(layer))
 		end
@@ -572,6 +632,9 @@ local function Glyphs()
 	for _, trigger in pairs(triggers) do
 		trigger.top:SetAtlas(Bar.TriggerAtlas(trigger.side, device))
 		trigger.glyph:Set(trigger.spot, trigger.glyph.state, device)
+	end
+	for _, label in pairs(labels) do
+		label.glyph:Set(label.spot, label.glyph.state or "normal", device)
 	end
 	for _, slot in ipairs(Bar.extras and Bar.extras.actions or {}) do
 		slot.keys:Set(slot.info.keys, "normal", device)
@@ -605,7 +668,9 @@ function Bar.Place()
 	if at then
 		root:SetPoint("CENTER", UIParent, "CENTER", at.x / scale, at.y / scale)
 	else
-		root:SetPoint("BOTTOM", UIParent, "BOTTOM", Set("x"), Set("y"))
+		-- (x, y: the bottom of the four sets' box, 220 tall in the cross. The corner bars grow the
+		-- box, never moving the four.)
+		root:SetPoint("CENTER", UIParent, "BOTTOM", Set("x"), Set("y") + (layout.base or layout.size[2]) / 2)
 	end
 	root:SetScale(scale)
 	root:SetShown(Bar.Wanted())
@@ -876,6 +941,7 @@ function Bar.Press(layer, spot, isDown)
 			for _, slot in pairs(bars[""].slots) do
 				FillSlot(slot, "")
 			end
+			Labels()
 		end
 	end
 	-- (A shoulder's own tap shows its press on its slot above the bar.)
@@ -974,7 +1040,7 @@ local function Each(fn, key, value)
 	if not root then
 		return
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(Bar.LAYERS) do
 		for _, slot in pairs(bars[layer].slots) do
 			if not slot.mirrored and (key == nil or slot[key] == value) then
 				fn(slot)
@@ -995,7 +1061,7 @@ local function Mirrors()
 	if not root then
 		return
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(Bar.LAYERS) do
 		for _, slot in pairs(bars[layer].slots) do
 			if slot.mirrored then
 				FillSlot(slot, Shown(layer))
@@ -1010,7 +1076,7 @@ function Bar.Face()
 	if not root then
 		return
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(Bar.LAYERS) do
 		for _, slot in pairs(bars[layer].slots) do
 			if slot.mirrored and not (ns.LayerCover and ns.LayerCover(layer)) then
 				FillSlot(slot, Shown(layer))
@@ -1028,7 +1094,7 @@ local function Polled()
 	if not UnitExists("target") then
 		return false
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(Bar.LAYERS) do
 		for _, slot in pairs(bars[layer].slots) do
 			if slot.kind == "spell" and not slot.mirrored then
 				return true
@@ -1264,7 +1330,7 @@ function Bar.Make()
 	root:SetSize(680, 220)
 	root:SetFrameStrata("MEDIUM")
 	Bar.root = root
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
+	for _, layer in ipairs(Bar.LAYERS) do
 		MakeBar(layer)
 	end
 	MakeTrigger("lt", "L", "LT", 0)
@@ -1272,6 +1338,8 @@ function Bar.Make()
 	-- (The pair under the bottom bar: 24, the plus of 8 between, 4 away on each side.)
 	MakeTrigger("both1", "L", "LTRT", -20)
 	MakeTrigger("both2", "R", "LTRT", 20)
+	MakeLabel("LB")
+	MakeLabel("RB")
 	local plus = Atlas(bars.LTRT:CreateTexture(nil, "ARTWORK"), ns.GLYPH_PLUS)
 	plus:SetSize(8, 8)
 	plus:SetPoint("CENTER", bars.LTRT, "CENTER", 0, -35)
