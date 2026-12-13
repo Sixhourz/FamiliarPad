@@ -130,6 +130,15 @@ def bad_escape(line):
 # Built-in atlases known to exist in WoW Forever 1.60.1. SetAtlas with a name it lacks quietly
 # keeps the old picture, so every atlas FamiliarPad uses is listed here with where it was found.
 KNOWN_ATLASES = {
+    # Sample nameplates in Live Preview (UI/NameplateSamples.lua, 12 Dec, board NameplateSamples): the game's
+    # nameplate art, blizzard_nameplates.xml 1302855 (health bar, its background, the aggro flare) and
+    # blizzard_nameplatecastingbar.xml 8037583 (important cast), the elite icon, the deselected overlay, the camelot
+    # level box (7700647), the aura item mask and frame (blizzard_nameplateauras.xml 7152418); atlas tables 1.60.1.71346.
+    # Not yet seen drawn from FamiliarPad.
+    "UI-HUD-CoolDownManager-Bar", "UI-HUD-CoolDownManager-Bar-BG", "ui-hud-nameplates-importantcast",
+    "UI-HUD-Nameplates-Aggro-Flare", "nameplates-icon-elite-gold",
+    "ui-hud-nameplates-deselected-overlay", "ui-hud-nameplates-levelindicator", "UI-HUD-CoolDownManager-Mask",
+    "UI-HUD-CoolDownManager-IconOverlay",
     # Moving Style's dials (UI/MovingDials.lua, 12 Dec, board MovingStyle): the game's controller targeting radial
     # (its blue section, its white and red rings, its disc and soft indicator) and the minimap's player arrow, in the
     # atlas tables at 1.60.1.71346 (UiTextureAtlasElement / Member), not yet seen drawn from FamiliarPad.
