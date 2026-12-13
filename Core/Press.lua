@@ -124,6 +124,139 @@ local buttons = {} -- by spot
 local bound = {} -- the spots bound now
 local lastPress -- the last press, while debug is on: { at = ms, what = "LT + A" }
 
+-- @@WRITER@@ (tests/verify.py: no press button's attribute is touched outside these markers but the snippets' own)
+-- The one writer of the press buttons' attributes and frame refs (the overseer's step after A, 13 Dec:
+-- a re-bind read some 18,700 attributes and wrote some 520, three in four of them the value already there).
+-- Every attribute the re-bind's button part writes goes through Set / SetRef, and every one it reads back
+-- through Read. During a re-bind (Begin .. Commit) the writes are only noted; Commit makes a game call only
+-- for a name whose noted value differs from what this writer last wrote there (kept), so a mode cleared and
+-- written again to the same action costs nothing. Outside a re-bind a write goes straight through, the same
+-- way. ApplyBindsNow's logic, order and gates are unchanged: only the writing is cheap.
+-- ALWAYS_WRITTEN: the names the snippets write themselves, which the writer must never keep (a kept value
+-- would go stale at the first press); a re-bind writes the two it resets straight, every time.
+-- FamiliarPadDB.dev.fullRebind: forget what was kept and write everything (each noted name is written,
+-- nil only over what really holds something).
+local NIL = {} -- (a noted nil)
+local kept = setmetatable({}, { __mode = "k" }) -- [button] = { [name] = value }
+local noted -- [button] = { [name] = value or NIL }, during a re-bind
+ns.PRESS_ALWAYS_WRITTEN = { ["padline-pending"] = true, ["padline-tap"] = true }
+local function Keep(button)
+	local list = kept[button]
+	if not list then
+		list = {}
+		kept[button] = list
+	end
+	return list
+end
+local function Write(button, name, value)
+	local label = name:match("^frameref%-(.+)$")
+	if label and value ~= nil then
+		SecureHandlerSetFrameRef(button, label, value)
+	else
+		button:SetAttribute(name, value)
+	end
+	Keep(button)[name] = value
+end
+local Track -- (below SetMode's names: which modes' clear must see this name)
+local function Set(button, name, value)
+	Track(button, name, value)
+	if noted then
+		local list = noted[button]
+		if not list then
+			list = {}
+			noted[button] = list
+		end
+		if value == nil then
+			list[name] = NIL
+		else
+			list[name] = value
+		end
+	elseif Keep(button)[name] ~= value then
+		Write(button, name, value)
+	end
+end
+-- (A frame ref is its "frameref-<label>" attribute: the game's SecureHandlerSetFrameRef writes it, and a
+-- cleared ref is that attribute set to nil. Kept as the frame itself.)
+local function SetRef(button, label, frame)
+	Set(button, "frameref-" .. label, frame)
+end
+local forgetting -- (FamiliarPadDB.dev.fullRebind, for this re-bind: what isn't noted yet is read from the button)
+local function Read(button, name)
+	local list = noted and noted[button]
+	local value = list and list[name]
+	if value == nil then
+		if forgetting then
+			return button:GetAttribute(name)
+		end
+		local was = kept[button]
+		value = was and was[name]
+	end
+	if value == NIL then
+		return nil
+	end
+	return value
+end
+local writes, skipped = 0, 0
+local function Begin()
+	noted = {}
+	forgetting = ns.db and ns.db.dev and ns.db.dev.fullRebind or nil
+end
+local function Commit()
+	local list = noted
+	noted = nil
+	if not list then
+		return
+	end
+	local forget = forgetting
+	forgetting = nil
+	for button, names in pairs(list) do
+		local was = Keep(button)
+		for name, value in pairs(names) do
+			if value == NIL then
+				value = nil
+			end
+			local now = was[name]
+			if forget and value == nil then
+				now = button:GetAttribute(name)
+			end
+			if forget and value ~= nil or now ~= value then
+				Write(button, name, value)
+				writes = writes + 1
+			else
+				skipped = skipped + 1
+			end
+		end
+	end
+end
+ns.PressWriter = {
+	-- What the writer kept for a button, for the check (Core/Check.lua) and the tests.
+	Kept = function(button) return kept[button] end,
+	Counts = function() return writes, skipped end,
+}
+-- (Each kept name and the attribute it stands for, every press button: the names whose button doesn't hold
+-- what was kept. For /fpad check, the self-test and the tests: "Button attributes as written: n of n".)
+function ns.PressWriter.Differences()
+	local checked, wrong = 0, {}
+	for _, button in pairs(buttons) do
+		for name, value in pairs(kept[button] or {}) do
+			checked = checked + 1
+			local real = button:GetAttribute(name)
+			local same
+			if name:find("^frameref%-") then
+				same = (real ~= nil) == (value ~= nil)
+			else
+				same = real == value
+			end
+			if not same then
+				table.insert(wrong, ("%s %s: kept %s, holds %s"):format(button:GetName() or "?", name, tostring(value), tostring(real)))
+			end
+		end
+	end
+	table.sort(wrong)
+	return checked, wrong
+end
+-- @@WRITER END@@
+
 local TICK = [[
 	if newstate ~= "idle" then
 		return
@@ -1238,8 +1371,8 @@ local function OwnBack(button, mode, game)
 	if not (ns.backBlocked and game and game == ns.GameButton("", "right")) then
 		return false
 	end
-	button:SetAttribute(mode .. "type", "macro")
-	button:SetAttribute(mode .. "macrotext", ns.OWN_BACK)
+	Set(button, mode .. "type", "macro")
+	Set(button, mode .. "macrotext", ns.OWN_BACK)
 	return true
 end
 for _, event in ipairs({ "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }) do
@@ -1282,37 +1415,108 @@ local function GameClick(button, mode, game)
 	end
 	local down = "/click " .. name .. " LeftButton 1"
 	local up = "/click " .. name .. " LeftButton 0"
-	button:SetAttribute(mode .. "type", "macro")
-	button:SetAttribute(mode .. "macrotext", down)
-	button:SetAttribute(mode .. "typerelease", "macro")
-	button:SetAttribute(mode .. "upmacro", up)
-	button:SetAttribute(mode .. "pressAndHoldAction", true)
-	button:SetAttribute(mode .. "tapmacro", down .. "\n" .. up)
+	Set(button, mode .. "type", "macro")
+	Set(button, mode .. "macrotext", down)
+	Set(button, mode .. "typerelease", "macro")
+	Set(button, mode .. "upmacro", up)
+	Set(button, mode .. "pressAndHoldAction", true)
+	Set(button, mode .. "tapmacro", down .. "\n" .. up)
 end
 
 -- (Held list item 21, the author 11 Dec: binding hitched. Each re-bind cleared about 53 attributes per mode,
 -- 27 modes, 13 buttons: some 18,000 SetAttribute calls, each one an OnAttributeChanged, nearly all of
 -- them nil over nil. Only an attribute that holds something is cleared now.)
 local function Clear(button, name)
-	if button:GetAttribute(name) ~= nil then
-		button:SetAttribute(name, nil)
+	if Read(button, name) ~= nil then
+		Set(button, name, nil)
 	end
 end
-local function SetMode(button, mode, action)
-	for _, field in ipairs(FIELDS) do
-		Clear(button, mode .. field)
-		Clear(button, mode .. "g-" .. field)
-		Clear(button, mode .. "p-" .. field)
+-- The names a mode's clear walks, made once per mode (the same strings every re-bind, no new ones):
+-- each field plain, under g- and under p-; Interact's, the Prompt's, Healer D-pad's "help" and Rez
+-- Prompt's "rez" marks (written after: Core/Healer.lua, Core/Rez.lua), and the rules' lines.
+local modeNames = {}
+-- (Which modes' lists hold a name, and per button per mode the names that hold something now: a mode's
+-- clear walks only those, not its 64 names. Kept up by every Set.)
+local nameModes = {}
+local live = setmetatable({}, { __mode = "k" })
+local function Live(button, mode)
+	local modes = live[button]
+	if not modes then
+		modes = {}
+		live[button] = modes
 	end
-	Clear(button, mode .. "interact")
-	Clear(button, mode .. "prompt") -- (Interact Prompt's, written after: Prompt below)
-	Clear(button, mode .. "pc")
-	Clear(button, mode .. "help") -- (Healer D-pad's mark, written after: Core/Healer.lua)
-	Clear(button, mode .. "rez") -- (Rez Prompt's mark, written after: Core/Rez.lua)
-	Clear(button, mode .. "i-s")
-	Clear(button, mode .. "i-c")
-	for index = 1, ns.RULES_MAX do
-		Clear(button, mode .. "i-r" .. index)
+	local set = modes[mode]
+	if not set then
+		set = {}
+		modes[mode] = set
+	end
+	return set
+end
+function ns.PressWriter.Relive()
+	wipe(live)
+	for button, names in pairs(kept) do
+		for name, value in pairs(names) do
+			Track(button, name, value)
+		end
+	end
+end
+function Track(button, name, value)
+	local modes = nameModes[name]
+	if modes then
+		for index = 1, #modes do
+			Live(button, modes[index])[name] = value ~= nil or nil
+		end
+	end
+end
+local function ModeNames(mode)
+	local names = modeNames[mode]
+	if not names then
+		names = {}
+		for _, field in ipairs(FIELDS) do
+			table.insert(names, mode .. field)
+			table.insert(names, mode .. "g-" .. field)
+			table.insert(names, mode .. "p-" .. field)
+		end
+		for _, name in ipairs({ "interact", "prompt", "pc", "help", "rez", "i-s", "i-c" }) do
+			table.insert(names, mode .. name)
+		end
+		for index = 1, ns.RULES_MAX do
+			table.insert(names, mode .. "i-r" .. index)
+		end
+		modeNames[mode] = names
+		-- (A mode met for the first time: what its names already hold, on every button, joins its set.)
+		for _, name in ipairs(names) do
+			nameModes[name] = nameModes[name] or {}
+			table.insert(nameModes[name], mode)
+		end
+		for _, button in pairs(buttons) do
+			for _, name in ipairs(names) do
+				if Read(button, name) ~= nil then
+					Live(button, mode)[name] = true
+				end
+			end
+		end
+	end
+	return names
+end
+local clearing = {}
+local function SetMode(button, mode, action)
+	local names = ModeNames(mode)
+	if forgetting then
+		for index = 1, #names do
+			Clear(button, names[index])
+		end
+	else
+		local set = Live(button, mode)
+		if next(set) then
+			for name in pairs(set) do
+				clearing[#clearing + 1] = name
+			end
+			for index = #clearing, 1, -1 do
+				Clear(button, clearing[index])
+				clearing[index] = nil
+			end
+		end
 	end
 	if not action then
 		return
@@ -1320,15 +1524,15 @@ local function SetMode(button, mode, action)
 	-- (Ground Spells, Core/Ground.lua: a ground spell or thrown item in one press, as macro text.)
 	local ground = ns.GroundMacro and ns.GroundMacro(action)
 	if ground then
-		button:SetAttribute(mode .. "type", "macro")
-		button:SetAttribute(mode .. "macrotext", ground)
+		Set(button, mode .. "type", "macro")
+		Set(button, mode .. "macrotext", ground)
 		return
 	end
 	-- (Start Attack, Core/StartAttack.lua: the cast, then the attack line, as macro text.)
 	local attack = ns.AttackMacro and ns.AttackMacro(action)
 	if attack then
-		button:SetAttribute(mode .. "type", "macro")
-		button:SetAttribute(mode .. "macrotext", attack)
+		Set(button, mode .. "type", "macro")
+		Set(button, mode .. "macrotext", attack)
 		return
 	end
 	local kind = action.kind
@@ -1339,8 +1543,8 @@ local function SetMode(button, mode, action)
 				GameClick(button, mode, game)
 			end
 		elseif ns.CommandMacro(action.name) then
-			button:SetAttribute(mode .. "type", "macro")
-			button:SetAttribute(mode .. "macrotext", ns.CommandMacro(action.name))
+			Set(button, mode .. "type", "macro")
+			Set(button, mode .. "macrotext", ns.CommandMacro(action.name))
 		else
 			ns.Log("error", "command %s can't be run from a button", tostring(action.name))
 		end
@@ -1354,27 +1558,27 @@ local function SetMode(button, mode, action)
 		end
 		-- (Core/Interact.lua: "s" the pick, "c" the game's press and then the pick, "g" above.)
 		local after = ns.InteractAfterMacro(game and game.GetName and game:GetName())
-		button:SetAttribute(mode .. "interact", ns.InteractCondition(after ~= nil))
-		button:SetAttribute(mode .. "i-s", ns.InteractMacro())
-		button:SetAttribute(mode .. "i-c", after)
+		Set(button, mode .. "interact", ns.InteractCondition(after ~= nil))
+		Set(button, mode .. "i-s", ns.InteractMacro())
+		Set(button, mode .. "i-c", after)
 	elseif kind == "spell" then
-		button:SetAttribute(mode .. "type", "spell")
-		button:SetAttribute(mode .. "spell", action.name or action.id)
+		Set(button, mode .. "type", "spell")
+		Set(button, mode .. "spell", action.name or action.id)
 	elseif kind == "item" then
-		button:SetAttribute(mode .. "type", "item")
-		button:SetAttribute(mode .. "item", "item:" .. action.id)
+		Set(button, mode .. "type", "item")
+		Set(button, mode .. "item", "item:" .. action.id)
 	elseif kind == "macro" then
-		button:SetAttribute(mode .. "type", "macro")
-		button:SetAttribute(mode .. "macro", action.name)
+		Set(button, mode .. "type", "macro")
+		Set(button, mode .. "macro", action.name)
 	elseif kind == "special" then
 		local text = ns.SpecialMacro(action.name)
 		if text then
-			button:SetAttribute(mode .. "type", "macro")
-			button:SetAttribute(mode .. "macrotext", text)
+			Set(button, mode .. "type", "macro")
+			Set(button, mode .. "macrotext", text)
 		end
 	elseif kind == "action" then
-		button:SetAttribute(mode .. "type", "action")
-		button:SetAttribute(mode .. "action", action.slot)
+		Set(button, mode .. "type", "action")
+		Set(button, mode .. "action", action.slot)
 	end
 end
 
@@ -1385,14 +1589,14 @@ local function Rules(button, mode, combat, rules)
 	local options = ns.RulesOptions(rules)
 	if combat and combat.kind == "interact" then
 		-- (What is in front of you stays the game's; then the rules; then Interact's own list.)
-		options = "[@softinteract,exists] g; " .. options .. "; " .. button:GetAttribute(mode .. "interact")
+		options = "[@softinteract,exists] g; " .. options .. "; " .. Read(button, mode .. "interact")
 	else
 		SetMode(button, mode .. "g-", combat)
 		options = options .. "; g"
 	end
-	button:SetAttribute(mode .. "interact", options)
+	Set(button, mode .. "interact", options)
 	for index, rule in ipairs(rules) do
-		button:SetAttribute(mode .. "i-r" .. index, ns.RuleMacro(rule))
+		Set(button, mode .. "i-r" .. index, ns.RuleMacro(rule))
 	end
 end
 
@@ -1417,8 +1621,8 @@ local function Prompt(button, prefix, spot)
 		local own = mode == "combat-" and ns.CombatAction("", spot) or (ns.db.idleButtons and ns.GetBind("", spot) and ns.GetBind("", spot).idle)
 		local after = own and ns.PromptAfterMacro(gameName, own)
 		GameClick(button, prefix .. mode .. "p-", game)
-		button:SetAttribute(prefix .. mode .. "pc", after)
-		button:SetAttribute(prefix .. mode .. "prompt", ns.PromptCondition(after ~= nil))
+		Set(button, prefix .. mode .. "pc", after)
+		Set(button, prefix .. mode .. "prompt", ns.PromptCondition(after ~= nil))
 	end
 end
 
@@ -1427,8 +1631,8 @@ end
 function ns.PromptMarked(mark)
 	local spot = ns.PromptSpot and ns.PromptSpot()
 	local button = spot and buttons[spot]
-	if button and not InCombatLockdown() and button:GetAttribute("padline-pmark") ~= mark then
-		button:SetAttribute("padline-pmark", mark)
+	if button and not InCombatLockdown() and Read(button, "padline-pmark") ~= mark then
+		Set(button, "padline-pmark", mark)
 		ns.Send("PROMPT_MARK", mark)
 	end
 end
@@ -1437,8 +1641,8 @@ end
 -- would Attack. The press snippet reads it; a fight leaves it be and doesn't read it.
 function ns.InteractMarked(mark)
 	local button = buttons.left
-	if button and not InCombatLockdown() and button:GetAttribute("padline-imark") ~= mark then
-		button:SetAttribute("padline-imark", mark)
+	if button and not InCombatLockdown() and Read(button, "padline-imark") ~= mark then
+		Set(button, "padline-imark", mark)
 		ns.Send("INTERACT_MARK", mark)
 	end
 end
@@ -1564,9 +1768,9 @@ end)
 -- attribute: the snippet's GetFrameRef reads "frameref-<label>".)
 local function RingRef(button, prefix, ring)
 	if ring and ring.button then
-		SecureHandlerSetFrameRef(button, prefix .. "ring", ring.button)
+		SetRef(button, prefix .. "ring", ring.button)
 	else
-		button:SetAttribute("frameref-" .. prefix .. "ring", nil)
+		Set(button, "frameref-" .. prefix .. "ring", nil)
 	end
 end
 
@@ -1580,24 +1784,24 @@ local function OverrideRefs(button, prefix, layer, spot)
 			local game = ns.OverrideLayer(bar) == layer and ns.OverrideButton(bar, spot, true)
 			if game and count < OVERRIDE_MAX then
 				count = count + 1
-				SecureHandlerSetFrameRef(button, prefix .. "ov" .. count, game)
+				SetRef(button, prefix .. "ov" .. count, game)
 				SetMode(button, prefix .. "ov" .. count .. "-", { kind = "game", button = game })
 				-- (A targeting bar whose button FamiliarPad has its own action for: the press is
 				-- that shoulder layer's.)
 				local shoulder = ns.ShoulderLayer(bar)
-				button:SetAttribute(prefix .. "ov" .. count .. "-own",
+				Set(button, prefix .. "ov" .. count .. "-own",
 					shoulder and ns.ShoulderOwn(shoulder, spot) and PREFIX[shoulder] or nil)
 			end
 		end
 	end
 	for index = count + 1, OVERRIDE_MAX do
-		if button:GetAttribute("frameref-" .. prefix .. "ov" .. index) then
-			button:SetAttribute("frameref-" .. prefix .. "ov" .. index, nil)
+		if Read(button, "frameref-" .. prefix .. "ov" .. index) then
+			Set(button, "frameref-" .. prefix .. "ov" .. index, nil)
 			SetMode(button, prefix .. "ov" .. index .. "-", nil)
-			button:SetAttribute(prefix .. "ov" .. index .. "-own", nil)
+			Set(button, prefix .. "ov" .. index .. "-own", nil)
 		end
 	end
-	button:SetAttribute(prefix .. "ovcount", count)
+	Set(button, prefix .. "ovcount", count)
 end
 
 -- A shoulder layer's press, once it has acted, clicks the game's marker button of that bar on
@@ -1605,10 +1809,10 @@ end
 -- (Not for a click of a game button, which has its own release.)
 local function Consume(button, mode, marker)
 	local name = marker and marker.GetName and marker:GetName()
-	if name and button:GetAttribute(mode .. "type") and not button:GetAttribute(mode .. "typerelease") then
-		button:SetAttribute(mode .. "typerelease", "macro")
-		button:SetAttribute(mode .. "upmacro", "/click " .. name .. " LeftButton 0")
-		button:SetAttribute(mode .. "pressAndHoldAction", true)
+	if name and Read(button, mode .. "type") and not Read(button, mode .. "typerelease") then
+		Set(button, mode .. "typerelease", "macro")
+		Set(button, mode .. "upmacro", "/click " .. name .. " LeftButton 0")
+		Set(button, mode .. "pressAndHoldAction", true)
 	end
 end
 
@@ -1664,8 +1868,8 @@ local function BackFirst(on)
 		down, up = BackClicks()
 	end
 	if button then
-		button:SetAttribute("n-backfirst", down)
-		button:SetAttribute("n-backup", up)
+		Set(button, "n-backfirst", down)
+		Set(button, "n-backup", up)
 	end
 	startKey = active and "wheel" or nil
 	if active then
@@ -1683,7 +1887,7 @@ local function Unused(button, spot)
 		end
 		RingRef(button, PREFIX[layer], nil)
 		OverrideRefs(button, PREFIX[layer], nil, spot)
-		button:SetAttribute(PREFIX[layer] .. "own", nil)
+		Set(button, PREFIX[layer] .. "own", nil)
 	end
 end
 -- The keys bound straight to a game command now (ns.StraightKey), by spot.
@@ -1700,7 +1904,18 @@ end
 local stackWaiting
 local ApplyBindsNow
 function ns.ApplyBinds(why)
-	return ns.Timed(function() return "re-bind (" .. tostring(why or "change") .. ")" end, ApplyBindsNow, why)
+	local results = { pcall(ns.Timed, function() return "re-bind (" .. tostring(why or "change") .. ")" end,
+		ApplyBindsNow, why) }
+	-- (A re-bind that stopped on an error writes nothing it noted: what was kept is still what the buttons hold,
+	-- and the modes' sets are made again from it.)
+	if noted then
+		noted, forgetting = nil, nil
+		ns.PressWriter.Relive()
+	end
+	if not results[1] then
+		error(results[2], 0)
+	end
+	return results[2]
 end
 function ApplyBindsNow(why)
 	if together > 0 then
@@ -1729,6 +1944,7 @@ function ApplyBindsNow(why)
 		return false
 	end
 	stackWaiting = nil
+	Begin() -- (the press buttons' attributes: noted from here, written at Commit below)
 	RestoreOldCVars()
 	-- (ClearBindings and SetBindingClick are only methods of a frame handle inside a snippet;
 	-- out here they are the game's global functions.)
@@ -1773,13 +1989,13 @@ function ApplyBindsNow(why)
 			bound[spot] = true
 			button:SetAttribute("padline-pending", nil)
 			button:SetAttribute("padline-tap", nil)
-			button:SetAttribute("padline-shoulder", targeting and (spot == "lb" or spot == "rb") and spot or nil)
+			Set(button, "padline-shoulder", targeting and (spot == "lb" or spot == "rb") and spot or nil)
 			-- (Only a shoulder that picks by direction, its tap a targeting action, reads the stick
 			-- on its release: Core/Aim.lua. Any other shoulder's tap is its tap, the camera turned or not.)
-			button:SetAttribute("padline-aimstick", aiming and (spot == "lb" or spot == "rb") and ns.AimPicks
+			Set(button, "padline-aimstick", aiming and (spot == "lb" or spot == "rb") and ns.AimPicks
 				and ns.AimPicks(spot) and ns.RingStick("Right") or nil)
-			button:SetAttribute("padline-heal", healing and ns.DPAD_DIRS[spot] or nil)
-			button:SetAttribute("padline-walk", walking and ns.DPAD_DIRS[spot] or nil)
+			Set(button, "padline-heal", healing and ns.DPAD_DIRS[spot] or nil)
+			Set(button, "padline-walk", walking and ns.DPAD_DIRS[spot] or nil)
 			local anyHold = false
 			for _, layer in ipairs(ns.BIND_LAYERS) do
 				local prefix = PREFIX[layer]
@@ -1789,7 +2005,7 @@ function ApplyBindsNow(why)
 						SetMode(button, prefix .. mode, nil)
 					end
 					RingRef(button, prefix, nil)
-					button:SetAttribute(prefix .. "ovcount", nil)
+					Set(button, prefix .. "ovcount", nil)
 				else
 					local bind = binds[layer][spot]
 					local combat = ns.CombatAction(layer, spot)
@@ -1837,14 +2053,14 @@ function ApplyBindsNow(why)
 					SetMode(button, prefix .. "hold-", hold)
 					-- (Healer D-pad: each helpful spell's mark, Core/Healer.lua.)
 					if healing then
-						button:SetAttribute(prefix .. "combat-help", not ring and ns.HealMark(combat) or nil)
-						button:SetAttribute(prefix .. "idle-help", idle and ns.HealMark(idle) or nil)
-						button:SetAttribute(prefix .. "hold-help", hold and ns.HealMark(hold) or nil)
+						Set(button, prefix .. "combat-help", not ring and ns.HealMark(combat) or nil)
+						Set(button, prefix .. "idle-help", idle and ns.HealMark(idle) or nil)
+						Set(button, prefix .. "hold-help", hold and ns.HealMark(hold) or nil)
 					end
 					-- (Rez Prompt: the class's rez is marked, Core/Rez.lua.)
 					if ns.RezMark then
-						button:SetAttribute(prefix .. "combat-rez", not ring and ns.RezMark(combat) or nil)
-						button:SetAttribute(prefix .. "idle-rez", idle and ns.RezMark(idle) or nil)
+						Set(button, prefix .. "combat-rez", not ring and ns.RezMark(combat) or nil)
+						Set(button, prefix .. "idle-rez", idle and ns.RezMark(idle) or nil)
 					end
 					anyHold = anyHold or hold ~= nil
 					if layer == "" and not ring and ns.PromptSpot and ns.PromptSpot() == spot then
@@ -1853,7 +2069,7 @@ function ApplyBindsNow(why)
 					RingRef(button, prefix, ring)
 					OverrideRefs(button, prefix, layer, spot)
 					if ns.SHOULDER_SPOT[layer] then
-						button:SetAttribute(prefix .. "own", ns.ShoulderOwn(layer, spot, binds) or nil)
+						Set(button, prefix .. "own", ns.ShoulderOwn(layer, spot, binds) or nil)
 						-- (Both shoulders: no marker. Unseen in the game whether a tap follows there.)
 						local marker = not targeting and layer ~= "LBRB" and shoulderBar and ns.OverrideButton(shoulderBar, "top")
 						for _, mode in ipairs({ "combat-", "idle-" }) do
@@ -1881,8 +2097,8 @@ function ApplyBindsNow(why)
 		local button = buttons[spot]
 		local mine = button and bound[spot] and not straightKeys[spot]
 		if button then
-			button:SetAttribute("padline-pingkey", mine and key or nil)
-			button:SetAttribute("padline-pingother", spot == "lb" and "rb" or "lb")
+			Set(button, "padline-pingkey", mine and key or nil)
+			Set(button, "padline-pingother", spot == "lb" and "rb" or "lb")
 		end
 		if at then
 			pingWays[layer] = mine and key and ("{" .. spot .. "} + {" .. at .. "}: the game's ping key while {" .. spot .. "} is held (its hold opens the ping wheel)")
@@ -1906,6 +2122,7 @@ function ApplyBindsNow(why)
 	if ns.GroupWalkApply then
 		ns.GroupWalkApply(on)
 	end
+	Commit()
 	clock:SetAttribute("count", holds)
 	ns.SyncHoldClock()
 	ns.Log("bind", "%d buttons taken from the game (%s)", ns.BoundButtons(), why or "login")

@@ -945,6 +945,54 @@ def regen_problems():
 KEY_WRITE = re.compile(r'(?<![:\w])(SetOverrideBinding\w*|ClearOverrideBindings|SetBinding\w*)(?!\w)')
 
 
+# (The overseer, 13 Dec: the press buttons' attributes have one writer, Core/Press.lua's Set / SetRef / Read
+# between its WRITER markers. Outside it, Press.lua's own Lua may touch a press button's attribute only for a
+# name the snippets own (never kept, so never stale) or one written once when the button is made.)
+PRESS_RAW = {
+    # written by the snippets themselves; the re-bind resets the first two straight, every time
+    "padline-pending", "padline-tap", "padline-ticks", "padline-last", "padline-now", "padline-sk",
+    "padline-aim", "padline-aimopen", "padline-done", "useOnKeyDown",
+    # written once, when the button (or a stick button) is made
+    "padline-index", "padline-dir",
+}
+PRESS_ATTRIBUTE = re.compile(r'\b(button|press|buttons\[[^\]]+\]):(SetAttribute|GetAttribute)\(\s*("([^"]*)")?|SecureHandlerSetFrameRef\(\s*button\b')
+
+
+def press_writer_problems():
+    problems = []
+    text = (ADDON / "Core/Press.lua").read_text(encoding="utf-8")
+    inside_writer = inside_string = False
+    for number, line in enumerate(text.splitlines(), 1):
+        if "@@WRITER@@" in line:
+            inside_writer = True
+            continue
+        if "@@WRITER END@@" in line:
+            inside_writer = False
+            continue
+        code = ""
+        rest = line
+        while rest:
+            if inside_string:
+                end = rest.find("]]")
+                if end < 0:
+                    rest = ""
+                else:
+                    inside_string, rest = False, rest[end + 2:]
+            else:
+                start = rest.find("[[")
+                code += rest if start < 0 else rest[:start]
+                rest = "" if start < 0 else rest[start + 2:]
+                inside_string = start >= 0
+        code = code.split("--", 1)[0]
+        if inside_writer:
+            continue
+        for found in PRESS_ATTRIBUTE.finditer(code):
+            name = found.group(4)
+            if name is None or name not in PRESS_RAW:
+                problems.append(f"Core/Press.lua:{number}: a press button's attribute outside the writer: use Set / SetRef / Read ({code.strip()[:80]})")
+    return problems
+
+
 def key_owner_problems():
     problems = []
     for name in toc_files():
@@ -1010,7 +1058,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad

@@ -667,6 +667,17 @@ function ns.CheckGame()
 			(hint == "clear" and "clear" or hint or "not found") .. (ns.FamiliarPadHoldsL1() and " (FamiliarPad holds {lb})" or ""))
 	end)
 
+	-- (The press buttons' one writer, Core/Press.lua: a re-bind writes only what changed, so what it kept must be
+	-- what the buttons hold. A name that doesn't is a button acting on something it shouldn't: listed.)
+	Try("the buttons' attributes", function()
+		if not ns.PressWriter then
+			return
+		end
+		local checked, wrong = ns.PressWriter.Differences()
+		Add(#wrong == 0, "Button attributes as written: %d of %d%s", checked - #wrong, checked,
+			#wrong > 0 and (" (" .. table.concat(wrong, "; ", 1, math.min(3, #wrong)) .. ")") or "")
+	end)
+
 	-- (the author's run, 11 Dec 9:28 PM: "Blocked actions in the log: 0" with 22 FORBIDDEN lines in it. The
 	-- game refuses an action as BLOCKED or FORBIDDEN, and names the add-on it blames: both count.)
 	Try("the log", function()
