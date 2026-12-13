@@ -48,6 +48,26 @@
   write of the value already there is skipped. In the game it is proven by `/fpad check` and the self-test's
   "Button attributes as written: n of n" line and by the re-bind speed lines with their memory pair. Tests:
   tests/test_presswriter_on.lua, _off.lua, _edges.lua.
+- **Seen (the author's 4:32 PM file, 13 Dec, build 71346; copy in project files
+  FamiliarPad/ingame-13dec/FamiliarPad-saved-432pm.lua, three sessions).** The press writer: the self-test says
+  "PASS Button attributes as written: 568 of 568" on both logins it ran, 17 PASS, 0 FAIL each time; the saved
+  file has `version = 2` (upgrade step 2 ran); no BLOCKED, FORBIDDEN or error line in the file.
+- **Seen (same file).** Key owner On, a game set closing in a fight: the Game Menu opened in a fight (691.992),
+  its sets closed in it and the re-bind was queued ("rebuild queued until the fight ends", 693.313); a pop-up's
+  set came up (693.380), and the press of {bottom} that closed the menu had its release go to the pop-up; at the
+  fight's end (694.172) the queued re-bind waited for the pop-up ("rebuild waits for the game's window to let go
+  of the pad"); when it went (694.798) "12 buttons taken from the game" and the next press was FamiliarPad's.
+  Promises 18 to 20 stay seen working in part: still in no file are a bind made in a fight (335.644 "bind
+  changed" was out of one), Double Tap, a FamiliarPad menu's keys over a re-bind, the spellbook, the Game Menu
+  arm, and wheeltest.
+- **Seen (same file).** Re-binds after a game set closed, with the writer: 8.7 and 8.8 ms early in a session
+  (about 15 before) and 12.2, 16.7, 17.3, 20.0 ms later (31 to 34 before): about half, in his game, where the
+  twin's instruction count fell to 22%. The Lua memory pair rises 234 to 250 KB on fast and slow ones alike (the
+  twin says +164 KB) while all add-ons' Lua memory was about 328 MB early and 416 MB later, and one step shows a
+  fall ("re-bind (crossbar slot changed) 5.6 ms · 253082 KB -> 241860 KB", a collection inside it). So the pair
+  does not settle whether the slower later re-binds are the collector or the game's side of the calls: unproven
+  either way. Since then the speed line is split ("buttons" up to the writer's Commit, "after" for the rest:
+  BINDS_APPLIED's listeners and the recorder's state block).
 - **Seen (the author's 6:39 PM file, 12 Dec).** Blocked calls named after another add-on are the game's own when
   they follow the game's controls stack: each "ScriptErrorsFrame_N set off / set on" pair is followed by the
   same 5 + 3 blocked calls about every 13 ms, with no re-bind line of FamiliarPad's between them, and its

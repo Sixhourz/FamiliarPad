@@ -1944,6 +1944,10 @@ function ns.ApplyBinds(why)
 	return results[2]
 end
 function ApplyBindsNow(why)
+	-- (Debug on: the re-bind's two halves for the speed line below. The author's 4:32 PM file, 13 Dec: re-binds
+	-- 9 ms early and up to 20 ms later, and the memory pair couldn't say where; docs/facts/recorder.md.)
+	local timing = ns.Logging("speed") and debugprofilestop
+	local started = timing and debugprofilestop()
 	if together > 0 then
 		waiting = waiting or why or "change"
 		return false
@@ -2149,10 +2153,18 @@ function ApplyBindsNow(why)
 		ns.GroupWalkApply(on)
 	end
 	Commit()
+	local committed = timing and debugprofilestop()
 	clock:SetAttribute("count", holds)
 	ns.SyncHoldClock()
 	ns.Log("bind", "%d buttons taken from the game (%s)", ns.BoundButtons(), why or "login")
 	ns.Send("BINDS_APPLIED")
+	if timing then
+		local now = debugprofilestop()
+		if now - started >= ns.SLOW_MS then
+			ns.Log("speed", "re-bind parts (%s): buttons %.1f ms (to the writer's Commit), after %.1f ms (the listeners and the recorder's state)",
+				why or "login", committed - started, now - committed)
+		end
+	end
 	return true
 end
 
