@@ -100,8 +100,11 @@ local function AtLevel(key, level)
 	end
 	return best
 end
+local written = {} -- level -> key -> true: what the owner's frame for that level holds now
 local function Put(key, level, claim)
 	local own = Frame(level)
+	written[level] = written[level] or {}
+	written[level][key] = claim and true or nil
 	if not claim then
 		SetOverrideBinding(own, true, key, nil)
 	elseif claim.kind == "click" and claim.mouse == nil then
@@ -157,8 +160,40 @@ function K.Clear(owner, gameFrame)
 		ClearOverrideBindings(gameFrame)
 		return
 	end
+	-- (A level's frame with no claim left on it is cleared in one call, as the switch off does, not key by key:
+	-- the author's 12 Dec 6:41 PM file, re-binds of 28 to 34 ms On against 14 to 22 Off.)
+	local byLevel = {}
 	for _, pair in pairs(had) do
-		Write(pair[1], pair[2])
+		byLevel[pair[2]] = byLevel[pair[2]] or {}
+		byLevel[pair[2]][pair[1]] = true
+	end
+	for _, level in ipairs(K.LEVELS) do
+		local keys = byLevel[level]
+		if keys then
+			local left = false
+			for _, held in pairs(claims) do
+				for _, claim in pairs(held) do
+					if claim.level == level then
+						left = true
+						break
+					end
+				end
+				if left then
+					break
+				end
+			end
+			if not left then
+				-- (Nothing on that frame: no call at all.)
+				if next(written[level] or {}) then
+					ClearOverrideBindings(Frame(level))
+					wipe(written[level])
+				end
+			else
+				for key in pairs(keys) do
+					Write(key, level)
+				end
+			end
+		end
 	end
 end
 
