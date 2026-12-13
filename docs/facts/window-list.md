@@ -78,7 +78,7 @@ Files read at 1.60.1.71346 (13 Dec).
 - **Seen (Goldwright's own error log in its saved file, read 13 Dec).** `SetPreferredGamepadInteractTarget`
   9 Dec 7:00, 11 Dec 21:31 and 21:34, 12 Dec 18:09; `RunBinding` / `DescendStop` 11 Dec 21:31 (Cross
   dead, the 9:30 PM FamiliarPad log). The same three calls are blamed in the author's logs on
-  TradeSkillMaster, GatherMate2, Tradebook, QuestieTrace and FamiliarPad / Padline (GatherMate2 30+ times
+  TradeSkillMaster, GatherMate2, Tradebook, QuestieTrace and FamiliarPad (under its old name too) (GatherMate2 30+ times
   on 12 Dec, which never touches the controller code). The game names whichever add-on's value it met
   first; the blame moves between add-ons with the same signature, so Goldwright's window list use is
   **not shown** to be the cause. The call `SetPreferredGamepadInteractTarget` is the game's bar refreshing
