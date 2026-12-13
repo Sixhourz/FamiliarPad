@@ -211,6 +211,18 @@ local function AfterClick()
 	end
 end
 
+-- Strata and level, through any fixed flag the add-on set (Take records it, Give sets it back).
+local function Layer(f, strata, level)
+	if f.SetFixedFrameStrata then
+		f:SetFixedFrameStrata(false)
+	end
+	if f.SetFixedFrameLevel then
+		f:SetFixedFrameLevel(false)
+	end
+	f:SetFrameStrata(strata)
+	f:SetFrameLevel(level)
+end
+
 local function Take(f)
 	local record = { parent = f:GetParent(), points = {}, scale = f:GetScale(), alpha = f:GetAlpha(),
 		drag = { OnDragStart = f:GetScript("OnDragStart"), OnDragStop = f:GetScript("OnDragStop") } }
@@ -218,6 +230,12 @@ local function Take(f)
 		record.points[index] = { f:GetPoint(index) }
 	end
 	record.w, record.h = f:GetWidth(), f:GetHeight()
+	-- LibDBIcon fixes each button at strata MEDIUM, level 8 (SetFixedFrameStrata / SetFixedFrameLevel,
+	-- LibDBIcon-1.0 minor 56-57, createButton). Left so, the button draws under the box's backdrop
+	-- (seen in the game 13 Dec: dim icons, clicks landing on the box). Unfixed here, fixed back in Give.
+	record.strata, record.level = f:GetFrameStrata(), f:GetFrameLevel()
+	record.fixedStrata = f.IsFixedFrameStrata and f:IsFixedFrameStrata() or false
+	record.fixedLevel = f.IsFixedFrameLevel and f:IsFixedFrameLevel() or false
 	taken[f] = record
 	table.insert(order, f)
 	f:SetScript("OnDragStart", nil) -- (promise 6)
@@ -251,6 +269,13 @@ local function Give(f)
 	f:SetParent(record.parent)
 	f:SetScale(record.scale)
 	f:SetAlpha(record.alpha)
+	Layer(f, record.strata, record.level)
+	if record.fixedStrata and f.SetFixedFrameStrata then
+		f:SetFixedFrameStrata(true)
+	end
+	if record.fixedLevel and f.SetFixedFrameLevel then
+		f:SetFixedFrameLevel(true)
+	end
 	f:ClearAllPoints()
 	for _, point in ipairs(record.points) do
 		f:SetPoint(unpack(point))
@@ -342,7 +367,7 @@ function Box.Place()
 		f:SetAlpha(1)
 		f:ClearAllPoints()
 		f:SetPoint("CENTER", cell, "CENTER", 0, 0)
-		f:SetFrameLevel(grid:GetFrameLevel() + 5)
+		Layer(f, frame:GetFrameStrata(), grid:GetFrameLevel() + 5)
 	end
 	placing = false
 	for index = #shown + 1, #cells do

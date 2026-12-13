@@ -41,6 +41,16 @@ function Run(ns)
 	local entered = {}
 	questie:SetScript("OnEnter", function() table.insert(entered, "Questie in") end)
 	questie:SetScript("OnLeave", function() table.insert(entered, "Questie out") end)
+	-- LibDBIcon's createButton (minor 56-57): strata MEDIUM and level 8, both fixed.
+	local fixed = {}
+	questie.SetFixedFrameStrata = function(self, on) fixed.strata = on end
+	questie.SetFixedFrameLevel = function(self, on) fixed.level = on end
+	questie.IsFixedFrameStrata = function() return fixed.strata or false end
+	questie.IsFixedFrameLevel = function() return fixed.level or false end
+	questie:SetFrameStrata("MEDIUM")
+	questie:SetFrameLevel(8)
+	questie:SetFixedFrameStrata(true)
+	questie:SetFixedFrameLevel(true)
 	local drag = function() end
 	questie:SetScript("OnDragStart", drag)
 	questie:RegisterForDrag("LeftButton")
@@ -83,6 +93,8 @@ function Run(ns)
 	SlashCmdList.FAMILIARPAD("addons")
 	check(Box.IsOpen(), "/fpad addons opens the box")
 	check(questie:IsVisible(), "the buttons show in it")
+	equal(questie:GetFrameStrata(), Box.Frame():GetFrameStrata(), "LibDBIcon's fixed MEDIUM button drawn on the box, not under it (seen 13 Dec: dim icons)")
+	check(questie:GetFrameLevel() > Box.Frame():GetFrameLevel(), "and above the box's backdrop")
 	local frame = Box.Frame()
 	-- 4.
 	local names = {}
@@ -162,6 +174,8 @@ function Run(ns)
 	ns.db.addonButtons.on = false
 	Box.Gather()
 	check(questie:GetParent() == Minimap and not Box.Taken(questie), "Off: given back to the minimap")
+	check(questie:GetFrameStrata() == "MEDIUM" and questie:GetFrameLevel() == 8 and fixed.strata and fixed.level,
+		"its strata and level given back, fixed again")
 	local point, rel, _, x, y = questie:GetPoint(1)
 	equal(point .. tostring(rel == Minimap) .. x .. "," .. y, "CENTERtrue60,-60", "where its add-on put it")
 	equal(questie:GetScale(), 1, "at its own scale")
