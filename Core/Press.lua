@@ -692,6 +692,12 @@ do
 			end
 			self:SetAttribute("unit", unit)
 		end
+		-- (Rez Prompt, Core/Rez.lua: out of a fight a layer marked as the class's rez goes to the dead
+		-- player Lua picked, while they are still dead.)
+		local rez = control:GetAttribute("rezunit")
+		if rez and self:GetAttribute(PFX .. "rez") and not PlayerInCombat() and UnitExists(rez) and UnitIsDead(rez) then
+			self:SetAttribute("unit", rez)
+		end
 	]]
 	-- While one of Forever's override bars covers this layer (LB or RB held: its targeting bars;
 	-- the shortcuts, stance or vehicle bar), the press is that bar's: its button for this spot,
@@ -1302,6 +1308,7 @@ local function SetMode(button, mode, action)
 	Clear(button, mode .. "prompt") -- (Interact Prompt's, written after: Prompt below)
 	Clear(button, mode .. "pc")
 	Clear(button, mode .. "help") -- (Healer D-pad's mark, written after: Core/Healer.lua)
+	Clear(button, mode .. "rez") -- (Rez Prompt's mark, written after: Core/Rez.lua)
 	Clear(button, mode .. "i-s")
 	Clear(button, mode .. "i-c")
 	for index = 1, ns.RULES_MAX do
@@ -1463,6 +1470,10 @@ local function Changed(binds, spot)
 	end
 	-- (Healer D-pad, Core/Healer.lua: the D-pad, and every button with a helpful spell on a set.)
 	if ns.HealerTakes and ns.HealerTakes() and (ns.DPAD_DIRS[spot] or ns.HealSpot(spot)) then
+		return true
+	end
+	-- (Rez Prompt, Core/Rez.lua: the button that holds the class's rez, so its press can be aimed.)
+	if ns.RezSpot and ns.RezSpot(spot) then
 		return true
 	end
 	-- (FamiliarPad's own targeting: both shoulders, and every button with a place on their layers.)
@@ -1829,6 +1840,11 @@ function ApplyBindsNow(why)
 						button:SetAttribute(prefix .. "combat-help", not ring and ns.HealMark(combat) or nil)
 						button:SetAttribute(prefix .. "idle-help", idle and ns.HealMark(idle) or nil)
 						button:SetAttribute(prefix .. "hold-help", hold and ns.HealMark(hold) or nil)
+					end
+					-- (Rez Prompt: the class's rez is marked, Core/Rez.lua.)
+					if ns.RezMark then
+						button:SetAttribute(prefix .. "combat-rez", not ring and ns.RezMark(combat) or nil)
+						button:SetAttribute(prefix .. "idle-rez", idle and ns.RezMark(idle) or nil)
 					end
 					anyHold = anyHold or hold ~= nil
 					if layer == "" and not ring and ns.PromptSpot and ns.PromptSpot() == spot then

@@ -105,6 +105,12 @@ local function PromptRows()
 				return "Interact leaves the bar. " .. PromptKey() .. " does its own action; while the prompt shows, a press of it is Interact. "
 					.. "Attack never shows it. Off: Interact stays where the game has it."
 			end },
+		-- (Rez Prompt, Core/Rez.lua, board RezPrompt: shown with the prompt Off too, it works alone.)
+		{ label = "Rez Prompt", kind = "toggle", default = true, livePart = "rez",
+			get = function() return ns.RezOn() end,
+			set = function(value) ns.SetRez(value) end,
+			about = "Out of a fight, a dead player near you shows on a plate with the button your rez is on. "
+				.. "That press rezzes them, with nothing targeted. No new bind." },
 		Setting("spot", "Button", "choice", "Which button is Interact while the prompt shows. Its own action is set in Keybindings, like any other button's.", {
 			choices = { { "bottom", "{bottom}" }, { "right", "{right}" }, { "left", "{left}" }, { "top", "{top}" } },
 			noTurns = true, -- (it moves a pick between buttons: never taking turns)
@@ -188,6 +194,7 @@ local LIVE_NOTES = {
 	badge = "Live: the prompt with its badge, or without. Here a vendor's bag; in the world, what the thing is.",
 	["in"] = "Live: the prompt fades in again and again. Change it and Before and Now take turns.",
 	out = "Live: the prompt fades out again and again. Change it and Before and Now take turns.",
+	rez = "Live: the rez plate shows above the prompt with a sample name.",
 }
 local function LiveRow()
 	local now = UI.Live.Current()
@@ -203,7 +210,10 @@ page.live = {
 		return LIVE_NOTES[row and row.livePart or "prompt"] or LIVE_NOTES.prompt
 	end,
 	Start = function() UI.InteractPrompt.Preview(true) end,
-	Stop = function() UI.InteractPrompt.Preview(false) end,
+	Stop = function()
+		UI.InteractPrompt.Preview(false)
+		UI.RezPrompt.Preview(false)
+	end,
 	Target = function()
 		UI.InteractPrompt.Preview(true)
 		return PromptOn() and UI.InteractPrompt.Frame() or nil
@@ -212,6 +222,9 @@ page.live = {
 		UI.InteractPrompt.Play(nil)
 	end,
 	noPreview = function(row)
+		if row and row.livePart == "rez" then
+			return not ns.RezOn() and "turn Rez Prompt On to see its plate." or nil
+		end
 		if not PromptOn() then
 			return "turn Interact Prompt On to see the prompt."
 		end
@@ -222,6 +235,10 @@ page.live = {
 	end,
 	Watch = function(row)
 		local part = row and row.livePart
+		UI.RezPrompt.Preview(part == "rez" and ns.RezOn())
+		if part == "rez" then
+			return UI.RezPrompt.Frame(), "the rez plate"
+		end
 		if not (part and PromptOn()) then
 			return nil
 		end

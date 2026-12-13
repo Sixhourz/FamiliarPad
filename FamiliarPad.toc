@@ -33,6 +33,7 @@ Core\Press.lua
 Core\DoubleTap.lua
 Core\Specials.lua
 Core\Healer.lua
+Core\Rez.lua
 Core\GroupWalk.lua
 Core\Targeting.lua
 Core\StickHold.lua
@@ -93,6 +94,7 @@ UI\TargetTooltip.lua
 UI\CastBar.lua
 UI\Crosshair.lua
 UI\InteractPrompt.lua
+UI\RezPrompt.lua
 UI\FirstSteps.lua
 UI\CastRing.lua
 UI\ProgressBars.lua

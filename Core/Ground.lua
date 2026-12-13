@@ -171,6 +171,7 @@ local function Known(id)
 	end
 	return IsSpellKnown and IsSpellKnown(id) == true or false
 end
+ns.SpellKnown = Known -- (one way to ask, rule 9: Core/Rez.lua too)
 local function CastName(id, name)
 	local sub = Subtext(id)
 	if not sub then

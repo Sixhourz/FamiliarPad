@@ -25,3 +25,8 @@ How a rez finds its target with a controller, and what Controller Forever does. 
 - **Unseen.** Which way the game chose when the author's Redemption with no target reached a dead player
   (12 Dec). The debug log now says it: `cast sent <id> · on the target / someone else / nobody`, and
   `spell waits for a pick (the game's hand cursor)`. Twin: tests/test_press.lua "a cast not on the target says so"
+- **Unseen.** FamiliarPad's Rez Prompt (12 Dec, `Core/Rez.lua`) rests on: `C_Spell.IsSpellInRange(name, unit)`
+  answering for a dead party member's body, `UnitHasIncomingResurrection` in Forever's list, and a press
+  snippet reading `UnitIsDead(unit)` (restrictedenvironment.lua, file 7276832, lists it). Its plate log lines
+  (`rez plate ... on <bind>`, `rez aims at partyN`) tell in the game.
+  Twin: tests/test_rez.lua "on Thrallina (3)"

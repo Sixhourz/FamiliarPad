@@ -435,6 +435,14 @@ end
 function Prompt.Frame()
 	return frame
 end
+-- The plate, made if it isn't yet, at its place (the Rez Prompt's plate sits just above it).
+function Prompt.Ensure()
+	if not frame then
+		Make()
+	end
+	Place()
+	return frame
+end
 
 -- The longest name a player could meet, for the layout check: the plate grows to fit it.
 function Prompt.Sample(name)
