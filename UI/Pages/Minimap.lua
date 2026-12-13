@@ -11,7 +11,7 @@
 -- GetTrackingFilter (filterID, spellID), and C_Minimap.SetTracking(index, on). The game lists a type
 -- when MinimapConstants.OPTIONAL_FILTERS marks it or it is a tracking spell (Find Herbs). So this
 -- page is that list as switches, in the game's order and words, plus the zoom its {rstick} does
--- there (Minimap:SetZoom). The game's own two that sit in its Options too (trivial and account
+-- there (Minimap:SetZoom), Zoom first (the author, 13 Dec). The game's own two that sit in its Options too (trivial and account
 -- quests) are left to the game: its menu writes them into Settings as well.
 -- The Main Menu's Minimap Settings slice opens the menu by the minimap instead (UI/MinimapMenu.lua,
 -- the author 12 Dec 4:44 PM CT: the game's menu one to one); this page stays on Interface › Combat Tools.
@@ -124,9 +124,6 @@ UI.MinimapPage = UI.AddPage({
 		end
 		UI.StandardPage(page, frame, {
 			{
-				{ ns.GameText("TRACKING", "Tracking"), rows, game = true },
-			},
-			{
 				{ ns.GameText("MINIMAP_LABEL", "Minimap"), {
 					{ label = ns.GameText("ZOOM", "Zoom"), kind = "slider", min = 0, max = ZoomLevels() - 1, step = 1,
 						get = function()
@@ -166,6 +163,9 @@ UI.MinimapPage = UI.AddPage({
 						end,
 						about = "Where the Add-on Buttons button sits round the minimap." },
 				} },
+			},
+			{
+				{ ns.GameText("TRACKING", "Tracking"), rows, game = true },
 			},
 		})
 		-- (The game's list changes as you learn a tracking spell: the window reads every row again as

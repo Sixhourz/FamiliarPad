@@ -486,17 +486,19 @@ function Run(ns)
 	local mapPage = UI.CurrentPage()
 	equal(mapPage, UI.MinimapPage, "on Minimap Settings")
 	equal(mapPage.back, UI.CombatToolsPage, "whose Back is Interface › Combat Tools, where its row is")
-	local shownNames = {}
+	equal(mapPage.rows[1].label, "Zoom", "Zoom is the page's first row (the author, 13 Dec)")
+	local shownNames, switches = {}, {}
 	for _, row in ipairs(mapPage.rows) do
 		if row.kind == "toggle" and UI.RowShown(row) and row.label ~= "Add-on Buttons" then -- (its own group: test_addonbuttons.lua)
 			table.insert(shownNames, row.label)
+			table.insert(switches, row)
 		end
 	end
 	equal(table.concat(shownNames, ", "), "Find Minerals, Find Herbs, Find Treasure", "one switch per tracking type the game lists, in its words and order")
 	MOCK.tracking[1].active = true
-	UI.RefreshRow(mapPage.rows[1])
-	check(mapPage.rows[1].get(), "a switch reads the game's tracking")
-	mapPage.rows[2].set(true)
+	UI.RefreshRow(switches[1])
+	check(switches[1].get(), "a switch reads the game's tracking")
+	switches[2].set(true)
 	check(MOCK.tracking[2].active and not MOCK.tracking[1].active, "and sets it with the game's own call")
 	MOCK.tracking[2].active = false
 	UI.Toggle()
