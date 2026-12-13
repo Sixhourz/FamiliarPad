@@ -10,6 +10,7 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [press-features.md](press-features.md): Ground spells, Double Tap and the Healer D-pad
 - [other-features.md](other-features.md): Walk Group Frames, Start Attack, the left stick in FamiliarPad's frames, quest items, targeting reach and the swing timer
 - [controller-interact.md](controller-interact.md): The game's controller mode: its core bindings, X and soft interact, the shoulders and the class button
+- [rezzing.md](rezzing.md): Rezzing a dead friend with a controller: no soft friend, TargetAutoFriend, the hand cursor, Controller Forever's Rez Radar
 - [controller-binds.md](controller-binds.md): The game's controller mode: the spellbook's Bind and Edit Action Bars, the bag's Bind, binding lists
 - [controller-wheel.md](controller-wheel.md): The game's controller mode: shoulder targeting, the Start wheel, View Buffs, sticks reaching frames
 - [controller-sticks.md](controller-sticks.md): The game's controller mode: windows taking the pad's keys, the camera and sticks, atlases by element, the Game Menu button, the ring's pick, Inspect, compare tooltips

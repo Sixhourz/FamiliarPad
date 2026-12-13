@@ -248,6 +248,16 @@ function Run(ns)
 	MOCK.LeaveCombat()
 	contains(ns.LogText(), "press   A · spell " .. MS, "debug: the press is logged")
 	contains(ns.LogText(), "cast    sent " .. MS .. " +", "and the time to the cast")
+	contains(ns.LogText(), "cast sent " .. MS .. " · on nobody · target=none", "the game's line says who the cast went to")
+	-- (A rez with no target: the game's hand cursor waits for a pick, then the cast goes to someone else.)
+	local spellWas = SpellIsTargeting
+	SpellIsTargeting = function() return true end
+	MOCK.Fire("CURRENT_SPELL_CAST_CHANGED")
+	contains(ns.LogText(), "spell waits for a pick (the game's hand cursor)", "the hand cursor is logged")
+	MOCK.Fire("UNIT_SPELLCAST_SENT", "player", "Ally", "", 7328)
+	contains(ns.LogText(), "cast sent 7328 · on someone else", "a cast not on the target says so")
+	SpellIsTargeting = spellWas
+	MOCK.Fire("CURRENT_SPELL_CAST_CHANGED")
 	equal(ns.BindName("LT", "bottom", "ps"), "L2 + Cross", "names follow the controller")
 	equal(ns.BindName("LTRT", "p1", "deck"), "L2 + R2 + L4", "the Deck's back buttons")
 	-- The game blocks its own Back (another add-on's taint, the author's log of 10 Dec): Circle does

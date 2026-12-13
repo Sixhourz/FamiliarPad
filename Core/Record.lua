@@ -256,6 +256,7 @@ local function InteractChanged(why)
 end
 
 local bindingsAt = 0
+local spellWaiting = false
 local HANDLERS = {
 	PLAYER_TARGET_CHANGED = function() InteractChanged("target changed") end,
 	PLAYER_SOFT_INTERACT_CHANGED = function() InteractChanged("soft interact changed") end,
@@ -269,8 +270,27 @@ local HANDLERS = {
 	START_AUTOREPEAT_SPELL = function() ns.Log("game", "wand or Auto Shot on") end,
 	STOP_AUTOREPEAT_SPELL = function() ns.Log("game", "wand or Auto Shot off") end,
 	UI_ERROR_MESSAGE = function(_, _, text) ns.Log("game", "red text: %s", tostring(text)) end,
-	UNIT_SPELLCAST_SENT = function(_, unit, _, _, spell)
-		if unit == "player" then ns.Log("game", "cast sent %s", tostring(spell)) end
+	-- (Who a cast went to, without a name: the event's target name, matched against the target, and
+	-- what the target is. A rez with no target shows which way the game chose: "on the target",
+	-- "on someone else" (the hand cursor, or the game's own pick: TargetAutoFriend), or "on nobody".)
+	UNIT_SPELLCAST_SENT = function(_, unit, target, _, spell)
+		if unit ~= "player" then
+			return
+		end
+		local named = type(target) == "string" and not ns.Secret(target) and target ~= "" and target or nil
+		local ok, targetName = pcall(UnitName, "target")
+		targetName = ok and not ns.Secret(targetName) and targetName or nil
+		local on = not named and "nobody" or (named == targetName and "the target" or "someone else")
+		ns.Log("game", "cast sent %s · on %s · target=%s", tostring(spell), on, Kind("target"))
+	end,
+	-- (The game's hand cursor: a spell waiting for a unit to be picked.)
+	CURRENT_SPELL_CAST_CHANGED = function()
+		local ok, waiting = pcall(SpellIsTargeting)
+		waiting = ok and waiting and true or false
+		if waiting ~= spellWaiting then
+			spellWaiting = waiting
+			ns.Log("game", waiting and "spell waits for a pick (the game's hand cursor)" or "spell no longer waits for a pick")
+		end
 	end,
 	UNIT_SPELLCAST_SUCCEEDED = function(_, unit, _, spell)
 		if unit == "player" then ns.Log("game", "cast done %s", tostring(spell)) end

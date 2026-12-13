@@ -96,3 +96,4 @@
   game's own controls let go: a set closed)") took 14 to 22 ms, about one frame each time chat
   or a game window closes; over the session that averages 0.115 ms a frame. Not a regression: a
   cost the key owner (`Core/KeyOwner.lua`) could cut later by writing only what changed.
+
