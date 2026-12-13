@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Live Preview: Before and Now take turns only where the change is in something that moves or waits (Set change, the bar's cooldown, cast, alert and number samples, the progress bars' Motion, the ring's Open Animation and Tooltip Delay, the Interact Prompt's fades). Every other change shows at once and stays. The sample nameplates no longer replay their cast, and the Watch line sits under the sample instead of on its cast bar.
 - Interface › Combat Tools › Minimap Settings: Zoom is now the first row, above the tracking switches.
 - Add-on Buttons (Interface › Combat Tools › Minimap Settings, Off until turned on): other add-ons' buttons round the minimap go into one box, and the minimap shows one button, the game's own add-on mark with how many. Click it, or open Start › Minimap Settings › Add-on Buttons, or bind the new special action Add-on Buttons: {dpad} moves, {bottom} clicks one, {left} right-clicks it, {right} closes, and the selected one shows its own tooltip. The game's own buttons (clock, tracking, mail) stay. Off puts each back where its add-on had it. Out of a fight only. `/fpad addons` opens it too.
 - FamiliarPad's new key handling is on for everyone, new installs and old saved files alike: one owner sets every button, each kind of window on its own layer, and closing one puts back only its own buttons. Before, it was a developer switch, off unless turned on.

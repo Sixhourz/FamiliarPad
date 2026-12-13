@@ -44,7 +44,6 @@ local function Live()
 		noPreview = NoPreview,
 		Focus = function(row) Samples.Show(row) end,
 		Stop = function() Samples.Show(nil) end,
-		Play = function(row) Samples.Play(row) end,
 		Watch = function(row) return Samples.Watch(row) end,
 	}
 end

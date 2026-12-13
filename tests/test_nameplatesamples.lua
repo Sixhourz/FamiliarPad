@@ -79,6 +79,13 @@ function Run(ns)
 	equal(top.name:GetText(), "Target Name", "the game's preview name")
 	check(top.picked and not bottom.picked, "the row changes the enemy sample: its line is gold")
 	contains(select(2, Samples.Watch(enemyRow)), "the enemy sample", "Watch names it")
+	local watch = UI.Live.WatchFrame()
+	check(watch and watch:IsShown(), "the Watch line shows")
+	check(watch.text:GetTop() <= top.caption:GetBottom() and watch.text:GetTop() <= top.castBox:GetBottom(),
+		"the Watch line sits under the enemy sample's line, clear of its cast bar (the author's game, 13 Dec)")
+	check(watch.text:GetBottom() >= bottom.plate:GetTop() - 1 or watch.text:GetBottom() >= bottom.whole:GetTop() - 1,
+		"and above the friendly sample")
+	check(not UI.Live.TurnsOn(page, enemyRow), "nameplate rows don't take turns: a picture shows its change at once (the author, 13 Dec)")
 	contains(page.liveNote:GetText(), "sample nameplates in the middle", "the gold line points at the samples")
 	equal(UI.Live.NoPreview(page, enemyRow), nil, "a row the samples show has no 'why'")
 
@@ -103,6 +110,9 @@ function Run(ns)
 	equal(math.floor(top:GetHeight() + 0.5), 25, "Large: the game's 20 tall bar")
 	check(top.name.points.LEFT and not top.name.points.BOTTOMLEFT, "and the name inside it")
 	style.set("1")
+	Samples.Update()
+	UI.Live.Row(page, style)
+	check(watch.text:GetTop() <= bottom.caption:GetBottom(), "a row that changes both: the Watch line goes under both samples")
 
 	-- Clear of the docked window.
 	Samples.Update()

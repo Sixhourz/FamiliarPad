@@ -108,7 +108,7 @@ page = UI.AddPage({
 					Row("toggle", "Sound on Cast", "sound", "A click when letting go casts a slice."),
 					Row("toggle", "Slice Tooltips", "tips", "The slice you point at shows its tooltip beside the wheel after a moment: the game's own for a spell or an item, a name and a line for anything else. The Main Menu too."),
 					Row("choice", "Tooltip Delay", "tipDelay", "How long the stick rests on a slice before its tooltip shows. Shorter: it shows almost at once. Longer: sweeping past slices shows none. Only with Slice Tooltips On.", {
-						choices = UI.TargetTooltip.SLICE_DELAYS, dim = function() return ns.db.ringLook.tips == false end }),
+						choices = UI.TargetTooltip.SLICE_DELAYS, dim = function() return ns.db.ringLook.tips == false end, turns = true }),
 					{ label = "Walk While a Ring Is Open", kind = "toggle", default = ns.defaults.rings.walk,
 						get = function() return ns.db.rings.walk ~= false end,
 						set = function(value)
@@ -132,7 +132,7 @@ page = UI.AddPage({
 						end,
 						about = "The middle of the screen, or the place Edit Mode's Ring piece was moved to (kept while the middle is picked)." },
 					Row("choice", "Open Animation", "open", "How long a ring takes to fade in as it opens.", {
-						choices = { { 0, "Off" }, { 0.1, "Quick (0.1 s)" }, { 0.2, "Smooth (0.2 s)" } } }),
+						choices = { { 0, "Off" }, { 0.1, "Quick (0.1 s)" }, { 0.2, "Smooth (0.2 s)" } }, turns = true }),
 				}, advanced = true },
 			},
 			{

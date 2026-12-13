@@ -63,7 +63,7 @@ local function CooldownNumbers()
 		set = function(value) SetCVar(cvar, value and "1" or "0") end,
 		default = default,
 		about = "The seconds left counted down on a slot's cooldown. The game's own setting: its bars and FamiliarPad's follow it.",
-		sample = "numbers",
+		sample = "numbers", turns = true,
 	}
 end
 
@@ -207,11 +207,11 @@ UI.AddPage({
 				{ "Slots", {
 					Row("toggle", "Show Global Cooldown", "globalCooldown",
 						"The short cooldown after every spell sweeps round each slot, as on Forever's bar. Off: only a spell's own cooldown shows.",
-						{ sample = "gcd" }),
+						{ sample = "gcd", turns = true }),
 					Row("toggle", "Cast Effects", "castEffects",
 						"A cast crosses its slot and bursts when it lands; an interrupt turns it red; an area spell waiting for its place is ringed. As Forever's.",
-						{ sample = "cast" }),
-					Row("toggle", "Spell Alerts", "alerts", "A spell the game lights up glows on its slot.", { sample = "alert" }),
+						{ sample = "cast", turns = true }),
+					Row("toggle", "Spell Alerts", "alerts", "A spell the game lights up glows on its slot.", { sample = "alert", turns = true }),
 				} },
 				-- (The game's own setting, in a group of its own so the group can say Game once.)
 				CooldownNumbers() and { "Cooldown numbers", { CooldownNumbers() }, game = true } or nil,
@@ -256,7 +256,8 @@ UI.AddPage({
 					ProgressRow("choice", "Height", "height", "How tall the experience bar is; reputation and the pet's are thinner. With Rings: how big the rings are.",
 						{ choices = { { 8, "Thin" }, { 12, "Normal" }, { 16, "Thick" } } }),
 					ProgressRow("toggle", "Motion", "motion",
-						"A gain slides the fill and floats +N XP; a level sweeps gold along the bar. Off: the words still change. Nothing plays in a fight."),
+						"A gain slides the fill and floats +N XP; a level sweeps gold along the bar. Off: the words still change. Nothing plays in a fight.",
+						{ turns = true }),
 				} },
 			},
 		})
@@ -281,6 +282,7 @@ UI.AddPage({
 		Start = function() UI.Bar.Live(true, true) end,
 		Stop = function() UI.Bar.Live(false) end,
 		Target = function() return UI.Bar.Box() end,
+		turns = true, -- (every row is a part of the change as it plays: Before and Now take turns)
 		-- (Before and after, one row at a time: UI/Live.lua.)
 		Focus = function(row) UI.Bar.LivePart(row and row.part or nil) end,
 		Play = function() UI.Bar.LivePlay() end,

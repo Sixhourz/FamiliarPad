@@ -143,6 +143,33 @@ function Run(ns)
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PADDLEFT")
 	equal(ns.db.bar.expand, was, "(the row back as it was)")
+
+	-- Before and Now take turns only where the change is in a motion or a time (the author, 13 Dec:
+	-- "only on ones that have some sort of timer or animation"); a picture's change shows at once.
+	local advanced = ns.db.advanced
+	ns.db.advanced = true
+	local TURNS = {
+		{ "Interface", "Bar", { ["Show Global Cooldown"] = true, ["Cast Effects"] = true, ["Spell Alerts"] = true,
+			["Show Numbers for Cooldowns"] = true, ["Motion"] = true } },
+		{ "Interface", "Rings look", { ["Tooltip Delay"] = true, ["Open Animation"] = true } },
+		{ "Interface", "Crosshair", {} }, { "Interface", "Cast Bar", {} }, { "Interface", "Nameplates", {} },
+		{ "Interface", "Nameplate details", {} }, { "Targeting", "Interact", { ["Fade In"] = true, ["Fade Out"] = true } },
+	}
+	for _, where in ipairs(TURNS) do
+		UI.Open(where[1], where[2])
+		local open = UI.CurrentPage()
+		for _, row in ipairs(open.rows) do
+			if row.kind == "toggle" or row.kind == "choice" or row.kind == "slider" then
+				equal(UI.Live.TurnsOn(open, row), where[3][row.label] or false,
+					("%s › %s: Before and Now take turns only on a motion or a time"):format(where[2], tostring(row.label)))
+			end
+		end
+	end
+	UI.Open("Interface", "Set change")
+	check(UI.Live.TurnsOn(UI.CurrentPage(), UI.CurrentPage().rows[1]), "Set change: every row is part of the change as it plays")
+	ns.db.advanced = advanced
+	UI.window:Hide()
+	page = OpenLive("Interface", "Set change")
 	-- A time under half a second plays four times slower, and says so.
 	local flash
 	for index, row in ipairs(page.rows) do

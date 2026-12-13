@@ -22,6 +22,7 @@ local Samples = {}
 UI.NameplateSamples = Samples
 
 local GAP = 30 -- between the two samples (the line under the top one is in it)
+local WATCH = 22 -- room under the top one's line for Live Preview's Watch line
 local DIM = 0.35 -- a kind the game hides now
 local HEALTH = 0.75 -- the samples' made-up health
 local CAST = 0.6 -- and how far their cast is
@@ -149,6 +150,9 @@ local function MakeSample(parent)
 	end
 	s.caption = UI.Text(parent, "GameFontHighlightSmall", { 1, 1, 1, 1 })
 	s.caption:SetWordWrap(false)
+	-- (the whole sample, from its auras to the line under it: Live Preview's Watch line hangs under it,
+	-- clear of the cast bar; the author's game, 13 Dec, the line sat on the cast bar)
+	s.whole = CreateFrame("Frame", nil, parent) -- (placed in numbers by Place: short anchor chains)
 	return s
 end
 
@@ -158,6 +162,7 @@ local function Make()
 	frame:SetFrameStrata("HIGH")
 	frame.top = MakeSample(frame)
 	frame.bottom = MakeSample(frame)
+	frame.both = CreateFrame("Frame", nil, frame) -- (both samples, for a row that changes both)
 	frame:Hide()
 end
 
@@ -419,7 +424,7 @@ local function Draw(s, kind, picked, withCast)
 	fillBox:SetPoint("TOPRIGHT", s.castBox, "TOPRIGHT", 0, 0)
 	fillBox:SetHeight(castHeight)
 	fillBox:SetWidth(width)
-	local share = s.castShare or CAST
+	local share = CAST
 	UI.CropAtlas(s.castFill, fillBox, ART.castFill, share)
 	s.spark:SetSize(4, castHeight + SPARK_EXTRA)
 	s.spark:ClearAllPoints()
@@ -458,6 +463,9 @@ local function Draw(s, kind, picked, withCast)
 	s.plate:ClearAllPoints()
 	s.plate:SetPoint("BOTTOMLEFT", s, "BOTTOMLEFT", -inset, -(castGap + castBox))
 	s.plate:SetSize(WIDTH * h, plateHeight)
+	-- (the whole sample from its plate's top to the line under it, from the bar's top-left)
+	s.box = { left = -inset, top = plateHeight - (bar + castGap + castBox), width = WIDTH * h,
+		bottom = -(bar + s.castHeight + 6 + 14) }
 	s.above = (showAuras and (auraSize + padding) or 0) + ((style.nameInside and not onlyName) and 0 or (font + 2 * v))
 
 	-- Off in the world: dimmed, and said.
@@ -491,10 +499,27 @@ local function Place()
 	frame:SetSize(frame.top:GetWidth(), 10)
 	frame:ClearAllPoints()
 	frame:SetPoint("TOP", UIParent, "TOPLEFT", (left + right) / 2, -tall * 0.2)
-	frame.top:ClearAllPoints()
-	frame.top:SetPoint("TOP", frame, "TOP", 0, 0)
-	frame.bottom:ClearAllPoints()
-	frame.bottom:SetPoint("TOP", frame.top, "BOTTOM", 0, -(frame.top.castHeight + GAP + (frame.bottom.above or 0)))
+	-- (Everything placed in numbers from the holder: chains of anchors cost the layout check dearly.)
+	local top, bottom = frame.top, frame.bottom
+	local topWidth, bar = top:GetWidth(), top:GetHeight()
+	local bottomX = (topWidth - bottom:GetWidth()) / 2
+	local bottomY = -(bar + top.castHeight + GAP + WATCH + (bottom.above or 0))
+	top:ClearAllPoints()
+	top:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+	bottom:ClearAllPoints()
+	bottom:SetPoint("TOPLEFT", frame, "TOPLEFT", bottomX, bottomY)
+	local function Whole(s, x, y)
+		local box = s.box or { left = 0, top = 0, width = s:GetWidth(), bottom = -s:GetHeight() }
+		s.whole:ClearAllPoints()
+		s.whole:SetPoint("TOPLEFT", frame, "TOPLEFT", x + box.left, y + box.top)
+		s.whole:SetSize(box.width, box.top - box.bottom)
+		return x + box.left, y + box.top, box.width, y + box.bottom
+	end
+	local x1, y1, w1 = Whole(top, 0, 0)
+	local x2, _, w2, y2 = Whole(bottom, bottomX, bottomY)
+	frame.both:ClearAllPoints()
+	frame.both:SetPoint("TOPLEFT", frame, "TOPLEFT", math.min(x1, x2), y1)
+	frame.both:SetSize(math.max(x1 + w1, x2 + w2) - math.min(x1, x2), y1 - y2)
 end
 
 local function SampleMarks()
@@ -542,15 +567,6 @@ function Samples.Show(row)
 	Samples.Update()
 end
 
--- Every turn (1.5 s): drawn again from the settings, the cast a step further.
-function Samples.Play()
-	if frame and frame.top then
-		local share = ((frame.top.castShare or CAST) + 0.2) % 1
-		frame.top.castShare = math.max(0.1, share)
-	end
-	Samples.Update()
-end
-
 -- The sample a row changes, and its name.
 function Samples.Watch(row)
 	if not (frame and frame:IsShown() and row) or row.noSample then
@@ -558,12 +574,12 @@ function Samples.Watch(row)
 	end
 	local kind = row.sample
 	if kind == "both" or not kind then
-		return frame, "the sample nameplates"
+		return frame.both, "the sample nameplates"
 	end
 	if TOP[kind] then
-		return frame.top, "the enemy sample"
+		return frame.top.whole, "the enemy sample"
 	end
-	return frame.bottom, "the friendly sample"
+	return frame.bottom.whole, "the friendly sample"
 end
 
 function Samples.Frame()

@@ -184,13 +184,13 @@ end
 -- Live Preview: the plate on the screen with a sample name, while the prompt is On; each row
 -- shows its own change on it (the author, 12 Dec: "live preview doesn't really show what happens when I
 -- change a setting"). Interact Prompt: the plate comes the moment it is On. Button: the plate's
--- picture changes, and the Watch mark rings that button's slot on the bar. Show Name: Before and
--- Now take turns. Fade In / Fade Out: the fade plays every 1.5 s, slowed ×4 under half a second,
--- Before and Now taking turns. The switch and Button never take turns: they move a pick.
+-- picture changes, and the Watch mark rings that button's slot on the bar. Show Name and Show
+-- Badge: the change shows at once and stays. Fade In / Fade Out: the fade plays every 1.5 s, slowed ×4
+-- under half a second, Before and Now taking turns (only times take turns: the author, 13 Dec).
 local LIVE_NOTES = {
 	prompt = "Live: the prompt shows above your bar with a sample name.",
 	spot = "Live: the prompt shows the button it takes over, ringed on your bar.",
-	name = "Live: the prompt with its name, or without. Change it and Before and Now take turns.",
+	name = "Live: the prompt with its name, or without.",
 	badge = "Live: the prompt with its badge, or without. Here a vendor's bag; in the world, what the thing is.",
 	["in"] = "Live: the prompt fades in again and again. Change it and Before and Now take turns.",
 	out = "Live: the prompt fades out again and again. Change it and Before and Now take turns.",

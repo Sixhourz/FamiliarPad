@@ -22,8 +22,10 @@
 --   1. Only the row picked moves: page.live.Focus(row) narrows the preview to its part, and
 --      page.live.Play(row) plays that part again every 1.5 s.
 --   2. A Watch mark rings that part and names it: page.live.Watch(row) gives { region, words }.
---   3. Once the value is changed, Before (the value when the row was picked) and Now take turns,
---      1.5 s each, and the tag says which. Leaving the row, the page or the window, logging out,
+--   3. On a row whose change is in a motion or a time (Live.TurnsOn: row.time, row.turns or the
+--      page's live.turns; the author, 13 Dec), once the value is changed, Before (the value when the
+--      row was picked) and Now take turns, 1.5 s each, and the tag says which. Any other change shows
+--      at once and stays. Leaving the row, the page or the window, logging out,
 --      always puts Now back: nothing swapped is ever saved.
 --   4. A time under half a second (row.time) plays four times slower and the tag says Slow ×4
 --      (Live.Stretch, read by what plays it). Only the preview is slowed.
@@ -184,9 +186,16 @@ local function ValueOf(row, value)
 	return ok and text or tostring(value)
 end
 
+-- Before and Now take turns only where the change is in something that moves or waits, and so can't be
+-- seen by looking once (the author, 13 Dec: "we dont need a befoer and after animation thing for every
+-- live preview, only on ones that have some sort of timer or animation"): a time (row.time), a row
+-- marked row.turns, or every row of a page whose live.turns is true. Any other change shows at once
+-- and stays.
 local function TurnsOn(page, row)
-	return row and page.live.beforeAfter ~= false and TAKES_TURNS[row.kind] and row.set and row.get and not row.noTurns
+	return row and page.live.beforeAfter ~= false and (row.time or row.turns or page.live.turns == true)
+		and TAKES_TURNS[row.kind] and row.set and row.get and not row.noTurns and true or false
 end
+Live.TurnsOn = TurnsOn
 
 -- The row's own get and set back.
 Unshadow = function(row, which)
