@@ -191,7 +191,11 @@ function ns.QuestItemSlices()
 	return slices
 end
 ns.AddRingSource("questitems", "Quest Items", ns.QuestItemSlices,
-	"The items of the quests you track, as the tracker shows them, this zone's first. It fills and empties itself as you take and finish quests.")
+	"The items of the quests you track, as the tracker shows them, this zone's first. It fills and empties itself as you take and finish quests.",
+	-- (Listed even while empty, so it can be put on a button before a quest with an item is tracked: the
+	-- author found no Quest Items card, 13 Dec 4:09 PM CT, with no tracked quest's item; the note's picture
+	-- stands for it then.)
+	{ always = true, icon = "Interface\\Icons\\INV_Misc_Note_01" })
 -- (Made again when the tracked quests or their items change, once for many events, only when the
 -- items are not the same: a ring is made again out of a fight only, Core/Rings.lua.)
 local questItemsWere = ""

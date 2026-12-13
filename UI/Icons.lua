@@ -55,7 +55,7 @@ function UI.ActionIcon(action)
 	elseif action.kind == "ring" then
 		local ring = ns.rings and ns.rings[action.name]
 		local first = ring and ring.slices and ring.slices[1]
-		return first and UI.ActionIcon(first) or QUESTION
+		return first and UI.ActionIcon(first) or (ring and ring.look and ring.look.icon) or QUESTION
 	elseif action.kind == "pet" then
 		local _, texture, isToken = GetPetActionInfo(action.id)
 		return texture and (isToken and _G[texture] or texture) or QUESTION

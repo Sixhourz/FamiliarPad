@@ -48,3 +48,7 @@
   same items for the tracked quests, in watch order, and uses each as a bag item (`type` item).
   (Unseen in the game: that a quest item used as a bag item does what the tracker's button does.)
   Twin: tests/test_questring.lua "the tracked quests' items, in the tracker's order"
+- **Seen (the author's game, 13 Dec).** With no tracked quest that has an item, the Quest Items ring is
+  empty, and the Rings page left empty rings of the game's out, so there was no card to bind. It is listed
+  always now (its source's `look.always`), with the note's picture while empty.
+  Twin: tests/test_questring.lua "an empty Quest Items ring is still listed under From the game"

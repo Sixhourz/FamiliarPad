@@ -69,6 +69,28 @@ function Run(ns)
 	MOCK.Press("PAD4", true)
 	contains(MOCK.fired[1] or "", "item:" .. KOMBOBULATOR, "the pick uses the quest's item")
 
+	-- No tracked quest with an item: the ring is empty, and still listed, so it can be bound before.
+	MOCK.watches = {}
+	MOCK.Fire("QUEST_WATCH_LIST_CHANGED", KODO, false)
+	MOCK.Advance(1)
+	equal(#ring.slices, 0, "no tracked quest with an item: the ring is empty")
+	local listed = false
+	for _, group in ipairs(ns.UI.RingCardGroups()) do
+		for _, entry in ipairs(group.entries) do
+			if entry.id == "questitems" then listed = group.group end
+		end
+	end
+	equal(listed, "game", "an empty Quest Items ring is still listed under From the game")
+	equal(ns.UI.ActionIcon({ kind = "ring", name = "questitems" }), "Interface\\Icons\\INV_Misc_Note_01", "with the note's picture while empty")
+	equal(#ns.rings.demons.slices, 0, "another ring of the game's with nothing in it")
+	local demons = false
+	for _, group in ipairs(ns.UI.RingCardGroups()) do
+		for _, entry in ipairs(group.entries) do
+			if entry.id == "demons" then demons = true end
+		end
+	end
+	check(not demons, "is still left out of the list")
+
 	-- (The game's names this test stood in for, taken away again.)
 	GetQuestLogSpecialItemInfo = nil
 end

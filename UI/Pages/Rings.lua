@@ -256,7 +256,7 @@ local function CardGroups()
 				table.insert(groups[2].entries, { id = id })
 			elseif ns.IsOwnRing(id) then
 				table.insert(groups[1].entries, { id = id })
-			elseif #ring.slices > 0 then
+			elseif #ring.slices > 0 or (ring.look and ring.look.always) then
 				table.insert(groups[3].entries, { id = id })
 			end
 		end
