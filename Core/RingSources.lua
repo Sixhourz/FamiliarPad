@@ -86,10 +86,13 @@ local function ForClass(wanted, spells)
 	end
 end
 
--- Druid forms and warrior stances (spec "Forms and stances in v1"): the game's own form bar, in its
--- order, the form you are in marked (UI/Ring.lua). It stands in for the game's class button on
--- {lt} + {lb} (druid) or {rt} + {rb} (warrior), classspellflyout.lua, which FamiliarPad's
--- Targeting switches off (Core/Targeting.lua CLASS_RING).
+-- The class ring (spec "Forms and stances in v1"): the game's own form bar, in its order, the form
+-- you are in marked (UI/Ring.lua). It stands in for the game's class button on {lt} + {lb} (druid) or
+-- {rt} + {rb} (warrior), classspellflyout.lua, which FamiliarPad's Targeting switches off
+-- (Core/Targeting.lua CLASS_RING). Named for what the class has on that bar (the author, 13 Dec: one
+-- "Forms and Stances" name read wrong on a paladin): a druid's Forms, a warrior's Stances, any other
+-- class's Stance Bar (the game's word, GAMEPAD_STANCE_BAR_OVERRIDE). A paladin's form bar holds the
+-- auras, so the paladin has the Auras ring below and none of this one: one ring, not two.
 function ns.FormSlices()
 	local slices = {}
 	for index = 1, GetNumShapeshiftForms and GetNumShapeshiftForms() or 0 do
@@ -100,13 +103,24 @@ function ns.FormSlices()
 	end
 	return slices
 end
-ns.AddRingSource("forms", "Forms and Stances", ns.FormSlices,
-	"A druid's forms or a warrior's stances, as the game's form bar has them; the one you are in glows.")
+local FORM_RING_NAME = { DRUID = "Forms", WARRIOR = "Stances" }
+function ns.FormRingName()
+	local _, class = UnitClass("player")
+	return FORM_RING_NAME[class or ""] or "Stance Bar"
+end
+ns.AddRingSource("forms", ns.FormRingName, function()
+	local _, class = UnitClass("player")
+	return class == "PALADIN" and {} or ns.FormSlices()
+end, "Your class's forms or stances, as the game's form bar has them; the one you are in glows.")
 
 -- Paladin.
-ns.AddRingSource("auras", "Auras", ForClass("PALADIN", Spells({ "Devotion Aura", "Retribution Aura",
-	"Concentration Aura", "Sanctity Aura", "Shadow Resistance Aura", "Frost Resistance Aura", "Fire Resistance Aura" })),
-	"The paladin's auras you know.")
+-- (Auras: the game's form bar when it has them, so the one you are in glows; else by name.)
+local auraSpells = Spells({ "Devotion Aura", "Retribution Aura", "Concentration Aura", "Sanctity Aura",
+	"Shadow Resistance Aura", "Frost Resistance Aura", "Fire Resistance Aura" })
+ns.AddRingSource("auras", "Auras", ForClass("PALADIN", function()
+	local slices = ns.FormSlices()
+	return #slices > 0 and slices or auraSpells()
+end), "The paladin's auras you know; the one you are in glows.")
 ns.AddRingSource("blessings", "Blessings", ForClass("PALADIN", Spells({ "Blessing of Might", "Blessing of Wisdom",
 	"Blessing of Kings", "Blessing of Salvation", "Blessing of Light", "Blessing of Sanctuary", "Blessing of Freedom",
 	"Blessing of Protection", "Blessing of Sacrifice", "Greater Blessing of Might", "Greater Blessing of Wisdom",

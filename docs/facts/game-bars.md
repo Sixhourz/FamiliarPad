@@ -3,7 +3,11 @@
 - **File.** The game's class button is the forms flyout for a druid (flyout 262, left class slot,
   {lt} + {lb}) and the stances flyout for a warrior (269, right class slot, {rt} + {rb})
   (`classspellflyout.lua`, file 8484043). FamiliarPad switches both slots off with its own
-  targeting, so its Forms and Stances ring takes their place (`Core/Targeting.lua` CLASS_RING).
+  targeting, so its class ring takes their place (`Core/Targeting.lua` CLASS_RING): Forms for a druid, Stances
+  for a warrior, Stance Bar for any other class with a form bar.
+- **Game.** A paladin's auras are on the form bar (`GetNumShapeshiftForms`; the author's paladin, 13 Dec:
+  the form ring held the same three as Auras), so its Auras ring is the form bar and there is no second
+  ring. Twin: tests/test_targeting.lua "a paladin: no second ring of the auras"
 - **File.** In a form or stance (`C_ActionBar.HasBonusActionBar`) the game's stance bar shows 8
   slots from `C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance` in place of the
   bar picked by the CVar `GamepadStanceBarOverride` (`stancebar.lua`, file 7050700); the pet's

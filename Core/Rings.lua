@@ -477,7 +477,8 @@ function ns.RebuildRings(why)
 			MakeSecure(ring)
 		end
 		ns.rings[id] = ring
-		ring.name = source.own and ns.OwnRing(id).name or source.name
+		ring.name = source.own and ns.OwnRing(id).name
+			or (type(source.name) == "function" and source.name() or source.name)
 		local slices, pages = source.Make()
 		ring.slices, ring.pages = slices or {}, pages
 		Apply(ring)

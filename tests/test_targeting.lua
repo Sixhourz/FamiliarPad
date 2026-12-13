@@ -261,23 +261,38 @@ function Run(ns)
 		equal(ringDefault and ringDefault.name, "auras", "the Auras ring")
 	end
 	-- A druid's forms on LT + LB, a warrior's stances on RT + RB (the game's class button's sides,
-	-- classspellflyout.lua): the Forms and Stances ring, made from the game's form bar.
-	equal(ns.rings.forms and ns.rings.forms.name, "Forms and Stances", "a Forms and Stances ring")
+	-- classspellflyout.lua): the class ring, made from the game's form bar, named for the class.
 	MOCK.class = "DRUID"
+	ns.RebuildRings("test: druid")
+	equal(ns.rings.forms and ns.rings.forms.name, "Forms", "a druid's class ring: Forms")
 	local druid = ns.DefaultAction("LT", "lb")
-	equal(druid and druid.name, "forms", "a druid's LT + LB: the Forms and Stances ring")
+	equal(druid and druid.name, "forms", "a druid's LT + LB: the Forms ring")
 	equal(ns.DefaultAction("RT", "rb"), nil, "(and RT + RB stays free)")
 	MOCK.class = "WARRIOR"
+	ns.RebuildRings("test: warrior")
+	equal(ns.rings.forms and ns.rings.forms.name, "Stances", "a warrior's class ring: Stances")
 	local warrior = ns.DefaultAction("RT", "rb")
-	equal(warrior and warrior.name, "forms", "a warrior's RT + RB: the Forms and Stances ring")
+	equal(warrior and warrior.name, "forms", "a warrior's RT + RB: the Stances ring")
 	equal(ns.DefaultAction("LT", "lb"), nil, "(and LT + LB stays free)")
+	MOCK.class = "ROGUE"
+	ns.RebuildRings("test: rogue")
+	equal(ns.rings.forms and ns.rings.forms.name, "Stance Bar", "another class's: Stance Bar, the game's word")
 	local forms = MOCK.forms
 	MOCK.forms = { 5487, 768 }
 	local slices = ns.FormSlices()
 	equal(#slices, 2, "one slice for each form on the game's form bar")
 	equal(slices[2].id, 768, "in its order, by spell")
 	equal(slices[2].form, 2, "knowing which form it is")
+	-- A paladin's form bar holds the auras (the author's paladin, 13 Dec: a second ring of the
+	-- same three beside Auras): the Auras ring takes them, the form ring stays empty and unlisted.
+	MOCK.forms = { 465, 7294 }
+	MOCK.class = "PALADIN"
+	ns.RebuildRings("test: paladin")
+	equal(#ns.rings.forms.slices, 0, "a paladin: no second ring of the auras")
+	equal(#ns.rings.auras.slices, 2, "the Auras ring: the game's form bar")
+	equal(ns.rings.auras.slices[2].form, 2, "so the aura you are in glows")
 	MOCK.forms = forms
+	ns.RebuildRings("test: back")
 	MOCK.class = "PALADIN"
 
 	-- 10. The bar and Keybindings show them.
