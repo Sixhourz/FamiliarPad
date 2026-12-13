@@ -352,14 +352,19 @@ function Run(ns)
 	equal(ns.DefaultAction("", "lb"), nil, "the default is off LB")
 	equal(ns.ButtonAction("", "lb"), nil, "LB tapped does nothing now")
 	UI.Bar.Refresh()
-	check(not left.bg:IsShown() and not left.icon:IsShown(), "and LB's slot is gone from the bar")
+	check(left.bg:IsShown() and not left.icon:IsShown(), "and LB's button shows empty: no targeting picture (the author, 13 Dec: the button itself stays, as on the game's bar)")
+	ns.db.bar.empty = false
+	UI.Bar.Refresh()
+	check(not left.bg:IsShown(), "with Show Empty Slots off, it goes, as an empty slot does")
+	ns.db.bar.empty = true
+	UI.Bar.Refresh()
 	check(right.bg:IsShown(), "RB's stays: its default is still there")
 	equal(ns.ButtonAction("LB", "bottom") and ns.ButtonAction("LB", "bottom").name, "TARGETSELF", "LB held still reaches its layer")
 	-- Unbind from the list on a default itself.
 	equal(ns.UnbindAction(ENEMY), 1, "Unbind on Target Nearest Enemy, on nothing but its default: taken off")
 	equal(ns.DefaultAction("", "rb"), nil, "RB's default is off")
 	UI.Bar.Refresh()
-	check(not right.bg:IsShown(), "and its slot is gone")
+	check(right.bg:IsShown() and not right.icon:IsShown(), "and its button shows empty")
 	-- Something else on the shoulder's tap: its slot shows that.
 	MOCK.spells[20271] = MOCK.spells[20271] or { "Judgement", 135959 }
 	ns.SetBind("", "rb", "combat", { kind = "spell", id = 20271 })

@@ -800,16 +800,20 @@ function Bar.Extras()
 		shoulder.lit:SetShown(lit ~= nil and lit:IsShown() == true)
 		local shown = unit == nil or not unit[key .. "ShoulderBackground"] or unit[key .. "ShoulderBackground"]:IsShown()
 		-- (FamiliarPad's own targeting: the slot shows what a tap of the shoulder does now. Its
-		-- default: the game's own picture. Something else put there: that action's. Nothing:
-		-- no slot. The author, 9 Dec: the two stayed after he moved the actions off.)
-		local own
+		-- default: the game's own picture. Something else put there: that action's. Nothing: the
+		-- game's shoulder button still shows, empty, as an empty slot does (Show Empty Slots), never
+		-- the targeting picture for a tap that no longer targets (the author, 9 Dec: the pictures
+		-- stayed after he moved the actions off; 13 Dec: the L1 and R1 buttons themselves must
+		-- show, as on the game's bar).)
+		local own, empty
 		if ns.OwnTargeting and ns.OwnTargeting() then
 			local action = Bar.Shows("", shoulder.info.spot)
-			shown = action ~= nil
+			empty = action == nil
+			shown = not empty or Set("empty") or binding
 			own = action and not action.default and action or nil
 		end
-		shoulder.bg:SetShown(shown)
-		shoulder.icon:SetShown(shown and not own)
+		shoulder.bg:SetShown(shown and true or false)
+		shoulder.icon:SetShown(shown and not own and not empty or false)
 		if own then
 			local text = own.kind == "command" and (SHORT[own.name] or (ns.ActionText(own):match("^%S+") or ""):sub(1, 5)) or nil
 			Slot.Fill(shoulder.own, own, text, ns.HoldAction("", shoulder.info.spot))
