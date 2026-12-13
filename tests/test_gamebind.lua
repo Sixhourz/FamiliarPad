@@ -22,26 +22,10 @@ function BeforeLoad()
 	MOCK.uiParentSize = { 1920, 1080 }
 	MOCK.spells[635] = { "Holy Light", 135920 }
 	MOCK.spellbook = { { "Holy", 135002, { 635 } } }
-	-- The game's controls stack (inputbindingmanager.lua): a set binds its keys on UIParent, newest.
-	local manager = { stack = {} }
-	function manager:AddBindingSet(set)
-		-- (A set already up moves to the top, as the game's does.)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-		table.insert(self.stack, set)
-		for key, name in pairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, name, "LeftButton")
-		end
-	end
-	function manager:RemoveSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-	end
-	function manager:ClearBindings() wipe(self.stack) end
-	function manager:IsOnlyCoreBindingSetActive() return #self.stack == 0 end
-	GamepadSharedUtility = { InputBindingManager = manager }
+	-- The game's controls stack (the engine's, held to the game's inputbindingmanager.lua): a set binds its
+	-- keys on UIParent, newest; its core set binds them to the game's nameless bar button at login.
+	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PAD3 = "", PAD4 = "",
+		PADDUP = "", PADDDOWN = "", PADDLEFT = "", PADDRIGHT = "" })
 	-- The spellbook's footer buttons, each counting its presses.
 	for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN" }) do
 		local name = "TestFooter_" .. key
@@ -71,10 +55,11 @@ end
 
 function Run(ns)
 	local manager = GamepadSharedUtility.InputBindingManager
-	local set = { name = "SpellsFrameFooter", keys = {} }
+	local keys = {}
 	for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN" }) do
-		set.keys[key] = "TestFooter_" .. key
+		keys[key] = "TestFooter_" .. key
 	end
+	local set = MOCK.KeySet("SpellsFrameFooter", keys)
 	local function On(key) return GetBindingAction(key) end
 	local OURS = "CLICK FamiliarPadSpellbookKeys:"
 	check(ns.db.spellbookQuickBind == true, "Spellbook Opens Quick Bind is On at first")

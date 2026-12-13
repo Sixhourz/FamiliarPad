@@ -10,29 +10,9 @@ local MS, OP, SEAL, HEAL = 12294, 7384, 20154, 635
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
 	FamiliarPadDB = { version = 2, dev = { keyOwner = TestKeyOwnerOn } }
-	-- The game's controls stack, as in tests/test_gamestack.lua.
-	local manager = { stack = {} }
-	function manager:AddBindingSet(set)
-		table.insert(self.stack, set)
-		for _, key in ipairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, set.name, "LeftButton")
-		end
-	end
-	function manager:RemoveSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-		local was = MOCK.restricted
-		MOCK.restricted = true
-		for _, key in ipairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, "", "LeftButton")
-		end
-		MOCK.restricted = was
-	end
-	function manager:ClearBindings() self.stack = {} end
-	function manager:IsOnlyCoreBindingSetActive() return #self.stack == 0 end
-	function manager:AssumeCoreBindingsAreUsable() end
-	GamepadSharedUtility = { InputBindingManager = manager }
+	-- The game's controls stack, as in tests/test_gamestack.lua (the engine's, held to the game's code).
+	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PAD3 = "", PAD4 = "",
+		PADDUP = "", PADDDOWN = "", PADDLEFT = "", PADDRIGHT = "" })
 	-- The spellbook and the pointer, as in tests/test_gamebind.lua.
 	MOCK.spells[635] = { "Holy Light", 135920 }
 	MOCK.spellbook = { { "Holy", 135002, { 635 } } }
@@ -103,11 +83,11 @@ local function Scenes(ns)
 	MOCK.Advance(0.5)
 	Shot("Double Tap on")
 	local manager = GamepadSharedUtility.InputBindingManager
-	local editMode = { name = "GameSetEdit", keys = { "PAD1", "PADDUP" } }
+	local editMode = MOCK.KeySet("GameSetEdit", { "PAD1", "PADDUP" })
 	manager:AddBindingSet(editMode)
 	MOCK.Advance(0.5)
 	Shot("a game set up")
-	local map = { name = "GameSetMap", keys = { "PAD1" } }
+	local map = MOCK.KeySet("GameSetMap", { "PAD1" })
 	manager:AddBindingSet(map)
 	manager:RemoveSet(editMode)
 	MOCK.Advance(0.5)
@@ -119,7 +99,7 @@ local function Scenes(ns)
 	MOCK.LeaveCombat()
 	MOCK.Advance(0.5)
 	Shot("the fight over")
-	local left = { name = "GameSetLeft", keys = { "PAD2" } }
+	local left = MOCK.KeySet("GameSetLeft", { "PAD2" })
 	manager:AddBindingSet(left)
 	MOCK.Advance(3)
 	Shot("a set left behind")
@@ -160,7 +140,7 @@ local function Scenes(ns)
 	item.spellBookItemInfo = { spellID = 635, name = "Holy Light", isPassive = false }
 	MOCK.navButton = CreateFrame("Button", nil, item)
 	MOCK.navButton.buttonContext = "ButtonContext_SpellButton"
-	local footer = { name = "TestFooter", keys = { "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN" } }
+	local footer = MOCK.KeySet("TestFooter", { "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN" })
 	PlayerSpellsFrame:Show()
 	manager:AddBindingSet(footer)
 	MOCK.Advance(0.1)
@@ -185,12 +165,29 @@ end
 -- @@END@@
 
 -- Taken at 2e1ab0c (before the key owner), each key: its bindings oldest first, "frame priority kind target mouse".
+-- Taken again 13 Dec on the engine's controls stack (MOCK.UseKeyStack, held to the game's code) in place of
+-- the hand-made one: FamiliarPad's own frames' bindings are line for line as at 2e1ab0c; only the game's
+-- (UIParent: its core set at login, and what RemoveSet binds back) changed.
 local GOLDEN = [==[
 ## login
+PAD1: UIParent true click  LeftButton
+PAD2: UIParent true click  LeftButton
+PAD3: UIParent true click  LeftButton
+PAD4: UIParent true click  LeftButton
+PADDDOWN: UIParent true click  LeftButton
+PADDLEFT: UIParent true click  LeftButton
+PADDRIGHT: UIParent true click  LeftButton
+PADDUP: UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 ## binds set
-PAD1: frame1 true click FamiliarPadButton1 nil
-PAD2: frame1 true click FamiliarPadButton2 nil
+PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
+PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
+PAD3: UIParent true click  LeftButton
+PAD4: UIParent true click  LeftButton
+PADDDOWN: UIParent true click  LeftButton
+PADDLEFT: UIParent true click  LeftButton
+PADDRIGHT: UIParent true click  LeftButton
+PADDUP: UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 ## Double Tap on
 ALT-CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
@@ -199,14 +196,14 @@ ALT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 ALT-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
-PAD1: frame1 true click FamiliarPadButton1 nil
-PAD2: frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
-PADDUP: frame1 true click FamiliarPadButton5 nil
+PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
+PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
+PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
 PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
@@ -220,12 +217,12 @@ ALT-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: frame1 true click FamiliarPadButton1 nil | UIParent true click GameSetEdit LeftButton
-PAD2: frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: frame1 true click FamiliarPadButton5 nil | UIParent true click GameSetEdit LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -239,13 +236,13 @@ ALT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 ALT-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
-PAD1: frame1 true click FamiliarPadButton1 nil | UIParent true click  LeftButton
-PAD2: frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD1: frame1 true click FamiliarPadButton1 nil | UIParent true click GameSetMap LeftButton
+PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: frame1 true click FamiliarPadButton5 nil | UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -260,12 +257,12 @@ ALT-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: frame1 true click FamiliarPadButton1 nil | UIParent true click  LeftButton
-PAD2: frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: frame1 true click FamiliarPadButton5 nil | UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -280,12 +277,12 @@ ALT-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
-PAD2: frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -301,11 +298,11 @@ CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
 PAD2: frame1 true click FamiliarPadButton2 nil | UIParent true click GameSetLeft LeftButton
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -359,12 +356,12 @@ CTRL-PADRTRIGGER: TestPadKeysButton true click TestPadKeysButton rt
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil | TestPadKeysButton true click TestPadKeysButton LeftButton
 PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil | TestPadKeysButton true click TestPadKeysButton right
-PAD3: frame1 true click FamiliarPadButton3 nil | TestPadKeysButton true click TestPadKeysButton left
-PAD4: frame1 true click FamiliarPadButton4 nil | TestPadKeysButton true click TestPadKeysButton top
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil | TestPadKeysButton true click TestPadKeysButton left
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil | TestPadKeysButton true click TestPadKeysButton top
 PADBACK: TestPadKeysButton true click TestPadKeysButton view
-PADDDOWN: frame1 true click FamiliarPadButton6 nil | TestPadKeysButton true click TestPadKeysButton down
-PADDLEFT: frame1 true click FamiliarPadButton7 nil | TestPadKeysButton true click TestPadKeysButton dleft
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil | TestPadKeysButton true click TestPadKeysButton dright
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil | TestPadKeysButton true click TestPadKeysButton down
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil | TestPadKeysButton true click TestPadKeysButton dleft
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil | TestPadKeysButton true click TestPadKeysButton dright
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil | TestPadKeysButton true click TestPadKeysButton up
 PADFORWARD: frame1 true click FamiliarPadButton14 nil | TestPadKeysButton true click TestPadKeysButton menu
 PADLSHOULDER: TestPadKeysButton true click TestPadKeysButton lb
@@ -444,12 +441,12 @@ CTRL-PADRTRIGGER: TestPadKeysButton true click TestPadKeysButton rt
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil | TestPadKeysButton true click TestPadKeysButton LeftButton
 PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil | TestPadKeysButton true click TestPadKeysButton right
-PAD3: frame1 true click FamiliarPadButton3 nil | TestPadKeysButton true click TestPadKeysButton left
-PAD4: frame1 true click FamiliarPadButton4 nil | TestPadKeysButton true click TestPadKeysButton top
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil | TestPadKeysButton true click TestPadKeysButton left
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil | TestPadKeysButton true click TestPadKeysButton top
 PADBACK: TestPadKeysButton true click TestPadKeysButton view
-PADDDOWN: frame1 true click FamiliarPadButton6 nil | TestPadKeysButton true click TestPadKeysButton down
-PADDLEFT: frame1 true click FamiliarPadButton7 nil | TestPadKeysButton true click TestPadKeysButton dleft
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil | TestPadKeysButton true click TestPadKeysButton dright
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil | TestPadKeysButton true click TestPadKeysButton down
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil | TestPadKeysButton true click TestPadKeysButton dleft
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil | TestPadKeysButton true click TestPadKeysButton dright
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil | TestPadKeysButton true click TestPadKeysButton up
 PADFORWARD: frame1 true click FamiliarPadButton14 nil | TestPadKeysButton true click TestPadKeysButton menu
 PADLSHOULDER: TestPadKeysButton true click TestPadKeysButton lb
@@ -491,11 +488,11 @@ CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
 PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -511,11 +508,11 @@ CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
 PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -531,11 +528,11 @@ CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
 PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -551,11 +548,11 @@ CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil | frame2 true command TOGGLEGAMEMENU nil
 PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -571,11 +568,11 @@ CTRL-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
 PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
-PAD3: frame1 true click FamiliarPadButton3 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
-PADDDOWN: frame1 true click FamiliarPadButton6 nil
-PADDLEFT: frame1 true click FamiliarPadButton7 nil
-PADDRIGHT: frame1 true click FamiliarPadButton8 nil
+PAD3: UIParent true click  LeftButton | frame1 true click FamiliarPadButton3 nil
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton | frame1 true click FamiliarPadButton6 nil
+PADDLEFT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton7 nil
+PADDRIGHT: UIParent true click  LeftButton | frame1 true click FamiliarPadButton8 nil
 PADDUP: UIParent true click  LeftButton | frame1 true click FamiliarPadButton5 nil
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 PADLSTICK: frame1 true click FamiliarPadButton11 nil
@@ -585,7 +582,11 @@ SHIFT-PADLTRIGGER: frame1 true click FamiliarPadTrigger1 nil
 ## Double Tap off
 PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
 PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
-PAD4: frame1 true click FamiliarPadButton4 nil
+PAD3: UIParent true click  LeftButton
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
+PADDDOWN: UIParent true click  LeftButton
+PADDLEFT: UIParent true click  LeftButton
+PADDRIGHT: UIParent true click  LeftButton
 PADDUP: UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 ## the spellbook open on a spell
@@ -594,6 +595,8 @@ PAD2: frame1 true click FamiliarPadButton2 nil | UIParent true click TestFooter 
 PAD3: UIParent true click TestFooter LeftButton | FamiliarPadSpellbookKeys true click FamiliarPadSpellbookKeys PAD3
 PAD4: frame1 true click FamiliarPadButton4 nil | UIParent true click TestFooter LeftButton | FamiliarPadSpellbookKeys true click FamiliarPadSpellbookKeys PAD4
 PADDDOWN: UIParent true click TestFooter LeftButton
+PADDLEFT: UIParent true click  LeftButton
+PADDRIGHT: UIParent true click  LeftButton
 PADDUP: UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 ## the spellbook's footer binds itself again
@@ -602,6 +605,8 @@ PAD2: frame1 true click FamiliarPadButton2 nil | UIParent true click TestFooter 
 PAD3: UIParent true click TestFooter LeftButton | FamiliarPadSpellbookKeys true click FamiliarPadSpellbookKeys PAD3
 PAD4: frame1 true click FamiliarPadButton4 nil | UIParent true click TestFooter LeftButton | FamiliarPadSpellbookKeys true click FamiliarPadSpellbookKeys PAD4
 PADDDOWN: UIParent true click TestFooter LeftButton
+PADDLEFT: UIParent true click  LeftButton
+PADDRIGHT: UIParent true click  LeftButton
 PADDUP: UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 ## a fight with the spellbook open
@@ -610,6 +615,8 @@ PAD2: frame1 true click FamiliarPadButton2 nil | UIParent true click TestFooter 
 PAD3: UIParent true click TestFooter LeftButton
 PAD4: frame1 true click FamiliarPadButton4 nil | UIParent true click TestFooter LeftButton
 PADDDOWN: UIParent true click TestFooter LeftButton
+PADDLEFT: UIParent true click  LeftButton
+PADDRIGHT: UIParent true click  LeftButton
 PADDUP: UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 ## that fight over
@@ -618,19 +625,25 @@ PAD2: frame1 true click FamiliarPadButton2 nil | UIParent true click TestFooter 
 PAD3: UIParent true click TestFooter LeftButton | FamiliarPadSpellbookKeys true click FamiliarPadSpellbookKeys PAD3
 PAD4: frame1 true click FamiliarPadButton4 nil | UIParent true click TestFooter LeftButton | FamiliarPadSpellbookKeys true click FamiliarPadSpellbookKeys PAD4
 PADDDOWN: UIParent true click TestFooter LeftButton
+PADDLEFT: UIParent true click  LeftButton
+PADDRIGHT: UIParent true click  LeftButton
 PADDUP: UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil
 ## the spellbook closed
-PAD1: frame1 true click FamiliarPadButton1 nil | UIParent true click  LeftButton
-PAD2: frame1 true click FamiliarPadButton2 nil | UIParent true click  LeftButton
+PAD1: UIParent true click  LeftButton | frame1 true click FamiliarPadButton1 nil
+PAD2: UIParent true click  LeftButton | frame1 true click FamiliarPadButton2 nil
 PAD3: UIParent true click  LeftButton
-PAD4: frame1 true click FamiliarPadButton4 nil | UIParent true click  LeftButton
+PAD4: UIParent true click  LeftButton | frame1 true click FamiliarPadButton4 nil
 PADDDOWN: UIParent true click  LeftButton
+PADDLEFT: UIParent true click  LeftButton
+PADDRIGHT: UIParent true click  LeftButton
 PADDUP: UIParent true click  LeftButton
 PADFORWARD: frame1 true click FamiliarPadButton14 nil]==]
 
 function Run(ns)
 	local got = Scenes(ns)
+	-- (DUMP_GOLDEN=<path> writes the scenes to <path>-off, to take the table again.)
+	if os.getenv("DUMP_GOLDEN") then local out = io.open(os.getenv("DUMP_GOLDEN") .. "-off", "w") out:write(got) out:close() end
 	check(not ns.KeyOwner.On(), "the switch is off at first")
 	local want = GOLDEN:gsub("\n$", "")
 	if got == want then

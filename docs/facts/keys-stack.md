@@ -3,8 +3,9 @@
 - **File (inputbindingmanager.lua 6236301, inputbuttonbinding.lua 6236300, 1.60.1).** A game
   window, Edit Mode, the map or a pop-up puts its own set of keys on top of the game's core set
   (`GamepadSharedUtility.InputBindingManager:AddBindingSet`, each key a priority
-  `SetOverrideBindingClick` on UIParent). When the set goes, `RemoveSet` (and `ClearBindings`)
-  binds its keys again from the core set: newest of all, so it wins over FamiliarPad's priority
+  `SetOverrideBindingClick` on UIParent). When the set goes, `RemoveSet` binds the keys it still held
+  again: from a set under it with that key, else the core set, else an empty low-priority bind
+  (`ClearBindings`: the whole core set; the engine's stack does the same): newest of all, so it wins over FamiliarPad's priority
   binds, and the game's empty bar button takes the press (`CLICK :LeftButton` in the log).
 - **Seen (the author's 3:20 PM log, 11 Dec).** After Edit Mode closed, and earlier after the map,
   every face button and the D-pad went to `CLICK :LeftButton` until a reload; Start and the

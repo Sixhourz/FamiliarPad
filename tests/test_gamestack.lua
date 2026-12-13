@@ -6,35 +6,10 @@
 -- waits for the fight's end.
 
 function BeforeLoad()
-	-- A stand-in for GamepadSharedUtility.InputBindingManager: RemoveSet binds the game's core keys
-	-- again on UIParent (its ReloadBindings), here to its nameless bar button.
-	local manager = { stack = {} }
-	function manager:AddBindingSet(set)
-		table.insert(self.stack, set)
-		for _, key in ipairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, set.name, "LeftButton")
-		end
-	end
-	function manager:RemoveSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-		-- (The game's own code: it may bind in a fight.)
-		local was = MOCK.restricted
-		MOCK.restricted = true
-		for _, key in ipairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, "", "LeftButton")
-		end
-		MOCK.restricted = was
-	end
-	function manager:ClearBindings()
-		self.stack = {}
-	end
-	function manager:IsOnlyCoreBindingSetActive()
-		return #self.stack == 0 or self.assume == true
-	end
-	function manager:AssumeCoreBindingsAreUsable() end
-	GamepadSharedUtility = { InputBindingManager = manager }
+	-- The game's controls stack (the engine's, held to the game's inputbindingmanager.lua): its core set
+	-- binds the face buttons and the D-pad to the game's nameless bar button at login.
+	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PAD3 = "", PAD4 = "",
+		PADDUP = "", PADDDOWN = "", PADDLEFT = "", PADDRIGHT = "" })
 end
 
 function Run(ns)
@@ -47,17 +22,20 @@ function Run(ns)
 	equal(On("PAD1"), A, "Cross is FamiliarPad's")
 
 	-- Edit Mode (a game set on the face buttons and the D-pad) opens: its keys are the game's.
-	local editMode = { name = "InputFunctionBindingButton_PAD1", keys = { "PAD1", "PADDUP" } }
+	local editMode = MOCK.KeySet("InputFunctionBindingButton_PAD1", { "PAD1", "PADDUP" })
 	manager:AddBindingSet(editMode)
 	MOCK.Advance(0.1)
 	equal(On("PAD1"), "InputFunctionBindingButton_PAD1", "a game window up: Cross is the game's")
 
 	-- The map opens over it, then Edit Mode closes: the map still has the pad.
-	local map = { name = "InputFunctionBindingButton_PAD1", keys = { "PAD1" } }
+	local map = MOCK.KeySet("InputFunctionBindingButton_PAD1", { "PAD1" })
 	manager:AddBindingSet(map)
 	manager:RemoveSet(editMode)
 	MOCK.Advance(0.1)
-	equal(On("PAD1"), "", "one set gone, another still up: FamiliarPad takes nothing back")
+	-- (The game binds back only the keys the gone set still held, to the set under it or its core set:
+	-- Cross stays the map's, the D-pad goes to the core set. The old stand-in emptied Cross.)
+	equal(On("PAD1"), "InputFunctionBindingButton_PAD1", "one set gone, another still up: Cross stays the map's, FamiliarPad takes nothing back")
+	equal(On("PADDUP"), "", "and the D-pad is the game's core key, not FamiliarPad's")
 
 	-- The map closes too: the game binds its own core keys again (newest), and the frame after,
 	-- FamiliarPad's go back on top.
@@ -88,7 +66,7 @@ function Run(ns)
 	-- With Debug on, the recorder names each game set going on and off (11 Dec 10:45 PM log: a set
 	-- blocking Square came on after the window closed, and nothing named it).
 	SlashCmdList.FAMILIARPAD("debug")
-	local blocker = { name = "FrameControlsManagerFallthroughCatcherBindings", keys = { "PAD3" } }
+	local blocker = MOCK.KeySet("FrameControlsManagerFallthroughCatcherBindings", { "PAD3" })
 	manager:AddBindingSet(blocker)
 	contains(ns.LogText(), "the game's controls: set on FrameControlsManagerFallthroughCatcherBindings", "a set going on is named")
 	manager:RemoveSet(blocker)
@@ -102,7 +80,7 @@ function Run(ns)
 	-- took every key while the spellbook still had the pad; the D-pad and RT cast spells): with a
 	-- game window's set up, a bind change takes no key. It goes on the frame after the window lets go.
 	SlashCmdList.FAMILIARPAD("debug")
-	local spellbook = { name = "SpellsFrameFooter_315", keys = { "PADDUP", "PAD4" } }
+	local spellbook = MOCK.KeySet("SpellsFrameFooter_315", { "PADDUP", "PAD4" })
 	manager:AddBindingSet(spellbook)
 	MOCK.Advance(0.1)
 	equal(On("PADDUP"), "SpellsFrameFooter_315", "the spellbook has the D-pad")
@@ -124,11 +102,9 @@ function Run(ns)
 	if manager.AssumeCoreBindingsAreUsable then
 		manager:AddBindingSet(spellbook)
 		ns.SetBind("", "dleft", "combat", { kind = "spell", id = 635 })
-		manager.assume = true
 		manager:AssumeCoreBindingsAreUsable(true)
 		MOCK.Advance(0.1)
 		equal(On("PADDLEFT"), "FamiliarPadButton" .. ns.SPOT.dleft.index, "HUD usable: FamiliarPad's binds go on")
-		manager.assume = nil
 		manager:AssumeCoreBindingsAreUsable(false)
 		manager:RemoveSet(spellbook)
 		MOCK.Advance(0.1)
@@ -144,9 +120,10 @@ function Run(ns)
 	SlashCmdList.FAMILIARPAD("debug")
 	local drawer = CreateFrame("Frame", nil, UIParent)
 	drawer:Show()
-	GamepadMode = { FrameControlsManager = { focusedFrame = drawer, shownFrames = { drawer } } }
-	local drawerSet = { name = "FrameControlsManagerBindings", keys = { "PAD1", "PAD2", "PADDUP" } }
-	local menuSet = { name = "SmartNavigationBindings", keys = { "PAD1", "PAD2" } }
+	local fcm = MOCK.UseFocusManager()
+	fcm:FrameShown(drawer)
+	local drawerSet = MOCK.KeySet("FrameControlsManagerBindings", { "PAD1", "PAD2", "PADDUP" })
+	local menuSet = MOCK.KeySet("SmartNavigationBindings", { "PAD1", "PAD2" })
 	manager:AddBindingSet(drawerSet)
 	manager:AddBindingSet(menuSet)
 	MOCK.Advance(0.1)
@@ -157,9 +134,10 @@ function Run(ns)
 	-- Leave Party: the menu goes, the party frames go with the party, but their set stays up.
 	manager:RemoveSet(menuSet)
 	drawer:Hide()
-	GamepadMode.FrameControlsManager.shownFrames = { drawer }
+	-- (Whether the game's list lets the party frames go is unseen: left in it here, the harder case.)
 	MOCK.Advance(0.05)
-	equal(On("PAD1"), "", "just after: the game's core key, the gate still waits (the next window may be on its way)")
+	-- (The game gives Cross back to the set under the menu, the party frames'; the old stand-in emptied it.)
+	equal(On("PAD1"), "FrameControlsManagerBindings", "just after: the party frames' set has Cross, the gate still waits (the next window may be on its way)")
 	check(ns.GameStackBusy(), "under a fifth of a second: still busy")
 	MOCK.Advance(0.1)
 	MOCK.Advance(0.1)
@@ -173,7 +151,7 @@ function Run(ns)
 	equal(On("PADDLEFT"), "FamiliarPadButton" .. ns.SPOT.dleft.index, "a bind change with only a stuck set up: on at once")
 	ns.SetBind("", "dleft", "combat", nil)
 	-- A new set put up starts the clock again: a window just opened is never taken as stuck.
-	local again = { name = "SmartNavigationBindings", keys = { "PAD1" } }
+	local again = MOCK.KeySet("SmartNavigationBindings", { "PAD1" })
 	manager:AddBindingSet(again)
 	ns.ApplyBinds("check")
 	equal(On("PAD1"), "SmartNavigationBindings", "a set just put up: its key stays the game's")
@@ -183,7 +161,7 @@ function Run(ns)
 	equal(On("PAD1"), A, "all sets gone: FamiliarPad's")
 
 	-- A set put up with no window of the game's ever shown: the 2-second grace.
-	local bare = { name = "SomeAddOnBindings", keys = { "PAD1" } }
+	local bare = MOCK.KeySet("SomeAddOnBindings", { "PAD1" })
 	manager:AddBindingSet(bare)
 	ns.ApplyBinds("check")
 	MOCK.Advance(0.1)
@@ -198,7 +176,7 @@ function Run(ns)
 	-- In a fight the stuck set waits for the fight's end, as every re-bind does.
 	drawer:Show()
 	manager:AddBindingSet(drawerSet)
-	local fightMenu = { name = "SmartNavigationBindings", keys = { "PAD2" } }
+	local fightMenu = MOCK.KeySet("SmartNavigationBindings", { "PAD2" })
 	manager:AddBindingSet(fightMenu)
 	MOCK.Advance(0.1)
 	MOCK.EnterCombat()
@@ -212,8 +190,8 @@ function Run(ns)
 
 	-- /fpad fix takes the buttons back at once, past the gate, even with a window shown.
 	drawer:Show()
-	GamepadMode.FrameControlsManager.focusedFrame = drawer
-	local open = { name = "SmartNavigationBindings", keys = { "PAD1" } }
+	fcm:FrameShown(drawer)
+	local open = MOCK.KeySet("SmartNavigationBindings", { "PAD1" })
 	manager:AddBindingSet(open)
 	MOCK.Advance(0.1)
 	equal(On("PAD1"), "SmartNavigationBindings", "a window with the pad")

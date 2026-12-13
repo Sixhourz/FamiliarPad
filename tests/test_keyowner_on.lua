@@ -9,29 +9,9 @@ local MS, OP, SEAL, HEAL = 12294, 7384, 20154, 635
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
 	FamiliarPadDB = { version = 2, dev = { keyOwner = TestKeyOwnerOn } }
-	-- The game's controls stack, as in tests/test_gamestack.lua.
-	local manager = { stack = {} }
-	function manager:AddBindingSet(set)
-		table.insert(self.stack, set)
-		for _, key in ipairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, set.name, "LeftButton")
-		end
-	end
-	function manager:RemoveSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-		local was = MOCK.restricted
-		MOCK.restricted = true
-		for _, key in ipairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, "", "LeftButton")
-		end
-		MOCK.restricted = was
-	end
-	function manager:ClearBindings() self.stack = {} end
-	function manager:IsOnlyCoreBindingSetActive() return #self.stack == 0 end
-	function manager:AssumeCoreBindingsAreUsable() end
-	GamepadSharedUtility = { InputBindingManager = manager }
+	-- The game's controls stack, as in tests/test_gamestack.lua (the engine's, held to the game's code).
+	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PAD3 = "", PAD4 = "",
+		PADDUP = "", PADDDOWN = "", PADDLEFT = "", PADDRIGHT = "" })
 	-- The spellbook and the pointer, as in tests/test_gamebind.lua.
 	MOCK.spells[635] = { "Holy Light", 135920 }
 	MOCK.spellbook = { { "Holy", 135002, { 635 } } }
@@ -102,11 +82,11 @@ local function Scenes(ns)
 	MOCK.Advance(0.5)
 	Shot("Double Tap on")
 	local manager = GamepadSharedUtility.InputBindingManager
-	local editMode = { name = "GameSetEdit", keys = { "PAD1", "PADDUP" } }
+	local editMode = MOCK.KeySet("GameSetEdit", { "PAD1", "PADDUP" })
 	manager:AddBindingSet(editMode)
 	MOCK.Advance(0.5)
 	Shot("a game set up")
-	local map = { name = "GameSetMap", keys = { "PAD1" } }
+	local map = MOCK.KeySet("GameSetMap", { "PAD1" })
 	manager:AddBindingSet(map)
 	manager:RemoveSet(editMode)
 	MOCK.Advance(0.5)
@@ -118,7 +98,7 @@ local function Scenes(ns)
 	MOCK.LeaveCombat()
 	MOCK.Advance(0.5)
 	Shot("the fight over")
-	local left = { name = "GameSetLeft", keys = { "PAD2" } }
+	local left = MOCK.KeySet("GameSetLeft", { "PAD2" })
 	manager:AddBindingSet(left)
 	MOCK.Advance(3)
 	Shot("a set left behind")
@@ -159,7 +139,7 @@ local function Scenes(ns)
 	item.spellBookItemInfo = { spellID = 635, name = "Holy Light", isPassive = false }
 	MOCK.navButton = CreateFrame("Button", nil, item)
 	MOCK.navButton.buttonContext = "ButtonContext_SpellButton"
-	local footer = { name = "TestFooter", keys = { "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN" } }
+	local footer = MOCK.KeySet("TestFooter", { "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN" })
 	PlayerSpellsFrame:Show()
 	manager:AddBindingSet(footer)
 	MOCK.Advance(0.1)
@@ -183,13 +163,30 @@ local function Scenes(ns)
 end
 -- @@END@@
 
--- Taken at 2e1ab0c: what each key does in each scene.
+-- Taken at 2e1ab0c: what each key does in each scene. Taken again 13 Dec on the engine's controls stack: the
+-- game's core keys now show at login; with the map over Edit Mode and Edit Mode gone, Cross stays the map's
+-- (the game binds a gone set's keys to the set under it); and the spellbook closed gives the keys back (the
+-- hand-made stack kept the footer twice when it bound itself again, so the gate never opened).
 local GOLDEN = [==[
 ## login
+PAD1: click  LeftButton
+PAD2: click  LeftButton
+PAD3: click  LeftButton
+PAD4: click  LeftButton
+PADDDOWN: click  LeftButton
+PADDLEFT: click  LeftButton
+PADDRIGHT: click  LeftButton
+PADDUP: click  LeftButton
 PADFORWARD: click FamiliarPadButton14 nil
 ## binds set
 PAD1: click FamiliarPadButton1 nil
 PAD2: click FamiliarPadButton2 nil
+PAD3: click  LeftButton
+PAD4: click  LeftButton
+PADDDOWN: click  LeftButton
+PADDLEFT: click  LeftButton
+PADDRIGHT: click  LeftButton
+PADDUP: click  LeftButton
 PADFORWARD: click FamiliarPadButton14 nil
 ## Double Tap on
 ALT-CTRL-PADLTRIGGER: click FamiliarPadTrigger1 nil
@@ -238,7 +235,7 @@ ALT-PADLTRIGGER: click FamiliarPadTrigger1 nil
 ALT-SHIFT-PADLTRIGGER: click FamiliarPadTrigger1 nil
 CTRL-PADLTRIGGER: click FamiliarPadTrigger1 nil
 CTRL-SHIFT-PADLTRIGGER: click FamiliarPadTrigger1 nil
-PAD1: click  LeftButton
+PAD1: click GameSetMap LeftButton
 PAD2: click FamiliarPadButton2 nil
 PAD3: click FamiliarPadButton3 nil
 PAD4: click FamiliarPadButton4 nil
@@ -584,7 +581,11 @@ SHIFT-PADLTRIGGER: click FamiliarPadTrigger1 nil
 ## Double Tap off
 PAD1: click FamiliarPadButton1 nil
 PAD2: click FamiliarPadButton2 nil
+PAD3: click  LeftButton
 PAD4: click FamiliarPadButton4 nil
+PADDDOWN: click  LeftButton
+PADDLEFT: click  LeftButton
+PADDRIGHT: click  LeftButton
 PADDUP: click  LeftButton
 PADFORWARD: click FamiliarPadButton14 nil
 ## the spellbook open on a spell
@@ -593,6 +594,8 @@ PAD2: click TestFooter LeftButton
 PAD3: click FamiliarPadSpellbookKeys PAD3
 PAD4: click FamiliarPadSpellbookKeys PAD4
 PADDDOWN: click TestFooter LeftButton
+PADDLEFT: click  LeftButton
+PADDRIGHT: click  LeftButton
 PADDUP: click  LeftButton
 PADFORWARD: click FamiliarPadButton14 nil
 ## the spellbook's footer binds itself again
@@ -601,6 +604,8 @@ PAD2: click TestFooter LeftButton
 PAD3: click FamiliarPadSpellbookKeys PAD3
 PAD4: click FamiliarPadSpellbookKeys PAD4
 PADDDOWN: click TestFooter LeftButton
+PADDLEFT: click  LeftButton
+PADDRIGHT: click  LeftButton
 PADDUP: click  LeftButton
 PADFORWARD: click FamiliarPadButton14 nil
 ## a fight with the spellbook open
@@ -609,6 +614,8 @@ PAD2: click TestFooter LeftButton
 PAD3: click TestFooter LeftButton
 PAD4: click TestFooter LeftButton
 PADDDOWN: click TestFooter LeftButton
+PADDLEFT: click  LeftButton
+PADDRIGHT: click  LeftButton
 PADDUP: click  LeftButton
 PADFORWARD: click FamiliarPadButton14 nil
 ## that fight over
@@ -617,19 +624,25 @@ PAD2: click TestFooter LeftButton
 PAD3: click FamiliarPadSpellbookKeys PAD3
 PAD4: click FamiliarPadSpellbookKeys PAD4
 PADDDOWN: click TestFooter LeftButton
+PADDLEFT: click  LeftButton
+PADDRIGHT: click  LeftButton
 PADDUP: click  LeftButton
 PADFORWARD: click FamiliarPadButton14 nil
 ## the spellbook closed
-PAD1: click  LeftButton
-PAD2: click  LeftButton
+PAD1: click FamiliarPadButton1 nil
+PAD2: click FamiliarPadButton2 nil
 PAD3: click  LeftButton
-PAD4: click  LeftButton
+PAD4: click FamiliarPadButton4 nil
 PADDDOWN: click  LeftButton
+PADDLEFT: click  LeftButton
+PADDRIGHT: click  LeftButton
 PADDUP: click  LeftButton
 PADFORWARD: click FamiliarPadButton14 nil]==]
 
 function Run(ns)
 	local got = Scenes(ns)
+	-- (DUMP_GOLDEN=<path> writes the scenes to <path>-on, to take the table again.)
+	if os.getenv("DUMP_GOLDEN") then local out = io.open(os.getenv("DUMP_GOLDEN") .. "-on", "w") out:write(got) out:close() end
 	check(ns.KeyOwner.On(), "the switch is on")
 	-- (Only the owner wrote: nothing of FamiliarPad's on the press core's header or the parts' own frames.)
 	local others = 0

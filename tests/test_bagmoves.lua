@@ -30,25 +30,10 @@ function BeforeLoad()
 	MOCK.bagLinks[6] = { L(ORE, "Copper Ore"), false }
 	MOCK.stacks["6:1"] = 4
 	C_Item.GetItemMaxStackSizeByID = function(id) return (id == BREAD or id == ORE) and 20 or 1 end
-	local manager = { stack = {} }
-	function manager:AddBindingSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-		table.insert(self.stack, set)
-		for key, name in pairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, name, "LeftButton")
-		end
-	end
-	function manager:RemoveSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-	end
-	function manager:ClearBindings() wipe(self.stack) end
-	function manager:IsOnlyCoreBindingSetActive() return #self.stack == 0 end
-	GamepadSharedUtility = { InputBindingManager = manager }
-	GamepadMode = { FrameControlsManager = {} }
+	-- The game's controls stack and controls manager (the engine's, held to the game's code).
+	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PAD3 = "", PAD4 = "",
+		PADDUP = "", PADDDOWN = "", PADDLEFT = "", PADDRIGHT = "" })
+	MOCK.UseFocusManager()
 	SmartNavigation = { GetCurrentButton = function() return MOCK.navButton end }
 	for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN", "PADDUP" }) do
 		local button = CreateFrame("Button", "TestMoveFooter_" .. key, UIParent)
@@ -78,10 +63,11 @@ function Run(ns)
 	SlashCmdList.FAMILIARPAD("debug")
 	local manager = GamepadSharedUtility.InputBindingManager
 	local fcm = GamepadMode.FrameControlsManager
-	local footer = { name = "ContainerFrameCombinedBagsFooter", keys = {} }
+	local keys = {}
 	for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN", "PADDUP" }) do
-		footer.keys[key] = "TestMoveFooter_" .. key
+		keys[key] = "TestMoveFooter_" .. key
 	end
+	local footer = MOCK.KeySet("ContainerFrameCombinedBagsFooter", keys)
 	local bag = ContainerFrameCombinedBags
 	-- The bag's hint row (the footer's legend) with the game's Square prompt in it.
 	-- (As inputlegendpromptgroup.lua builds it: a container with the footer slot's ground and edge, the
@@ -199,8 +185,7 @@ function Run(ns)
 	mail:Hide()
 
 	ToggleAllBags()
-	bag:FocusGamepad()
-	fcm.focusedFrame = bag
+	fcm:FrameShown(bag) -- (the bag takes the pad as it shows)
 	Point(Cell(2))
 	check(On("PAD3") ~= SQUARE, "nothing open: {left} is the game's")
 	equal(Words(), nil, "and no words")

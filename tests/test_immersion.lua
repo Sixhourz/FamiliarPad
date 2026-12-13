@@ -118,7 +118,9 @@ function Run(ns)
 	tick(0.6)
 	equal(Seen(DamageMeter), 0, "then it fades again")
 	-- A game window open (the focus manager's list, read only).
-	GamepadMode = { FrameControlsManager = { shownFrames = { {} } } }
+	local gameWindow = MOCK.guard.Own(CreateFrame("Frame", nil, UIParent))
+	gameWindow:Show()
+	MOCK.UseFocusManager():FrameShown(gameWindow)
 	tick(0.3)
 	equal(Seen(DetailsBaseFrame1), 1, "a game window open: Details! shows")
 	GamepadMode = nil

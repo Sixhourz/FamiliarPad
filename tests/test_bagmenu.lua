@@ -24,26 +24,11 @@ function BeforeLoad()
 	local L = MOCK.Link
 	MOCK.bagLinks[0] = { L(BREAD, "Conjured Sourdough"), L(SWORD, "Venomstrike"), L(LONG, MOCK.cached[LONG]), false }
 	MOCK.stacks["0:1"] = 6
-	-- The game's controls stack (inputbindingmanager.lua), and the bag's footer as one of its sets.
-	local manager = { stack = {} }
-	function manager:AddBindingSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-		table.insert(self.stack, set)
-		for key, name in pairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, name, "LeftButton")
-		end
-	end
-	function manager:RemoveSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-	end
-	function manager:ClearBindings() wipe(self.stack) end
-	function manager:IsOnlyCoreBindingSetActive() return #self.stack == 0 end
-	GamepadSharedUtility = { InputBindingManager = manager }
-	GamepadMode = { FrameControlsManager = {} }
+	-- The game's controls stack and controls manager (the engine's, held to the game's
+	-- inputbindingmanager.lua and framecontrolsmanager.lua), and the bag's footer as one of the stack's sets.
+	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PAD3 = "", PAD4 = "",
+		PADDUP = "", PADDDOWN = "", PADDLEFT = "", PADDRIGHT = "" })
+	MOCK.UseFocusManager()
 	SmartNavigation = { GetCurrentButton = function() return MOCK.navButton end }
 	for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN", "PADDUP" }) do
 		local button = CreateFrame("Button", "TestBagFooter_" .. key, UIParent)
@@ -59,9 +44,20 @@ function Run(ns)
 	SlashCmdList.FAMILIARPAD("debug")
 	local manager = GamepadSharedUtility.InputBindingManager
 	local fcm = GamepadMode.FrameControlsManager
-	local footer = { name = "ContainerFrameCombinedBagsFooter", keys = {} }
+	local keys = {}
 	for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN", "PADDUP" }) do
-		footer.keys[key] = "TestBagFooter_" .. key
+		keys[key] = "TestBagFooter_" .. key
+	end
+	local footer = MOCK.KeySet("ContainerFrameCombinedBagsFooter", keys)
+	-- A window of the game's takes the pad (shown to the controls manager, as its OnShow does) or goes.
+	local function Take(frame)
+		frame:Show()
+		fcm:FrameShown(frame)
+		fcm:FocusFrame(frame)
+	end
+	local function Drop(frame)
+		frame:Hide()
+		fcm:FrameHidden(frame)
 	end
 	local bag = ContainerFrameCombinedBags
 	local function On(key) return GetBindingAction(key) end
@@ -93,8 +89,7 @@ function Run(ns)
 
 	-- 1.
 	ToggleAllBags()
-	bag:FocusGamepad()
-	fcm.focusedFrame = bag
+	Take(bag)
 	Point(2)
 	equal(On("PAD4"), OURS, "{top} on an item: FamiliarPad's")
 	equal(On("PAD1"), "CLICK TestBagFooter_PAD1:LeftButton", "Cross stays the game's")
@@ -123,11 +118,13 @@ function Run(ns)
 	check(not model:IsShown() and Menu.IsOpen(), "Circle: the model goes, the list stays")
 
 	-- 3. The game's menu takes the controller: the list goes.
-	fcm.focusedFrame = CreateFrame("Frame", nil, UIParent)
-	manager:AddBindingSet({ name = "MoreActionsMenu", keys = {} })
+	local more = MOCK.guard.Own(CreateFrame("Frame", nil, UIParent))
+	Take(more)
+	manager:AddBindingSet(MOCK.KeySet("MoreActionsMenu", {}))
 	MOCK.Flush()
 	check(not Menu.IsOpen(), "the game's More Actions came up: the list went")
-	fcm.focusedFrame = bag
+	Drop(more)
+	fcm:FocusFrame(bag)
 	manager:AddBindingSet(footer)
 
 	-- 4.
@@ -282,7 +279,7 @@ function Run(ns)
 		return button
 	end
 	local trinket, ring = Slot(13), Slot(11)
-	fcm.focusedFrame = CharacterFrame
+	Take(CharacterFrame)
 	MOCK.navButton = trinket
 	manager:AddBindingSet(footer)
 	equal(On("PAD4"), OURS, "character panel, a trinket with a Use: FamiliarPad's")
@@ -310,10 +307,11 @@ function Run(ns)
 	MOCK.uiParentSize = { 1920, 1080 }
 	manager:AddBindingSet(footer)
 	check(Menu.IsOpen(), "the footer binding itself again leaves it open")
-	fcm.focusedFrame = CreateFrame("Frame", nil, UIParent) -- (the game's More Actions took the controller)
+	Take(more) -- (the game's More Actions took the controller)
 	manager:AddBindingSet(footer)
 	check(not Menu.IsOpen(), "another window with the controller: closed")
-	fcm.focusedFrame = CharacterFrame
+	Drop(more)
+	fcm:FocusFrame(CharacterFrame)
 	manager:AddBindingSet(footer)
 	Triangle()
 	worn[13] = nil

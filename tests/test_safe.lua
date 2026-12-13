@@ -43,14 +43,14 @@ function Run(ns)
 
 	-- Waiting on a game window too.
 	local window = CreateFrame("Frame", nil, UIParent)
-	local fcm = { shownFrames = { window } }
 	local kept = rawget(_G, "GamepadMode")
-	_G.GamepadMode = { FrameControlsManager = fcm }
+	_G.GamepadMode = nil
+	MOCK.UseFocusManager():FrameShown(window)
 	equal(ns.WhenSafe("after the window", Note("after the window"), { gameWindow = true }), false,
 		"a game window with the pad: it waits")
 	MOCK.Advance(0.5)
 	equal(#ran, 0, "still up: still waiting")
-	window:Hide()
+	window:Hide() -- (left on the manager's list: whether the game lets it go at once is unseen, the harder case)
 	MOCK.Advance(0.5)
 	equal(ran[1], "after the window", "the window gone: it runs")
 	_G.GamepadMode = kept
