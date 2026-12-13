@@ -993,6 +993,28 @@ def press_writer_problems():
     return problems
 
 
+# The game's controls stack and controls manager in a test are the engine's (MOCK.UseKeyStack, MOCK.KeySet,
+# MOCK.UseFocusManager; ForeverTwin engine/keystack.lua and focus.lua, held to the game's code): the hand-made ones got
+# RemoveSet, a set added twice and isUIFocused wrong (13 Dec). Only these keep one, each for its reason.
+HAND_MADE_STACK_ALLOWED = {
+    "test_game.lua": "Game/'s readers on states the game's stack can't be put in (a stack that errors)",
+    "test_chathide.lua": "every call on the game's controls is a trap: the controller is only read",
+    "test_listtest.lua": "its manager refuses an add-on's call in a fight, which the engine doesn't model yet",
+}
+HAND_MADE_STACK = re.compile(r"InputBindingManager\s*=\s*[{a-z]|function\s+manager:(AddBindingSet|RemoveSet)\b|shownFrames\s*=\s*\{")
+
+
+def hand_made_stack_problems():
+    problems = []
+    for path in sorted((ADDON / "tests").glob("*.lua")):
+        if path.name in HAND_MADE_STACK_ALLOWED:
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if HAND_MADE_STACK.search(line.split("--", 1)[0]):
+                problems.append(f"tests/{path.name}:{number}: a hand-made controls stack or controls manager: use MOCK.UseKeyStack, MOCK.KeySet, MOCK.UseFocusManager")
+    return problems
+
+
 def key_owner_problems():
     problems = []
     for name in toc_files():
@@ -1058,7 +1080,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad

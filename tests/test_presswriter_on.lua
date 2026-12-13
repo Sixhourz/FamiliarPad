@@ -13,32 +13,9 @@ local MS, OP, SEAL, HEAL = 12294, 7384, 20154, 635
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
 	FamiliarPadDB = { version = 2, dev = { keyOwner = TestKeyOwnerOn } }
-	-- The game's controls stack, as in tests/test_gamestack.lua.
-	local manager = { stack = {} }
-	function manager:AddBindingSet(set)
-		table.insert(self.stack, set)
-		local was = MOCK.restricted
-		MOCK.restricted = true
-		for _, key in ipairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, set.name, "LeftButton")
-		end
-		MOCK.restricted = was
-	end
-	function manager:RemoveSet(set)
-		for index, entry in ipairs(self.stack) do
-			if entry == set then table.remove(self.stack, index) break end
-		end
-		local was = MOCK.restricted
-		MOCK.restricted = true
-		for _, key in ipairs(set.keys) do
-			SetOverrideBindingClick(UIParent, true, key, "", "LeftButton")
-		end
-		MOCK.restricted = was
-	end
-	function manager:ClearBindings() self.stack = {} end
-	function manager:IsOnlyCoreBindingSetActive() return #self.stack == 0 end
-	function manager:AssumeCoreBindingsAreUsable() end
-	GamepadSharedUtility = { InputBindingManager = manager }
+	-- The game's controls stack, as in tests/test_gamestack.lua (the engine's, held to the game's code).
+	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PAD3 = "", PAD4 = "",
+		PADDUP = "", PADDDOWN = "", PADDLEFT = "", PADDRIGHT = "" })
 	-- The spellbook and the pointer, as in tests/test_gamebind.lua.
 	MOCK.spells[635] = { "Holy Light", 135920 }
 	MOCK.spellbook = { { "Holy", 135002, { 635 } } }
@@ -108,7 +85,7 @@ local function Scenes(ns)
 	-- (The overseer's scene, 13 Dec: a press kept for its Hold, whose release goes to a game window that
 	-- opened under the held button. The re-bind after the window must not leave the press pending.)
 	MOCK.Press("PAD2")
-	local holdSet = { name = "GameSetHold", keys = { "PAD2" } }
+	local holdSet = MOCK.KeySet("GameSetHold", { "PAD2" })
 	GamepadSharedUtility.InputBindingManager:AddBindingSet(holdSet)
 	MOCK.Advance(0.1)
 	check(_G[MOCK.bindings.PAD2 and "FamiliarPadButton" .. ns.SPOT.right.index]:GetAttribute("padline-pending"),
@@ -122,11 +99,11 @@ local function Scenes(ns)
 	MOCK.Advance(0.5)
 	Shot("Double Tap on")
 	local manager = GamepadSharedUtility.InputBindingManager
-	local editMode = { name = "GameSetEdit", keys = { "PAD1", "PADDUP" } }
+	local editMode = MOCK.KeySet("GameSetEdit", { "PAD1", "PADDUP" })
 	manager:AddBindingSet(editMode)
 	MOCK.Advance(0.5)
 	Shot("a game set up")
-	local map = { name = "GameSetMap", keys = { "PAD1" } }
+	local map = MOCK.KeySet("GameSetMap", { "PAD1" })
 	manager:AddBindingSet(map)
 	manager:RemoveSet(editMode)
 	MOCK.Advance(0.5)
@@ -138,7 +115,7 @@ local function Scenes(ns)
 	MOCK.LeaveCombat()
 	MOCK.Advance(0.5)
 	Shot("the fight over")
-	local left = { name = "GameSetLeft", keys = { "PAD2" } }
+	local left = MOCK.KeySet("GameSetLeft", { "PAD2" })
 	manager:AddBindingSet(left)
 	MOCK.Advance(3)
 	Shot("a set left behind")
@@ -179,7 +156,7 @@ local function Scenes(ns)
 	item.spellBookItemInfo = { spellID = 635, name = "Holy Light", isPassive = false }
 	MOCK.navButton = CreateFrame("Button", nil, item)
 	MOCK.navButton.buttonContext = "ButtonContext_SpellButton"
-	local footer = { name = "TestFooter", keys = { "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN" } }
+	local footer = MOCK.KeySet("TestFooter", { "PAD1", "PAD2", "PAD3", "PAD4", "PADDDOWN" })
 	PlayerSpellsFrame:Show()
 	manager:AddBindingSet(footer)
 	MOCK.Advance(0.1)
@@ -249,7 +226,7 @@ local function State()
 end
 local function SetCloses()
 	local manager = GamepadSharedUtility.InputBindingManager
-	local set = { name = "TestSetKeysOnly", keys = { "PAD1", "PAD2", "PADDUP" } }
+	local set = MOCK.KeySet("TestSetKeysOnly", { "PAD1", "PAD2", "PADDUP" })
 	manager:AddBindingSet(set)
 	manager:RemoveSet(set)
 	MOCK.Advance(0.1)
