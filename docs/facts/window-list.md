@@ -105,3 +105,9 @@ Files read at 1.60.1.71346 (13 Dec).
   GatherMate2's blame comes from the world map in a fight. The Cross death of 11 Dec came under a second
   after a Lua error (FamiliarPad's bag hook) with the error window on: this path fits it. **Unproven**
   which value carries it, but it is not the window list. FamiliarPad never calls `seterrorhandler`.
+- **File (framecontrolsmanager.lua 7375357, `SetUIFocusState`; unseen in the game).** When Select gives the pad
+  back to the world with a window open, the manager keeps `focusedFrame` and `shownFrames` and only sets
+  `isUIFocused` to false; a window opened meanwhile takes the pad back (`isUIFocused` true again). So
+  `Game.WindowUp()` stays true while the world has the pad. Whether FamiliarPad should take its keys back then
+  is not decided; nothing reads `isUIFocused` for it.
+  Twin: tests/test_windowup_world.lua "Select gave the pad to the world: Game.WindowUp still says yes"

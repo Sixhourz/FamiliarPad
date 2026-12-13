@@ -57,3 +57,11 @@
   on Goldwright, 678 "BuffFrame.lua:1234 ... secret number value, while execution tainted by 'GatherMate2'"
   error-window lines, from opening and closing the world map in a fight (GatherMate2's pins: secure.md).
   Since then a repeat folds into a count on its first line (`Core/Log.lua`, `tests/test_logfold.lua`).
+- **Seen (the author's 7:52 and 7:54 PM files, 12 Dec, build 71346).** The login self-test (`/fpad dev selftest`,
+  Core/SelfTest.lua) ran 3.8 s after each login, out of a fight, and wrote "selftest end: 16 PASS, 0 FAIL": the
+  game's controller code 29 of 29, Game pictures 449 of 449, Look pictures 37 of 37, FamiliarPad's Lua errors
+  0, refused actions naming FamiliarPad 0. Its font lines measured the game's own text widths, now the twin's
+  (ForeverTwin `tests/test_facts_seen.lua`): "Main Menu" is 58.7 / 69.9 / 89.6 / 112.5 wide in
+  GameFontNormalSmall / GameFontNormal / GameFontNormalLarge / GameFontNormalHuge, one line 10.1 / 12.3 / 16.0
+  / 20.3 tall.
+  Twin: tests/test_selftest.lua "the block is written 3 s after login, with Debug off"

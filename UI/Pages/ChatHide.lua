@@ -185,7 +185,7 @@ UI.ChatRulesPage = UI.AddPage({
 		local settings = CH.Settings
 		UI.StandardPage(page, frame, {
 			{
-				{ "Messages", MessageRows(), columns = { { "When It Arrives", 114 }, { "Glow", 72 }, { "Toast", 52 }, { "Show For", 72 }, { "Restart On New", 110 } } },
+				{ "Messages", MessageRows(), columns = { { "When It Arrives", 114 }, { "Glow", 72 }, { "Toast", 52 }, { "Show For", 72 }, { "Restart On New", 114 } } },
 				{ "Groups and Invites", GroupRows(), columns = { { "When It Happens", 112 }, { "Glow", 72 }, { "Show For", 72 } } },
 				{ "Toasts", {
 					Setting("slider", "Toast Time", function() return settings().toastLife end, function(value) settings().toastLife = value end,

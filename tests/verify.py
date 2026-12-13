@@ -1135,7 +1135,7 @@ def engine_folder():
 ENGINE = None
 SKIPS = {}  # (test files that skipped, and why: printed with their names)
 UNDECIDED_HITS = {}  # (the write guard's catches not yet ruled on that a test hit: printed at the end)
-ENGINE_FILES = ["widget_api.lua", "mock_wow.lua", "mock_secure.lua", "guard.lua", "gamefiles.lua"]
+ENGINE_FILES = ["widget_api.lua", "mock_wow.lua", "mock_secure.lua", "guard.lua", "gamefiles.lua", "keystack.lua", "focus.lua"]
 # FamiliarPad's own names the write guard never walks (its saved settings, set before it loads).
 GUARD_SKIP = ["FamiliarPadDB", "FamiliarPadCharDB"]
 
