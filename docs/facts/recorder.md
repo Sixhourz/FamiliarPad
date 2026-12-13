@@ -37,7 +37,10 @@
   instructions and about 190 KB of new Lua memory each time, from the first to the 14th, 120 s apart, log full at
   3,000 lines), so what doubles it is outside FamiliarPad's Lua steps (the game's side of the calls, or Lua's
   garbage collector running inside one): unproven. Since then each speed line also says the Lua memory before and
-  after (`ns.Timed`), so a fall in it shows a collection ran inside the step.
+  after (`ns.Timed`). How to read it: the collector is incremental, so it can run inside a step without the count
+  ending lower, and the count is every add-on's Lua memory together. Yardstick: a re-bind makes about +190 KB. A
+  slow re-bind with a rise well under +190 KB (a fall is only the clearest case) points at the collector, whoever's
+  garbage it was; a slow one with the normal +190 KB points at the game's side of the calls.
 - **Seen (the author's 6:39 PM file, 12 Dec).** Blocked calls named after another add-on are the game's own when
   they follow the game's controls stack: each "ScriptErrorsFrame_N set off / set on" pair is followed by the
   same 5 + 3 blocked calls about every 13 ms, with no re-bind line of FamiliarPad's between them, and its
