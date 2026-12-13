@@ -41,6 +41,13 @@
   ending lower, and the count is every add-on's Lua memory together. Yardstick: a re-bind makes about +190 KB. A
   slow re-bind with a rise well under +190 KB (a fall is only the clearest case) points at the collector, whoever's
   garbage it was; a slow one with the normal +190 KB points at the game's side of the calls.
+- **Twin only, not seen in the game (13 Dec, main 5610363).** The press buttons' one attribute writer
+  (`Core/Press.lua`, Set / SetRef / Read) cut a re-bind with 12 binds, Debug on, from 1.42 million Lua
+  instructions, +218 KB, 519 SetAttribute and 18,715 GetAttribute calls to 0.317 million, +164 KB, 57 and 59
+  (the twin's count; the game's time per call is not known). The full logic still runs every time; only a
+  write of the value already there is skipped. In the game it is proven by `/fpad check` and the self-test's
+  "Button attributes as written: n of n" line and by the re-bind speed lines with their memory pair. Tests:
+  tests/test_presswriter_on.lua, _off.lua, _edges.lua.
 - **Seen (the author's 6:39 PM file, 12 Dec).** Blocked calls named after another add-on are the game's own when
   they follow the game's controls stack: each "ScriptErrorsFrame_N set off / set on" pair is followed by the
   same 5 + 3 blocked calls about every 13 ms, with no re-bind line of FamiliarPad's between them, and its
