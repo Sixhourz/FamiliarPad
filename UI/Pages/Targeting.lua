@@ -110,6 +110,15 @@ UI.AddPage({
 						about = function() return UI.AimAbout() end,
 					},
 					{
+						label = "Walk Group Frames",
+						kind = "toggle",
+						shown = function() return ns.OwnTargeting() end,
+						get = function() return ns.db.groupWalkHold ~= false end,
+						set = function(value) ns.SetGroupWalkHold(value) end,
+						default = true,
+						about = "On: with {lt} and {lb} both held, {dpad} steps over your party or raid frames as the screen shows them and targets each, in a fight too. {lb} held alone is still its own set. Put the special action Walk Group Frames on a button and that button holds the walk instead. It waits for a fight to end.",
+					},
+					{
 						label = "Targeting Distance",
 						kind = "choice",
 						choices = DistanceChoices(),

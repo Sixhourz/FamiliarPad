@@ -8,7 +8,8 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [taint.md](taint.md): Before anything that touches the game's code or runs in a fight: taint, secret values, missing functions
 - [secure.md](secure.md): Secure buttons, snippets, override bindings and what a secure button may run
 - [press-features.md](press-features.md): Ground spells, Double Tap and the Healer D-pad
-- [other-features.md](other-features.md): Walk Group Frames, Start Attack, the left stick in FamiliarPad's frames, quest items, targeting reach and the swing timer
+- [group-walk.md](group-walk.md): Walk Group Frames: the game's {lb} walk, FamiliarPad's own, and its {lt} + {lb} hold
+- [other-features.md](other-features.md): Start Attack, the left stick in FamiliarPad's frames, quest items, targeting reach and the swing timer
 - [controller-interact.md](controller-interact.md): The game's controller mode: its core bindings, X and soft interact, the shoulders and the class button
 - [rezzing.md](rezzing.md): Rezzing a dead friend with a controller: no soft friend, TargetAutoFriend, the hand cursor, Controller Forever's Rez Radar
 - [controller-binds.md](controller-binds.md): The game's controller mode: the spellbook's Bind and Edit Action Bars, the bag's Bind, binding lists

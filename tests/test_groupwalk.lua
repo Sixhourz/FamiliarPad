@@ -11,6 +11,9 @@
 --  7. A member leaving: the walk never stops on an empty place.
 --  8. The game's L1 hint under the party frames is clear while FamiliarPad holds L1, and as it was after.
 --
+--  9. On no button, with FamiliarPad's targeting: LT + LB held is the walk's hold (the author, 13 Dec). LT
+--     alone, LB alone and whatever is put on the LB set are as they were; Off, or on a button, it is gone.
+--
 -- Done when seen in the game: in a party with raid-style frames, hold the button, press Down three
 -- times (each member targeted in turn), the same in a fight, and the L1 prompt gone with FamiliarPad's
 -- targeting on.
@@ -233,5 +236,45 @@ function Run(ns)
 	equal(header:GetAttribute("walk-down-raid1"), nil, "every one of them")
 	equal(MOCK.BindingOf("PADDDOWN"), nil, "Down is the game's again, with its own bind in the crossbar")
 	equal(MOCK.BindingOf("PADDUP"), nil, "Up is the game's again")
+
+	-- 9. On no button, with FamiliarPad's targeting: the walk is on LT + LB held (the author, 13 Dec).
+	ns.SetOwnTargeting(true)
+	MOCK.Flush()
+	local LB = C_GamePad.ButtonBindingToIndex("PADLSHOULDER") + 1
+	local function Both(key, lt, lb)
+		MOCK.Triggers(lt, false)
+		MOCK.padState.buttons[LB] = lb
+		local fired = Fire(key)
+		MOCK.padState.buttons[LB] = false
+		MOCK.Triggers(false, false)
+		return fired
+	end
+	equal(select(3, ns.GroupWalkPlace()), true, "9. on no button: the walk's own hold")
+	equal(header:GetAttribute("walkbtn"), LB, "LB is the held button")
+	equal(header:GetAttribute("walkset"), "l-", "on LT's set")
+	equal(Both("PADDDOWN", true, true), "macro:/target raid1", "LT + LB held: Down starts at the group's first")
+	equal(Both("PADDDOWN", true, true), "macro:/target raid2", "and walks on")
+	equal(Both("PADDDOWN", true, false), "action:" .. ns.CrossbarSlot("LT", "down"), "LT alone: LT + Down, as before")
+	equal(Both("PADDDOWN", false, true), "macro:/target party3", "LB alone: the LB set's own bind")
+	ns.SetBind("LB", "down", "combat", { kind = "spell", id = 100 })
+	equal(Both("PADDDOWN", false, true), "spell:100", "a spell put on LB + Down is cast there")
+	equal(Both("PADDDOWN", true, true), "macro:/target raid3", "and the walk on LT + LB is as it was")
+	ns.SetBind("LB", "down", "combat", nil)
+	MOCK.EnterCombat()
+	equal(Both("PADDRIGHT", true, true), "macro:/target raid8", "in a fight too")
+	MOCK.LeaveCombat()
+	MOCK.Flush()
+	ns.SetGroupWalkHold(false)
+	equal(ns.GroupWalkTakes(), false, "switched off: no walk")
+	equal(header:GetAttribute("walkbtn"), nil, "nothing of it on the header")
+	equal(Both("PADDDOWN", true, true), "action:" .. ns.CrossbarSlot("LT", "down"), "LT + LB + Down is LT + Down again")
+	ns.SetGroupWalkHold(true)
+	ns.SetBind("", "left", "combat", { kind = "special", name = "GROUPWALK" })
+	equal(header:GetAttribute("walkbtn"), SQUARE, "put on a button: that button holds the walk, not LT + LB")
+	ns.SetBind("", "left", "combat", nil)
+	equal(header:GetAttribute("walkbtn"), LB, "off it: LT + LB again")
+	ns.SetOwnTargeting(false)
+	MOCK.Flush()
+	equal(ns.GroupWalkTakes(), false, "without FamiliarPad's targeting: no walk by itself")
 	_G.CompactPartyFrame, _G.CompactRaidFrameContainer, _G.RaidTargetingFreeSelection = nil, nil, nil -- (the stand-ins)
 end

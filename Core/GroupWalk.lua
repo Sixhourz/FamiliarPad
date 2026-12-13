@@ -4,7 +4,7 @@
 -- while it is held the bare D-pad steps over the frames as the screen shows them and targets
 -- each, in a fight too. Let go, the D-pad is as before.
 --
--- Facts (1.60.1.71346, docs/GAME_FACTS.md "Walk Group Frames"):
+-- Facts (1.60.1.71346, docs/facts/group-walk.md):
 --   The game's walk is GroupTargeting (blizzard_gamepadtargeting/grouptargeting.lua): its pointer
 --   (SmartNavigation) on CompactRaidFrameContainer or CompactPartyFrame, grid navigation with
 --   wrapping, each step Click()s the frame, which targets its unit. The friendly targeting bar
@@ -30,9 +30,32 @@ local header = ns.pressHeader
 -- Each way the D-pad points (ns.DPAD_DIRS) as a step on the screen.
 local DIRS = { up = { 0, 1 }, down = { 0, -1 }, left = { -1, 0 }, right = { 1, 0 } }
 
--- Where the special action is: its set and button, the first place found.
+-- Until it is put on a button, the walk is on {lt} + {lb} held (the author, 13 Dec: healers get the
+-- walk with nothing to set up, and the {lb} set stays the player's own). Only what is held is read:
+-- the press there is whatever is bound on {lt} + {lb}. With FamiliarPad's targeting only, since the
+-- shoulder is the game's without it.
+ns.defaults.groupWalkHold = true
+local HOLD_LAYER, HOLD_SPOT = "LT", "lb"
+function ns.GroupWalkHold()
+	return ns.db ~= nil and ns.db.groupWalkHold ~= false and ns.OwnTargeting ~= nil and ns.OwnTargeting()
+end
+function ns.SetGroupWalkHold(on)
+	ns.db.groupWalkHold = on and true or false
+	ns.Log("ui", "Walk Group Frames on {lt} + {lb}: %s", on and "On" or "Off")
+	ns.ApplyBinds("Walk Group Frames hold " .. (on and "on" or "off"))
+end
+
+-- Where the walk's held button is: the special action's set and button, the first place found;
+-- on no button, {lt} + {lb} (third value true: the hold it has by itself).
 function ns.GroupWalkPlace()
-	return ns.SpecialPlace("GROUPWALK")
+	local layer, spot = ns.SpecialPlace("GROUPWALK")
+	if layer then
+		return layer, spot
+	end
+	if ns.GroupWalkHold() then
+		return HOLD_LAYER, HOLD_SPOT, true
+	end
+	return nil
 end
 function ns.GroupWalkTakes()
 	return ns.GroupWalkPlace() ~= nil
@@ -281,7 +304,7 @@ function ns.GroupWalkApply(active)
 	if not active then
 		layer, spot = nil, nil
 	end
-	if layer then
+	if layer and ns.SpecialPlace("GROUPWALK") then
 		Start()
 	end
 	local set = layer and ns.LAYER_ATTRIBUTE[layer]

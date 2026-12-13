@@ -16,6 +16,14 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- Walk Group Frames on {lt} + {lb} held, built 13 Dec (tests only, unseen in the game). Try in a party, then a
+  raid, with FamiliarPad's Targeting On and the special action on no button:
+  - Hold {lb}, then {lt}, press Down three times: each member targeted in turn, as the frames sit on
+    the screen; Left / Right cross a raid's columns. The same in a fight.
+  - {lt} first, then {lb}: what is on {lt} + {lb} happens (a class ring opens), and the D-pad still walks.
+  - {lb} alone + D-pad: its own binds (party 1 to 4, or what you put there). {lt} alone + D-pad: its own.
+  - Targeting › Game's Targeting › Walk Group Frames Off: {lt} + {lb} + D-pad is {lt} + D-pad again.
+  - `/fpad check`: the Walk Group Frames line says "on {lt} + {lb} (its own hold, on no button)".
 - Healer D-pad, built 11 Dec (tests only, unseen in the game; spec step 3). Try on a paladin in a party
   (Targeting › Healer {dpad}):
   - Off first: the D-pad does its own binds, as before.

@@ -14,6 +14,8 @@
 --   RB + A / X / B / Y     the last enemy, Shoot (Auto Shot), the target's target, the marker before
 --   LB + RB + A / X / B    focus, sheathe, bags;  D-pad down: chat (FamiliarPad's keyboard)
 --   LB + RB + L3 / R3      Center Camera, Flip Camera; the right stick zooms (Core/Zoom.lua)
+--   LT + LB held, D-pad    Walk Group Frames (Core/GroupWalk.lua; FamiliarPad's own, the author 13 Dec:
+--                          the game walks on LB alone, which here is a set of the player's)
 --   LT + LB                the class ring (a paladin's auras, a pet's actions), where the game
 --                          had its class button
 --

@@ -63,6 +63,11 @@ function UI.TargetingGroups()
 		table.insert(groups, group)
 		both = group
 	end
+	-- (Walk Group Frames on its own hold, Core/GroupWalk.lua: only while it is on no button.)
+	if ns.GroupWalkPlace and select(3, ns.GroupWalkPlace()) then
+		table.insert(groups, { title = "{lt} + {lb} held", column = 2,
+			lines = { Line("{dpad}", { kind = "special", name = "GROUPWALK", default = true }) } })
+	end
 	-- (The game's own hold of both shoulders, done by Core/Zoom.lua, in the same set: one heading
 	-- for L1 + R1, Game's marks what is the camera's. A stick bound on L1 + R1 is yours instead.
 	-- The stick's direction goes with the name, so every row's picture sits in one column.)
