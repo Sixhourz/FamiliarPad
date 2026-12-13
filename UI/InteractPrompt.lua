@@ -97,13 +97,47 @@ local function Place()
 end
 Prompt.Place = Place
 
+local swap -- while the words change on a plate that shows: { t, fromW, toW }
 local function Fit()
 	local width = math.ceil(frame.text:GetStringWidth() or 0)
 	if frame.badge:IsShown() then
 		width = width + BADGE_GAP + BADGE
 	end
-	frame:SetWidth(PAD_LEFT + width + PAD_RIGHT)
+	width = PAD_LEFT + width + PAD_RIGHT
+	if swap then
+		swap.toW = width -- (the plate grows or shrinks to it as the words change: Prompt.Tick)
+		return
+	end
+	frame:SetWidth(width)
 end
+
+-- The words are about to change on a plate that shows: what shows now stays on as the old words,
+-- to fade out over Fade Out while the new fade in over Fade In.
+local function StartSwap(line)
+	if not (frame and frame:IsShown() and (frame:GetAlpha() or 0) > 0 and frame.line and frame.line ~= line) then
+		return
+	end
+	local old = frame.oldText
+	old:SetText(frame.line)
+	local r, g, b = frame.text:GetTextColor()
+	old:SetTextColor(r, g, b, 1)
+	old:SetAlpha(1)
+	old:Show()
+	local badge = frame.oldBadge
+	if frame.badge:IsShown() then
+		badge:SetTexture(frame.badge:GetTexture())
+		badge:SetTexCoord(0, 1, 0, 1)
+		badge:SetDesaturated(frame.badgeBlocked and true or false)
+		badge:SetAlpha(frame.badgeBlocked and 0.6 or 1)
+		badge:Show()
+	else
+		badge:Hide()
+	end
+	swap = { t = 0, fromW = frame:GetWidth(), oldBadge = frame.badgeBlocked and 0.6 or 1 }
+	frame.text:SetAlpha(0)
+	frame.badge.fade = 0
+end
+Prompt.Swapping = function() return swap ~= nil end
 
 -- The badge for what shows: the game's picture, the loot cursor or the sample's. Returns where
 -- the picture came from ("game", "cog", "loot", "sample"), or nil with Show Badge Off.
@@ -117,7 +151,8 @@ function Prompt.Badge(now)
 	local from
 	badge:SetTexCoord(0, 1, 0, 1)
 	badge:SetDesaturated(now.blocked and true or false)
-	badge:SetAlpha(now.blocked and 0.6 or 1)
+	frame.badgeBlocked = now.blocked and true or false
+	badge:SetAlpha((now.blocked and 0.6 or 1) * (badge.fade or 1))
 	if now.blocked then
 		badge:SetTexture(LOOT_CURSOR)
 		from = "loot"
@@ -185,6 +220,20 @@ local function Make()
 	frame.badge:SetSize(BADGE, BADGE)
 	frame.badge:SetPoint("LEFT", frame.text, "RIGHT", BADGE_GAP, 0)
 	frame.badge:Hide()
+	-- (What showed before a change of words, fading out while the new fades in: the author, 12 Dec
+	-- 6:03 PM CT, "it just snaps ... We need consistent transition".)
+	frame.oldText = UI.Text(frame, "GameFontHighlight", C.text)
+	frame.oldText.keySize = KEY
+	if file then
+		frame.oldText:SetFont(file, 16, flags)
+	end
+	frame.oldText:SetPoint("LEFT", PAD_LEFT, 0)
+	frame.oldText:SetWordWrap(false)
+	frame.oldText:Hide()
+	frame.oldBadge = frame:CreateTexture(nil, "ARTWORK")
+	frame.oldBadge:SetSize(BADGE, BADGE)
+	frame.oldBadge:SetPoint("LEFT", frame.oldText, "RIGHT", BADGE_GAP, 0)
+	frame.oldBadge:Hide()
 	frame:SetAlpha(0)
 	frame:Hide()
 	frame:SetScript("OnUpdate", function(_, elapsed) Prompt.Tick(elapsed) end)
@@ -243,8 +292,37 @@ function Prompt.Tick(elapsed)
 		end
 	end
 	frame:SetAlpha(alpha)
+	if swap then
+		swap.t = swap.t + elapsed
+		local into, outof = Fade("fadeIn") * Stretch(), Fade("fadeOut") * Stretch()
+		local shareIn = into > 0 and math.min(1, swap.t / into) or 1
+		local shareOut = outof > 0 and math.min(1, swap.t / outof) or 1
+		frame.text:SetAlpha(shareIn)
+		frame.badge.fade = shareIn
+		frame.badge:SetAlpha((frame.badgeBlocked and 0.6 or 1) * shareIn)
+		frame.oldText:SetAlpha(1 - shareOut)
+		frame.oldBadge:SetAlpha((1 - shareOut) * (swap.oldBadge or 1))
+		if swap.toW and swap.fromW then
+			frame:SetWidth(swap.fromW + (swap.toW - swap.fromW) * shareIn)
+		end
+		if shareIn >= 1 and shareOut >= 1 then
+			swap = nil
+			frame.oldText:Hide()
+			frame.oldBadge:Hide()
+			frame.badge.fade = nil
+			Fit()
+		end
+	end
 	if alpha <= 0 and not want then
 		frame:Hide()
+		if swap then
+			swap = nil
+			frame.oldText:Hide()
+			frame.oldBadge:Hide()
+			frame.text:SetAlpha(1)
+			frame.badge.fade = nil
+			Fit()
+		end
 	end
 end
 
@@ -283,6 +361,7 @@ function Prompt.Update()
 		Make()
 	end
 	if now then
+		StartSwap(Prompt.Line(now))
 		Prompt.Badge(now) -- (with nothing there it keeps its picture while the plate fades)
 	end
 	if not sample then
@@ -296,7 +375,8 @@ function Prompt.Update()
 		if playing ~= "out" then
 			gone = 0
 		end
-		frame.text:SetText(Prompt.Line(now))
+		frame.line = Prompt.Line(now)
+		frame.text:SetText(frame.line)
 		-- (The hint reads quieter than a press: the window's muted grey.)
 		local colour = now.blocked and C.muted or C.text
 		frame.text:SetTextColor(colour[1], colour[2], colour[3], 1)

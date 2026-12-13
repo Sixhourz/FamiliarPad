@@ -145,11 +145,36 @@ function Run(ns)
 	check(frameNow.badge:IsShown() and frameNow.badge.desaturated, "the loot picture, greyed")
 	local r = frameNow.text:GetTextColor()
 	check(r < 0.7, "the words in the window's muted grey")
+	-- The target cleared: no snap (the author, 12 Dec 6:03 PM CT): the hint fades out over Fade Out while
+	-- Loot fades in over Fade In, and the plate's width follows.
+	frameNow:SetAlpha(1)
+	frameNow:Show()
+	local wide = frameNow:GetWidth()
 	MOCK.units.target, MOCK.hostile.target = nil, nil
 	plate.Update()
 	equal(plate.Now().label, "Loot", "the target cleared: Loot again")
 	r = frameNow.text:GetTextColor()
 	check(r > 0.85, "in the plate's own white again")
+	check(plate.Swapping(), "the words change by a fade, not a snap")
+	check(frameNow.oldText:IsShown() and frameNow.oldText:GetText():find("Clear Target", 1, true), "the hint stays on, fading out")
+	equal(frameNow.text:GetAlpha(), 0, "Loot starts unseen")
+	equal(math.floor(frameNow:GetWidth() + 0.5), math.floor(wide + 0.5), "the plate keeps its width at first")
+	plate.Tick(0.1) -- (Fade In 0.2, Fade Out 0.3)
+	near(frameNow.text:GetAlpha(), 0.5, 0.01, "half way in at 0.1 s")
+	near(frameNow.oldText:GetAlpha(), 2 / 3, 0.01, "a third of the way out")
+	check(frameNow:GetWidth() < wide, "the plate narrows toward the shorter words")
+	plate.Tick(0.25)
+	check(not plate.Swapping() and not frameNow.oldText:IsShown(), "done after Fade Out")
+	equal(frameNow.text:GetAlpha(), 1, "Loot in full")
+	-- And back: an enemy targeted again fades the hint in the same way.
+	MOCK.units.target, MOCK.hostile.target = "Creature-0-6", true
+	plate.Update()
+	check(plate.Swapping() and frameNow.oldText:GetText():find("Loot", 1, true), "Loot fades out as the hint fades in")
+	plate.Tick(0.4)
+	check(not plate.Swapping(), "and settles")
+	MOCK.units.target, MOCK.hostile.target = nil, nil
+	plate.Update()
+	plate.Tick(0.4)
 	Clear()
 
 	-- A target NPC: only in interact range (the game's list asks none there; my call, spec).
@@ -302,6 +327,7 @@ function Run(ns)
 	MOCK.Flush()
 	MOCK.ResolveLayout()
 	check(badge:GetLeft() >= frame.text:GetRight() and badge:GetRight() <= frame:GetRight(), "at the right end, after the name")
+	plate.Tick(1) -- (a change of words fades over Fade In / Fade Out first)
 	local wide = frame:GetWidth()
 	ns.db.prompt.badge = false
 	plate.Update()
