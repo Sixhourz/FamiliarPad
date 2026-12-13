@@ -11,7 +11,7 @@
 -- Bindings set inside secure snippets (Core/Press.lua's in-fight ones) stay there; they are declared
 -- here (KeyOwner.Declare) so /fpad keys can list them.
 --
--- The switch: FamiliarPadDB.dev.keyOwner, off by default.
+-- The switch: FamiliarPadDB.dev.keyOwner, off by default, read once at load: a change waits for /reload.
 --   Off: each call writes the game's binding exactly as the part did before (same frame, same order),
 --        and the owner only records who holds what.
 --   On:  the owner alone writes, on a frame of its own for each level: each key's binding at a level is
@@ -42,9 +42,22 @@ local frameOf = {} -- owner -> the game frame its bindings went on (with the swi
 local seq = 0
 local frames = {} -- level -> the owner's frame for it, made the first time the switch is on
 
-function K.On()
+-- (The switch is read once, when the saved settings are in, and holds until the next /reload: a flip
+-- mid-session never changes which path writes, so no key is ever written half one way, half the other.)
+local live = false
+local function Saved()
 	local dev = ns.db and ns.db.dev
 	return type(dev) == "table" and dev.keyOwner == true
+end
+ns.AfterLoad(function()
+	live = Saved()
+end)
+function K.On()
+	return live
+end
+-- Whether the saved switch differs from the live path: it takes effect at the next /reload.
+function K.ReloadPending()
+	return ns.db ~= nil and Saved() ~= live
 end
 
 local function Frame(level)
@@ -199,6 +212,10 @@ function K.Lines()
 	end
 	table.sort(sorted)
 	local lines = { ("Key owner: %s"):format(K.On() and "On (FamiliarPad's keys written by one owner)" or "Off (each part binds as before; recorded only)") }
+	if K.ReloadPending() then
+		table.insert(lines, ("Key owner after /reload: %s (the switch was changed; until then the path above stays)"):format(
+			K.On() and "Off" or "On"))
+	end
 	for _, key in ipairs(sorted) do
 		local top, topOwner = Holder(key)
 		local under = {}
