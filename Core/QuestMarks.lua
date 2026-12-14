@@ -6,6 +6,8 @@
 -- Redrawn on nameplate and quest events only; nothing runs every frame.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. Its marks hang from the game's nameplates, so it hides them itself.)
+local part = ns.Part("QuestMarks")
 
 ns.defaults.questMarks = { show = true, side = "left", size = 1 } -- size: Mark Size, a scale
 
@@ -141,7 +143,7 @@ local function Draw(unit)
 		return
 	end
 	local settings = ns.db.questMarks
-	Place(plate, (settings.show and ns.Active() and UnitCanAttack("player", unit)) and ns.QuestMarks(unit) or {})
+	Place(plate, (settings.show and part.on and UnitCanAttack("player", unit)) and ns.QuestMarks(unit) or {})
 end
 ns.DrawQuestMarks = Draw
 
@@ -152,17 +154,31 @@ function ns.RedrawQuestMarks()
 	end
 end
 
-ns.On("NAME_PLATE_UNIT_ADDED", function(_, unit)
+part.On("NAME_PLATE_UNIT_ADDED", function(_, unit)
 	shown[unit] = true
 	Draw(unit)
 end)
-ns.On("NAME_PLATE_UNIT_REMOVED", function(_, unit)
+part.On("NAME_PLATE_UNIT_REMOVED", function(_, unit)
 	shown[unit] = nil
 	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
 	if plate and holders[plate] then
 		holders[plate]:Hide()
 	end
 end)
-ns.On("QUEST_LOG_UPDATE", ns.RedrawQuestMarks)
-ns.Listen("ACTIVE_CHANGED", function() ns.RedrawQuestMarks() end)
-ns.On("UNIT_QUEST_LOG_CHANGED", ns.RedrawQuestMarks)
+part.On("QUEST_LOG_UPDATE", ns.RedrawQuestMarks)
+-- (Off: every mark hidden. On: the plates up now are found again, as their units, since plates came
+-- and went unheard while it was off.)
+function part.Disable()
+	ns.RedrawQuestMarks()
+end
+function part.Enable()
+	wipe(shown)
+	for index = 1, 40 do
+		local unit = "nameplate" .. index
+		if UnitExists(unit) then
+			shown[unit] = true
+		end
+	end
+	ns.RedrawQuestMarks()
+end
+part.On("UNIT_QUEST_LOG_CHANGED", ns.RedrawQuestMarks)

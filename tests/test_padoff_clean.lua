@@ -60,6 +60,13 @@ local NOTHING_TO_SWITCH = {
 	"Rings",
 	"Zoom",
 	"NewRank",
+	-- (Quests, rings' sources, first steps, chat memory: on with Gamepad mode.)
+	"RingSources",
+	"QuestItemProbe",
+	"QuestMarks",
+	"ZoneQuests",
+	"FirstSteps",
+	"ChatMemory",
 	"KeyList", -- (always: /fpad keys, a diagnostic)
 	"Safe", -- (always: the fight's-end queue)
 	"Upgrade", -- (always: the saved file's steps)

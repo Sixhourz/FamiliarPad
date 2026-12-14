@@ -5,6 +5,8 @@
 -- A ring with nothing in it is still listed, empty, so a bind to it never breaks.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; the rings it fills are off with it.)
+local part = ns.Part("RingSources")
 
 -- Every spell in the player's spellbook, by name: name -> spellID.
 function ns.KnownSpells()
@@ -219,13 +221,15 @@ ns.AddRingSource("questitems", "Quest Items", ns.QuestItemSlices,
 -- (Made again when the tracked quests or their items change, once for many events, only when the
 -- items are not the same: a ring is made again out of a fight only, Core/Rings.lua.)
 local questItemsWere = ""
-local questItemsTimer
+local questItemsAsked = 0
 local function QuestItemsChanged()
-	if questItemsTimer then
-		questItemsTimer:Cancel()
-	end
-	questItemsTimer = C_Timer.NewTimer(0.5, function()
-		questItemsTimer = nil
+	-- (The latest ask only: an earlier one waiting is let go.)
+	questItemsAsked = questItemsAsked + 1
+	local mine = questItemsAsked
+	part.After(0.5, function()
+		if mine ~= questItemsAsked then
+			return
+		end
 		local ids = {}
 		for _, slice in ipairs(ns.QuestItemSlices()) do
 			table.insert(ids, slice.id)
@@ -240,8 +244,10 @@ local function QuestItemsChanged()
 	end)
 end
 for _, event in ipairs({ "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_LOG_UPDATE" }) do
-	ns.On(event, QuestItemsChanged)
+	part.On(event, QuestItemsChanged)
 end
+-- (Quests changed while Gamepad mode was off: looked at again.)
+part.Enable = QuestItemsChanged
 
 ns.AddRingSource("markers", "Raid Target Icons", function()
 	local slices = {}
@@ -388,7 +394,7 @@ function ns.FlyoutRingOf(flyoutID)
 	if flyoutSources[flyoutID] == nil and not InCombatLockdown() then
 		flyoutSources[flyoutID] = false -- (asked once)
 		-- (A flyout the rings haven't seen yet: made next frame; RINGS_CHANGED re-binds.)
-		C_Timer.After(0, function()
+		part.After(0, function()
 			AddFlyout(flyoutID)
 			ns.RebuildRings("a flyout on a button")
 		end)
@@ -396,7 +402,7 @@ function ns.FlyoutRingOf(flyoutID)
 	return nil
 end
 
-ns.Listen("CROSSBAR_CHANGED", function()
+part.Listen("CROSSBAR_CHANGED", function()
 	for layer in pairs(ns.LAYER_NAME or {}) do
 		for spot in pairs(ns.IN_BAR or {}) do
 			local crossbar = ns.CrossbarAction(layer, spot)

@@ -15,6 +15,8 @@
 -- (C_QuestLog.SortQuestWatches, blizzard_objectivetracker.lua 959083 OnEvent): this runs after it.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("ZoneQuests")
 
 ns.defaults.tracker = { zoneFirst = true, look = true }
 
@@ -24,7 +26,7 @@ ns.ZoneQuests = ZoneQuests
 local WAIT = 0.5 -- (after the game's own sort on a zone change, which runs in its handler)
 
 function ZoneQuests.On()
-	return ns.db and ns.db.tracker.zoneFirst ~= false and ns.Active() or false
+	return ns.db and ns.db.tracker.zoneFirst ~= false and part.on or false
 end
 
 -- The zone's name, never a place inside it (the author, 13 Dec 7:49 PM CT: the heading said "Elk's Horn
@@ -207,13 +209,15 @@ function ZoneQuests.Order()
 end
 
 -- After a change, a moment later (one run for many events).
-local timer
+local asked = 0
 function ZoneQuests.Soon()
-	if timer then
-		timer:Cancel()
-	end
-	timer = C_Timer.NewTimer(WAIT, function()
-		timer = nil
+	-- (The latest ask only: an earlier one waiting is let go.)
+	asked = asked + 1
+	local mine = asked
+	part.After(WAIT, function()
+		if mine ~= asked then
+			return
+		end
 		ZoneQuests.Order()
 		ns.Send("ZONE_QUESTS_CHANGED")
 	end)
@@ -228,13 +232,20 @@ end
 
 for _, event in ipairs({ "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "QUEST_ACCEPTED",
 	"QUEST_WATCH_LIST_CHANGED", "QUEST_LOG_UPDATE", "PLAYER_ENTERING_WORLD" }) do
-	ns.On(event, function()
+	part.On(event, function()
 		if ns.db then
 			ZoneQuests.Soon()
 		end
 	end)
 end
-ns.Listen("ACTIVE_CHANGED", function() ZoneQuests.Soon() end)
+-- (On: the zone's quests first again. Off: the order is left as the game has it now, and the tracker's
+-- heading told at once, as a timer would be dropped.)
+function part.Enable()
+	ZoneQuests.Soon()
+end
+function part.Disable()
+	ns.Send("ZONE_QUESTS_CHANGED")
+end
 
 -- /fpad check: the zone, each watched quest, and why it counts as this zone's or not.
 function ZoneQuests.CheckLines()

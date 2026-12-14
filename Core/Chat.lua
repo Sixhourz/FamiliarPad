@@ -5,6 +5,8 @@
 -- picks the channel when it runs: raid, else party, else say.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode: the keyboard and quick chat it serves are off with it.)
+local part = ns.Part("ChatMemory")
 
 ns.defaults.chat = { suggest = true }
 ns.charDefaults.chatRingMade = false
@@ -49,7 +51,7 @@ local function Met(name, how)
 end
 
 for event, chatType in pairs(EVENT_TYPE) do
-	ns.On(event, function(_, text, sender)
+	part.On(event, function(_, text, sender)
 		local name = Short(sender)
 		local lines = ns.chat.lines[chatType] or {}
 		ns.chat.lines[chatType] = lines
@@ -181,6 +183,6 @@ ns.AfterLoad(function()
 	ns.char.chatRingMade = true
 end)
 
-ns.Command("say", function(text)
+part.Command("say", function(text)
 	ns.SendChat(text, ns.SmartChannel())
 end, "say something in raid, party or say (quick chat uses it)")

@@ -14,6 +14,8 @@
 --   and the creature id from the unit's GUID.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; the probe logs nothing with it off.)
+local part = ns.Part("QuestItemProbe")
 
 local UNITS = { "target", "softenemy", "softinteract" }
 
@@ -168,6 +170,6 @@ local function Changed(unit)
 	local fine, line = pcall(ns.QuestItemProbe, unit, items)
 	ns.Log("game", "quest item on %s", fine and line or ("? " .. tostring(line)))
 end
-ns.On("PLAYER_TARGET_CHANGED", function() Changed("target") end)
-ns.On("PLAYER_SOFT_ENEMY_CHANGED", function() Changed("softenemy") end)
-ns.On("PLAYER_SOFT_INTERACT_CHANGED", function() Changed("softinteract") end)
+part.On("PLAYER_TARGET_CHANGED", function() Changed("target") end)
+part.On("PLAYER_SOFT_ENEMY_CHANGED", function() Changed("softenemy") end)
+part.On("PLAYER_SOFT_INTERACT_CHANGED", function() Changed("softinteract") end)

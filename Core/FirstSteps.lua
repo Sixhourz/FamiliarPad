@@ -11,6 +11,8 @@
 -- (FamiliarPadCharDB.nextSeen).
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode: with it off, nothing done counts as a first step.)
+local part = ns.Part("FirstSteps")
 
 local FirstSteps = {}
 ns.FirstSteps = FirstSteps
@@ -377,12 +379,12 @@ end
 
 -- Target: a target taken while {lb} or {rb} was pressed or is held.
 local shoulderAt
-ns.Listen("PRESS", function(_, layer, spot, down)
+part.Listen("PRESS", function(_, layer, spot, down)
 	if down and (spot == "lb" or spot == "rb") then
 		shoulderAt = GetTime()
 	end
 end)
-ns.On("PLAYER_TARGET_CHANGED", function()
+part.On("PLAYER_TARGET_CHANGED", function()
 	if not FirstSteps.Current() or not UnitExists("target") then
 		return
 	end
@@ -396,26 +398,26 @@ end)
 FirstSteps.INTERACT_EVENTS = { "GOSSIP_SHOW", "MERCHANT_SHOW", "LOOT_OPENED", "MAIL_SHOW", "QUEST_GREETING",
 	"QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE", "TAXIMAP_OPENED", "TRAINER_SHOW", "BANKFRAME_OPENED" }
 for _, event in ipairs(FirstSteps.INTERACT_EVENTS) do
-	ns.On(event, function()
+	part.On(event, function()
 		FirstSteps.Done("interact")
 	end)
 end
 
 -- Main Menu: its ring opened (UI/Ring.lua says which ring opened).
-ns.Listen("RING_OPENED", function(_, id)
+part.Listen("RING_OPENED", function(_, id)
 	if id == "mainmenu" then
 		FirstSteps.Done("menu")
 	end
 end)
 
 -- FamiliarPad: the window opened by holding {l3} + {r3} (UI/Shell.lua).
-ns.Listen("OPENED_BY_HOLD", function()
+part.Listen("OPENED_BY_HOLD", function()
 	FirstSteps.Done("open")
 end)
 
 -- Bind: a bind made out of the setup guide (Quick Bind, Choose Action, All Actions).
 ns.AfterLoad(function()
-	ns.Hook(ns, "SetBind", function(layer, spot, which, action)
+	part.Hook(ns, "SetBind", function(layer, spot, which, action)
 		local guide = ns.UI and ns.UI.Setup and ns.UI.Setup.Frame and ns.UI.Setup.Frame()
 		if action and not (guide and guide:IsShown()) then
 			FirstSteps.Done("bind")
@@ -428,7 +430,7 @@ end)
 ns.AfterLoad(function()
 	local quick = ns.UI and ns.UI.QuickBind
 	if quick and quick.Leave then
-		ns.Hook(quick, "Leave", function()
+		part.Hook(quick, "Leave", function()
 			local guide = ns.UI.Setup and ns.UI.Setup.Frame and ns.UI.Setup.Frame()
 			if FirstSteps.Current() == "bind" and not (guide and guide:IsShown()) then
 				FirstSteps.Skip("bind")
