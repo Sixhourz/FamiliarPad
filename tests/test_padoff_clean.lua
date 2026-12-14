@@ -48,6 +48,7 @@ local NOTHING_TO_SWITCH = {
 	"Chat",
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 	"KeyOwner", -- (on with Gamepad mode: the keys FamiliarPad binds)
+	"KeyList", -- (always: /fpad keys, a diagnostic)
 }
 
 local ROOT = "Interface/AddOns/FamiliarPad/"

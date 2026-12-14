@@ -1073,6 +1073,7 @@ PART_WAITING = {
     "UI/ListTest.lua",
 }
 ALWAYS_PARTS = {
+    "KeyList": "a diagnostic: lists the keys in both modes",
 }
 # (What a part's file calls through its doors instead: part.On, part.Listen, part.Hook, part.HookScript,
 # part.Command, part.After, part.Ticker, part.on. Work that must wait for a fight's end: ns.WhenSafe.)

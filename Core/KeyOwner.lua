@@ -374,7 +374,9 @@ function K.Lines()
 	return lines
 end
 
-part.Command("keys", function()
+-- /fpad keys: a diagnostic, in both modes (with Gamepad mode off it is how to see every key is the game's).
+local list = ns.Part("KeyList", { always = "a diagnostic: lists the keys in both modes" })
+list.Command("keys", function()
 	-- (Also into the saved file, kept with Debug off as the check's lines are: they were asked for.)
 	for _, line in ipairs(K.Lines()) do
 		ns.Print("%s", line)
