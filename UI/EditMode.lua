@@ -1296,7 +1296,7 @@ function EditMode.OpenSettings(goTo)
 	elseif UI.Open then
 		UI.Open(where[1], where[2])
 	end
-	local page = UI.window and UI.window:IsShown() and UI.CurrentPage and UI.CurrentPage()
+	local page = ns.ScreenIsOpen("Window") and UI.CurrentPage and UI.CurrentPage()
 	if not page then
 		return
 	end

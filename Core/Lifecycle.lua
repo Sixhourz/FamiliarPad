@@ -66,6 +66,7 @@
 --                        (UI.PadKeys, called here only); the keys frame is hidden as a fight starts, also
 --                        on a screen that stays
 --   ns.ScreenOpen()      the open screen that has the pad (the newest), or nil
+--   ns.ScreenIsOpen(name) whether that one screen is open (a file asking about another's screen)
 --   ns.RefuseInFight()   true in a fight, with the game's own red line (ERR_NOT_IN_COMBAT); nothing queued
 --
 -- A fight starts (PLAYER_REGEN_DISABLED, before the lockdown): every open screen closes, but one whose fight
@@ -442,6 +443,17 @@ function ns.ScreenOpen()
 	end
 	return best
 end
+-- Whether one screen, by its name, is open ("Window", "Quick Bind", "Edit Mode", ...): a file asks the
+-- owner, not the screen's own file.
+function ns.ScreenIsOpen(name)
+	for _, screen in ipairs(screens) do
+		if screen.name == name then
+			return screen.IsOpen()
+		end
+	end
+	return false
+end
+
 function ns.Screens()
 	return screens
 end

@@ -23,7 +23,7 @@ function Mouse.Press(spot)
 		UI.Chat.Pad(spot)
 		return true
 	end
-	if UI.window and UI.window:IsShown() and UI.Pad then
+	if ns.ScreenIsOpen("Window") and UI.Pad then
 		UI.Pad(spot)
 		return true
 	end

@@ -1123,10 +1123,10 @@ SCREEN_REFUSAL_WAITING = set()
 SCREEN_REFUSAL_KEPT = {"Core/ChatHide/Engine.lua": "Hide Chat's own guard (rule 11)"}
 SCREEN_ASK = re.compile(r"UI\.(\w+)\.IsOpen\(\)|UI\.window:IsShown\(\)")
 SCREEN_ASK_WAITING = {
-    "UI/Mouse.lua": 1, "UI/Confirm.lua": 1, "UI/TargetTooltip.lua": 1,
+    "UI/TargetTooltip.lua": 1,
     "UI/InteractPrompt.lua": 3, "UI/GameMenu.lua": 1, "UI/GameBind.lua": 1,
-    "UI/Pages/AllActions.lua": 2, "UI/Pages/Minimap.lua": 1, "UI/EditMode.lua": 1, "UI/BagMenu.lua": 1,
-    "UI/AddonButtons.lua": 1, "UI/BagMoves.lua": 2,
+    "UI/Pages/AllActions.lua": 2, "UI/Pages/Minimap.lua": 1,
+    "UI/BagMoves.lua": 2,
 }
 
 

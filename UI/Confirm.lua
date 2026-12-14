@@ -181,7 +181,7 @@ local function Make()
 		ns.Log("ui", "confirm %s: %s", tostring(box.title:GetText()), yes and "yes" or "cancel")
 		-- (The page comes back with its own prompt line, then the step runs and says what it did.)
 		local page = UI.CurrentPage and UI.CurrentPage()
-		if page and UI.window:IsShown() then
+		if page and ns.ScreenIsOpen("Window") then
 			UI.ShowPage(page)
 		end
 		if yes then

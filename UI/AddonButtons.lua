@@ -703,7 +703,7 @@ local function OpenNow()
 	if not frame then
 		Box.Make()
 	end
-	if not fight and UI.MinimapMenu and UI.MinimapMenu.IsOpen() then
+	if not fight and ns.ScreenIsOpen("Minimap Settings") then
 		UI.MinimapMenu.Close("add-on buttons")
 	end
 	if #order == 0 and fight then

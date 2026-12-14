@@ -123,7 +123,7 @@ function Menu.Wanted()
 	if not (ns.db and ns.db.bagItemMenu ~= false and part.on) or InCombatLockdown() then
 		return false
 	end
-	if Menu.IsOpen() or (UI.QuickBind and UI.QuickBind.IsOpen()) then
+	if Menu.IsOpen() or ns.ScreenIsOpen("Quick Bind") then
 		return false
 	end
 	-- (At a vendor {top} is the game's: Core/Bags.lua's own flag, MERCHANT_SHOW to MERCHANT_CLOSED.)
