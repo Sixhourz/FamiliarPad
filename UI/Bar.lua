@@ -576,6 +576,11 @@ local function Glyphs()
 	for _, slot in ipairs(Bar.extras and Bar.extras.actions or {}) do
 		slot.keys:Set(slot.info.keys, "normal", device)
 	end
+	for _, shoulder in ipairs(Bar.extras and Bar.extras.shoulders or {}) do
+		if shoulder.glyph.spot then
+			shoulder.glyph:Set(shoulder.glyph.spot, "normal", device)
+		end
+	end
 end
 Bar.Glyphs = Glyphs
 
@@ -756,6 +761,13 @@ local function MakeExtras()
 		shoulder.own:SetPoint("CENTER", shoulder.bg)
 		shoulder.own.shoulder = info.spot
 		shoulder.own:Hide()
+		-- (Nothing on the tap: the pad's own picture of the shoulder (L1, LB), as an empty slot shows
+		-- its button's (the author, 14 Dec: "it shows like an X or an O"). The game has no empty-slot
+		-- art for a shoulder, so it is the same picture the bar draws under LT's and RT's sets.)
+		shoulder.glyph = UI.Glyph(root, SHOULDER_SLOT)
+		UI.Name(shoulder.glyph, "bar.shoulderglyph", "overhang")
+		shoulder.glyph:SetPoint("CENTER", shoulder.bg)
+		shoulder.glyph:Hide()
 		shoulder.lit = root:CreateTexture(nil, "OVERLAY")
 		shoulder.lit:SetAtlas(info.lit, true)
 		shoulder.lit:SetPoint("CENTER", shoulder.bg)
@@ -801,8 +813,9 @@ function Bar.Extras()
 		local shown = unit == nil or not unit[key .. "ShoulderBackground"] or unit[key .. "ShoulderBackground"]:IsShown()
 		-- (FamiliarPad's own targeting: the slot shows what a tap of the shoulder does now. Its
 		-- default: the game's own picture. Something else put there: that action's. Nothing: the
-		-- game's shoulder button still shows, empty, as an empty slot does (Show Empty Slots), never
-		-- the targeting picture for a tap that no longer targets (the author, 9 Dec: the pictures
+		-- game's shoulder button still shows with the shoulder's own picture (L1, LB), as an empty
+		-- slot shows its button's (Show Empty Slots), never the targeting picture for a tap that no
+		-- longer targets (the author, 9 Dec: the pictures
 		-- stayed after he moved the actions off; 13 Dec: the L1 and R1 buttons themselves must
 		-- show, as on the game's bar).)
 		local own, empty
@@ -814,6 +827,10 @@ function Bar.Extras()
 		end
 		shoulder.bg:SetShown(shown and true or false)
 		shoulder.icon:SetShown(shown and not own and not empty or false)
+		if shown and empty then
+			shoulder.glyph:Set(shoulder.info.spot, "normal", ns.DeviceType())
+		end
+		shoulder.glyph:SetShown(shown and empty or false)
 		if own then
 			local text = own.kind == "command" and (SHORT[own.name] or (ns.ActionText(own):match("^%S+") or ""):sub(1, 5)) or nil
 			Slot.Fill(shoulder.own, own, text, ns.HoldAction("", shoulder.info.spot))
