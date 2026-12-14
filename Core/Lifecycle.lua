@@ -12,6 +12,7 @@
 --   local part = ns.Part("Log", { always = "debug tool" })  runs in both modes (tests/verify.py ALWAYS_PARTS)
 --   local part = ns.Part("X", { on = fn })                  also its own switch: on when Gamepad mode is on
 --                                                           and fn() is true (an always part: fn alone)
+--   local part = ns.Part("X", { fight = "sleep" })          also off for a fight, back on after it
 --
 --   part.On(event, fn), part.Listen(message, fn)   not delivered while the part is off
 --   part.Hook(target, name, fn, where)             the hook's body is skipped while off
@@ -23,6 +24,10 @@
 --   part.on                                        the part's own state, for its own drawing code
 --   part.Enable(), part.Disable()                  the file's own, optional; called by the owner only
 --   part.Look()                                    asks its own switch again (after the setting changed)
+--   part.Setup()                                   the file's own, optional: once in a session, out of a
+--                                                  fight, right before the first Enable (secure buttons
+--                                                  made on first use). In a fight it waits, and Enable and
+--                                                  the tickers wait behind it; a part never on never runs it
 --
 -- The order (the game's Setup, Init, Uninit):
 --   login, on    the owner looks first; every part's PLAYER_LOGIN handlers run; then Enable(), load order
@@ -35,6 +40,10 @@
 --   on to off    every part's on goes false at once (its doors stop), then Disable(), reverse load order
 --   fights       Disable() does at once what the game allows and asks ns.WhenSafe for the rest; the owner
 --                keeps no queue of its own
+--   fight sleep  PLAYER_REGEN_DISABLED (before the lockdown): the part goes off at once (Disable may still
+--                touch secure things, and must be safe if it can't). The fight's end: back on through the
+--                queue (ns.SafeSlot, kind secure, the part's load-order slot), once, if still wanted.
+--                A login in a fight (a /reload) starts it asleep.
 --
 -- Files not moved yet still ask ns.Active() and hear ns.Listen("ACTIVE_CHANGED") as before (the lifecycle's
 -- step 6 removes them). ns.AfterLoad is not a door: saved-settings defaults always run.
@@ -63,6 +72,9 @@ end
 -- Whether a part should be on now.
 local function Wanted(part)
 	if not (part.always or padOn) then
+		return false
+	end
+	if part.asleep then
 		return false
 	end
 	if part.switch and looked then
@@ -112,6 +124,31 @@ local function StopTickers(part)
 	end
 end
 
+-- A part comes on: its Setup first, once, out of a fight; then its tickers and Enable. In a fight the start
+-- waits in the queue (asked again, the same name: it runs once); if the part is off by then, it waits for
+-- its next on.
+local function Begin(part)
+	if type(part.Setup) == "function" and not part.made then
+		local function Go()
+			if not part.on or part.made then
+				return
+			end
+			part.made = true
+			Call(part, "Setup")
+			StartTickers(part)
+			Call(part, "Enable")
+		end
+		if InCombatLockdown() then
+			ns.WhenSafe("part setup " .. part.name, Go, { kind = "secure" })
+		else
+			Go()
+		end
+		return
+	end
+	StartTickers(part)
+	Call(part, "Enable")
+end
+
 -- (Each off ends a life of the part: a part.After from an earlier life is dropped.)
 local function Stop(part)
 	part.on = false
@@ -126,8 +163,9 @@ local function Logged(part, on, why)
 end
 
 local function NewPart(name, opts)
+	assert(opts.fight == nil or opts.fight == "sleep", "ns.Part: fight is \"sleep\" or nil")
 	local part = { name = name, on = true, always = opts.always, switch = opts.on, login = {}, world = {}, tickers = {},
-		life = 1 }
+		life = 1, sleeps = opts.fight == "sleep", asleep = false }
 
 	function part.On(event, fn)
 		-- (A login handler added after the login would never run, nor be replayed.)
@@ -205,7 +243,7 @@ local function NewPart(name, opts)
 		local ticker = { seconds = seconds, fn = fn }
 		table.insert(part.tickers, ticker)
 		-- (Before the login look, the login's Enable pass starts it.)
-		if looked and part.on then
+		if looked and part.on and (part.made or type(part.Setup) ~= "function") then
 			ticker.handle = C_Timer.NewTicker(seconds, fn)
 		end
 		-- (Its own handle: Cancel stops it for good, at on again too.)
@@ -234,8 +272,7 @@ local function NewPart(name, opts)
 			part.on = true
 			ReplayLogin(part)
 			ReplayWorld(part)
-			StartTickers(part)
-			Call(part, "Enable")
+			Begin(part)
 		else
 			Stop(part)
 			Call(part, "Disable")
@@ -250,6 +287,15 @@ function ns.Part(name, opts)
 	local part = NewPart(name, opts or {})
 	table.insert(parts, part)
 	byName[name] = part
+	if part.sleeps then
+		-- (Its place at a fight's end is its file's place in the load order.)
+		ns.SafeSlot("part " .. name .. " wakes", { kind = "secure", every = function()
+			if part.asleep then
+				part.asleep = false
+				part.Look("the fight is over")
+			end
+		end })
+	end
 	return part
 end
 -- (For the tests and /fpad debug state: the parts in load order.)
@@ -276,8 +322,7 @@ local function TurnOn()
 		ReplayWorld(part)
 	end
 	for _, part in ipairs(changed) do
-		StartTickers(part)
-		Call(part, "Enable")
+		Begin(part)
 	end
 end
 local function TurnOff()
@@ -330,7 +375,9 @@ end
 ns.On("PLAYER_LOGIN", function()
 	padOn = PadModeOn()
 	looked = true
+	local fight = InCombatLockdown()
 	for _, part in ipairs(parts) do
+		part.asleep = part.sleeps and fight
 		part.on = Wanted(part)
 	end
 	ns.Log("ui", "login: the game's Gamepad mode is %s", padOn and "on" or "off")
@@ -347,8 +394,7 @@ ns.On("ADDON_LOADED", function(_, name)
 	ns.On("PLAYER_LOGIN", function()
 		for _, part in ipairs(parts) do
 			if part.on then
-				StartTickers(part)
-				Call(part, "Enable")
+				Begin(part)
 			end
 		end
 		for i = #parts, 1, -1 do
@@ -357,6 +403,15 @@ ns.On("ADDON_LOADED", function(_, name)
 			end
 		end
 	end)
+end)
+-- A fight starts: each part that sleeps goes off at once (the event comes before the lockdown).
+ns.On("PLAYER_REGEN_DISABLED", function()
+	for _, part in ipairs(parts) do
+		if part.sleeps and not part.asleep then
+			part.asleep = true
+			part.Look("a fight")
+		end
+	end
 end)
 ns.On("PLAYER_ENTERING_WORLD", LookAgain)
 ns.On("INPUT_DEVICE_INTERFACE_TRANSITION", LookAgain)
