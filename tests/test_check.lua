@@ -26,6 +26,8 @@ function Run(ns)
 	contains(text, "Blocked actions since login or /reload: 0", "a clean log: none")
 	check(text:find("Button attributes as written: (%d+) of %1\n") ~= nil and not text:find("Button attributes as written: 0 of 0"),
 		"what the press buttons' writer kept is what they hold (Core/Press.lua)")
+	contains(text, "A parent's Show and Hide run the children's OnShow and OnHide: parent OnHide, child OnHide, parent OnShow, child OnShow",
+		"the line that shows whether, and in what order, a parent's Show and Hide reach its children")
 	contains(text, "Forms: ", "a Forms line: the form bar, the stance bar, both override settings and the bar page")
 	contains(text, "Stance Bar Override ", "(with the game's Stance Bar Override)")
 	-- (the author's run, 11 Dec 9:28 PM: 22 FORBIDDEN lines and the check said 0.)

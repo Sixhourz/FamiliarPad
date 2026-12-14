@@ -268,6 +268,7 @@ local function Restricted()
 end
 
 -- The automatic part: a list of { ok = true/false/nil (just facts), text }.
+local showProbe -- (two empty frames: see "A parent's Show and Hide" below)
 function ns.CheckGame()
 	local lines = {}
 	local function Add(ok, text, ...)
@@ -396,6 +397,31 @@ function ns.CheckGame()
 		local frame = CreateFrame("Frame")
 		Add(frame.EnableGamePadStick ~= nil and frame.SetPropagateKeyboardInput ~= nil,
 			"Frames take the stick (EnableGamePadStick) and can pass a press on (SetPropagateKeyboardInput)")
+		-- (The layer, Core/Layer.lua, counts on it: its Hide and Show reach every shown frame under it. The
+		-- twin says so, parent first (ForeverTwin tests/test_engine.lua), UNSEEN in the game until this line
+		-- shows in the author's file: the counts, and the order each ran in. Two empty frames of its own,
+		-- nothing drawn.)
+		showProbe = showProbe or { parent = CreateFrame("Frame") }
+		local probe = showProbe
+		probe.child = probe.child or CreateFrame("Frame", nil, probe.parent)
+		local order = {}
+		for name, frame in pairs({ parent = probe.parent, child = probe.child }) do
+			frame:SetScript("OnShow", function() table.insert(order, name .. " OnShow") end)
+			frame:SetScript("OnHide", function() table.insert(order, name .. " OnHide") end)
+		end
+		probe.parent:Show()
+		probe.child:Show()
+		order = {}
+		probe.parent:Hide()
+		probe.parent:Show()
+		for _, frame in pairs({ probe.parent, probe.child }) do
+			frame:SetScript("OnShow", nil)
+			frame:SetScript("OnHide", nil)
+		end
+		probe.parent:Hide()
+		local said = table.concat(order, ", ")
+		Add(said == "parent OnHide, child OnHide, parent OnShow, child OnShow" or nil,
+			"A parent's Show and Hide run the children's OnShow and OnHide: %s", said ~= "" and said or "none ran")
 	end)
 
 	Try("game pictures", function()
