@@ -361,7 +361,7 @@ local function NewPart(name, opts)
 			end
 			ns.RunHandler(spec.name .. " close", spec.Close, why)
 			if spec.IsOpen() then
-				return -- (it asked first: Edit Mode's unsaved box)
+				return -- (a Close that left it open: the window it hid stays owed, brought back by a later close)
 			end
 			local hid = screen.hidWindow
 			screen.hidWindow = nil
