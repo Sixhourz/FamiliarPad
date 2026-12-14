@@ -592,7 +592,7 @@ part.Command("wheeltest", function()
 	ns.Print("wheeltest: on for 60 seconds. Close every window, then hold {lt} and press {lb}; then hold {lb} and press {lt}. A line prints here if the game sends the pair as its own key.")
 	local function Over()
 		if InCombatLockdown() then
-			part.After(5, Over) -- (bindings can't change in a fight: again after it)
+			ns.WhenSafe("wheeltest over", Over, { kind = "keys" }) -- (bindings can't change in a fight: as it ends)
 			return
 		end
 		ns.KeyOwner.Clear("wheeltest probe", probe)

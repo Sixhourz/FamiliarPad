@@ -82,4 +82,10 @@ function Run(ns)
 		if tostring(line):find("wheeltest: SHIFT-PADLSHOULDER DOWN arrived", 1, true) then found = true end
 	end
 	check(found, "a press that arrives is written down")
+	-- Over in a fight: the probe's keys go as the fight ends (the fight-end queue), not on a retry timer.
+	MOCK.EnterCombat()
+	MOCK.Advance(61)
+	equal(GetBindingAction("SHIFT-PADLSHOULDER"), "CLICK FamiliarPadProbe:SHIFT-PADLSHOULDER", "over in a fight: kept until it ends")
+	MOCK.LeaveCombat()
+	check(GetBindingAction("SHIFT-PADLSHOULDER") ~= "CLICK FamiliarPadProbe:SHIFT-PADLSHOULDER", "the fight over: given back at once")
 end
