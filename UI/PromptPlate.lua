@@ -11,6 +11,8 @@
 -- is what it would show with nothing ranked above it.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; its plates hang from ns.Layer.)
+local part = ns.Part("PromptPlate")
 local UI = ns.UI
 local C = UI.COLOR
 
@@ -228,11 +230,11 @@ function Plate.New(spec)
 	end
 
 	kinds[spec.kind] = self
-	ns.Listen(spec.tick, self.Update)
+	part.Listen(spec.tick, self.Update)
 	-- (Any plate's change may hand the place to another: each looks again.)
 	for _, tick in ipairs({ "PROMPT_TICK", "PROMPT_MARK", "INTERACT_CHANGED", "REZ_TICK", "OPTIONS_TICK", "NEWRANK_TICK" }) do
 		if tick ~= spec.tick then
-			ns.Listen(tick, function()
+			part.Listen(tick, function()
 				if frame and frame:IsShown() then
 					Place()
 				end
@@ -240,7 +242,7 @@ function Plate.New(spec)
 			end)
 		end
 	end
-	ns.Listen("DEVICE_CHANGED", function()
+	part.Listen("DEVICE_CHANGED", function()
 		if frame and frame:IsShown() then
 			self.Update()
 		end
@@ -257,4 +259,11 @@ function Plate.AnyPreviewing()
 		end
 	end
 	return false
+end
+
+-- (Off: each plate looks again, and as every prompt's source is off by now, each hides.)
+function part.Disable()
+	for _, plate in pairs(kinds) do
+		plate.Update()
+	end
 end

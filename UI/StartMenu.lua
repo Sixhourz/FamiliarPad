@@ -7,6 +7,8 @@
 -- blizzard_gamepad/ui/radials/gamepadradial.xml has it), at the game's size.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("StartMenu")
 local UI = ns.UI
 
 -- The author 8 Dec, seen in the game: in the middle of the screen at the rings' size it sat over his
@@ -30,7 +32,7 @@ function Start.Apply()
 		return
 	end
 	-- (With the game's Gamepad mode off, FamiliarPad is off: the menu is where the game has it.)
-	local where = ns.Active() and ns.db.ringLook.startAt or "game"
+	local where = part.on and ns.db.ringLook.startAt or "game"
 	-- (The game's place and size: left alone, unless FamiliarPad moved it this session.)
 	if where == "game" and not Start.moved then
 		return
@@ -59,11 +61,25 @@ local function Hook()
 	local menu = ns.Game.Radial()
 	if menu and not hooked then
 		hooked = true
-		ns.HookScript(menu, "OnShow", Start.Apply)
+		part.HookScript(menu, "OnShow", Start.Apply)
 	end
 end
-ns.On("PLAYER_ENTERING_WORLD", Hook)
-ns.Listen("ACTIVE_CHANGED", function() Start.Apply() end)
-ns.On("ADDON_LOADED", function(_, name)
+part.On("PLAYER_ENTERING_WORLD", Hook)
+-- (Off: the menu back where the game has it; in a fight, after it (its OnShow hook is skipped with it off).)
+function part.Enable()
+	Hook() -- (Blizzard_GamePad loaded while it was off: its ADDON_LOADED went unheard)
+	Start.Apply()
+end
+function part.Disable()
+	Start.Apply()
+	if InCombatLockdown() and Start.moved then
+		ns.WhenSafe("start menu: the game's place", function()
+			if not part.on then
+				Start.Apply()
+			end
+		end)
+	end
+end
+part.On("ADDON_LOADED", function(_, name)
 	if name == "Blizzard_GamePad" then Hook() end
 end)

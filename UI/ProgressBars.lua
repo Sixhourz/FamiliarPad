@@ -23,6 +23,8 @@
 -- show and hide; the frame's OnUpdate runs only while an effect plays.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local life = ns.Part("ProgressBars")
 local UI = ns.UI
 
 ns.defaults.progress = {
@@ -184,7 +186,7 @@ local wordsUntil = 0
 local missing = {} -- art the game hasn't got
 
 function PB.Shows()
-	return ns.Active() and Set("show") == "padline"
+	return life.on and Set("show") == "padline"
 end
 local function Motion()
 	return Set("motion") and not InCombatLockdown()
@@ -911,7 +913,7 @@ function PB.HoldAgain()
 end
 function PB.HoldAgainSoon()
 	-- (The holders' own fade-in is 0.5 s, statustrackingbar.xml 7295559.)
-	C_Timer.After(0.6, PB.HoldAgain)
+	life.After(0.6, PB.HoldAgain)
 end
 
 -- Immersion Mode's rows for the game's holders fade these bars while they show (spec: the game's stay
@@ -981,8 +983,8 @@ local function HookPointer()
 		local frame = name == "pointer" and ns.Game.Nav() or rawget(_G, name)
 		if not hooked[name] and type(frame) == "table" and frame.HookScript then
 			hooked[name] = true
-			ns.HookScript(frame, "OnShow", function() PB.Draw() end)
-			ns.HookScript(frame, "OnHide", function() PB.Draw() end)
+			life.HookScript(frame, "OnShow", function() PB.Draw() end)
+			life.HookScript(frame, "OnHide", function() PB.Draw() end)
 		end
 	end
 end
@@ -1022,12 +1024,12 @@ function PB.CheckLines()
 end
 
 -- Events (only these: spec promise 6).
-ns.On("PLAYER_XP_UPDATE", function() PB.Update("xp") end)
-ns.On("UPDATE_EXHAUSTION", function() PB.Update("rested") end)
-ns.On("UPDATE_FACTION", function() PB.Update("faction") end)
-ns.On("UNIT_PET_EXPERIENCE", function() PB.Update("pet") end)
-ns.On("UNIT_PET", function(_, unit) if unit == "player" then PB.Update("pet") end end)
-ns.On("PLAYER_LEVEL_UP", function(_, level)
+life.On("PLAYER_XP_UPDATE", function() PB.Update("xp") end)
+life.On("UPDATE_EXHAUSTION", function() PB.Update("rested") end)
+life.On("UPDATE_FACTION", function() PB.Update("faction") end)
+life.On("UNIT_PET_EXPERIENCE", function() PB.Update("pet") end)
+life.On("UNIT_PET", function(_, unit) if unit == "player" then PB.Update("pet") end end)
+life.On("PLAYER_LEVEL_UP", function(_, level)
 	level = tonumber(level) or UnitLevel("player") or 0
 	if InCombatLockdown() then
 		ns.WhenSafe("level reached", function() ShowLevel(level) end) -- (in a fight it waits for the end)
@@ -1036,12 +1038,16 @@ ns.On("PLAYER_LEVEL_UP", function(_, level)
 	end
 	PB.Update("level")
 end)
-ns.On("PLAYER_ENTERING_WORLD", function()
+life.On("PLAYER_ENTERING_WORLD", function()
 	HookPointer()
 	PB.Apply()
 	PB.HoldAgainSoon()
 end)
-ns.Listen("ACTIVE_CHANGED", function() PB.Apply() end)
+-- (Off: the game's bars let go and as the game has them. On: drawn again, the numbers read again.)
+function life.Enable()
+	PB.Apply()
+end
+life.Disable = life.Enable
 
 if ns.Immersion then
 	ns.Immersion.StandIn(PB.HOLDERS[1], StandIn(1))

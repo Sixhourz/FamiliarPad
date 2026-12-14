@@ -10,6 +10,8 @@
 -- latency (GetNetStats): a key pressed in the shade still queues the next spell in time.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("CastBar")
 local UI = ns.UI
 local C = UI.COLOR
 
@@ -40,7 +42,7 @@ local cast -- { name, start, finish (seconds), channel } while casting
 -- (With the game's Gamepad mode off, FamiliarPad is off: the cast bars are the game's own.)
 local ASLEEP = { show = "game", target = "game", interrupt = "game" }
 local function Set(key)
-	if ASLEEP[key] and not ns.Active() then
+	if ASLEEP[key] and not part.on then
 		return ASLEEP[key]
 	end
 	return ns.db and ns.db.cast and ns.db.cast[key]
@@ -242,7 +244,7 @@ local function KeepAlpha(bar, wanted, what)
 		return
 	end
 	hookedAlpha[bar] = true
-	ns.Hook(bar, "ApplyAlpha", function(self)
+	part.Hook(bar, "ApplyAlpha", function(self)
 		-- (In the game's Edit Mode its bar shows, so its Cast Bar piece can be seen and moved.)
 		if wanted() == 0 and not self.isInEditMode then
 			if self:GetAlpha() ~= 0 then
@@ -731,12 +733,12 @@ local function Player(fn)
 end
 for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START",
 	"UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" }) do
-	ns.On(event, Player(CastBar.Start))
+	part.On(event, Player(CastBar.Start))
 end
-ns.On("UNIT_SPELLCAST_STOP", Player(function() CastBar.Stop() end))
-ns.On("UNIT_SPELLCAST_CHANNEL_STOP", Player(function() CastBar.Stop() end))
-ns.On("UNIT_SPELLCAST_INTERRUPTED", Player(function() CastBar.Stop("failed", _G.INTERRUPTED or "Interrupted") end))
-ns.On("UNIT_SPELLCAST_FAILED", Player(function()
+part.On("UNIT_SPELLCAST_STOP", Player(function() CastBar.Stop() end))
+part.On("UNIT_SPELLCAST_CHANNEL_STOP", Player(function() CastBar.Stop() end))
+part.On("UNIT_SPELLCAST_INTERRUPTED", Player(function() CastBar.Stop("failed", _G.INTERRUPTED or "Interrupted") end))
+part.On("UNIT_SPELLCAST_FAILED", Player(function()
 	if not UnitCastingInfo("player") and not UnitChannelInfo("player") then
 		CastBar.Stop("failed", _G.FAILED or "Failed")
 	end
@@ -744,14 +746,28 @@ end))
 for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_START",
 	"UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
 	"UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED" }) do
-	ns.On(event, function(_, unit)
+	part.On(event, function(_, unit)
 		if unit == "target" then CastBar.Target() end
 	end)
 end
-ns.On("PLAYER_TARGET_CHANGED", function() CastBar.Target() end)
-ns.On("PLAYER_REGEN_ENABLED", function() CastBar.GameBar() end)
-ns.On("PLAYER_ENTERING_WORLD", function() CastBar.Apply() end)
-ns.Listen("ACTIVE_CHANGED", function() CastBar.Apply() end)
+part.On("PLAYER_TARGET_CHANGED", function() CastBar.Target() end)
+part.On("PLAYER_REGEN_ENABLED", function() CastBar.GameBar() end)
+part.On("PLAYER_ENTERING_WORLD", function() CastBar.Apply() end)
+-- (Off: the game's cast bars as the game has them; a game bar's alpha that may not change in a fight
+-- waits for its end, as the PLAYER_REGEN_ENABLED above isn't heard with it off.)
+function part.Enable()
+	CastBar.Apply()
+end
+function part.Disable()
+	CastBar.Apply()
+	if InCombatLockdown() then
+		ns.WhenSafe("cast bar: the game's back", function()
+			if not part.on then
+				CastBar.GameBar()
+			end
+		end)
+	end
+end
 
 -- FamiliarPad Edit Mode's piece (the author, 12 Dec: "I don't see fpad's castbar in edit mode"): its middle,
 -- from the middle of the screen. Moving it sets Position to Where Edit Mode puts it; Reset To Default puts it

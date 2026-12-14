@@ -21,6 +21,8 @@
 -- colour; the item button is the game's secure button and is never touched.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("GameTracker")
 local UI = ns.UI
 
 local GameTracker = {}
@@ -34,7 +36,7 @@ local words -- FamiliarPad's heading words, on the game's heading (a font string
 local faded = setmetatable({}, { __mode = "k" }) -- the blocks FamiliarPad set the alpha of
 
 function GameTracker.On()
-	return ns.db and ns.db.tracker.look ~= false and ns.Active() or false
+	return ns.db and ns.db.tracker.look ~= false and part.on or false
 end
 
 -- "Desolace · 3 Quests", or nil when none of this zone's quests is tracked (the game's word then).
@@ -169,10 +171,14 @@ ns.AfterLoad(function()
 	end
 	MakeWords(module) -- (at login: nothing appears in the tracker later)
 	if type(module.Update) == "function" then
-		ns.Hook(module, "Update", function() GameTracker.Refresh() end)
+		part.Hook(module, "Update", function() GameTracker.Refresh() end)
 	end
 	GameTracker.Refresh()
 end)
 
-ns.Listen("ZONE_QUESTS_CHANGED", function() GameTracker.Refresh() end)
-ns.Listen("ACTIVE_CHANGED", function() GameTracker.Refresh() end)
+part.Listen("ZONE_QUESTS_CHANGED", function() GameTracker.Refresh() end)
+-- (Off: the game's heading as the game has it.)
+function part.Enable()
+	GameTracker.Refresh()
+end
+part.Disable = part.Enable

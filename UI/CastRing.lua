@@ -23,6 +23,8 @@
 -- 10:53 PM) and Ring Size (Small 32, Medium 40, Large 52 units).
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("CastRing")
 local UI = ns.UI
 
 local Ring = {}
@@ -277,7 +279,7 @@ end
 
 -- A cast starts or changes (pushback): read it from the game.
 function Ring.Start()
-	if not Set("ring") or not ns.Active() then
+	if not Set("ring") or not part.on then
 		return
 	end
 	local read = UI.CastBar.Read()
@@ -374,7 +376,7 @@ function Ring.Test(on)
 end
 
 function Ring.Apply()
-	if not Set("ring") or not ns.Active() then
+	if not Set("ring") or not part.on then
 		Finish()
 		return
 	end
@@ -400,15 +402,18 @@ local function Player(fn)
 end
 for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START",
 	"UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" }) do
-	ns.On(event, Player(Ring.Start))
+	part.On(event, Player(Ring.Start))
 end
-ns.On("UNIT_SPELLCAST_STOP", Player(function() Ring.Stop() end))
-ns.On("UNIT_SPELLCAST_CHANNEL_STOP", Player(function() Ring.Stop() end))
-ns.On("UNIT_SPELLCAST_INTERRUPTED", Player(function() Ring.Stop("failed", _G.INTERRUPTED or "Interrupted") end))
-ns.On("UNIT_SPELLCAST_FAILED", Player(function()
+part.On("UNIT_SPELLCAST_STOP", Player(function() Ring.Stop() end))
+part.On("UNIT_SPELLCAST_CHANNEL_STOP", Player(function() Ring.Stop() end))
+part.On("UNIT_SPELLCAST_INTERRUPTED", Player(function() Ring.Stop("failed", _G.INTERRUPTED or "Interrupted") end))
+part.On("UNIT_SPELLCAST_FAILED", Player(function()
 	if not UnitCastingInfo("player") and not UnitChannelInfo("player") then
 		Ring.Stop("failed", _G.FAILED or "Failed")
 	end
 end))
-ns.On("PLAYER_ENTERING_WORLD", function() Ring.Apply() end)
-ns.Listen("ACTIVE_CHANGED", function() Ring.Apply() end)
+part.On("PLAYER_ENTERING_WORLD", function() Ring.Apply() end)
+function part.Enable()
+	Ring.Apply()
+end
+part.Disable = part.Enable
