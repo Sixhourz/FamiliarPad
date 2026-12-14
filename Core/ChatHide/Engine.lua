@@ -670,7 +670,7 @@ local WORDS = { show = true, hide = true, toggle = true, auto = true, feedtest =
 function NS.Command(rest)
     local word = (rest or ""):lower():match("^%s*(%S*)")
     if not WORDS[word] then return false end
-    if asleep and ns.Asleep() then return true end -- (says why, in one line)
+    if asleep then return true end -- (asleep only with Gamepad mode off: UI/Chat.lua's part.Command has said why)
     if not model then
         if word == "toggle" then
             NS.Toggle()

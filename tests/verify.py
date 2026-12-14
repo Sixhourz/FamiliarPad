@@ -947,13 +947,15 @@ def regen_problems():
 PART_WAITING = {
     "Core/Init.lua",
     "Core/Log.lua",
-    "Core/ChatHide/Gamepad.lua",
-    "Core/ChatHide/Feed.lua",
-    "Core/ChatHide/Toast.lua",
-    "Core/ChatHide/Engine.lua",
     "UI/Shell.lua",
     "UI/MinimapPoint.lua",
     "UI/ListTest.lua",
+}
+# Files that belong to another file's part, with why (the overseer, 14 Dec): Hide Chat's engine, which its part
+# starts, puts to sleep and wakes as one unit. The part must exist; the list never grows.
+PART_OF = {
+    rel: "HideChat: Forever Chat Toggle's engine, copied (rule 11); started, put to sleep and woken by Core/ChatHide/Part.lua"
+    for rel in ("Core/ChatHide/Engine.lua", "Core/ChatHide/Feed.lua", "Core/ChatHide/Gamepad.lua", "Core/ChatHide/Toast.lua")
 }
 ALWAYS_PARTS = {
     "KeyList": "a diagnostic: lists the keys in both modes",
@@ -1005,6 +1007,15 @@ def part_problems():
         text = (ADDON / rel).read_text(encoding="utf-8")
         code = "\n".join(line.split("--", 1)[0] for line in text.splitlines())
         declared = PART_LINE.findall(code)
+        if rel in PART_OF:
+            owner = PART_OF[rel].split(":", 1)[0]
+            if declared:
+                problems.append(f"{rel}: on PART_OF but declares its own part: take it off PART_OF")
+            elif not any(re.search(r'ns\.Part\(\s*"%s"' % owner, (ADDON / other).read_text(encoding="utf-8")) for other in names):
+                problems.append(f"{rel}: on PART_OF for part {owner}, which no file declares")
+            if rel in PART_WAITING:
+                problems.append(f"{rel}: on both PART_OF and PART_WAITING: take it off PART_WAITING")
+            continue
         if not declared:
             acts = Acts(code)
             if rel in PART_WAITING:
