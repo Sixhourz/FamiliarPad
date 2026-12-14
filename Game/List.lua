@@ -10,10 +10,19 @@
 --                                 issecurevariable's answer, by the add-on it names (nil when the game's)
 --   Game.FunctionJump(button, fn) a jump override given as a function (the way that taints, the facts say):
 --                                 Down from button asks fn. Only the probe's "taint" run uses it
+--   Game.HoldSideways(button)     the game's cursor stays on button for Left / Right (its ignore-input jump
+--                                 override: the value true, stored by the game, no function), so a row of
+--                                 FamiliarPad's can change its value on them. Out of a fight only
+--   Game.PointAt(frame, button)   the game's SetTargetButtonForFrame: its cursor goes to button in frame
+--   Game.Rescan(frame)            the game's RefreshButtonGroups: its cursor's map of frame's buttons is
+--                                 built again (a button parented in after the join joins the map)
 --
 -- (The manager's FrameShown / FrameHidden run as the game's for an add-on's call out of a fight
 -- (SecureHelper:WrapFunction, securehelper.lua 8587058) and are refused in one. The manager's flag setters
--- (UseCustomNavigation ...) are not wrapped: never called here.)
+-- (UseCustomNavigation ...) are not wrapped: never called here. SetTargetButtonForFrame and RefreshButtonGroups
+-- are wrapped the same way (smartnavigation.lua 6188143 l.1015, l.1797); the ignore-input override is
+-- written through SecureHelper:SetSecureValue (utility.lua 6188063 l.419). The three are used by the probe
+-- only (14 Dec), until it is seen what they do in the game.)
 
 local _, ns = ...
 local Game = ns.Game
@@ -106,4 +115,36 @@ function Game.FunctionJump(button, fn)
 		return false
 	end
 	return (pcall(add, button, dirs.DOWN, fn))
+end
+
+-- (Out of a fight only: the game refuses these from an add-on in one, and a refusal shows the
+-- "Interface action blocked" line.)
+local function NavCall(name, ...)
+	local nav = Game.Nav()
+	local method = nav and nav[name]
+	if type(method) ~= "function" or InCombatLockdown() then
+		return false
+	end
+	local ok, problem = pcall(method, nav, ...)
+	if not ok then
+		ns.Log("error", "the game's %s: %s", name, tostring(problem))
+	end
+	return ok
+end
+
+function Game.HoldSideways(button)
+	local hold = rawget(_G, "SmartNavigation_AddIgnoreInputNavigationOverride")
+	local dirs = rawget(_G, "SMART_NAV_INPUT_DIRECTION")
+	if type(hold) ~= "function" or type(dirs) ~= "table" or not (dirs.LEFT and dirs.RIGHT) or InCombatLockdown() then
+		return false
+	end
+	return (pcall(hold, button, dirs.LEFT)) and (pcall(hold, button, dirs.RIGHT))
+end
+
+function Game.PointAt(frame, button)
+	return NavCall("SetTargetButtonForFrame", frame, button)
+end
+
+function Game.Rescan(frame)
+	return NavCall("RefreshButtonGroups", frame)
 end

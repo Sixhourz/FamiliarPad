@@ -15,6 +15,14 @@
 --   4. In the fight, after the test window, Add-on Buttons opens and asks to join too (Box.FightTry), left
 --      up if listed (its answers start "ab"). Out of a fight it never joins (the author, 14 Dec).
 --   5. Every blocked or forbidden action while the probe runs is logged with the step before it.
+--   6. Whether the window could move to the game's own cursor (the author, 14 Dec: L1 / R1 tabs, sections on
+--      the rail): the window listens to the D-pad and lets each press go on to the game ("hear", "passon");
+--      a Value row keeps the cursor on Left / Right (Game.HoldSideways) and changes its value itself
+--      ("sideways"); Redraw, pressed three times: the pool's buttons, hidden at the join, take the first
+--      row's place and FamiliarPad puts the cursor on one (Game.PointAt: "point", then "pool" when the D-pad
+--      reaches the other); a button kept off the window until now is parented in and the map built again
+--      (Game.Rescan: "rescan" when the D-pad reaches it); the first row back. Every button is made before
+--      the join (the game's CreateFrame hook rescans a window a child is made in).
 -- /fpad listtest taint: the same, plus one jump override given as a function on the window's first
 -- button (the way the facts say taints), to show the reads catch it. /reload after that run.
 -- /fpad listtest stop, or 5 minutes: the summary.
@@ -27,7 +35,7 @@ local ListTest = {}
 ns.ListTest = ListTest
 
 local RUN_FOR = 300
-local window, tab, dimmed
+local window, tab, dimmed, holder
 local run -- { started, step, blocked = { {text, step} }, tainted = { [name] = by }, before = { [name] = by }, fightTried }
 
 local function Log(text, ...)
@@ -74,6 +82,13 @@ local CHECKS = {
 	{ "tab", "the bag's test tab is reached and pressed Out of Combat" },
 	{ "fighttab", "the bag's test tab is reached and pressed In Combat" },
 	{ "fightdim", "the tab dims the bag's items In Combat" },
+	-- The window on the game's own cursor (the author, 14 Dec).
+	{ "hear", "the window hears {up} {down} {dleft} {dright} while the game's cursor is on it" },
+	{ "passon", "the game's cursor still moves after the window heard the press" },
+	{ "sideways", "{dleft} / {dright} change the Value row and the cursor stays on it" },
+	{ "point", "FamiliarPad puts the game's cursor on a button" },
+	{ "pool", "the cursor reaches a button shown after the join" },
+	{ "rescan", "after a rescan the cursor reaches a button parented in after the join" },
 	-- Add-on Buttons (UI/AddonButtons.lua; the author, 14 Dec): opened by the probe in the fight, to ask
 	-- whether the game now lets an add-on's window join in one (it didn't on 14 Dec).
 	{ "abfightjoin", "Add-on Buttons joins the list In Combat" },
@@ -115,7 +130,7 @@ end
 local function MakeWindow()
 	window = CreateFrame("Frame", nil, UIParent)
 	UI.Name(window, "listtest", "overlay")
-	window:SetSize(300, 150)
+	window:SetSize(340, 236)
 	window:SetPoint("CENTER", UIParent, "CENTER", -380, 60)
 	window:SetFrameStrata("DIALOG")
 	UI.Background(window, UI.COLOR.window)
@@ -126,16 +141,18 @@ local function MakeWindow()
 	local hint = UI.Text(window, "GameFontHighlightSmall")
 	hint:SetPoint("TOP", title, "BOTTOM", 0, -12)
 	hint:SetWidth(270)
-	hint:SetText("{lt} {rt}: this window and the game's · {bottom}: a button · {right}: close")
+	hint:SetWidth(310)
+	hint:SetText("{lt} {rt}: this window and the bag · {bottom}: a button · {dleft} {dright} on Value: change it · {bottom} on Redraw three times · {right}: close")
 	window.buttons = {}
 	for index = 1, 2 do
 		local button = MakeButton(window, "Button " .. index, function()
 			Step(("{bottom} on test button %d"):format(index))
 			Answer("button", true)
 		end)
-		button:SetPoint("BOTTOM", window, "BOTTOM", index == 1 and -65 or 65, 22)
+		button:SetPoint("BOTTOM", window, "BOTTOM", index == 1 and -65 or 65, 112)
 		window.buttons[index] = button
 	end
+	ListTest.MakeCursorRows()
 	-- (Called by the game through securecallfunction: these run as FamiliarPad's and stop there.)
 	window.FocusGamepad = function()
 		Step("the game gave the test window the controller")
@@ -169,6 +186,135 @@ local function MakeWindow()
 		end)
 	end)
 	window:Hide()
+end
+
+-- The window on the game's own cursor (step 6). Each button says when the cursor comes onto it
+-- (OnSmartNavSelect: the game calls it through securecallfunction, so it runs as FamiliarPad's).
+local DPAD = { PADDUP = "up", PADDDOWN = "down", PADDLEFT = "dleft", PADDRIGHT = "dright" }
+local SETTLE = 0.6 -- (the game moves its cursor as the D-pad comes up, smartnavigation.lua l.1593)
+local function Label(button)
+	if button and button.label then
+		return button.label:GetText()
+	end
+	return button and "a game button" or "nothing"
+end
+ListTest.Label = Label
+
+local function Selected(button)
+	if not run then
+		return
+	end
+	Log("the cursor is on %s", Label(button))
+	local heard = run.heard
+	if heard and heard.from ~= button and GetTime() - heard.at < 1.5 then
+		Answer("passon", true, ("%s, %s to %s"):format(heard.key, Label(heard.from), Label(button)))
+		if button == window.pool[2] then
+			Answer("pool", true)
+		elseif button == window.fresh then
+			Answer("rescan", true)
+		end
+	end
+end
+ListTest.Selected = Selected
+
+local function Heard(key)
+	local spot = DPAD[key]
+	if not (run and spot) then
+		return
+	end
+	local on = Game.Pointed()
+	run.heard = { key = spot, from = on, at = GetTime() }
+	Answer("hear", true, ("{%s}, the cursor on %s"):format(spot, Label(on)))
+	if on == window.value and (spot == "dleft" or spot == "dright") then
+		window.number = window.number + (spot == "dleft" and -1 or 1)
+		window.value.label:SetText(("Value: %d"):format(window.number))
+		C_Timer.After(SETTLE, function()
+			local now = Game.Pointed()
+			Answer("sideways", now == window.value, ("value %d, the cursor on %s"):format(window.number, Label(now)))
+		end)
+	end
+end
+ListTest.Heard = Heard
+
+local function Redraw()
+	if InCombatLockdown() then
+		Log("Redraw: not in a fight")
+		return
+	end
+	local stage = window.stage
+	if stage == 1 then
+		for index = 1, 2 do
+			window.buttons[index]:Hide()
+			window.pool[index]:Show()
+		end
+		local asked = Game.PointAt(window, window.pool[1])
+		Later(function()
+			local now = Game.Pointed()
+			Step(("Redraw 1: the pool's buttons shown, the cursor asked onto Pool 1 (%s), now on %s"):format(
+				asked and "asked" or "the game has no way", Label(now)))
+			Answer("point", now == window.pool[1])
+		end)
+		window.stage = 2
+		window.redraw.label:SetText("Redraw 2")
+	elseif stage == 2 then
+		local fresh = window.fresh
+		fresh:SetParent(window)
+		fresh:ClearAllPoints()
+		fresh:SetPoint("LEFT", window.redraw, "RIGHT", 16, 0)
+		fresh:Show()
+		local asked = Game.Rescan(window)
+		Step(("Redraw 2: Added parented in, the map %s; {dright} from Redraw"):format(asked and "built again" or "not built again"))
+		window.stage = 3
+		window.redraw.label:SetText("Redraw 3")
+	else
+		for index = 1, 2 do
+			window.pool[index]:Hide()
+			window.buttons[index]:Show()
+		end
+		window.fresh:Hide()
+		window.fresh:SetParent(holder)
+		Step("Redraw 3: the first row back")
+		window.stage = 1
+		window.redraw.label:SetText("Redraw")
+	end
+end
+ListTest.Redraw = Redraw
+
+function ListTest.MakeCursorRows()
+	window.number = 3
+	window.stage = 1
+	window.value = MakeButton(window, "Value: 3", function()
+		Step("{bottom} on Value")
+	end)
+	window.value:SetSize(250, 26)
+	window.value:SetPoint("BOTTOM", window, "BOTTOM", 0, 70)
+	window.pool = {}
+	for index = 1, 2 do
+		local button = MakeButton(window, "Pool " .. index, function()
+			Step(("{bottom} on Pool %d"):format(index))
+		end)
+		button:SetPoint("BOTTOM", window, "BOTTOM", index == 1 and -65 or 65, 112)
+		button:Hide()
+		window.pool[index] = button
+	end
+	window.redraw = MakeButton(window, "Redraw", Redraw)
+	window.redraw:SetPoint("BOTTOM", window, "BOTTOM", -65, 22)
+	-- (Kept off the window until Redraw 2: not in the map the game builds at the join.)
+	holder = CreateFrame("Frame", nil, UIParent)
+	holder:Hide()
+	window.fresh = MakeButton(holder, "Added", function()
+		Step("{bottom} on Added")
+	end)
+	for _, button in ipairs({ window.buttons[1], window.buttons[2], window.value, window.pool[1], window.pool[2],
+		window.redraw, window.fresh }) do
+		button.OnSmartNavSelect = Selected
+	end
+	-- The D-pad: heard here, then on to the game (the window never keeps a press).
+	window:EnableGamePadButton(true)
+	window:SetPropagateKeyboardInput(true)
+	window:SetScript("OnGamePadButtonDown", function(_, key)
+		Heard(key)
+	end)
 end
 
 -- What a tab could do in a fight: dim the bag's cells outside its group, where they sit. Controller
@@ -318,6 +464,10 @@ function ListTest.Start(kind)
 		end)
 		Step(set and "function jump set on test button 1" or "function jump: the game has no way to set one")
 	end
+	if not window.held then
+		window.held = Game.HoldSideways(window.value)
+	end
+	Step(window.held and "Value holds the cursor on {dleft} / {dright}" or "Value: the game has no ignore-input override")
 	local made = MakeTab()
 	Log("bag test tab: %s", tab and "in the game's bag" or (made and "made" or "not made (close the bag and try again)"))
 	Join()
@@ -327,7 +477,7 @@ function ListTest.Start(kind)
 			Summary()
 		end
 	end)
-	ns.Print("listtest: on for 5 minutes. Open the bag; use {rt} / {lt} between it and the test window; {bottom} on a test button and on the bag's Test Tab; close the test window with {right}. Then start a fight: the test window tries to come back; use {lt} / {rt} and {bottom} on it if it does; open the bag, {bottom} on Test Tab, use a potion. /fpad listtest stop ends it.")
+	ns.Print("listtest: on for 5 minutes. Open the bag first; use {rt} / {lt} between it and the test window; {bottom} on a test button and on the bag's Test Tab; on Value press {dleft} and {dright}; press {bottom} on Redraw, then {dright}; Redraw again, then {dright} from Redraw onto Added; Redraw a third time; close the test window with {right}. Then start a fight: the test window tries to come back; use {lt} / {rt} and {bottom} on it if it does; open the bag, {bottom} on Test Tab, use a potion. /fpad listtest stop ends it.")
 end
 
 ns.Command("listtest", function(rest)

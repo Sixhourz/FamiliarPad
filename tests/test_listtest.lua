@@ -127,6 +127,91 @@ function Run(ns)
 	check(not window:IsShown() and #fcm.shownFrames == 0, "after the fight it closes and leaves the list")
 	ns.ListTest.Start("stop")
 
+	-- Step 6, the window on the game's own cursor: a stand-in cursor as smartnavigation.lua 6188143 moves it
+	-- (on the D-pad's release, to a shown button in its map, never past an ignore-input override), places it
+	-- (SetTargetButtonForFrame selects any button) and builds its map (RefreshButtonGroups: the window's
+	-- buttons, shown or not; made once, at the join).
+	local DIRS = { LEFT = { dirKey = "left" }, RIGHT = { dirKey = "right" }, DOWN = { dirKey = "down" } }
+	SMART_NAV_INPUT_DIRECTION = DIRS
+	function SmartNavigation_AddIgnoreInputNavigationOverride(button, dir)
+		button["smartNavigationOverride-" .. dir.dirKey] = true
+	end
+	local nav = SmartNavigation
+	local map = {}
+	local function Select(button)
+		nav.currentButton = button
+		if button.OnSmartNavSelect then
+			button.OnSmartNavSelect(button)
+		end
+	end
+	function nav:GetCurrentButton() return self.currentButton end
+	function nav:SetTargetButtonForFrame(_, button) Select(button) end
+	function nav:RefreshButtonGroups(frame)
+		map = {}
+		local function Walk(parent)
+			for _, child in ipairs({ parent:GetChildren() }) do
+				if child:GetObjectType() == "Button" then
+					map[child] = true
+				end
+				Walk(child)
+			end
+		end
+		Walk(frame)
+	end
+	-- One press: the window hears it, then the game moves (or holds) as the button comes up.
+	local function Press(key, to)
+		window:GetScript("OnGamePadButtonDown")(window, key)
+		local dir = ({ PADDLEFT = "left", PADDRIGHT = "right" })[key]
+		local held = dir and nav.currentButton and nav.currentButton["smartNavigationOverride-" .. dir]
+		if to and not held and map[to] and to:IsShown() then
+			Select(to)
+		end
+		MOCK.Advance(0.7)
+	end
+	ns.ListTest.Start("")
+	MOCK.Flush()
+	nav:RefreshButtonGroups(window) -- (the game's map, built as it took the window)
+	check(window.value["smartNavigationOverride-right"] == true, "Value holds the cursor on Right, a stored true, no function")
+	check(type(window.value["smartNavigationOverride-left"]) ~= "function", "never a function (the way that taints)")
+	Select(window.buttons[1])
+	Press("PADDRIGHT", window.buttons[2])
+	equal(#Lines("YES: hear"), 1, "the window hears the D-pad with the cursor on its button")
+	equal(#Lines("YES: passon · dright, Button 1 to Button 2"), 1, "and the cursor still moves after")
+	Select(window.value)
+	Press("PADDRIGHT", window.redraw)
+	equal(window.value.label:GetText(), "Value: 4", "Right on Value changes it")
+	equal(nav.currentButton, window.value, "and the cursor stays on it")
+	equal(#Lines("YES: sideways · value 4, the cursor on Value: 4"), 1, "answered yes")
+	Select(window.redraw)
+	window.redraw:GetScript("OnClick")(window.redraw)
+	MOCK.Flush()
+	check(window.pool[1]:IsShown() and not window.buttons[1]:IsShown(), "Redraw 1: the pool's buttons take the first row's place")
+	equal(#Lines("YES: point"), 1, "and the cursor is put on Pool 1")
+	Press("PADDRIGHT", window.pool[2])
+	equal(#Lines("YES: pool"), 1, "a button shown after the join is reached: it was in the map, hidden")
+	Select(window.redraw)
+	map[window.fresh] = nil
+	window.redraw:GetScript("OnClick")(window.redraw)
+	check(window.fresh:GetParent() == window and window.fresh:IsShown(), "Redraw 2: Added is parented in")
+	check(map[window.fresh], "and the map built again has it")
+	Press("PADDRIGHT", window.fresh)
+	equal(#Lines("YES: rescan"), 1, "the cursor reaches it")
+	window.redraw:GetScript("OnClick")(window.redraw)
+	check(window.buttons[1]:IsShown() and not window.pool[1]:IsShown() and not window.fresh:IsShown(), "Redraw 3: the first row back")
+	MOCK.EnterCombat()
+	window:Show()
+	Select(window.redraw)
+	window.redraw:GetScript("OnClick")(window.redraw)
+	equal(#Lines("Redraw: not in a fight"), 1, "Redraw does nothing in a fight")
+	window:Hide()
+	MOCK.LeaveCombat()
+	ns.ListTest.Start("stop")
+	equal(#Lines("answer · after a rescan the cursor reaches a button parented in after the join: YES"), 1, "the summary answers the rescan")
+	SMART_NAV_INPUT_DIRECTION, SmartNavigation_AddIgnoreInputNavigationOverride = nil, nil
+	for _, name in ipairs({ "GetCurrentButton", "SetTargetButtonForFrame", "RefreshButtonGroups", "currentButton" }) do
+		nav[name] = nil
+	end
+
 	-- In a fight it doesn't start.
 	MOCK.combat = true
 	ns.ListTest.Start("")

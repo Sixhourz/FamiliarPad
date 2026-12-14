@@ -50,7 +50,7 @@
   a move is an index into that grid (`GetButtonInDirectionGrid` l.1399), so the grid of the All layout still names
   cells a tab moved or left with no anchor. The grid is built only by `RefreshButtonGroups` (l.1773), called from
   the bag's own `UpdateSearchBox` (in `Update`) and one frame after its `OnShow`; every such method is behind
-  `EnsureIsSecure` or `SecureHelper:WrapFunction`, so add-on code can neither call it nor select a button. The
+  `EnsureIsSecure` or `SecureHelper:WrapFunction`, so add-on code can neither call it nor select a button in a fight (out of one the wrapped ones run: window-cursor.md). The
   bag's `Update` runs on `BAG_UPDATE` (a frame later), `BAG_NEW_ITEMS_UPDATED`, `QUEST_ACCEPTED`,
   `UNIT_QUEST_LOG_CHANGED` for the player, and from `OpenBag` / `OpenAllBags` with force. So tabs that move cells
   need one of those events from a harmless call. PROBED in the game (the author's log, 12 Dec 2:16 PM, bag open):

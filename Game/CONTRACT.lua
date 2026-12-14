@@ -36,6 +36,10 @@ Game.CONTRACT = {
 	{ "GamepadRadial", "table", "the Start wheel (Game.Radial; it loads with Blizzard_GamePad)" },
 	{ "GamepadMode.FrameControlsManager.FrameShown", "function", "a window of FamiliarPad's own joins the list (Game.JoinList: /fpad listtest, Add-on Buttons)" },
 	{ "GamepadMode.FrameControlsManager.FrameHidden", "function", "and leaves it (Game.LeaveList: /fpad listtest, Add-on Buttons)" },
+	{ "SmartNavigation.SetTargetButtonForFrame", "function", "the cursor put on a button of FamiliarPad's own window (Game.PointAt: /fpad listtest)" },
+	{ "SmartNavigation.RefreshButtonGroups", "function", "the cursor's map of FamiliarPad's own window built again (Game.Rescan: /fpad listtest)" },
+	{ "SmartNavigation_AddIgnoreInputNavigationOverride", "function", "the cursor stays on a row for Left / Right (Game.HoldSideways: /fpad listtest)" },
+	{ "SMART_NAV_INPUT_DIRECTION", "table", "the cursor's directions, for the override (Game.HoldSideways, Game.FunctionJump)" },
 	-- Hide Chat (Core/ChatHide/Gamepad.lua, Forever Chat Toggle's engine, kept as it is: rule 11) reads these itself.
 	{ "GamepadMode.FrameControlsManager.topSuspendedFrame", "nil-or-table", "Hide Chat's freeze guard walks the suspend chain (GP.SuspendLoop)" },
 }
