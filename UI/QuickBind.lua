@@ -93,11 +93,12 @@ local S, C = UI.SIZES, UI.COLOR
 
 local Quick = {}
 UI.QuickBind = Quick
+local part = ns.Part("QuickBind")
 
 local overlay
 -- state: layer = the layer shown; sel = the button selected, { layer, spot, own, loose };
 -- choosing = { layer, spot } while the flyout is open; carry = an entry of the lists in hand
--- (from Keybindings › Binds); reopen = the window was open; back = the page to show again;
+-- (from Keybindings › Binds); back = the page to show again (the owner says whether the window comes back);
 -- once = opened for one button's Choose Action (Button rules' Otherwise): leave when it is done.
 -- sel.own is what is in hand (ns.ButtonOwn), nil for a button with nothing to move. sel.loose:
 -- what is in hand has no button under it (a landing pushed it out); sel's button is the empty
@@ -1312,17 +1313,13 @@ local function Make()
 	overlay.flyTab.padlineOverhang = true -- (it hangs under the flyout on purpose, as the game's legend under its box)
 
 	overlay:SetScript("OnGamePadButtonDown", function(self, key)
-		if not InCombatLockdown() then -- (blocked in a fight)
-			self:SetPropagateKeyboardInput(false)
-		end
+		UI.PassKey(self, false)
 		Quick.Pad(UI.KeySpot(key))
 	end)
 	overlay:EnableKeyboard(true)
 	overlay:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
-		if not InCombatLockdown() then
-			self:SetPropagateKeyboardInput(not escape)
-		end
+		UI.PassKey(self, not escape)
 		if escape then
 			Quick.Leave()
 		end
@@ -1344,16 +1341,14 @@ end
 -- spot }: Choose Action for that button and nothing else; how.back: the page of FamiliarPad's
 -- window to show again after (Keybindings › All Actions if none); how.slot, with how.choose: the flyout
 -- picks for a place that is not the button's bind (UI.Flyout's Aim).
-local EnterNow, LeaveNow
+-- (Gamepad mode off and a fight refuse it in the owner, Core/Lifecycle.lua: part.Screen.)
+local EnterNow, LeaveNow, screen
+local closed -- (how it last closed: { back, after } for the window's return)
 function Quick.Enter(how)
-	return ns.Timed("quick bind: open", EnterNow, how)
+	return ns.Timed("quick bind: open", screen.Open, how)
 end
 function EnterNow(how)
-	if ns.Asleep() or state then
-		return false
-	end
-	if InCombatLockdown() then
-		ns.Print("Quick Bind can't open in combat.")
+	if state then
 		return false
 	end
 	if not (UI.Bar and UI.Bar.Box and UI.Bar.Box()) then
@@ -1368,14 +1363,10 @@ function EnterNow(how)
 	if how and how.walk and UI.BindWalk then
 		UI.BindWalk.Start() -- (the Bind step's Try It: UI/BindWalk.lua)
 	end
-	if UI.window and UI.window:IsShown() then
-		state.reopen = true
-		UI.window:Hide()
-	end
 	UI.BindCancel()
 	overlay:Show()
 	-- (Asked of the pad itself, as FamiliarPad's window does for a layer held: UI.HeldLayer.)
-	state.ticker = C_Timer.NewTicker(0.05, Quick.Update)
+	state.ticker = part.Ticker(0.05, Quick.Update)
 	if state.carry then
 		SayCarry(state.carry, state.carry.flyout and FLYOUT_WHERE or "Hold {lt}, {rt}, {lb} or {rb} first for that set")
 	else
@@ -1391,15 +1382,17 @@ function EnterNow(how)
 	return true
 end
 
+-- quiet: FamiliarPad's window stays shut and the setup guide isn't told (Close from a list, a fight).
 function Quick.Leave(quiet)
-	return ns.Timed("quick bind: close", LeaveNow, quiet)
+	return ns.Timed("quick bind: close", screen.Close, quiet and "quiet" or nil)
 end
-function LeaveNow(quiet)
+function LeaveNow(why)
 	if not state then
 		return
 	end
-	local reopen, back = state.reopen and not quiet, state.back
+	local quiet = why ~= nil
 	local after = not quiet and state.after or nil
+	closed = { back = state.back, after = after }
 	if UI.ChoiceListParent() == overlay then
 		UI.CloseChoiceList()
 	end
@@ -1422,34 +1415,33 @@ function LeaveNow(quiet)
 	end
 	if after then
 		after() -- (the setup guide's Bind step: back to the guide, UI/Setup.lua)
+	end
+	if why == "fight" then
+		ns.Print("Quick Bind closed: a fight started.")
+	end
+end
+
+-- The window it hid comes back (the owner calls this only after a close that isn't quiet).
+local function Reopen()
+	local back = closed and closed.back
+	if (closed and closed.after) or not UI.Open then
 		return
 	end
-	if reopen and UI.Open then
-		if back and back.section and back.tab and not back.hidden then
-			UI.Open(back.section, back.tab)
-		else
-			UI.Open("Keybindings", "All Actions")
-			if back then
-				UI.ShowPage(back)
-			end
+	if back and back.section and back.tab and not back.hidden then
+		UI.Open(back.section, back.tab)
+	else
+		UI.Open("Keybindings", "All Actions")
+		if back then
+			UI.ShowPage(back)
 		end
 	end
 end
 
--- A fight: the pad is the player's at once (the event comes before the lockdown).
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if state then
-		Quick.Leave(true)
-		ns.Print("Quick Bind closed: a fight started.")
-	end
-end)
--- The game's Gamepad mode goes off: FamiliarPad is off.
-ns.Listen("ACTIVE_CHANGED", function(_, on)
-	if not on and state then
-		Quick.Leave(true)
-	end
-end)
+-- The owner refuses it with Gamepad mode off or in a fight, closes it as a fight starts (the event
+-- comes before the lockdown: the pad is the player's at once) and with Gamepad mode off.
+screen = part.Screen({ name = "Quick Bind", Open = EnterNow, Close = LeaveNow, IsOpen = Quick.IsOpen,
+	overWindow = "reopen", Reopen = Reopen })
 
-ns.Command("bind", function()
+part.Command("bind", function()
 	Quick.Enter()
 end, "Quick Bind: move and change buttons on your real bar")

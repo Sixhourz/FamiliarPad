@@ -974,7 +974,6 @@ PART_WAITING = {
     "UI/Actions.lua",
     "UI/Flyout.lua",
     "UI/QuickMark.lua",
-    "UI/QuickBind.lua",
     "UI/BindWalk.lua",
     "UI/GameBind.lua",
     "UI/Pages/Home.lua",
@@ -1134,7 +1133,6 @@ RAW_SETTING_WRITE = re.compile(r'(?<![\w.])(SetCVar|C_CVar\.SetCVar|C_CVar\.SetC
 # files that only react to a fight's start, each with why.
 REGEN_START_WAITING = {
     "UI/Shell.lua",  # the window closes (step E)
-    "UI/QuickBind.lua",  # Quick Bind closes (step E)
     "UI/EditMode.lua",  # Edit Mode closes (step E)
     "UI/Setup.lua",  # the setup guide closes (step E)
     "UI/MinimapPoint.lua",  # Point at Minimap stops (step E)
@@ -1153,12 +1151,12 @@ REGEN_START_REACTS = {
 # Promise 11: a screen's own fight refusal for an open, UI.PadKeys outside the owner, and a file asking
 # another screen whether it is open (ns.ScreenOpen, screen.IsOpen) fail; the waiting lists only shrink.
 SCREEN_REFUSAL = re.compile(r"can't open in combat|waits until the fight|opens after the fight")
-SCREEN_REFUSAL_WAITING = {"UI/EditMode.lua", "UI/QuickBind.lua", "UI/Setup.lua"}
+SCREEN_REFUSAL_WAITING = {"UI/EditMode.lua", "UI/Setup.lua"}
 SCREEN_REFUSAL_KEPT = {"Core/ChatHide/Engine.lua": "Hide Chat's own guard (rule 11)"}
 SCREEN_ASK = re.compile(r"UI\.(\w+)\.IsOpen\(\)|UI\.window:IsShown\(\)")
 SCREEN_ASK_WAITING = {
     "UI/Mouse.lua": 1, "UI/Shell.lua": 2, "UI/Confirm.lua": 1, "UI/TargetTooltip.lua": 1,
-    "UI/InteractPrompt.lua": 3, "UI/GameMenu.lua": 1, "UI/QuickBind.lua": 1, "UI/GameBind.lua": 1,
+    "UI/InteractPrompt.lua": 3, "UI/GameMenu.lua": 1, "UI/GameBind.lua": 1,
     "UI/Pages/AllActions.lua": 2, "UI/Pages/Minimap.lua": 1, "UI/EditMode.lua": 2, "UI/BagMenu.lua": 1,
     "UI/AddonButtons.lua": 1, "UI/BagMoves.lua": 2, "UI/Setup.lua": 2,
 }

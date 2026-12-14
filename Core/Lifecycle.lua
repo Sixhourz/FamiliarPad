@@ -51,11 +51,14 @@
 -- and the owner does for every one what each did by itself:
 --
 --   local screen = part.Screen({ name = "Minimap Settings", Open = OpenNow, Close = CloseNow,
---       IsOpen = fn, fight = nil | "opens" | "stays", overWindow = nil | "hide", Off = fn, Keep = fn })
+--       IsOpen = fn, fight = nil | "opens" | "stays", overWindow = nil | "hide" | "reopen", Reopen = fn,
+--       Off = fn, Keep = fn })
 --   screen.Open(...)     refused with Gamepad mode off (the one line), with the part's own switch off
 --                        (spec.Off() says it, if the screen says anything), and in a fight with the game's
 --                        red line (ns.RefuseInFight) unless fight is "opens" or "stays"; else spec.Open(...).
---                        overWindow "hide": FamiliarPad's window goes as the screen opens.
+--                        overWindow "hide": FamiliarPad's window goes as the screen opens; "reopen": and
+--                        spec.Reopen(why) brings it back after a close, unless why is "fight", "padoff",
+--                        "off" or "quiet" (the screen's own close that leaves the window shut).
 --   screen.Close(why)    spec.Close(why); why is "fight", "padoff" or the caller's own
 --   screen.IsOpen()
 --   screen.Keys(frame, button, spot, handler, skip)   every pad key is the screen's while frame shows
@@ -77,6 +80,7 @@ local OFF_LINE = "FamiliarPad is off while the game's Gamepad mode is off."
 
 local parts = {} -- in load order
 local screens = {} -- every part's screens, in the order made
+local QUIET_CLOSE = { fight = true, padoff = true, off = true, quiet = true }
 local openedCount = 0
 local byName = {}
 local padOn = true -- the game's Gamepad mode, as last looked (on until the login look, as before)
@@ -316,6 +320,8 @@ local function NewPart(name, opts)
 		assert(type(spec.name) == "string" and type(spec.Open) == "function" and type(spec.Close) == "function"
 			and type(spec.IsOpen) == "function", "part.Screen: name, Open, Close, IsOpen")
 		assert(spec.fight == nil or spec.fight == "opens" or spec.fight == "stays", "part.Screen: fight is \"opens\", \"stays\" or nil")
+		assert(spec.overWindow == nil or spec.overWindow == "hide" or (spec.overWindow == "reopen" and type(spec.Reopen) == "function"),
+			"part.Screen: overWindow is \"hide\", or \"reopen\" with a Reopen function")
 		local screen = { name = spec.name, part = part, spec = spec, at = 0 }
 		function screen.IsOpen()
 			return spec.IsOpen() and true or false
@@ -334,20 +340,31 @@ local function NewPart(name, opts)
 			if not spec.fight and ns.RefuseInFight() then
 				return false
 			end
+			local wasOpen = spec.IsOpen()
 			local opened = spec.Open(...)
-			if opened ~= false and spec.IsOpen() then
+			if opened ~= false and spec.IsOpen() and not wasOpen then
 				openedCount = openedCount + 1
 				screen.at = openedCount
+				screen.hidWindow = nil
 				local window = ns.UI and ns.UI.window
-				if spec.overWindow == "hide" and window and window:IsShown() then
+				if spec.overWindow and window and window:IsShown() then
+					screen.hidWindow = true
 					window:Hide() -- (one thing has the pad at a time)
 				end
 			end
 			return opened
 		end
 		function screen.Close(why)
-			if spec.IsOpen() then
-				ns.RunHandler(spec.name .. " close", spec.Close, why)
+			if not spec.IsOpen() then
+				return
+			end
+			ns.RunHandler(spec.name .. " close", spec.Close, why)
+			local hid = screen.hidWindow
+			screen.hidWindow = nil
+			-- (The window it hid comes back, but not after a fight, Gamepad mode or the part going off,
+			-- or a close the screen calls quiet.)
+			if hid and spec.overWindow == "reopen" and not QUIET_CLOSE[why] and not spec.IsOpen() then
+				ns.RunHandler(spec.name .. " reopen", spec.Reopen, why)
 			end
 		end
 		function screen.Keys(frame, button, spot, handler, skip)
