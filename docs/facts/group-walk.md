@@ -36,4 +36,21 @@
   some classes: it reads the stick, never the D-pad); {lt} pressed after {lb} fires nothing. The
   special action on a button moves the hold to that button.
   Twin: tests/test_groupwalk.lua "LT + LB held: Down starts at the group's first", "and the walk on LT + LB is as it was".
+- **File (71346): the {lb} picture under the group frames.** `raidtargetdpad.lua` (6856500)
+  `SetupFooter`: one prompted binding, `GamepadSharedUtility.CreatePromptedBinding(GAMEPAD_SHOULDER_LEFT,
+  nil, "")` (the key, no handler, no words), visibility `ALWAYS`, with the condition `CanUseFocusButton`
+  (no game window shown and only the core binding set active), in a
+  `CreatePromptedBindingFooter(self, "RaidTargetingFooter")`. `UpdateVisibility` hangs the footer from
+  `CompactRaidFrameContainer` in a raid, else `CompactPartyFrame`, and shows it only in a group in a
+  raid or with raid-style party frames; its `inputLegend` goes to strata MEDIUM. While the game's walk
+  runs it is hidden and `GroupTargeting`'s own footer shows instead (`grouptargeting.lua` 6856505
+  `SetupFooters`: `GAMEPAD_DPAD` "Select" and `GAMEPAD_SHOULDER_LEFT` `GROUP_TARGETING_CLOSE`). The key
+  is fixed in the game's code: the picture can't name another button without writing in the game's
+  prompted binding (its private controller code, rule 13).
+- **Plan, not built (the author, 14 Dec: the picture should say the walk's real buttons).** The game's
+  picture stays clear, as now. FamiliarPad hangs its own hint row (`UI.HintRow`, the game's look, as
+  Quick Bind's tab) on the same spot, the legend's own place under the frames, saying the walk's hold
+  from `ns.GroupWalkPlace()`: {lt} + {lb}, or the set and button the special action is on. Shown where
+  the walk works and no game window is open; while the hold is down it says {dpad} Select, as the game's.
+  A frame of FamiliarPad's anchored to the game's legend; nothing of the game's is written.
 - **Unseen in game:** the walk itself, in a fight, the prompt cleared, and the {lt} + {lb} hold.
