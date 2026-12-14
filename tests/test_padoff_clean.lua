@@ -169,6 +169,33 @@ local function Drawn(frame)
 	return false
 end
 
+-- Under the layer (ns.Layer, hidden with Gamepad mode off) nothing is visible, so Drawn finds nothing there
+-- whatever a part forgot to hide. A frame left shown under it would come back by itself when the layer
+-- shows (in the game: a box or prompt with no keys behind it), so it is named too: it and every parent up
+-- to the layer shown, and a texture or text of its own showing.
+local layer
+local function LeftUnderLayer(frame)
+	if not layer or frame == layer then
+		return false
+	end
+	local up = frame
+	while up and up ~= layer do
+		if not up:IsShown() or (up.GetAlpha and up:GetAlpha() == 0) then
+			return false
+		end
+		up = up.parent
+	end
+	if up ~= layer then
+		return false
+	end
+	for _, region in ipairs(frame.regions or {}) do
+		if region:IsShown() and (region.GetAlpha == nil or region:GetAlpha() > 0) then
+			return true
+		end
+	end
+	return false
+end
+
 local function Points(frame)
 	local list = {}
 	for point, args in pairs(frame.points or {}) do
@@ -234,6 +261,8 @@ local function Leaks(before)
 		if file then
 			if Drawn(frame) then
 				found["drawn: " .. file] = true
+			elseif LeftUnderLayer(frame) then
+				found["left shown under the layer: " .. file] = true
 			end
 			if frame:IsVisible() and frame.scripts and frame.scripts.OnUpdate then
 				found["ticking: " .. file] = true
@@ -347,6 +376,7 @@ end
 
 function Run(ns)
 	local UI = ns.UI
+	layer = ns.Layer
 	check(not ns.Active(), "logged in with Gamepad mode off: FamiliarPad is off")
 
 	-- 1. A login with it off writes no game setting.
@@ -427,6 +457,10 @@ function Run(ns)
 	Faded(found, ns)
 	Compare(found, "Gamepad mode off")
 	check(not ns.Layer:IsShown(), "off: the layer is hidden")
+	-- (The check itself: a frame a part left shown under the hidden layer is named.)
+	UI.Bar.root:Show()
+	check(Leaks(before)["left shown under the layer: UI/Bar.lua"], "a frame left shown under the hidden layer is named")
+	UI.Bar.root:Hide()
 
 	-- 4. On again: all back.
 	MOCK.GamepadMode(true)
