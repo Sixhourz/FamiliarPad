@@ -3,15 +3,15 @@
 --
 -- Promises (the spec's 2 and 3):
 --  2. The quests of the zone you are in come first under Quests, out of a fight, by the game's own
---     watch list only: the other zones' quests are untracked and tracked again, in the order they
---     had, each with its own watch type. Nothing is added that wasn't tracked, nothing is dropped.
---     In a fight it waits until the fight ends.
+--     watch list only: quests are untracked and tracked again, each keeping its order and its own
+--     watch type. Nothing is added that wasn't tracked, nothing is dropped. In a fight it waits until
+--     the fight ends. A list it can't put right is left as it is: it never goes round.
 --  3. A quest is in this zone when its quest log heading is the zone's name, or the game says it is
 --     on this map (C_QuestLog.IsOnMap).
 --
 -- Facts (docs/facts/tracker.md): the Quests part lists the watched quests by their watch index
 -- (questobjectivetracker.lua 959085, CompareQuestWatchInfos), so the order of the watch list is the
--- order shown; a quest watched again goes last. The game sorts the list itself on a zone change
+-- order shown; a quest watched again goes to the top (seen 14 Dec). The game sorts the list itself on a zone change
 -- (C_QuestLog.SortQuestWatches, blizzard_objectivetracker.lua 959083 OnEvent): this runs after it.
 
 local _, ns = ...
@@ -113,7 +113,38 @@ function ZoneQuests.Count()
 	return count
 end
 
--- Puts this zone's quests first. Returns how many quests were watched again (0: the order was right).
+-- Whether the list has an other zone's quest before this zone's last one.
+local function OutOfPlace(list)
+	local last = 0
+	for index, quest in ipairs(list) do
+		if quest.here then
+			last = index
+		end
+	end
+	for index = 1, last - 1 do
+		if not list[index].here then
+			return true
+		end
+	end
+	return false
+end
+local function Signature(list)
+	local ids = {}
+	for _, quest in ipairs(list) do
+		table.insert(ids, quest.questID)
+	end
+	return table.concat(ids, " ")
+end
+
+-- Puts this zone's quests first. Returns how many quests were watched again (0: the order was right,
+-- or it can't be put right).
+-- Seen in the author's game (13 Dec, Loch Modan): a quest watched again goes to the TOP of the game's
+-- list, so moving the other zones' quests turned the list upside down on every pass, twice a second,
+-- for good. Now this zone's quests are watched again, the last first, and where the first one lands
+-- is read: at the top, the rest follow it there; at the bottom (as the retail code reads), the other
+-- zones' quests are moved after it instead. A list it couldn't put right is never tried again until it
+-- or the zone changes, so it can't go round.
+local triedAndFailed -- the watch list as FamiliarPad left it when the order still wasn't right
 ns.SafeSlot("zone quests", { kind = "draw" })
 function ZoneQuests.Order()
 	if not ZoneQuests.On() then
@@ -124,43 +155,55 @@ function ZoneQuests.Order()
 		return 0
 	end
 	local log = C_QuestLog
-	if not (log and log.RemoveQuestWatch and log.AddQuestWatch) then
+	if not (log and log.RemoveQuestWatch and log.AddQuestWatch and log.GetQuestIDForQuestWatchIndex) then
 		return 0
 	end
 	local list = ZoneQuests.Watched()
-	-- (Only the other zones' quests before this zone's last one are out of place; if none is, nothing to do.)
-	local last = 0
-	for index, quest in ipairs(list) do
-		if quest.here then
-			last = index
-		end
-	end
-	local moving = {}
-	local outOfPlace = false
-	for index, quest in ipairs(list) do
-		if not quest.here then
-			table.insert(moving, quest)
-			if index < last then
-				outOfPlace = true
-			end
-		end
-	end
-	if not outOfPlace then
+	local key = tostring(ZoneQuests.ZoneName()) .. ": " .. Signature(list)
+	if not OutOfPlace(list) or key == triedAndFailed then
 		return 0
+	end
+	local here, others = {}, {}
+	for _, quest in ipairs(list) do
+		table.insert(quest.here and here or others, quest)
 	end
 	-- (All in one go, in this frame: the tracker lays itself out once after, and a quest whose block
 	-- is still there gets no fanfare, module.lua 5828602.)
 	local typeOf = log.GetQuestWatchType
-	for _, quest in ipairs(moving) do
-		quest.watchType = typeOf and typeOf(quest.questID) or nil
+	local function Again(quest)
+		local watchType = typeOf and typeOf(quest.questID) or nil
 		log.RemoveQuestWatch(quest.questID)
+		log.AddQuestWatch(quest.questID, watchType)
 	end
-	for _, quest in ipairs(moving) do
-		log.AddQuestWatch(quest.questID, quest.watchType)
+	local moved = 0
+	local last = here[#here]
+	Again(last)
+	moved = 1
+	local how
+	if log.GetQuestIDForQuestWatchIndex(1) == last.questID then
+		how = "to the top"
+		for index = #here - 1, 1, -1 do
+			Again(here[index])
+			moved = moved + 1
+		end
+	else
+		how = "others to the bottom"
+		for _, quest in ipairs(others) do
+			Again(quest)
+			moved = moved + 1
+		end
 	end
-	ns.Log("ui", "zone quests first (%s): %d other quests tracked again after %d of this zone",
-		tostring(ZoneQuests.ZoneName()), #moving, #list - #moving)
-	return #moving
+	local after = ZoneQuests.Watched()
+	if OutOfPlace(after) then
+		triedAndFailed = tostring(ZoneQuests.ZoneName()) .. ": " .. Signature(after)
+		ns.Log("ui", "zone quests first (%s): %d quests tracked again (%s), the order still isn't right: left as it is",
+			tostring(ZoneQuests.ZoneName()), moved, how)
+	else
+		triedAndFailed = nil
+		ns.Log("ui", "zone quests first (%s): %d quests tracked again (%s); %d of this zone first",
+			tostring(ZoneQuests.ZoneName()), moved, how, #here)
+	end
+	return moved
 end
 
 -- After a change, a moment later (one run for many events).

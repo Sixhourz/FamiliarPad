@@ -55,7 +55,18 @@ function BeforeLoad()
 	end
 	function C_QuestLog.AddQuestWatch(questID, watchType)
 		table.insert(MOCK.watchCalls, "add " .. questID .. " " .. tostring(watchType))
-		table.insert(MOCK.watches, questID)
+		-- (Seen in the author's game, 13 Dec, Loch Modan: a quest watched again goes to the TOP of the list.
+		-- MOCK.addAt = "bottom" for the retail reading; "log" keeps the quest log's order, which no reorder
+		-- can change.)
+		if MOCK.addAt == "bottom" then
+			table.insert(MOCK.watches, questID)
+		elseif MOCK.addAt == "log" then
+			table.insert(MOCK.watches, questID)
+			local rank = MOCK.logOrder
+			table.sort(MOCK.watches, function(a, b) return (rank[a] or 0) < (rank[b] or 0) end)
+		else
+			table.insert(MOCK.watches, 1, questID)
+		end
 		MOCK.watchTypes[questID] = watchType
 		MOCK.Fire("QUEST_WATCH_LIST_CHANGED", questID, true)
 	end
@@ -128,6 +139,42 @@ function Run(ns)
 	MOCK.Fire("QUEST_WATCH_LIST_CHANGED", KODO, true)
 	MOCK.Advance(1)
 	equal(#MOCK.watchCalls, calls, "an order already right is left alone (its own changes don't start it again)")
+
+	-- The author's Loch Modan list (13 Dec): one quest of this zone, last, under many of other zones.
+	-- Watched again it goes to the top; the others keep their order, and it is done in one pass.
+	MOCK.watches = { PALADIN, TIGER, CENTAUR, KODO }
+	MOCK.watchTypes = { [PALADIN] = 1, [TIGER] = 1, [CENTAUR] = 0, [KODO] = 1 }
+	MOCK.Fire("ZONE_CHANGED_NEW_AREA")
+	MOCK.Advance(1)
+	equal(Order(), CENTAUR .. " " .. KODO .. " " .. PALADIN .. " " .. TIGER, "a quest watched again goes to the top: this zone's are moved, last first, all keep their order")
+	MOCK.Advance(5)
+	equal(Order(), CENTAUR .. " " .. KODO .. " " .. PALADIN .. " " .. TIGER, "and it stays so: the list never flips back and forth")
+
+	-- Where a quest watched again goes to the bottom, the other zones' are moved after this zone's.
+	MOCK.addAt = "bottom"
+	MOCK.watches = { TIGER, KODO, PALADIN, CENTAUR }
+	MOCK.watchTypes = { [TIGER] = 1, [KODO] = 0, [PALADIN] = 1, [CENTAUR] = 0 }
+	MOCK.Fire("ZONE_CHANGED_NEW_AREA")
+	MOCK.Advance(1)
+	equal(Order(), KODO .. " " .. CENTAUR .. " " .. TIGER .. " " .. PALADIN, "at the bottom: this zone's first too")
+	MOCK.addAt = "log"
+
+	-- A list no reorder can change (kept in the quest log's order): tried once, then left alone.
+	MOCK.watches = { TIGER, CENTAUR }
+	MOCK.logOrder = { [TIGER] = 1, [CENTAUR] = 2 }
+	calls = #MOCK.watchCalls
+	MOCK.Fire("ZONE_CHANGED_NEW_AREA")
+	MOCK.Advance(1)
+	local once = #MOCK.watchCalls - calls
+	check(once > 0, "a list it can't put right is tried once")
+	MOCK.Advance(10)
+	MOCK.Fire("QUEST_LOG_UPDATE")
+	MOCK.Advance(10)
+	equal(#MOCK.watchCalls - calls, once, "and never again while it stays the same: no quest is untracked and tracked twice a second")
+	MOCK.addAt = nil
+	MOCK.watches = { KODO, CENTAUR, TIGER, PALADIN }
+	MOCK.watchTypes = { [TIGER] = 1, [KODO] = 0, [PALADIN] = 1, [CENTAUR] = 0 }
+	module:Update()
 
 	-- The heading and the fade.
 	module:Update()

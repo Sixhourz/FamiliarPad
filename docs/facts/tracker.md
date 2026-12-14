@@ -12,8 +12,7 @@
   only for the Quests module's blocks, so a Profession recipe line can't be reached with the pad. View
   Objectives is the Start wheel's Shortcuts entry (`FrameControlsManager:FrameShown(ObjectiveTrackerFrame)`).
 - **File.** The Quests module lists the watched quests by their watch index (`BuildQuestWatchInfos` and
-  `CompareQuestWatchInfos`, 959085: callings first, then `overridesSortOrder`, then the index); a quest
-  watched again goes to the end of the list. On `ZONE_CHANGED_NEW_AREA`, and on `ZONE_CHANGED` when the map
+  `CompareQuestWatchInfos`, 959085: callings first, then `overridesSortOrder`, then the index). On `ZONE_CHANGED_NEW_AREA`, and on `ZONE_CHANGED` when the map
   changed, the tracker calls `C_QuestLog.SortQuestWatches()` in its handler (what that sort does is
   unseen). With `autoQuestWatch` a new quest is watched (`MAX_QUEST_WATCHES` 25).
   `QUEST_WATCH_LIST_CHANGED` with added plays a fanfare only for a quest with no block yet.
@@ -26,9 +25,14 @@
   module's right-edge frames, beside the block, not inside it; the item button sets its secure
   `questLogIndex` attribute in the layout pass. So a module of an add-on's inside the container taints
   it, and fading a block leaves those buttons whole.
-- **Built (unseen in the game, main 13 Dec).** FamiliarPad's This Zone First (`Core/ZoneQuests.lua`) puts
-  this zone's quests first by `RemoveQuestWatch` then `AddQuestWatch(questID, watchType)` for the other
-  zones' quests, half a second after the zone events, out of a fight; its Look (`UI/GameTracker.lua`)
+- **Seen (the author's game, 14 Dec, Loch Modan, saved log).** A quest watched again
+  (`RemoveQuestWatch` then `AddQuestWatch`) goes to the TOP of the watch list (index 1), not the end:
+  moving 23 other zones' quests turned the list upside down on each pass, twice a second, for good (the
+  tracker "flipping"). This Zone First (`Core/ZoneQuests.lua`) now watches this zone's quests again, the
+  last first, reads where the first landed (top: the rest follow; bottom: the others are moved instead),
+  and never tries the same list in the same zone twice.
+  Twin: tests/test_objectives.lua "and it stays so: the list never flips back and forth"
+- **Built.** This Zone First runs half a second after the zone events, out of a fight; its Look (`UI/GameTracker.lua`)
   fades `Header.Text` under its own font string and other zones' blocks to half, after `Update`.
   "This zone" = the quest log heading equals the zone's name, or `C_QuestLog.IsOnMap`.
 - **Seen (the author's game, 13 Dec).** In an inn `GetRealZoneText()` names the inn ("Elk's Horn Inn"), not
