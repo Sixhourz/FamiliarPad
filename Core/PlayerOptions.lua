@@ -31,6 +31,9 @@ local function Ask(name, ...)
 	return value
 end
 
+-- Its part (Core/Lifecycle.lua): on while Gamepad mode is on and the switch is On, asleep in a fight.
+local part = ns.Part("PlayerOptions", { on = function() return ns.OptionsOn() end, fight = "sleep" })
+
 function ns.OptionsOn()
 	return ns.db ~= nil and type(ns.db.playerOptions) == "table" and ns.db.playerOptions.on ~= false
 end
@@ -62,7 +65,7 @@ end
 
 -- What the plate says now, or nil (promise 2): { label, name, unit, layer, spot, options }.
 function ns.OptionsNow()
-	if not ns.OptionsOn() or not ns.Active() then
+	if not part.on then
 		return nil
 	end
 	if InCombatLockdown() or Ask("UnitAffectingCombat", "player") then
@@ -93,21 +96,17 @@ local function Look()
 end
 ns.OptionsLook = Look
 for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_NAME_UPDATE" }) do
-	ns.On(event, Look)
+	part.On(event, Look)
 end
--- A fight starts: the plate fades out (promise 6); it looks again once the fight is over (Core/Safe.lua).
--- (Only while a player is targeted: with nobody, the target's change will say.)
-ns.On("PLAYER_REGEN_DISABLED", function()
-	Look()
-	if Ask("UnitExists", "target") and Ask("UnitIsPlayer", "target") then
-		C_Timer.After(0, function() ns.WhenSafe("player options look", Look) end)
-	end
-end)
-ns.Listen("BINDS_APPLIED", Look)
-ns.Listen("ACTIVE_CHANGED", Look)
+-- A fight starts: the part sleeps (Core/Lifecycle.lua), so the plate fades out (promise 6); it looks
+-- again once the fight is over. Gamepad mode off and the switch Off go the same way.
+part.Enable = Look
+part.Disable = Look
+part.Listen("BINDS_APPLIED", Look)
 
 function ns.SetOptions(on)
 	ns.db.playerOptions.on = on and true or false
 	ns.Log("bind", "Player Options Prompt: %s", on and "On" or "Off")
+	part.Look("Player Options Prompt " .. (on and "On" or "Off"))
 	Look()
 end

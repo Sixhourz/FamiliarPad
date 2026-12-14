@@ -37,6 +37,11 @@ local SCENE = {
 	"Immersion", -- (no switch of its own: Immersion Mode set on in the scene)
 	"VendorAuto", -- (Sell Junk and Repair All set on in the scene)
 	"HideChat", -- (chat hidden in the scene)
+	-- (The second build's parts, with their switches.)
+	"RezPrompt", -- (On at first)
+	"PlayerOptions", -- (On at first)
+	"InteractWatch", -- (on with Gamepad mode; asleep in a fight)
+	"InteractPrompt", -- (set On in the scene, by its switch)
 }
 local NOTHING_TO_SWITCH = {
 	"NameplateStart", -- (on with Gamepad mode: sets the nameplate start values once)
@@ -370,7 +375,7 @@ function Run(ns)
 	ns.db.addonButtons.on = true
 	UI.AddonButtons.Gather()
 	ns.db.bags.autoSell, ns.db.bags.autoRepair = true, true
-	ns.db.prompt.on = true
+	ns.SetPrompt(true)
 	ns.db.crosshair.look = "dotcircle"
 	UI.Crosshair.Apply()
 	ns.db.cast.show = "padline"

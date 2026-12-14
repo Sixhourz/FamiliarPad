@@ -29,6 +29,9 @@
 
 local _, ns = ...
 
+-- Its part (Core/Lifecycle.lua): on while Gamepad mode is on and the switch is On, asleep in a fight.
+local part = ns.Part("RezPrompt", { on = function() return ns.RezOn() end, fight = "sleep" })
+
 ns.defaults.rez = { on = true }
 
 -- The rez of each class, cast by name (the game casts the highest rank known). A druid's Rebirth
@@ -226,7 +229,7 @@ end
 
 -- What the rez plate says now, or nil (promise 2): { label, name, unit, layer, spot, icon, rez }.
 function ns.RezNow()
-	if not ns.RezOn() or not ns.Active() then
+	if not part.on then
 		return nil
 	end
 	if InCombatLockdown() or Ask("UnitAffectingCombat", "player") or Ask("UnitIsDeadOrGhost", "player") then
@@ -280,39 +283,45 @@ local function Watch()
 	ns.Send("REZ_TICK")
 end
 ns.RezLook = Watch
+-- The ticker runs while the part is on and the class knows its rez. The part is off with Gamepad mode
+-- off, the switch Off, and in a fight (it sleeps: off as the fight starts, back after it, Core/Lifecycle.lua).
 local ticker
-local function Start()
-	local want = ns.RezOn() and ns.Active() and ns.RezSpell() ~= nil and not InCombatLockdown()
-	if want and not ticker then
-		ticker = C_Timer.NewTicker(0.2, Watch)
-		Watch()
-	elseif not want and ticker then
+local function Stop()
+	if ticker then
 		ticker:Cancel()
 		ticker = nil
-		Aim(nil)
-		ns.Send("REZ_TICK")
+	end
+	if aimed and InCombatLockdown() then
+		-- (The press clears it in a fight by itself: PlayerInCombat in the press's snippet.)
+		ns.Log("press", "rez watch: off in a fight, the aim left for the press to ignore")
+	end
+	Aim(nil)
+	ns.Send("REZ_TICK")
+end
+local function Start()
+	local want = part.on and ns.RezSpell() ~= nil
+	if want and InCombatLockdown() then
+		-- (Not known whether a sleeping part can find itself on in a lockdown: a login in a fight.)
+		ns.Log("press", "rez watch: not started, in a fight")
+		want = false
+	end
+	if want and not ticker then
+		ticker = part.Ticker(0.2, Watch)
+		Watch()
+	elseif not want and ticker then
+		Stop()
 	end
 end
 ns.RezWatch = Start
-ns.Listen("BINDS_APPLIED", Start)
-ns.Listen("ACTIVE_CHANGED", Start)
-ns.On("SPELLS_CHANGED", Start)
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if not ticker then
-		return
-	end
-	ticker:Cancel()
-	ticker = nil
-	Aim(nil)
-	ns.Send("REZ_TICK")
-	-- (Back on at the fight's end, through the queue: Core/Safe.lua.)
-	C_Timer.After(0, function() ns.WhenSafe("rez watch", Start, { kind = "secure" }) end)
-end)
+part.Enable = Start
+part.Disable = Stop
+part.Listen("BINDS_APPLIED", Start)
+part.On("SPELLS_CHANGED", Start)
 
 function ns.SetRez(on)
 	ns.db.rez.on = on and true or false
 	ns.Log("bind", "Rez Prompt: %s", on and "On" or "Off")
 	ns.ApplyBinds("Rez Prompt " .. (on and "On" or "Off"))
-	Start()
+	part.Look("Rez Prompt " .. (on and "On" or "Off"))
 	ns.Send("REZ_TICK")
 end

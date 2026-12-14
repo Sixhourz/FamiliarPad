@@ -69,6 +69,12 @@ end
 
 -- Whether the Attack line is the player's: a spell or an item stands in it. (Interact Prompt On:
 -- never; the prompt's button decides instead, further down.)
+-- Its two parts (Core/Lifecycle.lua). The watch keeps the Attack line's mark: on with Gamepad mode,
+-- asleep in a fight (it marks nothing there). The prompt keeps its own: on with its switch, and awake in a
+-- fight, where an object in reach still shows (ns.PromptNow).
+local watchPart = ns.Part("InteractWatch", { fight = "sleep" })
+local promptPart = ns.Part("InteractPrompt", { on = function() return ns.PromptOn() end })
+
 function ns.InteractActive(group)
 	if ns.PromptOn and ns.PromptOn() then
 		return false
@@ -259,26 +265,37 @@ local function Watch()
 		ns.InteractMarked(ns.InteractMark())
 	end
 end
-local function Start()
-	local want = ns.InteractActive() and not ns.Asleep()
-	if want and not ticker then
-		ticker = C_Timer.NewTicker(0.15, Watch)
-		Watch()
-	elseif not want and ticker then
+local function Stop()
+	if ticker then
 		ticker:Cancel()
 		ticker = nil
 	end
 end
+local function Start()
+	local want = watchPart.on and ns.InteractActive()
+	if want and InCombatLockdown() then
+		-- (Not known whether a sleeping part can find itself on in a lockdown: a login in a fight.)
+		ns.Log("press", "interact watch: not started, in a fight")
+		want = false
+	end
+	if want and not ticker then
+		ticker = watchPart.Ticker(0.15, Watch)
+		Watch()
+	elseif not want and ticker then
+		Stop()
+	end
+end
 ns.InteractWatch = Start
 ns.InteractLook = Watch
-ns.Listen("INTERACT_CHANGED", Start)
-ns.Listen("BINDS_APPLIED", function()
+watchPart.Enable = Start
+watchPart.Disable = Stop
+watchPart.Listen("INTERACT_CHANGED", Start)
+watchPart.Listen("BINDS_APPLIED", function()
 	Start()
 	Watch()
 end)
-ns.Listen("ACTIVE_CHANGED", Start)
 for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_REGEN_ENABLED" }) do
-	ns.On(event, function()
+	watchPart.On(event, function()
 		if ticker then
 			Watch()
 		end
@@ -475,6 +492,7 @@ function ns.SetPrompt(on)
 			end
 		end
 	end
+	promptPart.Look("Interact Prompt " .. (on and "On" or "Off"))
 	Changed("Interact Prompt " .. (on and "On" or "Off"))
 end
 
@@ -494,35 +512,40 @@ local function PromptWatch()
 	ns.Send("PROMPT_TICK")
 end
 ns.PromptLook = PromptWatch
-local function PromptStart()
-	local want = ns.PromptOn() and ns.Active()
-	if want and not promptTicker then
-		promptTicker = C_Timer.NewTicker(0.1, PromptWatch)
-		PromptWatch()
-	elseif not want and promptTicker then
+local function PromptStop()
+	if promptTicker then
 		promptTicker:Cancel()
 		promptTicker = nil
 		ns.Send("PROMPT_TICK")
 	end
 end
+local function PromptStart()
+	if promptPart.on and not promptTicker then
+		promptTicker = promptPart.Ticker(0.1, PromptWatch)
+		PromptWatch()
+	elseif not promptPart.on then
+		PromptStop()
+	end
+end
 ns.PromptWatch = PromptStart
-ns.Listen("INTERACT_CHANGED", PromptStart)
-ns.Listen("BINDS_APPLIED", function()
+promptPart.Enable = PromptStart
+promptPart.Disable = PromptStop
+promptPart.Listen("BINDS_APPLIED", function()
 	PromptStart()
 	if promptTicker then
 		PromptWatch()
 	end
 end)
-ns.Listen("ACTIVE_CHANGED", PromptStart)
 for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_REGEN_ENABLED" }) do
-	ns.On(event, function()
+	promptPart.On(event, function()
 		if promptTicker then
 			PromptWatch()
 		end
 	end)
 end
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if ns.PromptMarked and ns.PromptOn() then
+-- (A reaction, not an off: the prompt stays awake in a fight; the mark goes back to "o" as it starts.)
+promptPart.On("PLAYER_REGEN_DISABLED", function()
+	if ns.PromptMarked then
 		ns.PromptMarked("o")
 	end
 end)
