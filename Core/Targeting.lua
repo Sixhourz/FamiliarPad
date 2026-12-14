@@ -360,7 +360,8 @@ end
 -- A shoulder that is also the game's stand-in for Ctrl, Shift or Alt (Forever's default:
 -- GamePadEmulateCtrl is PADLSHOULDER) doesn't arrive as a key of its own on the press, so
 -- Controller Forever sets that to "none" while LB is its button and puts it back after. The
--- same here: what it was is kept in the saved file and put back when the setting goes off.
+-- same here: held through the ledger (Core/Ledger.lua), which keeps what it was and puts it back when the
+-- setting goes off, and with Gamepad mode off.
 local EMULATE = { "GamePadEmulateCtrl", "GamePadEmulateShift", "GamePadEmulateAlt" }
 local SHOULDER_KEY = { PADLSHOULDER = true, PADRSHOULDER = true }
 local function ApplyEmulate(off)
@@ -368,19 +369,14 @@ local function ApplyEmulate(off)
 		for _, name in ipairs(EMULATE) do
 			local now = GetCVar(name)
 			if SHOULDER_KEY[now or ""] then
-				ns.db.emulateBefore = ns.db.emulateBefore or {}
-				ns.db.emulateBefore[name] = now
-				SetCVar(name, "none")
+				ns.Hold("shoulders", name, "none")
 				ns.Log("bind", "%s was %s: set to none while the shoulders are FamiliarPad's", name, now)
 			end
 		end
-	elseif ns.db.emulateBefore then
-		for name, value in pairs(ns.db.emulateBefore) do
-			if GetCVar(name) == "none" then
-				SetCVar(name, value)
-			end
+	elseif #ns.HeldBy("shoulders") > 0 then
+		for _, name in ipairs(ns.HeldBy("shoulders")) do
+			ns.Release("shoulders", name)
 		end
-		ns.db.emulateBefore = nil
 		ns.Log("bind", "the game's stand-in keys put back")
 	end
 end

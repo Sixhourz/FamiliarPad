@@ -6,11 +6,12 @@
 
 function BeforeLoad()
 	-- (A file of settings step 2, saved while on: FamiliarPad's start values and stick keys in the game.)
-	FamiliarPadDB = { version = 2, welcomed = true, stickButtonsBefore = "0",
+	FamiliarPadDB = { version = 2, welcomed = true, stickButtonsBefore = "0", emulateBefore = { GamePadEmulateCtrl = "PADLSHOULDER" },
 		nameplates = { started = true, before = { nameplateShowAll = "0" } } }
 	MOCK.cvarValues.nameplateShowAll = "1"
 	MOCK.cvarValues.GamePadStickAxisButtons = "1"
 	MOCK.cvarValues.GamePadCameraYawSpeed = "1.5"
+	MOCK.cvarValues.GamePadEmulateCtrl = "none"
 	MOCK.cvarValues.TwinCharSetting, MOCK.cvarValues.TwinSecureSetting = "a", "1"
 	MOCK.cvarInfo.TwinCharSetting = { character = true }
 	MOCK.cvarInfo.TwinSecureSetting = { secure = true }
@@ -21,7 +22,10 @@ function Run(ns)
 	-- The older file's before-values, moved.
 	equal(held.nameplateShowAll and held.nameplateShowAll.before, "0", "an older file: the nameplates' game value is in the ledger")
 	equal(held.GamePadStickAxisButtons and held.GamePadStickAxisButtons.before, "0", "and the ring sticks'")
-	check(ns.db.stickButtonsBefore == nil and ns.db.nameplates.before == nil, "the old places are gone")
+	local ctrl = held.GamePadEmulateCtrl
+	check(ctrl and ctrl.before == "PADLSHOULDER" and ctrl.by.shoulders or GetCVar("GamePadEmulateCtrl") == "PADLSHOULDER",
+		"and the shoulders' stand-in key (held, or given back at login with the shoulders the game's)")
+	check(ns.db.stickButtonsBefore == nil and ns.db.nameplates.before == nil and ns.db.emulateBefore == nil, "the old places are gone")
 	equal(GetCVar("nameplateShowAll"), "1", "on at login: FamiliarPad's value stays")
 
 	-- A hold and its release.

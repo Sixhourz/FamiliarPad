@@ -66,6 +66,19 @@ ns.UPGRADES = {
 			immersion.cvars = nil
 		end
 	end },
+	-- 5 (14 Dec): the shoulders' stand-in keys (GamePadEmulateCtrl / Shift / Alt, Core/Targeting.lua) go into
+	-- the ledger, taken as still held.
+	[5] = { account = function(db)
+		if type(db.emulateBefore) == "table" then
+			db.held = type(db.held) == "table" and db.held or {}
+			for cvar, before in pairs(db.emulateBefore) do
+				if db.held[cvar] == nil then
+					db.held[cvar] = { before = before, by = { shoulders = true }, out = false }
+				end
+			end
+		end
+		db.emulateBefore = nil
+	end },
 }
 ns.SETTINGS_VERSION = #ns.UPGRADES
 

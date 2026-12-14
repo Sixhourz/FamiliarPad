@@ -1176,9 +1176,7 @@ LEDGER_KEPT = {
     "UI/Pages/OnScreen.lua": "the game's settings shown on the page, the player's choices",
     "UI/Pages/Targeting.lua": "the game's targeting settings, the player's choices",
 }
-LEDGER_WAITING = {
-    "Core/Targeting.lua",  # GamePadEmulate*: the second build moves the file first (the overseer, 14 Dec)
-}
+LEDGER_WAITING = set()
 RAW_SETTING_WRITE = re.compile(r'(?<![\w.])(SetCVar|C_CVar\.SetCVar|C_CVar\.SetCVarBitfield)\s*\(|C_CVar\.SetCVarBitfield')
 
 
