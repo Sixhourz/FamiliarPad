@@ -403,7 +403,7 @@ local function OptionRows(piece)
 	-- (A piece the game sizes by width and height: the Chat Frame.)
 	for index, dim in ipairs(piece.dims or {}) do
 		table.insert(rows, { label = dim.label, get = function() return ("%d"):format(dim.get()) end,
-			change = function(by) EditMode.ResizeDim(index, by * piece.dims.step) end })
+			change = function(by) EditMode.ResizeDim(index, by * (dim.step or piece.dims.step)) end })
 	end
 	table.insert(rows, { label = "Position X", get = function() return Signed(state.places[piece][1]) end,
 		change = function(by) EditMode.MoveBy(by, 0, true) end })
@@ -623,10 +623,11 @@ end
 function EditMode.Resize(by)
 	local piece = state and state.held
 	if piece and piece.dims and not piece.scale then
-		-- (LT and RT size both ways at once; Options has the width and the height apart.)
+		-- (LT and RT size both ways at once; Options has the width and the height apart. A dim may
+		-- carry its own step: the cast bar's are its Cast Bar page sliders' steps.)
 		local sign = by > 0 and 1 or -1
-		EditMode.ResizeDim(1, sign * piece.dims.step * 2)
-		EditMode.ResizeDim(2, sign * piece.dims.step)
+		EditMode.ResizeDim(1, sign * (piece.dims[1].step or piece.dims.step * 2))
+		EditMode.ResizeDim(2, sign * (piece.dims[2].step or piece.dims.step))
 		return
 	end
 	if not (piece and piece.scale) then

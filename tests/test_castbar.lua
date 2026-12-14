@@ -295,6 +295,34 @@ function Run(ns)
 		piece.Preview(true)
 		check(CB.testing, "picked: the test cast runs on it")
 		piece.Preview(false)
+
+		-- LT and RT size it while held, as the other pieces (the author, 14 Dec: "I use L2 and R2 to change
+		-- the size"; it had no size, so they did nothing): the Cast Bar page's steps, 10 wide and 2 tall.
+		local EM = UI.EditMode
+		ns.db.cast.width, ns.db.cast.height = 280, 14
+		EM.Enter()
+		for _, each in ipairs(EM.State().pieces) do
+			if each.id == "castbar" then EM.State().at = each end
+		end
+		MOCK.Pad("PAD1")
+		check(EM.State().held and EM.State().held.id == "castbar", "picked up")
+		MOCK.Pad("PADRTRIGGER")
+		equal(ns.db.cast.width, 290, "RT: 10 wider")
+		equal(ns.db.cast.height, 16, "and 2 taller")
+		MOCK.Flush()
+		equal(math.floor(CB.Frame():GetWidth() + 0.5), 290, "the bar itself is wider")
+		for _ = 1, 40 do MOCK.Pad("PADLTRIGGER") end
+		equal(ns.db.cast.width, 150, "LT stops at the page's narrowest, 150")
+		equal(ns.db.cast.height, 12, "and its thinnest, 12")
+		MOCK.Pad("PAD4")
+		local names = {}
+		for _, row in ipairs(EM.State().options.rows) do table.insert(names, row.label) end
+		check(table.concat(names, ", "):find("Width, Height", 1, true), "its options: Width and Height")
+		MOCK.Pad("PAD2")
+		MOCK.Pad("PAD2")
+		equal(ns.db.cast.width, 280, "Put Back: its size as it was")
+		EM.Leave(true)
+		ns.db.cast.width, ns.db.cast.height = nil, nil
 	end
 	ns.db.cast.show = "game"
 	CB.Apply()

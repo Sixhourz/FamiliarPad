@@ -4,6 +4,8 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- FamiliarPad Edit Mode: {lt} and {rt} now size FamiliarPad's cast bar while you hold it, as they size the other pieces (10 wider and 2 taller a press, the Cast Bar page's own range); Options has Width and Height apart. Before, they did nothing on it.
+- The cast ring on the crosshair, the hold timer's ring and the XP rings fill behind the moving tip again. Before, the colour showed on the part ahead of the tip, so the progress seemed to vanish part way.
 - Rings: the Rings page and Choose Action's Rings tab no longer offer another class's empty rings (a paladin saw Stance Bar, Demons, Healthstones and Pet Actions). Your class's rings show even before they fill (a hunter's Pet Actions with no pet out), so does Quest Items, and so does any ring that is on a button now, so you can see and change it. Your own rings always show.
 - Walk Group Frames shows its buttons under your party or raid frames, where the game had its small {lb} picture: {lt} + {lb}, or the button you put the walk on. While you hold it, it says {dpad} Select. It shows under the plain party frames too, and goes while a game window is open.
 - New: Player Options Prompt (Targeting › Interact, On at first). Out of a fight, with any player targeted (friend or enemy) or yourself, a plate shows the button that opens their menu, the game's own Inspect (bare {top} out of the box, or wherever you put the special action Inspect), with their name and the game's Inspect picture. Nothing shows when Inspect is on no button. It fades out when a fight starts. No new bind: the press is the game's.

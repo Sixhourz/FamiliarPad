@@ -781,10 +781,28 @@ ns.OwnPiece({
 		CastBar.Place()
 	end,
 	Remember = function()
-		return { at = ns.db.cast.at, where = ns.db.cast.where }
+		return { at = ns.db.cast.at, where = ns.db.cast.where, width = ns.db.cast.width, height = ns.db.cast.height }
 	end,
 	Restore = function(before)
 		ns.db.cast.at, ns.db.cast.where = before.at, before.where
+		ns.db.cast.width, ns.db.cast.height = before.width, before.height
 		CastBar.Place()
 	end,
+	-- LT and RT size it while it's held, as the other pieces (the author, 14 Dec: "I use L2 and R2 to change
+	-- the size"; it had no size here, so they did nothing). Options has Width and Height apart. The same
+	-- range and steps as the Cast Bar page's Width and Height.
+	dims = {
+		step = 2,
+		Forget = function() end, -- (its size is FamiliarPad's own: nothing read from the game's layout)
+		{ label = "Width", step = 10, get = function() return Set("width") or 300 end,
+			set = function(value)
+				ns.db.cast.width = math.max(150, math.min(600, math.floor(value / 10 + 0.5) * 10))
+				CastBar.Place()
+			end },
+		{ label = "Height", step = 2, get = function() return Set("height") or 18 end,
+			set = function(value)
+				ns.db.cast.height = math.max(12, math.min(32, math.floor(value / 2 + 0.5) * 2))
+				CastBar.Place()
+			end },
+	},
 })
