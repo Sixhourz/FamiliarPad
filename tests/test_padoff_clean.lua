@@ -43,6 +43,7 @@ local NOTHING_TO_SWITCH = {
 	"Targeting", -- (FamiliarPad's Targeting set On in the scene)
 	"StickHold",
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
+	"KeyOwner", -- (on with Gamepad mode: the keys FamiliarPad binds)
 }
 
 local ROOT = "Interface/AddOns/FamiliarPad/"

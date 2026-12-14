@@ -958,7 +958,6 @@ PART_WAITING = {
     "Game/CONTRACT.lua",
     "Core/Safe.lua",
     "Core/Upgrade.lua",
-    "Core/KeyOwner.lua",
     "Core/Devices.lua",
     "Core/Binds.lua",
     "Core/Crossbar.lua",

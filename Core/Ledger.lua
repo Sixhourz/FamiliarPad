@@ -6,6 +6,9 @@
 --
 --   ns.Hold(who, cvar, value)        FamiliarPad wants cvar at value (who: the feature, a word); the first
 --                                    hold of a setting keeps the game's value as "before"
+--                                    (Holding the value already held writes nothing, even if the game's
+--                                    value has drifted since: a holder that must say it again holds
+--                                    another value first, as the ring sticks do with "0" then "1".)
 --   ns.HoldsWaitInFights(who)        what who holds is never written in a fight (it waits for the end)
 --   ns.Release(who, cvar)            who lets go; when nobody holds it, the game's value goes back
 --   ns.Holds(who, cvar)              whether who holds it

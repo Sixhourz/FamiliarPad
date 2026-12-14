@@ -25,6 +25,11 @@
 --   KeyOwner.Command(owner, level, frame, key, command)  a key runs a command, or with nil lets go (SetOverrideBinding)
 --   KeyOwner.Declare(owner, level, keys, what)           keys bound in secure code, for the list only
 --   KeyOwner.Lines()                                     /fpad keys: each key, who holds it, at what level, what waits under it
+--
+-- Gamepad mode off (the lifecycle, step 5; part "KeyOwner", early in load order): the owner sleeps. Every
+-- key it wrote is let go, at every level; claims made while asleep are kept, not written; on again, it wakes
+-- and writes each claim as it stands. In a fight both wait for its end (ns.WhenSafe, keys); off and on again
+-- in the same fight leaves the keys as they are.
 
 local _, ns = ...
 local K = {}
@@ -41,6 +46,8 @@ local declared = {} -- owner -> { level, keys, what }
 local frameOf = {} -- owner -> the game frame its bindings went on (with the switch off)
 local seq = 0
 local frames = {} -- level -> the owner's frame for it, made the first time the switch is on
+local asleep = false -- (Gamepad mode off: nothing written)
+local part = ns.Part("KeyOwner")
 
 -- (The switch is read once, when the saved settings are in, and holds until the next /reload: a flip
 -- mid-session never changes which path writes, so no key is ever written half one way, half the other.)
@@ -102,6 +109,9 @@ local function AtLevel(key, level)
 end
 local written = {} -- level -> key -> true: what the owner's frame for that level holds now
 local function Put(key, level, claim)
+	if asleep then
+		return
+	end
 	local own = Frame(level)
 	written[level] = written[level] or {}
 	written[level][key] = claim and true or nil
@@ -157,7 +167,12 @@ function K.Clear(owner, gameFrame)
 		end
 	end
 	if not K.On() then
-		ClearOverrideBindings(gameFrame)
+		if not asleep then
+			ClearOverrideBindings(gameFrame)
+		end
+		return
+	end
+	if asleep then
 		return
 	end
 	-- (A level's frame with no claim left on it is cleared in one call, as the switch off does, not key by key:
@@ -199,6 +214,9 @@ end
 
 function K.Click(owner, level, gameFrame, key, button, mouse)
 	Record(owner, level, gameFrame, key, "click", button, mouse)
+	if asleep then
+		return
+	end
 	if not K.On() then
 		-- (The same call as the part made before: with no mouse button, four arguments, not a fifth nil.)
 		if mouse == nil then
@@ -214,11 +232,89 @@ end
 function K.Command(owner, level, gameFrame, key, command)
 	local before = claims[owner] and claims[owner][key]
 	Record(owner, level, gameFrame, key, "command", command)
+	if asleep then
+		return
+	end
 	if not K.On() then
 		SetOverrideBinding(gameFrame, true, key, command)
 		return
 	end
 	Write(key, before and before.level or level)
+end
+
+-- Asleep: every key let go, the claims kept. Awake: each claim written again, lowest level first, oldest
+-- first, as they were made.
+local function Sleep()
+	if K.On() then
+		for level, own in pairs(frames) do
+			if next(written[level] or {}) then
+				ClearOverrideBindings(own)
+				wipe(written[level])
+			end
+		end
+	else
+		local done = {}
+		for _, gameFrame in pairs(frameOf) do
+			if not done[gameFrame] then
+				done[gameFrame] = true
+				ClearOverrideBindings(gameFrame)
+			end
+		end
+	end
+	asleep = true
+	ns.Log("bind", "key owner: asleep, every key the game's")
+end
+local function Wake()
+	asleep = false
+	local list = {}
+	for owner, keys in pairs(claims) do
+		for key, claim in pairs(keys) do
+			table.insert(list, { owner = owner, key = key, claim = claim })
+		end
+	end
+	table.sort(list, function(a, b)
+		if RANK[a.claim.level] ~= RANK[b.claim.level] then
+			return RANK[a.claim.level] < RANK[b.claim.level]
+		end
+		return a.claim.at < b.claim.at
+	end)
+	for _, item in ipairs(list) do
+		local claim = item.claim
+		if K.On() then
+			if AtLevel(item.key, claim.level) == claim then
+				Put(item.key, claim.level, claim)
+			end
+		else
+			local gameFrame = frameOf[item.owner]
+			if claim.kind == "click" and claim.mouse == nil then
+				SetOverrideBindingClick(gameFrame, true, item.key, claim.target)
+			elseif claim.kind == "click" then
+				SetOverrideBindingClick(gameFrame, true, item.key, claim.target, claim.mouse)
+			else
+				SetOverrideBinding(gameFrame, true, item.key, claim.target)
+			end
+		end
+	end
+	ns.Log("bind", "key owner: awake, %d keys written again", #list)
+end
+local function Settle()
+	if part.on and asleep then
+		Wake()
+	elseif not part.on and not asleep then
+		Sleep()
+	end
+end
+local function Follow()
+	if InCombatLockdown() then
+		ns.WhenSafe("key owner: Gamepad mode", Settle, { kind = "keys" })
+	else
+		Settle()
+	end
+end
+part.Enable = Follow
+part.Disable = Follow
+function K.Asleep()
+	return asleep
 end
 
 function K.Declare(owner, level, keys, what)
@@ -246,7 +342,8 @@ function K.Lines()
 		table.insert(sorted, key)
 	end
 	table.sort(sorted)
-	local lines = { ("Key owner: %s"):format(K.On() and "On (FamiliarPad's keys written by one owner)" or "Off (each part binds as before; recorded only)") }
+	local lines = { ("Key owner: %s%s"):format(K.On() and "On (FamiliarPad's keys written by one owner)" or "Off (each part binds as before; recorded only)",
+		asleep and "; asleep (the game's Gamepad mode is off: every key the game's)" or "") }
 	if K.ReloadPending() then
 		table.insert(lines, ("Key owner after /reload: %s (the switch was changed; until then the path above stays)"):format(
 			K.On() and "Off" or "On"))
@@ -277,7 +374,7 @@ function K.Lines()
 	return lines
 end
 
-ns.Command("keys", function()
+part.Command("keys", function()
 	-- (Also into the saved file, kept with Debug off as the check's lines are: they were asked for.)
 	for _, line in ipairs(K.Lines()) do
 		ns.Print("%s", line)
