@@ -948,8 +948,6 @@ PART_WAITING = {
     "Core/Init.lua",
     "Core/Log.lua",
     "UI/Shell.lua",
-    "UI/MinimapPoint.lua",
-    "UI/ListTest.lua",
 }
 # Files that belong to another file's part, with why (the overseer, 14 Dec): Hide Chat's engine, which its part
 # starts, puts to sleep and wakes as one unit. The part must exist; the list never grows.
@@ -1111,8 +1109,6 @@ RAW_SETTING_WRITE = re.compile(r'(?<![\w.])(SetCVar|C_CVar\.SetCVar|C_CVar\.SetC
 # files that only react to a fight's start, each with why.
 REGEN_START_WAITING = {
     "UI/Shell.lua",  # the window closes (step E)
-    "UI/MinimapPoint.lua",  # Point at Minimap stops (step E)
-    "UI/ListTest.lua",  # the list test's window goes (step E)
 }
 REGEN_START_REACTS = {
     "Core/Lifecycle.lua": "the owner",
@@ -1123,6 +1119,7 @@ REGEN_START_REACTS = {
     "UI/Bar.lua": "the bar's look in a fight",
     "UI/GameBind.lua": "the spellbook's keys back to the game",
     "UI/BagMoves.lua": "a held move stops and its row goes (the game's bags, no screen of FamiliarPad's)",
+    "UI/ListTest.lua": "the probe's own fight step: its window leaves the list, then one join is tried in the fight",
 }
 # Promise 11: a screen's own fight refusal for an open, UI.PadKeys outside the owner, and a file asking
 # another screen whether it is open (ns.ScreenOpen, screen.IsOpen) fail; the waiting lists only shrink.

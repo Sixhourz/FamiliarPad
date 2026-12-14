@@ -212,6 +212,16 @@ function Run(ns)
 		nav[name] = nil
 	end
 
+	-- A run is a screen of the owner's: a fight doesn't end it (its fight step is the probe's own);
+	-- Gamepad mode off does, with its summary.
+	ns.ListTest.Start("")
+	MOCK.EnterCombat()
+	check(ns.ListTest.Running(), "a fight doesn't end the run")
+	MOCK.LeaveCombat()
+	MOCK.GamepadMode(false)
+	check(not ns.ListTest.Running(), "Gamepad mode off ends it")
+	MOCK.GamepadMode(true)
+
 	-- In a fight it doesn't start.
 	MOCK.combat = true
 	ns.ListTest.Start("")

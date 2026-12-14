@@ -295,5 +295,23 @@ function Run(ns)
 		check(not Edit.IsOpen() and not UI.window:IsShown(), how .. ": nothing reopens after it")
 	end
 
+
+	-- Point at Minimap (inside Minimap Settings): stopped as a fight starts and with Gamepad mode off,
+	-- refused in a fight with the red line.
+	local Point = UI.MinimapPoint
+	UI.MinimapMenu.Open()
+	check(Point.Start() and Point.IsOn(), "Point at Minimap starts")
+	MOCK.EnterCombat()
+	check(not Point.IsOn(), "a fight stops it")
+	wipe(errors)
+	check(not Point.Start(), "in a fight: refused")
+	equal(errors[1], ERR_NOT_IN_COMBAT, "with the game's red line")
+	MOCK.LeaveCombat()
+	UI.MinimapMenu.Open()
+	Point.Start()
+	MOCK.GamepadMode(false)
+	check(not Point.IsOn() and ns.heldStickTo == nil, "Gamepad mode off stops it, the stick given back")
+	MOCK.GamepadMode(true)
+	check(not Point.IsOn(), "on again: still off")
 	UIErrorsFrame, ERR_NOT_IN_COMBAT = nil, nil
 end

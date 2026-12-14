@@ -31,6 +31,7 @@ local UI = ns.UI
 
 local Point = {}
 UI.MinimapPoint = Point
+local part = ns.Part("MinimapPoint")
 
 local CROSS = "gamepad-mapquestlog-cursor-diamond-gold"
 Point.CROSS = CROSS
@@ -91,7 +92,7 @@ end
 
 -- After a frame: where the real pointer is, and what the game did with it (promise 4).
 local function Report(how, wantX, wantY, done)
-	C_Timer.After(0.1, function()
+	part.After(0.1, function()
 		local map = Map()
 		local px, py = GetCursorPosition()
 		local over = map and map.IsMouseOver and map:IsMouseOver()
@@ -193,9 +194,14 @@ function Point.Stop(why)
 		tally.moved, tally.refused, tally.stickMoved, tally.stickRefused)
 end
 
--- Promise 1: from a press on the menu's row.
+-- Promise 1: from a press on the menu's row. (Gamepad mode off and a fight refuse it in the owner,
+-- Core/Lifecycle.lua: part.Screen; it lives inside Minimap Settings, so the window is already gone.)
+local screen
 function Point.Start()
-	if on or InCombatLockdown() or not Map() then
+	return screen.Open()
+end
+local function StartNow()
+	if on or not Map() then
 		return false
 	end
 	if not mark then
@@ -246,9 +252,8 @@ function Point.Pad(spot)
 	return true
 end
 
-ns.On("PLAYER_REGEN_DISABLED", function()
-	Point.Stop("a fight")
-end)
+-- The owner stops it as a fight starts and with Gamepad mode off (why "fight", "padoff").
+screen = part.Screen({ name = "Point at Minimap", Open = StartNow, Close = Point.Stop, IsOpen = Point.IsOn })
 
 -- (For the tests.)
 function Point.Where() return x, y end

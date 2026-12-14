@@ -33,6 +33,7 @@ local Game = ns.Game
 
 local ListTest = {}
 ns.ListTest = ListTest
+local part = ns.Part("ListTest")
 
 local RUN_FOR = 300
 local window, tab, dimmed, holder
@@ -112,7 +113,7 @@ end
 ListTest.Answer = Answer
 
 local function Later(fn)
-	C_Timer.After(0, fn)
+	part.After(0, fn)
 end
 
 local function MakeButton(parent, text, onClick)
@@ -228,7 +229,7 @@ local function Heard(key)
 	if on == window.value and (spot == "dleft" or spot == "dright") then
 		window.number = window.number + (spot == "dleft" and -1 or 1)
 		window.value.label:SetText(("Value: %d"):format(window.number))
-		C_Timer.After(SETTLE, function()
+		part.After(SETTLE, function()
 			local now = Game.Pointed()
 			Answer("sideways", now == window.value, ("value %d, the cursor on %s"):format(window.number, Label(now)))
 		end)
@@ -436,15 +437,17 @@ local function Summary()
 end
 ListTest.Summary = Summary
 
+-- A run is its screen (Core/Lifecycle.lua): refused with Gamepad mode off and in a fight (the game's red
+-- line), and ended with Gamepad mode off. A fight doesn't end it: its fight step is the probe's own.
+local screen
 function ListTest.Start(kind)
 	if kind == "stop" then
 		Summary()
 		return
 	end
-	if InCombatLockdown() then
-		ns.Print("listtest: %s", ERR_NOT_IN_COMBAT or "not in a fight")
-		return
-	end
+	return screen.Open(kind)
+end
+local function StartNow(kind)
 	if not Game.FocusManager() then
 		ns.Print("listtest: the game's controller interface isn't on.")
 		return
@@ -472,7 +475,7 @@ function ListTest.Start(kind)
 	Log("bag test tab: %s", tab and "in the game's bag" or (made and "made" or "not made (close the bag and try again)"))
 	Join()
 	local this = run
-	C_Timer.After(RUN_FOR, function()
+	part.After(RUN_FOR, function()
 		if run == this then
 			Summary()
 		end
@@ -480,7 +483,10 @@ function ListTest.Start(kind)
 	ns.Print("listtest: on for 5 minutes. Open the bag first; use {rt} / {lt} between it and the test window; {bottom} on a test button and on the bag's Test Tab; on Value press {dleft} and {dright}; press {bottom} on Redraw, then {dright}; Redraw again, then {dright} from Redraw onto Added; Redraw a third time; close the test window with {right}. Then start a fight: the test window tries to come back; use {lt} / {rt} and {bottom} on it if it does; open the bag, {bottom} on Test Tab, use a potion. /fpad listtest stop ends it.")
 end
 
-ns.Command("listtest", function(rest)
+screen = part.Screen({ name = "List Test", Open = StartNow, Close = function() Summary() end,
+	IsOpen = ListTest.Running, fight = "stays" })
+
+part.Command("listtest", function(rest)
 	ListTest.Start((rest or ""):lower())
 end, "test a window of FamiliarPad's in the game's window list, and a tab in the game's bag (5 minutes)")
 
@@ -498,7 +504,7 @@ local function LeaveForFight(why)
 		window:Hide()
 	end
 end
-ns.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, state)
+part.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, state)
 	local types, states = Enum and Enum.AddOnRestrictionType, Enum and Enum.AddOnRestrictionState
 	if types and states and kind == types.Combat and state == states.Activating then
 		LeaveForFight("the fight's lock coming")
@@ -518,12 +524,12 @@ local function AfterFight()
 		Step("the fight is over")
 	end
 end
-ns.On("PLAYER_REGEN_DISABLED", function()
+part.On("PLAYER_REGEN_DISABLED", function()
 	LeaveForFight("a fight")
 	if not (run and window) or run.fightTried then
 		return
 	end
-	C_Timer.After(1, function()
+	part.After(1, function()
 		if not (run and InCombatLockdown()) or run.fightTried then
 			return
 		end
@@ -537,7 +543,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 			window:Hide()
 		end -- (listed: left up for the cursor and {lt} / {rt}; it leaves after the fight)
 		-- Then Add-on Buttons: the same ask, for the box (its buttons are other add-ons' frames).
-		C_Timer.After(2, function()
+		part.After(2, function()
 			local box = UI.AddonButtons
 			if not (run and InCombatLockdown() and box and box.FightTry) then
 				return
@@ -549,7 +555,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 	end)
 end)
 for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
-	ns.On(event, function(_, addon, call)
+	part.On(event, function(_, addon, call)
 		if run then
 			table.insert(run.blocked, { text = ("%s %s (%s)"):format(event == "ADDON_ACTION_BLOCKED" and "BLOCKED" or "FORBIDDEN",
 				tostring(call), tostring(addon)), step = run.step })
