@@ -1,15 +1,12 @@
--- Add-on Buttons in the game's window list (UI/AddonButtons.lua; the author, 14 Dec), Goldwright's way:
---  1. Opened out of a fight, the frame after it shows it joins the list; the game's cursor drives it, so the
---     box's own pad keys are let go. Its close handler (the game's B) closes it; closing leaves the list.
---  2. Listed when a fight starts, it stays open and usable (no flag lets an add-on join in a fight); closed
---     in the fight the game keeps it listed, and it leaves after.
---  3. /fpad listtest: in the fight the box opens and asks to join (the author: "test if it gets added during
---     mid-fight as well and see if that taints anything"); refused, it closes; listed, it stays up, a
---     close in the fight is refused by the game and the leave is made after the fight. Each answer
---     ("ab...") is in the summary.
---  4. With no window list (the controller interface off) the box keeps its own keys.
--- (A stand-in manager, as tests/test_listtest.lua: FrameShown / FrameHidden keep the list as
--- framecontrolsmanager.lua 7375357, and an add-on's call is refused in a fight, securehelper.lua 8587058.)
+-- Add-on Buttons and the game's window list (UI/AddonButtons.lua). The author, 14 Dec: one way of moving,
+-- FamiliarPad's own, so the box never joins in play; /fpad listtest keeps asking the game in a fight.
+--  1. With the game's list there, the box opens on its own keys, not listed.
+--  2. A fight closes it.
+--  3. /fpad listtest: in the fight the box opens and asks to join; refused, it closes; listed, it stays up,
+--     a close in the fight is refused by the game and the leave is made after the fight. The answers
+--     ("ab...") are in the summary.
+--  4. With no window list (the controller interface off) the same: its own keys.
+-- (A stand-in manager on the engine's: an add-on's call refused in a fight, securehelper.lua 8587058.)
 
 function BeforeLoad()
 	FamiliarPadDB = { debug = { on = true } }
@@ -67,28 +64,17 @@ function Run(ns)
 	SmartNavigation = hadNav or {}
 	local frame = Box.Frame()
 
-	-- 1.
+	-- 1. With the game's list there: not joined, its own keys (the author, 14 Dec: one way of moving).
 	Box.Open()
 	MOCK.Flush()
-	check(Box.IsOpen() and Box.Listed() and fcm.shownFrames[1] == frame, "opened: on the game's list")
-	check(On("PAD1") ~= "CLICK FamiliarPadAddonButtons:LeftButton", "its own keys let go: the game's cursor drives it")
-	equal(#Lines("addon buttons list: joined"), 1, "the join is logged")
-	equal(#Lines("the game gave the box the controller"), 1, "and the game's focus coming in")
-	check(frame.SmartNavigationCloseHandler(frame) == true, "the close handler says it handled B")
-	check(not Box.IsOpen() and #fcm.shownFrames == 0, "B closes it and it leaves the list")
+	check(Box.IsOpen() and not Box.Listed() and #fcm.shownFrames == 0, "opened: not on the game's list")
+	equal(On("PAD1"), "CLICK FamiliarPadAddonButtons:LeftButton", "its own keys")
+	equal(#Lines("addon buttons list: joined"), 0, "no join asked")
 
-	-- 2.
-	Box.Open()
-	MOCK.Flush()
-	equal(#fcm.shownFrames, 1, "open again: listed")
+	-- 2. A fight closes it.
 	MOCK.EnterCombat()
-	check(Box.IsOpen() and fcm.shownFrames[1] == frame, "a fight: listed, it stays open and on the list (the author, 14 Dec)")
-	equal(#Lines("kept open and listed into a fight"), 1, "logged")
-	frame.SmartNavigationCloseHandler(frame)
-	check(not Box.IsOpen() and Box.Listed(), "closed in the fight: the game refuses the leave")
+	check(not Box.IsOpen(), "a fight closes it")
 	MOCK.LeaveCombat()
-	MOCK.Flush()
-	check(not Box.Listed() and #fcm.shownFrames == 0, "and it leaves once the fight is over")
 
 	-- 3. The probe's try in a fight, refused (as the files say).
 	ns.ListTest.Start("")
@@ -119,10 +105,9 @@ function Run(ns)
 	takeInFight = false
 	check(Box.IsOpen() and fcm.shownFrames[#fcm.shownFrames] == frame, "a join taken in a fight: the box up and listed")
 	equal(#Lines("YES: abfightjoin"), 1, "answered yes")
-	equal(#Lines("YES: abfightfocus"), 1, "and the cursor reaching it")
+	equal(#Lines("addon buttons list: the game gave the box the controller (In Combat)"), 1, "and the cursor reaching it")
 	frame.SmartNavigationCloseHandler(frame)
 	check(not Box.IsOpen() and Box.Listed(), "closed in the fight: the game keeps it listed")
-	equal(#Lines("NO: abfightleave"), 1, "answered no")
 	MOCK.LeaveCombat()
 	MOCK.Flush()
 	check(not Box.Listed(), "after the fight it leaves the list")

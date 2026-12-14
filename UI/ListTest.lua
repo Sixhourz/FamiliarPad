@@ -12,8 +12,8 @@
 --      {bottom} on it logs whether it was in a fight. It stays until /reload.
 --   3. As a fight starts the test window leaves the list (an add-on can't take one out in a fight), and
 --      once in the fight the probe tries a join and logs whether the game refused it, as the files say.
---   4. Add-on Buttons, opened during the run, joins the list the same way (its answers start "ab"); in the
---      fight, after the test window, the box opens and asks to join too (Box.FightTry), left up if listed.
+--   4. In the fight, after the test window, Add-on Buttons opens and asks to join too (Box.FightTry), left
+--      up if listed (its answers start "ab"). Out of a fight it never joins (the author, 14 Dec).
 --   5. Every blocked or forbidden action while the probe runs is logged with the step before it.
 -- /fpad listtest taint: the same, plus one jump override given as a function on the window's first
 -- button (the way the facts say taints), to show the reads catch it. /reload after that run.
@@ -74,13 +74,10 @@ local CHECKS = {
 	{ "tab", "the bag's test tab is reached and pressed Out of Combat" },
 	{ "fighttab", "the bag's test tab is reached and pressed In Combat" },
 	{ "fightdim", "the tab dims the bag's items In Combat" },
-	-- Add-on Buttons (UI/AddonButtons.lua; the author, 14 Dec): open it during the run, out of a fight and in one.
-	{ "abjoin", "Add-on Buttons joins the list Out of Combat" },
-	{ "abfocus", "the cursor reaches Add-on Buttons" },
-	{ "abclick", "{bottom} clicks an add-on's button in it" },
-	{ "abclose", "{right} closes it" },
-	{ "ableave", "it leaves the list as it closes" },
+	-- Add-on Buttons (UI/AddonButtons.lua; the author, 14 Dec): opened by the probe in the fight, to ask
+	-- whether the game now lets an add-on's window join in one (it didn't on 14 Dec).
 	{ "abfightjoin", "Add-on Buttons joins the list In Combat" },
+	{ "abclick", "{bottom} clicks an add-on's button in it In Combat" },
 	{ "abfightfocus", "the cursor reaches it In Combat" },
 	{ "abfightclose", "{right} closes it In Combat" },
 	{ "abfightleave", "it leaves the list In Combat" },
@@ -330,7 +327,7 @@ function ListTest.Start(kind)
 			Summary()
 		end
 	end)
-	ns.Print("listtest: on for 5 minutes. Open the bag; use {rt} / {lt} between it and the test window; {bottom} on a test button and on the bag's Test Tab; close the test window with {right}. Open Add-on Buttons, {bottom} on a button, {right} to close. Then start a fight: the test window tries to come back; use {lt} / {rt} and {bottom} on it if it does; open the bag, {bottom} on Test Tab, use a potion. /fpad listtest stop ends it.")
+	ns.Print("listtest: on for 5 minutes. Open the bag; use {rt} / {lt} between it and the test window; {bottom} on a test button and on the bag's Test Tab; close the test window with {right}. Then start a fight: the test window tries to come back; use {lt} / {rt} and {bottom} on it if it does; open the bag, {bottom} on Test Tab, use a potion. /fpad listtest stop ends it.")
 end
 
 ns.Command("listtest", function(rest)

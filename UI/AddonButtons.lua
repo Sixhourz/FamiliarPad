@@ -202,14 +202,13 @@ local function Later()
 	end
 end
 
--- The game's window list ({lt} / {rt} between windows, the game's cursor, {right} closes): the box joins
--- it as it opens and leaves it as it closes, Goldwright's way (docs/facts/window-list.md, "Who does it"):
--- the manager's FrameShown / FrameHidden through Game.JoinList / Game.LeaveList, the frame after it shows,
--- out of a fight only (the game refuses an add-on's call in one), its own SmartNavigationCloseHandler.
--- Open when a fight starts, it stays listed and usable; closed in the fight, it leaves after it.
--- Asked by the author 14 Dec. Listed, the game's cursor drives the box and its keys are the
--- game's; not listed (the controller interface off, or refused), the box's own keys stay.
--- In a fight /fpad listtest tries one join on purpose (Box.FightTry), to see what the game does.
+-- The game's window list ({lt} / {rt} between windows): the box does NOT join it in play (the author,
+-- 14 Dec: one way of moving, FamiliarPad's own, in and out of a fight, rather than the game's out of one
+-- and ours in one). Joining was built and seen working out of a fight (main c5b6e74); the game refuses it
+-- in a fight (seen 14 Dec, docs/facts/window-list-who.md). Kept for /fpad listtest alone, so the probe can
+-- ask again if the game ever allows it: Box.FightTry opens the box in a fight and asks to join, the
+-- manager's FrameShown / FrameHidden through Game.JoinList / Game.LeaveList, with its own close handler;
+-- listed, the game's cursor drives it; closed in the fight, it leaves after it.
 local listed = false
 local function Said(key, yes, detail)
 	if ns.ListTest and ns.ListTest.Running and ns.ListTest.Running() then
@@ -672,14 +671,6 @@ function Box.Open()
 	keyHolder:Show()
 	Enter(Box.Selected(), true)
 	Box.Draw()
-	C_Timer.After(0, function()
-		if Box.IsOpen() and not InCombatLockdown() and JoinBox() then
-			keyHolder:Hide() -- (listed: the game's cursor and keys drive it)
-			Said("abjoin", true)
-		elseif Box.IsOpen() and Game.FocusManager() then
-			Said("abjoin", false)
-		end
-	end)
 	UI.Sound("open")
 	ns.Log("ui", "addon buttons: open (%d)", #shown)
 	return true
@@ -815,15 +806,13 @@ function Box.Make()
 	mark:Hide()
 end
 
--- A fight: listed, the box stays open and the game's cursor keeps it (the author, 14 Dec: no flag lets an
--- add-on join in a fight, securehelper.lua 8587058, so one opened before it stays). Closed in the fight,
--- the game refuses the leave and it leaves after (LeaveBox). Not listed (its own keys, which can't be
--- let go in a fight), it closes before the fight's lock, as before.
+-- A fight: the box closes before the fight's lock (its own keys can't be let go in one). Only the
+-- probe's box, listed by the game in a fight, stays.
 local function FightComing(why)
 	if Box.IsOpen() and not listed then
 		Box.Close(why)
 	elseif Box.IsOpen() then
-		ns.Log("check", "addon buttons list: kept open and listed into a fight")
+		ns.Log("check", "addon buttons list: kept open and listed into a fight (listtest)")
 	end
 end
 ns.On("PLAYER_REGEN_DISABLED", function()
