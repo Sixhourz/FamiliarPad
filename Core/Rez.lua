@@ -43,11 +43,12 @@ ns.REZ_SPELLS = {
 local HEALER_CLASS = { PALADIN = true, PRIEST = true, SHAMAN = true, DRUID = true }
 
 -- How plates share the screen (the author, 12 Dec 6:24 PM CT: "what if in the future there are 5
--- different things"): one plate per button, never more than PROMPT_MAX; when more buttons have
--- something to say, the highest in PROMPT_RANK show. Lines for one button never stack: the
--- Interact button's Loot, Interact and quest item are one line by the game's own order.
-ns.PROMPT_RANK = { "rez", "interact" }
-ns.PROMPT_MAX = 2
+-- different things"; 14 Dec 6:30 AM CT, after asking how games do it: one at a time, ranked): one
+-- plate, the highest in PROMPT_RANK that has something to say; the next shows once that one is
+-- done, out of reach or the target changes. Lines for one button never stack: the Interact
+-- button's Loot, Interact and quest item are one line by the game's own order.
+ns.PROMPT_RANK = { "rez", "interact", "options" }
+ns.PROMPT_MAX = 1
 function ns.PromptShows(kind, wanting)
 	local count = 0
 	for _, each in ipairs(ns.PROMPT_RANK) do

@@ -45,7 +45,7 @@ local function Sample()
 	if preview then
 		return preview
 	end
-	if wanted and ns.PromptOn() then
+	if wanted and ns.PromptOn() and not (UI.PromptPlate and UI.PromptPlate.AnyPreviewing()) then
 		return { label = ns.GameText("INTERACT", "Interact"), name = SAMPLE_NAME, sample = true }
 	end
 	return nil
@@ -267,12 +267,23 @@ end
 
 Prompt.Covered = Covered -- (First Steps' plate hides under the same things)
 
--- What the plate shows now, or nil (the tests read it): ns.PromptNow, unless covered or off.
-function Prompt.Now()
+-- What the plate would show with nothing ranked above it: ns.PromptNow, unless covered or off.
+function Prompt.Raw()
 	if not ns.PromptOn() or not ns.Active() or Covered() then
 		return nil
 	end
 	return ns.PromptNow()
+end
+
+-- What the plate shows now, or nil (the tests read it): its line, unless a plate ranked above
+-- it has one (one plate at a time, the author 14 Dec 6:30 AM CT; ns.PROMPT_RANK). The press
+-- is unchanged either way: only the plate waits.
+function Prompt.Now()
+	local now = Prompt.Raw()
+	if now and UI.PromptPlate and not ns.PromptShows("interact", UI.PromptPlate.Wanting()) then
+		return nil
+	end
+	return now
 end
 
 -- Each frame while shown: fade toward the words wanted, or away once they've been gone LINGER.
@@ -387,8 +398,9 @@ function Prompt.Update()
 		end
 	elseif frame then
 		want = nil
-		-- (Hidden at once where something covers the screen; else it lingers and fades.)
-		if Covered() or not ns.PromptOn() then
+		-- (Hidden at once where something covers the screen, or a plate ranked above has the
+		-- place; else it lingers and fades.)
+		if Covered() or not ns.PromptOn() or (not sample and Prompt.Raw()) or (UI.PromptPlate and UI.PromptPlate.AnyPreviewing()) then
 			frame:SetAlpha(0)
 			frame:Hide()
 		end
@@ -435,7 +447,7 @@ end
 function Prompt.Frame()
 	return frame
 end
--- The plate, made if it isn't yet, at its place (the Rez Prompt's plate sits just above it).
+-- The plate, made if it isn't yet, at its place (the other prompts' plates take the same place).
 function Prompt.Ensure()
 	if not frame then
 		Make()
@@ -456,6 +468,8 @@ end
 ns.Listen("PROMPT_TICK", Prompt.Update)
 ns.Listen("PROMPT_MARK", Prompt.Update)
 ns.Listen("INTERACT_CHANGED", Prompt.Update)
+ns.Listen("REZ_TICK", Prompt.Update)
+ns.Listen("OPTIONS_TICK", Prompt.Update)
 ns.Listen("DEVICE_CHANGED", function()
 	if frame and frame:IsShown() then
 		Fit()

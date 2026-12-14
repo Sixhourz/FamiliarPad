@@ -4,7 +4,8 @@
 --  3. The button on the plate is the one that holds the rez; the press rezzes the named player.
 --  4. Order: your dead friendly target; then healers, tanks, the rest.
 --  5. Nothing is set in a fight; in a fight the rez button is as it was.
---  6. Two plates at most, ranked (the author's pick, 6:25 PM): the rez plate sits above the Interact plate.
+--  6. One plate at a time, ranked (the author, 14 Dec 6:30 AM CT; was two at most, 12 Dec 6:25 PM): the rez
+--     first, in the Interact plate's place.
 
 local REDEMPTION, JUDGE = 7328, 20271
 local far = {}
@@ -135,20 +136,18 @@ function Run(ns)
 	equal(unit, nil, "the press is as it was")
 	MOCK.LeaveCombat()
 
-	-- 6. Two plates at most, ranked; the rez plate sits above the Interact plate.
-	check(ns.PromptShows("rez", { rez = true, interact = true }), "the rez and an Interact line: both show")
-	check(ns.PromptShows("interact", { rez = true, interact = true }), "both")
-	local saved = ns.PROMPT_RANK
-	ns.PROMPT_RANK = { "rez", "quest", "interact" }
-	check(not ns.PromptShows("interact", { rez = true, quest = true, interact = true }), "a third kind: the lowest waits")
-	ns.PROMPT_RANK = saved
+	-- 6. One plate at a time, ranked (the author, 14 Dec 6:30 AM CT): the rez first, in the Interact plate's place.
+	check(ns.PromptShows("rez", { rez = true, interact = true }), "the rez and an Interact line: the rez shows")
+	check(not ns.PromptShows("interact", { rez = true, interact = true }), "Interact waits")
+	check(ns.PromptShows("interact", { interact = true, options = true }), "Interact over Player Options")
+	check(not ns.PromptShows("options", { rez = true, options = true }), "Player Options waits for the rez")
 	now = Look()
 	UI.RezPrompt.Update()
 	local plate = UI.RezPrompt.Frame()
 	check(plate and plate:IsShown(), "the rez plate is up")
 	local _, anchor, relPoint = plate:GetPoint(1)
-	equal(anchor, UI.InteractPrompt.Frame(), "above the Interact plate's place")
-	equal(relPoint, "TOP", "its top")
+	equal(anchor, UI.InteractPrompt.Frame(), "in the Interact plate's place")
+	equal(relPoint, "CENTER", "its middle")
 
 	-- 1. Off: no plate, no aim, the press plain.
 	ns.SetRez(false)

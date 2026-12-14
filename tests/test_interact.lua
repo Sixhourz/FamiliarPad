@@ -221,15 +221,18 @@ function Run(ns)
 	end
 	-- Two rows, yours, under Interact Prompt's switch (Off: its other rows hidden); the game's
 	-- order a table under them (Variant A, 11 Dec).
-	local enemy, swing = page.rows[8], page.rows[9]
+	local enemy, swing = page.rows[9], page.rows[10]
 	equal(page.rows[1].label, "Interact Prompt", "Interact Prompt's switch on top")
 	-- (Rez Prompt under it, shown with the prompt Off too: Core/Rez.lua.)
 	equal(page.rows[2].label, "Rez Prompt", "Rez Prompt's switch under it")
 	check(page.rows[2].frame:IsShown(), "shown while the prompt is Off: it works alone")
-	for index = 3, 7 do
+	-- (Player Options Prompt under that, shown with the prompt Off too: Core/PlayerOptions.lua.)
+	equal(page.rows[3].label, "Player Options Prompt", "Player Options Prompt's switch under it")
+	check(page.rows[3].frame:IsShown(), "shown while the prompt is Off: it works alone too")
+	for index = 4, 8 do
 		check(not page.rows[index].frame:IsShown(), "its other rows hidden while it is Off: " .. page.rows[index].label)
 	end
-	page.selected = 7
+	page.selected = 8
 	page:Show()
 	equal(enemy.label, "On an Enemy", "the first row: On an Enemy")
 	equal(enemy.frame.value:GetText(), "Attack", "Attack to start")
@@ -248,7 +251,7 @@ function Run(ns)
 	MOCK.Pad("PADDDOWN")
 	equal(page.selected, 1, "the table can't be picked: Down wraps to the top row")
 	MOCK.Pad("PADDUP")
-	equal(page.selected, 8, "Up: On an Enemy again")
+	equal(page.selected, 9, "Up: On an Enemy again")
 	-- (A on On an Enemy: Choose Action from X on the real bar.)
 	MOCK.Pad("PAD1")
 	check(UI.QuickBind.IsOpen(), "A on On an Enemy opens Choose Action on the bar")
@@ -303,7 +306,7 @@ function Run(ns)
 	check(swing.frame:IsShown(), "Start Attack Too shows under it")
 	equal(swing.frame.value:GetText(), "On", "on to start")
 	MOCK.Pad("PADDDOWN")
-	equal(page.selected, 9, "Down: Start Attack Too")
+	equal(page.selected, 10, "Down: Start Attack Too")
 	MOCK.Pad("PADDRIGHT")
 	equal(ns.Interact().swing, false, "the D-pad switches Start Attack Too")
 	MOCK.Pad("PAD4")
@@ -335,7 +338,7 @@ function Run(ns)
 	UI.FitToScreen()
 	UI.ShowPage(page)
 	-- (Y on On an Enemy: Reset To Default.)
-	page.selected = 7
+	page.selected = 8
 	page:Show()
 	MOCK.Pad("PAD4")
 	equal(ns.Interact().attack, nil, "Y: Attack is back")

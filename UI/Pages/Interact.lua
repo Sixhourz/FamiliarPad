@@ -111,6 +111,12 @@ local function PromptRows()
 			set = function(value) ns.SetRez(value) end,
 			about = "Out of a fight, a dead player near you shows on a plate with the button your rez is on. "
 				.. "That press rezzes them, with nothing targeted. No new bind." },
+		-- (Player Options Prompt, Core/PlayerOptions.lua, board PlayerOptionsPrompt: works alone too.)
+		{ label = "Player Options Prompt", kind = "toggle", default = true, livePart = "options",
+			get = function() return ns.OptionsOn() end,
+			set = function(value) ns.SetOptions(value) end,
+			about = "Out of a fight, with a player targeted (you too), a plate shows the button that opens their menu: "
+				.. "the game's Inspect. No new bind." },
 		Setting("spot", "Button", "choice", "Which button is Interact while the prompt shows. Its own action is set in Keybindings, like any other button's.", {
 			choices = { { "bottom", "{bottom}" }, { "right", "{right}" }, { "left", "{left}" }, { "top", "{top}" } },
 			noTurns = true, -- (it moves a pick between buttons: never taking turns)
@@ -170,8 +176,8 @@ local function PromptLines()
 		{ when = "Something to use in reach in front of you", does = interact },
 		{ when = "A corpse with loot in reach", does = loot },
 		{ when = "Target can be talked to, in reach", does = interact },
-		{ when = "Target is a living enemy", does = own },
-		{ when = "An enemy in front, nothing targeted", does = own },
+		-- (One line for the two enemy cases since 14 Dec: the page gained Player Options Prompt's row.)
+		{ when = "A living enemy targeted, or in front with no target", does = own },
 		{ when = "In a fight: a corpse or a friend in front", does = interact .. " or " .. loot },
 		{ when = "Anything else", does = own },
 	}
@@ -194,7 +200,8 @@ local LIVE_NOTES = {
 	badge = "Live: the prompt with its badge, or without. Here a vendor's bag; in the world, what the thing is.",
 	["in"] = "Live: the prompt fades in again and again. Change it and Before and Now take turns.",
 	out = "Live: the prompt fades out again and again. Change it and Before and Now take turns.",
-	rez = "Live: the rez plate shows above the prompt with a sample name.",
+	rez = "Live: the rez plate shows in the prompt's place with a sample name.",
+	options = "Live: the Player Options plate shows in the prompt's place with a sample name.",
 }
 local function LiveRow()
 	local now = UI.Live.Current()
@@ -211,8 +218,9 @@ page.live = {
 	end,
 	Start = function() UI.InteractPrompt.Preview(true) end,
 	Stop = function()
-		UI.InteractPrompt.Preview(false)
 		UI.RezPrompt.Preview(false)
+		UI.OptionsPrompt.Preview(false)
+		UI.InteractPrompt.Preview(false)
 	end,
 	Target = function()
 		UI.InteractPrompt.Preview(true)
@@ -225,6 +233,9 @@ page.live = {
 		if row and row.livePart == "rez" then
 			return not ns.RezOn() and "turn Rez Prompt On to see its plate." or nil
 		end
+		if row and row.livePart == "options" then
+			return not ns.OptionsOn() and "turn Player Options Prompt On to see its plate." or nil
+		end
 		if not PromptOn() then
 			return "turn Interact Prompt On to see the prompt."
 		end
@@ -235,9 +246,15 @@ page.live = {
 	end,
 	Watch = function(row)
 		local part = row and row.livePart
+		-- (One plate at a time: the rez or Player Options sample takes the place of Interact's.)
 		UI.RezPrompt.Preview(part == "rez" and ns.RezOn())
+		UI.OptionsPrompt.Preview(part == "options" and ns.OptionsOn())
+		UI.InteractPrompt.Update()
 		if part == "rez" then
 			return UI.RezPrompt.Frame(), "the rez plate"
+		end
+		if part == "options" then
+			return UI.OptionsPrompt.Frame(), "the Player Options plate"
 		end
 		if not (part and PromptOn()) then
 			return nil
@@ -359,7 +376,7 @@ function page:Show()
 			y = y + S.row
 		end
 	end
-	y = y + 28
+	y = y + 16
 	self.tableTitle:ClearAllPoints()
 	self.tableTitle:SetPoint("TOPLEFT", self.body, "TOPLEFT", 2, -y - 4)
 	y = y + S.header

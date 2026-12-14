@@ -1,0 +1,234 @@
+-- The prompts' plates other than Interact's own (Rez Prompt, Player Options Prompt; boards RezPrompt,
+-- PlayerOptionsPrompt). One widget for each of them (rule 9): the Interact Prompt's look
+-- (UI.InteractPrompt.DressPlate, its text size, fades, Show Name, Show Badge and size), at the
+-- Interact plate's own place, since one plate shows at a time (the author, 14 Dec 6:30 AM CT;
+-- ns.PROMPT_RANK). The line: the button as its picture ("{lt} + {rt} + {left}"), the words, the
+-- name in the game's yellow, the badge at the right end (a spell's icon or a game atlas). A plain
+-- frame, never protected; hidden under the same things as the Interact Prompt.
+--
+-- UI.PromptPlate.New{ kind, frameName, sample, On = fn, Wanted = fn } -> a plate object with
+-- Line, Now, Update, Preview, Frame, Place, Tick. kind is its name in ns.PROMPT_RANK; Wanted()
+-- is what it would show with nothing ranked above it.
+
+local _, ns = ...
+local UI = ns.UI
+local C = UI.COLOR
+
+local Plate = {}
+UI.PromptPlate = Plate
+
+local HEIGHT, KEY = 34, 24
+local PAD_LEFT, PAD_RIGHT = 20, 26
+local BADGE, BADGE_GAP = 26, 6
+local LINGER = 0.25
+local YELLOW = "ffd100"
+
+local function Fade(key)
+	local value = ns.db.prompt[key]
+	return type(value) == "number" and value or ns.defaults.prompt[key]
+end
+
+-- The line: "{lt} + {rt} + {left} Redemption: Aldric".
+function Plate.Line(now)
+	local text = ns.BindKeys(now.layer, now.spot) .. " " .. now.label
+	if now.name and ns.db.prompt.name ~= false then
+		text = text .. ": |cff" .. YELLOW .. now.name .. "|r"
+	end
+	return text
+end
+
+-- What every kind of plate would show now, unranked (the rank reads it: ns.PromptShows).
+local kinds = {}
+function Plate.Wanting()
+	local wanting = { interact = UI.InteractPrompt.Raw() ~= nil }
+	for kind, plate in pairs(kinds) do
+		wanting[kind] = plate.Wanted() ~= nil
+	end
+	return wanting
+end
+
+-- Each plate's frame hidden at once (a plate ranked above has the place now).
+local function HideNow(frame)
+	if frame then
+		frame:SetAlpha(0)
+		frame:Hide()
+	end
+end
+Plate.HideNow = HideNow
+
+function Plate.New(spec)
+	local self = { kind = spec.kind }
+	local frame, want, wanted
+	local gone = 0
+
+	local function Place()
+		local prompt = UI.InteractPrompt.Ensure()
+		frame:SetScale(ns.db.prompt.scale or 1)
+		frame:ClearAllPoints()
+		frame:SetPoint("CENTER", prompt, "CENTER", 0, 0)
+	end
+	self.Place = Place
+
+	local function Fit()
+		local width = math.ceil(frame.text:GetStringWidth() or 0)
+		if frame.badge:IsShown() then
+			width = width + BADGE_GAP + BADGE
+		end
+		frame:SetWidth(PAD_LEFT + width + PAD_RIGHT)
+	end
+
+	local function Tick(elapsed)
+		local alpha = frame:GetAlpha() or 0
+		if want then
+			local time = Fade("fadeIn")
+			alpha = time > 0 and math.min(1, alpha + elapsed / time) or 1
+		else
+			gone = gone + elapsed
+			if gone >= LINGER then
+				local time = Fade("fadeOut")
+				alpha = time > 0 and math.max(0, alpha - elapsed / time) or 0
+			end
+		end
+		frame:SetAlpha(alpha)
+		if alpha <= 0 and not want then
+			frame:Hide()
+		end
+	end
+	self.Tick = function(elapsed)
+		if frame then
+			Tick(elapsed)
+		end
+	end
+
+	local function Make()
+		frame = CreateFrame("Frame", nil, UIParent)
+		UI.Name(frame, spec.frameName)
+		frame:SetHeight(HEIGHT)
+		frame:SetFrameStrata("MEDIUM")
+		frame:EnableMouse(false)
+		UI.InteractPrompt.DressPlate(frame, HEIGHT)
+		frame.text = UI.Text(frame, "GameFontHighlight", C.text)
+		frame.text.keySize = KEY
+		local file, _, flags = frame.text:GetFont()
+		if file then
+			frame.text:SetFont(file, 16, flags)
+		end
+		frame.text:SetPoint("LEFT", PAD_LEFT, 0)
+		frame.text:SetWordWrap(false)
+		frame.badge = frame:CreateTexture(nil, "ARTWORK")
+		frame.badge:SetSize(BADGE, BADGE)
+		frame.badge:SetPoint("LEFT", frame.text, "RIGHT", BADGE_GAP, 0)
+		frame.badge:Hide()
+		frame:SetAlpha(0)
+		frame:Hide()
+		frame:SetScript("OnUpdate", function(_, elapsed) Tick(elapsed) end)
+		UI.AddRoot(frame, true)
+	end
+
+	self.Line = Plate.Line
+	self.Wanted = function()
+		if UI.InteractPrompt.Covered() then
+			return nil
+		end
+		return spec.Wanted()
+	end
+
+	-- What the plate shows now, or nil (the tests read it): its line, when nothing ranked above
+	-- it has one (ns.PromptShows).
+	function self.Now()
+		if wanted and spec.On() then
+			return spec.sample
+		end
+		local now = self.Wanted()
+		if now and not ns.PromptShows(spec.kind, Plate.Wanting()) then
+			return nil
+		end
+		return now
+	end
+
+	function self.Update()
+		local now = self.Now()
+		if now then
+			if not frame then
+				Make()
+			end
+			want, gone = now, 0
+			frame.text:SetText(Plate.Line(now))
+			if ns.db.prompt.badge ~= false and (now.icon or now.atlas) then
+				if now.atlas then
+					frame.badge:SetTexCoord(0, 1, 0, 1)
+					frame.badge:SetAtlas(now.atlas)
+				else
+					frame.badge:SetTexture(now.icon)
+					frame.badge:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+				end
+				frame.badge:Show()
+			else
+				frame.badge:Hide()
+			end
+			Fit()
+			if not frame:IsShown() then
+				Place()
+				frame:Show()
+			end
+			if now.sample then
+				frame:SetAlpha(1)
+			end
+		elseif frame then
+			want = nil
+			-- (Covered, Off, or a plate ranked above wants the place: gone at once, never two
+			-- plates over each other. Else it lingers and fades: the thing went out of reach.)
+			if UI.InteractPrompt.Covered() or not spec.On() or self.Wanted() then
+				HideNow(frame)
+			end
+		end
+	end
+
+	-- The Interact page's Live Preview, while this plate's row is the one in view.
+	function self.Preview(on)
+		wanted = on or nil
+		self.Update()
+		if frame and not self.Now() then
+			HideNow(frame)
+		end
+		return wanted and frame or nil
+	end
+	function self.Previewing()
+		return wanted ~= nil
+	end
+
+	function self.Frame()
+		return frame
+	end
+
+	kinds[spec.kind] = self
+	ns.Listen(spec.tick, self.Update)
+	-- (Any plate's change may hand the place to another: each looks again.)
+	for _, tick in ipairs({ "PROMPT_TICK", "PROMPT_MARK", "INTERACT_CHANGED", "REZ_TICK", "OPTIONS_TICK" }) do
+		if tick ~= spec.tick then
+			ns.Listen(tick, function()
+				if frame and frame:IsShown() then
+					Place()
+				end
+				self.Update()
+			end)
+		end
+	end
+	ns.Listen("DEVICE_CHANGED", function()
+		if frame and frame:IsShown() then
+			self.Update()
+		end
+	end)
+	return self
+end
+
+-- Whether a plate other than Interact's is in the page's Live Preview (the Interact sample steps
+-- aside for it, one plate at a time).
+function Plate.AnyPreviewing()
+	for _, plate in pairs(kinds) do
+		if plate.Previewing() then
+			return true
+		end
+	end
+	return false
+end
