@@ -72,7 +72,9 @@ function UI.PadKeys(frame, button, secureSpot, handler, skip)
 	frame:HookScript("OnShow", function() Set(true) end)
 	frame:HookScript("OnHide", function() Set(false) end)
 	-- (FamiliarPad's own button bindings are set again after a fight and on spec changes; the
-	-- window's go on top again so they stay the newest.)
+	-- window's go on top again so they stay the newest. One listen on part "Window" per keys frame, for
+	-- other parts' screens too (screen.Keys): the window's part is on whenever any part is, and a screen's
+	-- keys frame only shows while its own part is on.)
 	part.Listen("BINDS_APPLIED", function()
 		if frame:IsShown() then
 			Set(true)

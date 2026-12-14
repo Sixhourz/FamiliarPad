@@ -103,7 +103,7 @@ local function GameShowsTarget()
 end
 
 local function Blocked()
-	if UI.window and UI.window:IsShown() then
+	if ns.ScreenIsOpen("Window") then
 		return true
 	end
 	if ns.RingOpen and ns.RingOpen() then

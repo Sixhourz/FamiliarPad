@@ -245,10 +245,10 @@ end
 
 -- Whether something of FamiliarPad's covers the screen, or the game's own does (promise 10).
 local function Covered()
-	if (UI.window and UI.window:IsShown()) or (ns.RingOpen and ns.RingOpen()) then
+	if ns.ScreenIsOpen("Window") or (ns.RingOpen and ns.RingOpen()) then
 		return true
 	end
-	if (UI.QuickBind and UI.QuickBind.IsOpen and UI.QuickBind.IsOpen()) or (UI.EditMode and UI.EditMode.IsOpen()) then
+	if ns.ScreenIsOpen("Quick Bind") or ns.ScreenIsOpen("Edit Mode") then
 		return true
 	end
 	local vehicle = _G.UnitHasVehicleUI

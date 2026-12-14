@@ -298,12 +298,12 @@ function page:OnPad(spot)
 		self.at = UI.GridMove(self.at or 1, count, COLUMNS, spot) -- (the window ticks: FocusKey)
 	elseif spot == "top" then
 		UI.QuickBind.Enter({ back = self })
-		return UI.QuickBind.IsOpen() or (Draw(self) or true)
+		return ns.ScreenIsOpen("Quick Bind") or (Draw(self) or true)
 	elseif spot == "bottom" and self.strip.focused then
 		return true
 	elseif spot == "bottom" and entry then
 		Bind(self, entry)
-		if UI.QuickBind.IsOpen() then
+		if ns.ScreenIsOpen("Quick Bind") then
 			return true
 		end
 	elseif spot == "left" and entry and not self.strip.focused then

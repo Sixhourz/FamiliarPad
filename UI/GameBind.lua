@@ -103,7 +103,7 @@ local function Wanted(key)
 	if not (ns.db and ns.db.spellbookQuickBind and part.on) then
 		return false
 	end
-	if InCombatLockdown() or not BookOpen() or (UI.QuickBind and UI.QuickBind.IsOpen()) then
+	if InCombatLockdown() or not BookOpen() or ns.ScreenIsOpen("Quick Bind") then
 		return false
 	end
 	if key == SQUARE then

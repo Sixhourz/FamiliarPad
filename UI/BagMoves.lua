@@ -169,10 +169,10 @@ local function Common()
 	if not (ns.db and ns.db.bagQuickMoves ~= false and part.on) or InCombatLockdown() then
 		return false
 	end
-	if UI.BagMenu and (UI.BagMenu.BagPadOn() or UI.BagMenu.IsOpen()) then
+	if UI.BagMenu and (UI.BagMenu.BagPadOn() or ns.ScreenIsOpen("Item Menu")) then
 		return false
 	end
-	if (UI.QuickBind and UI.QuickBind.IsOpen()) or ns.atVendor then
+	if ns.ScreenIsOpen("Quick Bind") or ns.atVendor then
 		return false
 	end
 	if (CursorHasItem and CursorHasItem()) or (SpellIsTargeting and SpellIsTargeting()) then

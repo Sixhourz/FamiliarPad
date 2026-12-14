@@ -1122,17 +1122,23 @@ SCREEN_REFUSAL = re.compile(r"can't open in combat|waits until the fight|opens a
 SCREEN_REFUSAL_WAITING = set()
 SCREEN_REFUSAL_KEPT = {"Core/ChatHide/Engine.lua": "Hide Chat's own guard (rule 11)"}
 SCREEN_ASK = re.compile(r"UI\.(\w+)\.IsOpen\(\)|UI\.window:IsShown\(\)")
-SCREEN_ASK_WAITING = {
-    "UI/TargetTooltip.lua": 1,
-    "UI/InteractPrompt.lua": 3, "UI/GameMenu.lua": 1, "UI/GameBind.lua": 1,
-    "UI/Pages/AllActions.lua": 2, "UI/Pages/Minimap.lua": 1,
-    "UI/BagMoves.lua": 2,
-}
+SCREEN_ASK_WAITING = {}  # (empty: every file asks the owner, ns.ScreenOpen / ns.ScreenIsOpen)
+
+
+SCREEN_NAME = re.compile(r'part\.Screen\(\{\s*name\s*=\s*"([^"]+)"')
+SCREEN_IS_OPEN = re.compile(r'ns\.ScreenIsOpen\("([^"]+)"\)')
 
 
 def screen_problems():
     problems = []
     names = [name.replace("\\", "/") for name in toc_files()]
+    # (A file asking for a screen by name names one that exists: a slip would read "closed" for ever.)
+    texts = {rel: (ADDON / rel).read_text(encoding="utf-8") for rel in names}
+    made = {name for text in texts.values() for name in SCREEN_NAME.findall(text)}
+    for rel, text in texts.items():
+        for asked in SCREEN_IS_OPEN.findall(text):
+            if asked not in made:
+                problems.append(f'{rel}: ns.ScreenIsOpen("{asked}") names no screen (part.Screen names: {", ".join(sorted(made))})')
     seen_start, seen_refusal = set(), set()
     for rel in names:
         text = (ADDON / rel).read_text(encoding="utf-8")

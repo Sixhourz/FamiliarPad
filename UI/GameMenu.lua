@@ -101,7 +101,7 @@ local function Open()
 	end
 	lastOpen = now
 	part.After(0, function()
-		if not (UI.window and UI.window:IsShown()) then
+		if not ns.ScreenIsOpen("Window") then
 			UI.Toggle()
 		end
 	end)

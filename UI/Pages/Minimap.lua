@@ -182,7 +182,7 @@ UI.MinimapPage = UI.AddPage({
 
 function UI.OpenMinimapPage()
 	UI.Open("Interface", "Combat Tools")
-	if UI.window and UI.window:IsShown() then
+	if ns.ScreenIsOpen("Window") then
 		UI.MinimapPage.back = UI.CombatToolsPage
 		UI.ShowPage(UI.MinimapPage)
 	end
