@@ -22,6 +22,12 @@
 -- buttons are moved down.
 
 local _, ns = ...
+
+-- Its part (Core/Lifecycle.lua). Each Enable hooks the game's menu and makes the two secure buttons, once,
+-- out of a fight (in one, when it ends: a login in a fight too); a menu that loads later
+-- (Blizzard_GameMenu) is hooked then, or once its fight is over. (Enable, not Setup: a menu that loaded
+-- while FamiliarPad was off is hooked at the next on.)
+local part = ns.Part("GameMenu")
 local UI = ns.UI
 
 local GameMenu = {}
@@ -94,7 +100,7 @@ local function Open()
 		return
 	end
 	lastOpen = now
-	C_Timer.After(0, function()
+	part.After(0, function()
 		if not (UI.window and UI.window:IsShown()) then
 			UI.Toggle()
 		end
@@ -109,7 +115,7 @@ local function OpenEditMode()
 		return
 	end
 	lastEdit = now
-	C_Timer.After(0, function()
+	part.After(0, function()
 		if UI.EditMode and UI.EditMode.Enter then
 			UI.EditMode.Enter()
 		end
@@ -151,7 +157,7 @@ function GameMenu.Place()
 	local line, all = GameButtons(menu)
 	if not InCombatLockdown() then
 		-- (With the game's Gamepad mode off, FamiliarPad is off: the menu is the game's own.)
-		if not line or not ns.Active() then
+		if not line or not part.on then
 			button:Hide()
 			editButton:Hide()
 			return
@@ -195,16 +201,27 @@ local function Hook()
 	hooked = true
 	GameMenu.Make()
 	if menu.Layout then
-		ns.Hook(menu, "Layout", function() Try("place", GameMenu.Place) end)
+		part.Hook(menu, "Layout", function() Try("place", GameMenu.Place) end)
 	else
-		ns.HookScript(menu, "OnShow", function() Try("place", GameMenu.Place) end)
+		part.HookScript(menu, "OnShow", function() Try("place", GameMenu.Place) end)
 	end
 end
 
-ns.On("PLAYER_LOGIN", function() Try("hook", Hook) end)
-ns.On("ADDON_LOADED", function(_, name)
+function part.Enable()
+	ns.WhenSafe("game menu hook", function() Try("hook", Hook) end, { kind = "secure" })
+end
+part.On("ADDON_LOADED", function(_, name)
 	if name == "Blizzard_GameMenu" then
-		Try("hook", Hook)
+		ns.WhenSafe("game menu hook", function() Try("hook", Hook) end, { kind = "secure" })
 	end
 end)
-ns.On("PLAYER_REGEN_ENABLED", function() Try("hook", Hook) end)
+-- (With Gamepad mode off the menu is the game's own: the two buttons go, after the fight if in one.
+-- Its next Layout lays the game's buttons out as the game has them; on again, FamiliarPad's next.)
+function part.Disable()
+	ns.WhenSafe("game menu buttons off", function()
+		if button and not part.on then
+			button:Hide()
+			editButton:Hide()
+		end
+	end, { kind = "secure" })
+end

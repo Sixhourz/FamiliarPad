@@ -10,6 +10,10 @@
 -- 4; each names its unit as .displayedUnit, .unit or its "unit" attribute.
 
 local _, ns = ...
+
+-- Its part (Core/Lifecycle.lua). No Setup: the edges are made out of a fight on the roster's and the
+-- healer's changes, which come again after a fight (tests/test_setup_reload.lua shows it without one).
+local part = ns.Part("HealerEdge")
 local UI = ns.UI
 local C = UI.COLOR
 
@@ -78,7 +82,7 @@ local function Make(frame)
 	if edge or InCombatLockdown() then
 		return edge
 	end
-	edge = CreateFrame("Frame", nil, UIParent)
+	edge = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(edge, "healer.edge")
 	edge:SetFrameStrata("HIGH")
 	edge:SetPoint("TOPLEFT", frame, "TOPLEFT", -2, 2)
@@ -89,6 +93,10 @@ local function Make(frame)
 	return edge
 end
 -- (Out of a fight: an edge for every party frame there is, so one can show in a fight.)
+-- (For the tests: the edge made for a party frame, or nil.)
+function Edge.Made(frame)
+	return edges[frame]
+end
 local function MakeAll()
 	if InCombatLockdown() then
 		return
@@ -117,13 +125,13 @@ function Edge.Shown()
 	return shown ~= nil and shown:IsShown() and shown or nil
 end
 
-ns.Listen("HEALER_PICK", Edge.Update)
-ns.Listen("HEALER_CHANGED", function()
+part.Listen("HEALER_PICK", Edge.Update)
+part.Listen("HEALER_CHANGED", function()
 	MakeAll()
 	Edge.Update()
 end)
-ns.On("GROUP_ROSTER_UPDATE", function()
+part.On("GROUP_ROSTER_UPDATE", function()
 	MakeAll()
 	Edge.Update()
 end)
-ns.On("PLAYER_FOCUS_CHANGED", Edge.Update)
+part.On("PLAYER_FOCUS_CHANGED", Edge.Update)

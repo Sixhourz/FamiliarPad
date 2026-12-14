@@ -920,7 +920,6 @@ REGEN_REACTS = {
     "Core/Healer.lua": 1,  # a pick that left the group in the fight becomes you
     "Core/GroupWalk.lua": 1,  # the group frames read again
     "Core/Immersion.lua": 1,  # the whole looked at again (its held parts go by ns.WhenSafe)
-    "UI/GameMenu.lua": 1,  # the Game Menu hooked, if the fight kept it from that
     "UI/CastBar.lua": 1,  # the game's cast bar's alpha set again
     "UI/GameBind.lua": 1,  # the spellbook's keys back after a fight let them go (B4)
 }
@@ -969,9 +968,7 @@ PART_WAITING = {
     "Core/Press.lua",
     "Core/DoubleTap.lua",
     "Core/Specials.lua",
-    "Core/Healer.lua",
     "Core/NewRank.lua",
-    "Core/GroupWalk.lua",
     "Core/Targeting.lua",
     "Core/StickHold.lua",
     "Core/Rings.lua",
@@ -1022,7 +1019,6 @@ PART_WAITING = {
     "UI/BarSlot.lua",
     "UI/Bar.lua",
     "UI/HoldTimer.lua",
-    "UI/Healer.lua",
     "UI/WalkHint.lua",
     "UI/Wheel.lua",
     "UI/Ring.lua",
@@ -1036,7 +1032,6 @@ PART_WAITING = {
     "UI/CastRing.lua",
     "UI/ProgressBars.lua",
     "UI/StartMenu.lua",
-    "UI/GameMenu.lua",
     "UI/Actions.lua",
     "UI/ActionItem.lua",
     "UI/Flyout.lua",
@@ -1141,7 +1136,7 @@ LAYER_KEPT = {
     "UI/ListTest.lua": "/fpad listtest, a developer tool",
 }
 LAYER_WAITING = {
-    "Core/StickHold.lua", "UI/Healer.lua", "UI/Shell.lua",
+    "Core/StickHold.lua", "UI/Shell.lua",
 }
 ON_UIPARENT = re.compile(r'CreateFrame\([^)]*UIParent|SetParent\(\s*UIParent\s*\)')
 

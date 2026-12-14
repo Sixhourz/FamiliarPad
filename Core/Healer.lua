@@ -31,6 +31,10 @@
 
 local _, ns = ...
 
+-- Its part (Core/Lifecycle.lua). Setup makes the switch's secure button once, out of a fight, the first
+-- time FamiliarPad is on (a login in a fight: when it ends).
+local part = ns.Part("Healer")
+
 ns.defaults.healer = { on = false, targetPick = false }
 
 -- (The bare D-pad's spots and the way each moves the pick: ns.DPAD_DIRS, Core/Devices.lua.)
@@ -168,6 +172,7 @@ local function Toggle()
 	end
 	return toggle
 end
+part.Setup = Toggle
 
 -- A target change: a friend targeted or not, and a pick no longer takes over from it.
 local FRIEND = [[
@@ -268,14 +273,14 @@ function ns.HealerPick()
 end
 
 -- A member leaving: a pick no longer there becomes you (out of a fight; in one the press does it).
-ns.On("GROUP_ROSTER_UPDATE", function()
+part.On("GROUP_ROSTER_UPDATE", function()
 	local pick = header:GetAttribute("healpick")
 	if pick and not UnitExists(pick) and not InCombatLockdown() then
 		header:SetAttribute("healpick", nil)
 	end
 	ns.Send("HEALER_PICK")
 end)
-ns.On("PLAYER_REGEN_ENABLED", function()
+part.On("PLAYER_REGEN_ENABLED", function()
 	local pick = header:GetAttribute("healpick")
 	if pick and not UnitExists(pick) then
 		header:SetAttribute("healpick", nil)

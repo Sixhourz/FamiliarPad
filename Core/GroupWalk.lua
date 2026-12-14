@@ -25,6 +25,10 @@
 
 local _, ns = ...
 
+-- Its part (Core/Lifecycle.lua). Setup makes the walk's secure button once, out of a fight, the first
+-- time FamiliarPad is on (a login in a fight: when it ends), so the macro always finds it.
+local part = ns.Part("GroupWalk")
+
 local header = ns.pressHeader
 
 -- Each way the D-pad points (ns.DPAD_DIRS) as a step on the screen.
@@ -319,6 +323,7 @@ local function Start()
 	end
 	return start
 end
+part.Setup = Start
 
 ns.SPECIALS.GROUPWALK = {
 	text = "Walk Group Frames",
@@ -364,16 +369,16 @@ local function SyncSoon(why)
 	ns.GroupWalkSync(why)
 	again = again + 1
 	local mine = again
-	C_Timer.After(0.5, function()
+	part.After(0.5, function()
 		if mine == again then
 			ns.GroupWalkSync(why)
 		end
 	end)
 end
-ns.On("GROUP_ROSTER_UPDATE", function() SyncSoon("roster") end)
-ns.On("PLAYER_ENTERING_WORLD", function() SyncSoon("entering the world") end)
-ns.On("PLAYER_REGEN_ENABLED", function() SyncSoon("after the fight") end)
-ns.On("EDIT_MODE_LAYOUTS_UPDATED", function() SyncSoon("Edit Mode") end)
+part.On("GROUP_ROSTER_UPDATE", function() SyncSoon("roster") end)
+part.On("PLAYER_ENTERING_WORLD", function() SyncSoon("entering the world") end)
+part.On("PLAYER_REGEN_ENABLED", function() SyncSoon("after the fight") end)
+part.On("EDIT_MODE_LAYOUTS_UPDATED", function() SyncSoon("Edit Mode") end)
 
 -- The game's L1 hint ---------------------------------------------------------------------------
 -- Under raid-style party frames the game shows an L1 prompt for its own walk (RaidTargeting
@@ -404,7 +409,7 @@ function ns.GameL1Hint()
 		hintCleared = true
 		if not hintHooked and legend.HookScript then
 			hintHooked = true
-			ns.HookScript(legend, "OnShow", function(self)
+			part.HookScript(legend, "OnShow", function(self)
 				if ns.FamiliarPadHoldsL1() then
 					self:SetAlpha(0)
 				end
@@ -429,12 +434,12 @@ local function HintSoon()
 	ns.GameL1Hint()
 	hintAgain = hintAgain + 1
 	local mine = hintAgain
-	C_Timer.After(1, function()
+	part.After(1, function()
 		if mine == hintAgain then
 			ns.GameL1Hint()
 		end
 	end)
 end
-ns.Listen("BINDS_APPLIED", HintSoon)
-ns.On("GROUP_ROSTER_UPDATE", HintSoon)
-ns.On("PLAYER_ENTERING_WORLD", HintSoon)
+part.Listen("BINDS_APPLIED", HintSoon)
+part.On("GROUP_ROSTER_UPDATE", HintSoon)
+part.On("PLAYER_ENTERING_WORLD", HintSoon)
