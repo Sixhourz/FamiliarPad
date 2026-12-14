@@ -1126,6 +1126,29 @@ function RangeChecks()
 	end, "kind", "action")
 end
 
+-- How far the {lb} and {rb} buttons reach past the bar's box, above and to each side, on the
+-- screen: Edit Mode's box for the bar takes them in (the author, 14 Dec: they stood outside it).
+-- The bar's own box stays as it is, so the windows and Quick Bind keep their room round it.
+-- (The shoulder picture: 42 above the Button set's middle, 50 by 45, 108 out from it.)
+function Bar.Reach()
+	if not root or not extras then
+		return 0, 0
+	end
+	local shown = false
+	for _, shoulder in ipairs(extras.shoulders) do
+		shown = shown or shoulder.bg:IsShown()
+	end
+	if not shown then
+		return 0, 0
+	end
+	local layout = Bar.Layout()
+	local at = layout.where[""]
+	local scale = root:GetScale() or 1
+	local up = math.max(0, at[2] + 42 + 45 - layout.size[2] / 2)
+	local side = math.max(0, math.abs(at[1]) + 108 + 50 - layout.size[1] / 2)
+	return up * scale, side * scale
+end
+
 -- What the Live mark goes round: the bar.
 function Bar.Box()
 	return root

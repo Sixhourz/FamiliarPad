@@ -68,6 +68,9 @@ ns.OwnPiece = Own -- (a piece made in its own file: the Interact Prompt, UI/Inte
 Own({
 	id = "bar", name = "FamiliarPad Bar",
 	Frame = function() return ns.UI and ns.UI.Bar and ns.UI.Bar.root end,
+	-- (Its box takes in the {lb} and {rb} buttons over the bar too: the author, 14 Dec, saw them stand
+	-- outside it.)
+	Reach = function() return ns.UI.Bar.Reach() end,
 	Get = function(piece)
 		local frame = piece:Frame()
 		return ns.MiddleOf(frame)

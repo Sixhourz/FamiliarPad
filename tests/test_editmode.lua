@@ -47,6 +47,22 @@ function Run(ns)
 	equal(state.at, bar, "the first piece is chosen")
 	check(state.boxes[player] and state.boxes[target] and state.boxes[bar], "every piece has a box")
 	contains(state.boxes[target].name:GetText(), "Target Frame", "with its name")
+	-- The bar's box takes in the {lb} and {rb} buttons over it (the author, 14 Dec: they stood outside
+	-- it). (The game's shoulder picture: 42 above the Button set's middle, 50 by 45, 108 out.)
+	do
+		local Bar = UI.Bar
+		local box, root = state.boxes[bar], Bar.root
+		local bx, by = Bar.bars[""]:GetCenter()
+		local scale = root:GetScale() or 1
+		local reach = (by + 42 + 45) * scale
+		check(Bar.extras.shoulders[1].bg:IsShown(), "set up: L1 shows")
+		check(box:GetTop() and box:GetTop() >= reach - 0.5, "the bar's box reaches over L1 and R1 ("
+			.. tostring(box:GetTop()) .. " vs " .. reach .. ")")
+		check(box:GetTop() - reach < 2, "and no higher")
+		check(box:GetLeft() <= (bx - 108 - 50) * scale + 0.5 and box:GetRight() >= (bx + 108 + 50) * scale - 0.5,
+			"and their sides")
+		check(math.abs(box:GetBottom() - root:GetBottom() * scale) < 1, "its bottom stays the bar's")
+	end
 
 	-- The piece picked stands out: a thick gold edge (the author, 8 Dec: clearer), the others thin.
 	check(state.boxes[bar].edges.TOP:GetHeight() >= 4, "the picked box has a thick edge")

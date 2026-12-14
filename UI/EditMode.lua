@@ -170,9 +170,15 @@ local function Paint(box)
 	-- (The box is the part of the piece on the screen: a piece that reaches past the edge, a big
 	-- bar on the Deck say, still has its whole box in view.)
 	width, height = math.max(width, 40), math.max(height, 24)
+	-- (A piece with parts past its frame, the bar's {lb} and {rb} buttons: the box takes them in,
+	-- above and to the sides; where the piece sits is still its frame's middle.)
+	local up, side = 0, 0
+	if piece.Reach then
+		up, side = piece.Reach()
+	end
 	local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
-	local left, right = math.max(-halfW, x - width / 2), math.min(halfW, x + width / 2)
-	local bottom, top = math.max(-halfH, y - height / 2), math.min(halfH, y + height / 2)
+	local left, right = math.max(-halfW, x - width / 2 - side), math.min(halfW, x + width / 2 + side)
+	local bottom, top = math.max(-halfH, y - height / 2), math.min(halfH, y + height / 2 + up)
 	box:ClearAllPoints()
 	box:SetPoint("CENTER", overlay, "CENTER", (left + right) / 2, (bottom + top) / 2)
 	box:SetSize(math.max(right - left, 40), math.max(top - bottom, 24))
