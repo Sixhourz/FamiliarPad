@@ -156,7 +156,7 @@ ns.On("ADDON_LOADED", function(_, name)
 	end
 end)
 
--- Whether FamiliarPad is on (the game's Gamepad mode), ns.Active(), ns.Asleep() and the parts: Core/Lifecycle.lua.
+-- Whether FamiliarPad is on (the game's Gamepad mode) and the parts: Core/Lifecycle.lua.
 
 -- Code to run once the saved settings are in: ns.AfterLoad(fn).
 function ns.AfterLoad(fn)

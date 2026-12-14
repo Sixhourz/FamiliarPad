@@ -31,7 +31,7 @@ function Run(ns)
 	ns.SetBind("LT", "bottom", "idle", { kind = "spell", id = 20154 })
 
 	-- On: as ever.
-	check(ns.Active(), "Gamepad mode on: FamiliarPad is on")
+	check(ns.PadModeOn(), "Gamepad mode on: FamiliarPad is on")
 	check(Bar.root:IsShown(), "its bar shows")
 	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "the game's bar is see-through")
 	equal(ns.BoundButtons(), 2, "and the button FamiliarPad was given is FamiliarPad's, and Start (the Main Menu)")
@@ -46,7 +46,7 @@ function Run(ns)
 	-- The game's Gamepad mode is turned off.
 	MOCK.ClearPrinted()
 	MOCK.GamepadMode(false)
-	check(not ns.Active(), "Gamepad mode off: FamiliarPad is off")
+	check(not ns.PadModeOn(), "Gamepad mode off: FamiliarPad is off")
 	check(not Bar.root:IsShown(), "no bar")
 	equal(GamepadMainActionBarFrame:GetAlpha(), 1, "the game's bar is the game's again")
 	equal(ns.BoundButtons(), 0, "no button is taken from the game")
@@ -96,7 +96,7 @@ function Run(ns)
 
 	-- On again: all back.
 	MOCK.GamepadMode(true)
-	check(ns.Active() and Bar.root:IsShown(), "Gamepad mode on again: the bar is back")
+	check(ns.PadModeOn() and Bar.root:IsShown(), "Gamepad mode on again: the bar is back")
 	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "the game's bar see-through again")
 	equal(ns.BoundButtons(), 2, "FamiliarPad's buttons are FamiliarPad's again")
 	SlashCmdList.FAMILIARPAD("")
@@ -127,10 +127,10 @@ function Run(ns)
 	-- The game's Enable Gamepad setting off: the same.
 	MOCK.padEnabled = false
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "0")
-	check(not ns.Active() and not Bar.root:IsShown(), "Enable Gamepad off: FamiliarPad is off, no bar")
+	check(not ns.PadModeOn() and not Bar.root:IsShown(), "Enable Gamepad off: FamiliarPad is off, no bar")
 	equal(ns.BoundButtons(), 0, "and no button taken")
 	MOCK.padEnabled = nil
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "1")
-	check(ns.Active() and Bar.root:IsShown(), "on: back")
+	check(ns.PadModeOn() and Bar.root:IsShown(), "on: back")
 	GamepadMainActionBarFrame, GamepadRadial = nil, nil
 end

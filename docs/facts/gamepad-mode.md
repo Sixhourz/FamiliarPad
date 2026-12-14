@@ -3,7 +3,8 @@
 FamiliarPad is off, with no exception, while the game's Gamepad mode is off (the author, 14 Dec 9:14 AM CT:
 "Everything off"): nothing of it drawn, no key bound, no game setting held, nothing ticking, the game's frames
 and other add-ons' frames as they were. How it follows the mode is `Core/Lifecycle.lua` (the parts and their
-doors), `Core/Layer.lua`, `Core/Ledger.lua` and `Core/KeyOwner.lua`'s sleep; the rule is in CLAUDE.md.
+doors), `Core/Layer.lua`, `Core/Ledger.lua` and `Core/KeyOwner.lua`'s sleep; the rule is in CLAUDE.md, and the order of things is in
+[lifecycle-order.md](lifecycle-order.md).
 
 - **Gamepad mode is one setting.** The checkbox at the top of Options › Gamepad is the setting
   `InputDeviceInterfaceStyle` (gamepad settings 6225885, lines 276-290). The files read do not flip it by

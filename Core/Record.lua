@@ -19,10 +19,9 @@
 local _, ns = ...
 
 local part = ns.Part("Recorder", { always = "a diagnostic: the recorder logs presses in both modes" })
--- (Whether FamiliarPad is on, for the lines it writes: the layer's part is on exactly when Gamepad mode is.)
+-- (Whether FamiliarPad is on, for the lines it writes: the owner's one named read.)
 local function PadOn()
-	local layer = ns.PartNamed("Layer")
-	return layer ~= nil and layer.on == true
+	return ns.PadModeOn()
 end
 
 local frame = CreateFrame("Frame")

@@ -458,7 +458,7 @@ end
 function Run(ns)
 	local UI = ns.UI
 	layer = ns.Layer
-	check(not ns.Active(), "logged in with Gamepad mode off: FamiliarPad is off")
+	check(not ns.PadModeOn(), "logged in with Gamepad mode off: FamiliarPad is off")
 
 	-- 1. A login with it off writes no game setting.
 	local atLogin = {}
@@ -495,7 +495,7 @@ function Run(ns)
 	ns.Immersion.Set(true)
 	ns.ChatHide.Command("hide")
 	Wait(12)
-	check(ns.Active() and UI.Bar.root:IsShown(), "on: the bar shows")
+	check(ns.PadModeOn() and UI.Bar.root:IsShown(), "on: the bar shows")
 	local listed = {}
 	for _, name in ipairs(SCENE) do
 		listed[name] = true

@@ -1,7 +1,7 @@
 -- Off to on takes the login's order (Core/Lifecycle.lua): each part's missed PLAYER_LOGIN handlers, then its
--- missed PLAYER_ENTERING_WORLD handlers, then ACTIVE_CHANGED (true) for the files not moved yet, then
--- Enable. A part's doors are open by the time ACTIVE_CHANGED goes out, so a message sent from it (the binds,
--- BINDS_APPLIED) is heard by the parts. Logged in with Gamepad mode off.
+-- missed PLAYER_ENTERING_WORLD handlers, then Enable, in load order. Every part is on before any Enable runs,
+-- so a message one part sends from its Enable (Core/Press.lua's re-bind, BINDS_APPLIED) is heard by a part
+-- later in the order, in the same turn-on. Logged in with Gamepad mode off.
 
 local said = {}
 local function Say(line)
@@ -13,34 +13,36 @@ local function Said()
 	return text
 end
 
-local P
+local Q, P
 
 function BeforeLoad()
 	MOCK.gamepadMode = false
 end
 
 function AfterFiles(ns)
+	-- (Earlier in the order: its Enable sends a message, as Core/Press.lua's re-bind does.)
+	Q = ns.Part("TestSender")
+	function Q.Enable()
+		Say("Q enable")
+		ns.Send("TEST_BINDS")
+	end
+	function Q.Disable() Say("Q disable") end
 	P = ns.Part("TestOrder")
 	P.On("PLAYER_LOGIN", function() Say("P login") end)
 	P.On("PLAYER_ENTERING_WORLD", function() Say("P world") end)
 	P.Listen("TEST_BINDS", function() Say("P heard binds") end)
 	function P.Enable() Say("P enable") end
 	function P.Disable() Say("P disable") end
-	-- (A file not moved yet: it hears ACTIVE_CHANGED and sends a message, as Core/Press.lua re-binds.)
-	ns.Listen("ACTIVE_CHANGED", function(_, on)
-		Say("active " .. tostring(on))
-		ns.Send("TEST_BINDS")
-	end)
 end
 
 function Run()
 	check(not P.on, "logged in with Gamepad mode off: the part is off")
 	Said()
 	MOCK.GamepadMode(true)
-	equal(Said(), "P login, P world, active true, P heard binds, P enable",
-		"on: login replay, world replay, ACTIVE_CHANGED true (its message heard by the part), then Enable")
+	equal(Said(), "P login, P world, Q enable, P heard binds, P enable",
+		"on: login replay, world replay, then Enable in load order; the message Q's Enable sends is heard by P")
 	MOCK.GamepadMode(false)
-	equal(Said(), "P disable, active false", "off as before: Disable, then ACTIVE_CHANGED false (not heard by the part)")
+	equal(Said(), "P disable, Q disable", "off: Disable, reverse load order")
 	MOCK.GamepadMode(true)
-	equal(Said(), "active true, P heard binds, P enable", "on again: nothing to replay; ACTIVE_CHANGED, then Enable")
+	equal(Said(), "Q enable, P heard binds, P enable", "on again: nothing to replay; Q's message heard, then P's Enable")
 end

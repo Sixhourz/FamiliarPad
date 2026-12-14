@@ -33,3 +33,4 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [recorder.md](recorder.md): Reading the recorder's lines (input lines are the pad's own state), the key owner as seen On, other add-ons' blocked calls
 - [tracker.md](tracker.md): The objectives tracker: its modules, the pad's moves on it, the watch order, FamiliarPad's zone order and look
 - [gamepad-mode.md](gamepad-mode.md): The game's Gamepad mode (one setting, its event, its own Init / Uninit) and FamiliarPad being off with it
+- [lifecycle-order.md](lifecycle-order.md): The lifecycle's order against the game's events: a fight's start before the lockdown, sleepers, off to on, the first on in a fight, twin-only gaps

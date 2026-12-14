@@ -39,11 +39,9 @@ function AfterFiles(ns)
 end
 
 function Run(ns)
-	local heard = {}
-	ns.Listen("ACTIVE_CHANGED", function(_, on) table.insert(heard, tostring(on)) end)
 	equal(Said(), "C login, C enable, B disable, A disable",
 		"login with Gamepad mode off: no login handler of a part off; Disable in reverse order; the always part on")
-	check(not ns.Active() and not A.on and not B.on and C.on, "the parts off, the always part on")
+	check(not ns.PadModeOn() and not A.on and not B.on and C.on, "the parts off, the always part on")
 	MOCK.Advance(2)
 	equal(Said(), "", "no ticker, no world handler")
 
@@ -52,7 +50,6 @@ function Run(ns)
 	MOCK.GamepadMode(true)
 	equal(Said(), "A login, B login, A world true, B world true, A enable, B enable",
 		"on: missed login handlers, then missed world handlers (the last arguments), then Enable, each in load order")
-	equal(table.concat(heard, " "), "true", "ACTIVE_CHANGED true")
 	MOCK.Advance(1)
 	equal(Said(), "A tick", "the ticker starts")
 

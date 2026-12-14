@@ -941,19 +941,27 @@ def regen_problems():
 
 # THE owner of "is FamiliarPad on" (the lifecycle, the author 14 Dec: structure, not a check in every
 # feature): Core/Lifecycle.lua. Each file says which part it is with ns.Part and listens, hooks, ticks and
-# adds its /fpad words through the part's doors, so a part that is off hears nothing. PART_WAITING lists the
-# TOC files with no ns.Part line yet; it only shrinks, and a new file must declare its part. ALWAYS_PARTS
-# lists the parts that run in both modes, each with its reason (the same words as in the code).
-PART_WAITING = {
-    "Core/Init.lua",
-    "Core/Log.lua",
+# adds its /fpad words through the part's doors, so a part that is off hears nothing. Every TOC file that does
+# anything on its own declares its part. PART_KEPT: the two files that load before the owner and hold the doors'
+# own frame and hooks; it never grows (PART_KEPT_PINNED). ALWAYS_PARTS lists the parts that run in both modes,
+# each with its reason (the same words as in the code).
+PART_KEPT = {
+    "Core/Init.lua": "loads before the owner and holds the doors' own frame and hooks",
+    "Core/Log.lua": "loads before the owner and holds the doors' own frame and hooks",
 }
+PART_KEPT_PINNED = {"Core/Init.lua", "Core/Log.lua"}
 # Files that belong to another file's part, with why (the overseer, 14 Dec): Hide Chat's engine, which its part
-# starts, puts to sleep and wakes as one unit. The part must exist; the list never grows.
+# starts, puts to sleep and wakes as one unit. The part must exist; the list never grows (PART_OF_PINNED).
 PART_OF = {
     rel: "HideChat: Forever Chat Toggle's engine, copied (rule 11); started, put to sleep and woken by Core/ChatHide/Part.lua"
     for rel in ("Core/ChatHide/Engine.lua", "Core/ChatHide/Feed.lua", "Core/ChatHide/Gamepad.lua", "Core/ChatHide/Toast.lua")
 }
+PART_OF_PINNED = {"Core/ChatHide/Engine.lua", "Core/ChatHide/Feed.lua", "Core/ChatHide/Gamepad.lua", "Core/ChatHide/Toast.lua"}
+# The old reads are gone (the lifecycle's last commit): no file of the add-on names ns.Active, ns.Asleep or the
+# ACTIVE_CHANGED message, in code or a comment. ns.PadModeOn() is the one named read: only in a file that
+# declares a part that runs in both modes (and in Core/Lifecycle.lua, which makes it).
+OLD_READS = re.compile(r'(?<![\w.])ns\.(Active|Asleep)(?!\w)|(?<!\w)ACTIVE_CHANGED(?!\w)')
+PAD_MODE_READ = re.compile(r'(?<![\w.])ns\.PadModeOn\s*\(')
 ALWAYS_PARTS = {
     "KeyList": "a diagnostic: lists the keys in both modes",
     "Safe": "the fight's-end queue: work waits for a fight's end in both modes",
@@ -994,10 +1002,23 @@ def Acts(code):
 def part_problems():
     problems = []
     names = [name.replace("\\", "/") for name in toc_files()]
-    for rel in PART_WAITING:
+    if set(PART_KEPT) != PART_KEPT_PINNED:
+        problems.append(f"PART_KEPT in verify.py is {sorted(PART_KEPT)}: it never grows ({sorted(PART_KEPT_PINNED)}); a new file declares its part")
+    if set(PART_OF) != PART_OF_PINNED:
+        problems.append(f"PART_OF in verify.py is {sorted(PART_OF)}: it never grows (Hide Chat's four engine files); a new file declares its part")
+    for rel in PART_KEPT:
         if rel not in names:
-            problems.append(f"{rel}: on PART_WAITING in verify.py but not in the TOC: take it off")
+            problems.append(f"{rel}: on PART_KEPT in verify.py but not in the TOC: take it off")
     always = {}
+    for rel in names:
+        text = (ADDON / rel).read_text(encoding="utf-8")
+        for number, line in enumerate(text.splitlines(), 1):
+            old = OLD_READS.search(line)
+            if old:
+                problems.append(f"{rel}:{number}: names {old.group(0)}: gone with the lifecycle's last commit; a file is a part (part.on, its doors), a diagnostic reads ns.PadModeOn()")
+        code = "\n".join(line.split("--", 1)[0] for line in text.splitlines())
+        if rel != "Core/Lifecycle.lua" and PAD_MODE_READ.search(code) and not re.search(r'ns\.Part\(\s*"\w+"\s*,\s*\{[^}]*always\s*=', code):
+            problems.append(f"{rel}: reads ns.PadModeOn() but declares no part that runs in both modes: use part.on")
     for rel in names:
         if rel == "Core/Lifecycle.lua":
             continue
@@ -1010,19 +1031,19 @@ def part_problems():
                 problems.append(f"{rel}: on PART_OF but declares its own part: take it off PART_OF")
             elif not any(re.search(r'ns\.Part\(\s*"%s"' % owner, (ADDON / other).read_text(encoding="utf-8")) for other in names):
                 problems.append(f"{rel}: on PART_OF for part {owner}, which no file declares")
-            if rel in PART_WAITING:
-                problems.append(f"{rel}: on both PART_OF and PART_WAITING: take it off PART_WAITING")
+            if rel in PART_KEPT:
+                problems.append(f"{rel}: on both PART_OF and PART_KEPT: take it off PART_KEPT")
             continue
         if not declared:
             acts = Acts(code)
-            if rel in PART_WAITING:
+            if rel in PART_KEPT:
                 if not acts:
-                    problems.append(f"{rel}: needs no part (it listens, hooks, ticks, makes no top frame and sets no script): take it off PART_WAITING in verify.py (the list only shrinks)")
+                    problems.append(f"{rel}: needs no part (it listens, hooks, ticks, makes no top frame and sets no script): take it off PART_KEPT in verify.py")
             elif acts:
                 problems.append(f"{rel}: {acts} but declares no part: add local part = ns.Part(\"<Name>\") (Core/Lifecycle.lua)")
             continue
-        if rel in PART_WAITING:
-            problems.append(f"{rel}: declares its part: take it off PART_WAITING in verify.py (the list only shrinks)")
+        if rel in PART_KEPT:
+            problems.append(f"{rel}: declares its part: take it off PART_KEPT in verify.py")
         for part, opts in declared:
             reason = re.search(r'always\s*=\s*"([^"]*)"', opts or "")
             if reason:

@@ -96,9 +96,18 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    needed in Enable. A game frame that may not change in a fight is put back through `ns.WhenSafe` from Disable.
    verify.py's `part_problems`, `layer_problems`, `ledger_problems` and `screen_problems` hold these; their
    waiting lists only shrink.
-   `PART_OF` (Hide Chat's engine) and `PART_WAITING` (`Core/Init.lua`, `Core/Log.lua`: they load before the
-   owner and hold the doors' own frame and hooks) never grow. `tests/test_padoff_clean.lua` switches every part
+   `PART_OF` (Hide Chat's engine) and `PART_KEPT` (`Core/Init.lua`, `Core/Log.lua`: they load before the
+   owner and hold the doors' own frame and hooks) never grow. The mode's one named read is `ns.PadModeOn()`,
+   for a part that runs in both modes only; `ns.Active`, `ns.Asleep` and `ACTIVE_CHANGED` are gone and fail. `tests/test_padoff_clean.lua` switches every part
    on, turns the mode off and finds anything left.
+   The owner answers three questions only: Gamepad mode, the part's own switch, a fight (mounted, vehicle,
+   spec, Edit Mode and the like stay out of it; the order is in `docs/facts/lifecycle-order.md`). A part with
+   its own On / Off setting says so once, `{ on = fn }`, and its setter calls `part.Look()`: never a second off
+   path. A part that stops in a fight is `{ fight = "sleep" }`: never its own `PLAYER_REGEN_DISABLED` stop and
+   `ns.WhenSafe` restart. Secure buttons and other one-time protected work go in `part.Setup` (once, out of a
+   fight), never "made on first use if no fight". A screen that takes the pad is `part.Screen`: the owner
+   refuses it (the off line, the game's red line), closes it at a fight and at off, newest first, and owns its
+   keys (`screen.Keys`); a file asks `ns.ScreenIsOpen(name)` / `ns.ScreenOpen()`, never another screen's file.
 
 ## Releasing
 

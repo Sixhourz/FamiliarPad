@@ -36,9 +36,8 @@
 --                reverse order, so a setting held from the last session goes back (safe on a part that
 --                never enabled)
 --   off to on    the login's order, over the parts in load order: each missed PLAYER_LOGIN handler (once
---                ever), each missed PLAYER_ENTERING_WORLD handler (with the last arguments), then the
---                ACTIVE_CHANGED message (true), then Enable(). No other event is replayed: a part that keeps
---                a cache refreshes it in Enable().
+--                ever), each missed PLAYER_ENTERING_WORLD handler (with the last arguments), then Enable().
+--                No other event is replayed: a part that keeps a cache refreshes it in Enable().
 --   first on in a fight  after a login with the mode off: the whole turn-on waits for the fight's end (the
 --                parts' login handlers can't run in one); one line says so; off again first drops it
 --   on to off    every part's on goes false at once (its doors stop), then Disable(), reverse load order
@@ -75,8 +74,10 @@
 -- is "stays", or "opens" with spec.Keep() true. Its part goes off (Gamepad mode, its switch, a fight's
 -- sleep): its open screens close first, in a fight too.
 --
--- Files not moved yet still ask ns.Active() and hear ns.Listen("ACTIVE_CHANGED") as before (the lifecycle's
--- step 6 removes them). ns.AfterLoad is not a door: saved-settings defaults always run.
+-- Every file is a part (or one of the two kept files, Core/Init.lua and Core/Log.lua, which load before the
+-- owner): no file asks "is FamiliarPad on" by itself. ns.PadModeOn() is the one named read, for the parts
+-- that run in both modes (the diagnostics), which must say which mode it is. ns.AfterLoad is not a door:
+-- saved-settings defaults always run.
 
 local _, ns = ...
 
@@ -495,9 +496,6 @@ local function TurnOn()
 	for _, part in ipairs(changed) do
 		ReplayWorld(part)
 	end
-	-- (As at a login: the files not moved yet hear it after the parts' login handlers and before any
-	-- Enable, and a part's doors are open by then, so the binds it sets off are heard.)
-	ns.Send("ACTIVE_CHANGED", true)
 	for _, part in ipairs(changed) do
 		Begin(part)
 	end
@@ -526,16 +524,11 @@ local function TurnOff()
 	end
 end
 
--- Files not moved yet: ns.Active(), ns.Asleep() and the ACTIVE_CHANGED message, as before.
-function ns.Active()
+-- The one named read of the mode, for a part that runs in both modes and must say which it is (the
+-- diagnostics: /fpad check, the recorder). verify.py allows it nowhere else. (FamiliarPad's answer: false
+-- while a first on waits for a fight's end, as nothing of it is on then.)
+function ns.PadModeOn()
 	return padOn
-end
-function ns.Asleep()
-	if padOn then
-		return false
-	end
-	SayOff()
-	return true
 end
 
 -- The first on after a login with Gamepad mode off, in a fight: the parts' login handlers are still owed
@@ -579,7 +572,6 @@ function LookAgain()
 		TurnOn()
 	else
 		TurnOff()
-		ns.Send("ACTIVE_CHANGED", false)
 	end
 end
 
@@ -596,10 +588,6 @@ ns.On("PLAYER_LOGIN", function()
 	firstOnOwed = not padOn
 	holding = false
 	ns.Log("ui", "login: the game's Gamepad mode is %s", padOn and "on" or "off")
-	-- (Files not moved yet hear it as before: FamiliarPad counted as on until now.)
-	if not padOn then
-		ns.Send("ACTIVE_CHANGED", false)
-	end
 end)
 -- Last in line at login: each part on is enabled, each part off is put back as the game had it.
 ns.On("ADDON_LOADED", function(_, name)
