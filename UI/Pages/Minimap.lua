@@ -146,7 +146,7 @@ UI.MinimapPage = UI.AddPage({
 							ns.db.addonButtons.on = value and true or false
 							UI.AddonButtons.Gather()
 						end,
-						about = "On: other add-ons' buttons round the minimap go into one box, and the minimap shows one button with how many there are. Click it, or open Add-on Buttons from Minimap Settings by the minimap, or bind the special action: {dpad} moves, {bottom} clicks, {left} right-clicks. The game's own buttons stay. Off: each goes back where its add-on put it." },
+						about = "On: other add-ons' buttons round the minimap go into one box, and the minimap shows one button with how many there are. Click it, or open Add-on Buttons from Minimap Settings by the minimap, or bind the special action (In Combat too): {dpad} moves, {bottom} clicks, {left} right-clicks. The game's own buttons stay. Off: each goes back where its add-on put it." },
 					{ label = "Place", kind = "choice", default = ns.defaults.addonButtons.place, width = 200,
 						choices = (function()
 							local list = {}

@@ -4,8 +4,9 @@
 --  2. Never taken: the game's own (a global its code made, a name on the game's list), a map pin (a
 --     name ending in a number), an unnamed frame, one too small or too big, one with no click, a protected
 --     one; LibDBIcon's own list is taken whatever its size.
---  3. /fpad addons, the mark's click, Minimap Settings' row and the special action open it; not in a fight,
---     and a fight closes it.
+--  3. /fpad addons, the mark's click, Minimap Settings' row and the special action open it. A fight closes a
+--     box opened before it; In Combat the special action opens it on its own keys (seven, bound in secure code,
+--     let go on a click or Circle), and /fpad addons or the mark for the mouse alone.
 --  4. A-Z by name; the D-pad moves on the grid; the selected one's own tooltip; {bottom} its left click,
 --     {left} its right click; every pad key is the box's; {right} closes.
 --  5. After a click the keys go back at once and the box closes once no menu is open.
@@ -102,7 +103,7 @@ function Run(ns)
 		table.insert(names, Box.NameOf(f))
 	end
 	equal(table.concat(names, " | "), "AtlasLoot | Hitlist | Questie", "A-Z by name; LibDBIcon's name, the frame's made readable")
-	equal(frame.name:GetText(), "AtlasLoot", "the selected one's name under the grid")
+	equal(frame.nameText:GetText(), "AtlasLoot", "the selected one's name under the grid")
 	equal(On("PAD1"), "CLICK FamiliarPadAddonButtons:LeftButton", "Cross is the box's")
 	equal(On("PADDRIGHT"), "CLICK FamiliarPadAddonButtons:dright", "and the D-pad")
 	MOCK.Pad("PADDRIGHT")
@@ -142,12 +143,39 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	check(not Box.IsOpen(), "Circle closes it")
 	check(On("PAD2") ~= "CLICK FamiliarPadAddonButtons:right", "and gives the keys back")
-	equal(ns.SpecialMacro("ADDONBUTTONS"), "/fpad addons", "the special action runs /fpad addons")
+	equal(ns.SpecialMacro("ADDONBUTTONS"), "/click FamiliarPadAddonButtonsOpen", "the special action clicks its secure opener")
 	SlashCmdList.FAMILIARPAD("addons")
 	MOCK.EnterCombat()
-	check(not Box.IsOpen(), "a fight closes it")
+	check(not Box.IsOpen(), "a fight closes it (its keys were bound from Lua)")
+	-- In a fight (the author, 14 Dec): the special action opens it on its own keys, bound in secure code.
+	local opener = _G.FamiliarPadAddonButtonsOpen
+	local padTop = On("PAD4")
+	opener:Click("LeftButton")
+	MOCK.Flush()
+	check(Box.IsOpen(), "the special action opens it In Combat")
+	equal(On("PAD1"), "CLICK FamiliarPadAddonButtons:LeftButton", "Cross is the box's, bound in the opener's snippet")
+	equal(On("PADDRIGHT"), "CLICK FamiliarPadAddonButtons:dright", "and the D-pad")
+	equal(On("PAD4"), padTop, "the other buttons stay the player's")
+	MOCK.Pad("PADDRIGHT")
+	check(Box.Selected() ~= Box.Shown()[1], "D-pad moves In Combat")
+	local before = #clicks
+	MOCK.Pad("PAD1")
+	equal(#clicks, before + 1, "Cross clicks the add-on's button In Combat")
+	check(On("PAD1") ~= "CLICK FamiliarPadAddonButtons:LeftButton", "and its keys go back at once")
+	Box.Tick(nil, 1)
+	check(not Box.IsOpen(), "and it closes")
+	opener:Click("LeftButton")
+	MOCK.Flush()
+	MOCK.Pad("PAD2")
+	check(not Box.IsOpen() and On("PAD2") ~= "CLICK FamiliarPadAddonButtons:right", "Circle closes it In Combat and lets its keys go")
+	opener:Click("LeftButton")
+	MOCK.Flush()
+	Box.Close("a mouse click")
+	MOCK.Pad("PADDUP")
+	check(On("PADDUP") ~= "CLICK FamiliarPadAddonButtons:up", "closed another way In Combat: the next press lets its keys go")
 	SlashCmdList.FAMILIARPAD("addons")
-	check(not Box.IsOpen(), "and it doesn't open in one")
+	check(Box.IsOpen() and On("PAD1") ~= "CLICK FamiliarPadAddonButtons:LeftButton", "/fpad addons In Combat opens it for the mouse, no keys taken")
+	Box.Close("test")
 	MOCK.LeaveCombat()
 
 	-- 6. Its add-on places it on the minimap again (LibDBIcon's Refresh): back in its cell.

@@ -26,8 +26,10 @@
 --     ending in a number (map pins: GatherMate2's, Questie's), anything smaller than 16 or bigger than
 --     64 (unless LibDBIcon lists it), anything without a click, FamiliarPad's own.
 --  3. The box opens by the minimap from that button (the mouse), from Minimap Settings by the minimap
---     (its Add-on Buttons row), from the special action Add-on Buttons and from /fpad addons. Out of a
---     fight only; a fight closes it.
+--     (its Add-on Buttons row), from the special action Add-on Buttons and from /fpad addons. A fight
+--     closes a box opened before it. In Combat (the author, 14 Dec) the special action opens it on its
+--     own seven keys, bound in secure code and let go on a click or Circle; the mark and /fpad addons open
+--     it for the mouse alone. Gathering waits for the fight's end.
 --  4. In the box: the buttons in a grid, A-Z by their add-on's name; the D-pad moves; the one selected
 --     has the game's round selected border and its add-on's own tooltip; its name under the grid.
 --     {bottom} is its left click, {left} its right click, {right} closes. Every pad key is the box's
@@ -78,7 +80,14 @@ local GAME = {
 
 local taken, order = {}, {} -- frame -> how it was; the frames, as taken
 local hooked = setmetatable({}, { __mode = "k" })
-local frame, grid, keyHolder, keys, mark
+local frame, grid, keyHolder, keys, mark, opener
+-- The keys the box takes in a fight (key, the keys button's mouse name as UI.PadKeys clicks it).
+local FIGHT_KEYS = { { "PADDUP", "up" }, { "PADDDOWN", "down" }, { "PADDLEFT", "dleft" }, { "PADDRIGHT", "dright" },
+	{ "PAD1", "LeftButton" }, { "PAD3", "left" }, { "PAD2", "right" } }
+local FIGHT_KEY_NAMES = {}
+for _, entry in ipairs(FIGHT_KEYS) do
+	table.insert(FIGHT_KEY_NAMES, entry[1])
+end
 local cells, shown = {}, {}
 local state -- { at, after } while open
 local placing = false
@@ -464,6 +473,7 @@ function Box.Gather()
 				Box.Close("off")
 			end
 		end
+		opener:SetAttribute("canopen", (On() and #order > 0) or nil) -- (read by its snippet in a fight)
 		Box.Place()
 	end)
 end
@@ -493,7 +503,7 @@ function Box.Draw()
 		cell.focus:SetShown(on)
 	end
 	local f = Box.Selected()
-	frame.name:SetText(f and Box.NameOf(f) or "No add-on buttons on the minimap")
+	frame.nameText:SetText(f and Box.NameOf(f) or "No add-on buttons on the minimap")
 	UI.PieceHints(frame.hintBar, frame.hintTexts, f and {
 		{ "bottom", "Click" }, { "left", "Right Click" }, { "right", rawget(_G, "BACK") or "Back" },
 	} or { { "right", rawget(_G, "BACK") or "Back" } })
@@ -647,9 +657,10 @@ local function PlaceBox()
 end
 
 function Box.Open()
-	if ns.Asleep() or UI.RefuseInFight() then
+	if ns.Asleep() then
 		return false
 	end
+	local fight = InCombatLockdown()
 	if not frame then
 		Box.Make()
 	end
@@ -657,22 +668,27 @@ function Box.Open()
 		ns.Print("Add-on Buttons is Off: Interface › Combat Tools › Minimap Settings.")
 		return false
 	end
-	if UI.window and UI.window:IsShown() then
+	if not fight and UI.window and UI.window:IsShown() then
 		UI.window:Hide() -- (one thing has the pad at a time)
 	end
-	if UI.MinimapMenu and UI.MinimapMenu.IsOpen() then
+	if not fight and UI.MinimapMenu and UI.MinimapMenu.IsOpen() then
 		UI.MinimapMenu.Close("add-on buttons")
 	end
-	Box.Gather() -- (any added since)
+	if #order == 0 and fight then
+		return false -- (nothing taken yet, and none can be in a fight)
+	end
+	Box.Gather() -- (any added since; in a fight it waits)
 	state = { at = 1 }
 	Box.Place()
 	PlaceBox()
 	frame:Show()
-	keyHolder:Show()
+	if not fight then
+		keyHolder:Show() -- (in a fight the keys are the opener's, bound in its snippet)
+	end
 	Enter(Box.Selected(), true)
 	Box.Draw()
 	UI.Sound("open")
-	ns.Log("ui", "addon buttons: open (%d)", #shown)
+	ns.Log("ui", "addon buttons: open (%d)%s", #shown, fight and " In Combat" or "")
 	return true
 end
 
@@ -714,13 +730,13 @@ function Box.Make()
 	UI.Name(grid, "addonbuttons.grid")
 	grid:SetPoint("TOP", frame, "TOP", 0, -(UI.FRAME.top + 8))
 	grid:SetSize(CELL, CELL)
-	frame.name = UI.Text(frame, "GameFontHighlight", C.text)
-	frame.name:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -6)
-	frame.name:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-	frame.name:SetHeight(NAME_H)
-	frame.name:SetJustifyH("LEFT")
-	frame.name:SetWordWrap(false)
-	frame.name.padlineMayCut = true
+	frame.nameText = UI.Text(frame, "GameFontHighlight", C.text)
+	frame.nameText:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -6)
+	frame.nameText:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
+	frame.nameText:SetHeight(NAME_H)
+	frame.nameText:SetJustifyH("LEFT")
+	frame.nameText:SetWordWrap(false)
+	frame.nameText.padlineMayCut = true
 	local hints = CreateFrame("Frame", nil, frame)
 	UI.Name(hints, "addonbuttons.hints")
 	hints:SetPoint("BOTTOMLEFT", 6, UI.FRAME.bottom)
@@ -739,6 +755,54 @@ function Box.Make()
 	keys:RegisterForClicks("AnyDown")
 	keys:Hide()
 	UI.PadKeys(keyHolder, keys, "bottom", Pad)
+	-- In a fight (the author, 14 Dec: the box works in one, on FamiliarPad's own keys): Lua can't bind
+	-- keys then, so the special action is "/click FamiliarPadAddonButtonsOpen", and that button's secure
+	-- snippet binds the box's seven keys (D-pad, {bottom}, {left}, {right}) to the keys button, the way the
+	-- rings bind their keys (Core/Press.lua, menukey). The keys button's own snippet lets them go on
+	-- {bottom}, {left} or {right}, or once the box is hidden. Every other button stays the player's.
+	-- Out of a fight the snippet binds nothing: UI.PadKeys does it, as before.
+	opener = CreateFrame("Button", "FamiliarPadAddonButtonsOpen", UIParent, "SecureActionButtonTemplate, SecureHandlerBaseTemplate")
+	opener:RegisterForClicks("AnyDown")
+	opener:Hide()
+	opener:SetAttribute("keycount", #FIGHT_KEYS)
+	for index, entry in ipairs(FIGHT_KEYS) do
+		opener:SetAttribute("key" .. index, entry[1])
+		opener:SetAttribute("click" .. index, entry[2])
+	end
+	SecureHandlerSetFrameRef(opener, "keys", keys)
+	SecureHandlerSetFrameRef(opener, "box", frame)
+	SecureHandlerWrapScript(opener, "OnClick", opener, [[
+		if self:GetAttribute("bound") then
+			self:ClearBindings()
+			self:SetAttribute("bound", nil)
+			return
+		end
+		if not PlayerInCombat() or not self:GetAttribute("canopen") then
+			return
+		end
+		local keys = self:GetFrameRef("keys")
+		for index = 1, self:GetAttribute("keycount") or 0 do
+			self:SetBindingClick(true, self:GetAttribute("key" .. index), keys, self:GetAttribute("click" .. index))
+		end
+		self:SetAttribute("bound", true)
+	]])
+	SecureHandlerSetFrameRef(keys, "opener", opener)
+	SecureHandlerSetFrameRef(keys, "box", frame)
+	SecureHandlerWrapScript(keys, "OnClick", opener, [[
+		local open = self:GetFrameRef("opener")
+		if not (open and open:GetAttribute("bound")) then
+			return
+		end
+		local box = self:GetFrameRef("box")
+		if button == "LeftButton" or button == "left" or button == "right" or not (box and box:IsShown()) then
+			open:ClearBindings()
+			open:SetAttribute("bound", nil)
+		end
+	]])
+	opener:SetScript("PostClick", function()
+		Box.Toggle()
+	end)
+	ns.KeyOwner.Declare("addon buttons in a fight", "modal", FIGHT_KEY_NAMES, "Add-on Buttons, opened in a fight")
 	frame:HookScript("OnHide", function()
 		if state and not state.after then
 			Enter(Box.Selected(), false)
@@ -817,6 +881,13 @@ local function FightComing(why)
 end
 ns.On("PLAYER_REGEN_DISABLED", function()
 	FightComing("a fight")
+	-- (Keys the opener's snippet bound and nothing let go, the box closed by a mouse click: off after.)
+	ns.WhenSafe("addon buttons keys after a fight", function()
+		if opener and opener:GetAttribute("bound") and not Box.IsOpen() then
+			ns.KeyOwner.Clear("addon buttons in a fight", opener)
+			opener:SetAttribute("bound", nil)
+		end
+	end)
 end)
 ns.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, phase)
 	local types, states = Enum and Enum.AddOnRestrictionType, Enum and Enum.AddOnRestrictionState
