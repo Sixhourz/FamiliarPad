@@ -638,7 +638,11 @@ function NS.NextPress()
     return other and other.off and other.off:IsShown() and "show" or "hide"
 end
 
+-- Asleep: the game's Gamepad mode is off (Core/ChatHide/Part.lua). Nothing hides chat then.
+local asleep = false
+
 function NS.Toggle()
+    if asleep then return end
     if model then
         SetHidden(not model:Hidden())
     elseif type(_G.ForeverChatToggle_Toggle) == "function" then
@@ -646,14 +650,14 @@ function NS.Toggle()
     end
 end
 function NS.SetHidden(hidden)
-    if model then SetHidden(hidden) end
+    if model and not asleep then SetHidden(hidden) end
 end
 function NS.Resume()
-    if model then Resume() end
+    if model and not asleep then Resume() end
 end
 function NS.ManualHidden() return model ~= nil and model.suppressed == true end
 function NS.SetManualHidden(hidden)
-    if not model then return end
+    if not model or asleep then return end
     if hidden then model:Manual(true) else model:Resume(GetTime()) end
     dirty = true
 end
@@ -664,6 +668,7 @@ local WORDS = { show = true, hide = true, toggle = true, auto = true, feedtest =
 function NS.Command(rest)
     local word = (rest or ""):lower():match("^%s*(%S*)")
     if not WORDS[word] then return false end
+    if asleep and ns.Asleep() then return true end -- (says why, in one line)
     if not model then
         if word == "toggle" then
             NS.Toggle()
@@ -693,7 +698,24 @@ ns.SPECIALS.TOGGLECHAT = {
 	Macro = function() return "/fpad chat toggle" end,
 }
 
-ns.On("PLAYER_LOGIN", function()
+-- The engine's events (Forever Chat Toggle's list), on its driver; the activity feed's on its listener.
+local function Listen()
+	for _, event in ipairs({"ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
+		"GROUP_ROSTER_UPDATE", "PARTY_INVITE_REQUEST", "PARTY_INVITE_CANCEL", "PLAYER_LOGOUT"}) do
+		driver:RegisterEvent(event)
+	end
+	for event in pairs(messageCategories) do driver:RegisterEvent(event) end
+	local listener = NS.Feed.listener
+	if listener then
+		for _, source in ipairs(NS.Feed.sources) do
+			for _, event in ipairs(source.events or {}) do listener:RegisterEvent(event) end
+		end
+	end
+end
+
+-- Forever Chat Toggle's start, at FamiliarPad's login (Core/ChatHide/Part.lua: or the first time the
+-- game's Gamepad mode is on after it).
+function NS.Begin()
 	if model or driver then return end
 	if NS.StandsDown() then
 		ns.Log("ui", "chat hide: an older Forever Chat Toggle runs its own engine; Hide Chat stands down")
@@ -701,13 +723,47 @@ ns.On("PLAYER_LOGIN", function()
 	end
 	driver = CreateFrame("Frame")
 	NS.driver = driver
-	for _, event in ipairs({"ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
-		"GROUP_ROSTER_UPDATE", "PARTY_INVITE_REQUEST", "PARTY_INVITE_CANCEL", "PLAYER_LOGOUT"}) do
-		driver:RegisterEvent(event)
-	end
-	for event in pairs(messageCategories) do driver:RegisterEvent(event) end
+	Listen()
 	Start()
 	driver:SetScript("OnEvent", OnEvent)
 	driver:SetScript("OnUpdate", OnUpdate)
 	Apply(); Appearance()
-end)
+end
+
+-- The game's Gamepad mode off (the lifecycle, the author 14 Dec "Everything off"): chat shows again by the
+-- engine's own reveal (a reveal "for now", as a toast's click or typing gives, that doesn't run out), so the
+-- choice to hide is kept; the Chat Button goes; the feed and toasts go as chat shows; once the reveal's
+-- fade is done nothing ticks; the engine and the feed hear no event (on again, the group is read afresh
+-- as at a new zone). Every guard of the engine is as it was (CLAUDE.md rule 11): the reveal goes
+-- through Apply and the fader, which reveal at once and never hide in a fight or while busy.
+-- On again: the reveal ends, and chat hides again if it was hidden.
+local SETTLE = 1 -- seconds of the engine's own steps after the reveal (its fade, the feed and toasts going)
+function NS.Sleep()
+	if not model or asleep then return end
+	asleep = true
+	model.leases.padoff, model.durations.padoff = math.huge, math.huge
+	Apply()
+	if button then button:Hide() end
+	driver:UnregisterAllEvents()
+	if NS.Feed.listener then NS.Feed.listener:UnregisterAllEvents() end
+	local settled = 0
+	driver:SetScript("OnUpdate", function(self, elapsed)
+		OnUpdate(self, elapsed)
+		settled = settled + elapsed
+		if settled >= SETTLE and not next(fader.active) then
+			self:SetScript("OnUpdate", nil)
+		end
+	end)
+	ns.Log("ui", "chat hide: asleep (the game's Gamepad mode is off)")
+end
+function NS.Wake()
+	if not model or not asleep then return end
+	asleep = false
+	model.leases.padoff, model.durations.padoff = nil, nil
+	if button then button:Show() end
+	Listen()
+	driver:SetScript("OnUpdate", OnUpdate)
+	OnEvent(driver, "PLAYER_ENTERING_WORLD") -- (the group and chat windows read again; then Apply)
+	ns.Log("ui", "chat hide: awake")
+end
+function NS.Asleep() return asleep end

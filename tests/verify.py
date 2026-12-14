@@ -981,14 +981,11 @@ PART_WAITING = {
     "Core/Aim.lua",
     "Core/Zoom.lua",
     "Core/RingSources.lua",
-    "Core/MainMenu.lua",
     "Core/Pieces.lua",
-    "Core/Nameplates.lua",
     "Core/QuestMarks.lua",
     "Core/QuestItems.lua",
     "Core/ZoneQuests.lua",
     "Core/Profiles.lua",
-    "Core/Bags.lua",
     "Core/Chat.lua",
     "Core/ChatHide/Rules.lua",
     "Core/ChatHide/State.lua",
@@ -1005,7 +1002,6 @@ PART_WAITING = {
     "Core/ChatHide/Sources/Quests.lua",
     "Core/ChatHide/Toast.lua",
     "Core/ChatHide/Engine.lua",
-    "Core/Immersion.lua",
     "Core/Check.lua",
     "Core/SelfTest.lua",
     "Core/Record.lua",
@@ -1033,7 +1029,6 @@ PART_WAITING = {
     "UI/WalkHint.lua",
     "UI/Wheel.lua",
     "UI/Ring.lua",
-    "UI/TargetTooltip.lua",
     "UI/CastBar.lua",
     "UI/Crosshair.lua",
     "UI/InteractPrompt.lua",
@@ -1041,7 +1036,6 @@ PART_WAITING = {
     "UI/RezPrompt.lua",
     "UI/OptionsPrompt.lua",
     "UI/NewRankPrompt.lua",
-    "UI/FirstSteps.lua",
     "UI/CastRing.lua",
     "UI/ProgressBars.lua",
     "UI/StartMenu.lua",
@@ -1087,7 +1081,6 @@ PART_WAITING = {
     "UI/BagMenu.lua",
     "UI/MinimapPoint.lua",
     "UI/MinimapMenu.lua",
-    "UI/AddonButtons.lua",
     "UI/BagMoves.lua",
     "UI/Chat.lua",
     "UI/Setup.lua",
@@ -1096,8 +1089,8 @@ PART_WAITING = {
 ALWAYS_PARTS = {
 }
 # (What a part's file calls through its doors instead: part.On, part.Listen, part.Hook, part.HookScript,
-# part.Command, part.Ticker, part.on.)
-PART_BYPASS = re.compile(r'(?<![\w.])(ns\.On|ns\.Listen|ns\.Hook|ns\.HookScript|ns\.Command|C_Timer\.NewTicker|ns\.Active|ns\.Asleep)\s*\(')
+# part.Command, part.After, part.Ticker, part.on. Work that must wait for a fight's end: ns.WhenSafe.)
+PART_BYPASS = re.compile(r'(?<![\w.])(ns\.On|ns\.Listen|ns\.Hook|ns\.HookScript|ns\.Command|C_Timer\.NewTicker|C_Timer\.After|C_Timer\.NewTimer|ns\.Active|ns\.Asleep)\s*\(')
 PART_LINE = re.compile(r'ns\.Part\(\s*"(\w+)"\s*(?:,\s*\{([^}]*)\})?')
 
 

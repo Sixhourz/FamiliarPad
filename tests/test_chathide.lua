@@ -325,6 +325,45 @@ function Run(ns)
 	CH.ResetDefaults()
 	check(ns.db.chatHide.delay == 3 and ns.db.chatHide.rules.GUILD.toast == false and ns.db.chatHide.rules.party.action == 'keep', "defaults restored")
 
+	-- The game's Gamepad mode off (the author, 14 Dec "Everything off"): chat shows by the engine's own
+	-- reveal, the choice to hide is kept, the Chat Button goes, nothing ticks; on again, hidden again.
+	local function run(seconds)
+		for _ = 1, math.floor(seconds / 0.05 + 0.5) do
+			MOCK.now = MOCK.now + 0.05
+			if driver.scripts.OnUpdate then driver.scripts.OnUpdate(driver, 0.05) end
+		end
+	end
+	cmd('hide'); run(0.2)
+	check(not ChatFrame1:IsShown() and button:IsShown(), "(hidden, the Chat Button up)")
+	MOCK.GamepadMode(false)
+	run(0.2)
+	check(ChatFrame1:IsShown() and ChatFrame1Tab:IsShown() and QuickJoinToastButton:IsShown(), "Gamepad mode off: chat shows")
+	check(not button:IsShown(), "the Chat Button goes")
+	equal(ns.char.chatHide.hidden, true, "the choice to hide is kept")
+	run(1.2)
+	check(driver.scripts.OnUpdate == nil, "nothing ticks once chat shows")
+	check(next(driver.events) == nil and next(CH.Feed.listener.events) == nil, "and the engine and the feed hear no event")
+	MOCK.ClearPrinted()
+	SlashCmdList.FAMILIARPAD("chat hide")
+	SlashCmdList.FAMILIARPAD("chat toggle")
+	CH.Toggle()
+	check(ChatFrame1:IsShown(), "/fpad chat hide, toggle and Toggle Chat hide nothing")
+	contains(MOCK.Printed(), "off while the game's Gamepad mode is off", "and say why")
+	event('CHAT_MSG_WHISPER', 'psst', 'Friend-Realm')
+	check(ChatFrame1:IsShown() and #CH.Toast.model.rows == 0, "a whisper: no toast, chat as it is")
+	MOCK.GamepadMode(true)
+	run(0.2)
+	check(not ChatFrame1:IsShown() and button:IsShown(), "Gamepad mode on: hidden again, the Chat Button back")
+	check(driver.events.CHAT_MSG_WHISPER and next(CH.Feed.listener.events) ~= nil, "their events heard again")
+	MOCK.EnterCombat()
+	MOCK.GamepadMode(false)
+	run(0.2)
+	check(ChatFrame1:IsShown(), "off in a fight: chat shows at once")
+	MOCK.LeaveCombat()
+	MOCK.GamepadMode(true)
+	run(0.2)
+	cmd('show'); run(0.2)
+
 	for _, name in ipairs(made) do _G[name] = nil end
 	CHAT_FRAMES, NUM_CHAT_WINDOWS, ChatEdit_ActivateChat, GameEvent = nil, nil, nil, nil
 	IsInGroup, IsInRaid, ChatTypeInfo, GetChannelList, GetChannelName = nil, nil, nil, nil, nil

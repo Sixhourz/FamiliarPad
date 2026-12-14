@@ -113,7 +113,12 @@ local function Start(force)
 	ns.Log("ui", "nameplates: start values set (%d)", count)
 end
 ns.StartNameplates = Start
-ns.On("PLAYER_LOGIN", function() Start() end)
+-- (Set the first time FamiliarPad is on, never at a login with the game's Gamepad mode off: the
+-- lifecycle, the author 14 Dec "Everything off". Once set they are the player's: off leaves them.)
+local part = ns.Part("NameplateStart")
+function part.Enable()
+	Start()
+end
 
 -- Puts back every value the game had before FamiliarPad's start values.
 function ns.PutBackNameplates()

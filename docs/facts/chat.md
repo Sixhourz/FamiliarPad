@@ -41,8 +41,14 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
 - **Both add-ons on.** Two engines would re-hide what the other showed. With Forever Chat Toggle loaded
   (`C_AddOns.IsAddOnLoaded("ForeverChatToggle")` at FamiliarPad's login, after every add-on has loaded),
   Hide Chat makes no frame and no hook; Toggle Chat calls `ForeverChatToggle_Toggle()`.
-- **Gamepad mode off.** Hide Chat keeps running (FamiliarPad's call, 12 Dec): Forever Chat Toggle works
-  without a pad, and stopping it would leave chat hidden with no button to bring it back.
+- **Gamepad mode off.** Hide Chat sleeps (the author's pick, 14 Dec 9:14 AM CT, "Everything off"; it replaces
+  FamiliarPad's 12 Dec call to keep it running). Chat comes back by the engine's own reveal: a reveal "for now"
+  (a lease, as a toast's click or typing gives) that doesn't run out, so the choice to hide is kept and chat
+  is never left hidden with no button; the Chat Button goes; the feed and toasts go as chat shows; after a
+  second nothing ticks; /fpad chat and Toggle Chat say FamiliarPad is off. No guard changes: the reveal goes
+  through Apply and the fader as any reveal does. Gamepad mode on: the lease ends, chat hides again if it was
+  hidden. A login with it off starts nothing (the engine starts the first time it is on). With Forever Chat
+  Toggle's own engine running, none of this starts. Twin: tests/test_chathide.lua "Gamepad mode off: chat shows".
 
 ## Fading the game's parts (Immersion Mode, Core/Immersion.lua)
 

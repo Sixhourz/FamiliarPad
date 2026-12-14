@@ -11,37 +11,43 @@
 -- them fails, and so does a listed leak that no longer shows (take its line out). The lifecycle's step 3
 -- brings both to empty.
 local KNOWN_AT_LOGIN = {
-	"login writes a game setting: Core/Nameplates.lua", -- (the nameplate start values)
 }
 local KNOWN = {
-	"drawn: UI/AddonButtons.lua", -- (the minimap mark)
-	"game frame changed: LibDBIcon10_Details", -- (still in Add-on Buttons' box)
-	"game frame changed: LibDBIcon10_Questie",
-	"drawn: UI/TargetTooltip.lua",
-	"ticking: Core/Immersion.lua",
-	"Immersion Mode fades: DamageMeter",
-	"drawn: Core/ChatHide/Engine.lua", -- (Hide Chat: its chat button)
-	"ticking: Core/ChatHide/Engine.lua",
-	"game frame changed: ChatFrame1", -- (chat still hidden)
-	"game frame changed: ChatFrame1Tab",
-	"game frame changed: QuickJoinToastButton",
-	"vendor: Sell Junk sold",
-	"vendor: Repair All repaired",
-	"ticker: Core/MainMenu.lua", -- (Follow, every 0.25 s)
-	"ticker: UI/Shell.lua", -- (L3 + R3 held, every 0.1 s)
-	"ticking: UI/FirstSteps.lua", -- (the prompt plate's driver)
+	"ticker: UI/Shell.lua", -- (L3 + R3 held, every 0.1 s): the second build takes it out (Shell is on its list)
+	-- The nameplate start values: set the first time FamiliarPad is on (never at a login with it off) and
+	-- left at off, so they differ from the login's picture. Step 5 (the ledger) takes them out.
+	"setting changed: nameplateAuraScale",
+	"setting changed: nameplateCastBarDisplay",
+	"setting changed: nameplateInfoDisplay",
+	"setting changed: nameplateShowAll",
+	"setting changed: nameplateShowEnemyMinions",
+	"setting changed: nameplateShowEnemyMinus",
+	"setting changed: nameplateShowFriendlyNpcs",
+	"setting changed: nameplateShowFriendlyPlayers",
+	"setting changed: nameplateSize",
+	"setting changed: nameplateStackingTypes",
+	"setting changed: nameplateThreatDisplay",
 }
 
 -- Every part (ns.Part, Core/Lifecycle.lua) is switched on in the scene below (SCENE) or has nothing to
 -- switch on (NOTHING_TO_SWITCH): a new part is added to one of them, so nothing escapes the test.
 local SCENE = {
+	"AddonButtons",
+	"TargetTooltip", -- (On at first; its switch is inside the part)
+	"Immersion", -- (no switch of its own: Immersion Mode set on in the scene)
+	"VendorAuto", -- (Sell Junk and Repair All set on in the scene)
+	"HideChat", -- (chat hidden in the scene)
 }
 local NOTHING_TO_SWITCH = {
+	"NameplateStart", -- (on with Gamepad mode: sets the nameplate start values once)
+	"MainMenu", -- (on with Gamepad mode)
+	"FirstStepsPlate", -- (on with Gamepad mode)
 }
 
 local ROOT = "Interface/AddOns/FamiliarPad/"
 local madeBy = setmetatable({}, { __mode = "k" }) -- frame -> FamiliarPad's file that made it
 local tickerBy = setmetatable({}, { __mode = "k" }) -- ticker -> FamiliarPad's file that started it
+local timers = {} -- { file, done } for each C_Timer.After FamiliarPad asked for
 local writes = {} -- { setting, file }, in order
 
 local pending, tagged = nil, 0
@@ -107,6 +113,20 @@ function BeforeLoad()
 		Tag()
 		pending = Caller()
 		return Create(...)
+	end
+	-- (A timer that asks for itself again is a driver too: one still waiting after a while is named.)
+	local After = C_Timer.After
+	function C_Timer.After(delay, fn)
+		local file = Caller()
+		if not file then
+			return After(delay, fn)
+		end
+		local entry = { file = file }
+		table.insert(timers, entry)
+		return After(delay, function(...)
+			entry.done = true
+			return fn(...)
+		end)
 	end
 	local Ticker = C_Timer.NewTicker
 	function C_Timer.NewTicker(...)
@@ -200,7 +220,7 @@ local function Picture()
 end
 
 -- What differs from the picture, and what of FamiliarPad's is drawn or ticking: a set of leak names.
-local function Leaks(before, skipKeys)
+local function Leaks(before)
 	Tag()
 	local found = {}
 	for _, frame in ipairs(MOCK.frames) do
@@ -211,6 +231,11 @@ local function Leaks(before, skipKeys)
 			end
 			if frame:IsVisible() and frame.scripts and frame.scripts.OnUpdate then
 				found["ticking: " .. file] = true
+			end
+			-- (A file's own event frame goes round the doors: hidden or not, it still hears its events.
+			-- Core/Init.lua's is the doors' own.)
+			if file ~= "Core/Init.lua" and next(frame.events or {}) then
+				found["listening: " .. file] = true
 			end
 		elseif before.frames[frame] then
 			local now = table.concat({ tostring(frame.shown), tostring(frame.alpha or 1),
@@ -238,23 +263,26 @@ local function Leaks(before, skipKeys)
 			end
 		end
 	end
-	if not skipKeys then
-		for key, list in pairs(MOCK.bindings) do
-			if #list > 0 and not before.binds[key] then
-				found["key bound: " .. key] = true
-			end
+	for key, list in pairs(MOCK.bindings) do
+		if #list > 0 and not before.binds[key] then
+			found["key bound: " .. key] = true
+		end
+	end
+	for _, entry in ipairs(timers) do
+		if not entry.done then
+			found["timer waiting: " .. entry.file] = true
 		end
 	end
 	return found
 end
 
--- Fails on each leak not in KNOWN, and on each KNOWN line not seen.
 local function Faded(found, ns)
 	if ns.Immersion.Faded(DamageMeter) then
 		found["Immersion Mode fades: DamageMeter"] = true
 	end
 end
 
+-- Fails on each leak not in KNOWN, and on each KNOWN line not seen.
 local function Compare(found, when, list)
 	list = list or KNOWN
 	local known = {}

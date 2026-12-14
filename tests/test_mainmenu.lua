@@ -139,12 +139,15 @@ function Run(ns)
 	local display = ring.display
 	check(display.game, "drawn as the Main Menu, not as an ordinary ring")
 	equal(display.title:GetText(), "Main Menu", "the banner says Main Menu")
-	-- Slice Tooltips (Interface › Rings look): the Main Menu follows it.
+	-- Slice Tooltips (Interface › Rings look): the Main Menu follows it, with the Target Tooltip set Off too
+	-- (they share its frame).
+	ns.db.targetTooltip = false
 	Point(3, 12)
 	display:GetScript("OnUpdate")(display, 0.02)
 	MOCK.Advance(0.3)
 	local sliceTip = _G.FamiliarPadTargetTooltip
 	check(sliceTip and sliceTip:IsShown(), "the lit entry shows its tooltip after a moment")
+	ns.db.targetTooltip = nil
 	equal(sliceTip and sliceTip.lines[1], "FamiliarPad", "its name")
 	check(sliceTip and (sliceTip.lines[2] or ""):find("Opens FamiliarPad's window") ~= nil, "and its line")
 	local _, beside = sliceTip:GetPoint(1)

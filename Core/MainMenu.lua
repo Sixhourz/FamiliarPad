@@ -30,6 +30,8 @@ local _, ns = ...
 
 local MainMenu = {}
 ns.MainMenu = MainMenu
+-- (Off with the game's Gamepad mode: its hooks, events, ticker and /fpad gamemenu stop. Core/Lifecycle.lua.)
+local part = ns.Part("MainMenu")
 
 MainMenu.ID = "mainmenu"
 MainMenu.PAGES = 4 -- Left, Middle, Right, and the Emotes page (D-pad Up)
@@ -226,7 +228,7 @@ local function Disarm(why)
 		return
 	end
 	if InCombatLockdown() then
-		C_Timer.After(1, function() Disarm(why) end)
+		ns.WhenSafe("game menu arm", function() Disarm(why) end, { kind = "keys" })
 		return
 	end
 	ns.KeyOwner.Clear("game menu arm", armOwner)
@@ -243,12 +245,10 @@ function MainMenu.Arm(command)
 		return false
 	end
 	if not armOwner then
-		armOwner = CreateFrame("Frame")
-		armOwner:RegisterEvent("PLAYER_REGEN_DISABLED")
-		armOwner:SetScript("OnEvent", function() Disarm("a fight") end)
+		armOwner = CreateFrame("Frame") -- (the keys' owner; a fight disarms: PLAYER_REGEN_DISABLED below)
 		local menu = _G.GameMenuFrame
 		if menu and menu.HookScript then
-			ns.HookScript(menu, "OnShow", function() Disarm("Game Menu open") end)
+			part.HookScript(menu, "OnShow", function() Disarm("Game Menu open") end)
 		end
 	end
 	ns.KeyOwner.Command("game menu arm", "modal", armOwner, "PAD1", command)
@@ -258,7 +258,7 @@ function MainMenu.Arm(command)
 		ns.UI.Notice("{bottom} " .. Label("MAINMENU_BUTTON", "Game Menu"))
 	end
 	ns.Log("ring", "game menu: {bottom} runs %s for %d s", command, MainMenu.ARM_SECONDS)
-	C_Timer.After(MainMenu.ARM_SECONDS, function()
+	part.After(MainMenu.ARM_SECONDS, function()
 		if armedAt == at then
 			Disarm("time up")
 		end
@@ -299,10 +299,10 @@ function MainMenu.PlaceGameMenu()
 	button:ClearAllPoints()
 	button:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
 	button:SetAlpha(0)
-	C_Timer.After(0, PutBack)
+	part.After(0, PutBack)
 	return button:IsMouseOver() and true or false, button:IsVisible() and "shown" or "hidden"
 end
-ns.Command("gamemenu", function(rest)
+part.Command("gamemenu", function(rest)
 	if rest == "place" then
 		local over, how = MainMenu.PlaceGameMenu()
 		ns.Log("ring", "game menu: the game's button under the pointer: %s (%s)", over and "yes" or "no", tostring(how))
@@ -435,20 +435,25 @@ local function Hook()
 	for _, name in ipairs({ "ShowUIPanel", "HideUIPanel", "ToggleGameMenu", "CloseSpecialWindows",
 		"StaticPopup_Show", "StaticPopup_Hide" }) do
 		if type(_G[name]) == "function" then
-			ns.Hook(name, Follow)
+			part.Hook(name, Follow)
 		end
 	end
-	if C_Timer and C_Timer.NewTicker then
-		C_Timer.NewTicker(0.25, Follow)
-	end
+	part.Ticker(0.25, Follow) -- (cancelled with the game's Gamepad mode off, made again on: Core/Lifecycle.lua)
 end
-ns.On("PLAYER_LOGIN", Hook)
+part.On("PLAYER_LOGIN", Hook)
 for _, event in ipairs({ "CURRENT_SPELL_CAST_CHANGED", "PLAYER_REGEN_ENABLED" }) do
-	ns.On(event, Follow)
+	part.On(event, Follow)
 end
 -- (A fight starting: Start is FamiliarPad's button again, while that can still be changed.)
-ns.On("PLAYER_REGEN_DISABLED", function()
+part.On("PLAYER_REGEN_DISABLED", function()
+	Disarm("a fight")
 	if ns.ApplyStartKey and MainMenu.BackFirst() then
 		ns.ApplyStartKey(true)
 	end
 end)
+
+-- Off with the game's Gamepad mode: the Game Menu's {bottom} given back, its button put back.
+function part.Disable()
+	Disarm("off")
+	PutBack()
+end

@@ -210,6 +210,32 @@ function Run(ns)
 	equal(questie:GetScript("OnDragStart"), drag, "its drag back")
 	check(questie:IsVisible(), "shown on the minimap again")
 	check(not Box.Mark():IsShown(), "the mark gone")
+
+	-- 8. The game's Gamepad mode off: off however it is set; on again, all taken in again.
+	ns.db.addonButtons.on = true
+	Box.Gather()
+	Box.Open()
+	check(Box.Taken(questie) and Box.Mark():IsShown() and Box.IsOpen(), "(On, the box open)")
+	MOCK.GamepadMode(false)
+	check(not Box.IsOpen() and not Box.Mark():IsShown(), "Gamepad mode off: the box closes, the mark goes")
+	check(questie:GetParent() == Minimap and not Box.Taken(questie) and questie:IsVisible(), "each button back on the minimap")
+	MOCK.ClearPrinted()
+	SlashCmdList.FAMILIARPAD("addons")
+	check(not Box.IsOpen(), "/fpad addons doesn't open it")
+	contains(MOCK.Printed(), "off while the game's Gamepad mode is off", "and says why")
+	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
+	Box.Gather()
+	check(not Box.Taken(questie), "a new zone or Minimap Settings takes nothing")
+	MOCK.GamepadMode(true)
+	check(Box.Taken(questie) and Box.Mark():IsShown(), "Gamepad mode on again: taken in again, the mark back")
+	MOCK.EnterCombat()
+	MOCK.GamepadMode(false)
+	check(not Box.Mark():IsShown(), "off in a fight: the mark goes at once")
+	MOCK.LeaveCombat()
+	check(questie:GetParent() == Minimap and not Box.Taken(questie), "the buttons go back when the fight ends")
+	MOCK.GamepadMode(true)
+	ns.db.addonButtons.on = false
+	Box.Gather()
 	LibStub, DropDownList1 = nil, nil
 	for _, name in ipairs({ "LibDBIcon10_Questie", "HitlistMinimapButton", "LibDBIcon10_AtlasLoot", "GatherMatePin12",
 		"TinyMinimapButton", "GameTimeFrame", "SomeGameMinimapThing", "NoClickMinimapButton", "GuardedMinimapButton" }) do

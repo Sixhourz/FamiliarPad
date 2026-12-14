@@ -12,11 +12,15 @@
 -- Chat goes through Hide Chat's engine (its own written exception), so whispers still glow and toast.
 -- The author's calls, 12 Dec 9:06-9:08 AM CT: a fight changes nothing (faded parts stay faded); the slice is
 -- on the Main Menu's Right page after Hide Chat; at first only chat and damage meters fade.
+-- With the game's Gamepad mode off it counts as paused (the lifecycle, the author 14 Dec "Everything off"):
+-- every part comes back and its game settings go back, by the same path as a dungeon's pause; its switch is
+-- kept, so Gamepad mode on again fades again.
 
 local addonName, ns = ...
 
 local Im = {}
 ns.Immersion = Im
+local part = ns.Part("Immersion")
 
 ns.defaults.immersion = {
 	chat = true, -- Chat (Hide Chat's engine)
@@ -182,6 +186,7 @@ local function SetLevel(fade, value)
 	end
 end
 
+local Wake -- (the driver ticks again: below)
 local function Fade(frame, out, part)
 	local fade = fades[frame]
 	if out and fade and fade.out then
@@ -222,6 +227,7 @@ local function Fade(frame, out, part)
 		fade.from, fade.to, fade.length = fade.now, fade.base, FADE_IN
 	end
 	fade.start, fade.out = GetTime(), out
+	Wake()
 end
 
 local function Step(now)
@@ -281,6 +287,9 @@ end
 
 -- Inside a dungeon or raid, with Pause in Dungeons and Raids On.
 function Im.Paused()
+	if not part.on then
+		return true -- (the game's Gamepad mode off)
+	end
 	if not Settings().pause then
 		return false
 	end
@@ -299,8 +308,8 @@ end
 -- Chat, through Hide Chat's engine only (or Forever Chat Toggle's own toggle when it is the one on).
 local function SyncChat()
 	local CH = ns.ChatHide
-	if not CH then
-		return
+	if not CH or (CH.Asleep and CH.Asleep()) then
+		return -- (asleep with the game's Gamepad mode off: looked at again once it wakes)
 	end
 	local want = Im.Active() and Settings().chat
 	local char = Char()
@@ -404,9 +413,24 @@ function Im.Apply()
 end
 
 local since, uncovered = 0, false
-driver:SetScript("OnUpdate", function(_, elapsed)
+local function Moving()
+	for _, fade in pairs(fades) do
+		if fade.start then
+			return true
+		end
+	end
+	return false
+end
+local function OnUpdate(_, elapsed)
 	local now = GetTime()
 	Step(now)
+	if not part.on then
+		-- (Off: once every part is back, nothing ticks until on again or a fade starts.)
+		if not Moving() then
+			driver:SetScript("OnUpdate", nil)
+		end
+		return
+	end
 	if not (Im.On() or Im.preview) then
 		return
 	end
@@ -427,7 +451,21 @@ driver:SetScript("OnUpdate", function(_, elapsed)
 		since = 0
 		Im.Apply()
 	end
-end)
+end
+Wake = function()
+	if not driver:GetScript("OnUpdate") then
+		driver:SetScript("OnUpdate", OnUpdate)
+	end
+end
+Wake()
+
+function part.Enable()
+	Wake()
+	Im.Apply()
+end
+function part.Disable()
+	Im.Apply()
+end
 
 -- The switch.
 function Im.Set(on)
@@ -446,15 +484,15 @@ function Im.NextPress()
 end
 
 for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
-	ns.On(event, function() Im.Apply() end)
+	part.On(event, function() Im.Apply() end)
 end
 -- (The parts held in the fight fade by ns.WhenSafe first; then the whole is looked at again.)
-ns.On("PLAYER_REGEN_ENABLED", function()
+part.On("PLAYER_REGEN_ENABLED", function()
 	Im.Apply()
 end)
 
 -- /fpad immersion [on|off]: the special action's press.
-ns.Command("immersion", function(rest)
+part.Command("immersion", function(rest)
 	local word = (rest or ""):lower():match("^%s*(%S*)")
 	if word == "on" then
 		Im.Set(true)

@@ -15,12 +15,17 @@
 --     (Controller Forever's errors and "Lua Taint" of 10-12 and 11-28 Nov).
 --   - It hides with no target, while FamiliarPad's window or a ring is open, in a vehicle and in a
 --     cinematic.
+--   - With the game's Gamepad mode off it is off however it is set (the lifecycle, the author 14 Dec
+--     "Everything off").
 
 local _, ns = ...
 local UI = ns.UI
 
 local Tip = {}
 UI.TargetTooltip = Tip
+-- (Off with the game's Gamepad mode: Core/Lifecycle.lua. Its own switch stays inside (Tip.On), not the
+-- part's: the ring's slice tooltips share this frame and show with the Target Tooltip set Off too.)
+local part = ns.Part("TargetTooltip")
 
 -- How long the game keeps its own soft-target tooltip, when this client says (it may not: no
 -- Lua file of 71346 names SoftTargetTooltipDurationMs).
@@ -81,7 +86,7 @@ local function QuietHealthBar(tip)
 	bar:SetScript("OnValueChanged", nil)
 	bar:Hide()
 	bar.SetWatch, bar.ClearWatch, bar.StopUpdates = Nothing, Nothing, Nothing
-	ns.Hook(bar, "Show", function(self) self:Hide() end)
+	part.Hook(bar, "Show", function(self) self:Hide() end)
 end
 
 -- Whether GameTooltip is showing the target itself (the crosshair is on it).
@@ -146,10 +151,10 @@ local function Frame()
 		-- (Again a frame later: the game may name the unit just after it shows.)
 		local function Again()
 			Tip.Refresh()
-			C_Timer.After(0, Tip.Refresh)
+			part.After(0, Tip.Refresh)
 		end
-		ns.HookScript(GameTooltip, "OnShow", Again)
-		ns.HookScript(GameTooltip, "OnHide", Again)
+		part.HookScript(GameTooltip, "OnShow", Again)
+		part.HookScript(GameTooltip, "OnHide", Again)
 	end
 	return frame
 end
@@ -196,7 +201,7 @@ function Tip.TargetChanged()
 	HideTarget() -- (filled again for the new target)
 	Tip.Refresh()
 	if seconds > 0 then
-		C_Timer.After(seconds, function()
+		part.After(seconds, function()
 			if mine == token then
 				endsAt = nil
 				HideTarget()
@@ -259,7 +264,7 @@ function Tip.Slice(display, action, right)
 		return
 	end
 	local mine = sliceToken
-	C_Timer.After(Tip.SliceDelay(), function()
+	part.After(Tip.SliceDelay(), function()
 		if mine ~= sliceToken or not display:IsShown() then
 			return
 		end
@@ -280,16 +285,24 @@ function Tip.Slice(display, action, right)
 	end)
 end
 
-ns.On("PLAYER_TARGET_CHANGED", function() Tip.TargetChanged() end)
-ns.On("CINEMATIC_START", function()
+-- Off: the target's tooltip, a slice's and the sample go.
+function part.Disable()
+	token = token + 1
+	endsAt, Tip.sample, Tip.slice = nil, nil, nil
+	sliceToken = sliceToken + 1
+	Tip.Hide()
+end
+
+part.On("PLAYER_TARGET_CHANGED", function() Tip.TargetChanged() end)
+part.On("CINEMATIC_START", function()
 	Tip.cinematic = true
 	Tip.Hide()
 end)
-ns.On("CINEMATIC_STOP", function()
+part.On("CINEMATIC_STOP", function()
 	Tip.cinematic = nil
 	Tip.Refresh()
 end)
-ns.On("UNIT_ENTERED_VEHICLE", function(_, unit)
+part.On("UNIT_ENTERED_VEHICLE", function(_, unit)
 	if unit == "player" then
 		Tip.Hide()
 	end

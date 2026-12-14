@@ -144,7 +144,13 @@ function ns.RepairAll()
 	return true
 end
 
-ns.On("MERCHANT_SHOW", function()
+-- (With the game's Gamepad mode off, nothing is sold or repaired on its own: the lifecycle, the author
+-- 14 Dec "Everything off". A vendor closed while off is not heard, so off forgets the vendor.)
+local part = ns.Part("VendorAuto")
+function part.Disable()
+	ns.atVendor = false
+end
+part.On("MERCHANT_SHOW", function()
 	ns.atVendor = true
 	if ns.db.bags.autoSell then
 		ns.SellJunk()
@@ -153,6 +159,6 @@ ns.On("MERCHANT_SHOW", function()
 		ns.RepairAll()
 	end
 end)
-ns.On("MERCHANT_CLOSED", function()
+part.On("MERCHANT_CLOSED", function()
 	ns.atVendor = false
 end)

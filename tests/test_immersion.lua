@@ -56,8 +56,9 @@ function Run(ns)
 		local step = 0.05
 		for _ = 1, math.ceil(seconds / step) do
 			MOCK.now = MOCK.now + step
-			driver.scripts.OnUpdate(driver, step)
-			if CH.driver then CH.driver.scripts.OnUpdate(CH.driver, step) end
+			-- (As the game runs them: only while set. Off, nothing of FamiliarPad's ticks.)
+			if driver.scripts.OnUpdate then driver.scripts.OnUpdate(driver, step) end
+			if CH.driver and CH.driver.scripts.OnUpdate then CH.driver.scripts.OnUpdate(CH.driver, step) end
 		end
 	end
 	ns.db.chatHide.chatFadeDuration = 0
@@ -244,6 +245,32 @@ function Run(ns)
 			check(false, ("%dx%d: %s"):format(size[1], size[2], problem.text))
 		end
 	end
+
+	-- The game's Gamepad mode off: as paused, every part back and its settings put back; the switch is kept.
+	UI.window:Hide()
+	settings.combatText = true
+	Im.Set(true)
+	tick(0.5)
+	check(Seen(DamageMeter) == 0 and GetCVar("floatingCombatTextCombatDamage") == "0", "(on: faded, its setting off)")
+	MOCK.GamepadMode(false)
+	tick(0.5)
+	check(not Im.Faded(DamageMeter) and (Seen(DamageMeter) or 0.8) == 0.8, "Gamepad mode off: the Damage Meter as the game has it")
+	equal(GetCVar("floatingCombatTextCombatDamage"), "1", "Floating Combat Text put back")
+	check(Im.On(), "its switch kept")
+	check(driver:GetScript("OnUpdate") == nil, "and nothing ticks")
+	MOCK.ClearPrinted()
+	SlashCmdList.FAMILIARPAD("immersion")
+	check(Im.On(), "/fpad immersion changes nothing")
+	contains(MOCK.Printed(), "off while the game's Gamepad mode is off", "and says why")
+	MOCK.Fire("ZONE_CHANGED_NEW_AREA")
+	check(driver:GetScript("OnUpdate") == nil, "a new zone wakes nothing")
+	MOCK.GamepadMode(true)
+	tick(0.5)
+	equal(Seen(DamageMeter), 0, "on again: faded again")
+	equal(GetCVar("floatingCombatTextCombatDamage"), "0", "its setting off again")
+	Im.Set(false)
+	settings.combatText = false
+	tick(0.5)
 
 	ns_driver = nil
 	for _, name in ipairs(made) do _G[name] = nil end

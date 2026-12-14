@@ -14,6 +14,8 @@ local C = UI.COLOR
 
 local Plate = {}
 UI.FirstSteps = Plate
+-- (Off with the game's Gamepad mode: the plate and its driver go. Core/Lifecycle.lua.)
+local part = ns.Part("FirstStepsPlate")
 
 local HEIGHT = 58
 local PAD = 34 -- (each side, inside the pointed ends)
@@ -79,7 +81,7 @@ end
 -- What the plate shows now: { step, done } or nil.
 function Plate.Now()
 	local FS = ns.FirstSteps
-	if not ns.Active() or Plate.Covered() then
+	if not part.on or Plate.Covered() then
 		return nil
 	end
 	local just = FS.justDone
@@ -202,3 +204,13 @@ end
 driver = CreateFrame("Frame", nil, UIParent)
 UI.Name(driver, "firststeps.driver")
 driver:SetScript("OnUpdate", function(_, elapsed) Plate.Update(elapsed) end)
+function part.Enable()
+	driver:Show()
+end
+function part.Disable()
+	driver:Hide()
+	if frame then
+		frame:Hide()
+	end
+	shownKey = nil
+end

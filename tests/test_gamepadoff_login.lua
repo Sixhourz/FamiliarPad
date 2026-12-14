@@ -23,11 +23,13 @@ function Run(ns)
 	MOCK.Advance(UI.WELCOME_DELAY + 1)
 	check(not (UI.Setup.Frame() and UI.Setup.Frame():IsShown()), "the setup guide doesn't open by itself")
 	check(not ns.db.welcomed, "and is still owed")
+	check(not ns.db.nameplates.started, "the nameplate start values aren't set")
 
 	MOCK.GamepadMode(true)
 	check(ns.Active() and Bar.root:IsShown(), "Gamepad mode turned on: the bar shows")
 	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "in place of the game's")
 	equal(ns.BoundButtons(), 2, "and the bind takes its button (and Start, the Main Menu)")
+	check(ns.db.nameplates.started, "the nameplate start values are set now, the first time it is on")
 	MOCK.Advance(UI.WELCOME_DELAY + 1)
 	check(UI.Setup.Frame() and UI.Setup.Frame():IsShown(), "and the setup guide opens, a few seconds later")
 	GamepadMainActionBarFrame = nil

@@ -39,6 +39,9 @@
 --  6. While in the box an add-on button can't be dragged (its drag is put back when it leaves), and an
 --     add-on placing it again on the minimap puts it back in its cell.
 --  7. The layout check at every screen.
+--  8. With the game's Gamepad mode off, Add-on Buttons is off however it is set (the lifecycle, the author
+--     14 Dec "Everything off"): the mark goes, the box closes, every button goes back where its add-on put
+--     it. Gamepad mode on again takes them in again.
 --
 -- Unseen in the game (13 Dec). The check: Minimap Settings › Add-on Buttons On; the minimap's add-on
 -- buttons go and the game's add-on mark shows with their number; Start › Minimap Settings › Add-on
@@ -51,6 +54,8 @@ local C = UI.COLOR
 
 local Box = {}
 UI.AddonButtons = Box
+-- (On when the game's Gamepad mode is on and Add-on Buttons is set On: Core/Lifecycle.lua.)
+local part = ns.Part("AddonButtons", { on = function() return ns.db.addonButtons.on == true end })
 
 ns.defaults.addonButtons = { on = false, place = "sw" }
 
@@ -93,7 +98,7 @@ local state -- { at, after } while open
 local placing = false
 
 local function On()
-	return ns.db and ns.db.addonButtons and ns.db.addonButtons.on == true
+	return part.on
 end
 function Box.IsOn() return On() end
 
@@ -207,7 +212,7 @@ end
 
 local function Later()
 	if not placing and Box.Place then
-		C_Timer.After(0, function() Box.Place() end)
+		part.After(0, function() Box.Place() end)
 	end
 end
 
@@ -300,12 +305,12 @@ local function Take(f)
 	if not hooked[f] then
 		hooked[f] = true
 		-- (Read-only post-hooks on the add-on's own frame: its add-on placing it again, or a click.)
-		ns.Hook(f, "SetPoint", function()
+		part.Hook(f, "SetPoint", function()
 			if taken[f] then
 				Later()
 			end
 		end, "addon buttons")
-		ns.HookScript(f, f:GetScript("OnClick") and "OnClick" or "OnMouseUp", function()
+		part.HookScript(f, f:GetScript("OnClick") and "OnClick" or "OnMouseUp", function()
 			if taken[f] then
 				AfterClick()
 			end
@@ -441,7 +446,8 @@ function Box.Place()
 end
 
 -- Takes every add-on button there is now (On), or gives them all back (Off). Out of a fight only.
-function Box.Gather()
+-- (Asks the setting first: Minimap Settings sets it, then calls this.)
+local function Collect()
 	if not frame then
 		Box.Make()
 	end
@@ -476,6 +482,28 @@ function Box.Gather()
 		opener:SetAttribute("canopen", (On() and #order > 0) or nil) -- (read by its snippet in a fight)
 		Box.Place()
 	end)
+end
+function Box.Gather()
+	part.Look("Minimap Settings")
+	Collect()
+end
+Box.Look = part.Look
+
+-- On (Gamepad mode on, and set On): every button taken in. Off: the box closes and the mark goes at once;
+-- every button goes back (after the fight, in one).
+function part.Enable()
+	Collect()
+end
+function part.Disable()
+	if Box.IsOpen() then
+		Box.Close("off")
+	end
+	if mark then
+		mark:Hide()
+	end
+	if frame then
+		Collect()
+	end
 end
 
 -- The selected one's own tooltip (its add-on's OnEnter), and away again.
@@ -657,14 +685,14 @@ local function PlaceBox()
 end
 
 function Box.Open()
-	if ns.Asleep() then
-		return false
-	end
 	local fight = InCombatLockdown()
 	if not frame then
 		Box.Make()
 	end
 	if not On() then
+		if ns.db.addonButtons.on then
+			return false -- (set On, off with the game's Gamepad mode: /fpad addons says so)
+		end
 		ns.Print("Add-on Buttons is Off: Interface › Combat Tools › Minimap Settings.")
 		return false
 	end
@@ -879,7 +907,7 @@ local function FightComing(why)
 		ns.Log("check", "addon buttons list: kept open and listed into a fight (listtest)")
 	end
 end
-ns.On("PLAYER_REGEN_DISABLED", function()
+part.On("PLAYER_REGEN_DISABLED", function()
 	FightComing("a fight")
 	-- (Keys the opener's snippet bound and nothing let go, the box closed by a mouse click: off after.)
 	ns.WhenSafe("addon buttons keys after a fight", function()
@@ -889,7 +917,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 		end
 	end)
 end)
-ns.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, phase)
+part.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, phase)
 	local types, states = Enum and Enum.AddOnRestrictionType, Enum and Enum.AddOnRestrictionState
 	if types and states and kind == types.Combat and phase == states.Activating then
 		FightComing("the fight's lock coming")
@@ -922,17 +950,15 @@ local function Soon()
 		Box.Gather()
 	end
 end
-ns.On("PLAYER_LOGIN", function()
+part.On("PLAYER_LOGIN", function()
 	if not frame then
 		Box.Make()
 	end
 	Soon()
-	if C_Timer then
-		C_Timer.After(2, Soon)
-		C_Timer.After(10, Soon)
-	end
+	part.After(2, Soon)
+	part.After(10, Soon)
 end)
-ns.On("PLAYER_ENTERING_WORLD", Soon)
+part.On("PLAYER_ENTERING_WORLD", Soon)
 
 -- (For the tests.)
 function Box.State() return state end
@@ -941,6 +967,6 @@ function Box.Mark() return mark end
 function Box.Shown() return shown end
 function Box.Taken(f) return taken[f] ~= nil end
 
-ns.Command("addons", function()
+part.Command("addons", function()
 	Box.Toggle()
 end, "opens Add-on Buttons: other add-ons' minimap buttons in one box (Interface › Combat Tools › Minimap Settings)")
