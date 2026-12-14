@@ -202,7 +202,56 @@ local function Later()
 	end
 end
 
+-- The game's window list ({lt} / {rt} between windows, the game's cursor, {right} closes): the box joins
+-- it as it opens and leaves it as it closes, Goldwright's way (docs/facts/window-list.md, "Who does it"):
+-- the manager's FrameShown / FrameHidden through Game.JoinList / Game.LeaveList, the frame after it shows,
+-- out of a fight only (the game refuses an add-on's call in one), its own SmartNavigationCloseHandler,
+-- and out of the list before a fight's lock comes (a window left listed can't leave until the fight
+-- ends). Asked by the author 14 Dec. Listed, the game's cursor drives the box and its keys are the
+-- game's; not listed (the controller interface off, or refused), the box's own keys stay.
+-- In a fight /fpad listtest tries one join on purpose (Box.FightTry), to see what the game does.
+local listed = false
+local function Said(key, yes, detail)
+	if ns.ListTest and ns.ListTest.Running and ns.ListTest.Running() then
+		ns.ListTest.Answer(key, yes, detail)
+		ns.ListTest.Step(("add-on buttons: %s %s"):format(key, yes and "yes" or "no"))
+	end
+end
+
+local function JoinBox(inFight)
+	if not (frame and frame:IsShown()) or not Game.FocusManager() or Game.Listed(frame) then
+		listed = frame ~= nil and Game.Listed(frame)
+		return listed
+	end
+	listed = Game.JoinList(frame, inFight) and true or false
+	ns.Log("check", "addon buttons list: %s%s", listed and "joined" or "not joined", inFight and " (In Combat)" or "")
+	return listed
+end
+
+local function LeaveBox(why)
+	if not (listed and frame) then
+		return
+	end
+	local left = Game.LeaveList(frame)
+	listed = not left
+	ns.Log("check", "addon buttons list: %s (%s)%s", left and "left" or "still listed", why or "",
+		InCombatLockdown() and " In Combat" or "")
+	Said(InCombatLockdown() and "abfightleave" or "ableave", left)
+	if not left and InCombatLockdown() then
+		-- (Refused in the fight: still listed though hidden, so it leaves once the fight is over.)
+		ns.WhenSafe("addon buttons leave the list", function()
+			if listed and frame and not frame:IsShown() then
+				LeaveBox("after the fight")
+			end
+		end)
+	end
+end
+Box.Listed = function() return listed end
+
 local function AfterClick()
+	if listed and frame and frame:IsShown() then
+		Said("abclick", true, InCombatLockdown() and "In Combat" or nil)
+	end
 	if frame and frame:IsShown() and state then
 		state.after = true
 		if keyHolder:IsShown() then
@@ -574,6 +623,7 @@ function Box.Close(why)
 	end
 	state = nil
 	frame:Hide()
+	LeaveBox(why)
 	ns.Log("ui", "addon buttons: closed (%s)", why or "")
 end
 
@@ -622,6 +672,14 @@ function Box.Open()
 	keyHolder:Show()
 	Enter(Box.Selected(), true)
 	Box.Draw()
+	C_Timer.After(0, function()
+		if Box.IsOpen() and not InCombatLockdown() and JoinBox() then
+			keyHolder:Hide() -- (listed: the game's cursor and keys drive it)
+			Said("abjoin", true)
+		elseif Box.IsOpen() and Game.FocusManager() then
+			Said("abjoin", false)
+		end
+	end)
 	UI.Sound("open")
 	ns.Log("ui", "addon buttons: open (%d)", #shown)
 	return true
@@ -698,6 +756,19 @@ function Box.Make()
 		keyHolder:Hide()
 	end)
 	frame:SetScript("OnUpdate", Tick)
+	-- (Called by the game through securecallfunction while listed: these run as FamiliarPad's.)
+	frame.SmartNavigationCloseHandler = function()
+		Said(InCombatLockdown() and "abfightclose" or "abclose", true)
+		Box.Close("{right}")
+		return true
+	end
+	frame.FocusGamepad = function()
+		ns.Log("check", "addon buttons list: the game gave the box the controller%s", InCombatLockdown() and " (In Combat)" or "")
+		Said(InCombatLockdown() and "abfightfocus" or "abfocus", true)
+	end
+	frame.UnfocusGamepad = function()
+		ns.Log("check", "addon buttons list: the controller left the box")
+	end
 	-- The button on the minimap (promise 1): the game's own add-on mark, as its add-on button
 	-- (blizzard_minimap camelot addoncompartment.xml 8539476: the atlas at its size, the count in
 	-- GameFontHighlightSmall at 0.9, a light ADD wash on mouse over and press).
@@ -749,6 +820,33 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 		Box.Close("a fight")
 	end
 end)
+-- Out of the list before the fight's lock is on (after it, the game refuses the leave).
+ns.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, phase)
+	local types, states = Enum and Enum.AddOnRestrictionType, Enum and Enum.AddOnRestrictionState
+	if types and states and kind == types.Combat and phase == states.Activating and Box.IsOpen() then
+		Box.Close("the fight's lock coming")
+	end
+end)
+
+-- /fpad listtest's one try in a fight (the author, 14 Dec: "test if it gets added during mid-fight as
+-- well and see if that taints anything"): the box opens and asks the game to list it. Its answer, the
+-- reads of the game's values and any blocked action go in the probe's log. Left up if listed, so the
+-- cursor, a click and {right} can be tried; it leaves as it closes, or after the fight.
+function Box.FightTry()
+	if not (frame and On()) or #order == 0 or Box.IsOpen() then
+		return nil
+	end
+	state = { at = 1 }
+	PlaceBox()
+	frame:Show()
+	Box.Draw()
+	local ok = JoinBox(true)
+	Said("abfightjoin", ok, ok and "the game listed it" or "the game refused it")
+	if not ok then
+		Box.Close("join refused in a fight")
+	end
+	return ok
+end
 
 -- Add-ons make their buttons at their own time: looked for at login, a little after, and each zone.
 local function Soon()

@@ -12,7 +12,9 @@
 --      {bottom} on it logs whether it was in a fight. It stays until /reload.
 --   3. As a fight starts the test window leaves the list (an add-on can't take one out in a fight), and
 --      once in the fight the probe tries a join and logs whether the game refused it, as the files say.
---   4. Every blocked or forbidden action while the probe runs is logged with the step before it.
+--   4. Add-on Buttons, opened during the run, joins the list the same way (its answers start "ab"); in the
+--      fight, after the test window, the box opens and asks to join too (Box.FightTry), left up if listed.
+--   5. Every blocked or forbidden action while the probe runs is logged with the step before it.
 -- /fpad listtest taint: the same, plus one jump override given as a function on the window's first
 -- button (the way the facts say taints), to show the reads catch it. /reload after that run.
 -- /fpad listtest stop, or 5 minutes: the summary.
@@ -72,7 +74,20 @@ local CHECKS = {
 	{ "tab", "the bag's test tab is reached and pressed Out of Combat" },
 	{ "fighttab", "the bag's test tab is reached and pressed In Combat" },
 	{ "fightdim", "the tab dims the bag's items In Combat" },
+	-- Add-on Buttons (UI/AddonButtons.lua; the author, 14 Dec): open it during the run, out of a fight and in one.
+	{ "abjoin", "Add-on Buttons joins the list Out of Combat" },
+	{ "abfocus", "the cursor reaches Add-on Buttons" },
+	{ "abclick", "{bottom} clicks an add-on's button in it" },
+	{ "abclose", "{right} closes it" },
+	{ "ableave", "it leaves the list as it closes" },
+	{ "abfightjoin", "Add-on Buttons joins the list In Combat" },
+	{ "abfightfocus", "the cursor reaches it In Combat" },
+	{ "abfightclose", "{right} closes it In Combat" },
+	{ "abfightleave", "it leaves the list In Combat" },
 }
+function ListTest.Running()
+	return run ~= nil
+end
 local function Answer(key, yes, detail)
 	if not run then
 		return
@@ -315,7 +330,7 @@ function ListTest.Start(kind)
 			Summary()
 		end
 	end)
-	ns.Print("listtest: on for 5 minutes. Open the bag; use {rt} / {lt} between it and the test window; {bottom} on a test button and on the bag's Test Tab; close the test window with {right}. Then start a fight: the test window tries to come back; use {lt} / {rt} and {bottom} on it if it does; open the bag, {bottom} on Test Tab, use a potion. /fpad listtest stop ends it.")
+	ns.Print("listtest: on for 5 minutes. Open the bag; use {rt} / {lt} between it and the test window; {bottom} on a test button and on the bag's Test Tab; close the test window with {right}. Open Add-on Buttons, {bottom} on a button, {right} to close. Then start a fight: the test window tries to come back; use {lt} / {rt} and {bottom} on it if it does; open the bag, {bottom} on Test Tab, use a potion. /fpad listtest stop ends it.")
 end
 
 ns.Command("listtest", function(rest)
@@ -374,6 +389,16 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 		if not listed then
 			window:Hide()
 		end -- (listed: left up for the cursor and {lt} / {rt}; it leaves after the fight)
+		-- Then Add-on Buttons: the same ask, for the box (its buttons are other add-ons' frames).
+		C_Timer.After(2, function()
+			local box = UI.AddonButtons
+			if not (run and InCombatLockdown() and box and box.FightTry) then
+				return
+			end
+			local boxListed = box.FightTry()
+			Step(boxListed == nil and "Add-on Buttons not tried in the fight (Off, empty, or already open)"
+				or ("Add-on Buttons join tried in a fight: " .. (boxListed and "the game listed it" or "the game refused it")))
+		end)
 	end)
 end)
 for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do

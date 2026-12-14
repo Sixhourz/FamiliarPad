@@ -1,6 +1,6 @@
 -- Game/: the game's window list (L2 / R2 between windows, FrameControlsManager.shownFrames) for a window of
--- FamiliarPad's OWN, and whether the game's controller values are still the game's. Only /fpad listtest
--- uses it (Core/ListTest.lua), out of a fight, on the author's word (13 Dec). Never a window of the
+-- FamiliarPad's OWN, and whether the game's controller values are still the game's. Used by /fpad listtest
+-- (UI/ListTest.lua, 13 Dec) and Add-on Buttons (UI/AddonButtons.lua, 14 Dec), out of a fight, on the author's word. Never a window of the
 -- game's (CLAUDE.md rule 11). Facts: docs/facts/window-list.md.
 --   Game.JoinList(frame, inFight) the manager's FrameShown(frame): true if frame is listed after it. Out of a
 --                                 fight only, unless inFight (the probe's one try, to see the game refuse it)
