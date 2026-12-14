@@ -134,7 +134,8 @@ function Run(ns)
 
 	-- Off to on: missed PLAYER_ENTERING_WORLD (the last arguments), no login replay (it ran), then Enable.
 	MOCK.GamepadMode(true)
-	equal(Said(), "A world false false, A enable, C enable", "on: the missed world handler, then Enable, load order")
+	equal(Said(), "A world false true, A enable, C enable",
+		"on: the missed world handler (the last arguments, a reload seen while off kept), then Enable, load order")
 	check(F.frame:IsShown() and F.key, "the frame and the key back")
 	equal(table.concat(heard, " "), "false true", "ACTIVE_CHANGED true")
 	Wait(1)
@@ -183,6 +184,21 @@ function Run(ns)
 	Said()
 	Wait(1)
 	lacks(Said(), "A tick 2", "cancelled: not made again at on")
+
+	-- A ticker made and cancelled again and again leaves nothing behind.
+	local count = #A.tickers
+	for _ = 1, 5 do
+		A.Ticker(1, function() end):Cancel()
+	end
+	equal(#A.tickers, count, "cancelled tickers are let go")
+	-- An After from an earlier life of the part is dropped, even if the part is on again when it comes due.
+	A.After(0.5, function() Say("A old after") end)
+	MOCK.GamepadMode(false)
+	MOCK.GamepadMode(true)
+	Said()
+	Wait(0.6)
+	lacks(Said(), "A old after", "an After set before an off doesn't run after it")
+	check(not pcall(A.On, "PLAYER_LOGIN", function() end), "a login handler can't be added after the login")
 
 	-- Fights: off in a fight hides at once, the key waits; on again before the fight ends leaves it on.
 	MOCK.EnterCombat()

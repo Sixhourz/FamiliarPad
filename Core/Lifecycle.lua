@@ -112,8 +112,10 @@ local function StopTickers(part)
 	end
 end
 
+-- (Each off ends a life of the part: a part.After from an earlier life is dropped.)
 local function Stop(part)
 	part.on = false
+	part.life = part.life + 1
 	StopTickers(part)
 end
 
@@ -124,9 +126,12 @@ local function Logged(part, on, why)
 end
 
 local function NewPart(name, opts)
-	local part = { name = name, on = true, always = opts.always, switch = opts.on, login = {}, world = {}, tickers = {} }
+	local part = { name = name, on = true, always = opts.always, switch = opts.on, login = {}, world = {}, tickers = {},
+		life = 1 }
 
 	function part.On(event, fn)
+		-- (A login handler added after the login would never run, nor be replayed.)
+		assert(not (looked and event == "PLAYER_LOGIN"), "part.On: PLAYER_LOGIN after the login")
 		local handler = { fn = fn }
 		if event == "PLAYER_LOGIN" then
 			table.insert(part.login, handler)
@@ -140,7 +145,14 @@ local function NewPart(name, opts)
 			if event == "PLAYER_LOGIN" then
 				handler.missed = true
 			elseif event == "PLAYER_ENTERING_WORLD" then
-				handler.missed = { n = select("#", ...) - 1, select(2, ...) }
+				-- (The last arguments, but a true "first login" or "reload" seen while off stays true, so the
+				-- replay still says it was the login.)
+				local was, args = handler.missed, { n = select("#", ...) - 1, select(2, ...) }
+				if was then
+					args[1], args[2] = args[1] or was[1], args[2] or was[2]
+					args.n = math.max(args.n, was.n)
+				end
+				handler.missed = args
 			end
 		end)
 	end
@@ -181,8 +193,9 @@ local function NewPart(name, opts)
 	end
 
 	function part.After(seconds, fn)
+		local life = part.life
 		C_Timer.After(seconds, function()
-			if part.on then
+			if part.on and part.life == life then
 				fn()
 			end
 		end)
@@ -201,6 +214,12 @@ local function NewPart(name, opts)
 			if ticker.handle then
 				ticker.handle:Cancel()
 				ticker.handle = nil
+			end
+			for i, entry in ipairs(part.tickers) do
+				if entry == ticker then
+					table.remove(part.tickers, i)
+					break
+				end
 			end
 		end }
 	end
@@ -287,6 +306,10 @@ function ns.Asleep()
 end
 
 local function LookAgain()
+	-- (Before the login look the answer waits for it: a pad event can come first.)
+	if not looked then
+		return
+	end
 	local now = PadModeOn()
 	if now == padOn then
 		return

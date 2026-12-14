@@ -33,6 +33,9 @@ function AfterFiles(ns)
 	C.On("PLAYER_LOGIN", function() Say("C login") end)
 	function C.Enable() Say("C enable") end
 	function C.Disable() Say("C disable") end
+	-- (A pad event before the login: the login's look gives the answer, nothing is turned off before it.)
+	MOCK.Fire("GAME_PAD_CONFIGS_CHANGED")
+	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "1")
 end
 
 function Run(ns)
@@ -44,6 +47,8 @@ function Run(ns)
 	MOCK.Advance(2)
 	equal(Said(), "", "no ticker, no world handler")
 
+	-- (A zone change while off: the replay still says it was the first login.)
+	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
 	MOCK.GamepadMode(true)
 	equal(Said(), "A login, B login, A world true, B world true, A enable, B enable",
 		"on: missed login handlers, then missed world handlers (the last arguments), then Enable, each in load order")
