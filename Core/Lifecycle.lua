@@ -367,7 +367,7 @@ local function NewPart(name, opts)
 			screen.hidWindow = nil
 			-- (The window it hid comes back, but not after a fight, Gamepad mode or the part going off,
 			-- or a close the screen calls quiet.)
-			if hid and spec.overWindow == "reopen" and not QUIET_CLOSE[why] then
+			if hid and spec.overWindow == "reopen" and not ns.QuietClose(why) then
 				ns.RunHandler(spec.name .. " reopen", spec.Reopen, why)
 			end
 		end
@@ -423,6 +423,13 @@ function ns.Parts()
 end
 function ns.PartNamed(name)
 	return byName[name]
+end
+
+-- A close that leaves FamiliarPad's window shut and asks nothing more of the screen: a fight, Gamepad mode
+-- or the part going off, or the screen's own quiet close. (One list: the owner's reopen and a screen's
+-- own after-close ask it.)
+function ns.QuietClose(why)
+	return QUIET_CLOSE[why] == true
 end
 
 -- The open screen that has the pad (the newest opened), or nil.

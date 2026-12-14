@@ -1390,7 +1390,7 @@ function LeaveNow(why)
 	if not state then
 		return
 	end
-	local quiet = why ~= nil
+	local quiet = ns.QuietClose(why) -- (the owner's list: the same closes that leave the window shut)
 	local after = not quiet and state.after or nil
 	closed = { back = state.back, after = after }
 	if UI.ChoiceListParent() == overlay then

@@ -216,6 +216,40 @@ function Run(ns)
 	check(not Quick.IsOpen() and not UI.window:IsShown(), "Gamepad mode off closes it, the window shut")
 	MOCK.GamepadMode(true)
 	check(not Quick.IsOpen(), "on again: it stays closed")
+	-- Opened from the window with an action in hand, and with a button picked: the window hides after
+	-- Quick Bind has opened (the owner), and what it holds survives that.
+	UI.Toggle()
+	local carry = { action = { kind = "spell", id = 20154 }, text = "Seal of Righteousness" }
+	check(Quick.Enter({ carry = carry }), "from the window, with an action in hand")
+	check(not UI.window:IsShown() and Quick.Frame():IsShown(), "the window hid, Quick Bind's overlay shows")
+	equal(Quick.State() and Quick.State().carry, carry, "the action is still in hand after the window's hide")
+	Quick.Leave(true)
+	UI.Toggle()
+	check(Quick.Enter({ select = { layer = "", spot = "bottom" } }), "from the window, a button picked")
+	local sel = Quick.State() and Quick.State().sel
+	check(sel and sel.layer == "" and sel.spot == "bottom", "the pick survives the window's hide")
+	Quick.Leave(true)
+	-- The setup guide's Bind step opens Quick Bind (after = back to the guide): a fight, or Gamepad mode
+	-- off, closes it quietly; neither the guide nor the window comes back.
+	for _, how in ipairs({ "a fight", "Gamepad mode off" }) do
+		UI.Setup.Open()
+		UI.Setup.Finish(true)
+		check(Quick.Enter({ walk = true, after = UI.Setup.BackFromBind }), how .. ": (Quick Bind from the guide)")
+		if how == "a fight" then
+			MOCK.EnterCombat()
+		else
+			MOCK.GamepadMode(false)
+		end
+		check(not Quick.IsOpen(), how .. ": Quick Bind closes")
+		check(not UI.Setup.Frame():IsShown(), how .. ": the guide doesn't come back")
+		check(not UI.window:IsShown(), how .. ": nor the window")
+		if how == "a fight" then
+			MOCK.LeaveCombat()
+		else
+			MOCK.GamepadMode(true)
+		end
+		check(not UI.Setup.Frame():IsShown() and not UI.window:IsShown(), how .. ": nor after it")
+	end
 
 	-- Edit Mode (overWindow "hide", brings the window back itself): the same, its own words in a fight.
 	local Edit = UI.EditMode
@@ -241,5 +275,25 @@ function Run(ns)
 	check(not Edit.IsOpen() and not UI.window:IsShown(), "Gamepad mode off closes Edit Mode, the window shut")
 	MOCK.GamepadMode(true)
 	check(not Edit.IsOpen(), "on again: Edit Mode stays closed")
+	-- Edit Mode over the window (opened from it): a fight, or Gamepad mode off, closes both; the window
+	-- doesn't come back, after it either.
+	for _, how in ipairs({ "a fight", "Gamepad mode off" }) do
+		UI.Toggle()
+		Edit.Enter()
+		equal(ns.ScreenOpen() and ns.ScreenOpen().name, "Edit Mode", how .. ": (Edit Mode over the window)")
+		if how == "a fight" then
+			MOCK.EnterCombat()
+		else
+			MOCK.GamepadMode(false)
+		end
+		check(not Edit.IsOpen() and not UI.window:IsShown() and ns.ScreenOpen() == nil, how .. ": both shut, nothing open")
+		if how == "a fight" then
+			MOCK.LeaveCombat()
+		else
+			MOCK.GamepadMode(true)
+		end
+		check(not Edit.IsOpen() and not UI.window:IsShown(), how .. ": nothing reopens after it")
+	end
+
 	UIErrorsFrame, ERR_NOT_IN_COMBAT = nil, nil
 end
