@@ -27,6 +27,9 @@
 -- Zoom In on a button: one press, one step in.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; off, a camera hold under way ends. Its /fpad words say the
+-- off line with it off.)
+local part = ns.Part("Zoom")
 
 local STEP = 2 -- (yards a press of Zoom In / Zoom Out: about a mouse wheel's notch)
 local ticker, flipped, refused
@@ -82,7 +85,7 @@ end
 
 local function Watch()
 	local pad = Pad()
-	if not (pad and pad.both and ns.Active() and ns.OwnTargeting()) then
+	if not (pad and pad.both and part.on and ns.OwnTargeting()) then
 		Stop(pad and pad.both and "off" or "let go")
 		return
 	end
@@ -111,40 +114,38 @@ local function Watch()
 end
 
 -- Started by the second shoulder's press (either order); runs until one is let go.
-ns.Listen("PRESS", function(_, _, spot, isDown)
+part.Listen("PRESS", function(_, _, spot, isDown)
 	if not isDown or (spot ~= "lb" and spot ~= "rb") or ticker or not ns.OwnTargeting() then
 		return
 	end
 	local pad = Pad()
-	if not (pad and pad.both) or not (C_Timer and C_Timer.NewTicker) then
+	if not (pad and pad.both) then
 		return
 	end
 	last = GetTime()
 	-- (A stick already down when the hold starts isn't a press.)
 	sticks = { l3 = pad.l3, r3 = pad.r3 }
-	ticker = C_Timer.NewTicker(0.02, Watch)
+	ticker = part.Ticker(0.02, Watch)
 	ns.StickHold("zoom", { Camera = true })
 	ns.Log("input", "camera hold: L1 + R1 (zoom on the right stick)")
 end)
 
-ns.Listen("ACTIVE_CHANGED", function(_, on)
-	if not on then
-		Stop("FamiliarPad off")
-	end
-end)
+function part.Disable()
+	Stop("FamiliarPad off")
+end
 
-ns.Command("zoomin", function()
+part.Command("zoomin", function()
 	Call("CameraZoomIn", CameraZoomIn, STEP)
 end, "zoom the camera in a step")
-ns.Command("zoomout", function()
+part.Command("zoomout", function()
 	Call("CameraZoomOut", CameraZoomOut, STEP)
 end, "zoom the camera out a step")
-ns.Command("centercamera", function()
+part.Command("centercamera", function()
 	Call("CenterCamera", CenterCamera)
 end, "put the camera behind you")
 -- (From a button there is no release to wait for: each press turns it round; letting go of L1 +
 -- R1 turns it back, as the game's.)
-ns.Command("flipcamera", function()
+part.Command("flipcamera", function()
 	if Call("FlipCameraYaw", FlipCameraYaw, 180) and ticker then
 		flipped = not flipped
 	end

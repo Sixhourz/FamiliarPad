@@ -38,6 +38,8 @@
 -- fight too: there, let go of the shoulder before the stick.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; off, an aim under way stops.)
+local part = ns.Part("Aim")
 
 ns.defaults.aimTargeting = true
 -- How far the stick must move from where it was at the press (squared): about a third of
@@ -146,7 +148,7 @@ local function Watch()
 	local pad = held and Pad()
 	local spot = held and held.spot
 	local alone = pad and pad[spot] and not pad[spot == "lb" and "rb" or "lb"] and not pad.trigger
-	if not alone or not ns.Active() or not ns.AimTargeting() or not InPlay(spot) then
+	if not alone or not part.on or not ns.AimTargeting() or not InPlay(spot) then
 		Stop(not pad and "no pad" or not pad[spot] and "let go" or "the pad is elsewhere")
 		-- (Still held with a trigger or the other shoulder: over until it is pressed again.)
 		held = nil
@@ -165,7 +167,7 @@ local function Watch()
 	end
 end
 
-ns.Listen("PRESS", function(_, _, spot, isDown)
+part.Listen("PRESS", function(_, _, spot, isDown)
 	if not isDown then
 		return
 	end
@@ -186,16 +188,19 @@ ns.Listen("PRESS", function(_, _, spot, isDown)
 	end
 	held = { spot = spot, x = pad.x, y = pad.y }
 	Start(spot, picks)
-	if not ticker and C_Timer and C_Timer.NewTicker then
-		ticker = C_Timer.NewTicker(0.05, Watch)
+	if not ticker then
+		ticker = part.Ticker(0.05, Watch)
 	end
 end)
 
-ns.Listen("ACTIVE_CHANGED", function(_, on)
-	if not on then
-		Stop("FamiliarPad off")
+function part.Disable()
+	Stop("FamiliarPad off")
+	held = nil
+	if ticker then
+		ticker:Cancel()
+		ticker = nil
 	end
-end)
+end
 
 -- The setting (Targeting › Target In Direction).
 function ns.SetAimTargeting(on)

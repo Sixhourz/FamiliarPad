@@ -24,6 +24,8 @@
 -- slices (Core/Rings.lua). All written out of a fight, when the setting or a slot changes.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("Ground")
 
 ns.defaults.ground = { mode = "twice", noTarget = "cursor" }
 
@@ -127,7 +129,7 @@ local function Items()
 	end
 	return items
 end
-ns.On("PLAYER_LOGIN", function() names = nil end)
+part.On("PLAYER_LOGIN", function() names = nil end)
 
 -- Whether a spell is on the list (by its name, so every rank), and its name.
 function ns.IsGroundSpell(id)
@@ -285,13 +287,19 @@ local function TextArrived(_, id)
 		return
 	end
 	soon = true
-	C_Timer.After(0.2, function()
+	part.After(0.2, function()
 		soon = false
 		Rewrite("spell text")
 	end)
 end
-ns.On("SPELL_TEXT_UPDATE", TextArrived)
-ns.On("SPELL_DATA_LOAD_RESULT", TextArrived)
+part.On("SPELL_TEXT_UPDATE", TextArrived)
+part.On("SPELL_DATA_LOAD_RESULT", TextArrived)
+-- (Spells learnt while Gamepad mode was off: the names again. A spell text's rewrite dropped with it is
+-- free to be asked again.)
+function part.Enable()
+	names = nil
+	soon = false
+end
 
 local function Set(key, value, list, label)
 	if Choice(list, value, nil) == nil then

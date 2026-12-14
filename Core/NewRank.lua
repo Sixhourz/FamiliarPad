@@ -23,6 +23,8 @@
 --  8. A fight while it shows: it fades out and its keys go back; after the fight it shows again.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("NewRank")
 
 ns.defaults.newRank = { on = true }
 ns.charDefaults.newRankDeclined = {} -- [the new rank's spell id] = true: Not now, or no answer
@@ -177,7 +179,7 @@ end
 
 -- What the plate says now, or nil (unranked: the plate ranks it, ns.PromptShows).
 function ns.NewRankNow()
-	if not ns.NewRankOn() or not ns.Active() or not pending or #pending == 0 then
+	if not ns.NewRankOn() or not part.on or not pending or #pending == 0 then
 		return nil
 	end
 	if InFight() or TrainerOpen() then
@@ -219,7 +221,7 @@ local function Look()
 	end
 	if unsure and tries < 3 then
 		tries = tries + 1
-		C_Timer.After(SETTLE, Look)
+		part.After(SETTLE, Look)
 	end
 	Tick()
 end
@@ -227,9 +229,9 @@ ns.NewRankLook = function()
 	tries = 0
 	Look()
 end
-ns.On("LEARNED_SPELL_IN_SKILL_LINE", function()
+part.On("LEARNED_SPELL_IN_SKILL_LINE", function()
 	tries = 0
-	C_Timer.After(SETTLE, Look)
+	part.After(SETTLE, Look)
 end)
 
 -- While a plate waits (under a higher one, or shown): the bar or the binds changed, so its list is found
@@ -266,11 +268,11 @@ end
 local function Soon()
 	if pending and not refreshing then
 		refreshing = true
-		C_Timer.After(0.2, Refresh)
+		part.After(0.2, Refresh)
 	end
 end
-ns.On("ACTIONBAR_SLOT_CHANGED", Soon)
-ns.Listen("BINDS_APPLIED", Soon)
+part.On("ACTIONBAR_SLOT_CHANGED", Soon)
+part.Listen("BINDS_APPLIED", Soon)
 ns.NewRankRefresh = Refresh
 
 local function Done()
@@ -359,7 +361,7 @@ function ns.NewRankHold(on)
 		-- (60 s with no answer: Not now, promise 5. Counted from when the plate first shows.)
 		timer = timer + 1
 		local mine, list = timer, pending
-		C_Timer.After(ns.NEW_RANK_WAIT, function()
+		part.After(ns.NEW_RANK_WAIT, function()
 			if timer == mine and pending == list and held then
 				ns.NewRankLater("no answer")
 			end
@@ -375,13 +377,13 @@ end
 -- A fight (promise 8): the keys go back before the game locks them (the event comes just before the
 -- lockdown, so the plate is told it is a fight already); the plate looks again once it is safe.
 local fighting = false
-ns.On("PLAYER_REGEN_DISABLED", function()
+part.On("PLAYER_REGEN_DISABLED", function()
 	fighting = true
 	if held then
 		ns.NewRankHold(false)
 	end
 	Tick()
-	C_Timer.After(0, function()
+	part.After(0, function()
 		-- (By now the lockdown holds the fight; a plate waiting looks again once it is safe.)
 		fighting = false
 		if pending then
@@ -392,9 +394,20 @@ end)
 ns.NewRankFighting = function() return fighting end
 -- The trainer closing (promise 2) and the active state: the plate looks again.
 for _, event in ipairs({ "TRAINER_CLOSED", "TRAINER_SHOW" }) do
-	ns.On(event, function() C_Timer.After(0, Tick) end)
+	part.On(event, function() part.After(0, Tick) end)
 end
-ns.Listen("ACTIVE_CHANGED", Tick)
+-- (Gamepad mode on or off: the plate looks again; off, it is hidden and its keys given back. The
+-- timers dropped with it leave no flag behind.)
+function part.Enable()
+	refreshing, fighting = false, false
+	Tick()
+end
+function part.Disable()
+	if held then
+		ns.NewRankHold(false)
+	end
+	Tick()
+end
 
 function ns.SetNewRank(on)
 	ns.db.newRank.on = on and true or false

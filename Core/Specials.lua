@@ -4,6 +4,8 @@
 -- the button; Eat / Drink is written again when the bags change, out of a fight.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. /fpad autorun says the off line with it off.)
+local part = ns.Part("Specials")
 
 local CONSUMABLE = Enum and Enum.ItemClass and Enum.ItemClass.Consumable or 0
 local FOOD = Enum and Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Fooddrink or 5
@@ -179,7 +181,7 @@ local function Uses(special)
 end
 
 local lastFood
-ns.On("BAG_UPDATE_DELAYED", function()
+local function FoodLook()
 	if not ns.char or not Uses("EATDRINK") then
 		return
 	end
@@ -188,7 +190,8 @@ ns.On("BAG_UPDATE_DELAYED", function()
 		lastFood = food
 		ns.ApplyBinds("food in bags changed")
 	end
-end)
+end
+part.On("BAG_UPDATE_DELAYED", FoodLook)
 
 -- Another mount for the next press: after a ride, when a mount is learnt, in a new zone (what
 -- can be used changes). In a fight the buttons wait, as every rebuild does.
@@ -202,13 +205,18 @@ local function NewMount(why)
 		ns.ApplyBinds(why)
 	end
 end
-ns.On("PLAYER_MOUNT_DISPLAY_CHANGED", function()
+part.On("PLAYER_MOUNT_DISPLAY_CHANGED", function()
 	if not (IsMounted and IsMounted()) then
 		NewMount("another mount picked")
 	end
 end)
-ns.On("NEW_MOUNT_ADDED", function() NewMount("a mount learnt") end)
-ns.On("ZONE_CHANGED_NEW_AREA", function() NewMount("mounts for this zone") end)
+part.On("NEW_MOUNT_ADDED", function() NewMount("a mount learnt") end)
+part.On("ZONE_CHANGED_NEW_AREA", function() NewMount("mounts for this zone") end)
+-- (Bags, mounts or the zone changed while Gamepad mode was off: looked at again; a change re-binds.)
+function part.Enable()
+	FoodLook()
+	NewMount("Gamepad mode on")
+end
 
 -- Two actions the same: a spell by its name (every rank is one spell to a bind), anything else
 -- by its kind and id or name. A crossbar slot is what it shows.
@@ -526,6 +534,6 @@ function ns.SpecialAbout(action)
 end
 
 -- (Auto Run on a button that can't take it straight, ns.StraightKey: the press says why.)
-ns.Command("autorun", function()
+part.Command("autorun", function()
 	ns.Print("Auto Run works only on a button with nothing else on it in any set, such as {l3}: the game runs it from the key itself. Move the other actions off that button, or put Auto Run on another.")
 end, "why Auto Run does nothing on a button with other actions")

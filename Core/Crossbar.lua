@@ -11,6 +11,8 @@
 -- crossbar slot and keep FamiliarPad's own binds. Page 1 only for now.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. Its slots are noted again at the re-bind of Enable, BINDS_APPLIED.)
+local part = ns.Part("Crossbar")
 
 local BAR = { [""] = 1, LT = 2, RT = 3, LTRT = 4 }
 local IN_BAR = { dleft = 1, up = 2, dright = 3, down = 4, left = 5, top = 6, right = 7, bottom = 8 }
@@ -270,8 +272,8 @@ local function Note()
 		end
 	end
 end
-ns.Listen("BINDS_APPLIED", Note)
-ns.On("ACTIONBAR_SLOT_CHANGED", function(_, changed)
+part.Listen("BINDS_APPLIED", Note)
+part.On("ACTIONBAR_SLOT_CHANGED", function(_, changed)
 	local first
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
 		for spot in pairs(IN_BAR) do

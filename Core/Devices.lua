@@ -7,6 +7,8 @@
 -- press snippet reads which are held (Core/Press.lua).
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. A controller changed while it was off is seen at Enable.)
+local part = ns.Part("Devices")
 
 ns.SPOTS = {
 	{ spot = "bottom", key = "PAD1" }, { spot = "right", key = "PAD2" },
@@ -273,11 +275,11 @@ ns.GLYPH_PLUS = "gamepad-symbols-plus"
 function ns.SpotAtlas(spot, deviceType, state)
 	deviceType = deviceType or ns.DeviceType()
 	local set = GLYPH_SETS[deviceType] or GLYPH_SETS.xbox
-	local part = set[spot]
-	if not part or spot == "prefix" or spot == "states" or spot == "named" then
+	local stem = set[spot]
+	if not stem or spot == "prefix" or spot == "states" or spot == "named" then
 		return nil
 	end
-	local name = part .. "-" .. (set.states[state or "normal"] or set.states.normal)
+	local name = stem .. "-" .. (set.states[state or "normal"] or set.states.normal)
 	return set.prefix .. (set.named and set.named[name] or name)
 end
 -- How much bigger than its box a prompt is drawn: the game's newer pictures sit on a 76 x 75
@@ -313,10 +315,10 @@ end
 function ns.GlyphAtlases()
 	local out = { ns.GLYPH_PLUS }
 	for _, set in pairs(GLYPH_SETS) do
-		for key, part in pairs(set) do
+		for key, stem in pairs(set) do
 			if key ~= "prefix" and key ~= "states" and key ~= "named" then
 				for _, state in ipairs(ns.GLYPH_STATES) do
-					local name = part .. "-" .. set.states[state]
+					local name = stem .. "-" .. set.states[state]
 					table.insert(out, set.prefix .. (set.named and set.named[name] or name))
 				end
 			end
@@ -415,6 +417,7 @@ do
 	end
 	for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONFIGS_CHANGED",
 		"GAME_PAD_CONNECTED", "GAME_PAD_DISCONNECTED" }) do
-		ns.On(event, Look)
+		part.On(event, Look)
 	end
+	part.Enable = Look
 end

@@ -13,6 +13,8 @@
 -- on or off and when a spell's text arrives.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("StartAttack")
 
 ns.charDefaults.startAttack = {} -- [spell name, lower case] = true: every rank of it
 
@@ -53,7 +55,11 @@ local function In(which, ids, name)
 	end
 	return sets[which][name:lower()] == true
 end
-ns.On("PLAYER_LOGIN", function() wipe(sets) end)
+part.On("PLAYER_LOGIN", function() wipe(sets) end)
+-- (Spells or the ranged slot changed while Gamepad mode was off: found again.)
+function part.Enable()
+	wipe(sets)
+end
 
 -- The spell an action stands for (a bind, or a crossbar slot's), or nil.
 local function Spell(action)
@@ -178,7 +184,7 @@ function ns.AttackMacro(action)
 end
 
 -- Any spell On: a wand going on or off changes the attack line, so the buttons are written again.
-ns.On("PLAYER_EQUIPMENT_CHANGED", function(_, slot)
+part.On("PLAYER_EQUIPMENT_CHANGED", function(_, slot)
 	if slot ~= 18 or not (ns.char and ns.char.startAttack and next(ns.char.startAttack)) then
 		return
 	end

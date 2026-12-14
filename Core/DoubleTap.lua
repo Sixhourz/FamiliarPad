@@ -25,6 +25,8 @@
 --   fight starts or ends with no trigger held.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; Core/Press.lua takes its keys and gives them back.)
+local part = ns.Part("DoubleTap")
 
 ns.defaults.doubleTap = { LT = false, RT = false, speed = "fast" }
 ns.DOUBLE_TAP_SPEEDS = { { "fast", "Fast" }, { "normal", "Normal" }, { "slow", "Slow" } }
@@ -187,7 +189,7 @@ local function Button(entry)
 		-- (Watching only: the bar follows the trigger, and the recorder has each press and release
 		-- with what it did. "padline-pending" changes on every press and release; a hook on the
 		-- click itself isn't relied on, as the snippet stops it.)
-		button:HookScript("OnAttributeChanged", function(self, name, value)
+		part.HookScript(button, "OnAttributeChanged", function(self, name, value)
 			if name == "padline-pending" then
 				ns.Send("DOUBLE_TAP_TRIGGER", entry.which, value and true or false)
 			elseif name == "padline-last" then
@@ -205,7 +207,7 @@ end
 
 -- (Watching only, a hook can't change the press: the bar follows the mark as the snippet sets it,
 -- UI/Bar.lua. Out of a fight and in one.)
-ns.pressHeader:HookScript("OnAttributeChanged", function(_, name, value)
+part.HookScript(ns.pressHeader, "OnAttributeChanged", function(_, name, value)
 	if name == "dtmark" then
 		ns.Send("DOUBLE_TAP", value == "ll-" and "LTLT" or value == "rr-" and "RTRT" or nil)
 	elseif name == "dtwait" then

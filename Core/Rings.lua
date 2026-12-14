@@ -13,6 +13,8 @@
 -- pick): slice N sits at (N - 1) * 2pi / count clockwise from the top.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. Its secure frames stay on UIParent, as every secure frame.)
+local part = ns.Part("Rings")
 
 -- remember: Remember Last Pick, letting go in the middle casts the slice picked last time. Off,
 -- as Forever's own rings (their pick clears on hide) and ConsolePort's Sticky Selection.
@@ -183,7 +185,7 @@ end
 local STICK_KEYS = { "PADRSTICKUP", "PADRSTICKRIGHT", "PADRSTICKDOWN", "PADRSTICKLEFT",
 	"PADLSTICKUP", "PADLSTICKRIGHT", "PADLSTICKDOWN", "PADLSTICKLEFT" }
 function ns.RingStickKeys()
-	if ns.db.rings.castOn ~= "stick" or not (ns.Active and ns.Active()) then
+	if ns.db.rings.castOn ~= "stick" or not part.on then
 		return {}
 	end
 	return STICK_KEYS
@@ -192,7 +194,7 @@ end
 -- Gamepad mode off.)
 local STICK_SETTING = "GamePadStickAxisButtons"
 function ns.ApplyStickButtons(why)
-	local wanted = ns.db.rings.castOn == "stick" and ns.Active and ns.Active()
+	local wanted = ns.db.rings.castOn == "stick" and part.on
 	local held = ns.Holds("ring sticks", STICK_SETTING)
 	if wanted and (not held or GetCVar(STICK_SETTING) ~= "1" or not ns.stickButtonsSet) then
 		-- (The game loads a kept "1" without acting on it: the stick's directions are no keys
@@ -209,8 +211,13 @@ function ns.ApplyStickButtons(why)
 		ns.Log("ring", "stick directions given back (%s)", why or "")
 	end
 end
-ns.On("PLAYER_LOGIN", function() ns.ApplyStickButtons("login") end)
-ns.Listen("ACTIVE_CHANGED", function() ns.ApplyStickButtons("Gamepad mode") end)
+part.On("PLAYER_LOGIN", function() ns.ApplyStickButtons("login") end)
+-- (Gamepad mode on again: the stick's directions as keys again, if Cast on Stick Release is in use.
+-- Off: given back.)
+function part.Enable()
+	ns.ApplyStickButtons("Gamepad mode")
+end
+part.Disable = part.Enable
 
 -- A slice's attributes for the game's secure button: "type" becomes "typerelease", which
 -- the game's press-and-hold path runs on the release whatever "cast on key down" says.
@@ -306,7 +313,7 @@ function ns.RingCamera(open, ring)
 	})
 end
 -- (A camera speed set aside by an older build, while a ring was open: given back at login.)
-ns.On("PLAYER_LOGIN", function() ns.CameraHold("ring", false) end)
+part.On("PLAYER_LOGIN", function() ns.CameraHold("ring", false) end)
 
 local function MakeSecure(ring)
 	made = made + 1
@@ -791,10 +798,10 @@ function ns.CloseRings()
 	header:Execute("wipe(OPEN)")
 end
 
-ns.On("PLAYER_LOGIN", function() ns.RebuildRings("login") end)
-ns.On("PLAYER_ENTERING_WORLD", function() ns.CloseRings() end)
+part.On("PLAYER_LOGIN", function() ns.RebuildRings("login") end)
+part.On("PLAYER_ENTERING_WORLD", function() ns.CloseRings() end)
 for _, event in ipairs({ "SPELLS_CHANGED", "BAG_UPDATE_DELAYED", "UNIT_PET", "PET_BAR_UPDATE" }) do
-	ns.On(event, function(_, unit)
+	part.On(event, function(_, unit)
 		if event ~= "UNIT_PET" or unit == "player" then
 			ns.RebuildRings(event)
 		end

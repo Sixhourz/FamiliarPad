@@ -49,6 +49,17 @@ local NOTHING_TO_SWITCH = {
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 	"KeyOwner", -- (on with Gamepad mode: the keys FamiliarPad binds)
 	"Press", -- (on with Gamepad mode: Enable takes the keys, Disable gives them back)
+	-- (The input spine, on with Gamepad mode; switched on in the scene through the binds and settings.)
+	"DoubleTap",
+	"Devices",
+	"Aim",
+	"Crossbar",
+	"Ground",
+	"StartAttack",
+	"Specials",
+	"Rings",
+	"Zoom",
+	"NewRank",
 	"KeyList", -- (always: /fpad keys, a diagnostic)
 	"Safe", -- (always: the fight's-end queue)
 	"Upgrade", -- (always: the saved file's steps)
@@ -375,6 +386,23 @@ local function Poke()
 	end
 	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
 	MOCK.Fire("ZONE_CHANGED_NEW_AREA")
+	-- (The overseer's asks for step 6: a spell cast, the bags, a fight's start and end; and what the input
+	-- spine hears: a spell learnt, the bar's slots, the ranged slot, a mount, a controller.)
+	MOCK.Fire("UNIT_SPELLCAST_SENT", "player", "", "", 20154)
+	MOCK.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "", 20154)
+	MOCK.Fire("BAG_UPDATE", 0)
+	MOCK.Fire("BAG_UPDATE_DELAYED")
+	MOCK.Fire("LEARNED_SPELL_IN_SKILL_LINE", 20154, 1)
+	MOCK.Fire("SPELLS_CHANGED")
+	MOCK.Fire("ACTIONBAR_SLOT_CHANGED", 1)
+	MOCK.Fire("PLAYER_EQUIPMENT_CHANGED", 18, false)
+	MOCK.Fire("NEW_MOUNT_ADDED", 1)
+	MOCK.Fire("GAME_PAD_CONNECTED")
+	MOCK.Fire("TRAINER_SHOW")
+	MOCK.Fire("TRAINER_CLOSED")
+	MOCK.EnterCombat()
+	Wait(1)
+	MOCK.LeaveCombat()
 	Wait(12)
 	-- (Last, as the Target Tooltip goes by itself after a few seconds.)
 	MOCK.units.wolf = "Creature-0-0-0-0-299-0"

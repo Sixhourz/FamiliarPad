@@ -947,16 +947,6 @@ def regen_problems():
 PART_WAITING = {
     "Core/Init.lua",
     "Core/Log.lua",
-    "Core/Devices.lua",
-    "Core/Crossbar.lua",
-    "Core/Ground.lua",
-    "Core/StartAttack.lua",
-    "Core/DoubleTap.lua",
-    "Core/Specials.lua",
-    "Core/NewRank.lua",
-    "Core/Rings.lua",
-    "Core/Aim.lua",
-    "Core/Zoom.lua",
     "Core/RingSources.lua",
     "Core/QuestMarks.lua",
     "Core/QuestItems.lua",
@@ -1023,7 +1013,11 @@ PART_LINE = re.compile(r'ns\.Part\(\s*"(\w+)"\s*(?:,\s*\{([^}]*)\})?')
 # A file needs no part when it does nothing on its own: no door's raw call, no timer, no hook, no script set,
 # no event registered, no frame made but a child of a frame it is handed, no ns.Active / ns.Asleep /
 # ACTIVE_CHANGED (tables, pure helpers, the Game/ readers, page definitions, widget makers).
-PART_ACTS = re.compile(r'(?<![\w.])(ns\.On|ns\.Listen|ns\.Hook|ns\.HookScript|ns\.Command|C_Timer\.\w+|hooksecurefunc|ns\.Active|ns\.Asleep)\s*\(|:(SetScript|HookScript|RegisterEvent|RegisterUnitEvent)\s*\(|ACTIVE_CHANGED')
+# (Any mention of C_Timer counts, called or not: a timer taken into a local is a timer, the overseer, 14 Dec.)
+PART_ACTS = re.compile(r'(?<![\w.])(ns\.On|ns\.Listen|ns\.Hook|ns\.HookScript|ns\.Command|C_Timer\.\w+|hooksecurefunc|ns\.Active|ns\.Asleep)\s*\(|:(SetScript|HookScript|RegisterEvent|RegisterUnitEvent)\s*\(|ACTIVE_CHANGED|(?<![\w.])C_Timer\b')
+# In a part's file, no mention of C_Timer at all: its doors are part.After and part.Ticker, and a C_Timer
+# taken into a name (local After = C_Timer.After) would start a timer the door rule never sees.
+PART_TIMER_ALIAS = re.compile(r'(?<![\w.])C_Timer\b')
 TOP_FRAME = re.compile(r'CreateFrame\(\s*[^,()]+(?:,\s*([^,()]*)(?:,\s*([^,()]*))?)?')
 
 
@@ -1069,6 +1063,8 @@ def part_problems():
             found = PART_BYPASS.search(line.split("--", 1)[0])
             if found:
                 problems.append(f"{rel}:{number}: {found.group(1)}( in a part's file: use the part's door (Core/Lifecycle.lua)")
+            if PART_TIMER_ALIAS.search(line.split("--", 1)[0]):
+                problems.append(f"{rel}:{number}: C_Timer in a part's file: use part.After / part.Ticker (Core/Lifecycle.lua)")
     for part, reason in always.items():
         if ALWAYS_PARTS.get(part) != reason:
             problems.append(f"part {part} runs in both modes ({reason!r}): list it in ALWAYS_PARTS in verify.py with that reason")
