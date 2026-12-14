@@ -29,6 +29,8 @@
 -- CloseChoose() and, in the Advanced view, Rules(layer, spot).
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; its hook on the game's comparison tooltips is skipped with it off.)
+local part = ns.Part("Flyout")
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
@@ -466,7 +468,7 @@ local function HookCompare()
 		return
 	end
 	hooked = true
-	ns.Hook(TooltipComparisonManager, "AnchorShoppingTooltips", function()
+	part.Hook(TooltipComparisonManager, "AnchorShoppingTooltips", function()
 		local owner = GameTooltip and GameTooltip.GetOwner and GameTooltip:GetOwner()
 		if owner and quiet[owner] then
 			NoCompare(GameTooltip)

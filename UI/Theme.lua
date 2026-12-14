@@ -5,6 +5,8 @@
 -- or tab showing.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; a controller changed while off is told at Devices' Enable.)
+local part = ns.Part("Theme")
 local UI = ns.UI
 
 UI.SIZES = { row = 36, smallRow = 28, tallRow = 44, header = 30, rail = 40, tabs = 40, hints = 34, prompt = 40, top = 30, pad = 20, gap = 16 }
@@ -130,7 +132,7 @@ function UI.Text(parent, font, color)
 	return text
 end
 
-ns.Listen("DEVICE_CHANGED", function()
+part.Listen("DEVICE_CHANGED", function()
 	for text, value in pairs(keyed) do
 		text:SetPlainText(Spaced(ns.Keys(value, KeySize(text))))
 	end

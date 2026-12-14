@@ -15,6 +15,8 @@
 --     a Hold on the bar (UI.Slot.HoldTimer); letting go early does nothing (Reset Everything).
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; its frames hang from ns.Layer.)
+local part = ns.Part("Confirm")
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
@@ -139,7 +141,7 @@ local function Make()
 		end
 		box.holding = GetTime()
 		UI.Slot.HoldTimer(box.ring, 0, false)
-		box.ticker = C_Timer.NewTicker(0.05, function()
+		box.ticker = part.Ticker(0.05, function()
 			local down = UI.PadHeld("PAD1", 1) or (IsMouseButtonDown and IsMouseButtonDown("LeftButton") and box.buttons[2]:IsMouseOver())
 			local progress = (GetTime() - box.holding) / HOLD_SECONDS
 			if not down then

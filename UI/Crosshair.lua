@@ -14,6 +14,8 @@
 -- the same spot: while either shows the mark fades, as the game's swing timer fades its dot.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("Crosshair")
 local UI = ns.UI
 
 local Cross = {}
@@ -147,7 +149,7 @@ end
 function Cross.Apply()
 	local look = Setting("look")
 	local picture = Cross.Picture(look)
-	if not ns.Active() or not picture then
+	if not part.on or not picture then
 		GameDot(false)
 		if mark then
 			mark:Hide()
@@ -188,5 +190,9 @@ function Cross.Frame()
 	return Reticle()
 end
 
-ns.On("PLAYER_ENTERING_WORLD", function() Cross.Apply() end)
-ns.Listen("ACTIVE_CHANGED", function() Cross.Apply() end)
+part.On("PLAYER_ENTERING_WORLD", function() Cross.Apply() end)
+-- (Off: the mark hidden and the game's dot as it was.)
+function part.Enable()
+	Cross.Apply()
+end
+part.Disable = part.Enable

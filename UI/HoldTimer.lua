@@ -15,6 +15,8 @@
 -- Crosshair, Off.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; off, a hold timer showing stops.)
+local life = ns.Part("HoldTimer")
 local UI = ns.UI
 
 local Hold = {}
@@ -210,9 +212,15 @@ function Hold.Clock(spot, layer, pending, ticks, need)
 	end
 	entry.need = math.max(1, need or entry.need)
 end
-ns.Listen("HOLD_CLOCK", function(_, spot, layer, pending, ticks, need)
+life.Listen("HOLD_CLOCK", function(_, spot, layer, pending, ticks, need)
 	Hold.Clock(spot, layer, pending, ticks, need)
 end)
+
+function life.Disable()
+	for spot in pairs(holds) do
+		Stop(spot)
+	end
+end
 
 function Hold.SetMode(mode)
 	ns.db.holdTimer = mode

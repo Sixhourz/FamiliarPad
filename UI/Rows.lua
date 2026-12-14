@@ -13,6 +13,8 @@
 --   and the pad leaves its value alone: Show For while the Target Tooltip is Off) }
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. A widget maker: the scripts it sets run on frames under ns.Layer.)
+ns.Part("Rows")
 
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR

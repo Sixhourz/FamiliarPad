@@ -68,6 +68,22 @@ local NOTHING_TO_SWITCH = {
 	"ZoneQuests",
 	"FirstSteps",
 	"ChatMemory",
+	-- (On-screen pieces and widget makers: on with Gamepad mode, their frames under the layer.)
+	"HoldTimer",
+	"Flyout",
+	"RingLook",
+	"Theme",
+	"BindWalk",
+	"Confirm",
+	"LivePreview",
+	"Crosshair",
+	"WalkHint",
+	"BarSlot",
+	"MovingDials",
+	"NameplateSamples",
+	"Rows",
+	"QuickMark",
+	"Mouse",
 	"KeyList", -- (always: /fpad keys, a diagnostic)
 	"Safe", -- (always: the fight's-end queue)
 	"Upgrade", -- (always: the saved file's steps)

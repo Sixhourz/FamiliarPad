@@ -16,6 +16,8 @@
 -- Not yet seen in the game.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. A widget maker: the scripts it sets run on frames under ns.Layer.)
+ns.Part("NameplateSamples")
 local UI = ns.UI
 
 local Samples = {}

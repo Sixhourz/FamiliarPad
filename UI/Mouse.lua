@@ -8,6 +8,8 @@
 -- No keyboard here, and never an Escape handler (783a7d8: it tainted the game's whole Escape).
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. A widget maker: the scripts it sets run on frames under ns.Layer.)
+ns.Part("Mouse")
 local UI = ns.UI
 
 local Mouse = {}

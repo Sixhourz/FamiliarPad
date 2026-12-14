@@ -36,6 +36,8 @@
 --   Target(row) is told the row picked, so the mark can follow the part of the screen it changes.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. Off, a preview under way puts Now back, as at a log out.)
+local part = ns.Part("LivePreview")
 local UI = ns.UI
 local C = UI.COLOR
 
@@ -315,7 +317,7 @@ function Live.Row(page, row)
 		if page.live.Focus then
 			Try("focus", page.live.Focus, row)
 		end
-		ticker = C_Timer.NewTicker(SWAP, Turn)
+		ticker = part.Ticker(SWAP, Turn)
 		Play()
 	else
 		-- (A change: Now is what the row holds; the screen shows Now first.)
@@ -418,4 +420,7 @@ function Live.WatchFrame()
 end
 
 -- (A /reload or log out mid-turn: Now goes back before the game saves.)
-ns.On("PLAYER_LOGOUT", function() Live.Leave() end)
+part.On("PLAYER_LOGOUT", function() Live.Leave() end)
+function part.Disable()
+	Live.Leave()
+end

@@ -24,6 +24,8 @@
 --     no walk line and no lit set.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; its frames hang from ns.Layer.)
+local life = ns.Part("BindWalk")
 local UI = ns.UI
 local C = UI.COLOR
 
@@ -123,7 +125,7 @@ function Walk.Light(on, tag, only)
 	-- (A slot drawn again sets its own alpha back to 1, BarSlot.lua's Fill and its mirror of a game
 	-- button: while lit, the dimming is put on again every 0.1 s. Only while the guide shows it.)
 	if on and not Walk.ticker then
-		Walk.ticker = C_Timer.NewTicker(0.1, function()
+		Walk.ticker = life.Ticker(0.1, function()
 			if Walk.lit then
 				Dim(true)
 			end

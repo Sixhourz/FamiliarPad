@@ -23,6 +23,8 @@
 -- open, it is gone.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("WalkHint")
 local UI = ns.UI
 local Row = UI.HintRow
 
@@ -57,7 +59,7 @@ end
 
 -- Whether it shows now, and under which frame of the game's.
 function Hint.Wanted()
-	if not (ns.Active() and ns.GroupWalkTakes() and IsInGroup and IsInGroup()) then
+	if not (part.on and ns.GroupWalkTakes() and IsInGroup and IsInGroup()) then
 		return nil
 	end
 	local root = ns.GroupWalkRoot()
@@ -107,7 +109,7 @@ end
 -- A game window opening and the hold going down are no event of FamiliarPad's: looked at five times a
 -- second, and only in a group with the walk on.
 local function Drive()
-	local on = ns.Active() and ns.GroupWalkTakes() and IsInGroup and IsInGroup() and true or false
+	local on = part.on and ns.GroupWalkTakes() and IsInGroup and IsInGroup() and true or false
 	if on and not driver then
 		driver = CreateFrame("Frame", nil, ns.Layer)
 		local since = 0
@@ -125,9 +127,12 @@ local function Drive()
 	Hint.Update()
 end
 
-ns.Listen("GROUP_WALK", Drive)
-ns.Listen("BINDS_APPLIED", Drive)
-ns.Listen("DEVICE_CHANGED", function()
+part.Listen("GROUP_WALK", Drive)
+part.Listen("BINDS_APPLIED", Drive)
+-- (Off: hidden, its driver stopped. On: looked at again.)
+part.Enable = Drive
+part.Disable = Drive
+part.Listen("DEVICE_CHANGED", function()
 	said = nil
 	Hint.Update()
 end)

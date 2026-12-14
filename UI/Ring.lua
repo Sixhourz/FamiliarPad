@@ -7,6 +7,8 @@
 -- and a fade in as it opens. Its size and where it opens are Edit Mode's (ns.db.layout).
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. Off, a rumble under way is stopped at once.)
+local part = ns.Part("RingLook")
 local UI = ns.UI
 
 ns.defaults.ringLook = {
@@ -47,9 +49,15 @@ function UI.RingRumble()
 		return
 	end
 	pcall(C_GamePad.SetVibration, "Low", strength)
-	C_Timer.After(0.08, function()
+	part.After(0.08, function()
 		if C_GamePad.StopVibration then pcall(C_GamePad.StopVibration) end
 	end)
+end
+
+function part.Disable()
+	if C_GamePad and C_GamePad.StopVibration then
+		pcall(C_GamePad.StopVibration)
+	end
 end
 
 local SLOT, GROW, GAP = 44, 1.2, 10

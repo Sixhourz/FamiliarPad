@@ -27,6 +27,8 @@
 --  6. Made once; it moves with the slot (its child) and nothing runs each frame.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. A widget maker: the scripts it sets run on frames under ns.Layer.)
+ns.Part("QuickMark")
 local UI = ns.UI
 local C = UI.COLOR
 

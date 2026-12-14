@@ -26,6 +26,8 @@
 -- duration objects carry a cooldown to the swipe without FamiliarPad reading it.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. A widget maker: the scripts it sets run on frames under ns.Layer.)
+ns.Part("BarSlot")
 local UI = ns.UI
 
 local Slot = {}
