@@ -12,7 +12,7 @@ local function Said()
 	return text
 end
 
-local G, S, T, N -- one that sleeps in a fight, one with a Setup, one switched on later, one never on
+local G, S, T, N, H -- one that sleeps in a fight, one with a Setup, one switched on later, one never on, a second sleeper
 local switchT = false
 
 function AfterFiles(ns)
@@ -31,6 +31,9 @@ function AfterFiles(ns)
 	function T.Disable() Say("T disable") end
 	N = ns.Part("TestNeverOn", { on = function() return false end })
 	function N.Setup() Say("N setup") end
+	H = ns.Part("TestSleepToo", { fight = "sleep" })
+	function H.Enable() Say("H enable") end
+	function H.Disable() Say("H disable") end
 	check(not pcall(ns.Part, "TestBadFight", { fight = "close" }), "fight is \"sleep\" or nothing")
 end
 
@@ -42,18 +45,18 @@ end
 
 function Run(ns)
 	-- Setup: once, out of a fight, right before the first Enable (after the login handlers).
-	contains(Said(), "G enable, S setup out, S enable, T disable", "login: Setup right before the first Enable, load order")
+	contains(Said(), "G enable, S setup out, S enable, H enable, T disable", "login: Setup right before the first Enable, load order")
 	check(not N.made, "a part never on never runs its Setup")
 	MOCK.GamepadMode(false)
-	equal(Said(), "S disable, G disable", "off: Disable, reverse order")
+	equal(Said(), "H disable, S disable, G disable", "off: Disable, reverse order")
 	MOCK.GamepadMode(true)
-	equal(Said(), "G enable, S enable", "on again: Setup isn't run again")
+	equal(Said(), "G enable, S enable, H enable", "on again: Setup isn't run again")
 
 	-- fight = "sleep": off at once, no tick in the fight, back once after it.
 	Wait(1)
 	contains(Said(), "G tick", "the sleeping part ticks out of a fight")
 	MOCK.EnterCombat()
-	equal(Said(), "G disable", "a fight starts: it goes off at once (before the lockdown)")
+	equal(Said(), "H disable, G disable", "a fight starts: the sleeping parts go off at once (before the lockdown), reverse load order")
 	check(not G.on, "off in the fight")
 	check(S.on, "a part that doesn't sleep stays on")
 	Wait(2)
@@ -63,7 +66,7 @@ function Run(ns)
 	MOCK.GamepadMode(true)
 	lacks(Said(), "G enable", "Look, or Gamepad mode on again, in the fight: still asleep")
 	MOCK.LeaveCombat()
-	equal(Said(), "G enable", "the fight's end: on again, once")
+	equal(Said(), "G enable, H enable", "the fight's end: on again, once, in load order")
 	Wait(1)
 	contains(Said(), "G tick", "and ticks again")
 	check(#ns.SafeWaiting() == 0, "nothing left in the queue")
@@ -86,7 +89,7 @@ function Run(ns)
 	equal(Said(), "", "switched on in a fight: no Setup, no tick, no Enable yet")
 	check(T.on, "the part counts as on (its doors open)")
 	MOCK.LeaveCombat()
-	equal(Said(), "G enable, T setup out, T enable", "the fight's end: Setup, then Enable, once")
+	equal(Said(), "G enable, H enable, T setup out, T enable", "the fight's end: Setup, then Enable, once")
 	Wait(1)
 	contains(Said(), "T tick", "its ticker starts after Setup")
 	-- On, off and on again in a fight before it was made: made once, at the end.

@@ -404,9 +404,11 @@ ns.On("ADDON_LOADED", function(_, name)
 		end
 	end)
 end)
--- A fight starts: each part that sleeps goes off at once (the event comes before the lockdown).
+-- A fight starts: each part that sleeps goes off at once (the event comes before the lockdown), in
+-- reverse load order as Gamepad mode off does; they wake in load order (each one's queue slot).
 ns.On("PLAYER_REGEN_DISABLED", function()
-	for _, part in ipairs(parts) do
+	for i = #parts, 1, -1 do
+		local part = parts[i]
 		if part.sleeps and not part.asleep then
 			part.asleep = true
 			part.Look("a fight")
