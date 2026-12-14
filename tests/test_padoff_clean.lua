@@ -13,7 +13,6 @@
 local KNOWN_AT_LOGIN = {
 }
 local KNOWN = {
-	"ticker: UI/Shell.lua", -- (L3 + R3 held, every 0.1 s): the second build takes it out (Shell is on its list)
 }
 
 -- Every part (ns.Part, Core/Lifecycle.lua) is switched on in the scene below (SCENE) or has nothing to
@@ -51,6 +50,7 @@ local NOTHING_TO_SWITCH = {
 	"Setup",
 	"MinimapPoint",
 	"ListTest",
+	"Window",
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 	"KeyOwner", -- (on with Gamepad mode: the keys FamiliarPad binds)
 	"Press", -- (on with Gamepad mode: Enable takes the keys, Disable gives them back)

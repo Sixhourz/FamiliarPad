@@ -12,6 +12,9 @@
 local _, ns = ...
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
+-- FamiliarPad's window is a screen of part "Window" (Core/Lifecycle.lua, part.Screen): refused with
+-- Gamepad mode off and in a fight, closed as one starts and at off, by the owner.
+local part = ns.Part("Window")
 
 UI.SECTIONS = { "Home", "Keybindings", "Rings", "Targeting", "Interface", "Edit Mode", "Camera and feel",
 	"Profiles", "Help" }
@@ -70,7 +73,7 @@ function UI.PadKeys(frame, button, secureSpot, handler, skip)
 	frame:HookScript("OnHide", function() Set(false) end)
 	-- (FamiliarPad's own button bindings are set again after a fight and on spec changes; the
 	-- window's go on top again so they stay the newest.)
-	ns.Listen("BINDS_APPLIED", function()
+	part.Listen("BINDS_APPLIED", function()
 		if frame:IsShown() then
 			Set(true)
 		end
@@ -107,7 +110,7 @@ end
 
 local window
 local function Make()
-	window = CreateFrame("Frame", nil, UIParent)
+	window = CreateFrame("Frame", nil, ns.Layer)
 	UI.window = window
 	UI.Name(window, "window")
 	window:SetSize(UI.WINDOW.width, UI.WINDOW.height)
@@ -254,9 +257,7 @@ local function Make()
 	window.rail = rail
 
 	window:SetScript("OnGamePadButtonDown", function(self, key)
-		if not InCombatLockdown() then -- (blocked in a fight)
-			self:SetPropagateKeyboardInput(false) -- a pad press never goes on to the game
-		end
+		UI.PassKey(self, false) -- a pad press never goes on to the game
 		local spot = KEY_SPOT[key] or key
 		-- (FamiliarPad's keyboard asking for a name over the window: the window takes the pad
 		-- first, so it hands the press on. Rename, the author 11 Dec.)
@@ -292,9 +293,7 @@ local function Make()
 	window:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
 		local typed = not escape and UI.Search and UI.Search.Key(key) -- (search takes letters)
-		if not InCombatLockdown() then
-			self:SetPropagateKeyboardInput(not escape and not typed)
-		end
+		UI.PassKey(self, not escape and not typed)
 		if escape and UI.Search and UI.CurrentPage() == UI.Search.Page() then
 			UI.Search.Close()
 		elseif escape then
@@ -973,8 +972,9 @@ ns.defaults.welcomed = false
 -- seconds in, once the game has settled; after a fight if one is on. Only ever once.
 UI.WELCOME_DELAY = 4
 ns.SafeSlot("welcome")
+local screen
 local function Welcome()
-	if ns.db.welcomed or (UI.window and UI.window:IsShown()) or not ns.Active() then
+	if ns.db.welcomed or screen.IsOpen() or not part.on then
 		return
 	end
 	if InCombatLockdown() then
@@ -983,46 +983,21 @@ local function Welcome()
 	end
 	UI.Toggle()
 end
-ns.On("PLAYER_ENTERING_WORLD", function(_, isLogin, isReload)
-	if (isLogin or isReload) and not ns.db.welcomed then
-		C_Timer.After(UI.WELCOME_DELAY, Welcome)
+-- (On at the login, or once the game's Gamepad mode is turned on after a login with it off: the guide
+-- waits for that.)
+function part.Enable()
+	if ns.db and not ns.db.welcomed then
+		part.After(UI.WELCOME_DELAY, Welcome)
 	end
-end)
--- (Logged in with the game's Gamepad mode off: the guide waits for it to be turned on.)
-ns.Listen("ACTIVE_CHANGED", function(_, on)
-	if on and ns.db and not ns.db.welcomed then
-		C_Timer.After(UI.WELCOME_DELAY, Welcome)
-	end
-end)
+end
 
--- A fight closes the window as it starts, the way Controller Forever closes its menu, so every
--- button is the player's at once (promise 9; PLAYER_REGEN_DISABLED comes before the lockdown).
--- Quick Bind ends by itself with nothing changed (UI/QuickBind.lua). Reopened after the fight,
--- the window is where it was. It doesn't open in a fight: the game's own words in its red error
--- line, and nothing is queued.
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if window and window:IsShown() then
-		ns.Log("ui", "a fight started: the window closes")
-		window:Hide()
-	end
-end)
-UI.RefuseInFight = ns.RefuseInFight -- (the owner's, Core/Lifecycle.lua: the one wording)
-
-function UI.Toggle()
-	if ns.Asleep() then
-		return
-	end
-	if window and window:IsShown() then
-		window:Hide()
-		return
-	end
-	if UI.RefuseInFight() then
-		return
-	end
+-- Opens the window: on a section (and its tab), or where it was. The first time ever, the setup guide
+-- instead (UI/Setup.lua).
+local function OpenNow(section, tab)
 	if not window then
 		Make()
 	end
-	if not ns.db.welcomed and not window:IsShown() then
+	if not section and not ns.db.welcomed then
 		ns.db.welcomed = true
 		if UI.Setup then
 			UI.Setup.Open()
@@ -1031,26 +1006,38 @@ function UI.Toggle()
 		end
 		return
 	end
-	if window:IsShown() then
-		window:Hide()
-	else
-		window:Show()
-		UI.ShowSection(state.section)
+	window:Show()
+	if section and tab then
+		state.tabs[section] = tab
 	end
+	UI.ShowSection(section or state.section)
+end
+
+-- A fight closes the window as it starts, the way Controller Forever closes its menu, so every
+-- button is the player's at once (promise 9; PLAYER_REGEN_DISABLED comes before the lockdown).
+-- Reopened after the fight, the window is where it was. It doesn't open in a fight: the game's own
+-- words in its red error line, and nothing is queued. Both in the owner.
+screen = part.Screen({ name = "Window", Open = OpenNow,
+	Close = function(why)
+		if why == "fight" then
+			ns.Log("ui", "a fight started: the window closes")
+		end
+		window:Hide()
+	end,
+	IsOpen = function() return window ~= nil and window:IsShown() end })
+UI.WindowScreen = screen
+UI.RefuseInFight = ns.RefuseInFight -- (the owner's, Core/Lifecycle.lua: the one wording)
+
+function UI.Toggle()
+	if screen.IsOpen() then
+		window:Hide()
+		return
+	end
+	return screen.Open()
 end
 
 function UI.Open(section, tab)
-	if ns.Asleep() or UI.RefuseInFight() then
-		return
-	end
-	if not window then
-		Make()
-	end
-	window:Show()
-	if tab then
-		state.tabs[section] = tab
-	end
-	UI.ShowSection(section)
+	return screen.Open(section, tab)
 end
 
 -- Hold L3 + R3 for one second to open or close FamiliarPad from anywhere (in a fight it says it
@@ -1066,7 +1053,7 @@ function UI.CheckHold()
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
 	local buttons = state and state.buttons
 	ns.NotePaddles(buttons)
-	local both = ns.db and ns.db.holdToOpen and ns.Active() and buttons and buttons[StickButton("PADLSTICK", 9)]
+	local both = ns.db and ns.db.holdToOpen and part.on and buttons and buttons[StickButton("PADLSTICK", 9)]
 		and buttons[StickButton("PADRSTICK", 10)]
 	if not both then
 		since, fired = nil, false
@@ -1077,7 +1064,7 @@ function UI.CheckHold()
 		fired = true
 		ns.Log("input", "L3 + R3 held: open FamiliarPad")
 		UI.Toggle()
-		if UI.window and UI.window:IsShown() then
+		if screen.IsOpen() then
 			ns.Send("OPENED_BY_HOLD") -- (First Steps 6: Core/FirstSteps.lua)
 		end
 	end
@@ -1202,19 +1189,16 @@ end
 -- What a waiting screen says about layers.
 UI.BIND_HOW = "Hold {lt}, {rt}, {lb} or {rb} first for that set."
 
-ns.AfterLoad(function()
-	C_Timer.NewTicker(0.1, function()
-		UI.CheckHold()
-		UI.BindPoll()
-	end)
+-- (While on: with Gamepad mode off nothing holds L3 + R3 or waits on a button.)
+part.Ticker(0.1, function()
+	UI.CheckHold()
+	UI.BindPoll()
 end)
 
--- The game's Gamepad mode goes off: everything FamiliarPad has open closes. (The bar and the cast
--- bar look after themselves; a part that can't be hidden in a fight is never open in one.)
-ns.Listen("ACTIVE_CHANGED", function(_, on)
-	if on then
-		return
-	end
+-- The game's Gamepad mode goes off: every screen has closed (the owner), and anything else of
+-- FamiliarPad's still open closes. (The bar and the cast bar look after themselves; a part that can't
+-- be hidden in a fight is never open in one.)
+function part.Disable()
 	for _, root in ipairs(UI.roots) do
 		local frame = root.frame
 		local own = (UI.Bar and frame == UI.Bar.root) or (UI.CastBar and UI.CastBar.Frame and frame == UI.CastBar.Frame())
@@ -1222,4 +1206,4 @@ ns.Listen("ACTIVE_CHANGED", function(_, on)
 			frame:Hide()
 		end
 	end
-end)
+end

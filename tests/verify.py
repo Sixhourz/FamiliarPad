@@ -947,7 +947,6 @@ def regen_problems():
 PART_WAITING = {
     "Core/Init.lua",
     "Core/Log.lua",
-    "UI/Shell.lua",
 }
 # Files that belong to another file's part, with why (the overseer, 14 Dec): Hide Chat's engine, which its part
 # starts, puts to sleep and wakes as one unit. The part must exist; the list never grows.
@@ -1056,9 +1055,7 @@ LAYER_KEPT = {
     "UI/TextBox.lua": "the copy box of /fpad debug and /fpad check, which work with Gamepad mode off",
     "UI/ListTest.lua": "/fpad listtest, a developer tool",
 }
-LAYER_WAITING = {
-    "UI/Shell.lua",
-}
+LAYER_WAITING = set()
 ON_UIPARENT = re.compile(r'CreateFrame\([^)]*UIParent|SetParent\(\s*UIParent\s*\)')
 
 
@@ -1107,9 +1104,7 @@ RAW_SETTING_WRITE = re.compile(r'(?<![\w.])(SetCVar|C_CVar\.SetCVar|C_CVar\.SetC
 # Promise 1: Core/Lifecycle.lua is the one file that listens to PLAYER_REGEN_DISABLED to close or stop
 # something. REGEN_START_WAITING lists the files that still do (it only shrinks); REGEN_START_REACTS the
 # files that only react to a fight's start, each with why.
-REGEN_START_WAITING = {
-    "UI/Shell.lua",  # the window closes (step E)
-}
+REGEN_START_WAITING = set()  # (empty: every closer is the owner now)
 REGEN_START_REACTS = {
     "Core/Lifecycle.lua": "the owner",
     "Core/Interact.lua": "the Interact Prompt's mark back to the button's own action",
@@ -1128,7 +1123,7 @@ SCREEN_REFUSAL_WAITING = set()
 SCREEN_REFUSAL_KEPT = {"Core/ChatHide/Engine.lua": "Hide Chat's own guard (rule 11)"}
 SCREEN_ASK = re.compile(r"UI\.(\w+)\.IsOpen\(\)|UI\.window:IsShown\(\)")
 SCREEN_ASK_WAITING = {
-    "UI/Mouse.lua": 1, "UI/Shell.lua": 2, "UI/Confirm.lua": 1, "UI/TargetTooltip.lua": 1,
+    "UI/Mouse.lua": 1, "UI/Confirm.lua": 1, "UI/TargetTooltip.lua": 1,
     "UI/InteractPrompt.lua": 3, "UI/GameMenu.lua": 1, "UI/GameBind.lua": 1,
     "UI/Pages/AllActions.lua": 2, "UI/Pages/Minimap.lua": 1, "UI/EditMode.lua": 1, "UI/BagMenu.lua": 1,
     "UI/AddonButtons.lua": 1, "UI/BagMoves.lua": 2,
