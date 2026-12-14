@@ -58,6 +58,7 @@ Files read at 1.60.1.71346 (13 Dec).
   child frames at login only, and never calls the manager or SmartNavigation; it reads
   `isUIFocused`, `focusedFrame`, `shownFrames` and `SmartNavigation.currentButton` only.
 
+- **Seen 14 Dec (the author's saved file, `/fpad listtest`).** Out of a fight a FamiliarPad window joined, the game gave it the controller (`FrameControlsManagerBindings` on top), {bottom} pressed its button, and it left as it closed. In a fight the game refused the join, for the test window and for Add-on Buttons. The game's controller values (45-52 read) stayed the game's at every step, in the fight too; no BLOCKED or FORBIDDEN line. Not yet seen: {lt} / {rt} away and back, the bag's test tab.
 - **Unseen (the smoke test, main, 13 Dec).** `/fpad listtest` (UI/ListTest.lua, Game/List.lua) asks the game
   each of these in the author's game and logs `YES:` / `NO:` per step with `issecurevariable` reads of the
   manager, the pointer and the controls stack: a FamiliarPad window joining and leaving out of a fight, the

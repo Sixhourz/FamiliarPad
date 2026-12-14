@@ -205,9 +205,9 @@ end
 -- The game's window list ({lt} / {rt} between windows, the game's cursor, {right} closes): the box joins
 -- it as it opens and leaves it as it closes, Goldwright's way (docs/facts/window-list.md, "Who does it"):
 -- the manager's FrameShown / FrameHidden through Game.JoinList / Game.LeaveList, the frame after it shows,
--- out of a fight only (the game refuses an add-on's call in one), its own SmartNavigationCloseHandler,
--- and out of the list before a fight's lock comes (a window left listed can't leave until the fight
--- ends). Asked by the author 14 Dec. Listed, the game's cursor drives the box and its keys are the
+-- out of a fight only (the game refuses an add-on's call in one), its own SmartNavigationCloseHandler.
+-- Open when a fight starts, it stays listed and usable; closed in the fight, it leaves after it.
+-- Asked by the author 14 Dec. Listed, the game's cursor drives the box and its keys are the
 -- game's; not listed (the controller interface off, or refused), the box's own keys stay.
 -- In a fight /fpad listtest tries one join on purpose (Box.FightTry), to see what the game does.
 local listed = false
@@ -815,16 +815,24 @@ function Box.Make()
 	mark:Hide()
 end
 
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if Box.IsOpen() then
-		Box.Close("a fight")
+-- A fight: listed, the box stays open and the game's cursor keeps it (the author, 14 Dec: no flag lets an
+-- add-on join in a fight, securehelper.lua 8587058, so one opened before it stays). Closed in the fight,
+-- the game refuses the leave and it leaves after (LeaveBox). Not listed (its own keys, which can't be
+-- let go in a fight), it closes before the fight's lock, as before.
+local function FightComing(why)
+	if Box.IsOpen() and not listed then
+		Box.Close(why)
+	elseif Box.IsOpen() then
+		ns.Log("check", "addon buttons list: kept open and listed into a fight")
 	end
+end
+ns.On("PLAYER_REGEN_DISABLED", function()
+	FightComing("a fight")
 end)
--- Out of the list before the fight's lock is on (after it, the game refuses the leave).
 ns.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, phase)
 	local types, states = Enum and Enum.AddOnRestrictionType, Enum and Enum.AddOnRestrictionState
-	if types and states and kind == types.Combat and phase == states.Activating and Box.IsOpen() then
-		Box.Close("the fight's lock coming")
+	if types and states and kind == types.Combat and phase == states.Activating then
+		FightComing("the fight's lock coming")
 	end
 end)
 

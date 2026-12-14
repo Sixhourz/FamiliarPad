@@ -1,7 +1,8 @@
 -- Add-on Buttons in the game's window list (UI/AddonButtons.lua; the author, 14 Dec), Goldwright's way:
 --  1. Opened out of a fight, the frame after it shows it joins the list; the game's cursor drives it, so the
 --     box's own pad keys are let go. Its close handler (the game's B) closes it; closing leaves the list.
---  2. A fight (its lock coming, or PLAYER_REGEN_DISABLED) closes it and takes it off the list first (never left listed into a fight).
+--  2. Listed when a fight starts, it stays open and usable (no flag lets an add-on join in a fight); closed
+--     in the fight the game keeps it listed, and it leaves after.
 --  3. /fpad listtest: in the fight the box opens and asks to join (the author: "test if it gets added during
 --     mid-fight as well and see if that taints anything"); refused, it closes; listed, it stays up, a
 --     close in the fight is refused by the game and the leave is made after the fight. Each answer
@@ -81,8 +82,13 @@ function Run(ns)
 	MOCK.Flush()
 	equal(#fcm.shownFrames, 1, "open again: listed")
 	MOCK.EnterCombat()
-	check(not Box.IsOpen() and #fcm.shownFrames == 0, "a fight: closed and off the list first")
+	check(Box.IsOpen() and fcm.shownFrames[1] == frame, "a fight: listed, it stays open and on the list (the author, 14 Dec)")
+	equal(#Lines("kept open and listed into a fight"), 1, "logged")
+	frame.SmartNavigationCloseHandler(frame)
+	check(not Box.IsOpen() and Box.Listed(), "closed in the fight: the game refuses the leave")
 	MOCK.LeaveCombat()
+	MOCK.Flush()
+	check(not Box.Listed() and #fcm.shownFrames == 0, "and it leaves once the fight is over")
 
 	-- 3. The probe's try in a fight, refused (as the files say).
 	ns.ListTest.Start("")
