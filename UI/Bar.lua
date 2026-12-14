@@ -528,6 +528,7 @@ function Bar.Update(animate)
 	TriggerHeld(triggers.both2, layer == "LTRT", animate)
 	if changed then
 		ns.Log("bar", "layer %s", ns.LAYER_NAME[layer])
+		Bar.Extras()
 	end
 	-- (While a trigger set shows, the pad is asked ten times a second, for a release that never
 	-- reached the game: see Bar.HeldLayer.)
@@ -764,9 +765,23 @@ local function MakeExtras()
 		-- (Nothing on the tap: the pad's own picture of the shoulder (L1, LB), as an empty slot shows
 		-- its button's (the author, 14 Dec: "it shows like an X or an O"). The game has no empty-slot
 		-- art for a shoulder, so it is the same picture the bar draws under LT's and RT's sets.)
-		shoulder.glyph = UI.Glyph(root, SHOULDER_SLOT)
-		UI.Name(shoulder.glyph, "bar.shoulderglyph", "overhang")
+		-- (Nothing on it: the shoulder's name alone, L1 or LB, as the game's empty face slots carry
+		-- their letter in the slot with no button drawn round it. The game's own L1 / LB pictures
+		-- all come in a button of their own (gamepad-ps-triggerl1, gamepad-ps-32x-l1,
+		-- Gamepad_Ltr_LShoulder_64), which read as a button on a button (the author, 14 Dec: "I just
+		-- want the label"), and it has no empty-slot art for a shoulder.)
+		shoulder.glyph = CreateFrame("Frame", nil, root)
+		UI.Name(shoulder.glyph, "bar.shoulderglyph")
+		shoulder.glyph:SetSize(SHOULDER_SLOT, SHOULDER_SLOT)
 		shoulder.glyph:SetPoint("CENTER", shoulder.bg)
+		shoulder.glyph.name = shoulder.glyph:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+		shoulder.glyph.name:SetPoint("CENTER")
+		shoulder.glyph.name:SetTextColor(0.72, 0.72, 0.72)
+		shoulder.glyph.Set = function(label, spot, _, device)
+			label.spot = spot
+			label.name:SetText(ns.SpotName(spot, device))
+			return label
+		end
 		shoulder.glyph:Hide()
 		shoulder.lit = root:CreateTexture(nil, "OVERLAY")
 		shoulder.lit:SetAtlas(info.lit, true)
@@ -818,13 +833,18 @@ function Bar.Extras()
 		-- longer targets (the author, 9 Dec: the pictures
 		-- stayed after he moved the actions off; 13 Dec: the L1 and R1 buttons themselves must
 		-- show, as on the game's bar).)
+		-- (A trigger set held: the shoulder shows what that set's press of it does, as every
+		-- other slot on the bar does (the author, 14 Dec: R2 + R1 bound, R2 held, the R1 button
+		-- showed nothing). Those presses are FamiliarPad's whoever does the bare tap's targeting.)
 		local own, empty
-		if ns.OwnTargeting and ns.OwnTargeting() then
-			local action = Bar.Shows("", shoulder.info.spot)
+		local layer = Bar.HeldLayer()
+		if layer ~= "" or (ns.OwnTargeting and ns.OwnTargeting()) then
+			local action = Bar.Shows(layer, shoulder.info.spot)
 			empty = action == nil
 			shown = not empty or Set("empty") or binding
-			own = action and not action.default and action or nil
+			own = action and (layer ~= "" or not action.default) and action or nil
 		end
+		shoulder.layer = layer
 		shoulder.bg:SetShown(shown and true or false)
 		shoulder.icon:SetShown(shown and not own and not empty or false)
 		if shown and empty then
@@ -833,7 +853,7 @@ function Bar.Extras()
 		shoulder.glyph:SetShown(shown and empty or false)
 		if own then
 			local text = own.kind == "command" and (SHORT[own.name] or (ns.ActionText(own):match("^%S+") or ""):sub(1, 5)) or nil
-			Slot.Fill(shoulder.own, own, text, ns.HoldAction("", shoulder.info.spot))
+			Slot.Fill(shoulder.own, own, text, ns.HoldAction(layer, shoulder.info.spot))
 			Slot.Alert(shoulder.own, LitUp(shoulder.own.spell))
 		elseif shoulder.own.kind or shoulder.own.action then
 			Slot.Fill(shoulder.own, nil)

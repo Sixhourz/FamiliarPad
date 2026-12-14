@@ -389,6 +389,20 @@ function Run(ns)
 	MOCK.Fire("UNIT_SPELLCAST_START", "player", "cast-rb", 20271)
 	check(right.own.casting, "casting the spell: RB's slot shows the cast")
 	MOCK.Fire("UNIT_SPELLCAST_STOP", "player", "cast-rb", 20271)
+	-- A trigger set held: the shoulder shows that set's press of it, as the other slots do (the
+	-- author, 14 Dec: R2 + R1 bound, R2 held, "there's no spell shown in the R1 button").
+	MOCK.spells[19750] = MOCK.spells[19750] or { "Flash of Light", 135907 }
+	ns.SetBind("RT", "rb", "combat", { kind = "spell", id = 19750 })
+	MOCK.Triggers(false, true)
+	UI.Bar.Update(false)
+	equal(UI.Bar.HeldLayer(), "RT", "R2 held")
+	check(right.own:IsShown() and right.own.id == 19750, "R2 held: RB's slot shows R2 + R1's spell")
+	check(not right.glyph:IsShown() and not right.icon:IsShown(), "and nothing else on it")
+	check(left.bg:IsShown() and left.glyph:IsShown() and not left.own:IsShown(), "LB, nothing on R2 + L1: its own picture")
+	MOCK.Triggers(false, false)
+	UI.Bar.Update(false)
+	check(right.own:IsShown() and right.own.id == 20271, "R2 let go: back to the bare tap's spell")
+	ns.SetBind("RT", "rb", "combat", nil)
 	-- That spell taken off again: RB stays empty. Unbound means unbound.
 	ns.SetBind("", "rb", "combat", nil)
 	equal(ns.DefaultAction("", "rb"), nil, "the spell taken off again: the default stays off")
