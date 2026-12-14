@@ -61,6 +61,7 @@
 --                        "off" or "quiet" (the screen's own close that leaves the window shut).
 --   screen.Close(why)    spec.Close(why); why is "fight", "padoff" or the caller's own
 --   screen.IsOpen()
+--   screen.hidWindow     true while open if it hid FamiliarPad's window (a screen that brings it back itself)
 --   screen.Keys(frame, button, spot, handler, skip)   every pad key is the screen's while frame shows
 --                        (UI.PadKeys, called here only); the keys frame is hidden as a fight starts, also
 --                        on a screen that stays
@@ -359,11 +360,14 @@ local function NewPart(name, opts)
 				return
 			end
 			ns.RunHandler(spec.name .. " close", spec.Close, why)
+			if spec.IsOpen() then
+				return -- (it asked first: Edit Mode's unsaved box)
+			end
 			local hid = screen.hidWindow
 			screen.hidWindow = nil
 			-- (The window it hid comes back, but not after a fight, Gamepad mode or the part going off,
 			-- or a close the screen calls quiet.)
-			if hid and spec.overWindow == "reopen" and not QUIET_CLOSE[why] and not spec.IsOpen() then
+			if hid and spec.overWindow == "reopen" and not QUIET_CLOSE[why] then
 				ns.RunHandler(spec.name .. " reopen", spec.Reopen, why)
 			end
 		end

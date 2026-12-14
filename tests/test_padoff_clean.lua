@@ -47,6 +47,7 @@ local NOTHING_TO_SWITCH = {
 	"MinimapMenu",
 	"Chat",
 	"QuickBind",
+	"EditMode",
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 	"KeyOwner", -- (on with Gamepad mode: the keys FamiliarPad binds)
 	"Press", -- (on with Gamepad mode: Enable takes the keys, Disable gives them back)

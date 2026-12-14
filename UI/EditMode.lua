@@ -26,6 +26,7 @@ local C = UI.COLOR
 
 local EditMode = {}
 UI.EditMode = EditMode
+local part = ns.Part("EditMode")
 
 local SNAP = 10 -- how close (screen units) a middle has to come to snap
 local SLIDE = { slow = 220, normal = 420, fast = 760 } -- screen units a second at full stick (Move Speed)
@@ -915,9 +916,7 @@ local function Make()
 	overlay.options = options
 
 	overlay:SetScript("OnGamePadButtonDown", function(self, key)
-		if not InCombatLockdown() then -- blocked in combat
-			self:SetPropagateKeyboardInput(false)
-		end
+		UI.PassKey(self, false)
 		EditMode.Pad(UI.KeySpot(key))
 	end)
 	overlay:SetScript("OnGamePadStick", function(_, stick, x, y, len)
@@ -929,9 +928,7 @@ local function Make()
 	overlay:EnableKeyboard(true)
 	overlay:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
-		if not InCombatLockdown() then -- blocked in combat
-			self:SetPropagateKeyboardInput(not escape)
-		end
+		UI.PassKey(self, not escape)
 		if escape then
 			EditMode.Pad("right") -- (as B: with changes made it asks first)
 		end
@@ -939,20 +936,23 @@ local function Make()
 	UI.AddRoot(overlay, true)
 end
 
+-- (Gamepad mode off and a fight refuse it in the owner, and the owner hides FamiliarPad's window as it
+-- opens: Core/Lifecycle.lua, part.Screen. Edit Mode brings the window back itself, in Close: where to
+-- comes with it, a page's own row or the Settings round trip.)
+local screen
 function EditMode.Enter()
-	if ns.Asleep() then
-		return false
+	local opened = screen.Open()
+	if opened and screen.hidWindow then
+		EditMode.reopen = true
 	end
-	if InCombatLockdown() then
-		ns.Print("Edit Mode can't open in combat.")
+	return opened
+end
+local function EnterNow()
+	if state then
 		return false
 	end
 	if not overlay then
 		Make()
-	end
-	if UI.window and UI.window:IsShown() then
-		UI.window:Hide()
-		EditMode.reopen = true
 	end
 	state = { pieces = ns.PiecesInUse(), boxes = {}, places = {}, before = {}, moved = {}, locked = {}, changes = 0,
 		stick = { 0, 0, 0 }, aim = { 0, 0, 0 }, wait = 0 }
@@ -1245,16 +1245,20 @@ function EditMode.Update(elapsed)
 	end
 end
 
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if EditMode.IsOpen() then
+-- The owner's close: a fight starting (the event comes before the lockdown) or Gamepad mode off.
+-- Nothing is saved, and the window stays shut.
+local function CloseBy(why)
+	if why == "fight" then
 		ns.Print("Edit Mode closed: a fight started. Nothing was saved.")
-		EditMode.reopen = nil
-		if state then
-			state.goTo = nil
-		end
-		EditMode.Leave(true)
 	end
-end)
+	EditMode.reopen = nil
+	if state then
+		state.goTo = nil
+	end
+	EditMode.Leave(true)
+end
+screen = part.Screen({ name = "Edit Mode", Open = EnterNow, Close = CloseBy, IsOpen = EditMode.IsOpen,
+	overWindow = "hide" })
 
 -- L1: the head and its prompts hidden or shown, remembered (the author, 12 Dec 1:57 PM). The unsaved
 -- box and Options show them whatever this says: their prompts are how to answer.
@@ -1332,6 +1336,6 @@ function EditMode.State()
 	return state
 end
 
-ns.Command("edit", function()
+part.Command("edit", function()
 	EditMode.Enter()
 end, "open Edit Mode")
