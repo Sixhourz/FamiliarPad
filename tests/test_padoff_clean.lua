@@ -49,6 +49,13 @@ local NOTHING_TO_SWITCH = {
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 	"KeyOwner", -- (on with Gamepad mode: the keys FamiliarPad binds)
 	"KeyList", -- (always: /fpad keys, a diagnostic)
+	"Safe", -- (always: the fight's-end queue)
+	"Upgrade", -- (always: the saved file's steps)
+	"SelfTest", -- (always: a diagnostic, its switch is a developer's)
+	"Check", -- (always: /fpad check)
+	"Recorder", -- (always: a diagnostic, Debug's layers)
+	"Profiles", -- (on with Gamepad mode: /fpad profile)
+	"CopyBox", -- (always: the copy box)
 }
 
 local ROOT = "Interface/AddOns/FamiliarPad/"

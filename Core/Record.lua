@@ -18,6 +18,13 @@
 
 local _, ns = ...
 
+local part = ns.Part("Recorder", { always = "a diagnostic: the recorder logs presses in both modes" })
+-- (Whether FamiliarPad is on, for the lines it writes: the layer's part is on exactly when Gamepad mode is.)
+local function PadOn()
+	local layer = ns.PartNamed("Layer")
+	return layer ~= nil and layer.on == true
+end
+
 local frame = CreateFrame("Frame")
 ns.recorder = frame
 local running = false
@@ -126,7 +133,7 @@ function ns.LogState(why)
 		ns.Log("state", text, ...)
 	end
 	Line("---- %s ----", why or "state")
-	Line("FamiliarPad %s · group %s · fight %s · castOn %s · ring stick %s", ns.Active() and "on" or "OFF",
+	Line("FamiliarPad %s · group %s · fight %s · castOn %s · ring stick %s", PadOn() and "on" or "OFF",
 		tostring(ns.TalentGroup and ns.TalentGroup()), InCombatLockdown() and "y" or "n",
 		tostring(ns.db.rings and ns.db.rings.castOn), tostring(ns.db.rings and ns.db.rings.stick))
 	local values = {}
@@ -368,13 +375,13 @@ local function HookGame()
 		return
 	end
 	hooked = true
-	ns.Hook(bar, "UpdateInteractIcons", function()
+	part.Hook(bar, "UpdateInteractIcons", function()
 		if running then
 			InteractChanged("game drew its Interact")
 		end
 	end)
 	if bar.PressActionButton then
-		ns.Hook(bar, "PressActionButton", function(_, index, _, isDown)
+		part.Hook(bar, "PressActionButton", function(_, index, _, isDown)
 			if running then
 				ns.Log("game", "game's bar button %s %s", tostring(index), isDown and "DOWN" or "up")
 			end
@@ -396,7 +403,7 @@ local function HookEdit()
 	editHooked = true
 	for _, name in ipairs(EDIT_CALLS) do
 		if type(edit[name]) == "function" then
-			ns.Hook(edit, name, function(_, first, second)
+			part.Hook(edit, name, function(_, first, second)
 				if not running then
 					return
 				end
@@ -468,8 +475,8 @@ local function HookStack()
 				type(self.bindingSetStack) == "table" and #self.bindingSetStack or -1, focus)
 		end
 	end
-	ns.Hook(manager, "AddBindingSet", Logged("set on"))
-	ns.Hook(manager, "RemoveSet", Logged("set off"))
+	part.Hook(manager, "AddBindingSet", Logged("set on"))
+	part.Hook(manager, "RemoveSet", Logged("set off"))
 end
 
 -- The game's Lua error window (Blizzard_ScriptErrorsFrame.lua, fdid 6718769: every error goes
@@ -506,7 +513,7 @@ local function HookErrors()
 		ns.Log("game", "the game's error window had: %s · file %s · %d times", first, file,
 			type(data) == "table" and tonumber(data.count) or 1)
 	end
-	ns.Hook(errors, "DisplayMessageInternal", function(_, message)
+	part.Hook(errors, "DisplayMessageInternal", function(_, message)
 		if not running then
 			return
 		end
@@ -539,13 +546,13 @@ function ns.Record(on)
 	end
 end
 
-ns.Listen("BINDS_APPLIED", function()
+part.Listen("BINDS_APPLIED", function()
 	if running then
 		ns.LogState("after a re-bind")
 	end
 end)
 
-ns.On("PLAYER_LOGIN", function()
+part.On("PLAYER_LOGIN", function()
 	if ns.DebugOn() then
 		ns.Record(true)
 		ns.LogState("login")
@@ -559,7 +566,7 @@ end)
 -- decides whether the class wheel combo can be FamiliarPad's without taking LB from the game.
 local probe
 local FORMS = { "SHIFT-", "CTRL-", "ALT-", "CTRL-SHIFT-", "ALT-SHIFT-", "ALT-CTRL-", "ALT-CTRL-SHIFT-" }
-ns.Command("wheeltest", function()
+part.Command("wheeltest", function()
 	if InCombatLockdown() then
 		ns.Print("wheeltest: not in a fight.")
 		return
@@ -585,12 +592,12 @@ ns.Command("wheeltest", function()
 	ns.Print("wheeltest: on for 60 seconds. Close every window, then hold {lt} and press {lb}; then hold {lb} and press {lt}. A line prints here if the game sends the pair as its own key.")
 	local function Over()
 		if InCombatLockdown() then
-			C_Timer.After(5, Over) -- (bindings can't change in a fight: again after it)
+			part.After(5, Over) -- (bindings can't change in a fight: again after it)
 			return
 		end
 		ns.KeyOwner.Clear("wheeltest probe", probe)
 		ns.Log("check", "wheeltest: over")
 		ns.Print("wheeltest: over.")
 	end
-	C_Timer.After(60, Over)
+	part.After(60, Over)
 end, "test whether {lt} + {lb} arrives as its own key (60 seconds)")

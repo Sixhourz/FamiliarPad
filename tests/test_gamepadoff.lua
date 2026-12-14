@@ -55,6 +55,13 @@ function Run(ns)
 	SlashCmdList.FAMILIARPAD("")
 	check(not UI.window:IsShown(), "/fpad doesn't open it")
 	check(MOCK.Printed():find("off while the game's Gamepad mode is off", 1, true), "and says why")
+	-- (The diagnostics work in both modes: always parts.)
+	MOCK.ClearPrinted()
+	SlashCmdList.FAMILIARPAD("check")
+	check(not MOCK.Printed():find("off while the game's Gamepad mode is off", 1, true), "/fpad check works with Gamepad mode off")
+	MOCK.ClearPrinted()
+	SlashCmdList.FAMILIARPAD("profile")
+	check(MOCK.Printed():find("off while the game's Gamepad mode is off", 1, true), "/fpad profile is off with it")
 	MOCK.padState = { stickCount = 2, sticks = { { x = 0, y = 0, len = 0 }, { x = 0, y = 0, len = 0 } },
 		buttons = { [9] = true, [10] = true } }
 	Wait(1.2)

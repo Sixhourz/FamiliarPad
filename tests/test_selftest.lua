@@ -95,7 +95,9 @@ function Run(ns)
 
 	-- Another file's developer switch (Core/KeyOwner.lua's), set before this file loads, survives it.
 	local chunk = assert(loadfile("Core/SelfTest.lua"))
-	local other = { defaults = { dev = { keyOwner = false } }, On = function() end, Command = function() end }
+	local none = function() end
+	local other = { defaults = { dev = { keyOwner = false } },
+		Part = function() return { On = none, Command = none, After = none } end }
 	chunk("FamiliarPad", other)
 	check(other.defaults.dev.keyOwner == false and other.defaults.dev.selftest == false,
 		"a dev default set by an earlier file is kept, and selftest added beside it")

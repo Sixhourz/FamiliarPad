@@ -11,6 +11,8 @@
 
 local _, ns = ...
 
+local part = ns.Part("Profiles")
+
 ns.defaults.profiles = {} -- name -> snapshot
 ns.charDefaults.undo = nil -- { at = time, snapshot } before the last copy or reset
 
@@ -345,7 +347,7 @@ function ns.ReadProfileText(text)
 	return value
 end
 
-ns.Command("profile", function(rest)
+part.Command("profile", function(rest)
 	if rest == "save" then
 		ns.Print("saved as %s", ns.SaveProfile(ns.ProfileName()))
 	elseif rest == "undo" then

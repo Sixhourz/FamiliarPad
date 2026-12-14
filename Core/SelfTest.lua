@@ -15,6 +15,8 @@
 
 local _, ns = ...
 
+local part = ns.Part("SelfTest", { always = "a diagnostic: the self-test at login, in both modes" })
+
 -- (Other files keep their own developer switches here too: Core/KeyOwner.lua's keyOwner.)
 ns.defaults.dev = ns.defaults.dev or {}
 ns.defaults.dev.selftest = false
@@ -108,11 +110,11 @@ function ns.RunSelfTest()
 	return pass, fail
 end
 
-ns.On("PLAYER_LOGIN", function()
+part.On("PLAYER_LOGIN", function()
 	if not On() then
 		return
 	end
-	C_Timer.After(DELAY, function()
+	part.After(DELAY, function()
 		ns.WhenSafe("selftest", ns.RunSelfTest)
 	end)
 end)
@@ -125,7 +127,7 @@ local RELOAD = {
 -- The developer switches (for the author): every key of ns.defaults.dev, each on or off.
 --   /fpad dev                 each switch and its state
 --   /fpad dev <name> [on|off] sets one (the name in any case); with neither, flips it
-ns.Command("dev", function(rest)
+part.Command("dev", function(rest)
 	local name, value = (rest or ""):match("^%s*(%S*)%s*(%S*)")
 	local names = {}
 	for key in pairs(ns.defaults.dev) do

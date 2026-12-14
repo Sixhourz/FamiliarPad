@@ -22,6 +22,8 @@
 
 local _, ns = ...
 
+local part = ns.Part("Safe", { always = "the fight's-end queue: work waits for a fight's end in both modes" })
+
 local KINDS = { "keys", "secure", "draw" }
 local RANK = { keys = 1, secure = 2, draw = 3 }
 local waiting = {} -- name -> { fn, kind, gameWindow, at }
@@ -65,8 +67,8 @@ end
 
 local function Call(name, fn)
 	local ok, err = xpcall(fn, Failed(name))
-	if not ok and geterrorhandler and C_Timer and C_Timer.After then
-		C_Timer.After(0, function() geterrorhandler()(err) end)
+	if not ok and geterrorhandler then
+		part.After(0, function() geterrorhandler()(err) end)
 	end
 end
 
@@ -74,11 +76,11 @@ local watching
 local Run
 local function Watch()
 	-- (A wait on a game window: looked at again every 0.1 s out of a fight, as the key gate does.)
-	if watching or not C_Timer then
+	if watching then
 		return
 	end
 	watching = true
-	C_Timer.After(0.1, function()
+	part.After(0.1, function()
 		watching = nil
 		Run("a game window closed")
 	end)
@@ -173,6 +175,6 @@ function ns.SafeWaiting()
 end
 ns.SAFE_KINDS = KINDS
 
-ns.On("PLAYER_REGEN_ENABLED", function()
+part.On("PLAYER_REGEN_ENABLED", function()
 	Run("the fight ended", true)
 end)

@@ -6,6 +6,13 @@
 
 local _, ns = ...
 
+local part = ns.Part("Check", { always = "a diagnostic: /fpad check, in both modes" })
+-- (Whether FamiliarPad is on, for the lines it writes: the layer's part is on exactly when Gamepad mode is.)
+local function PadOn()
+	local layer = ns.PartNamed("Layer")
+	return layer ~= nil and layer.on == true
+end
+
 -- Every game picture (atlas) FamiliarPad draws. tests/verify.py keeps this list and its own
 -- KNOWN_ATLASES (with where each was seen) the same.
 ns.GAME_ATLASES = {
@@ -285,7 +292,7 @@ function ns.CheckGame()
 	Try("the game and the controller", function()
 		local version, build, _, interface = GetBuildInfo()
 		Add(nil, "Game %s (%s), interface %s, FamiliarPad %s", tostring(version), tostring(build), tostring(interface), ns.Version())
-		Add(ns.Active(), "The game's Gamepad mode: %s", ns.Active() and "on, FamiliarPad is on" or "off, so FamiliarPad is off (no bar, no buttons taken)")
+		Add(PadOn(), "The game's Gamepad mode: %s", PadOn() and "on, FamiliarPad is on" or "off, so FamiliarPad is off (no bar, no buttons taken)")
 		local padOn = C_GamePad and C_GamePad.IsEnabled and C_GamePad.IsEnabled()
 		Add(padOn == true, "The game's Gamepad setting is %s", padOn and "on" or "off (FamiliarPad needs it on)")
 		local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
@@ -768,7 +775,7 @@ function ns.CheckReport()
 	return ns.KeyNames(table.concat(out, "\n"))
 end
 
-ns.Command("check", function()
+part.Command("check", function()
 	local ok, report = pcall(ns.CheckReport)
 	if not ok then
 		ns.Print("check failed: %s", tostring(report))

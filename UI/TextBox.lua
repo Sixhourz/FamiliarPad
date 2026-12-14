@@ -4,6 +4,8 @@
 -- Enter) passes what was pasted to done(text). B or Escape closes it.
 
 local _, ns = ...
+
+local part = ns.Part("CopyBox", { always = "a diagnostic: the copy box of /fpad debug and /fpad check, in both modes" })
 local UI = ns.UI
 local C = UI.COLOR
 

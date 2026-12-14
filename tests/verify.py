@@ -947,8 +947,6 @@ def regen_problems():
 PART_WAITING = {
     "Core/Init.lua",
     "Core/Log.lua",
-    "Core/Safe.lua",
-    "Core/Upgrade.lua",
     "Core/Devices.lua",
     "Core/Crossbar.lua",
     "Core/Ground.lua",
@@ -964,15 +962,11 @@ PART_WAITING = {
     "Core/QuestMarks.lua",
     "Core/QuestItems.lua",
     "Core/ZoneQuests.lua",
-    "Core/Profiles.lua",
     "Core/Chat.lua",
     "Core/ChatHide/Gamepad.lua",
     "Core/ChatHide/Feed.lua",
     "Core/ChatHide/Toast.lua",
     "Core/ChatHide/Engine.lua",
-    "Core/Check.lua",
-    "Core/SelfTest.lua",
-    "Core/Record.lua",
     "Core/FirstSteps.lua",
     "UI/Theme.lua",
     "UI/Mouse.lua",
@@ -981,7 +975,6 @@ PART_WAITING = {
     "UI/Live.lua",
     "UI/MovingDials.lua",
     "UI/NameplateSamples.lua",
-    "UI/TextBox.lua",
     "UI/Confirm.lua",
     "UI/BarSlot.lua",
     "UI/Bar.lua",
@@ -1015,6 +1008,12 @@ PART_WAITING = {
 }
 ALWAYS_PARTS = {
     "KeyList": "a diagnostic: lists the keys in both modes",
+    "Safe": "the fight's-end queue: work waits for a fight's end in both modes",
+    "Upgrade": "saved settings: an older or newer file is read in both modes",
+    "SelfTest": "a diagnostic: the self-test at login, in both modes",
+    "Check": "a diagnostic: /fpad check, in both modes",
+    "Recorder": "a diagnostic: the recorder logs presses in both modes",
+    "CopyBox": "a diagnostic: the copy box of /fpad debug and /fpad check, in both modes",
 }
 # (What a part's file calls through its doors instead: part.On, part.Listen, part.Hook, part.HookScript,
 # part.Command, part.After, part.Ticker, part.on. Work that must wait for a fight's end: ns.WhenSafe.)

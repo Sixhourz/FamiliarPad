@@ -13,6 +13,8 @@
 
 local _, ns = ...
 
+local part = ns.Part("Upgrade", { always = "saved settings: an older or newer file is read in both modes" })
+
 ns.UPGRADES = {
 	-- 1 (12 Dec): the first numbered step. It only writes the number.
 	[1] = {},
@@ -109,7 +111,7 @@ function ns.Upgrade(db, char, freshDB, freshChar)
 	Steps(char, "char", freshChar)
 end
 
-ns.On("PLAYER_LOGIN", function()
+part.On("PLAYER_LOGIN", function()
 	if newer then
 		ns.Print("your saved settings come from a newer FamiliarPad (settings %d; this copy knows %d): they are kept as they are.",
 			newer, ns.SETTINGS_VERSION)
