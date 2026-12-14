@@ -249,14 +249,15 @@ local function CardGroups()
 		{ group = "account", name = "My Account", entries = {} },
 		{ group = "game", name = "From the game", entries = {} },
 	}
+	local map = ns.BoundMap and ns.BoundMap()
 	for _, id in ipairs(ns.RING_ORDER) do
 		local ring = ns.rings[id]
-		if ring and not (ring.look and ring.look.hidden) then
+		if ring and ns.RingListed(id, map) then
 			if ns.IsAccountRing(id) and ns.IsOwnRing(id) then
 				table.insert(groups[2].entries, { id = id })
 			elseif ns.IsOwnRing(id) then
 				table.insert(groups[1].entries, { id = id })
-			elseif #ring.slices > 0 or (ring.look and ring.look.always) then
+			else
 				table.insert(groups[3].entries, { id = id })
 			end
 		end

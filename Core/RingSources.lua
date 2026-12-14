@@ -111,7 +111,11 @@ end
 ns.AddRingSource("forms", ns.FormRingName, function()
 	local _, class = UnitClass("player")
 	return class == "PALADIN" and {} or ns.FormSlices()
-end, "Your class's forms or stances, as the game's form bar has them; the one you are in glows.")
+end, "Your class's forms or stances, as the game's form bar has them; the one you are in glows.",
+	{ classes = { DRUID = true, WARRIOR = true } })
+
+-- (The class each ring is for: listed for it even while empty, not for any other: ns.RingListed.)
+local PALADIN, WARLOCK = { classes = { PALADIN = true } }, { classes = { WARLOCK = true } }
 
 -- Paladin.
 -- (Auras: the game's form bar when it has them, so the one you are in glows; else by name.)
@@ -120,19 +124,19 @@ local auraSpells = Spells({ "Devotion Aura", "Retribution Aura", "Concentration 
 ns.AddRingSource("auras", "Auras", ForClass("PALADIN", function()
 	local slices = ns.FormSlices()
 	return #slices > 0 and slices or auraSpells()
-end), "The paladin's auras you know; the one you are in glows.")
+end), "The paladin's auras you know; the one you are in glows.", PALADIN)
 ns.AddRingSource("blessings", "Blessings", ForClass("PALADIN", Spells({ "Blessing of Might", "Blessing of Wisdom",
 	"Blessing of Kings", "Blessing of Salvation", "Blessing of Light", "Blessing of Sanctuary", "Blessing of Freedom",
 	"Blessing of Protection", "Blessing of Sacrifice", "Greater Blessing of Might", "Greater Blessing of Wisdom",
 	"Greater Blessing of Kings", "Greater Blessing of Salvation", "Greater Blessing of Light",
-	"Greater Blessing of Sanctuary" })), "The paladin's blessings you know, greater ones too.")
+	"Greater Blessing of Sanctuary" })), "The paladin's blessings you know, greater ones too.", PALADIN)
 ns.AddRingSource("seals", "Seals", ForClass("PALADIN", Spells({ "Seal of Righteousness", "Seal of the Crusader",
-	"Seal of Command", "Seal of Justice", "Seal of Light", "Seal of Wisdom" })), "The paladin's seals you know.")
+	"Seal of Command", "Seal of Justice", "Seal of Light", "Seal of Wisdom" })), "The paladin's seals you know.", PALADIN)
 
 -- Warlock.
 ns.AddRingSource("demons", "Demons", ForClass("WARLOCK", Spells({ "Summon Imp", "Summon Voidwalker",
 	"Summon Succubus", "Summon Felhunter", "Fel Domination", "Inferno", "Ritual of Doom", "Ritual of Summoning" })),
-	"Summon a demon, and the warlock's rituals.")
+	"Summon a demon, and the warlock's rituals.", WARLOCK)
 ns.AddRingSource("stones", "Healthstones and Soulstones", ForClass("WARLOCK", function()
 	local slices = Items(function(_, name) return name:find("Healthstone") or name:find("Soulstone") end)()
 	local known = ns.KnownSpells()
@@ -142,7 +146,7 @@ ns.AddRingSource("stones", "Healthstones and Soulstones", ForClass("WARLOCK", fu
 		end
 	end
 	return slices
-end), "Use a Healthstone or Soulstone from your bags, or make one.")
+end), "Use a Healthstone or Soulstone from your bags, or make one.", WARLOCK)
 ns.AddRingSource("pet", "Pet Actions", function()
 	local slices = {}
 	for index = 1, NUM_PET_ACTION_SLOTS or 10 do
@@ -152,7 +156,9 @@ ns.AddRingSource("pet", "Pet Actions", function()
 		end
 	end
 	return slices
-end, "Your pet's own buttons: Attack, Follow, Stay and its spells.")
+end, "Your pet's own buttons: Attack, Follow, Stay and its spells.",
+	-- (A hunter or warlock with no pet out still has it, to bind before the pet comes.)
+	{ classes = { HUNTER = true, WARLOCK = true } })
 
 -- Everyone (MiniPie's).
 ns.AddRingSource("fooddrink", "Food and Drink", Items(function(itemID)

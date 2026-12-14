@@ -185,12 +185,14 @@ local function Commands()
 	end
 	return list
 end
--- Rings open while the button is held (Core/Rings.lua); a ring with nothing in it says so.
+-- Rings open while the button is held (Core/Rings.lua); a ring with nothing in it says so. Only the
+-- rings that fit this character (ns.RingListed): not another class's.
 local function Rings()
 	local list = {}
+	local map = ns.BoundMap and ns.BoundMap()
 	for _, id in ipairs(ns.RING_ORDER or {}) do
 		local ring = ns.rings[id]
-		if ring and not (ring.look and ring.look.hidden) then
+		if ring and ns.RingListed(id, map) then
 			local action = { kind = "ring", name = id }
 			table.insert(list, { action = action, text = ns.ActionText(action), icon = UI.ActionIcon(action),
 				count = #ring.slices, about = #ring.slices == 0 and "This ring is empty: fill it under Rings." or nil })

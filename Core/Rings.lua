@@ -491,6 +491,28 @@ end
 
 -- Editing the player's own rings (the Rings page). Each change is saved, then the rings are
 -- made again (after the fight if one is on; the saved file changes at once).
+-- Whether a ring is offered in the lists (the Rings page, Choose Action's Rings tab). The player's own
+-- rings always are. One of FamiliarPad's is when it holds something, when it is meant to be bound before
+-- it fills (look.always: Quest Items), when it is the character's class's (look.classes: a hunter's Pet
+-- Actions with no pet out), or when it is on a button now (so it can be seen and changed). Not another
+-- class's empty ring (the author, 14 Dec: a paladin saw Stance Bar, Demons, Pet Actions and
+-- Healthstones, all empty, as noise). map: a ns.BoundMap() already asked for.
+function ns.RingListed(id, map)
+	local ring = ns.rings and ns.rings[id]
+	if not ring or (ring.look and ring.look.hidden) then
+		return false
+	end
+	if ns.IsOwnRing(id) or #ring.slices > 0 then
+		return true
+	end
+	local look = ring.look or {}
+	local _, class = UnitClass("player")
+	if look.always or (look.classes and look.classes[class or ""]) then
+		return true
+	end
+	return ns.Places ~= nil and ns.Places({ kind = "ring", name = id }, map) ~= nil
+end
+
 function ns.IsOwnRing(id)
 	return ns.OwnRing(id) ~= nil
 end
