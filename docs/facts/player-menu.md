@@ -18,5 +18,5 @@ How a controller opens a player's menu, and what the Player Options Prompt reads
   Inspect on any set) when any player or yourself is targeted, out of a fight; the press is the game's.
   Twin: tests/test_options.lua "a friendly player targeted: the plate", "Triangle taken, Inspect nowhere: no plate".
 - **The author's calls, 14 Dec.** Any player, enemies too, and yourself; out of a fight only, fading out when
-  one starts. One prompt plate at a time, ranked rez, then Interact, then Player Options (`ns.PROMPT_RANK`,
+  one starts. One prompt plate at a time, ranked rez, then New Rank (14 Dec), then Interact, then Player Options (`ns.PROMPT_RANK`,
   `ns.PROMPT_MAX = 1`), after asking how games do it: one context prompt, the highest priority wins.

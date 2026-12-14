@@ -470,6 +470,7 @@ ns.Listen("PROMPT_MARK", Prompt.Update)
 ns.Listen("INTERACT_CHANGED", Prompt.Update)
 ns.Listen("REZ_TICK", Prompt.Update)
 ns.Listen("OPTIONS_TICK", Prompt.Update)
+ns.Listen("NEWRANK_TICK", Prompt.Update)
 ns.Listen("DEVICE_CHANGED", function()
 	if frame and frame:IsShown() then
 		Fit()

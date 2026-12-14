@@ -172,6 +172,8 @@ local function Known(id)
 	return IsSpellKnown and IsSpellKnown(id) == true or false
 end
 ns.SpellKnown = Known -- (one way to ask, rule 9: Core/Rez.lua too)
+-- (The same readings for New Rank, Core/NewRank.lua: a spell's subtext, nil while not loaded, and its rank.)
+ns.SpellSubtext, ns.RankNumber = Subtext, RankNumber
 local function CastName(id, name)
 	local sub = Subtext(id)
 	if not sub then

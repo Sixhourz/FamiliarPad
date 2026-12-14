@@ -91,7 +91,9 @@ function ns.SetBind(layer, spot, which, action, group)
 			entry.off = true
 		end
 	end
-	entry[which] = action and { kind = action.kind, id = action.id, name = action.name, text = action.text } or nil
+	-- (rankKept: a lower rank picked on purpose with Show All Spell Ranks; New Rank leaves it, Core/NewRank.lua.)
+	entry[which] = action and { kind = action.kind, id = action.id, name = action.name, text = action.text,
+		rankKept = action.rankKept or nil } or nil
 	binds[layer][spot] = next(entry) and entry or nil
 	-- The In Combat action of a button with a crossbar slot lives in that slot, so the game's
 	-- own bar and the spellbook's Bind agree with FamiliarPad.

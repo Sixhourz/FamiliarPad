@@ -188,6 +188,14 @@ local function MakeCallout(self, area, spot)
 	callout.name:SetJustifyH("LEFT")
 	callout.name:SetWordWrap(false)
 	callout.name.padlineMayCut = true -- (About has it whole)
+	-- (A spell's rank under its name, gold when a newer one is known: UI.RankOf, board RankSwapPrompt.)
+	callout.rank = UI.Text(callout, "GameFontHighlightSmall", C.text)
+	callout.rank:SetPoint("TOPLEFT", callout.name, "BOTTOMLEFT", 0, -2)
+	callout.rank:SetWidth(CALLOUT_W - ICON_X - ICON - 10 - 8)
+	callout.rank:SetJustifyH("LEFT")
+	callout.rank:SetWordWrap(false)
+	callout.rank.padlineMayCut = true
+	callout.rank:Hide()
 	-- The line to its button, and a dot on the button.
 	callout.links = PADDLE[spot] and Dashes(area, 24) or { area:CreateLine(nil, "ARTWORK"), area:CreateLine(nil, "ARTWORK") }
 	callout.dot = area:CreateTexture(nil, "OVERLAY")
@@ -617,6 +625,13 @@ function page:Show()
 				local on = self.focus ~= "sets" and spot == self.spot
 				local tint = on and C.gold or says.dim and C.muted or says.gameOwn and C.blue or C.text
 				callout.name:SetTextColor(tint[1], tint[2], tint[3], 1)
+				local rank, older = UI.RankOf(not says.form and says.action or nil)
+				callout.rank:SetShown(rank ~= nil)
+				callout.rank:SetText(rank or "")
+				local rc = older and C.gold or C.text
+				callout.rank:SetTextColor(rc[1], rc[2], rc[3], 1)
+				callout.name:ClearAllPoints()
+				callout.name:SetPoint("LEFT", callout.icon, "RIGHT", 10, rank and 8 or 0)
 				UI.ListRowOn(callout, on)
 				callout:Show()
 				local fromX = column == 1 and CALLOUT_W or (width - CALLOUT_W)

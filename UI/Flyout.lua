@@ -348,6 +348,33 @@ end
 
 local WHICH_SAID = ns.WHICH_SAID
 
+-- On a spell tab (General or a spec): where Show All Spell Ranks means something.
+function Fly:SpellTab()
+	local tab = self.tabList and self.tabList[self.tabIndex]
+	return tab ~= nil and tab.spells == true
+end
+
+-- Show All Spell Ranks On or Off (the game's own setting, UI.SetShowAllRanks): the tabs are read again,
+-- on the same tab, on the same spell's newest rank.
+function Fly:ToggleAllRanks()
+	local entry = self.list and self.list[self.at]
+	local name = entry and entry.text
+	UI.SetShowAllRanks(not UI.ShowAllRanks())
+	UI.Sound("tab")
+	local index, which = self.tabIndex, self.which
+	self:Aim(self.layer, self.spot, self.slot)
+	self.which = which
+	self.tabIndex = math.max(1, math.min(index, #self.tabList))
+	self.at, self.topRow = 1, 1
+	local tab = self.tabList[self.tabIndex]
+	for at, each in ipairs(tab and tab.entries or {}) do
+		if each.text == name then
+			self.at = at
+			break
+		end
+	end
+end
+
 function Fly:ShowWhich()
 	self.chipNext:SetShown(not self.slot)
 	self.chipPrev:SetShown(not self.slot)
@@ -616,6 +643,11 @@ function Fly:Show()
 	elseif ns.db.advanced and self.host.Rules then
 		table.insert(self.hints, { "r3", "Rules" })
 	end
+	-- (The game's Show All Spell Ranks, on the spell tabs: board RankSwapPrompt section 6.)
+	if not asked and self:SpellTab() and UI.ShowAllRanksOffered() then
+		local state = UI.ShowAllRanks() and ": On" or ": Off"
+		table.insert(self.hints, { "top", "Show All Spell Ranks" .. state })
+	end
 end
 
 function Fly:Hide()
@@ -722,6 +754,8 @@ function Fly:OnPad(spot)
 		UI.Sound("choose")
 		self:Choose()
 		return true
+	elseif spot == "top" and not self.asking and self:SpellTab() and UI.ShowAllRanksOffered() then
+		self:ToggleAllRanks()
 	elseif spot == "left" then
 		ns.SetBind(self.layer, self.spot, self.which, nil)
 	elseif spot == "right" then

@@ -47,7 +47,9 @@ local HEALER_CLASS = { PALADIN = true, PRIEST = true, SHAMAN = true, DRUID = tru
 -- plate, the highest in PROMPT_RANK that has something to say; the next shows once that one is
 -- done, out of reach or the target changes. Lines for one button never stack: the Interact
 -- button's Loot, Interact and quest item are one line by the game's own order.
-ns.PROMPT_RANK = { "rez", "interact", "options" }
+-- (New Rank second, the author 14 Dec: right after training the trainer is in front, and Interact
+-- would hide it every time.)
+ns.PROMPT_RANK = { "rez", "newrank", "interact", "options" }
 ns.PROMPT_MAX = 1
 function ns.PromptShows(kind, wanting)
 	local count = 0

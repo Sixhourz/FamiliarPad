@@ -20,6 +20,7 @@ UI.PromptPlate = Plate
 local HEIGHT, KEY = 34, 24
 local PAD_LEFT, PAD_RIGHT = 20, 26
 local BADGE, BADGE_GAP = 26, 6
+local LATER_GAP = 12
 local LINGER = 0.25
 local YELLOW = "ffd100"
 
@@ -28,13 +29,20 @@ local function Fade(key)
 	return type(value) == "number" and value or ns.defaults.prompt[key]
 end
 
--- The line: "{lt} + {rt} + {left} Redemption: Aldric".
+-- The line: "{lt} + {rt} + {left} Redemption: Aldric". A plate with keys of its own names them
+-- (New Rank: "{bottom}"), and one that asks a question ends on its quiet way out ("{right} Not now").
+local function Hex(color)
+	return ("%02x%02x%02x"):format(math.floor(color[1] * 255 + 0.5), math.floor(color[2] * 255 + 0.5), math.floor(color[3] * 255 + 0.5))
+end
 function Plate.Line(now)
-	local text = ns.BindKeys(now.layer, now.spot) .. " " .. now.label
+	local text = (now.keys or ns.BindKeys(now.layer, now.spot)) .. " " .. now.label
 	if now.name and ns.db.prompt.name ~= false then
 		text = text .. ": |cff" .. YELLOW .. now.name .. "|r"
 	end
 	return text
+end
+function Plate.Later(now)
+	return now.later and ("|cff" .. Hex(C.muted) .. now.later .. "|r") or nil
 end
 
 -- What every kind of plate would show now, unranked (the rank reads it: ns.PromptShows).
@@ -73,6 +81,9 @@ function Plate.New(spec)
 		local width = math.ceil(frame.text:GetStringWidth() or 0)
 		if frame.badge:IsShown() then
 			width = width + BADGE_GAP + BADGE
+		end
+		if frame.later:IsShown() then
+			width = width + LATER_GAP + math.ceil(frame.later:GetStringWidth() or 0)
 		end
 		frame:SetWidth(PAD_LEFT + width + PAD_RIGHT)
 	end
@@ -119,6 +130,10 @@ function Plate.New(spec)
 		frame.badge:SetSize(BADGE, BADGE)
 		frame.badge:SetPoint("LEFT", frame.text, "RIGHT", BADGE_GAP, 0)
 		frame.badge:Hide()
+		frame.later = UI.Text(frame, "GameFontHighlight", C.muted)
+		frame.later.keySize = 20
+		frame.later:SetWordWrap(false)
+		frame.later:Hide()
 		frame:SetAlpha(0)
 		frame:Hide()
 		frame:SetScript("OnUpdate", function(_, elapsed) Tick(elapsed) end)
@@ -166,6 +181,13 @@ function Plate.New(spec)
 			else
 				frame.badge:Hide()
 			end
+			local later = Plate.Later(now)
+			frame.later:SetShown(later ~= nil)
+			if later then
+				frame.later:SetText(later)
+				frame.later:ClearAllPoints()
+				frame.later:SetPoint("LEFT", frame.badge:IsShown() and frame.badge or frame.text, "RIGHT", LATER_GAP, 0)
+			end
 			Fit()
 			if not frame:IsShown() then
 				Place()
@@ -181,6 +203,10 @@ function Plate.New(spec)
 			if UI.InteractPrompt.Covered() or not spec.On() or self.Wanted() then
 				HideNow(frame)
 			end
+		end
+		-- (A plate that takes keys while it shows: told each time, New Rank's bare Cross and Circle.)
+		if spec.Showing then
+			spec.Showing(now ~= nil and not now.sample)
 		end
 	end
 
@@ -204,7 +230,7 @@ function Plate.New(spec)
 	kinds[spec.kind] = self
 	ns.Listen(spec.tick, self.Update)
 	-- (Any plate's change may hand the place to another: each looks again.)
-	for _, tick in ipairs({ "PROMPT_TICK", "PROMPT_MARK", "INTERACT_CHANGED", "REZ_TICK", "OPTIONS_TICK" }) do
+	for _, tick in ipairs({ "PROMPT_TICK", "PROMPT_MARK", "INTERACT_CHANGED", "REZ_TICK", "OPTIONS_TICK", "NEWRANK_TICK" }) do
 		if tick ~= spec.tick then
 			ns.Listen(tick, function()
 				if frame and frame:IsShown() then

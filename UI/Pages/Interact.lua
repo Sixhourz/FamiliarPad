@@ -117,6 +117,12 @@ local function PromptRows()
 			set = function(value) ns.SetOptions(value) end,
 			about = "Out of a fight, with a player targeted (you too), a plate shows the button that opens their menu: "
 				.. "the game's Inspect. No new bind." },
+		-- (New Rank Prompt, Core/NewRank.lua, board RankSwapPrompt: works alone too.)
+		{ label = "New Rank Prompt", kind = "toggle", default = true, livePart = "newrank",
+			get = function() return ns.NewRankOn() end,
+			set = function(value) ns.SetNewRank(value) end,
+			about = "After a trainer, when an older rank of a spell you learned is on your buttons, a plate offers the new one. "
+				.. "{bottom} moves every older place to it, {right} is Not now. Out of a fight only." },
 		Setting("spot", "Button", "choice", "Which button is Interact while the prompt shows. Its own action is set in Keybindings, like any other button's.", {
 			choices = { { "bottom", "{bottom}" }, { "right", "{right}" }, { "left", "{left}" }, { "top", "{top}" } },
 			noTurns = true, -- (it moves a pick between buttons: never taking turns)
@@ -173,9 +179,10 @@ local function PromptLines()
 	local loot, interact = ns.GameText("LOOT", "Loot"), ns.GameText("INTERACT", "Interact")
 	local own = "Its own action"
 	local list = {
-		{ when = "Something to use in reach in front of you", does = interact },
+		-- (One line for something to use and a target to talk to since 14 Dec: the page gained New Rank
+		-- Prompt's row and must fit at 1280x800.)
+		{ when = "Something to use in front, or a target to talk to, in reach", does = interact },
 		{ when = "A corpse with loot in reach", does = loot },
-		{ when = "Target can be talked to, in reach", does = interact },
 		-- (One line for the two enemy cases since 14 Dec: the page gained Player Options Prompt's row.)
 		{ when = "A living enemy targeted, or in front with no target", does = own },
 		{ when = "In a fight: a corpse or a friend in front", does = interact .. " or " .. loot },
@@ -202,6 +209,7 @@ local LIVE_NOTES = {
 	out = "Live: the prompt fades out again and again. Change it and Before and Now take turns.",
 	rez = "Live: the rez plate shows in the prompt's place with a sample name.",
 	options = "Live: the Player Options plate shows in the prompt's place with a sample name.",
+	newrank = "Live: the New Rank plate shows in the prompt's place with a sample spell.",
 }
 local function LiveRow()
 	local now = UI.Live.Current()
@@ -220,6 +228,7 @@ page.live = {
 	Stop = function()
 		UI.RezPrompt.Preview(false)
 		UI.OptionsPrompt.Preview(false)
+		UI.NewRankPrompt.Preview(false)
 		UI.InteractPrompt.Preview(false)
 	end,
 	Target = function()
@@ -236,6 +245,9 @@ page.live = {
 		if row and row.livePart == "options" then
 			return not ns.OptionsOn() and "turn Player Options Prompt On to see its plate." or nil
 		end
+		if row and row.livePart == "newrank" then
+			return not ns.NewRankOn() and "turn New Rank Prompt On to see its plate." or nil
+		end
 		if not PromptOn() then
 			return "turn Interact Prompt On to see the prompt."
 		end
@@ -249,12 +261,16 @@ page.live = {
 		-- (One plate at a time: the rez or Player Options sample takes the place of Interact's.)
 		UI.RezPrompt.Preview(part == "rez" and ns.RezOn())
 		UI.OptionsPrompt.Preview(part == "options" and ns.OptionsOn())
+		UI.NewRankPrompt.Preview(part == "newrank" and ns.NewRankOn())
 		UI.InteractPrompt.Update()
 		if part == "rez" then
 			return UI.RezPrompt.Frame(), "the rez plate"
 		end
 		if part == "options" then
 			return UI.OptionsPrompt.Frame(), "the Player Options plate"
+		end
+		if part == "newrank" then
+			return UI.NewRankPrompt.Frame(), "the New Rank plate"
 		end
 		if not (part and PromptOn()) then
 			return nil
@@ -376,7 +392,7 @@ function page:Show()
 			y = y + S.row
 		end
 	end
-	y = y + 16
+	y = y + 12 -- (12 since New Rank Prompt's row, 14 Dec: the page fits at 1280x800)
 	self.tableTitle:ClearAllPoints()
 	self.tableTitle:SetPoint("TOPLEFT", self.body, "TOPLEFT", 2, -y - 4)
 	y = y + S.header

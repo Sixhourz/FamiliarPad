@@ -35,6 +35,12 @@ for _, event in ipairs({ "SPELLS_CHANGED",
 		spellsKept = nil
 	end)
 end
+-- (Show All Spell Ranks changed in the game's spellbook too: read again.)
+ns.On("CVAR_UPDATE", function(_, name)
+	if type(name) == "string" and name:lower() == "showallspellranks" then
+		spellsKept = nil
+	end
+end)
 local SpellsNow
 local function Spells()
 	if not spellsKept then
@@ -44,6 +50,24 @@ local function Spells()
 end
 function UI.ForgetSpells()
 	spellsKept = nil
+end
+
+-- The game's Show All Spell Ranks (its spellbook's settings menu, CVar ShowAllSpellRanks; hidden for
+-- Warriors and Rogues, blizzard_spellbookframe.lua 6993216): Choose Action reads and writes the same one.
+function UI.ShowAllRanksOffered()
+	local _, class = UnitClass("player")
+	return class ~= "WARRIOR" and class ~= "ROGUE" and GetCVar ~= nil
+end
+function UI.ShowAllRanks()
+	return UI.ShowAllRanksOffered() and GetCVar("ShowAllSpellRanks") == "1"
+end
+function UI.SetShowAllRanks(on)
+	if not UI.ShowAllRanksOffered() then
+		return
+	end
+	SetCVar("ShowAllSpellRanks", on and "1" or "0")
+	ns.Log("ui", "Show All Spell Ranks: %s", on and "On" or "Off")
+	UI.ForgetSpells()
 end
 function SpellsNow()
 	local list = {}
@@ -57,6 +81,7 @@ function SpellsNow()
 	-- (C_SpellBook.IsSpellBookItemLowRank). The author, 8 Dec: only General and one spec showed, and
 	-- ranks repeated. The lines seen go to the debug log (layer "ui").
 	local seen, byName = {}, {}
+	local all = UI.ShowAllRanks()
 	for line = 1, book.GetNumSpellBookSkillLines() do
 		local info = book.GetSpellBookSkillLineInfo(line)
 		if info then
@@ -66,11 +91,23 @@ function SpellsNow()
 		if info and (info.numSpellBookItems or 0) > 0 and not info.shouldHide then
 			local header = { header = info.name, icon = info.iconID }
 			table.insert(list, header)
-			-- (One row a spell, its highest rank. The author, 8 Dec: Blessing of Might showed four times.)
+			-- (One row a spell, its highest rank. The author, 8 Dec: Blessing of Might showed four times.
+			-- With the game's Show All Spell Ranks on, each rank is its own row, newest first: below.)
+			local ranks = {}
 			for index = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
 				local item = book.GetSpellBookItemInfo(index, bank)
 				local low = book.IsSpellBookItemLowRank and book.IsSpellBookItemLowRank(index, bank)
-				if item and item.spellID and not item.isPassive and not low and item.itemType == Enum.SpellBookItemType.Spell then
+				if all and item and item.spellID and not item.isPassive and item.itemType == Enum.SpellBookItemType.Spell then
+					local rank = tonumber((item.subName or ""):match("%d+")) or 0
+					local same = ranks[item.name]
+					if not same then
+						same = {}
+						ranks[item.name] = same
+						table.insert(list, same)
+					end
+					table.insert(same, { text = item.name, rank = rank, icon = item.iconID, rankText = item.subName,
+						action = { kind = "spell", id = item.spellID } })
+				elseif item and item.spellID and not item.isPassive and not low and item.itemType == Enum.SpellBookItemType.Spell then
 					local rank = tonumber((item.subName or ""):match("%d+")) or 0
 					local entry = byName[item.name]
 					if not entry then
@@ -82,6 +119,24 @@ function SpellsNow()
 						entry.rank, entry.icon, entry.rankText = rank, item.iconID, item.subName
 						entry.action = { kind = "spell", id = item.spellID }
 					end
+				end
+			end
+			if all then
+				-- (Each name's ranks in its place, newest first; the lower ones picked on purpose.)
+				local at = #list
+				while at > 0 and list[at] ~= header do
+					local same = list[at]
+					if same.text == nil then
+						table.sort(same, function(a, b) return a.rank > b.rank end)
+						table.remove(list, at)
+						for n = #same, 1, -1 do
+							if n > 1 then
+								same[n].action.rankKept = true
+							end
+							table.insert(list, at, same[n])
+						end
+					end
+					at = at - 1
 				end
 			end
 			if list[#list] == header then
@@ -578,7 +633,13 @@ function UI.ActionAbout(entry)
 		return entry.about
 	end
 	if action.kind == "spell" and C_Spell and C_Spell.GetSpellDescription then
-		return C_Spell.GetSpellDescription(action.id) or ""
+		-- (An older rank says the newest one known first: board RankSwapPrompt section 5.)
+		local best, bestSub
+		if ns.NewerRank then
+			best, bestSub = ns.NewerRank(action.id)
+		end
+		local known = best and bestSub and (bestSub .. " known. ") or ""
+		return known .. (C_Spell.GetSpellDescription(action.id) or "")
 	elseif action.kind == "item" and C_Item and C_Item.GetItemCount then
 		return ("%d in your bags."):format(C_Item.GetItemCount(action.id) or 0)
 	elseif action.kind == "ring" then

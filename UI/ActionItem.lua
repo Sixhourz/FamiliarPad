@@ -13,6 +13,9 @@
 -- 3 a row, 15 and 10 apart (blizzard_spellbookframe.xml 5484850).
 --   * The line under the name says where the action sits (the caller's words: its buttons, Now in gold,
 --     Not on a button dimmed, In Ring · Spot n).
+--   * A spell with ranks says its rank under the name, the game's own subtext ("Rank 4"), as the spellbook
+--     item writes SubName; in gold when a newer rank is known (board RankSwapPrompt section 5, the author
+--     14 Dec). The place line comes under it.
 --   * The one picked keeps Quick Bind's gold mark (the bar's selected border and focus shadow) and its
 --     name turns gold.
 --   * Start Attack On: its mark on the picture's top right corner.
@@ -136,6 +139,13 @@ function UI.ActionItem(parent, name, size, width, onClick)
 		item.name:SetMaxLines(2)
 	end
 	item.name.padlineMayCut = true -- (a third line ends "…": the tooltip or About has it whole)
+	item.rank = UI.Text(item, "GameFontHighlightSmall", C.text)
+	item.rank:SetPoint("TOPLEFT", item.name, "BOTTOMLEFT", 0, -NAME_GAP)
+	item.rank:SetWidth(textW)
+	item.rank:SetJustifyH("LEFT")
+	item.rank:SetWordWrap(false)
+	item.rank.padlineMayCut = true
+	item.rank:Hide()
 	item.line = UI.Text(item, "GameFontHighlightSmall", C.text)
 	item.line.keySize = how.key
 	item.line:SetPoint("TOPLEFT", item.name, "BOTTOMLEFT", 0, -NAME_GAP)
@@ -147,6 +157,19 @@ function UI.ActionItem(parent, name, size, width, onClick)
 		UI.Mouse.Click(item, onClick)
 	end
 	return item
+end
+
+-- A spell's rank as the game writes it ("Rank 4"), and whether a newer rank is known; nil for anything
+-- without a rank. known: the subtext when the caller has it (the spellbook's own entry).
+function UI.RankOf(action, known)
+	if type(action) ~= "table" or action.kind ~= "spell" or type(action.id) ~= "number" then
+		return nil
+	end
+	local sub = known or ns.SpellSubtext(action.id)
+	if type(sub) ~= "string" or not ns.RankNumber(sub) then
+		return nil
+	end
+	return sub, ns.NewerRank(action.id) ~= nil
 end
 
 -- Draws an item: entry (an action of UI.ActionTabs) or nil (hidden). how: { picked, line (its words),
@@ -166,6 +189,17 @@ function UI.ActionItemShow(item, entry, how)
 	item.icon:SetDesaturated(how.dim and true or false)
 	item.icon:SetAlpha(how.dim and 0.55 or 1)
 	item.name:SetText(entry.text or "?")
+	local rank, older = UI.RankOf(entry.action, entry.rankText)
+	item.rank:SetShown(rank ~= nil)
+	item.rank:SetText(rank or "")
+	local rc = older and C.gold or C.text
+	item.rank:SetTextColor(rc[1], rc[2], rc[3], 1)
+	item.line:ClearAllPoints()
+	item.line:SetPoint("TOPLEFT", rank and item.rank or item.name, "BOTTOMLEFT", 0, -NAME_GAP)
+	-- (Three lines in a compact item: the name keeps one, as there is no room for two.)
+	if item.name.SetMaxLines then
+		item.name:SetMaxLines((rank and how.line and how.line ~= "" and item.how.h < 60) and 1 or 2)
+	end
 	item.line:SetText(how.line or "")
 	local lc = how.lineColor or C.text
 	item.line:SetTextColor(lc[1], lc[2], lc[3], 1)
@@ -178,6 +212,9 @@ function UI.ActionItemShow(item, entry, how)
 	item.attack:SetShown(UI.AttackOn(entry.action) and true or false)
 	-- (The name and its line together, in the middle of the item: the game's TextContainer.)
 	local total = (item.name:GetStringHeight() or 0)
+	if rank then
+		total = total + NAME_GAP + (item.rank:GetStringHeight() or 0)
+	end
 	if how.line and how.line ~= "" then
 		total = total + NAME_GAP + math.max(item.how.key, item.line:GetStringHeight() or 0)
 	end
