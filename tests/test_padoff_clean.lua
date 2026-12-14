@@ -14,19 +14,6 @@ local KNOWN_AT_LOGIN = {
 }
 local KNOWN = {
 	"ticker: UI/Shell.lua", -- (L3 + R3 held, every 0.1 s): the second build takes it out (Shell is on its list)
-	-- The nameplate start values: set the first time FamiliarPad is on (never at a login with it off) and
-	-- left at off, so they differ from the login's picture. Step 5 (the ledger) takes them out.
-	"setting changed: nameplateAuraScale",
-	"setting changed: nameplateCastBarDisplay",
-	"setting changed: nameplateInfoDisplay",
-	"setting changed: nameplateShowAll",
-	"setting changed: nameplateShowEnemyMinions",
-	"setting changed: nameplateShowEnemyMinus",
-	"setting changed: nameplateShowFriendlyNpcs",
-	"setting changed: nameplateShowFriendlyPlayers",
-	"setting changed: nameplateSize",
-	"setting changed: nameplateStackingTypes",
-	"setting changed: nameplateThreatDisplay",
 }
 
 -- Every part (ns.Part, Core/Lifecycle.lua) is switched on in the scene below (SCENE) or has nothing to
@@ -48,6 +35,7 @@ local NOTHING_TO_SWITCH = {
 	"MainMenu", -- (on with Gamepad mode)
 	"FirstStepsPlate", -- (on with Gamepad mode)
 	"Layer", -- (on with Gamepad mode: the frame FamiliarPad's own frames hang from)
+	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 }
 
 local ROOT = "Interface/AddOns/FamiliarPad/"

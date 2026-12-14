@@ -124,5 +124,5 @@ function Run(ns)
 	equal(moved .. " " .. turned, "1 1", "zoom let go: both the game's")
 
 	-- No camera speed is touched any more (the old way left it creeping at 0.1).
-	equal(ns.db.ringCameraBefore, nil, "the game's camera speeds are left alone")
+	equal(ns.db.held.GamePadCameraYawSpeed, nil, "the game's camera speeds are left alone")
 end

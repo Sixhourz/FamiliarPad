@@ -15,8 +15,8 @@ local _, ns = ...
 
 ns.defaults.nameplates = {
 	started = false, -- the start values were set (once)
-	before = {}, -- setting -> the game's value before FamiliarPad set its start value (as the game keeps it)
 }
+-- (The game's values from before are kept by the ledger, Core/Ledger.lua, held by "nameplates".)
 
 local function Exists(cvar)
 	return C_CVar and C_CVar.GetCVar and C_CVar.GetCVar(cvar) ~= nil or GetCVar(cvar) ~= nil
@@ -98,14 +98,14 @@ local function Start(force)
 	for _, entry in ipairs(ns.NAMEPLATE_START) do
 		local cvar = entry[1]
 		if Exists(cvar) then
-			if saved.before[cvar] == nil then
-				saved.before[cvar] = GetCVar(cvar)
-			end
 			if entry.box then
+				-- (Held as it is first, so the ledger keeps the game's value; then the box, as held.)
+				ns.Hold("nameplates", cvar, GetCVar(cvar))
 				ns.SetBox(cvar, entry.box, entry.on)
+				ns.Hold("nameplates", cvar, GetCVar(cvar))
 			else
 				local value = entry[2]
-				SetCVar(cvar, type(value) == "function" and value() or value)
+				ns.Hold("nameplates", cvar, type(value) == "function" and value() or value)
 			end
 			count = count + 1
 		end
@@ -114,8 +114,8 @@ local function Start(force)
 end
 ns.StartNameplates = Start
 -- (Set the first time FamiliarPad is on, never at a login with the game's Gamepad mode off: the
--- lifecycle, the author 14 Dec "Everything off". Off doesn't put them back yet: that waits for the ledger of
--- held settings, lifecycle step 5.)
+-- lifecycle, the author 14 Dec "Everything off". Held by the ledger: with Gamepad mode off the game's values
+-- are back, and on again FamiliarPad's, as the player left them on the Nameplates page.)
 local part = ns.Part("NameplateStart")
 function part.Enable()
 	Start()
@@ -124,9 +124,11 @@ end
 -- Puts back every value the game had before FamiliarPad's start values.
 function ns.PutBackNameplates()
 	local count = 0
-	for cvar, value in pairs(ns.db.nameplates.before) do
-		SetCVar(cvar, value)
-		count = count + 1
+	for cvar in pairs(ns.db.held) do
+		if ns.Holds("nameplates", cvar) then
+			ns.Release("nameplates", cvar)
+			count = count + 1
+		end
 	end
 	ns.Log("ui", "nameplates: put back the game's %d values", count)
 	return count

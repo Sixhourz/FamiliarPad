@@ -23,6 +23,7 @@ Game\Tracker.lua
 Game\CONTRACT.lua
 Core\Lifecycle.lua
 Core\Layer.lua
+Core\Ledger.lua
 Core\Safe.lua
 Core\Upgrade.lua
 Core\KeyOwner.lua

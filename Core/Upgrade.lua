@@ -23,6 +23,35 @@ ns.UPGRADES = {
 			db.dev.keyOwner = nil
 		end
 	end },
+	-- 3 (14 Dec): the game settings FamiliarPad holds go into one ledger (Core/Ledger.lua, the lifecycle's
+	-- step 5): the nameplates' before-values, the ring sticks' and the camera's. Each is taken as still held
+	-- (the game has FamiliarPad's value), so Gamepad mode off puts the game's back.
+	[3] = { account = function(db)
+		local held = type(db.held) == "table" and db.held or {}
+		local function Move(cvar, before, who)
+			if before ~= nil and held[cvar] == nil then
+				held[cvar] = { before = before, by = { [who] = true }, out = false }
+			end
+		end
+		local plates = type(db.nameplates) == "table" and db.nameplates
+		if plates and type(plates.before) == "table" then
+			if plates.started then
+				for cvar, before in pairs(plates.before) do
+					Move(cvar, before, "nameplates")
+				end
+			end
+			plates.before = nil
+		end
+		Move("GamePadStickAxisButtons", db.stickButtonsBefore, "ring sticks")
+		db.stickButtonsBefore = nil
+		if type(db.ringCameraBefore) == "table" then
+			for cvar, before in pairs(db.ringCameraBefore) do
+				Move(cvar, before, "camera")
+			end
+		end
+		db.ringCameraBefore = nil
+		db.held = held
+	end },
 }
 ns.SETTINGS_VERSION = #ns.UPGRADES
 

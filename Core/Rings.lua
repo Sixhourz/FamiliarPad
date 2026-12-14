@@ -188,25 +188,24 @@ function ns.RingStickKeys()
 	end
 	return STICK_KEYS
 end
+-- (Held through the ledger, Core/Ledger.lua: the game's value goes back when it is let go, and with
+-- Gamepad mode off.)
+local STICK_SETTING = "GamePadStickAxisButtons"
 function ns.ApplyStickButtons(why)
 	local wanted = ns.db.rings.castOn == "stick" and ns.Active and ns.Active()
-	local now = GetCVar and GetCVar("GamePadStickAxisButtons")
-	if wanted and (now ~= "1" or not ns.stickButtonsSet) then
-		if now ~= "1" and ns.db.stickButtonsBefore == nil then
-			ns.db.stickButtonsBefore = now or "0"
-		end
+	local held = ns.Holds("ring sticks", STICK_SETTING)
+	if wanted and (not held or GetCVar(STICK_SETTING) ~= "1" or not ns.stickButtonsSet) then
 		-- (The game loads a kept "1" without acting on it: the stick's directions are no keys
 		-- until the setting is set again. ConsolePort found the same, its issue 208. So once
 		-- a session it is set off and on.)
 		if not ns.stickButtonsSet then
-			SetCVar("GamePadStickAxisButtons", "0")
+			ns.Hold("ring sticks", STICK_SETTING, "0")
 		end
 		ns.stickButtonsSet = true
-		SetCVar("GamePadStickAxisButtons", "1")
+		ns.Hold("ring sticks", STICK_SETTING, "1")
 		ns.Log("ring", "stick directions on as keys (%s)", why or "")
-	elseif not wanted and ns.db.stickButtonsBefore ~= nil then
-		SetCVar("GamePadStickAxisButtons", ns.db.stickButtonsBefore)
-		ns.db.stickButtonsBefore = nil
+	elseif not wanted and held then
+		ns.Release("ring sticks", STICK_SETTING)
 		ns.Log("ring", "stick directions given back (%s)", why or "")
 	end
 end
@@ -265,7 +264,7 @@ end
 
 -- The camera held still: the game's two stick speeds (GamePadCameraYawSpeed,
 -- GamePadCameraPitchSpeed) set to 0, and put back when nobody holds it any more. What they
--- were is kept in the saved file, so a reload in the middle still puts them back (at login).
+-- were is kept by the ledger (Core/Ledger.lua), so a reload in the middle still puts them back (at login).
 -- who: "ring" (a ring open with Cast On: Stick Release) or "aim" (targeting by direction,
 -- Core/Aim.lua); the camera goes back when the last of them lets go.
 local CAMERA = { "GamePadCameraYawSpeed", "GamePadCameraPitchSpeed" }
@@ -273,25 +272,21 @@ local holding = {}
 function ns.CameraHold(who, on)
 	holding[who] = on and true or nil
 	if next(holding) then
-		if ns.db.ringCameraBefore then
+		if ns.Holds("camera", CAMERA[1]) then
 			return
 		end
-		local before = {}
 		for _, name in ipairs(CAMERA) do
-			before[name] = GetCVar(name)
-			SetCVar(name, "0")
+			ns.Hold("camera", name, "0")
 			-- (Controller Forever's notes say this game takes nothing under 0.1 for these two.
 			-- Where a 0 isn't kept, the least it takes: the camera barely turns.)
 			if tonumber(GetCVar(name) or "") ~= 0 then
-				SetCVar(name, "0.1")
+				ns.Hold("camera", name, "0.1")
 			end
 		end
-		ns.db.ringCameraBefore = before
-	elseif ns.db.ringCameraBefore then
-		for name, value in pairs(ns.db.ringCameraBefore) do
-			SetCVar(name, value)
+	else
+		for _, name in ipairs(CAMERA) do
+			ns.Release("camera", name)
 		end
-		ns.db.ringCameraBefore = nil
 	end
 end
 -- While a ring is open (any ring, the Main Menu and Live Preview's too; either Cast On): the

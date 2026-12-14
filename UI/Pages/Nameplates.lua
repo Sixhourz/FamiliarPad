@@ -305,7 +305,9 @@ UI.AddPage({
 			{ label = "Put Back the Game's Values", kind = "text",
 				get = function()
 					local count = 0
-					for _ in pairs(ns.db.nameplates.before) do count = count + 1 end
+					for cvar in pairs(ns.db.held) do
+						if ns.Holds("nameplates", cvar) then count = count + 1 end
+					end
 					return count .. " settings"
 				end,
 				open = function()
