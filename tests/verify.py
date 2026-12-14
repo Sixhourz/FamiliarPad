@@ -952,7 +952,6 @@ PART_WAITING = {
     "Core/ChatHide/Toast.lua",
     "Core/ChatHide/Engine.lua",
     "UI/Shell.lua",
-    "UI/Bar.lua",
     "UI/CastBar.lua",
     "UI/InteractPrompt.lua",
     "UI/PromptPlate.lua",

@@ -34,6 +34,9 @@
 -- This file decides what each slot shows and when to look again; UI/BarSlot.lua draws it.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. Off: the bar hidden with the layer, the game's bar and its Bind copy
+-- as the game had them (after the fight if off came in one), every press shown let go.)
+local life = ns.Part("Bar")
 local UI = ns.UI
 local Slot = UI.Slot
 
@@ -532,8 +535,8 @@ function Bar.Update(animate)
 	end
 	-- (While a trigger set shows, the pad is asked ten times a second, for a release that never
 	-- reached the game: see Bar.HeldLayer.)
-	if layer ~= "" and not Bar.demo and not triggerWatch and C_Timer and C_Timer.NewTicker then
-		triggerWatch = C_Timer.NewTicker(0.1, function()
+	if layer ~= "" and not Bar.demo and not triggerWatch then
+		triggerWatch = life.Ticker(0.1, function()
 			if held == "" or not root or not root:IsShown() then
 				triggerWatch:Cancel()
 				triggerWatch = nil
@@ -622,7 +625,7 @@ end
 -- potatoes" of FamiliarPad; Show Bar Off, flipped by one D-pad press, left his buttons FamiliarPad's under
 -- the game's own bar). Turning the add-on off is the way to have the game's bar.
 function Bar.Wanted()
-	if not ns.Active() then
+	if not life.on then
 		return false
 	end
 	local when = Set("when") or "always"
@@ -647,7 +650,7 @@ local function Hook(frame, ...)
 	if frame and frame.HookScript and not hooked[frame] then
 		hooked[frame] = true
 		for _, script in ipairs({ ... }) do
-			ns.HookScript(frame, script, function() RefreshSoon() end)
+			life.HookScript(frame, script, function() RefreshSoon() end)
 		end
 	end
 end
@@ -672,7 +675,7 @@ function Bar.GameBar()
 		return
 	end
 	-- (With the game's Gamepad mode off, the game's bar is the game's again.)
-	local alpha = (Set("hideGame") and ns.Active()) and 0 or 1
+	local alpha = (Set("hideGame") and life.on) and 0 or 1
 	if game:GetAlpha() ~= alpha then
 		Try("game bar alpha", function() game:SetAlpha(alpha) end)
 		ns.Log("bar", "game's bar alpha %d", alpha)
@@ -688,9 +691,9 @@ function Bar.GameBar()
 	end
 	if not hooked.shoulders and game.SetShoulderIcons then
 		hooked.shoulders = true
-		ns.Hook(game, "SetShoulderIcons", function() Bar.Extras() end)
+		life.Hook(game, "SetShoulderIcons", function() Bar.Extras() end)
 		if game.UpdateShoulderHighlight then
-			ns.Hook(game, "UpdateShoulderHighlight", function() Bar.Extras() end)
+			life.Hook(game, "UpdateShoulderHighlight", function() Bar.Extras() end)
 		end
 	end
 	-- (The game's own face buttons change their icons: what Interact would do, Back on a
@@ -699,7 +702,7 @@ function Bar.GameBar()
 		hooked.face = true
 		for _, method in ipairs({ "UpdateInteractIcons", "UpdateBackIcons", "RefreshAttackFlash" }) do
 			if game[method] then
-				ns.Hook(game, method, function() Bar.Face() end)
+				life.Hook(game, method, function() Bar.Face() end)
 			end
 		end
 	end
@@ -707,7 +710,7 @@ function Bar.GameBar()
 	-- which, down and up. The slot shows pressed for as long as it is down, as the game's.)
 	if not hooked.press and game.PressActionButton then
 		hooked.press = true
-		ns.Hook(game, "PressActionButton", function(_, index, _, down)
+		life.Hook(game, "PressActionButton", function(_, index, _, down)
 			local spot = Bar.SLOTS[index]
 			if not spot then
 				return
@@ -910,8 +913,8 @@ function Bar.Press(layer, spot, isDown)
 	layer = DOUBLE_TAP_SIDE[layer or ""] or layer
 	if (spot == "lb" or spot == "rb") and (shoulderDown[spot] or false) ~= isDown then
 		shoulderDown[spot] = isDown or nil
-		if isDown and not shoulderWatch and C_Timer and C_Timer.NewTicker then
-			shoulderWatch = C_Timer.NewTicker(0.1, WatchShoulders)
+		if isDown and not shoulderWatch then
+			shoulderWatch = life.Ticker(0.1, WatchShoulders)
 		end
 		if root then
 			for _, slot in pairs(bars[""].slots) do
@@ -943,7 +946,7 @@ function Bar.Press(layer, spot, isDown)
 		local stretch = UI.Live and UI.Live.Stretch and UI.Live.Stretch() or 1
 		local left = (Set("pressTime") or 0) * stretch - (GetTime() - entry.at)
 		if left > 0 then
-			C_Timer.After(left, function() Release(spot, entry) end)
+			life.After(left, function() Release(spot, entry) end)
 		else
 			Release(spot, entry)
 		end
@@ -953,7 +956,7 @@ end
 -- The spellbook's Bind: the game shows GamepadActionBarEditFrame with its own copy of the bar
 -- while it waits for a button. Its bar goes see-through and this one lights up.
 local function Binding(on, quick)
-	if not quick and (not Set("bindHere") or not ns.Active()) then
+	if not quick and (not Set("bindHere") or not life.on) then
 		on = false
 	end
 	local opened = (Bar.binding or false) ~= (on or false)
@@ -1170,7 +1173,7 @@ function Bar.Live(on, play)
 	end
 	Bar.demo = nil
 	if on and play then
-		demo = C_Timer.NewTicker(1, function()
+		demo = life.Ticker(1, function()
 			Bar.demo = Bar.demo == "LT" and "" or "LT"
 			Bar.Update(true)
 			Wake()
@@ -1225,7 +1228,7 @@ function Bar.LivePlay()
 			Slot.Press(slot, true)
 			PlaceSlot(bar, slot, bar.state or "held")
 			local stretch = UI.Live and UI.Live.Stretch and UI.Live.Stretch() or 1
-			C_Timer.After(math.max(Set("pressTime") or 0, 0.2) * stretch, function()
+			life.After(math.max(Set("pressTime") or 0, 0.2) * stretch, function()
 				Slot.Press(slot, false)
 				PlaceSlot(bar, slot, bar.state or "held")
 			end)
@@ -1286,7 +1289,7 @@ function Bar.LiveSample(kind)
 		Slot.castEffects = Set("castEffects") ~= false
 		Slot.CastStart(slot, "cast", SAMPLE_CAST)
 		if slot.casting then
-			C_Timer.After(SAMPLE_CAST, function()
+			life.After(SAMPLE_CAST, function()
 				if sampleSlot == slot and slot.casting then
 					Slot.CastStop(slot, true)
 				end
@@ -1346,8 +1349,8 @@ function Bar.Make()
 	Bar.Refresh()
 	local edit = ns.Game.EditFrame()
 	if edit and edit.HookScript then
-		ns.HookScript(edit, "OnShow", function() Binding(true) end)
-		ns.HookScript(edit, "OnHide", function() Binding(false) end)
+		life.HookScript(edit, "OnShow", function() Binding(true) end)
+		life.HookScript(edit, "OnHide", function() Binding(false) end)
 	end
 	return root
 end
@@ -1372,43 +1375,48 @@ function Bar.Apply()
 	Bar.Refresh()
 end
 
-ns.On("PLAYER_LOGIN", function()
+life.On("PLAYER_LOGIN", function()
 	Slot.showGlobal = Set("globalCooldown") ~= false
 	Slot.castEffects = Set("castEffects") ~= false
 	Bar.Make()
 	Bar.GameBar()
 end)
 -- The game says when LT or RT goes down or up.
-ns.On("PLAYER_LOGIN", function()
+life.On("PLAYER_LOGIN", function()
 	local mode = ns.Game.Mode()
 	if mode and mode.RegisterCrossBarModifierStateChanged then
-		mode.RegisterCrossBarModifierStateChanged(function() Bar.Update(true) end, Bar)
+		-- (The game keeps the callback for good: with Gamepad mode off it does nothing.)
+		mode.RegisterCrossBarModifierStateChanged(function()
+			if life.on then
+				Bar.Update(true)
+			end
+		end, Bar)
 	end
 end)
 -- ...and FamiliarPad's trigger buttons, while a trigger's key is theirs (Double Tap): the game says
 -- nothing then.
-ns.Listen("DOUBLE_TAP_TRIGGER", function() Bar.Update(true) end)
-ns.On("PLAYER_REGEN_DISABLED", function()
+life.Listen("DOUBLE_TAP_TRIGGER", function() Bar.Update(true) end)
+life.On("PLAYER_REGEN_DISABLED", function()
 	fighting = true
 	if root and not binding then root:SetShown(Bar.Wanted()) end
 end)
-ns.On("PLAYER_REGEN_ENABLED", function()
+life.On("PLAYER_REGEN_ENABLED", function()
 	fighting = false
 	if root and not binding then root:SetShown(Bar.Wanted()) end
 end)
 -- What a slot holds may have changed: fill them all again.
 -- (Not ACTIONBAR_SLOT_CHANGED itself: the game sends it at every use of a slot. Core/Crossbar.lua
 -- passes it on as CROSSBAR_CHANGED when what a slot holds really changed.)
-ns.Listen("CROSSBAR_CHANGED", function() Bar.Refresh() end)
+life.Listen("CROSSBAR_CHANGED", function() Bar.Refresh() end)
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 	"BAG_UPDATE_DELAYED", "UPDATE_BINDINGS", "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "SPELLS_CHANGED",
 	"PLAYER_EQUIPMENT_CHANGED" }) do
-	ns.On(event, function() Bar.Refresh() end)
+	life.On(event, function() Bar.Refresh() end)
 end
-ns.On("PLAYER_REGEN_ENABLED", function() Bar.GameBar() end)
+life.On("PLAYER_REGEN_ENABLED", function() Bar.GameBar() end)
 -- The game's bar moved in the game's Edit Mode: follow it (unless FamiliarPad's Edit Mode placed
 -- this bar, which saves the game's bar to the same place).
-ns.On("EDIT_MODE_LAYOUTS_UPDATED", function()
+life.On("EDIT_MODE_LAYOUTS_UPDATED", function()
 	if not InCombatLockdown() then
 		Bar.Place()
 	end
@@ -1418,9 +1426,9 @@ end)
 local again = false
 function RefreshSoon()
 	Bar.Refresh()
-	if not again and C_Timer and C_Timer.After then
+	if not again then
 		again = true
-		C_Timer.After(0.05, function()
+		life.After(0.05, function()
 			again = false
 			Bar.Refresh()
 		end)
@@ -1429,14 +1437,38 @@ end
 for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "GROUP_ROSTER_UPDATE", "UNIT_PORTRAIT_UPDATE",
 	"PLAYER_FOCUS_CHANGED", "UPDATE_BONUS_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR", "PET_BAR_UPDATE",
 	"UPDATE_SHAPESHIFT_FORM", "PLAYER_MOUNT_DISPLAY_CHANGED", "UPDATE_STEALTH", "ZONE_CHANGED_INDOORS" }) do
-	ns.On(event, RefreshSoon)
+	life.On(event, RefreshSoon)
 end
-ns.Listen("ACTIVE_CHANGED", function() Bar.Apply() end)
-ns.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
-ns.Listen("INTERACT_MARK", function() Bar.Refresh() end)
-ns.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
-ns.Listen("BINDS_DRAWN", function() Bar.Refresh() end) -- (keys waiting on a game window: Core/Press.lua)
-ns.Listen("DOUBLE_TAP", function(_, layer) Bar.DoubleTap(layer) end)
+-- (On: the fight's flag as it is now (its events went unheard), the look-again free to be asked again
+-- (a dropped one left it set), then everything drawn. Off: presses let go, the spellbook's Bind copy and
+-- the game's bar as the game had them, the bar hidden.)
+function life.Enable()
+	fighting = InCombatLockdown() and true or false
+	again = false
+	Bar.Apply()
+end
+function life.Disable()
+	for spot, entry in pairs(down) do
+		Release(spot, entry)
+	end
+	wipe(shoulderDown)
+	if binding and not Bar.quick then
+		Binding(false)
+	end
+	Bar.Apply()
+	if InCombatLockdown() then
+		ns.WhenSafe("the bar: the game's bar back", function()
+			if not life.on then
+				Bar.GameBar()
+			end
+		end)
+	end
+end
+life.Listen("INTERACT_CHANGED", function() Bar.Refresh() end)
+life.Listen("INTERACT_MARK", function() Bar.Refresh() end)
+life.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
+life.Listen("BINDS_DRAWN", function() Bar.Refresh() end) -- (keys waiting on a game window: Core/Press.lua)
+life.Listen("DOUBLE_TAP", function(_, layer) Bar.DoubleTap(layer) end)
 
 -- Healer {dpad} (Core/Healer.lua): who the next helpful spell goes to, above the D-pad of the
 -- Button bar, grey when dead, offline or out of range; the D-pad's slots follow the switch.
@@ -1470,22 +1502,22 @@ function Bar.HealerName()
 	local text = bars[""] and bars[""].healerName
 	return text and text:IsShown() and text:GetText() or nil
 end
-ns.Listen("HEALER_PICK", function() Bar.Healer() end)
-ns.Listen("HEALER_CHANGED", function() Bar.Healer() end)
-ns.On("GROUP_ROSTER_UPDATE", function() Bar.Healer() end)
-ns.On("PLAYER_TARGET_CHANGED", function() Bar.Healer() end)
-ns.On("UNIT_HEALTH", function(_, unit)
+life.Listen("HEALER_PICK", function() Bar.Healer() end)
+life.Listen("HEALER_CHANGED", function() Bar.Healer() end)
+life.On("GROUP_ROSTER_UPDATE", function() Bar.Healer() end)
+life.On("PLAYER_TARGET_CHANGED", function() Bar.Healer() end)
+life.On("UNIT_HEALTH", function(_, unit)
 	if unit and ns.HealerWho and unit == ns.HealerWho() then
 		Bar.Healer()
 	end
 end)
-ns.On("UNIT_CONNECTION", function() Bar.Healer() end)
-ns.Listen("DEVICE_CHANGED", function() Glyphs() end)
+life.On("UNIT_CONNECTION", function() Bar.Healer() end)
+life.Listen("DEVICE_CHANGED", function() Glyphs() end)
 
 -- Cooldowns: the swipes, and the charges' count.
 for _, event in ipairs({ "ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "SPELL_UPDATE_CHARGES",
 	"BAG_UPDATE_COOLDOWN", "LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE" }) do
-	ns.On(event, function()
+	life.On(event, function()
 		Each(Slot.Cooldown)
 		if event == "SPELL_UPDATE_CHARGES" then
 			Each(Slot.Count)
@@ -1494,7 +1526,7 @@ for _, event in ipairs({ "ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "
 	end)
 end
 -- Use: the game hands over the crossbar slots that changed; spells and items are asked about.
-ns.On("ACTION_USABLE_CHANGED", function(_, changes)
+life.On("ACTION_USABLE_CHANGED", function(_, changes)
 	for _, change in ipairs(type(changes) == "table" and changes or {}) do
 		Each(function(slot)
 			if slot.id == change.slot then
@@ -1504,9 +1536,9 @@ ns.On("ACTION_USABLE_CHANGED", function(_, changes)
 	end
 end)
 for _, event in ipairs({ "SPELL_UPDATE_USABLE", "ACTIONBAR_UPDATE_USABLE" }) do
-	ns.On(event, function() Each(Slot.Usable) end)
+	life.On(event, function() Each(Slot.Usable) end)
 end
-ns.On("ACTION_RANGE_CHECK_UPDATE", function(_, action, inRange, checksRange)
+life.On("ACTION_RANGE_CHECK_UPDATE", function(_, action, inRange, checksRange)
 	Each(function(slot)
 		if slot.id == action then
 			Slot.Range(slot, inRange, checksRange)
@@ -1517,7 +1549,7 @@ end)
 for _, event in ipairs({ "ACTIONBAR_UPDATE_STATE", "CURRENT_SPELL_CAST_CHANGED", "PLAYER_ENTER_COMBAT",
 	"PLAYER_LEAVE_COMBAT", "START_AUTOREPEAT_SPELL", "STOP_AUTOREPEAT_SPELL", "TRADE_SKILL_SHOW",
 	"TRADE_SKILL_CLOSE" }) do
-	ns.On(event, function()
+	life.On(event, function()
 		Each(Slot.State)
 		Wake()
 	end)
@@ -1530,8 +1562,8 @@ local function Lit(spell, on)
 	procs[spell] = on or nil
 	Each(function(slot) Slot.Alert(slot, LitUp(slot.spell)) end, "spell", spell)
 end
-ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", function(_, spell) Lit(spell, true) end)
-ns.On("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", function(_, spell) Lit(spell, false) end)
+life.On("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", function(_, spell) Lit(spell, true) end)
+life.On("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", function(_, spell) Lit(spell, false) end)
 -- Casting: the slots of the spell being cast show it, as the game's do (the game matches its
 -- buttons by the event's spell too; UNIT_SPELLCAST_SENT carries it one place later).
 local CASTS = {
@@ -1553,7 +1585,7 @@ local CASTS = {
 	UNIT_SPELLCAST_FAILED = function(slot) Slot.Reticle(slot, false) end,
 }
 for event, fn in pairs(CASTS) do
-	ns.On(event, function(_, unit, ...)
+	life.On(event, function(_, unit, ...)
 		local spell = select(event == "UNIT_SPELLCAST_SENT" and 3 or 2, ...)
 		if unit == "player" and not ns.Secret(spell) and spell ~= nil then
 			Each(fn, "spell", spell)
@@ -1561,4 +1593,4 @@ for event, fn in pairs(CASTS) do
 	end)
 end
 -- A press of one of FamiliarPad's own buttons, down and up (Core/Press.lua).
-ns.Listen("PRESS", function(_, layer, spot, isDown) Bar.Press(layer, spot, isDown) end)
+life.Listen("PRESS", function(_, layer, spot, isDown) Bar.Press(layer, spot, isDown) end)

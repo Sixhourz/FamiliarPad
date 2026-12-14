@@ -86,6 +86,7 @@ local NOTHING_TO_SWITCH = {
 	"Rows",
 	"QuickMark",
 	"Mouse",
+	"Bar", -- (on with Gamepad mode: the bar)
 	"KeyList", -- (always: /fpad keys, a diagnostic)
 	"Safe", -- (always: the fight's-end queue)
 	"Upgrade", -- (always: the saved file's steps)
