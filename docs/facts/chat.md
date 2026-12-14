@@ -49,6 +49,13 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
   through Apply and the fader as any reveal does. Gamepad mode on: the lease ends, chat hides again if it was
   hidden. A login with it off starts nothing (the engine starts the first time it is on). With Forever Chat
   Toggle's own engine running, none of this starts. Twin: tests/test_chathide.lua "Gamepad mode off: chat shows".
+  While asleep the engine hears no event, so its sleep does their work: off in a fight, a protected chat frame
+  shows at the fight's end (ns.WhenSafe, as its PLAYER_REGEN_ENABLED would); the group's hide is kept for a reload
+  at sleep (as its PLAYER_LOGOUT would); started late (first on after a login with it off) it gets the world pass
+  it missed (group, kept session, chat windows). Typing while asleep leaves nothing behind. Twin:
+  tests/test_chathide.lua "Gamepad mode off in a fight: a protected chat frame shows at the fight's end",
+  "Gamepad mode off in a group: the group's hide kept for a reload", tests/test_chathide_padoff.lua "first on
+  after a login with it off: the group is read at once".
 
 ## Fading the game's parts (Immersion Mode, Core/Immersion.lua)
 

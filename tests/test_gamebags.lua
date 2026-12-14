@@ -295,7 +295,15 @@ function Run(ns)
 	MOCK.OpenVendor(1234, "Vendor", {})
 	equal(#MOCK.sold, soldWas + 1, "Sell Junk on its own sells the grey Broken Fang as the vendor opens")
 	equal(MOCK.repaired, 1, "and Repair All repairs")
+	-- Gamepad mode off and on again with the vendor open: the vendor is known again (the bag's moves read
+	-- it), and nothing more is sold or repaired then.
+	MOCK.GamepadMode(false)
+	check(not ns.atVendor, "Gamepad mode off at a vendor: the vendor forgotten")
+	MOCK.GamepadMode(true)
+	check(ns.atVendor, "Gamepad mode on with the vendor open: the vendor known again")
+	check(#MOCK.sold == soldWas + 1 and MOCK.repaired == 1, "and nothing more sold or repaired")
 	CloseMerchant()
+	check(not ns.atVendor, "(closed: not at a vendor)")
 	ns.db.bags.autoSell, ns.db.bags.autoRepair = false, false
 	ToggleAllBags()
 

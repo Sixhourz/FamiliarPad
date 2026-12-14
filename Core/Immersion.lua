@@ -187,7 +187,7 @@ local function SetLevel(fade, value)
 end
 
 local Wake -- (the driver ticks again: below)
-local function Fade(frame, out, part)
+local function Fade(frame, out, piece)
 	local fade = fades[frame]
 	if out and fade and fade.out then
 		return
@@ -198,7 +198,7 @@ local function Fade(frame, out, part)
 	if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then
 		if waiting[frame] ~= out then
 			waiting[frame] = out
-			ns.Log("game", "immersion: %s is protected, %s after the fight", tostring(part and part.name or NameOf(frame)),
+			ns.Log("game", "immersion: %s is protected, %s after the fight", tostring(piece and piece.name or NameOf(frame)),
 				out and "fades" or "comes back")
 		end
 		ns.WhenSafe("immersion fade " .. tostring(frame), function() Fade(frame, out) end, { kind = "secure" })
@@ -214,8 +214,8 @@ local function Fade(frame, out, part)
 		fade = { group = group, anim = anim }
 		fades[frame] = fade
 	end
-	if part then
-		fade.key, fade.name, fade.game = part.key, part.name, part.game
+	if piece then
+		fade.key, fade.name, fade.game = piece.key, piece.name, piece.game
 	end
 	if out then
 		if not fade.group:IsPlaying() then

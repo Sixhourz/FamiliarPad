@@ -145,8 +145,12 @@ function ns.RepairAll()
 end
 
 -- (With the game's Gamepad mode off, nothing is sold or repaired on its own: the lifecycle, the author
--- 14 Dec "Everything off". A vendor closed while off is not heard, so off forgets the vendor.)
+-- 14 Dec "Everything off". A vendor closed while off is not heard, so off forgets the vendor; on with a
+-- vendor open, only the flag comes back, read from the vendor's window: nothing is sold or repaired then.)
 local part = ns.Part("VendorAuto")
+function part.Enable()
+	ns.atVendor = MerchantFrame ~= nil and MerchantFrame:IsShown() or false
+end
 function part.Disable()
 	ns.atVendor = false
 end

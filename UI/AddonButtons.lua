@@ -97,8 +97,9 @@ local cells, shown = {}, {}
 local state -- { at, after } while open
 local placing = false
 
+-- (The setting is asked too: before the login look a part counts as on, Core/Lifecycle.lua.)
 local function On()
-	return part.on
+	return part.on and ns.db ~= nil and ns.db.addonButtons.on == true
 end
 function Box.IsOn() return On() end
 

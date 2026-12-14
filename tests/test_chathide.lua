@@ -355,13 +355,45 @@ function Run(ns)
 	run(0.2)
 	check(not ChatFrame1:IsShown() and button:IsShown(), "Gamepad mode on: hidden again, the Chat Button back")
 	check(driver.events.CHAT_MSG_WHISPER and next(CH.Feed.listener.events) ~= nil, "their events heard again")
+	QuickJoinToastButton.protected = true
 	MOCK.EnterCombat()
 	MOCK.GamepadMode(false)
 	run(0.2)
 	check(ChatFrame1:IsShown(), "off in a fight: chat shows at once")
+	check(not QuickJoinToastButton:IsShown(), "(a protected one can't in a fight)")
+	run(1.5)
 	MOCK.LeaveCombat()
+	run(0.2)
+	check(QuickJoinToastButton:IsShown(), "Gamepad mode off in a fight: a protected chat frame shows at the fight's end")
+	run(1.2)
+	check(driver.scripts.OnUpdate == nil, "and then nothing ticks")
+	QuickJoinToastButton.protected = nil
 	MOCK.GamepadMode(true)
 	run(0.2)
+
+	-- Asleep past its settle, chat opened to type and closed: on again, as before (the engine's hooks
+	-- still run while asleep, and leave nothing half done).
+	MOCK.GamepadMode(false)
+	run(2)
+	check(driver.scripts.OnUpdate == nil, "(asleep, nothing ticks)")
+	ChatEdit_ActivateChat(ChatFrame1EditBox); ChatFrame1EditBox:ClearFocus(); ChatFrame1EditBox:Hide()
+	MOCK.GamepadMode(true)
+	run(db.delay + 1.5)
+	check(not ChatFrame1:IsShown(), "typed while asleep, Gamepad mode on: chat hides again as before")
+	check(not CH.Fading(), "no fade left running")
+	check(next(CH.model.leases) == nil, "and no reveal left")
+
+	-- Asleep in a group with a hide held: the session is kept for a reload, as at a logout (the engine
+	-- hears no logout while asleep); awake again in the same session, there's nothing to restore.
+	groupKind = 'party'; event('GROUP_ROSTER_UPDATE'); cmd('hide'); run(0.2)
+	MOCK.GamepadMode(false)
+	local session = ns.char.chatHide.session
+	check(session and session.group == 'party' and session.override == true, "Gamepad mode off in a group: the group's hide kept for a reload")
+	MOCK.GamepadMode(true)
+	run(0.2)
+	equal(ns.char.chatHide.session, nil, "on again: nothing left to restore")
+	check(not ChatFrame1:IsShown(), "(the hide held: chat hidden)"); equal(CH.model.override, true, "(the hide held: override)")
+	groupKind = nil; event('GROUP_ROSTER_UPDATE')
 	cmd('show'); run(0.2)
 
 	for _, name in ipairs(made) do _G[name] = nil end

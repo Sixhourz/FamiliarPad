@@ -114,7 +114,8 @@ local function Start(force)
 end
 ns.StartNameplates = Start
 -- (Set the first time FamiliarPad is on, never at a login with the game's Gamepad mode off: the
--- lifecycle, the author 14 Dec "Everything off". Once set they are the player's: off leaves them.)
+-- lifecycle, the author 14 Dec "Everything off". Off doesn't put them back yet: that waits for the ledger of
+-- held settings, lifecycle step 5.)
 local part = ns.Part("NameplateStart")
 function part.Enable()
 	Start()

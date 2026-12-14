@@ -369,6 +369,7 @@ function NS.ResetDefaults()
     if not db then return end
     Clamp()
     model = NS.State.New(db)
+    NS.model = model
     SyncGroup()
     dirty = true
 end
@@ -640,6 +641,7 @@ end
 
 -- Asleep: the game's Gamepad mode is off (Core/ChatHide/Part.lua). Nothing hides chat then.
 local asleep = false
+local worldHeard = false -- (the engine has heard a world event since it started)
 
 function NS.Toggle()
     if asleep then return end
@@ -725,9 +727,20 @@ function NS.Begin()
 	NS.driver = driver
 	Listen()
 	Start()
-	driver:SetScript("OnEvent", OnEvent)
+	worldHeard = false
+	driver:SetScript("OnEvent", function(self, event, ...)
+		if event == "PLAYER_ENTERING_WORLD" then worldHeard = true end
+		return OnEvent(self, event, ...)
+	end)
 	driver:SetScript("OnUpdate", OnUpdate)
 	Apply(); Appearance()
+end
+
+-- A world pass when the engine started after the world event (the first Gamepad mode on after a login with
+-- it off: Core/ChatHide/Part.lua, a moment after the lifecycle's missed world event): the group, the
+-- session kept over a reload and the chat windows read, as Forever Chat Toggle does at each zone.
+function NS.World()
+	if model and not asleep and not worldHeard then OnEvent(driver, "PLAYER_ENTERING_WORLD") end
 end
 
 -- The game's Gamepad mode off (the lifecycle, the author 14 Dec "Everything off"): chat shows again by the
@@ -738,6 +751,18 @@ end
 -- through Apply and the fader, which reveal at once and never hide in a fight or while busy.
 -- On again: the reveal ends, and chat hides again if it was hidden.
 local SETTLE = 1 -- seconds of the engine's own steps after the reveal (its fade, the feed and toasts going)
+-- The engine's own steps while asleep, until the reveal is done: its fade, the feed and toasts going, and a
+-- chat frame left for the fight's end.
+local function Settle()
+	local settled = 0
+	driver:SetScript("OnUpdate", function(self, elapsed)
+		OnUpdate(self, elapsed)
+		settled = settled + elapsed
+		if settled >= SETTLE and not next(fader.active) and not enforce then
+			self:SetScript("OnUpdate", nil)
+		end
+	end)
+end
 function NS.Sleep()
 	if not model or asleep then return end
 	asleep = true
@@ -746,20 +771,26 @@ function NS.Sleep()
 	if button then button:Hide() end
 	driver:UnregisterAllEvents()
 	if NS.Feed.listener then NS.Feed.listener:UnregisterAllEvents() end
-	local settled = 0
-	driver:SetScript("OnUpdate", function(self, elapsed)
-		OnUpdate(self, elapsed)
-		settled = settled + elapsed
-		if settled >= SETTLE and not next(fader.active) then
-			self:SetScript("OnUpdate", nil)
-		end
-	end)
+	Settle()
+	-- A chat frame the fight keeps (a protected one) shows at the fight's end, as the engine's own
+	-- PLAYER_REGEN_ENABLED does (it hears no event now).
+	if InCombatLockdown() then
+		ns.WhenSafe("hide chat: after the fight, asleep", function()
+			if not asleep then return end -- (awake again: the engine's own event does it)
+			enforce = not Enforce()
+			Apply()
+			Settle()
+		end)
+	end
+	-- The session kept over a reload, as the engine's PLAYER_LOGOUT writes it (it hears no logout now).
+	db.session = model.group and {group=model.group, override=model.override} or nil
 	ns.Log("ui", "chat hide: asleep (the game's Gamepad mode is off)")
 end
 function NS.Wake()
 	if not model or not asleep then return end
 	asleep = false
 	model.leases.padoff, model.durations.padoff = nil, nil
+	db.session = nil -- (written at Sleep for a reload; awake in the same session, nothing to restore)
 	if button then button:Show() end
 	Listen()
 	driver:SetScript("OnUpdate", OnUpdate)
@@ -767,3 +798,4 @@ function NS.Wake()
 	ns.Log("ui", "chat hide: awake")
 end
 function NS.Asleep() return asleep end
+function NS.Fading() return next(fader.active) ~= nil end
