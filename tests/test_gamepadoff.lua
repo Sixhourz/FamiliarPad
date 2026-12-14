@@ -114,6 +114,16 @@ function Run(ns)
 	MOCK.GamepadMode(true)
 	check(Bar.root:IsShown(), "(on again)")
 
+	-- Off and on again in one fight: the game's bar stays see-through; the queued put-back sees the bar on
+	-- again at the fight's end and does nothing.
+	MOCK.EnterCombat()
+	MOCK.GamepadMode(false)
+	MOCK.GamepadMode(true)
+	check(Bar.root:IsShown(), "off and on in one fight: the bar shows")
+	MOCK.LeaveCombat()
+	equal(GamepadMainActionBarFrame:GetAlpha(), 0, "and the game's bar stays see-through after it")
+	equal(ns.BoundButtons(), 2, "and the buttons are FamiliarPad's")
+
 	-- The game's Enable Gamepad setting off: the same.
 	MOCK.padEnabled = false
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "0")
