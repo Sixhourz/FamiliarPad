@@ -213,11 +213,27 @@ function ns.ApplyStickButtons(why)
 end
 part.On("PLAYER_LOGIN", function() ns.ApplyStickButtons("login") end)
 -- (Gamepad mode on again: the stick's directions as keys again, if Cast on Stick Release is in use.
--- Off: given back.)
+-- Off: given back, and a ring open then closed (its release goes to the game now, so its snippet never
+-- closes it): the stick hold let go at once, the ring's secure frame out of a fight (in one, the keys are
+-- still FamiliarPad's until its end, so the release closes it itself; after it, closed if still off).)
 function part.Enable()
 	ns.ApplyStickButtons("Gamepad mode")
 end
-part.Disable = part.Enable
+function part.Disable()
+	ns.ApplyStickButtons("Gamepad mode")
+	if ns.RingCamera then
+		ns.RingCamera(false)
+	end
+	if InCombatLockdown() then
+		ns.WhenSafe("rings: closed at Gamepad mode off", function()
+			if not part.on then
+				ns.CloseRings()
+			end
+		end, { kind = "secure" })
+	elseif ns.CloseRings then
+		ns.CloseRings()
+	end
+end
 
 -- A slice's attributes for the game's secure button: "type" becomes "typerelease", which
 -- the game's press-and-hold path runs on the release whatever "cast on key down" says.
