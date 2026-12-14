@@ -135,3 +135,8 @@ part.On("GROUP_ROSTER_UPDATE", function()
 	Edge.Update()
 end)
 part.On("PLAYER_FOCUS_CHANGED", Edge.Update)
+-- On again: a roster or healer change missed while off (the binds went out before the part was on).
+function part.Enable()
+	MakeAll()
+	Edge.Update()
+end

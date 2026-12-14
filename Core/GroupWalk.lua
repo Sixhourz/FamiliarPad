@@ -443,3 +443,17 @@ end
 part.Listen("BINDS_APPLIED", HintSoon)
 part.On("GROUP_ROSTER_UPDATE", HintSoon)
 part.On("PLAYER_ENTERING_WORLD", HintSoon)
+-- On again: what was missed while off (the roster, Edit Mode, who holds L1: the binds went out before the
+-- part was on) is looked at once more.
+function part.Enable()
+	SyncSoon("on again")
+	HintSoon()
+end
+-- Off: the game's L1 hint as the game has it (FamiliarPad holds no L1 with Gamepad mode off).
+function part.Disable()
+	local legend = HintLegend()
+	if legend and hintCleared then
+		legend:SetAlpha(1)
+	end
+	hintCleared = false
+end

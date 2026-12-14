@@ -286,3 +286,13 @@ part.On("PLAYER_REGEN_ENABLED", function()
 		header:SetAttribute("healpick", nil)
 	end
 end)
+-- On again: a pick whose unit left the group while off becomes you (out of a fight; in one, after it).
+function part.Enable()
+	ns.WhenSafe("healer pick", function()
+		local pick = header:GetAttribute("healpick")
+		if pick and not UnitExists(pick) then
+			header:SetAttribute("healpick", nil)
+		end
+		ns.Send("HEALER_PICK")
+	end, { kind = "secure" })
+end
