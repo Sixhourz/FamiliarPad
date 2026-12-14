@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Walk Group Frames shows its buttons under your party or raid frames, where the game had its small {lb} picture: {lt} + {lb}, or the button you put the walk on. While you hold it, it says {dpad} Select. It shows under the plain party frames too, and goes while a game window is open.
 - New: Player Options Prompt (Targeting › Interact, On at first). Out of a fight, with any player targeted (friend or enemy) or yourself, a plate shows the button that opens their menu, the game's own Inspect (bare {top} out of the box, or wherever you put the special action Inspect), with their name and the game's Inspect picture. Nothing shows when Inspect is on no button. It fades out when a fight starts. No new bind: the press is the game's.
 - The prompt plates show one at a time now, in the Interact plate's place: the rez first, then Interact (Loot, Use, Talk), then Player Options. The next shows once that one is done, out of reach, or your target changes. Before, the rez plate could stack above the Interact plate.
 - The bar's {lb} and {rb} buttons always show, as on the game's bar. With nothing on a tap of the shoulder, the button shows empty (no targeting picture), as an empty slot does; Show Empty Slots Off hides it. Before, it vanished.

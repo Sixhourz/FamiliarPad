@@ -93,6 +93,7 @@ UI\BarSlot.lua
 UI\Bar.lua
 UI\HoldTimer.lua
 UI\Healer.lua
+UI\WalkHint.lua
 UI\Wheel.lua
 UI\Ring.lua
 UI\TargetTooltip.lua

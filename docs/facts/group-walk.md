@@ -47,10 +47,14 @@
   `SetupFooters`: `GAMEPAD_DPAD` "Select" and `GAMEPAD_SHOULDER_LEFT` `GROUP_TARGETING_CLOSE`). The key
   is fixed in the game's code: the picture can't name another button without writing in the game's
   prompted binding (its private controller code, rule 13).
-- **Plan, not built (the author, 14 Dec: the picture should say the walk's real buttons).** The game's
-  picture stays clear, as now. FamiliarPad hangs its own hint row (`UI.HintRow`, the game's look, as
-  Quick Bind's tab) on the same spot, the legend's own place under the frames, saying the walk's hold
-  from `ns.GroupWalkPlace()`: {lt} + {lb}, or the set and button the special action is on. Shown where
-  the walk works and no game window is open; while the hold is down it says {dpad} Select, as the game's.
-  A frame of FamiliarPad's anchored to the game's legend; nothing of the game's is written.
-- **Unseen in game:** the walk itself, in a fight, the prompt cleared, and the {lt} + {lb} hold.
+- **The walk's own hint (the author, 14 Dec: the picture should say the walk's real buttons; shown
+  wherever the walk works).** The game's picture stays clear, as before. `UI/WalkHint.lua` hangs a row
+  of FamiliarPad's in the game's look (`UI.HintRow`) the game's way, its TOPLEFT on the BOTTOMLEFT of
+  the game's frame the walked frames are in (`ns.GroupWalkRoot`: the raid container, the raid-style
+  party frames, else `PartyFrame`), strata MEDIUM. It says the hold from `ns.GroupWalkPlace()`
+  ({lt} + {lb}, or the special action's set and button) and, while the hold is down
+  (`ns.GroupWalkHeld`, the pad's own state, looked at five times a second), {dpad} and the game's
+  `ACTION_LABEL_SELECT`. Hidden alone, with the walk off, with no frame of the game's shown and
+  while a game window is open (`Game.WindowUp`). Nothing of the game's is written.
+  Twin: tests/test_walkhint.lua "it names the walk's own hold", "2. both held: the D-pad selects, in the game's word".
+- **Unseen in game:** the walk itself, in a fight, the prompt cleared, the {lt} + {lb} hold, and the hint (where it sits under the plain party frames above all).

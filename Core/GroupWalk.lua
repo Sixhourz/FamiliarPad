@@ -137,19 +137,24 @@ local function Collect(frame, list, seen, depth)
 		Collect(child, list, seen, depth + 1)
 	end
 end
+-- (root: the game's frame the walked frames are in, for the walk's hint under it, UI/WalkHint.lua.)
 local function ShownFrames()
 	local list, seen = {}, {}
+	local root
 	if IsInRaid and IsInRaid() then
-		Collect(rawget(_G, "CompactRaidFrameContainer"), list, seen, 0)
+		root = rawget(_G, "CompactRaidFrameContainer")
+		Collect(root, list, seen, 0)
 	end
 	if #list == 0 then
-		Collect(rawget(_G, "CompactPartyFrame"), list, seen, 0)
+		root = rawget(_G, "CompactPartyFrame")
+		Collect(root, list, seen, 0)
 	end
 	if #list == 0 and not (IsInRaid and IsInRaid()) then
+		root = rawget(_G, "PartyFrame")
 		Collect(rawget(_G, "PlayerFrame"), list, seen, 3)
-		Collect(rawget(_G, "PartyFrame"), list, seen, 0)
+		Collect(root, list, seen, 0)
 	end
-	return list
+	return list, #list > 0 and root or nil
 end
 
 -- With no frame of the game's shown (another add-on's frames): the group's own order, you first,
@@ -209,16 +214,18 @@ local function Write(name, value)
 	header:SetAttribute(name, value)
 	written[name] = true
 end
-local walkFrames = 0
-function ns.GroupWalkSync(why)
+local walkFrames, walkRoot = 0, nil
+local function Sync(why)
 	if InCombatLockdown() then
 		return false
 	end
 	Clear()
+	walkRoot = nil
 	if not header:GetAttribute("walkbtn") or not (IsInGroup and IsInGroup()) then
 		return false
 	end
-	local frames = ShownFrames()
+	local frames
+	frames, walkRoot = ShownFrames()
 	local steps, first
 	if #frames > 0 then
 		steps, first = ns.WalkSteps(frames), ns.WalkFirst(frames)
@@ -243,8 +250,37 @@ function ns.GroupWalkSync(why)
 		#frames > 0 and "as the frames are shown" or "in the group's order", why or "roster")
 	return true
 end
+function ns.GroupWalkSync(why)
+	local done = Sync(why)
+	ns.Send("GROUP_WALK")
+	return done
+end
 function ns.GroupWalkFrames()
 	return walkFrames
+end
+-- The game's frame the walked frames are in (nil: none of the game's shown, or nobody to walk).
+function ns.GroupWalkRoot()
+	return walkRoot
+end
+-- Whether the walk's hold is down now, as the press reads it (Core/Press.lua PRESS): its button
+-- held and the set held with it. For Lua only (the hint); the press asks the pad itself.
+function ns.GroupWalkHeld()
+	local button = header:GetAttribute("walkbtn")
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	local down = state and state.buttons
+	if not (button and down and down[button]) then
+		return false
+	end
+	local function Down(name)
+		return down[header:GetAttribute(name) or 0] == true
+	end
+	local lt, rt = Down("lt"), Down("rt")
+	local set = (lt and rt and "lr-") or (lt and "l-") or (rt and "r-") or "n-"
+	if set == "n-" and ns.OwnTargeting() then
+		local lb, rb = Down("lb"), Down("rb")
+		set = (lb and rb and "lbrb-") or (lb and "lb-") or (rb and "rb-") or set
+	end
+	return set == header:GetAttribute("walkset") or set == header:GetAttribute("walkalso")
 end
 
 -- The secure side ---------------------------------------------------------------------------

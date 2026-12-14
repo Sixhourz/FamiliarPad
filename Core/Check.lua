@@ -660,11 +660,13 @@ function ns.CheckGame()
 		-- game's prompt under the party frames.)
 		local layer, spot = ns.GroupWalkPlace()
 		local hint = ns.GameL1HintState()
-		Add(nil, "Walk Group Frames: %s; %s; the game's {lb} hint: %s",
+		local shown = ns.UI and ns.UI.WalkHint and ns.UI.WalkHint.Shown()
+		Add(nil, "Walk Group Frames: %s; %s; its hint: %s; the game's {lb} hint: %s",
 			spot and ("on " .. ns.LayerTitle(layer, spot) .. (select(3, ns.GroupWalkPlace()) and " (its own hold, on no button)" or ""))
 				or "on no button",
 			ns.pressHeader:GetAttribute("walkfirst") and (ns.GroupWalkFrames() > 0
 				and (ns.GroupWalkFrames() .. " frames as shown") or "the group's order") or "nobody to walk",
+			shown and ("shown, " .. tostring(ns.UI.WalkHint.Text())) or "not shown",
 			(hint == "clear" and "clear" or hint or "not found") .. (ns.FamiliarPadHoldsL1() and " (FamiliarPad holds {lb})" or ""))
 	end)
 

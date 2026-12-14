@@ -23,6 +23,8 @@ until it's done (then move it to Done with its commit).
   - {lt} first, then {lb}: what is on {lt} + {lb} happens (a class ring opens), and the D-pad still walks.
   - {lb} alone + D-pad: its own binds (party 1 to 4, or what you put there). {lt} alone + D-pad: its own.
   - Targeting › Game's Targeting › Walk Group Frames Off: {lt} + {lb} + D-pad is {lt} + D-pad again.
+  - Under the party or raid frames a small row shows {lt} + {lb} (the game's own {lb} picture gone); held, it
+    says {dpad} Select; with a game window open it is gone. Look at where it sits under the plain party frames.
   - `/fpad check`: the Walk Group Frames line says "on {lt} + {lb} (its own hold, on no button)".
 - Healer D-pad, built 11 Dec (tests only, unseen in the game; spec step 3). Try on a paladin in a party
   (Targeting › Healer {dpad}):
