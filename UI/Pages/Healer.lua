@@ -6,6 +6,8 @@
 --   on the bar is the only mark.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode, as the window.)
+local part = ns.Part("HealerPage")
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
@@ -181,17 +183,17 @@ function page:Show()
 	Refresh()
 end
 
-ns.Listen("HEALER_PICK", function()
+part.Listen("HEALER_PICK", function()
 	if page.box and page.box:IsVisible() then
 		Refresh()
 	end
 end)
-ns.Listen("HEALER_CHANGED", function()
+part.Listen("HEALER_CHANGED", function()
 	if page.box and page.box:IsVisible() then
 		Refresh()
 	end
 end)
-ns.On("GROUP_ROSTER_UPDATE", function()
+part.On("GROUP_ROSTER_UPDATE", function()
 	if page.box and page.box:IsVisible() then
 		Refresh()
 	end

@@ -93,6 +93,15 @@ local NOTHING_TO_SWITCH = {
 	"StartMenu",
 	"GameTracker",
 	"PromptPlate",
+	"ActionLists",
+	"BagMoves",
+	"GameBags",
+	"GameBind",
+	"InteractPlate",
+	"HealerPage",
+	"HomePage",
+	"MinimapPage",
+	"RingsPage",
 	"KeyList", -- (always: /fpad keys, a diagnostic)
 	"Safe", -- (always: the fight's-end queue)
 	"Upgrade", -- (always: the saved file's steps)

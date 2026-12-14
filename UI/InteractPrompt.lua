@@ -11,6 +11,8 @@
 -- Edit Mode ("Interact Prompt"), above the bar by default; the page's Live Preview shows it.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; the Interact Prompt's own switch is Core/Interact.lua's part.)
+local part = ns.Part("InteractPlate")
 local UI = ns.UI
 local C = UI.COLOR
 
@@ -269,7 +271,7 @@ Prompt.Covered = Covered -- (First Steps' plate hides under the same things)
 
 -- What the plate would show with nothing ranked above it: ns.PromptNow, unless covered or off.
 function Prompt.Raw()
-	if not ns.PromptOn() or not ns.Active() or Covered() then
+	if not ns.PromptOn() or not part.on or Covered() then
 		return nil
 	end
 	return ns.PromptNow()
@@ -427,15 +429,15 @@ end
 -- Live Preview plays a fade (UI/Pages/Interact.lua, each 1.5 s, slowed ×4 under 0.5 s): "in"
 -- from nothing to full over Fade In; "out" from full, 0.25 s, then to nothing over Fade Out. nil:
 -- the plate full and still.
-function Prompt.Play(part)
+function Prompt.Play(phase)
 	if not (frame and Sample()) then
 		return
 	end
 	frame:Show()
-	if part == "in" then
+	if phase == "in" then
 		playing, want = nil, Sample()
 		frame:SetAlpha(0)
-	elseif part == "out" then
+	elseif phase == "out" then
 		playing, gone = "out", 0
 		frame:SetAlpha(1)
 	else
@@ -465,17 +467,22 @@ function Prompt.Sample(name)
 	return frame
 end
 
-ns.Listen("PROMPT_TICK", Prompt.Update)
-ns.Listen("PROMPT_MARK", Prompt.Update)
-ns.Listen("INTERACT_CHANGED", Prompt.Update)
-ns.Listen("REZ_TICK", Prompt.Update)
-ns.Listen("OPTIONS_TICK", Prompt.Update)
-ns.Listen("NEWRANK_TICK", Prompt.Update)
-ns.Listen("DEVICE_CHANGED", function()
+part.Listen("PROMPT_TICK", Prompt.Update)
+part.Listen("PROMPT_MARK", Prompt.Update)
+part.Listen("INTERACT_CHANGED", Prompt.Update)
+part.Listen("REZ_TICK", Prompt.Update)
+part.Listen("OPTIONS_TICK", Prompt.Update)
+part.Listen("NEWRANK_TICK", Prompt.Update)
+part.Listen("DEVICE_CHANGED", function()
 	if frame and frame:IsShown() then
 		Fit()
 	end
 end)
+-- (Off: the plate hidden. On: it looks again.)
+function part.Enable()
+	Prompt.Update()
+end
+part.Disable = part.Enable
 
 -- Edit Mode's piece: its middle, from the middle of the screen; nil = above the bar.
 ns.OwnPiece({

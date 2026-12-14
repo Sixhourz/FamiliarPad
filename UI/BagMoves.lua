@@ -27,6 +27,8 @@
 -- Moves Off.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("BagMoves")
 local UI = ns.UI
 
 local Moves = {}
@@ -164,7 +166,7 @@ local function Mailable(bag, slot, info)
 end
 
 local function Common()
-	if not (ns.db and ns.db.bagQuickMoves ~= false and ns.Active and ns.Active()) or InCombatLockdown() then
+	if not (ns.db and ns.db.bagQuickMoves ~= false and part.on) or InCombatLockdown() then
 		return false
 	end
 	if UI.BagMenu and (UI.BagMenu.BagPadOn() or UI.BagMenu.IsOpen()) then
@@ -217,7 +219,7 @@ end
 
 -- The game's own answer to a move (its red text), for a second after it: into the diary.
 local movedAt
-ns.On("UI_ERROR_MESSAGE", function(_, _, message)
+part.On("UI_ERROR_MESSAGE", function(_, _, message)
 	if movedAt and GetTime() - movedAt <= 1 then
 		ns.Log("ui", "bags: the game said: %s", tostring(message))
 	end
@@ -387,7 +389,7 @@ function Moves.Draw()
 	end
 	if legend and not hookedLegends[legend] and type(legend.RefreshWithPromptedBindings) == "function" then
 		hookedLegends[legend] = true
-		ns.Hook(legend, "RefreshWithPromptedBindings", function() C_Timer.After(0, Moves.Draw) end)
+		part.Hook(legend, "RefreshWithPromptedBindings", function() part.After(0, Moves.Draw) end)
 	end
 	-- The prompts, in the game's order, Square's ours.
 	local squareKey = rawget(_G, "GAMEPAD_FACE_LEFT") or "PAD3"
@@ -573,20 +575,23 @@ function Moves.Holding()
 	return hold ~= nil
 end
 
-ns.On("PLAYER_REGEN_DISABLED", function()
+local function Quiet()
 	Moves.HoldStop()
 	Undim()
 	if row then
 		row:Hide()
 	end
-end)
+end
+part.On("PLAYER_REGEN_DISABLED", Quiet)
+-- (Off: a hold stopped, the game's bag as the game has it, the row hidden.)
+part.Disable = Quiet
 
 -- The bank and the mailbox opening or closing, the Send Mail tab, an item moved: the words follow
 -- (the game's controls stack changing redraws them too, UI/GameBind.lua).
 for _, event in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "MAIL_SHOW", "MAIL_CLOSED", "BAG_UPDATE_DELAYED",
 	"MAIL_SEND_INFO_UPDATE" }) do
-	ns.On(event, function()
-		C_Timer.After(0, function()
+	part.On(event, function()
+		part.After(0, function()
 			Moves.Draw()
 			if UI.GameBind then
 				UI.GameBind.Refresh()

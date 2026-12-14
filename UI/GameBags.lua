@@ -30,6 +30,8 @@
 -- open (the pointer builds its grid from what is there); the art is made at login.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("GameBags")
 local UI = ns.UI
 local C = UI.COLOR
 
@@ -55,7 +57,7 @@ end
 
 -- Whether FamiliarPad's Look is on now (and the pad is in use: the game's mouse bags are left alone).
 function GameBags.On()
-	return ns.db and ns.db.bags.look ~= false and ns.Active() and not ns.Asleep()
+	return ns.db and ns.db.bags.look ~= false and part.on
 end
 
 ---------------------------------------------------------------------------
@@ -117,7 +119,7 @@ function GameBags.Place()
 		SampleFollows()
 	end
 	local bag = Bag()
-	if not bag or not ns.db or not ns.Active() then
+	if not bag or not ns.db or not part.on then
 		return
 	end
 	if InCombatLockdown() then
@@ -254,7 +256,7 @@ local function MakeDress(bag)
 	-- IsShown on it failed on every open. GAME_FACTS "The game's bags".)
 	for name, on in pairs({ FocusGamepad = true, UnfocusGamepad = false }) do
 		if type(bag[name]) == "function" then
-			ns.Hook(bag, name, function() GameBags.Focus(on) end)
+			part.Hook(bag, name, function() GameBags.Focus(on) end)
 		end
 	end
 end
@@ -325,14 +327,14 @@ local function Parts(cell)
 	parts.level:SetTextColor(1, 1, 1, 1)
 	cells[cell] = parts
 	-- The pointer's glow: the game runs a button's OnEnter as its pointer lands, and the mouse's too.
-	ns.HookScript(cell, "OnEnter", function(self)
+	part.HookScript(cell, "OnEnter", function(self)
 		local mine = cells[self]
 		if mine and GameBags.On() then
 			Point(self)
 			mine.point:Show()
 		end
 	end)
-	ns.HookScript(cell, "OnLeave", function(self)
+	part.HookScript(cell, "OnLeave", function(self)
 		local mine = cells[self]
 		if mine then
 			mine.point:Hide()
@@ -473,7 +475,7 @@ function GameBags.CooldownLines()
 	return lines
 end
 
-ns.On("UI_ERROR_MESSAGE", function(_, _, text)
+part.On("UI_ERROR_MESSAGE", function(_, _, text)
 	if text ~= rawget(_G, "ERR_ITEM_COOLDOWN") or not GameBags.HasPad() then
 		return
 	end
@@ -647,8 +649,8 @@ function GameBags.Refresh()
 		MakeDress(bag)
 	end
 	local on = GameBags.On()
-	for _, part in ipairs(GameParts(bag)) do
-		part:SetAlpha(on and 0 or 1)
+	for _, piece in ipairs(GameParts(bag)) do
+		piece:SetAlpha(on and 0 or 1)
 	end
 	dress:SetShown(on)
 	if on then
@@ -678,10 +680,10 @@ ns.AfterLoad(function()
 		end
 	end
 	if rawget(_G, "UpdateContainerFrameAnchors") then
-		ns.Hook("UpdateContainerFrameAnchors", function() GameBags.Place() end)
+		part.Hook("UpdateContainerFrameAnchors", function() GameBags.Place() end)
 	end
 	if rawget(_G, "ContainerFrameItemButton_CalculateItemTooltipAnchors") then
-		ns.Hook("ContainerFrameItemButton_CalculateItemTooltipAnchors", function(cell, tip) GameBags.TipPlace(cell, tip) end)
+		part.Hook("ContainerFrameItemButton_CalculateItemTooltipAnchors", function(cell, tip) GameBags.TipPlace(cell, tip) end)
 	end
 	local bag = Bag()
 	if not bag then
@@ -691,11 +693,11 @@ ns.AfterLoad(function()
 	MakeDress(bag) -- (at login, before the bag is ever open: the pointer never sees a frame appear)
 	for _, name in ipairs({ "UpdateItems", "UpdateItemLayout", "Update" }) do
 		if type(bag[name]) == "function" then
-			ns.Hook(bag, name, function() GameBags.Refresh() end)
+			part.Hook(bag, name, function() GameBags.Refresh() end)
 		end
 	end
 	if bag.HookScript then
-		ns.HookScript(bag, "OnShow", function() GameBags.Refresh() end)
+		part.HookScript(bag, "OnShow", function() GameBags.Refresh() end)
 	end
 	GameBags.Refresh()
 end)
@@ -709,7 +711,7 @@ ns.defaults.bags.tipBeside = true
 local TIP_GAP = 6
 function GameBags.TipPlace(cell, tip)
 	local bag = Bag()
-	if not (ns.db and ns.db.bags and ns.db.bags.tipBeside ~= false and ns.Active and ns.Active()) then
+	if not (ns.db and ns.db.bags and ns.db.bags.tipBeside ~= false and part.on) then
 		return
 	end
 	if UI.BagMenu and UI.BagMenu.BagPadOn and UI.BagMenu.BagPadOn() then
@@ -733,7 +735,9 @@ function GameBags.SetTipBeside(on)
 end
 
 
-ns.Listen("ACTIVE_CHANGED", function()
+-- (Off, and at a login with it off: the game's bag undressed, as the game has it. On: dressed and placed.)
+function part.Enable()
 	GameBags.Refresh()
 	GameBags.Place()
-end)
+end
+part.Disable = part.Enable

@@ -21,6 +21,8 @@
 -- bank and the mailbox, {left} for To Bank, To Bags and Attach (UI/BagMoves.lua), on the same button.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode.)
+local part = ns.Part("GameBind")
 local UI = ns.UI
 
 local GameBind = {}
@@ -98,7 +100,7 @@ local function Wanted(key)
 	if key == SQUARE and UI.BagMoves and UI.BagMoves.Want() then
 		return true
 	end
-	if not (ns.db and ns.db.spellbookQuickBind and ns.Active and ns.Active()) then
+	if not (ns.db and ns.db.spellbookQuickBind and part.on) then
 		return false
 	end
 	if InCombatLockdown() or not BookOpen() or (UI.QuickBind and UI.QuickBind.IsOpen()) then
@@ -215,10 +217,10 @@ local function HookBook()
 		return
 	end
 	bookHooked = true
-	ns.HookScript(book, "OnShow", GameBind.Refresh)
-	ns.HookScript(book, "OnHide", LetGo)
+	part.HookScript(book, "OnShow", GameBind.Refresh)
+	part.HookScript(book, "OnHide", LetGo)
 	if type(book.SetTab) == "function" then
-		ns.Hook(book, "SetTab", GameBind.Refresh)
+		part.Hook(book, "SetTab", GameBind.Refresh)
 	end
 end
 
@@ -239,8 +241,8 @@ local function HookStack()
 			UI.BagMoves.Draw()
 		end
 	end
-	ns.Hook(manager, "AddBindingSet", Changed)
-	ns.Hook(manager, "RemoveSet", Changed)
+	part.Hook(manager, "AddBindingSet", Changed)
+	part.Hook(manager, "RemoveSet", Changed)
 end
 
 -- The game's own Bind and Edit Action Bar (actionbareditframe.lua 7050698): its frame catches the
@@ -257,11 +259,11 @@ local function HookEdit()
 		return
 	end
 	editHooked = true
-	ns.HookScript(edit, "OnShow", function()
+	part.HookScript(edit, "OnShow", function()
 		editOpen = true
 		ns.ApplyBinds("the game's own Bind is open")
 	end)
-	ns.HookScript(edit, "OnHide", function()
+	part.HookScript(edit, "OnHide", function()
 		editOpen = false
 		ns.ApplyBinds("the game's own Bind closed")
 	end)
@@ -274,8 +276,8 @@ local function HookAll()
 	HookStack()
 	HookEdit()
 end
-ns.On("PLAYER_LOGIN", HookAll)
-ns.On("ADDON_LOADED", function(_, name)
+part.On("PLAYER_LOGIN", HookAll)
+part.On("ADDON_LOADED", function(_, name)
 	if name == "Blizzard_PlayerSpells" or name == "Blizzard_GamepadActionBars" then
 		HookAll()
 		GameBind.Refresh()
@@ -283,6 +285,16 @@ ns.On("ADDON_LOADED", function(_, name)
 end)
 -- A fight: the keys go back to the game at once (the event comes before the lockdown); after it,
 -- FamiliarPad's again if the spellbook is still open.
-ns.On("PLAYER_REGEN_DISABLED", LetGo)
-ns.On("PLAYER_REGEN_ENABLED", function() GameBind.Refresh() end)
-ns.Listen("ACTIVE_CHANGED", function() GameBind.Refresh() end)
+part.On("PLAYER_REGEN_DISABLED", LetGo)
+part.On("PLAYER_REGEN_ENABLED", function() GameBind.Refresh() end)
+-- (On: the hooks a spellbook or bar add-on loaded while it was off needs (its ADDON_LOADED went unheard),
+-- the game's own Bind looked at again (its OnShow / OnHide too), then the keys. Off: given back.)
+function part.Enable()
+	HookAll()
+	local edit = ns.Game.EditFrame()
+	editOpen = edit and edit:IsShown() and true or false
+	GameBind.Refresh()
+end
+function part.Disable()
+	GameBind.Refresh()
+end

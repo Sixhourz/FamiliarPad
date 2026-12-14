@@ -11,6 +11,9 @@
 -- Only your own rings change. FamiliarPad's rings fill themselves from what you know and carry.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode, as the window. Its OnShow / OnHide hooks on its own frames stay
+-- the frame's: the hold is given back as the window closes, whenever that is.)
+ns.Part("RingsPage")
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 

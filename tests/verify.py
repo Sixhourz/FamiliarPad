@@ -952,16 +952,7 @@ PART_WAITING = {
     "Core/ChatHide/Toast.lua",
     "Core/ChatHide/Engine.lua",
     "UI/Shell.lua",
-    "UI/InteractPrompt.lua",
-    "UI/Actions.lua",
-    "UI/GameBind.lua",
-    "UI/Pages/Home.lua",
-    "UI/Pages/Healer.lua",
-    "UI/Pages/Minimap.lua",
-    "UI/Pages/Rings.lua",
-    "UI/GameBags.lua",
     "UI/MinimapPoint.lua",
-    "UI/BagMoves.lua",
     "UI/ListTest.lua",
 }
 ALWAYS_PARTS = {

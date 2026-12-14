@@ -13,6 +13,8 @@
 --   leaves). No chips: no row, and Home is as before.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; "two controller add-ons" is said at the first world after on.)
+local part = ns.Part("HomePage")
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
@@ -71,7 +73,7 @@ function ns.TellOtherPads()
 		end
 	end
 end
-ns.On("PLAYER_ENTERING_WORLD", function(_, login, reload)
+part.On("PLAYER_ENTERING_WORLD", function(_, login, reload)
 	if login or reload then
 		ns.TellOtherPads()
 	end

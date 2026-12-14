@@ -17,6 +17,8 @@
 -- the author 12 Dec 4:44 PM CT: the game's menu one to one); this page stays on Interface › Combat Tools.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode; /fpad minimap says the off line with it off.)
+local part = ns.Part("MinimapPage")
 local UI = ns.UI
 
 local MAX_TYPES = 24 -- (rows made once; the ones past the game's list stay hidden)
@@ -186,7 +188,7 @@ function UI.OpenMinimapPage()
 	end
 end
 
-ns.Command("minimap", function(rest)
+part.Command("minimap", function(rest)
 	if rest == "page" or not UI.MinimapMenu then
 		UI.OpenMinimapPage()
 	elseif rest == "point" then

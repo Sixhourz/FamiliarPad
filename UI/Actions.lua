@@ -23,6 +23,8 @@
 --   UI.PlaceKeys(places, game): where it is, short: the first button's keys and "+2" for more.
 
 local _, ns = ...
+-- (The lifecycle: on with Gamepad mode. The spellbook kept is read again after it was off.)
+local part = ns.Part("ActionLists")
 local UI = ns.UI
 
 -- The spellbook: a list of { header = name, icon } and { action, text, icon, rank }. Read once and
@@ -31,16 +33,19 @@ local UI = ns.UI
 local spellsKept
 for _, event in ipairs({ "SPELLS_CHANGED",
 	"ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_LEVEL_UP" }) do
-	ns.On(event, function()
+	part.On(event, function()
 		spellsKept = nil
 	end)
 end
 -- (Show All Spell Ranks changed in the game's spellbook too: read again.)
-ns.On("CVAR_UPDATE", function(_, name)
+part.On("CVAR_UPDATE", function(_, name)
 	if type(name) == "string" and name:lower() == "showallspellranks" then
 		spellsKept = nil
 	end
 end)
+function part.Enable()
+	spellsKept = nil
+end
 local SpellsNow
 local function Spells()
 	if not spellsKept then
