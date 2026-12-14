@@ -24,6 +24,7 @@ local S, C = UI.SIZES, UI.COLOR
 
 local Setup = {}
 UI.Setup = Setup
+local part = ns.Part("Setup")
 
 local WELCOME_W, WELCOME_H = 1000, 560
 local STRIP_W = 780
@@ -316,7 +317,7 @@ local function Make()
 	frame.dim:EnableMouse(false)
 	UI.Fill(frame.dim:CreateTexture(nil, "BACKGROUND"), { 0, 0, 0, 0.55 }):SetAllPoints()
 	frame.dim:Hide()
-	ns.HookScript(frame, "OnHide", function() frame.dim:Hide() end, "setup dim")
+	frame:HookScript("OnHide", function() frame.dim:Hide() end) -- (its own frame: on a close with Gamepad mode off too)
 
 	-- Custom's progress (not tabs: L1 / R1 don't move it): Custom, a dot for each page, Step 2 of 3.
 	frame.progress = CreateFrame("Frame", nil, frame)
@@ -475,7 +476,7 @@ local function Make()
 	frame:SetScript("OnGamePadButtonDown", function(self, key)
 		-- (On Targeting, L1 and R1 go through to the game: the choice being tried works there.)
 		local through = Setup.Through(key)
-		self:SetPropagateKeyboardInput(through and true or false)
+		UI.PassKey(self, through)
 		if not through then
 			Setup.Pad(UI.KeySpot(key))
 		elseif state.page == "moving" then
@@ -483,7 +484,7 @@ local function Make()
 		end
 	end)
 	frame:SetScript("OnGamePadButtonUp", function(self, key)
-		self:SetPropagateKeyboardInput(Setup.Through(key))
+		UI.PassKey(self, Setup.Through(key))
 		if state.page == "bar" and (key == "PADLTRIGGER" or key == "PADRTRIGGER") then
 			Setup.Refresh()
 		end
@@ -491,7 +492,7 @@ local function Make()
 	frame:EnableKeyboard(true)
 	frame:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
-		self:SetPropagateKeyboardInput(not escape)
+		UI.PassKey(self, not escape)
 		if escape then
 			Setup.Finish()
 		end
@@ -1204,21 +1205,27 @@ function Setup.Pad(spot)
 	Setup.Refresh()
 end
 
--- Opens the guide on Welcome.
+-- The guide is one screen with three ways in (Open, OpenStrip, BackFromBind): Gamepad mode off and a
+-- fight refuse each in the owner, which hides FamiliarPad's window as it opens (Core/Lifecycle.lua).
+local screen, ways = nil, {}
 function Setup.Open()
-	if ns.Asleep() then
-		return
-	end
-	if InCombatLockdown() then
-		ns.Print("Setup waits until the fight is over.")
-		return
-	end
+	return screen.Open("guide")
+end
+function Setup.OpenStrip()
+	return screen.Open("strip")
+end
+function Setup.BackFromBind()
+	return screen.Open("back")
+end
+local function OpenNow(way)
 	if not frame then
 		Make()
 	end
-	if UI.window and UI.window:IsShown() then
-		UI.window:Hide()
-	end
+	return ways[way]()
+end
+
+-- Opens the guide on Welcome.
+function ways.guide()
 	state.before = { device = ns.db.device, targeting = ns.OwnTargeting(), screens = ScreensNow(), moving = MovingNow() }
 	state.kept, state.result, state.showResult, state.other, state.note = {}, nil, false, nil, nil
 	state.pick = ScreensNow()
@@ -1228,16 +1235,7 @@ function Setup.Open()
 end
 
 -- Opens the guide's end strip by itself (Home's Try It on Sets or Bind): what was set stays.
-function Setup.OpenStrip()
-	if ns.Asleep() or InCombatLockdown() then
-		return
-	end
-	if not frame then
-		Make()
-	end
-	if UI.window and UI.window:IsShown() then
-		UI.window:Hide()
-	end
+function ways.strip()
 	state.before = { device = ns.db.device, targeting = ns.OwnTargeting(), screens = ScreensNow(), moving = MovingNow() }
 	state.kept, state.result, state.showResult, state.other, state.note = {}, nil, false, nil, nil
 	state.pick = ScreensNow()
@@ -1251,10 +1249,7 @@ end
 
 -- Quick Bind opened from the Bind step closed ({menu} Back to Setup): the guide comes back where it
 -- was, on the end page once Bind is done, else on Bind again (Skip is there).
-function Setup.BackFromBind()
-	if not frame or InCombatLockdown() then
-		return
-	end
+function ways.back()
 	state.strip = ns.FirstSteps.Saved().done.bind and "end" or "bind"
 	state.page = nil
 	frame:Show()
@@ -1312,12 +1307,10 @@ end
 ns.defaults.setupSeen = false
 ns.defaults.setsTried = false
 
--- A fight closes the guide, so every button is the player's again at once; what was only being
--- tried goes back (FamiliarPad's Targeting waits for the fight to end by itself).
-ns.On("PLAYER_REGEN_DISABLED", function()
-	if frame and frame:IsShown() then
-		Setup.Finish()
-	end
-end)
+-- The owner closes the guide as a fight starts (and with Gamepad mode off), so every button is the
+-- player's again at once; what was only being tried goes back (FamiliarPad's Targeting waits for the
+-- fight to end by itself).
+screen = part.Screen({ name = "Setup", Open = OpenNow, Close = function() Setup.Finish() end,
+	IsOpen = function() return frame ~= nil and frame:IsShown() end, overWindow = "hide" })
 
-ns.Command("setup", function() Setup.Open() end, "the setup guide")
+part.Command("setup", function() Setup.Open() end, "the setup guide")
