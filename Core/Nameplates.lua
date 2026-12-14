@@ -93,6 +93,8 @@ local function Start(force)
 		return
 	end
 	if InCombatLockdown() then
+		-- (A first on in a fight, a login or Gamepad mode turned on: set as it ends.)
+		ns.WhenSafe("nameplate start values", function() Start(force) end, { kind = "secure" })
 		return
 	end
 	saved.started = true
