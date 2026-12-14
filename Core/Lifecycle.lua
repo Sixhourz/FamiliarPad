@@ -34,9 +34,10 @@
 --   login, off   parts are off before their PLAYER_LOGIN handlers (kept, not lost); then Disable() in
 --                reverse order, so a setting held from the last session goes back (safe on a part that
 --                never enabled)
---   off to on    three passes over the parts, load order: each missed PLAYER_LOGIN handler (once ever),
---                each missed PLAYER_ENTERING_WORLD handler (with the last arguments), then Enable(). No other
---                event is replayed: a part that keeps a cache refreshes it in Enable().
+--   off to on    the login's order, over the parts in load order: each missed PLAYER_LOGIN handler (once
+--                ever), each missed PLAYER_ENTERING_WORLD handler (with the last arguments), then the
+--                ACTIVE_CHANGED message (true), then Enable(). No other event is replayed: a part that keeps
+--                a cache refreshes it in Enable().
 --   on to off    every part's on goes false at once (its doors stop), then Disable(), reverse load order
 --   fights       Disable() does at once what the game allows and asks ns.WhenSafe for the rest; the owner
 --                keeps no queue of its own
@@ -321,6 +322,9 @@ local function TurnOn()
 	for _, part in ipairs(changed) do
 		ReplayWorld(part)
 	end
+	-- (As at a login: the files not moved yet hear it after the parts' login handlers and before any
+	-- Enable, and a part's doors are open by then, so the binds it sets off are heard.)
+	ns.Send("ACTIVE_CHANGED", true)
 	for _, part in ipairs(changed) do
 		Begin(part)
 	end
@@ -362,7 +366,6 @@ local function LookAgain()
 	padOn = now
 	ns.Log("ui", "the game's Gamepad mode is %s: FamiliarPad is %s", now and "on" or "off", now and "on" or "off")
 	if now then
-		ns.Send("ACTIVE_CHANGED", true)
 		TurnOn()
 	else
 		TurnOff()
