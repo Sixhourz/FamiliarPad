@@ -92,6 +92,17 @@ function Run(ns)
 	check(not stays.keyFrame:IsShown(), "and its keys frame goes")
 	MOCK.LeaveCombat()
 	check(not Bound("TestScreenKeys") and not Bound("TestStayKeys"), "after the fight's queue: no key of a screen still bound")
+	-- Newest first is the order opened, not made: Opens (made last) opened first closes last.
+	opens.Open()
+	plain.Open()
+	MOCK.EnterCombat()
+	equal(Said(), "Plain fight, Opens fight", "a fight: the newest opened closes first")
+	MOCK.LeaveCombat()
+	opens.Open()
+	plain.Open()
+	MOCK.GamepadMode(false)
+	equal(Said(), "Plain padoff, Opens padoff, Stays padoff", "Gamepad mode off: the newest opened closes first, across parts")
+	MOCK.GamepadMode(true)
 
 	-- In a fight: Plain is refused with the game's red line, nothing queued; Opens and Stays open.
 	MOCK.EnterCombat()

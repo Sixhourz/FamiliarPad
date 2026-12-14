@@ -652,6 +652,15 @@ function Box.IsOpen()
 	return frame ~= nil and frame:IsShown() and state ~= nil
 end
 
+-- Keys the opener's snippet bound In Combat and nothing let go (the box closed by a mouse click, by
+-- Gamepad mode or its switch going off): off once out of the fight.
+local function LetGoFightKeys()
+	if opener and opener:GetAttribute("bound") and not Box.IsOpen() then
+		ns.KeyOwner.Clear("addon buttons in a fight", opener)
+		opener:SetAttribute("bound", nil)
+	end
+end
+
 function Box.Close(why)
 	if not Box.IsOpen() then
 		return
@@ -663,6 +672,9 @@ function Box.Close(why)
 	frame:Hide()
 	LeaveBox(why)
 	ns.Log("ui", "addon buttons: closed (%s)", why or "")
+	if opener and opener:GetAttribute("bound") then
+		ns.WhenSafe("addon buttons keys after a fight", LetGoFightKeys, { kind = "keys" })
+	end
 end
 
 -- Beside the minimap, on the side with room: its top right at the button's bottom left, as Minimap
@@ -902,29 +914,20 @@ function Box.Make()
 	mark:Hide()
 end
 
--- A fight: the box closes before the fight's lock (its own keys can't be let go in one). Only the
--- probe's box, listed by the game in a fight, stays.
-local function FightComing(why)
-	if Box.IsOpen() and not listed then
-		Box.Close(why)
+-- The game's warning that the fight's lock is coming (it can come before PLAYER_REGEN_DISABLED): the
+-- box closes through its screen, as the owner closes it at the fight's start, by the same Keep (only the
+-- probe's box, listed by the game in a fight, stays), so the two can never disagree.
+local function FightComing()
+	if Box.IsOpen() and not Box.screen.spec.Keep() then
+		Box.screen.Close("fight")
 	elseif Box.IsOpen() then
 		ns.Log("check", "addon buttons list: kept open and listed into a fight (listtest)")
 	end
 end
--- (A fight's start: the owner closes the box, Core/Lifecycle.lua.)
-part.On("PLAYER_REGEN_DISABLED", function()
-	-- (Keys the opener's snippet bound and nothing let go, the box closed by a mouse click: off after.)
-	ns.WhenSafe("addon buttons keys after a fight", function()
-		if opener and opener:GetAttribute("bound") and not Box.IsOpen() then
-			ns.KeyOwner.Clear("addon buttons in a fight", opener)
-			opener:SetAttribute("bound", nil)
-		end
-	end)
-end)
 part.On("ADDON_RESTRICTION_STATE_CHANGED", function(_, kind, phase)
 	local types, states = Enum and Enum.AddOnRestrictionType, Enum and Enum.AddOnRestrictionState
 	if types and states and kind == types.Combat and phase == states.Activating then
-		FightComing("the fight's lock coming")
+		FightComing()
 	end
 end)
 

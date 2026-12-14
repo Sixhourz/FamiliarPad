@@ -1148,7 +1148,6 @@ REGEN_START_REACTS = {
     "Core/Record.lua": "the recorder writes \"fight starts\"",
     "UI/Bar.lua": "the bar's look in a fight",
     "UI/GameBind.lua": "the spellbook's keys back to the game",
-    "UI/AddonButtons.lua": "keys the opener's snippet bound, let go after the fight",
     "UI/BagMoves.lua": "a held move stops and its row goes (the game's bags, no screen of FamiliarPad's)",
 }
 # Promise 11: a screen's own fight refusal for an open, UI.PadKeys outside the owner, and a file asking

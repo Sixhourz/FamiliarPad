@@ -234,6 +234,42 @@ function Run(ns)
 	MOCK.LeaveCombat()
 	check(questie:GetParent() == Minimap and not Box.Taken(questie), "the buttons go back when the fight ends")
 	MOCK.GamepadMode(true)
+
+	-- 9. Opened In Combat on the opener's keys, then Gamepad mode off, or its own switch Off, in that
+	-- fight: the box goes at once, nothing protected is written in the fight (the write guard), and
+	-- after it no key of the box is bound and the opener's "bound" is let go; none comes back at on.
+	local trouble = ns.Trouble()
+	local errorsBefore, refusedBefore = trouble.errors, trouble.refused.FamiliarPad or 0
+	local function BoxKeys()
+		for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PADDUP", "PADDDOWN", "PADDLEFT", "PADDRIGHT" }) do
+			if tostring(On(key)):find("FamiliarPadAddonButtons", 1, true) then
+				return key
+			end
+		end
+	end
+	for _, way in ipairs({ "Gamepad mode off", "its switch Off" }) do
+		check(Box.Taken(questie), way .. ": (taken in)")
+		MOCK.EnterCombat()
+		opener:Click("LeftButton")
+		MOCK.Flush()
+		check(Box.IsOpen() and BoxKeys() ~= nil, way .. ": (open In Combat on the opener's keys)")
+		if way == "Gamepad mode off" then
+			MOCK.GamepadMode(false)
+		else
+			ns.db.addonButtons.on = false
+			Box.Gather()
+		end
+		check(not Box.IsOpen(), way .. " in the fight: the box goes at once")
+		MOCK.LeaveCombat()
+		equal(BoxKeys(), nil, way .. ": after the fight no key of the box is bound")
+		check(not opener:GetAttribute("bound"), way .. ": the opener's keys let go")
+		MOCK.GamepadMode(true)
+		ns.db.addonButtons.on = true
+		Box.Gather()
+		equal(BoxKeys(), nil, way .. ": on again, none of its keys comes back")
+	end
+	equal(trouble.errors, errorsBefore, "no Lua error on either way")
+	equal(trouble.refused.FamiliarPad or 0, refusedBefore, "and nothing blocked (the write guard)")
 	ns.db.addonButtons.on = false
 	Box.Gather()
 	LibStub, DropDownList1 = nil, nil

@@ -181,10 +181,25 @@ local function Stop(part)
 	StopTickers(part)
 end
 
--- A part going off: its open screens close first (in a fight too), and their keys go.
+-- The open ones of a list of screens, the newest opened first (Edit Mode over the window, the name box
+-- over the keyboard).
+local function NewestFirst(list)
+	local open = {}
+	for _, screen in ipairs(list) do
+		if screen.IsOpen() then
+			table.insert(open, screen)
+		end
+	end
+	table.sort(open, function(a, b) return a.at > b.at end)
+	return open
+end
+
+-- A part going off: its open screens close first (in a fight too), the newest first, and their keys go.
 local function CloseScreens(part, why)
-	for _, screen in ipairs(part.screens) do
+	for _, screen in ipairs(NewestFirst(part.screens)) do
 		screen.Close(why)
+	end
+	for _, screen in ipairs(part.screens) do
 		if screen.keys and screen.keys:IsShown() then
 			screen.keys:Hide()
 		end
@@ -446,6 +461,16 @@ local function TurnOff()
 			table.insert(changed, part)
 		end
 	end
+	-- (Every screen of theirs first, the newest opened first across the parts, then each Disable.)
+	local open = {}
+	for _, part in ipairs(changed) do
+		for _, screen in ipairs(part.screens) do
+			table.insert(open, screen)
+		end
+	end
+	for _, screen in ipairs(NewestFirst(open)) do
+		screen.Close("padoff")
+	end
 	for i = #changed, 1, -1 do
 		CloseScreens(changed[i], "padoff")
 		Call(changed[i], "Disable")
@@ -520,14 +545,15 @@ end)
 -- A fight starts: each part that sleeps goes off at once (the event comes before the lockdown), in
 -- reverse load order as Gamepad mode off does; they wake in load order (each one's queue slot).
 ns.On("PLAYER_REGEN_DISABLED", function()
-	-- Every open screen closes, newest first, but one that stays; every screen's keys go.
-	for i = #screens, 1, -1 do
-		local screen = screens[i]
+	-- Every open screen closes, the newest opened first, but one that stays; every screen's keys go.
+	for _, screen in ipairs(NewestFirst(screens)) do
 		local spec = screen.spec
 		local stays = spec.fight == "stays" or (spec.fight == "opens" and spec.Keep and spec.Keep())
 		if not stays then
 			screen.Close("fight")
 		end
+	end
+	for _, screen in ipairs(screens) do
 		if screen.keys and screen.keys:IsShown() then
 			screen.keys:Hide()
 		end

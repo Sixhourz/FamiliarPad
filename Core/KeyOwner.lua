@@ -166,6 +166,11 @@ function K.Clear(owner, gameFrame)
 			claims[other] = nil
 		end
 	end
+	-- (Keys a secure snippet bound on its own frame, declared: never claims, so they come off that frame,
+	-- asleep too. Out of a fight only, as any write.)
+	if declared[owner] and gameFrame and (K.On() or asleep) and not InCombatLockdown() then
+		ClearOverrideBindings(gameFrame)
+	end
 	if not K.On() then
 		if not asleep then
 			ClearOverrideBindings(gameFrame)
