@@ -112,7 +112,7 @@ function Plate.New(spec)
 	end
 
 	local function Make()
-		frame = CreateFrame("Frame", nil, UIParent)
+		frame = CreateFrame("Frame", nil, ns.Layer)
 		UI.Name(frame, spec.frameName)
 		frame:SetHeight(HEIGHT)
 		frame:SetFrameStrata("MEDIUM")

@@ -364,7 +364,7 @@ local function Line(parent, width, name)
 end
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Sized(frame) -- (the window's text sizes: redesign group 4)
 	UI.Name(frame, "chat")
 	frame:SetSize(W, H)

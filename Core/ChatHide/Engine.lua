@@ -449,7 +449,7 @@ end
 
 -- The Chat Button: Forever Chat Toggle's floating button, placed in FamiliarPad Edit Mode (no drag).
 local function CreateButton()
-    button = CreateFrame("Button", nil, UIParent)
+    button = CreateFrame("Button", nil, ns.Layer)
     NS.button = button
     button:SetSize(BUTTON_SIZE, BUTTON_SIZE)
     PlaceButton()

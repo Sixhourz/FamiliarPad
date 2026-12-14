@@ -109,7 +109,7 @@ end
 local function Drive()
 	local on = ns.Active() and ns.GroupWalkTakes() and IsInGroup and IsInGroup() and true or false
 	if on and not driver then
-		driver = CreateFrame("Frame", nil, UIParent)
+		driver = CreateFrame("Frame", nil, ns.Layer)
 		local since = 0
 		driver:SetScript("OnUpdate", function(_, elapsed)
 			since = since + elapsed

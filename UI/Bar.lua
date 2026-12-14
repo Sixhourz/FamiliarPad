@@ -1323,7 +1323,7 @@ function Bar.Make()
 	if root then
 		return root
 	end
-	root = CreateFrame("Frame", nil, UIParent)
+	root = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(root, "bar")
 	root:SetSize(680, 220)
 	root:SetFrameStrata("MEDIUM")

@@ -423,7 +423,7 @@ function Feed.Init(db, isHidden)
     Feed.InitDB(db)
     if Feed.listener then return end
     Feed.model = Feed.NewModel()
-    holder = CreateFrame('Frame', nil, UIParent)
+    holder = CreateFrame('Frame', nil, ns.Layer)
     Feed.holder = holder
     holder:SetFrameStrata('LOW')
     Feed.Place()

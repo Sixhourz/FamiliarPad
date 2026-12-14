@@ -1189,7 +1189,7 @@ function Quick.Update()
 end
 
 local function Make()
-	overlay = CreateFrame("Frame", nil, UIParent)
+	overlay = CreateFrame("Frame", nil, ns.Layer)
 	UI.Sized(overlay) -- (the window's text sizes: redesign group 4)
 	UI.Name(overlay, "quick")
 	overlay:SetAllPoints(UIParent)
@@ -1297,7 +1297,7 @@ local function Make()
 	overlay.extras, overlay.extraList = extras, {}
 
 	-- The flyout, over the lit bar: a frame of its own, so it can be made smaller as a whole.
-	local hostFrame = CreateFrame("Frame", nil, UIParent)
+	local hostFrame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Sized(hostFrame) -- (the window's text sizes: redesign group 4)
 	UI.Name(hostFrame, "quick.flyout")
 	hostFrame:SetFrameStrata("FULLSCREEN")

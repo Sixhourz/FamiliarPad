@@ -72,7 +72,7 @@ local function Cross()
 	if cross then
 		return cross
 	end
-	cross = CreateFrame("Frame", nil, UIParent)
+	cross = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(cross, "holdtimer.cross")
 	cross:SetFrameStrata("MEDIUM") -- (the crosshair is LOW)
 	cross:EnableMouse(false)

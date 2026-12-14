@@ -51,7 +51,7 @@ local GAP = 3 -- (between the tag and what it is clear of)
 local mark
 
 local function Make()
-	mark = CreateFrame("Frame", nil, UIParent)
+	mark = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(mark, "quick.mark", "overhang")
 	mark:SetFrameStrata("FULLSCREEN")
 	mark.ring = mark:CreateTexture(nil, "OVERLAY", nil, 3)
@@ -323,7 +323,7 @@ function Mark.Hide()
 	mark.flashGroup:Stop()
 	mark.lifted.glide:Stop()
 	mark:Hide()
-	mark:SetParent(UIParent)
+	mark:SetParent(ns.Layer)
 end
 
 function Mark.Frame()

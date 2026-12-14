@@ -291,7 +291,7 @@ function CastBar.Target()
 		Try("target alpha", function() bar:SetAlpha(alpha) end)
 	end
 	if not CastBar.edge then
-		local edge = CreateFrame("Frame", nil, UIParent)
+		local edge = CreateFrame("Frame", nil, ns.Layer)
 		UI.Name(edge, "castbar.edge")
 		edge:SetPoint("TOPLEFT", bar, "TOPLEFT", -2, 2)
 		edge:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 2, -2)
@@ -369,7 +369,7 @@ end
 -- shade, frame, then the pip and the finished glow on top; the spell's picture at its left end, a
 -- little taller than the bar, with the game's shield on it when the cast can't be interrupted.
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(frame, "castbar")
 	frame:SetHeight(18)
 	frame:SetFrameStrata("MEDIUM")
@@ -591,7 +591,7 @@ local function Sample(key)
 	if sample then
 		return sample
 	end
-	sample = CreateFrame("Frame", nil, UIParent)
+	sample = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(sample, "castbar.sample", "overlay")
 	sample:SetFrameStrata("HIGH")
 	local function Art(layer, sub, atlas)

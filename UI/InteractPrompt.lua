@@ -202,7 +202,7 @@ function Prompt.DressPlate(plate, height)
 end
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(frame, "prompt")
 	frame:SetHeight(HEIGHT)
 	frame:SetFrameStrata("MEDIUM")

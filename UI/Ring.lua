@@ -421,7 +421,7 @@ end
 local notice
 function UI.Notice(text)
 	if not notice then
-		notice = CreateFrame("Frame", nil, UIParent)
+		notice = CreateFrame("Frame", nil, ns.Layer)
 		notice:SetFrameStrata("DIALOG")
 		notice:SetSize(400, 40)
 		notice:SetPoint("CENTER", UIParent, "CENTER", 0, -160)
@@ -631,7 +631,7 @@ function UI.RingDemo(on, replay, which)
 		return nil
 	end
 	if not demo then
-		demo = { frame = CreateFrame("Frame", nil, UIParent) }
+		demo = { frame = CreateFrame("Frame", nil, ns.Layer) }
 		demo.frame:SetFrameStrata("MEDIUM")
 		demo.frame:Hide()
 		demos[which] = demo

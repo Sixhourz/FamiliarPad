@@ -280,7 +280,7 @@ local function Dial(dial, value)
 end
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(frame, "setup")
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(true)
@@ -308,7 +308,7 @@ local function Make()
 	-- While the strip holds the controller on the real bar, the world behind goes dark (the author, 12 Dec:
 	-- make it clear the guide is front and centre and other presses do nothing). Under every
 	-- frame of the interface: the bar, the strip and the game's own frames stay bright.
-	frame.dim = CreateFrame("Frame", nil, UIParent)
+	frame.dim = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(frame.dim, "setup.dim", "overlay")
 	frame.dim:SetFrameStrata("BACKGROUND")
 	frame.dim:SetFrameLevel(0)
@@ -453,7 +453,7 @@ local function Make()
 
 	-- Beside the docked guide, on the game: the controller's picture (Your controller) and the
 	-- Live tag naming what is being tried (UI/Live.lua's look: the text colour, never gold).
-	side = CreateFrame("Frame", nil, UIParent)
+	side = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(side, "setup.side")
 	side:SetFrameStrata("DIALOG")
 	side:Hide()

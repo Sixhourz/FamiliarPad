@@ -476,7 +476,7 @@ local function Ring()
 	if ring then
 		return ring
 	end
-	ring = CreateFrame("Frame", nil, UIParent)
+	ring = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(ring, "bagmoves.ring")
 	ring:SetFrameStrata("DIALOG")
 	ring:EnableMouse(false)

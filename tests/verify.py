@@ -1130,6 +1130,44 @@ def part_problems():
     return problems
 
 
+# THE layer (the lifecycle, step 4): FamiliarPad's own unprotected top-level frames hang from ns.Layer
+# (Core/Layer.lua), hidden with Gamepad mode off, never straight from UIParent. A frame made with a Secure
+# template stays on UIParent (tests/test_padoff_clean.lua checks the layer holds no protected frame).
+# LAYER_KEPT: files whose plain frames stay on UIParent, with the reason. LAYER_WAITING: files not moved yet
+# (the second lifecycle build holds them); it only shrinks.
+LAYER_KEPT = {
+    "Core/Layer.lua": "the layer itself",
+    "Core/Record.lua": "the wheel test's probe, a named button the game's keys click (a developer tool)",
+    "Core/NewRank.lua": "the New Rank button, a named button the game's keys click",
+    "UI/GameBind.lua": "the spellbook keys' owner, a named button the game's keys click",
+    "UI/TextBox.lua": "the copy box of /fpad debug and /fpad check, which work with Gamepad mode off",
+    "UI/ListTest.lua": "/fpad listtest, a developer tool",
+}
+LAYER_WAITING = {
+    "Core/StickHold.lua", "UI/Healer.lua", "UI/Shell.lua",
+}
+ON_UIPARENT = re.compile(r'CreateFrame\([^)]*UIParent|SetParent\(\s*UIParent\s*\)')
+
+
+def layer_problems():
+    problems = []
+    waiting_seen = set()
+    for name in toc_files():
+        rel = name.replace("\\", "/")
+        text = (ADDON / rel).read_text(encoding="utf-8")
+        for number, line in enumerate(text.splitlines(), 1):
+            code = line.split("--", 1)[0]
+            if not ON_UIPARENT.search(code) or "Secure" in code:
+                continue
+            if rel in LAYER_WAITING:
+                waiting_seen.add(rel)
+            elif rel not in LAYER_KEPT:
+                problems.append(f"{rel}:{number}: a frame of FamiliarPad's straight on UIParent: make it on ns.Layer (Core/Layer.lua), or list the file in LAYER_KEPT in verify.py with why")
+    for rel in LAYER_WAITING - waiting_seen:
+        problems.append(f"{rel}: on LAYER_WAITING in verify.py but makes no frame on UIParent: take it off (the list only shrinks)")
+    return problems
+
+
 # THE owner of the keys (the restructure, step B4): every key binding FamiliarPad writes from Lua goes
 # through ns.KeyOwner (Core/KeyOwner.lua); a snippet's own (self:SetBindingClick) stays in secure code and
 # is declared there. A call of the game's binding functions anywhere else fails. Hide Chat never binds.
@@ -1272,7 +1310,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems() + layer_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad

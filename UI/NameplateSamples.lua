@@ -157,7 +157,7 @@ local function MakeSample(parent)
 end
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(frame, "nameplate.samples")
 	frame:SetFrameStrata("HIGH")
 	frame.top = MakeSample(frame)

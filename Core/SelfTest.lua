@@ -57,6 +57,8 @@ function ns.SelfTestLines()
 	else
 		Add(false, "The check could not run (%s)", tostring(lines))
 	end
+	-- (The layer FamiliarPad's own frames hang from: hidden with Gamepad mode off, so never protected.)
+	Add(ns.Layer ~= nil and not ns.Layer:IsProtected(), "FamiliarPad's layer is not protected")
 	local trouble = ns.Trouble()
 	Add(trouble.errors == 0, "FamiliarPad's Lua errors since login or /reload: %d", trouble.errors)
 	local ours, others = trouble.refused.FamiliarPad or 0, {}

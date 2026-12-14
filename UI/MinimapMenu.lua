@@ -253,7 +253,7 @@ end
 Menu.Stick = Stick
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Sized(frame)
 	UI.Name(frame, "minimapmenu")
 	frame:SetFrameStrata("FULLSCREEN_DIALOG")

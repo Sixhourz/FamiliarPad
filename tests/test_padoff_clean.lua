@@ -42,6 +42,7 @@ local NOTHING_TO_SWITCH = {
 	"NameplateStart", -- (on with Gamepad mode: sets the nameplate start values once)
 	"MainMenu", -- (on with Gamepad mode)
 	"FirstStepsPlate", -- (on with Gamepad mode)
+	"Layer", -- (on with Gamepad mode: the frame FamiliarPad's own frames hang from)
 }
 
 local ROOT = "Interface/AddOns/FamiliarPad/"
@@ -393,6 +394,19 @@ function Run(ns)
 	check(UI.AddonButtons.Mark() and UI.AddonButtons.Mark():IsShown(), "on: Add-on Buttons' mark shows")
 	check(ns.Immersion.On() and ns.Immersion.Faded(DamageMeter), "on: Immersion Mode is on, the Damage Meter faded")
 	check(not ChatFrame1:IsShown(), "on: chat is hidden")
+	-- The layer holds no protected frame (secure frames stay on UIParent), with every feature on.
+	local protected = {}
+	local function Walk(frame)
+		for _, child in ipairs({ frame:GetChildren() }) do
+			if child:IsProtected() then
+				table.insert(protected, madeBy[child] or tostring(child))
+			end
+			Walk(child)
+		end
+	end
+	Walk(ns.Layer)
+	check(#protected == 0, "the layer holds no protected frame: " .. table.concat(protected, ", "))
+	check(not ns.Layer:IsProtected() and ns.Layer:IsShown(), "on: the layer shows, unprotected")
 
 	-- 3. Off: the game as it was.
 	MOCK.GamepadMode(false)
@@ -407,11 +421,12 @@ function Run(ns)
 	end
 	Faded(found, ns)
 	Compare(found, "Gamepad mode off")
+	check(not ns.Layer:IsShown(), "off: the layer is hidden")
 
 	-- 4. On again: all back.
 	MOCK.GamepadMode(true)
 	Wait(12)
-	check(UI.Bar.root:IsShown(), "on again: the bar is back")
+	check(UI.Bar.root:IsShown() and ns.Layer:IsShown(), "on again: the bar is back, the layer shown")
 	check(ns.BoundButtons() > 0, "and FamiliarPad's buttons are bound")
 	check(UI.AddonButtons.Mark() and UI.AddonButtons.Mark():IsShown(), "and Add-on Buttons' mark")
 	check(ns.Immersion.On() and ns.Immersion.Faded(DamageMeter), "Immersion Mode on again, the Damage Meter faded")

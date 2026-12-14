@@ -733,7 +733,7 @@ function Box.Make()
 	if frame then
 		return
 	end
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Sized(frame)
 	UI.Name(frame, "addonbuttons")
 	frame:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -857,7 +857,7 @@ function Box.Make()
 	-- (blizzard_minimap camelot addoncompartment.xml 8539476: the atlas at its size, the count in
 	-- GameFontHighlightSmall at 0.9, a light ADD wash on mouse over and press).
 	local map = Game.Named("Minimap")
-	mark = CreateFrame("Button", nil, map or UIParent)
+	mark = CreateFrame("Button", nil, map or ns.Layer)
 	UI.Name(mark, "addonbuttons.mark")
 	mark:SetSize(MARK_W, MARK_H)
 	mark:SetFrameLevel((map and map:GetFrameLevel() or 1) + 8)

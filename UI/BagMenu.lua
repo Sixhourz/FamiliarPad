@@ -332,7 +332,7 @@ end
 Menu.Pad = Pad
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Sized(frame)
 	UI.Name(frame, "bagmenu")
 	frame:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -392,7 +392,7 @@ local function Make()
 	end
 	frame.hintBar, frame.hintTexts = hints, {}
 	-- Inspect: FamiliarPad's own model, beside the list.
-	model = CreateFrame("DressUpModel", nil, UIParent)
+	model = CreateFrame("DressUpModel", nil, ns.Layer)
 	UI.Name(model, "bagmenu.model")
 	model:SetFrameStrata("FULLSCREEN_DIALOG")
 	model:SetSize(MODEL_W, MODEL_H)

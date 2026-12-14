@@ -369,7 +369,7 @@ local function Make()
 	if root then
 		return root
 	end
-	root = CreateFrame("Frame", nil, UIParent)
+	root = CreateFrame("Frame", nil, ns.Layer)
 	UI.Sized(root)
 	UI.Name(root, "progress")
 	root:SetFrameStrata("MEDIUM")
@@ -410,7 +410,7 @@ end
 -- The Rings look ------------------------------------------------------------------------------------
 
 local function MakeRing(name, small)
-	local ring = CreateFrame("Frame", nil, UIParent)
+	local ring = CreateFrame("Frame", nil, ns.Layer)
 	UI.Sized(ring)
 	UI.Name(ring, name)
 	ring:SetFrameStrata("MEDIUM")

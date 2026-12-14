@@ -209,7 +209,7 @@ local function Draw(dial, angle)
 end
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(frame, "moving.dials")
 	frame:SetFrameStrata("HIGH")
 	frame:SetSize(4 * RADIUS + GAP + 32, 34 + 2 * RADIUS + 16 + 36 + 72) -- (title, dials, captions, two lines of verdict)

@@ -25,7 +25,7 @@ local GREEN = { 0.275, 0.788, 0.353, 1 }
 local frame, driver
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(frame, "firststeps.plate")
 	frame:SetHeight(HEIGHT)
 	frame:SetFrameStrata("MEDIUM")
@@ -201,7 +201,7 @@ function Plate.ShowChips(row, at, focus)
 end
 
 -- The driver: a frame of its own that is always shown, so the plate can come back by itself.
-driver = CreateFrame("Frame", nil, UIParent)
+driver = CreateFrame("Frame", nil, ns.Layer)
 UI.Name(driver, "firststeps.driver")
 driver:SetScript("OnUpdate", function(_, elapsed) Plate.Update(elapsed) end)
 function part.Enable()

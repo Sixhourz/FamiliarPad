@@ -53,7 +53,7 @@ local function Try(what, fn, ...)
 end
 
 local function MakeMark()
-	mark = CreateFrame("Frame", nil, UIParent)
+	mark = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(mark, "live.mark", "overhang")
 	mark:SetFrameStrata("HIGH")
 	mark.lines = { UI.Line(mark, "TOP"), UI.Line(mark, "BOTTOM"), UI.Line(mark, "LEFT"), UI.Line(mark, "RIGHT") }
@@ -86,7 +86,7 @@ function Live.Mark(target, text)
 	mark.target = target
 	if not target then
 		mark:Hide()
-		mark:SetParent(UIParent)
+		mark:SetParent(ns.Layer)
 		return
 	end
 	mark:SetParent(target)
@@ -396,7 +396,7 @@ Watch = function(region, words)
 		return
 	end
 	if not watch then
-		watch = CreateFrame("Frame", nil, UIParent)
+		watch = CreateFrame("Frame", nil, ns.Layer)
 		UI.Name(watch, "live.watch", "overhang")
 		watch.text = UI.Text(watch, "GameFontNormalSmall", C.text)
 		watch.text.keySize = 16

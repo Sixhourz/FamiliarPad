@@ -100,7 +100,7 @@ end
 Ring.NewSweep, Ring.Sweep, Ring.ART = NewSweep, Sweep, RING
 
 local function Make()
-	frame = CreateFrame("Frame", nil, UIParent)
+	frame = CreateFrame("Frame", nil, ns.Layer)
 	UI.Name(frame, "castring")
 	frame:SetFrameStrata("MEDIUM") -- (the crosshair is LOW; the hold timer's copy is MEDIUM too)
 	frame:EnableMouse(false)

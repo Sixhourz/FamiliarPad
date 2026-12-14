@@ -209,7 +209,7 @@ function Toast.Init(saved, chatButton, clicked, hidden)
     if holder then return end
     model = NS.Feed.NewModel()
     Toast.model = model
-    holder = CreateFrame('Frame', nil, UIParent)
+    holder = CreateFrame('Frame', nil, ns.Layer)
     Toast.holder = holder
     holder:SetSize(WIDTH, 1)
     holder:SetFrameStrata('HIGH')

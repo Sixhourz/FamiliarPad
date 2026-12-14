@@ -604,7 +604,7 @@ function GameBags.Sample(on)
 		return nil
 	end
 	if not sample then
-		sample = CreateFrame("Frame", nil, UIParent)
+		sample = CreateFrame("Frame", nil, ns.Layer)
 		UI.Name(sample, "gamebags.sample", "overlay")
 		sample:SetFrameStrata("MEDIUM")
 		sample:EnableMouse(false)

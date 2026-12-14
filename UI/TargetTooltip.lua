@@ -145,7 +145,7 @@ local function Frame()
 	if not frame then
 		-- (Named: GameTooltipTemplate finds its lines by the tooltip's name. The one named
 		-- tooltip the tests allow, with its lines.)
-		frame = CreateFrame("GameTooltip", "FamiliarPadTargetTooltip", UIParent, "GameTooltipTemplate")
+		frame = CreateFrame("GameTooltip", "FamiliarPadTargetTooltip", ns.Layer, "GameTooltipTemplate")
 		pcall(QuietHealthBar, frame)
 		frame:Hide()
 		-- (Again a frame later: the game may name the unit just after it shows.)
