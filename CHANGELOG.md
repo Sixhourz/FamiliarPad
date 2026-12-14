@@ -4,6 +4,7 @@ Each release has a section, newest first: Added, Changed, Fixed, Removed, Known 
 Plain words: what a player notices, not what the code does.
 
 ## Unreleased
+- Logging in with the game's Gamepad mode off and turning it on during a fight: FamiliarPad says once that it comes on when the fight ends (In Combat), and does then, with nothing blocked. Turned off again before the end, it stays off.
 - In a fight, Quick Bind, Edit Mode, the setup guide, the chat keyboard, Minimap Settings, the bag's Item Menu, Point at Minimap, `/fpad listtest` and FamiliarPad's window all say no the game's way: its red "You can't do that while in combat" line (before, some said it in chat in their own words and some said nothing). The chat keyboard's "Quick Chat works now" hint went with it.
 - Turning the game's Gamepad mode off now closes Edit Mode too (nothing saved), as it closes every other FamiliarPad screen; and the game's own {lb} picture under the party frames comes back (Walk Group Frames had left it hidden).
 - Add-on Buttons opened in a fight and closed in it (a click, Gamepad mode off, or its switch Off) gives its keys back as the fight ends. Before, they could stay until your next press of one.

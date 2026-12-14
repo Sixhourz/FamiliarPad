@@ -27,6 +27,11 @@ Not known yet (Unseen; each is a line on the in-game list):
 - whether Gamepad mode can change in a fight (the code allows it: Disable does at once what a fight allows
   and asks `ns.WhenSafe` for the rest);
 - whether unplugging the controller flips it;
+- what the game allows an add-on's login code to do when it first runs in a fight (Core/Press.lua's state
+  driver; in the twin its write guard stops it). So the first Gamepad mode on after a login with it off,
+  in a fight, waits for the fight's end in the owner: nothing comes on in it, one line says "In Combat"
+  (the overseers' ruling, 14 Dec; read in the code, unseen in the game).
+  Twin: tests/test_first_on_fight.lua "Gamepad mode on in a fight, the first since the login: FamiliarPad stays off"
 - whether FamiliarPad's layer (`ns.Layer`, a plain frame over `UIParent`) is unprotected in the real game,
   as in the twin (the self-test line "FamiliarPad's layer is not protected").
 

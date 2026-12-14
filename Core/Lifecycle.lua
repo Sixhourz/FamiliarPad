@@ -39,6 +39,8 @@
 --                ever), each missed PLAYER_ENTERING_WORLD handler (with the last arguments), then the
 --                ACTIVE_CHANGED message (true), then Enable(). No other event is replayed: a part that keeps
 --                a cache refreshes it in Enable().
+--   first on in a fight  after a login with the mode off: the whole turn-on waits for the fight's end (the
+--                parts' login handlers can't run in one); one line says so; off again first drops it
 --   on to off    every part's on goes false at once (its doors stop), then Disable(), reverse load order
 --   fights       Disable() does at once what the game allows and asks ns.WhenSafe for the rest; the owner
 --                keeps no queue of its own
@@ -79,6 +81,7 @@
 local _, ns = ...
 
 local OFF_LINE = "FamiliarPad is off while the game's Gamepad mode is off."
+local HOLD_LINE = "FamiliarPad comes on when the fight ends (In Combat)."
 
 local parts = {} -- in load order
 local screens = {} -- every part's screens, in the order made
@@ -87,6 +90,12 @@ local openedCount = 0
 local byName = {}
 local padOn = true -- the game's Gamepad mode, as last looked (on until the login look, as before)
 local looked = false -- the login look is done: parts' own switches may be asked
+local firstOnOwed = false -- the login was with the mode off, and no turn-on has run since
+local holding = false -- that first on came in a fight and waits for its end (below, LookAgain)
+-- What a refused open or /fpad word says while FamiliarPad is off: the mode, or the held first on.
+local function SayOff()
+	ns.Print(holding and HOLD_LINE or OFF_LINE)
+end
 
 local function PadModeOn()
 	-- (Enable Gamepad off: the game takes nothing from the pad at all.)
@@ -279,7 +288,7 @@ local function NewPart(name, opts)
 	function part.Command(word, fn, help)
 		ns.Command(word, function(...)
 			if not (part.always or padOn) then
-				ns.Print(OFF_LINE)
+				SayOff()
 				return
 			end
 			return fn(...)
@@ -330,7 +339,7 @@ local function NewPart(name, opts)
 		end
 		function screen.Open(...)
 			if not (part.always or padOn) then
-				ns.Print(OFF_LINE)
+				SayOff()
 				return false
 			end
 			if not part.on then
@@ -525,22 +534,48 @@ function ns.Asleep()
 	if padOn then
 		return false
 	end
-	ns.Print(OFF_LINE)
+	SayOff()
 	return true
 end
 
-local function LookAgain()
+-- The first on after a login with Gamepad mode off, in a fight: the parts' login handlers are still owed
+-- (Core/Press.lua's makes a state driver), and a fight forbids them. So the whole turn-on waits for the
+-- fight's end: parts stay off, nothing is replayed, no Setup or Enable; then the usual order, if the mode
+-- is still on. Mode off again first drops it; a /reload forgets it (a login in a fight is the login's own
+-- order). Later ons in a fight go at once, as their login handlers ran.
+local LookAgain
+local function HoldEnds()
+	holding = false
+	LookAgain()
+end
+
+function LookAgain()
 	-- (Before the login look the answer waits for it: a pad event can come first.)
 	if not looked then
 		return
 	end
 	local now = PadModeOn()
+	if holding and not now then
+		holding = false
+		ns.Log("ui", "the game's Gamepad mode is off again in the fight: the held turn-on is dropped")
+		return
+	end
+	if now and not padOn and firstOnOwed and InCombatLockdown() then
+		if not holding then
+			holding = true
+			ns.Log("ui", "the game's Gamepad mode is on in a fight, the first since an off login: FamiliarPad waits for its end")
+			ns.Print(HOLD_LINE)
+			ns.WhenSafe("gamepad mode first on", HoldEnds, { kind = "secure" })
+		end
+		return
+	end
 	if now == padOn then
 		return
 	end
 	padOn = now
 	ns.Log("ui", "the game's Gamepad mode is %s: FamiliarPad is %s", now and "on" or "off", now and "on" or "off")
 	if now then
+		firstOnOwed = false
 		TurnOn()
 	else
 		TurnOff()
@@ -558,6 +593,8 @@ ns.On("PLAYER_LOGIN", function()
 		part.asleep = part.sleeps and fight
 		part.on = Wanted(part)
 	end
+	firstOnOwed = not padOn
+	holding = false
 	ns.Log("ui", "login: the game's Gamepad mode is %s", padOn and "on" or "off")
 	-- (Files not moved yet hear it as before: FamiliarPad counted as on until now.)
 	if not padOn then
