@@ -33,6 +33,10 @@ local UI = ns.UI
 local C = UI.COLOR
 
 local Menu = {}
+-- Its part and screen (Core/Lifecycle.lua): refused while off and in a fight, closed as a fight starts,
+-- FamiliarPad's window hidden as it opens; every pad key the menu's while it shows (screen.Keys).
+local part = ns.Part("MinimapMenu")
+local screen
 UI.MinimapMenu = Menu
 
 local WIDTH, ROW_H, PAD, HINTS_H, ICON, MAX_ROWS = 260, UI.SIZES.smallRow, 10, 26, 18, 18
@@ -330,7 +334,7 @@ local function Make()
 	keys = CreateFrame("Button", "FamiliarPadMinimapMenu", UIParent, "SecureActionButtonTemplate")
 	keys:RegisterForClicks("AnyDown")
 	keys:Hide()
-	UI.PadKeys(frame, keys, "bottom", Pad)
+	screen.Keys(frame, keys, "bottom", Pad)
 	frame:HookScript("OnShow", function()
 		wait = 0
 		ns.StickHold("minimapmenu", { Camera = true })
@@ -343,16 +347,10 @@ local function Make()
 	frame:SetScript("OnUpdate", Stick)
 end
 
--- Opens it (promise 1). Returns false in a fight or asleep (the page is the way in then, nothing).
-function Menu.Open()
-	if ns.Asleep() or UI.RefuseInFight() then
-		return false
-	end
+-- Opens it (promise 1). The owner refuses it in a fight or while off (screen.Open).
+local function OpenNow()
 	if not frame then
 		Make()
-	end
-	if UI.window and UI.window:IsShown() then
-		UI.window:Hide() -- (FamiliarPad's own window: one thing has the pad at a time)
 	end
 	state = { rows = Rows(), at = 1, predicted = {} }
 	if #state.rows > MAX_ROWS then
@@ -367,6 +365,9 @@ function Menu.Open()
 	ns.Log("ui", "minimap menu: open (%d rows)", #state.rows)
 	return true
 end
+screen = part.Screen({ name = "Minimap Settings", Open = OpenNow, Close = function(why) Menu.Close(why) end,
+	IsOpen = function() return Menu.IsOpen() end, overWindow = "hide" })
+Menu.Open = screen.Open
 
 -- The bound special action Point at Minimap (the author, 12 Dec 5:26 PM CT): the menu opens already
 -- pointing, from its last row, and Circle closes it all.
@@ -385,7 +386,7 @@ function Menu.Point()
 end
 
 -- The game's list changed while open (a tracking spell learned, the game settled a spell's state).
-ns.On("MINIMAP_UPDATE_TRACKING", function()
+part.On("MINIMAP_UPDATE_TRACKING", function()
 	if not Menu.IsOpen() then
 		return
 	end

@@ -18,6 +18,10 @@ local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
 local Chat = {}
+-- Its part and screen (Core/Lifecycle.lua): the keyboard is refused while off and in a fight (Quick
+-- Chat's ring works in one), and closed as a fight starts; every pad key the keyboard's while it shows.
+local part = ns.Part("Chat")
+local screen
 UI.Chat = Chat
 
 -- (The keys are UI.Keyboard, the same keyboard as Search's; rule 9, redesign group 5.)
@@ -217,7 +221,7 @@ local function Send()
 		ns.Log("ui", "chat ran a slash command")
 		state.text, state.cursor, state.shift = "", 0, true
 		-- Closed a moment later, once the button has run it.
-		C_Timer.After(0.1, Chat.Close)
+		part.After(0.1, Chat.Close)
 		return true
 	end
 	if ns.SendChat(text, state.channel, state.target) then
@@ -495,19 +499,11 @@ local function Make()
 	frame.hintTexts = {}
 
 	frame:EnableKeyboard(true)
-	-- Keys go on to the game unless it is Escape; in a fight that can't be changed, so it is
-	-- set to "go on" before one starts (PLAYER_REGEN_DISABLED comes before the lockdown).
-	local function PassKeys()
-		if not InCombatLockdown() then
-			frame:SetPropagateKeyboardInput(true)
-		end
-	end
-	ns.On("PLAYER_REGEN_DISABLED", PassKeys)
+	-- Keys go on to the game unless it is Escape (UI.PassKey: left as it is in a fight; the keyboard
+	-- closes as one starts, Core/Lifecycle.lua).
 	frame:SetScript("OnKeyDown", function(self, key)
 		local escape = key == "ESCAPE"
-		if not InCombatLockdown() then -- blocked in combat
-			self:SetPropagateKeyboardInput(not escape)
-		end
+		UI.PassKey(self, not escape)
 		if escape then
 			Chat.Close()
 		end
@@ -515,7 +511,7 @@ local function Make()
 	frame:SetScript("OnShow", function()
 		local scale = math.min(1, (UIParent:GetWidth() * 0.9) / W, (UIParent:GetHeight() * 0.8) / H)
 		frame:SetScale(scale)
-		PassKeys()
+		UI.PassKey(frame, true)
 		ns.Log("ui", "open chat keyboard")
 	end)
 	frame:SetScript("OnHide", function()
@@ -527,7 +523,7 @@ local function Make()
 	run:SetAttribute("useOnKeyDown", true)
 	run:Hide()
 	-- (Menu's press runs "type1" only when Send has just set it for a slash command.)
-	UI.PadKeys(frame, run, "menu", function(spot)
+	screen.Keys(frame, run, "menu", function(spot)
 		if not InCombatLockdown() then
 			run:SetAttribute("type1", nil)
 		end
@@ -536,15 +532,8 @@ local function Make()
 end
 
 -- Opens the keyboard; "reply" opens it on Whisper to whoever whispered last.
--- Not in a fight: the pad must stay the player's (Quick Chat's ring works in one).
-function Chat.Open(how)
-	if ns.Asleep() then
-		return
-	end
-	if InCombatLockdown() then
-		ns.Print("The chat keyboard opens after the fight; Quick Chat works now.")
-		return
-	end
+-- Not in a fight: the pad must stay the player's (the owner refuses it, screen.Open).
+local function OpenNow(how)
 	if not frame then
 		Make()
 	end
@@ -604,6 +593,9 @@ function Chat.Close()
 		EndAsk()
 	end
 end
+screen = part.Screen({ name = "Chat Keyboard", Open = OpenNow, Close = function() Chat.Close() end,
+	IsOpen = function() return frame ~= nil and frame:IsShown() end })
+Chat.Open = screen.Open
 
 -- Asks for a short text (a ring's name) on the same keyboard, above FamiliarPad's window. done(text)
 -- runs on Options (Done) with the text trimmed; Circle leaves without it. Not in a fight.
@@ -645,7 +637,7 @@ function Chat.State()
 end
 
 -- (/fpad chat show, hide, toggle, auto, feedtest, toasttest are Hide Chat's: Core/ChatHide/Engine.lua.)
-ns.Command("chat", function(rest)
+part.Command("chat", function(rest)
 	if ns.ChatHide and ns.ChatHide.Command and ns.ChatHide.Command(rest) then
 		return
 	end

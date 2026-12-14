@@ -685,20 +685,11 @@ local function PlaceBox()
 	end
 end
 
-function Box.Open()
+-- (The owner, screen.Open, refuses it while off; FamiliarPad's window goes as it opens.)
+local function OpenNow()
 	local fight = InCombatLockdown()
 	if not frame then
 		Box.Make()
-	end
-	if not On() then
-		if ns.db.addonButtons.on then
-			return false -- (set On, off with the game's Gamepad mode: /fpad addons says so)
-		end
-		ns.Print("Add-on Buttons is Off: Interface › Combat Tools › Minimap Settings.")
-		return false
-	end
-	if not fight and UI.window and UI.window:IsShown() then
-		UI.window:Hide() -- (one thing has the pad at a time)
 	end
 	if not fight and UI.MinimapMenu and UI.MinimapMenu.IsOpen() then
 		UI.MinimapMenu.Close("add-on buttons")
@@ -720,6 +711,18 @@ function Box.Open()
 	ns.Log("ui", "addon buttons: open (%d)%s", #shown, fight and " In Combat" or "")
 	return true
 end
+
+-- Its screen (Core/Lifecycle.lua): opens in a fight too, on its own keys; closed as a fight starts but
+-- for the probe's box the game lists (listtest); its keys frame goes as a fight starts.
+Box.screen = part.Screen({ name = "Add-on Buttons", Open = OpenNow, Close = function(why) Box.Close(why) end,
+	IsOpen = function() return Box.IsOpen() end, fight = "opens", overWindow = "hide",
+	Keep = function() return listed end,
+	Off = function()
+		if not ns.db.addonButtons.on then
+			ns.Print("Add-on Buttons is Off: Interface › Combat Tools › Minimap Settings.")
+		end
+	end })
+Box.Open = Box.screen.Open
 
 function Box.Toggle()
 	if Box.IsOpen() then
@@ -783,7 +786,7 @@ function Box.Make()
 	keys = CreateFrame("Button", "FamiliarPadAddonButtons", UIParent, "SecureActionButtonTemplate")
 	keys:RegisterForClicks("AnyDown")
 	keys:Hide()
-	UI.PadKeys(keyHolder, keys, "bottom", Pad)
+	Box.screen.Keys(keyHolder, keys, "bottom", Pad)
 	-- In a fight (the author, 14 Dec: the box works in one, on FamiliarPad's own keys): Lua can't bind
 	-- keys then, so the special action is "/click FamiliarPadAddonButtonsOpen", and that button's secure
 	-- snippet binds the box's seven keys (D-pad, {bottom}, {left}, {right}) to the keys button, the way the
@@ -908,8 +911,8 @@ local function FightComing(why)
 		ns.Log("check", "addon buttons list: kept open and listed into a fight (listtest)")
 	end
 end
+-- (A fight's start: the owner closes the box, Core/Lifecycle.lua.)
 part.On("PLAYER_REGEN_DISABLED", function()
-	FightComing("a fight")
 	-- (Keys the opener's snippet bound and nothing let go, the box closed by a mouse click: off after.)
 	ns.WhenSafe("addon buttons keys after a fight", function()
 		if opener and opener:GetAttribute("bound") and not Box.IsOpen() then

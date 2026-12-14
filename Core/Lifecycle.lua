@@ -24,6 +24,7 @@
 --   part.on                                        the part's own state, for its own drawing code
 --   part.Enable(), part.Disable()                  the file's own, optional; called by the owner only
 --   part.Look()                                    asks its own switch again (after the setting changed)
+--   part.Screen(spec)                              one screen of the part's that takes the pad (below)
 --   part.Setup()                                   the file's own, optional: once in a session, out of a
 --                                                  fight, right before the first Enable (secure buttons
 --                                                  made on first use). In a fight it waits, and Enable and
@@ -46,6 +47,27 @@
 --                queue (ns.SafeSlot, kind secure, the part's load-order slot), once, if still wanted.
 --                A login in a fight (a /reload) starts it asleep.
 --
+-- Screens (the second build): a screen of FamiliarPad's that takes the pad is registered with its part,
+-- and the owner does for every one what each did by itself:
+--
+--   local screen = part.Screen({ name = "Minimap Settings", Open = OpenNow, Close = CloseNow,
+--       IsOpen = fn, fight = nil | "opens" | "stays", overWindow = nil | "hide", Off = fn, Keep = fn })
+--   screen.Open(...)     refused with Gamepad mode off (the one line), with the part's own switch off
+--                        (spec.Off() says it, if the screen says anything), and in a fight with the game's
+--                        red line (ns.RefuseInFight) unless fight is "opens" or "stays"; else spec.Open(...).
+--                        overWindow "hide": FamiliarPad's window goes as the screen opens.
+--   screen.Close(why)    spec.Close(why); why is "fight", "padoff" or the caller's own
+--   screen.IsOpen()
+--   screen.Keys(frame, button, spot, handler, skip)   every pad key is the screen's while frame shows
+--                        (UI.PadKeys, called here only); the keys frame is hidden as a fight starts, also
+--                        on a screen that stays
+--   ns.ScreenOpen()      the open screen that has the pad (the newest), or nil
+--   ns.RefuseInFight()   true in a fight, with the game's own red line (ERR_NOT_IN_COMBAT); nothing queued
+--
+-- A fight starts (PLAYER_REGEN_DISABLED, before the lockdown): every open screen closes, but one whose fight
+-- is "stays", or "opens" with spec.Keep() true. Its part goes off (Gamepad mode, its switch, a fight's
+-- sleep): its open screens close first, in a fight too.
+--
 -- Files not moved yet still ask ns.Active() and hear ns.Listen("ACTIVE_CHANGED") as before (the lifecycle's
 -- step 6 removes them). ns.AfterLoad is not a door: saved-settings defaults always run.
 
@@ -54,6 +76,8 @@ local _, ns = ...
 local OFF_LINE = "FamiliarPad is off while the game's Gamepad mode is off."
 
 local parts = {} -- in load order
+local screens = {} -- every part's screens, in the order made
+local openedCount = 0
 local byName = {}
 local padOn = true -- the game's Gamepad mode, as last looked (on until the login look, as before)
 local looked = false -- the login look is done: parts' own switches may be asked
@@ -157,6 +181,16 @@ local function Stop(part)
 	StopTickers(part)
 end
 
+-- A part going off: its open screens close first (in a fight too), and their keys go.
+local function CloseScreens(part, why)
+	for _, screen in ipairs(part.screens) do
+		screen.Close(why)
+		if screen.keys and screen.keys:IsShown() then
+			screen.keys:Hide()
+		end
+	end
+end
+
 local function Logged(part, on, why)
 	if ns.Log then
 		ns.Log("ui", "part %s %s (%s)", part.name, on and "on" or "off", why)
@@ -166,7 +200,7 @@ end
 local function NewPart(name, opts)
 	assert(opts.fight == nil or opts.fight == "sleep", "ns.Part: fight is \"sleep\" or nil")
 	local part = { name = name, on = true, always = opts.always, switch = opts.on, login = {}, world = {}, tickers = {},
-		life = 1, sleeps = opts.fight == "sleep", asleep = false }
+		life = 1, sleeps = opts.fight == "sleep", asleep = false, screens = {} }
 
 	function part.On(event, fn)
 		-- (A login handler added after the login would never run, nor be replayed.)
@@ -263,6 +297,53 @@ local function NewPart(name, opts)
 		end }
 	end
 
+	function part.Screen(spec)
+		assert(type(spec.name) == "string" and type(spec.Open) == "function" and type(spec.Close) == "function"
+			and type(spec.IsOpen) == "function", "part.Screen: name, Open, Close, IsOpen")
+		assert(spec.fight == nil or spec.fight == "opens" or spec.fight == "stays", "part.Screen: fight is \"opens\", \"stays\" or nil")
+		local screen = { name = spec.name, part = part, spec = spec, at = 0 }
+		function screen.IsOpen()
+			return spec.IsOpen() and true or false
+		end
+		function screen.Open(...)
+			if not (part.always or padOn) then
+				ns.Print(OFF_LINE)
+				return false
+			end
+			if not part.on then
+				if spec.Off then
+					spec.Off()
+				end
+				return false
+			end
+			if not spec.fight and ns.RefuseInFight() then
+				return false
+			end
+			local opened = spec.Open(...)
+			if opened ~= false and spec.IsOpen() then
+				openedCount = openedCount + 1
+				screen.at = openedCount
+				local window = ns.UI and ns.UI.window
+				if spec.overWindow == "hide" and window and window:IsShown() then
+					window:Hide() -- (one thing has the pad at a time)
+				end
+			end
+			return opened
+		end
+		function screen.Close(why)
+			if spec.IsOpen() then
+				ns.RunHandler(spec.name .. " close", spec.Close, why)
+			end
+		end
+		function screen.Keys(frame, button, spot, handler, skip)
+			screen.keys = frame
+			ns.UI.PadKeys(frame, button, spot, handler, skip)
+		end
+		table.insert(part.screens, screen)
+		table.insert(screens, screen)
+		return screen
+	end
+
 	function part.Look(why)
 		local want = Wanted(part)
 		if want == part.on then
@@ -276,6 +357,7 @@ local function NewPart(name, opts)
 			Begin(part)
 		else
 			Stop(part)
+			CloseScreens(part, why == "a fight" and "fight" or "off")
 			Call(part, "Disable")
 		end
 	end
@@ -305,6 +387,33 @@ function ns.Parts()
 end
 function ns.PartNamed(name)
 	return byName[name]
+end
+
+-- The open screen that has the pad (the newest opened), or nil.
+function ns.ScreenOpen()
+	local best
+	for _, screen in ipairs(screens) do
+		if screen.IsOpen() and (not best or screen.at > best.at) then
+			best = screen
+		end
+	end
+	return best
+end
+function ns.Screens()
+	return screens
+end
+
+-- In a fight: the game's own words in its red error line, and true; nothing is queued.
+function ns.RefuseInFight()
+	if not InCombatLockdown() then
+		return false
+	end
+	local text = ERR_NOT_IN_COMBAT or "You can't do that while in combat"
+	if UIErrorsFrame and UIErrorsFrame.AddMessage then
+		UIErrorsFrame:AddMessage(text, 1, 0.1, 0.1, 1)
+	end
+	ns.Log("ui", "not opened: in a fight")
+	return true
 end
 
 -- Gamepad mode changed: every part follows.
@@ -338,6 +447,7 @@ local function TurnOff()
 		end
 	end
 	for i = #changed, 1, -1 do
+		CloseScreens(changed[i], "padoff")
 		Call(changed[i], "Disable")
 	end
 end
@@ -410,6 +520,18 @@ end)
 -- A fight starts: each part that sleeps goes off at once (the event comes before the lockdown), in
 -- reverse load order as Gamepad mode off does; they wake in load order (each one's queue slot).
 ns.On("PLAYER_REGEN_DISABLED", function()
+	-- Every open screen closes, newest first, but one that stays; every screen's keys go.
+	for i = #screens, 1, -1 do
+		local screen = screens[i]
+		local spec = screen.spec
+		local stays = spec.fight == "stays" or (spec.fight == "opens" and spec.Keep and spec.Keep())
+		if not stays then
+			screen.Close("fight")
+		end
+		if screen.keys and screen.keys:IsShown() then
+			screen.keys:Hide()
+		end
+	end
 	for i = #parts, 1, -1 do
 		local part = parts[i]
 		if part.sleeps and not part.asleep then

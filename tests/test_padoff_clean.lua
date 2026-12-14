@@ -42,6 +42,10 @@ local NOTHING_TO_SWITCH = {
 	"GameMenu",
 	"Targeting", -- (FamiliarPad's Targeting set On in the scene)
 	"StickHold",
+	-- (Screens of the second build: on with Gamepad mode, nothing open in the scene.)
+	"BagMenu",
+	"MinimapMenu",
+	"Chat",
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 	"KeyOwner", -- (on with Gamepad mode: the keys FamiliarPad binds)
 }

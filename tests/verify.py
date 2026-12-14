@@ -1067,11 +1067,8 @@ PART_WAITING = {
     "UI/Pages/Search.lua",
     "UI/GameBags.lua",
     "UI/GameTracker.lua",
-    "UI/BagMenu.lua",
     "UI/MinimapPoint.lua",
-    "UI/MinimapMenu.lua",
     "UI/BagMoves.lua",
-    "UI/Chat.lua",
     "UI/Setup.lua",
     "UI/ListTest.lua",
 }
@@ -1177,6 +1174,79 @@ LEDGER_KEPT = {
 }
 LEDGER_WAITING = set()
 RAW_SETTING_WRITE = re.compile(r'(?<![\w.])(SetCVar|C_CVar\.SetCVar|C_CVar\.SetCVarBitfield)\s*\(|C_CVar\.SetCVarBitfield')
+
+
+# The second lifecycle build's screens (Core/Lifecycle.lua, part.Screen; promises 1 and 11).
+# Promise 1: Core/Lifecycle.lua is the one file that listens to PLAYER_REGEN_DISABLED to close or stop
+# something. REGEN_START_WAITING lists the files that still do (it only shrinks); REGEN_START_REACTS the
+# files that only react to a fight's start, each with why.
+REGEN_START_WAITING = {
+    "UI/Shell.lua",  # the window closes (step E)
+    "UI/QuickBind.lua",  # Quick Bind closes (step E)
+    "UI/EditMode.lua",  # Edit Mode closes (step E)
+    "UI/Setup.lua",  # the setup guide closes (step E)
+    "UI/MinimapPoint.lua",  # Point at Minimap stops (step E)
+    "UI/ListTest.lua",  # the list test's window goes (step E)
+}
+REGEN_START_REACTS = {
+    "Core/Lifecycle.lua": "the owner",
+    "Core/Interact.lua": "the Interact Prompt's mark back to the button's own action",
+    "Core/NewRank.lua": "a held New Rank press let go, the plate told",
+    "Core/MainMenu.lua": "the Game Menu arm's key and the Start key given back (keys, no screen)",
+    "Core/Record.lua": "the recorder writes \"fight starts\"",
+    "UI/Bar.lua": "the bar's look in a fight",
+    "UI/GameBind.lua": "the spellbook's keys back to the game",
+    "UI/AddonButtons.lua": "keys the opener's snippet bound, let go after the fight",
+    "UI/BagMoves.lua": "a held move stops and its row goes (the game's bags, no screen of FamiliarPad's)",
+}
+# Promise 11: a screen's own fight refusal for an open, UI.PadKeys outside the owner, and a file asking
+# another screen whether it is open (ns.ScreenOpen, screen.IsOpen) fail; the waiting lists only shrink.
+SCREEN_REFUSAL = re.compile(r"can't open in combat|waits until the fight|opens after the fight")
+SCREEN_REFUSAL_WAITING = {"UI/EditMode.lua", "UI/QuickBind.lua", "UI/Setup.lua"}
+SCREEN_REFUSAL_KEPT = {"Core/ChatHide/Engine.lua": "Hide Chat's own guard (rule 11)"}
+SCREEN_ASK = re.compile(r"UI\.(\w+)\.IsOpen\(\)|UI\.window:IsShown\(\)")
+SCREEN_ASK_WAITING = {
+    "UI/Mouse.lua": 1, "UI/Shell.lua": 2, "UI/Confirm.lua": 1, "UI/TargetTooltip.lua": 1,
+    "UI/InteractPrompt.lua": 3, "UI/GameMenu.lua": 1, "UI/QuickBind.lua": 1, "UI/GameBind.lua": 1,
+    "UI/Pages/AllActions.lua": 2, "UI/Pages/Minimap.lua": 1, "UI/EditMode.lua": 2, "UI/BagMenu.lua": 1,
+    "UI/AddonButtons.lua": 1, "UI/BagMoves.lua": 2, "UI/Setup.lua": 2,
+}
+
+
+def screen_problems():
+    problems = []
+    names = [name.replace("\\", "/") for name in toc_files()]
+    seen_start, seen_refusal = set(), set()
+    for rel in names:
+        text = (ADDON / rel).read_text(encoding="utf-8")
+        code = [line.split("--", 1)[0] for line in text.splitlines()]
+        if any("PLAYER_REGEN_DISABLED" in line for line in code):
+            seen_start.add(rel)
+            if rel not in REGEN_START_WAITING and rel not in REGEN_START_REACTS:
+                problems.append(f"{rel}: listens to PLAYER_REGEN_DISABLED: a screen closes or a part sleeps through Core/Lifecycle.lua; a reaction goes on REGEN_START_REACTS in verify.py with why")
+        for number, line in enumerate(code, 1):
+            if "Print(" in line and SCREEN_REFUSAL.search(line):
+                seen_refusal.add(rel)
+                if rel not in SCREEN_REFUSAL_WAITING and rel not in SCREEN_REFUSAL_KEPT:
+                    problems.append(f"{rel}:{number}: its own fight refusal: the owner's screen.Open says it (ns.RefuseInFight)")
+            if "UI.PadKeys(" in line and rel != "Core/Lifecycle.lua" and not line.lstrip().startswith("function UI.PadKeys"):
+                problems.append(f"{rel}:{number}: UI.PadKeys outside the owner: screen.Keys (Core/Lifecycle.lua)")
+        asks = sum(len(SCREEN_ASK.findall(line)) for line in code)
+        allowed = SCREEN_ASK_WAITING.get(rel, 0)
+        if asks > allowed:
+            problems.append(f"{rel}: asks another screen whether it is open ({asks}, {allowed} listed): ns.ScreenOpen() or the screen's screen.IsOpen()")
+        elif asks < allowed:
+            problems.append(f"{rel}: asks {asks} times, {allowed} listed: lower SCREEN_ASK_WAITING in verify.py (it only shrinks)")
+    for rel in REGEN_START_WAITING:
+        if rel not in seen_start:
+            problems.append(f"{rel}: on REGEN_START_WAITING but no longer listens: take it off (the list only shrinks)")
+    for rel in REGEN_START_REACTS:
+        if rel not in seen_start:
+            problems.append(f"{rel}: on REGEN_START_REACTS but no longer listens: take it off")
+    for rel in SCREEN_REFUSAL_WAITING:
+        if rel not in seen_refusal:
+            problems.append(f"{rel}: on SCREEN_REFUSAL_WAITING but says no refusal of its own: take it off (the list only shrinks)")
+    return problems
 
 
 def ledger_problems():
@@ -1338,7 +1408,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems() + layer_problems() + ledger_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems() + layer_problems() + ledger_problems() + screen_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad

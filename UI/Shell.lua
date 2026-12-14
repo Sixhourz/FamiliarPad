@@ -43,7 +43,8 @@ end
 -- "LeftButton" press finds the button's "type1", every other spot finds no action. The window
 -- itself doesn't catch the pad then. A fight closes the window (PLAYER_REGEN_DISABLED comes
 -- before the lockdown, so its bindings come off in time), and it doesn't open in one: the pad
--- is the player's at once, as in Controller Forever.
+-- is the player's at once, as in Controller Forever. Called by the owner only (a screen's
+-- screen.Keys, Core/Lifecycle.lua), which hides the frame as a fight starts.
 local PAD_FORMS = { "", "SHIFT-", "CTRL-", "ALT-" }
 -- skip: spots left the game's while the frame shows (the bag item menu leaves {top} to the game).
 function UI.PadKeys(frame, button, secureSpot, handler, skip)
@@ -67,11 +68,6 @@ function UI.PadKeys(frame, button, secureSpot, handler, skip)
 	end
 	frame:HookScript("OnShow", function() Set(true) end)
 	frame:HookScript("OnHide", function() Set(false) end)
-	ns.On("PLAYER_REGEN_DISABLED", function()
-		if frame:IsShown() then
-			frame:Hide()
-		end
-	end)
 	-- (FamiliarPad's own button bindings are set again after a fight and on spec changes; the
 	-- window's go on top again so they stay the newest.)
 	ns.Listen("BINDS_APPLIED", function()
@@ -80,11 +76,17 @@ function UI.PadKeys(frame, button, secureSpot, handler, skip)
 		end
 	end)
 	frame:SetScript("OnGamePadButtonDown", function(self, key)
-		if not InCombatLockdown() then -- (blocked in a fight)
-			self:SetPropagateKeyboardInput(false)
-		end
+		UI.PassKey(self, false)
 		handler(UI.KeySpot(key))
 	end)
+end
+
+-- A raw key or pad catcher's "hand the press on to the game, or not": pass true or false. In a fight
+-- it can't be changed (the game blocks it), so it is left as it is.
+function UI.PassKey(frame, pass)
+	if not InCombatLockdown() then
+		frame:SetPropagateKeyboardInput(pass and true or false)
+	end
 end
 
 function UI.AddPage(page)
@@ -1004,17 +1006,7 @@ ns.On("PLAYER_REGEN_DISABLED", function()
 		window:Hide()
 	end
 end)
-function UI.RefuseInFight()
-	if not InCombatLockdown() then
-		return false
-	end
-	local text = ERR_NOT_IN_COMBAT or "You can't do that while in combat"
-	if UIErrorsFrame and UIErrorsFrame.AddMessage then
-		UIErrorsFrame:AddMessage(text, 1, 0.1, 0.1, 1)
-	end
-	ns.Log("ui", "not opened: in a fight")
-	return true
-end
+UI.RefuseInFight = ns.RefuseInFight -- (the owner's, Core/Lifecycle.lua: the one wording)
 
 function UI.Toggle()
 	if ns.Asleep() then

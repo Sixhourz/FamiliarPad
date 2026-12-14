@@ -33,6 +33,10 @@
 
 local _, ns = ...
 local UI = ns.UI
+-- Its part and screen (Core/Lifecycle.lua): refused while off and in a fight, closed as a fight starts;
+-- every pad key but {top} the list's while it shows (screen.Keys).
+local part = ns.Part("BagMenu")
+local screen
 local C = UI.COLOR
 
 local Menu = {}
@@ -116,7 +120,7 @@ end
 
 -- Whether {top} is FamiliarPad's now (UI/GameBind.lua asks on every change of the game's stack).
 function Menu.Wanted()
-	if not (ns.db and ns.db.bagItemMenu ~= false and ns.Active and ns.Active()) or InCombatLockdown() then
+	if not (ns.db and ns.db.bagItemMenu ~= false and part.on) or InCombatLockdown() then
 		return false
 	end
 	if Menu.IsOpen() or (UI.QuickBind and UI.QuickBind.IsOpen()) then
@@ -276,7 +280,7 @@ local function Run()
 		Draw()
 	elseif row.kind == "feed" then
 		-- (The secure button casts Feed Pet on the item on this press: Arm. Then the list goes.)
-		C_Timer.After(0, function() Menu.Close("Feed Pet") end)
+		part.After(0, function() Menu.Close("Feed Pet") end)
 	elseif row.kind == "split" then
 		if not state.amount then
 			state.amount = math.max(1, math.floor(state.most / 2))
@@ -404,11 +408,11 @@ local function Make()
 	keys = CreateFrame("Button", "FamiliarPadBagMenu", UIParent, "SecureActionButtonTemplate")
 	keys:RegisterForClicks("AnyDown")
 	keys:Hide()
-	UI.PadKeys(frame, keys, "bottom", Pad, { top = true })
+	screen.Keys(frame, keys, "bottom", Pad, { top = true })
 end
 
 -- Opens the list for the item under the game's pointer (UI/GameBind.lua's {top}).
-function Menu.Open()
+local function OpenNow()
 	if not Menu.Wanted() then
 		return false
 	end
@@ -440,6 +444,10 @@ function Menu.Open()
 	end
 	return true
 end
+
+screen = part.Screen({ name = "Item Menu", Open = OpenNow, Close = function(why) Menu.Close(why) end,
+	IsOpen = function() return Menu.IsOpen() end })
+Menu.Open = screen.Open
 
 -- The window the game gives the controller to now (read only).
 function Focus()
@@ -475,7 +483,7 @@ function Menu.StackChanged()
 end
 
 -- The bag changed under the list (the item moved, sold, used up): rows again, or closed.
-ns.On("BAG_UPDATE_DELAYED", function()
+part.On("BAG_UPDATE_DELAYED", function()
 	if not (Menu.IsOpen() and state) or state.worn then
 		return
 	end
@@ -491,7 +499,7 @@ ns.On("BAG_UPDATE_DELAYED", function()
 end)
 
 -- The worn item changed under the list: closed.
-ns.On("PLAYER_EQUIPMENT_CHANGED", function()
+part.On("PLAYER_EQUIPMENT_CHANGED", function()
 	if Menu.IsOpen() and state and state.worn and GetInventoryItemID("player", state.worn) ~= state.itemID then
 		Menu.Close("the item is gone")
 	end
