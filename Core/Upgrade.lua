@@ -52,6 +52,20 @@ ns.UPGRADES = {
 		db.ringCameraBefore = nil
 		db.held = held
 	end },
+	-- 4 (14 Dec): Immersion Mode's game settings go into the ledger too, taken as still held (the ledger
+	-- puts each in the file the game's answer chooses, at login).
+	[4] = { char = function(char)
+		local immersion = type(char.immersion) == "table" and char.immersion
+		if immersion and type(immersion.cvars) == "table" then
+			char.held = type(char.held) == "table" and char.held or {}
+			for cvar, before in pairs(immersion.cvars) do
+				if char.held[cvar] == nil then
+					char.held[cvar] = { before = before, by = { immersion = true }, out = false }
+				end
+			end
+			immersion.cvars = nil
+		end
+	end },
 }
 ns.SETTINGS_VERSION = #ns.UPGRADES
 

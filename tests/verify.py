@@ -1158,6 +1158,47 @@ def layer_problems():
     return problems
 
 
+# THE ledger (the lifecycle, step 5): a game setting FamiliarPad holds is written through ns.Hold and
+# ns.Release (Core/Ledger.lua), which give it back with Gamepad mode off. A raw write anywhere else fails,
+# unless its file is listed here with why: the player's own choice, written as the game's options would, is
+# a why. LEDGER_WAITING: files not moved yet (it only shrinks).
+LEDGER_KEPT = {
+    "Core/Ledger.lua": "the ledger itself",
+    "Core/Log.lua": "the developer switches Taint Log and Show Lua Errors, with their own put-back",
+    "Core/Check.lua": "names C_CVar.SetCVarBitfield in its list of the game's functions; writes nothing",
+    "Core/Nameplates.lua": "ns.SetBox: one box of a nameplate setting the player picks on the Nameplates page (FamiliarPad's start values are held around it)",
+    "Core/Press.lua": "puts back, once, the LT and RT stand-in settings an old FamiliarPad changed",
+    "UI/Actions.lua": "Show All Spell Ranks, the player's choice in the picker",
+    "UI/Setup.lua": "the setup guide's Moving step, the player's choice",
+    "UI/Pages/Camera.lua": "the game's camera settings, the player's choices",
+    "UI/Pages/GameExtras.lua": "the game's settings shown on the page, the player's choices",
+    "UI/Pages/Nameplates.lua": "the game's nameplate settings, the player's choices",
+    "UI/Pages/OnScreen.lua": "the game's settings shown on the page, the player's choices",
+    "UI/Pages/Targeting.lua": "the game's targeting settings, the player's choices",
+}
+LEDGER_WAITING = {
+    "Core/Targeting.lua",  # GamePadEmulate*: the second build moves the file first (the overseer, 14 Dec)
+}
+RAW_SETTING_WRITE = re.compile(r'(?<![\w.])(SetCVar|C_CVar\.SetCVar|C_CVar\.SetCVarBitfield)\s*\(|C_CVar\.SetCVarBitfield')
+
+
+def ledger_problems():
+    problems = []
+    seen = set()
+    for name in toc_files():
+        rel = name.replace("\\", "/")
+        text = (ADDON / rel).read_text(encoding="utf-8")
+        for number, line in enumerate(text.splitlines(), 1):
+            if not RAW_SETTING_WRITE.search(line.split("--", 1)[0]):
+                continue
+            seen.add(rel)
+            if rel not in LEDGER_KEPT and rel not in LEDGER_WAITING:
+                problems.append(f"{rel}:{number}: a game setting written straight: hold it through ns.Hold / ns.Release (Core/Ledger.lua), or list the file in LEDGER_KEPT in verify.py with why")
+    for rel in sorted((set(LEDGER_KEPT) | LEDGER_WAITING) - seen):
+        problems.append(f"{rel}: listed in LEDGER_KEPT or LEDGER_WAITING in verify.py but writes no game setting: take it off")
+    return problems
+
+
 # THE owner of the keys (the restructure, step B4): every key binding FamiliarPad writes from Lua goes
 # through ns.KeyOwner (Core/KeyOwner.lua); a snippet's own (self:SetBindingClick) stays in secure code and
 # is declared there. A call of the game's binding functions anywhere else fails. Hide Chat never binds.
@@ -1300,7 +1341,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems() + layer_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems() + layer_problems() + ledger_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad

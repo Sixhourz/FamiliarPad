@@ -31,7 +31,7 @@ ns.defaults.immersion = {
 	friendlyNames = false, -- Friendly Player Names (the same)
 	pause = true, -- Pause in Dungeons and Raids
 }
-ns.charDefaults.immersion = { on = false, hidChat = false, cvars = {} }
+ns.charDefaults.immersion = { on = false, hidChat = false }
 
 local FADE_OUT, FADE_IN, AFTER_POINTER = 0.3, 0.2, 0.3
 local LOOP = 3600 -- (CF: one long loop at the faded value)
@@ -328,20 +328,16 @@ local function SyncChat()
 	end
 end
 
--- The game's settings: turned off while active, each put back as it was.
+-- The game's settings: turned off while active, each put back as it was (held through the ledger,
+-- Core/Ledger.lua: let go whenever Immersion isn't active for this character, so another character never
+-- keeps this one's).
 local function SyncCVars()
-	local char = Char()
 	for _, entry in ipairs(Im.CVARS) do
 		local want = Im.Active() and Settings()[entry.key]
-		if want and char.cvars[entry.cvar] == nil then
-			local now = GetCVar(entry.cvar)
-			if now ~= nil then
-				char.cvars[entry.cvar] = now
-				pcall(SetCVar, entry.cvar, "0")
-			end
-		elseif not want and char.cvars[entry.cvar] ~= nil then
-			pcall(SetCVar, entry.cvar, char.cvars[entry.cvar])
-			char.cvars[entry.cvar] = nil
+		if want and GetCVar(entry.cvar) ~= nil then
+			ns.Hold("immersion", entry.cvar, "0")
+		elseif not want then
+			ns.Release("immersion", entry.cvar)
 		end
 	end
 end

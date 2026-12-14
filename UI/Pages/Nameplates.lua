@@ -304,11 +304,7 @@ UI.AddPage({
 				about = "Sets the game's nameplate settings to values for a controller and a small screen (the setup guide offers the same). The game's own values are kept for Put Back." },
 			{ label = "Put Back the Game's Values", kind = "text",
 				get = function()
-					local count = 0
-					for cvar in pairs(ns.db.held) do
-						if ns.Holds("nameplates", cvar) then count = count + 1 end
-					end
-					return count .. " settings"
+					return #ns.HeldBy("nameplates") .. " settings"
 				end,
 				open = function()
 					ns.PutBackNameplates()

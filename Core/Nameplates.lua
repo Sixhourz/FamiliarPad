@@ -85,6 +85,8 @@ function ns.NameplateStart(cvar, box)
 	end
 end
 
+-- (Not written in a fight, as Start never was: the ledger waits for its end. The overseer, 14 Dec.)
+ns.HoldsWaitInFights("nameplates")
 local function Start(force)
 	local saved = ns.db.nameplates
 	if saved.started and not force then
@@ -124,11 +126,9 @@ end
 -- Puts back every value the game had before FamiliarPad's start values.
 function ns.PutBackNameplates()
 	local count = 0
-	for cvar in pairs(ns.db.held) do
-		if ns.Holds("nameplates", cvar) then
-			ns.Release("nameplates", cvar)
-			count = count + 1
-		end
+	for _, cvar in ipairs(ns.HeldBy("nameplates")) do
+		ns.Release("nameplates", cvar)
+		count = count + 1
 	end
 	ns.Log("ui", "nameplates: put back the game's %d values", count)
 	return count

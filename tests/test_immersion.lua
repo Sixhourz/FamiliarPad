@@ -155,7 +155,8 @@ function Run(ns)
 	settings.combatText = true
 	Im.Apply()
 	equal(GetCVar("floatingCombatTextCombatDamage"), "0", "Floating Combat Text off while on")
-	equal(ns.char.immersion.cvars.floatingCombatTextCombatDamage, "1", "the setting it had is kept")
+	local held = ns.db.held.floatingCombatTextCombatDamage
+	equal(held and held.before, "1", "the setting it had is kept, by the ledger")
 	equal(GetCVar("UnitNameFriendlyPlayerName"), "1", "Friendly Player Names untouched (Off)")
 
 	-- Promise 11: the slice and the action read what the next press does.
@@ -187,7 +188,7 @@ function Run(ns)
 	check(not CH.ManualHidden(), "chat: the manual hide is lifted")
 	check(ChatFrame1:IsShown(), "chat back")
 	equal(GetCVar("floatingCombatTextCombatDamage"), "1", "Floating Combat Text put back")
-	check(ns.char.immersion.cvars.floatingCombatTextCombatDamage == nil, "nothing left to put back")
+	check(#ns.HeldBy("immersion") == 0, "nothing left to put back")
 	check(not ns.char.immersion.on, "the switch is off, per character")
 	for _, group in ipairs(driver.animationGroups or {}) do
 		check(not group.playing, "no animation left on a game frame")

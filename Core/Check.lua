@@ -419,6 +419,9 @@ function ns.CheckGame()
 			frame:SetScript("OnHide", nil)
 		end
 		probe.parent:Hide()
+		-- (The game settings FamiliarPad holds, Core/Ledger.lua, with where the game keeps each: GetCVarInfo.)
+		local held = ns.HeldLines and ns.HeldLines() or {}
+		Add(nil, "Held game settings: %s", #held > 0 and table.concat(held, "; ") or "none")
 		local said = table.concat(order, ", ")
 		Add(said == "parent OnHide, child OnHide, parent OnShow, child OnShow" or nil,
 			"A parent's Show and Hide run the children's OnShow and OnHide: %s", said ~= "" and said or "none ran")
