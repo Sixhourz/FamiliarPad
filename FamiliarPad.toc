@@ -21,6 +21,7 @@ Game\Bags.lua
 Game\List.lua
 Game\Tracker.lua
 Game\CONTRACT.lua
+Core\Lifecycle.lua
 Core\Safe.lua
 Core\Upgrade.lua
 Core\KeyOwner.lua

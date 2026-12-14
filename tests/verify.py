@@ -9,8 +9,8 @@ Each tests/test_*.lua gets a fresh Lua 5.1 runtime holding:
   mock_wow.lua     the client stand-in (from Hitlist, grown for FamiliarPad)
   FamiliarPad's files, in TOC order and sharing one namespace
 A test may define BeforeLoad() to set up saved variables or the game state before the
-addon loads, and must define Run(ns). ADDON_LOADED, PLAYER_LOGIN and
-PLAYER_ENTERING_WORLD fire in between.
+addon loads, AfterFiles(ns) to run once its files are in (before ADDON_LOADED), and must
+define Run(ns). ADDON_LOADED, PLAYER_LOGIN and PLAYER_ENTERING_WORLD fire in between.
 
 Layout is checked with MOCK.geometry on (tests/test_layout.lua): the stand-in works out each
 piece's rectangle, and UI.CheckLayout reports what overlaps, is cut short or leaves the screen.
@@ -940,6 +940,203 @@ def regen_problems():
     return problems
 
 
+# THE owner of "is FamiliarPad on" (the lifecycle, the author 14 Dec: structure, not a check in every
+# feature): Core/Lifecycle.lua. Each file says which part it is with ns.Part and listens, hooks, ticks and
+# adds its /fpad words through the part's doors, so a part that is off hears nothing. PART_WAITING lists the
+# TOC files with no ns.Part line yet; it only shrinks, and a new file must declare its part. ALWAYS_PARTS
+# lists the parts that run in both modes, each with its reason (the same words as in the code).
+PART_WAITING = {
+    "Core/Init.lua",
+    "Core/Log.lua",
+    "Game/Frames.lua",
+    "Game/Focus.lua",
+    "Game/Stack.lua",
+    "Game/Pointer.lua",
+    "Game/Bar.lua",
+    "Game/Bags.lua",
+    "Game/List.lua",
+    "Game/Tracker.lua",
+    "Game/CONTRACT.lua",
+    "Core/Safe.lua",
+    "Core/Upgrade.lua",
+    "Core/KeyOwner.lua",
+    "Core/Devices.lua",
+    "Core/Binds.lua",
+    "Core/Crossbar.lua",
+    "Core/Ground.lua",
+    "Core/StartAttack.lua",
+    "Core/Rules.lua",
+    "Core/Interact.lua",
+    "Core/Press.lua",
+    "Core/DoubleTap.lua",
+    "Core/Specials.lua",
+    "Core/Healer.lua",
+    "Core/Rez.lua",
+    "Core/PlayerOptions.lua",
+    "Core/NewRank.lua",
+    "Core/GroupWalk.lua",
+    "Core/Targeting.lua",
+    "Core/StickHold.lua",
+    "Core/Rings.lua",
+    "Core/Aim.lua",
+    "Core/Zoom.lua",
+    "Core/RingSources.lua",
+    "Core/MainMenu.lua",
+    "Core/Pieces.lua",
+    "Core/Nameplates.lua",
+    "Core/QuestMarks.lua",
+    "Core/QuestItems.lua",
+    "Core/ZoneQuests.lua",
+    "Core/Profiles.lua",
+    "Core/Bags.lua",
+    "Core/Chat.lua",
+    "Core/ChatHide/Rules.lua",
+    "Core/ChatHide/State.lua",
+    "Core/ChatHide/Fade.lua",
+    "Core/ChatHide/Gamepad.lua",
+    "Core/ChatHide/Feed.lua",
+    "Core/ChatHide/Sources/Items.lua",
+    "Core/ChatHide/Sources/Money.lua",
+    "Core/ChatHide/Sources/Currency.lua",
+    "Core/ChatHide/Sources/Honor.lua",
+    "Core/ChatHide/Sources/Experience.lua",
+    "Core/ChatHide/Sources/Reputation.lua",
+    "Core/ChatHide/Sources/Skills.lua",
+    "Core/ChatHide/Sources/Quests.lua",
+    "Core/ChatHide/Toast.lua",
+    "Core/ChatHide/Engine.lua",
+    "Core/Immersion.lua",
+    "Core/Check.lua",
+    "Core/SelfTest.lua",
+    "Core/Record.lua",
+    "Core/FirstSteps.lua",
+    "UI/Layout.lua",
+    "UI/Theme.lua",
+    "UI/Look.lua",
+    "UI/Glyph.lua",
+    "UI/Mouse.lua",
+    "UI/Shell.lua",
+    "UI/HintRow.lua",
+    "UI/Rows.lua",
+    "UI/Live.lua",
+    "UI/MovingDials.lua",
+    "UI/NameplateSamples.lua",
+    "UI/Icons.lua",
+    "UI/TextBox.lua",
+    "UI/Confirm.lua",
+    "UI/Reset.lua",
+    "UI/Keyboard.lua",
+    "UI/BarSlot.lua",
+    "UI/Bar.lua",
+    "UI/HoldTimer.lua",
+    "UI/Healer.lua",
+    "UI/WalkHint.lua",
+    "UI/Wheel.lua",
+    "UI/Ring.lua",
+    "UI/TargetTooltip.lua",
+    "UI/CastBar.lua",
+    "UI/Crosshair.lua",
+    "UI/InteractPrompt.lua",
+    "UI/PromptPlate.lua",
+    "UI/RezPrompt.lua",
+    "UI/OptionsPrompt.lua",
+    "UI/NewRankPrompt.lua",
+    "UI/FirstSteps.lua",
+    "UI/CastRing.lua",
+    "UI/ProgressBars.lua",
+    "UI/StartMenu.lua",
+    "UI/GameMenu.lua",
+    "UI/Actions.lua",
+    "UI/ActionItem.lua",
+    "UI/Flyout.lua",
+    "UI/QuickMark.lua",
+    "UI/QuickBind.lua",
+    "UI/BindWalk.lua",
+    "UI/GameBind.lua",
+    "UI/Pages/Home.lua",
+    "UI/Pages/YourButtons.lua",
+    "UI/Pages/AllActions.lua",
+    "UI/Pages/KeyConfig.lua",
+    "UI/Pages/Rules.lua",
+    "UI/Pages/Targeting.lua",
+    "UI/Pages/Interact.lua",
+    "UI/Pages/TargetingButtons.lua",
+    "UI/Pages/Ground.lua",
+    "UI/Pages/Healer.lua",
+    "UI/Pages/Camera.lua",
+    "UI/Pages/Controller.lua",
+    "UI/Pages/OnScreen.lua",
+    "UI/Pages/Crosshair.lua",
+    "UI/Pages/Nameplates.lua",
+    "UI/Pages/Bags.lua",
+    "UI/Pages/Chat.lua",
+    "UI/Pages/ChatHide.lua",
+    "UI/Pages/Immersion.lua",
+    "UI/Pages/RingsLook.lua",
+    "UI/Pages/CastBar.lua",
+    "UI/Pages/GameExtras.lua",
+    "UI/Pages/Minimap.lua",
+    "UI/EditMode.lua",
+    "UI/Pages/EditMode.lua",
+    "UI/Pages/Rings.lua",
+    "UI/Pages/Profiles.lua",
+    "UI/Pages/Help.lua",
+    "UI/Pages/Search.lua",
+    "UI/GameBags.lua",
+    "UI/GameTracker.lua",
+    "UI/BagMenu.lua",
+    "UI/MinimapPoint.lua",
+    "UI/MinimapMenu.lua",
+    "UI/AddonButtons.lua",
+    "UI/BagMoves.lua",
+    "UI/Chat.lua",
+    "UI/Setup.lua",
+    "UI/ListTest.lua",
+}
+ALWAYS_PARTS = {
+}
+# (What a part's file calls through its doors instead: part.On, part.Listen, part.Hook, part.HookScript,
+# part.Command, part.Ticker, part.on.)
+PART_BYPASS = re.compile(r'(?<![\w.])(ns\.On|ns\.Listen|ns\.Hook|ns\.HookScript|ns\.Command|C_Timer\.NewTicker|ns\.Active|ns\.Asleep)\s*\(')
+PART_LINE = re.compile(r'ns\.Part\(\s*"(\w+)"\s*(?:,\s*\{([^}]*)\})?')
+
+
+def part_problems():
+    problems = []
+    names = [name.replace("\\", "/") for name in toc_files()]
+    for rel in PART_WAITING:
+        if rel not in names:
+            problems.append(f"{rel}: on PART_WAITING in verify.py but not in the TOC: take it off")
+    always = {}
+    for rel in names:
+        if rel == "Core/Lifecycle.lua":
+            continue
+        text = (ADDON / rel).read_text(encoding="utf-8")
+        code = "\n".join(line.split("--", 1)[0] for line in text.splitlines())
+        declared = PART_LINE.findall(code)
+        if not declared:
+            if rel not in PART_WAITING:
+                problems.append(f"{rel}: declares no part: add local part = ns.Part(\"<Name>\") (Core/Lifecycle.lua)")
+            continue
+        if rel in PART_WAITING:
+            problems.append(f"{rel}: declares its part: take it off PART_WAITING in verify.py (the list only shrinks)")
+        for part, opts in declared:
+            reason = re.search(r'always\s*=\s*"([^"]*)"', opts or "")
+            if reason:
+                always[part] = reason.group(1)
+        for number, line in enumerate(text.splitlines(), 1):
+            found = PART_BYPASS.search(line.split("--", 1)[0])
+            if found:
+                problems.append(f"{rel}:{number}: {found.group(1)}( in a part's file: use the part's door (Core/Lifecycle.lua)")
+    for part, reason in always.items():
+        if ALWAYS_PARTS.get(part) != reason:
+            problems.append(f"part {part} runs in both modes ({reason!r}): list it in ALWAYS_PARTS in verify.py with that reason")
+    for part in ALWAYS_PARTS:
+        if part not in always:
+            problems.append(f"ALWAYS_PARTS lists {part}, which no file declares always: take it off")
+    return problems
+
+
 # THE owner of the keys (the restructure, step B4): every key binding FamiliarPad writes from Lua goes
 # through ns.KeyOwner (Core/KeyOwner.lua); a snippet's own (self:SetBindingClick) stays in secure code and
 # is declared there. A call of the game's binding functions anywhere else fails. Hide Chat never binds.
@@ -1082,7 +1279,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad
@@ -1202,6 +1399,10 @@ def run(test):
         name = name.replace("\\", "/")
         # (The game's own name for an add-on's file: the write guard knows FamiliarPad's code by it.)
         run_file(ADDON / name, "FamiliarPad", ns, name="Interface/AddOns/FamiliarPad/" + name)
+    # (AfterFiles(ns): a test's own code with the add-on's files in and before its ADDON_LOADED, as one
+    # more file of the add-on would run: tests/test_parts.lua declares its parts there.)
+    if g.AfterFiles:
+        call(g.AfterFiles, ns)
     mock = g.MOCK
     for event, *args in (("ADDON_LOADED", "FamiliarPad"), ("PLAYER_LOGIN",), ("PLAYER_ENTERING_WORLD", True, False)):
         call(mock.Fire, event, *args)
@@ -1214,7 +1415,7 @@ def run(test):
     for atlas in sorted(set(g.MOCK.atlasesUsed.values())):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
-    leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "Run", "SKIPPED"}
+    leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "AfterFiles", "Run", "SKIPPED"}
     leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys", "FamiliarPadSpellbookKeys", "FamiliarPadBagMenu", "FamiliarPadMinimapMenu", "FamiliarPadAddonButtons", "FamiliarPadAddonButtonsOpen", "FamiliarPadNewRank")}
     failures = list(g.FAILURES.values())
     if g.SKIPPED and not failures:

@@ -32,6 +32,13 @@ local KNOWN = {
 	"ticking: UI/FirstSteps.lua", -- (the prompt plate's driver)
 }
 
+-- Every part (ns.Part, Core/Lifecycle.lua) is switched on in the scene below (SCENE) or has nothing to
+-- switch on (NOTHING_TO_SWITCH): a new part is added to one of them, so nothing escapes the test.
+local SCENE = {
+}
+local NOTHING_TO_SWITCH = {
+}
+
 local ROOT = "Interface/AddOns/FamiliarPad/"
 local madeBy = setmetatable({}, { __mode = "k" }) -- frame -> FamiliarPad's file that made it
 local tickerBy = setmetatable({}, { __mode = "k" }) -- ticker -> FamiliarPad's file that started it
@@ -344,6 +351,17 @@ function Run(ns)
 	ns.ChatHide.Command("hide")
 	Wait(12)
 	check(ns.Active() and UI.Bar.root:IsShown(), "on: the bar shows")
+	local listed = {}
+	for _, name in ipairs(SCENE) do
+		listed[name] = true
+	end
+	for _, name in ipairs(NOTHING_TO_SWITCH) do
+		listed[name] = true
+	end
+	for _, part in ipairs(ns.Parts()) do
+		check(listed[part.name], "part " .. part.name .. " is in SCENE (switched on here) or NOTHING_TO_SWITCH")
+		check(part.on, "the scene: part " .. part.name .. " is on")
+	end
 	check(UI.AddonButtons.Mark() and UI.AddonButtons.Mark():IsShown(), "on: Add-on Buttons' mark shows")
 	check(ns.Immersion.On() and ns.Immersion.Faded(DamageMeter), "on: Immersion Mode is on, the Damage Meter faded")
 	check(not ChatFrame1:IsShown(), "on: chat is hidden")
