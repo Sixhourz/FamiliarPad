@@ -969,8 +969,6 @@ PART_WAITING = {
     "Core/DoubleTap.lua",
     "Core/Specials.lua",
     "Core/NewRank.lua",
-    "Core/Targeting.lua",
-    "Core/StickHold.lua",
     "Core/Rings.lua",
     "Core/Aim.lua",
     "Core/Zoom.lua",
@@ -1136,7 +1134,7 @@ LAYER_KEPT = {
     "UI/ListTest.lua": "/fpad listtest, a developer tool",
 }
 LAYER_WAITING = {
-    "Core/StickHold.lua", "UI/Shell.lua",
+    "UI/Shell.lua",
 }
 ON_UIPARENT = re.compile(r'CreateFrame\([^)]*UIParent|SetParent\(\s*UIParent\s*\)')
 

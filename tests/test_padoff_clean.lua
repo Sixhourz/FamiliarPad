@@ -40,6 +40,8 @@ local NOTHING_TO_SWITCH = {
 	"Healer",
 	"HealerEdge",
 	"GameMenu",
+	"Targeting", -- (FamiliarPad's Targeting set On in the scene)
+	"StickHold",
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 }
 

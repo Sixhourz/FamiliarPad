@@ -30,6 +30,11 @@
 
 local _, ns = ...
 
+-- Its part (Core/Lifecycle.lua). Setup makes the target marker's secure button once, out of a fight, the
+-- first time FamiliarPad is on (a login in a fight: when it ends). Off puts the game's class buttons and
+-- stand-in keys back (ns.ApplyClassSlots), on takes them again.
+local part = ns.Part("Targeting")
+
 ns.defaults.ownTargeting = true
 
 function ns.OwnTargeting()
@@ -186,14 +191,12 @@ function ns.MarkButton()
 	MarkSync()
 	return markButton
 end
-for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "PLAYER_REGEN_ENABLED" }) do
-	ns.On(event, function()
-		ns.MarkButton()
-		MarkSync()
-	end)
+part.Setup = function() ns.MarkButton() end
+for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "RAID_TARGET_UPDATE", "PLAYER_REGEN_ENABLED" }) do
+	part.On(event, MarkSync)
 end
 
-ns.Command("sheathe", function()
+part.Command("sheathe", function()
 	if ToggleSheath then
 		ToggleSheath()
 	end
@@ -291,7 +294,7 @@ ns.SPECIALS.SHOOT = {
 }
 -- Shoot follows the ranged weapon.
 local lastShoot
-ns.On("PLAYER_EQUIPMENT_CHANGED", function()
+part.On("PLAYER_EQUIPMENT_CHANGED", function()
 	if not ns.char or not ns.OwnTargeting() then
 		return
 	end
@@ -393,7 +396,7 @@ function ns.ApplyClassSlots()
 		ns.WhenSafe("class slots", function() ns.ApplyClassSlots() end, { kind = "secure" })
 		return false
 	end
-	local off = ns.Active() and ns.OwnTargeting()
+	local off = part.on and ns.OwnTargeting()
 	ApplyEmulate(off)
 	if off == (slotsOff or false) and (not off or (ClassSlot("Left") and not ClassSlot("Left"):IsShown())) then
 		return true
@@ -406,8 +409,11 @@ function ns.ApplyClassSlots()
 	end
 	return true
 end
-ns.On("PLAYER_ENTERING_WORLD", function() ns.ApplyClassSlots() end)
-ns.Listen("BINDS_APPLIED", function() ns.ApplyClassSlots() end)
+part.On("PLAYER_ENTERING_WORLD", function() ns.ApplyClassSlots() end)
+part.Listen("BINDS_APPLIED", function() ns.ApplyClassSlots() end)
+-- (Off: BINDS_APPLIED isn't heard, so the part puts the game's class buttons back itself.)
+function part.Enable() ns.ApplyClassSlots() end
+function part.Disable() ns.ApplyClassSlots() end
 
 -- The setting (Targeting › FamiliarPad's Targeting).
 function ns.SetOwnTargeting(on)

@@ -21,6 +21,10 @@
 
 local _, ns = ...
 
+-- Its part (Core/Lifecycle.lua). Setup makes the two frames once, out of a fight, the first time FamiliarPad
+-- is on (a login in a fight: when it ends); ns.StickHold still makes them if asked first. Off hides them.
+local part = ns.Part("StickHold")
+
 local TWIN = { Left = "Movement", Right = "Camera", Gyro = "Look" }
 -- (The order the game sends them in each frame.)
 local SEQ = { "Left", "Right", "Gyro", "Movement", "Camera", "Look" }
@@ -108,8 +112,8 @@ local function Make()
 	if InCombatLockdown() or not CreateFrame then
 		return false
 	end
-	watch = CreateFrame("Frame", nil, UIParent)
-	catch = CreateFrame("Frame", nil, UIParent)
+	watch = CreateFrame("Frame", nil, ns.Layer)
+	catch = CreateFrame("Frame", nil, ns.Layer)
 	if not (watch.EnableGamePadStick and watch.SetPropagateKeyboardInput) then
 		ready = false
 		return ready
@@ -129,7 +133,23 @@ local function Make()
 	ready = true
 	return ready
 end
-ns.On("PLAYER_LOGIN", Make)
+part.Setup = Make
+
+-- The frames as the holders want them (made, out of a fight or in one: plain frames).
+local function Apply()
+	if next(wanted) and part.on then
+		if ns.RingStick then
+			index.Left, index.Right = ns.RingStick("Left"), ns.RingStick("Right")
+		end
+		watch:Show()
+		Coming()
+		Place(0)
+	else
+		watch:Hide()
+		catch:Hide()
+	end
+	return true
+end
 
 function ns.StickHold(who, holds)
 	holders[who] = holds
@@ -142,16 +162,16 @@ function ns.StickHold(who, holds)
 	if not Make() then
 		return false
 	end
-	if next(wanted) then
-		if ns.RingStick then
-			index.Left, index.Right = ns.RingStick("Left"), ns.RingStick("Right")
-		end
-		watch:Show()
-		Coming()
-		Place(0)
-	else
+	return Apply()
+end
+function part.Disable()
+	if watch then
 		watch:Hide()
 		catch:Hide()
 	end
-	return true
+end
+function part.Enable()
+	if ready then
+		Apply()
+	end
 end

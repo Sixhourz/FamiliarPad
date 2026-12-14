@@ -37,6 +37,17 @@ function AfterFiles()
 	made.driver = driver
 end
 
+-- The stick hold's two frames (Core/StickHold.lua): the plain frames that take the sticks.
+local function Sticks()
+	local count = 0
+	for _, frame in ipairs(MOCK.frames) do
+		if frame.scripts and frame.scripts.OnGamePadStick then
+			count = count + 1
+		end
+	end
+	return count
+end
+
 local function Made(ns)
 	local member = CompactPartyFrameMember1
 	return {
@@ -44,6 +55,8 @@ local function Made(ns)
 		healer = rawget(_G, "FamiliarPadHealer") ~= nil,
 		menu = rawget(_G, "FamiliarPadGameMenu") ~= nil and rawget(_G, "FamiliarPadGameMenuEditMode") ~= nil,
 		edge = ns.UI.HealerEdge.Made(member) ~= nil,
+		mark = rawget(_G, "FamiliarPadMark") ~= nil,
+		stick = Sticks() == 2,
 	}
 end
 
@@ -53,7 +66,8 @@ function Run(ns)
 		MOCK.Advance(0.1)
 	end
 	local now = Made(ns)
-	check(not now.walk and not now.healer and not now.menu and not now.edge, "in the fight: nothing made")
+	check(not now.walk and not now.healer and not now.menu and not now.edge and not now.mark and not now.stick,
+		"in the fight: nothing made")
 	MOCK.LeaveCombat()
 	MOCK.Flush()
 	now = Made(ns)
@@ -61,6 +75,8 @@ function Run(ns)
 	check(now.healer, "Healer {dpad}'s switch is made")
 	check(now.menu, "the Game Menu's two buttons are made")
 	check(now.edge, "the party frame's healer edge is made")
+	check(now.mark, "the target marker's button is made")
+	check(now.stick, "the stick hold's two frames are made")
 	RegisterStateDriver = made.driver
 	made.driver = nil
 	for _, name in ipairs(made) do
