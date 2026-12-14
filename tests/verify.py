@@ -947,23 +947,12 @@ def regen_problems():
 PART_WAITING = {
     "Core/Init.lua",
     "Core/Log.lua",
-    "Game/Frames.lua",
-    "Game/Focus.lua",
-    "Game/Stack.lua",
-    "Game/Pointer.lua",
-    "Game/Bar.lua",
-    "Game/Bags.lua",
-    "Game/List.lua",
-    "Game/Tracker.lua",
-    "Game/CONTRACT.lua",
     "Core/Safe.lua",
     "Core/Upgrade.lua",
     "Core/Devices.lua",
-    "Core/Binds.lua",
     "Core/Crossbar.lua",
     "Core/Ground.lua",
     "Core/StartAttack.lua",
-    "Core/Rules.lua",
     "Core/Press.lua",
     "Core/DoubleTap.lua",
     "Core/Specials.lua",
@@ -972,99 +961,51 @@ PART_WAITING = {
     "Core/Aim.lua",
     "Core/Zoom.lua",
     "Core/RingSources.lua",
-    "Core/Pieces.lua",
     "Core/QuestMarks.lua",
     "Core/QuestItems.lua",
     "Core/ZoneQuests.lua",
     "Core/Profiles.lua",
     "Core/Chat.lua",
-    "Core/ChatHide/Rules.lua",
-    "Core/ChatHide/State.lua",
-    "Core/ChatHide/Fade.lua",
     "Core/ChatHide/Gamepad.lua",
     "Core/ChatHide/Feed.lua",
-    "Core/ChatHide/Sources/Items.lua",
-    "Core/ChatHide/Sources/Money.lua",
-    "Core/ChatHide/Sources/Currency.lua",
-    "Core/ChatHide/Sources/Honor.lua",
-    "Core/ChatHide/Sources/Experience.lua",
-    "Core/ChatHide/Sources/Reputation.lua",
-    "Core/ChatHide/Sources/Skills.lua",
-    "Core/ChatHide/Sources/Quests.lua",
     "Core/ChatHide/Toast.lua",
     "Core/ChatHide/Engine.lua",
     "Core/Check.lua",
     "Core/SelfTest.lua",
     "Core/Record.lua",
     "Core/FirstSteps.lua",
-    "UI/Layout.lua",
     "UI/Theme.lua",
-    "UI/Look.lua",
-    "UI/Glyph.lua",
     "UI/Mouse.lua",
     "UI/Shell.lua",
-    "UI/HintRow.lua",
     "UI/Rows.lua",
     "UI/Live.lua",
     "UI/MovingDials.lua",
     "UI/NameplateSamples.lua",
-    "UI/Icons.lua",
     "UI/TextBox.lua",
     "UI/Confirm.lua",
-    "UI/Reset.lua",
-    "UI/Keyboard.lua",
     "UI/BarSlot.lua",
     "UI/Bar.lua",
     "UI/HoldTimer.lua",
     "UI/WalkHint.lua",
-    "UI/Wheel.lua",
     "UI/Ring.lua",
     "UI/CastBar.lua",
     "UI/Crosshair.lua",
     "UI/InteractPrompt.lua",
     "UI/PromptPlate.lua",
-    "UI/RezPrompt.lua",
-    "UI/OptionsPrompt.lua",
-    "UI/NewRankPrompt.lua",
     "UI/CastRing.lua",
     "UI/ProgressBars.lua",
     "UI/StartMenu.lua",
     "UI/Actions.lua",
-    "UI/ActionItem.lua",
     "UI/Flyout.lua",
     "UI/QuickMark.lua",
     "UI/QuickBind.lua",
     "UI/BindWalk.lua",
     "UI/GameBind.lua",
     "UI/Pages/Home.lua",
-    "UI/Pages/YourButtons.lua",
-    "UI/Pages/AllActions.lua",
-    "UI/Pages/KeyConfig.lua",
-    "UI/Pages/Rules.lua",
-    "UI/Pages/Targeting.lua",
-    "UI/Pages/Interact.lua",
-    "UI/Pages/TargetingButtons.lua",
-    "UI/Pages/Ground.lua",
     "UI/Pages/Healer.lua",
-    "UI/Pages/Camera.lua",
-    "UI/Pages/Controller.lua",
-    "UI/Pages/OnScreen.lua",
-    "UI/Pages/Crosshair.lua",
-    "UI/Pages/Nameplates.lua",
-    "UI/Pages/Bags.lua",
-    "UI/Pages/Chat.lua",
-    "UI/Pages/ChatHide.lua",
-    "UI/Pages/Immersion.lua",
-    "UI/Pages/RingsLook.lua",
-    "UI/Pages/CastBar.lua",
-    "UI/Pages/GameExtras.lua",
     "UI/Pages/Minimap.lua",
     "UI/EditMode.lua",
-    "UI/Pages/EditMode.lua",
     "UI/Pages/Rings.lua",
-    "UI/Pages/Profiles.lua",
-    "UI/Pages/Help.lua",
-    "UI/Pages/Search.lua",
     "UI/GameBags.lua",
     "UI/GameTracker.lua",
     "UI/MinimapPoint.lua",
@@ -1081,6 +1022,24 @@ PART_BYPASS = re.compile(r'(?<![\w.])(ns\.On|ns\.Listen|ns\.Hook|ns\.HookScript|
 PART_LINE = re.compile(r'ns\.Part\(\s*"(\w+)"\s*(?:,\s*\{([^}]*)\})?')
 
 
+# A file needs no part when it does nothing on its own: no door's raw call, no timer, no hook, no script set,
+# no event registered, no frame made but a child of a frame it is handed, no ns.Active / ns.Asleep /
+# ACTIVE_CHANGED (tables, pure helpers, the Game/ readers, page definitions, widget makers).
+PART_ACTS = re.compile(r'(?<![\w.])(ns\.On|ns\.Listen|ns\.Hook|ns\.HookScript|ns\.Command|C_Timer\.\w+|hooksecurefunc|ns\.Active|ns\.Asleep)\s*\(|:(SetScript|HookScript|RegisterEvent|RegisterUnitEvent)\s*\(|ACTIVE_CHANGED')
+TOP_FRAME = re.compile(r'CreateFrame\(\s*[^,()]+(?:,\s*([^,()]*)(?:,\s*([^,()]*))?)?')
+
+
+def Acts(code):
+    found = PART_ACTS.search(code)
+    if found:
+        return f"it calls {found.group(0).strip(' (')}"
+    for made in TOP_FRAME.finditer(code):
+        parent = (made.group(2) or "").strip()
+        if parent in ("", "nil", "UIParent", "ns.Layer", "WorldFrame"):
+            return "it makes a frame of its own (no parent handed to it)"
+    return None
+
+
 def part_problems():
     problems = []
     names = [name.replace("\\", "/") for name in toc_files()]
@@ -1095,8 +1054,12 @@ def part_problems():
         code = "\n".join(line.split("--", 1)[0] for line in text.splitlines())
         declared = PART_LINE.findall(code)
         if not declared:
-            if rel not in PART_WAITING:
-                problems.append(f"{rel}: declares no part: add local part = ns.Part(\"<Name>\") (Core/Lifecycle.lua)")
+            acts = Acts(code)
+            if rel in PART_WAITING:
+                if not acts:
+                    problems.append(f"{rel}: needs no part (it listens, hooks, ticks, makes no top frame and sets no script): take it off PART_WAITING in verify.py (the list only shrinks)")
+            elif acts:
+                problems.append(f"{rel}: {acts} but declares no part: add local part = ns.Part(\"<Name>\") (Core/Lifecycle.lua)")
             continue
         if rel in PART_WAITING:
             problems.append(f"{rel}: declares its part: take it off PART_WAITING in verify.py (the list only shrinks)")
