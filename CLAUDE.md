@@ -82,6 +82,23 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    the game's pad bar, bag, Start wheel, Edit Mode) is read through `ns.Game` only (`Game/`, its lines in
    `Game/CONTRACT.lua`), and a walk of a game frame's children through `Game.Children`. verify.py's
    `GAME_DOOR_WAITING` lists the files not moved yet; it only shrinks.
+14. FamiliarPad is off, with no exception, while the game's Gamepad mode is off (the author, 14 Dec 9:14 AM CT:
+   "Everything off"; `docs/facts/gamepad-mode.md`). Every file that listens, hooks, ticks, adds a `/fpad` word,
+   makes a frame of its own or sets a script is a part: `local part = ns.Part("Name")` (`Core/Lifecycle.lua`),
+   and goes through its doors (`part.On`, `Listen`, `Hook`, `HookScript`, `Command`, `After`, `Ticker`), never
+   `ns.On` or `C_Timer` itself. What changes with the mode goes in `part.Enable` / `part.Disable`; never ask
+   whether the mode is on anywhere else (`part.on` for the file's own drawing). A part runs in both modes only
+   with a reason (`{ always = "..." }`, `ALWAYS_PARTS`). Own unprotected frames hang from `ns.Layer`
+   (`LAYER_KEPT` says which may not); a game setting is held through the ledger (`ns.Hold` / `ns.Release`,
+   `LEDGER_KEPT`); keys through the key owner, which sleeps with the mode off. A timer dropped at off
+   (`part.After`) must leave no flag set behind it: clear it in Enable. Events missed while off are not
+   replayed (but the login and the world's first): refresh caches and re-hook what an add-on loaded meanwhile
+   needed in Enable. A game frame that may not change in a fight is put back through `ns.WhenSafe` from Disable.
+   verify.py's `part_problems`, `layer_problems`, `ledger_problems` and `screen_problems` hold these; their
+   waiting lists only shrink.
+   `PART_OF` (Hide Chat's engine) and `PART_WAITING` (`Core/Init.lua`, `Core/Log.lua`: they load before the
+   owner and hold the doors' own frame and hooks) never grow. `tests/test_padoff_clean.lua` switches every part
+   on, turns the mode off and finds anything left.
 
 ## Releasing
 

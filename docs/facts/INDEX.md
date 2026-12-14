@@ -32,3 +32,4 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [window-cursor.md](window-cursor.md): The game's cursor in a window of FamiliarPad's: what it does, what an add-on may ask of it, L2 / R2 without joining, the author's call to keep FamiliarPad's own navigation
 - [recorder.md](recorder.md): Reading the recorder's lines (input lines are the pad's own state), the key owner as seen On, other add-ons' blocked calls
 - [tracker.md](tracker.md): The objectives tracker: its modules, the pad's moves on it, the watch order, FamiliarPad's zone order and look
+- [gamepad-mode.md](gamepad-mode.md): The game's Gamepad mode (one setting, its event, its own Init / Uninit) and FamiliarPad being off with it
