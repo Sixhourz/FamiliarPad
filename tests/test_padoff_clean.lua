@@ -48,6 +48,7 @@ local NOTHING_TO_SWITCH = {
 	"Chat",
 	"Ledger", -- (on with Gamepad mode: the game settings FamiliarPad holds)
 	"KeyOwner", -- (on with Gamepad mode: the keys FamiliarPad binds)
+	"Press", -- (on with Gamepad mode: Enable takes the keys, Disable gives them back)
 	"KeyList", -- (always: /fpad keys, a diagnostic)
 	"Safe", -- (always: the fight's-end queue)
 	"Upgrade", -- (always: the saved file's steps)

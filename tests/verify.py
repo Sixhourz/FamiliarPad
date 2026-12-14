@@ -951,7 +951,6 @@ PART_WAITING = {
     "Core/Crossbar.lua",
     "Core/Ground.lua",
     "Core/StartAttack.lua",
-    "Core/Press.lua",
     "Core/DoubleTap.lua",
     "Core/Specials.lua",
     "Core/NewRank.lua",

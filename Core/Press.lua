@@ -63,6 +63,9 @@
 -- the picked slice's action from the ring's own button (Core/Rings.lua) onto this one.
 
 local _, ns = ...
+-- (The lifecycle, Core/Lifecycle.lua: on with Gamepad mode. Enable takes the keys, Disable gives every
+-- key back to the game; with it off, a re-bind asked by another file takes none.)
+local part = ns.Part("Press")
 
 ns.defaults.holdTicks = 3 -- clock counts for a Hold: about 0.2 s each
 -- Out of Combat Buttons (Keybindings › Config): off, no button uses its Out of Combat action.
@@ -1399,7 +1402,7 @@ local function OwnBack(button, mode, game)
 	return true
 end
 for _, event in ipairs({ "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }) do
-	ns.On(event, function(_, addon, call)
+	part.On(event, function(_, addon, call)
 		local name = tostring(call or ""):match("^([%w_]+)")
 		if ns.backBlocked or not ns.BACK_CALLS[name] then
 			return
@@ -1779,7 +1782,7 @@ local function RingsNow()
 	table.sort(ids)
 	return table.concat(ids, "\n")
 end
-ns.Listen("RINGS_CHANGED", function()
+part.Listen("RINGS_CHANGED", function()
 	RingSettings()
 	if RingsNow() ~= ringsApplied and ns.ApplyBinds then
 		ns.ApplyBinds("rings made")
@@ -1863,7 +1866,7 @@ local startKey -- "wheel" or "escape": what Start is bound to now
 ns.startWhy = nil
 function ns.ApplyStartKey(fight)
 	local button = buttons.menu
-	if InCombatLockdown() or not (bound.menu and button and ns.Active() and ns.MainMenu and ns.MainMenu.BackFirst()) then
+	if InCombatLockdown() or not (bound.menu and button and part.on and ns.MainMenu and ns.MainMenu.BackFirst()) then
 		return
 	end
 	local why = not fight and ns.MainMenu.SomethingOpen() or nil
@@ -1963,7 +1966,7 @@ function ApplyBindsNow(why)
 	-- a game window's set is up on the game's controls stack, FamiliarPad takes no key. It waits, and
 	-- the stack's watcher applies it the frame after that set goes (StackLetGo). Letting keys go
 	-- (Gamepad mode off, the game's own Bind open) never waits.)
-	local taking = ns.Active() and not (ns.GameBindOpen and ns.GameBindOpen())
+	local taking = part.on and not (ns.GameBindOpen and ns.GameBindOpen())
 	if taking and not ns.forceBinds and ns.GameStackBusy() then
 		stackWaiting = why or "change"
 		ns.Log("bind", "rebuild waits for the game's window to let go of the pad (%s)", stackWaiting)
@@ -1999,7 +2002,7 @@ function ApplyBindsNow(why)
 	-- same while the game's own Bind or Edit Action Bar is open, ns.GameBindOpen: its frame takes
 	-- the presses itself and lets them on to the bindings, so a FamiliarPad button would cast too.
 	-- The author's 4:32 PM log, 11 Dec.)
-	local on = ns.Active() and not (ns.GameBindOpen and ns.GameBindOpen())
+	local on = part.on and not (ns.GameBindOpen and ns.GameBindOpen())
 	local healing = ns.HealerTakes and ns.HealerTakes() or false
 	local walking = ns.GroupWalkTakes and ns.GroupWalkTakes() or false
 	for _, entry in ipairs(ns.SPOTS) do
@@ -2275,7 +2278,7 @@ end
 local function StackLetGo(how)
 	stackQueued = nil
 	local manager = GameStack()
-	if not (manager and ns.Active()) then
+	if not (manager and part.on) then
 		return
 	end
 	if ns.GameStackBusy() then
@@ -2291,7 +2294,7 @@ function ns.WatchStuckSet()
 		return
 	end
 	stuckTimer = true
-	C_Timer.After(LOOK_EVERY, function()
+	part.After(LOOK_EVERY, function()
 		stuckTimer = nil
 		local manager = GameStack()
 		local ok, only = pcall(manager and manager.IsOnlyCoreBindingSetActive or function() return true end, manager)
@@ -2302,7 +2305,7 @@ function ns.WatchStuckSet()
 end
 
 -- /fpad fix: FamiliarPad's buttons back now, past the gate, out of a fight.
-ns.Command("fix", function()
+part.Command("fix", function()
 	if InCombatLockdown() then
 		ns.Print("In a fight: FamiliarPad takes its buttons back when it ends.")
 		ns.ApplyBinds("/fpad fix")
@@ -2323,48 +2326,58 @@ function ns.WatchGameStack()
 		return function()
 			if not stackQueued then
 				stackQueued = how
-				C_Timer.After(0, function() StackLetGo(how) end)
+				part.After(0, function() StackLetGo(how) end)
 			end
 		end
 	end
-	ns.Hook(manager, "RemoveSet", Changed("a set closed"))
-	ns.Hook(manager, "ClearBindings", Changed("every set cleared"))
+	part.Hook(manager, "RemoveSet", Changed("a set closed"))
+	part.Hook(manager, "ClearBindings", Changed("every set cleared"))
 	-- (A set put up starts the stuck clock again: a window just opened is never stuck.)
 	if type(manager.AddBindingSet) == "function" then
-		ns.Hook(manager, "AddBindingSet", function() busySince, stuckSaid, goneSince = nil, nil, nil end)
+		part.Hook(manager, "AddBindingSet", function() busySince, stuckSaid, goneSince = nil, nil, nil end)
 	end
 	-- (The game can also say its HUD is usable with a set still up, inputbindingmanager.lua
 	-- fdid 6236301 AssumeCoreBindingsAreUsable: a re-bind waiting on the stack goes then too.)
 	if type(manager.AssumeCoreBindingsAreUsable) == "function" then
-		ns.Hook(manager, "AssumeCoreBindingsAreUsable", Changed("the game's HUD usable"))
+		part.Hook(manager, "AssumeCoreBindingsAreUsable", Changed("the game's HUD usable"))
 	end
 	ns.watchingStack = true
 	return true
 end
 
-ns.On("PLAYER_LOGIN", function()
+-- (At login, and again when Gamepad mode comes on after a login with it off: the hold clock's driver and
+-- the stack's watcher, before Enable's first re-bind.)
+part.On("PLAYER_LOGIN", function()
 	RegisterStateDriver(clock, "padlinehold", "idle")
-	ns.ApplyBinds("login")
 	ns.Log("bind", "watching the game's own controls stack: %s", ns.WatchGameStack() and "yes" or "no (not there)")
 end)
-ns.Listen("ACTIVE_CHANGED", function(_, on)
-	ns.ApplyBinds(on and "Gamepad mode on" or "Gamepad mode off")
-end)
+local enabled -- (the first Enable is the login's re-bind)
+function part.Enable()
+	-- (A look of the stack's that was waiting when Gamepad mode went off was dropped with it: its flags
+	-- would keep the next one from ever being asked.)
+	stackQueued, stuckTimer = nil, nil
+	ns.ApplyBinds(enabled and "Gamepad mode on" or "login")
+	enabled = true
+end
+function part.Disable()
+	ns.ApplyBinds(enabled and "Gamepad mode off" or "login")
+	enabled = true
+end
 
 -- The stance and vehicle bars move to another layer when their settings change.
-ns.On("CVAR_UPDATE", function(_, name)
+part.On("CVAR_UPDATE", function(_, name)
 	if name == "GamepadStanceBarOverride" or name == "GamepadPossessBarOverride" or name == "GamepadSwapTargetModifiers" then
 		ns.ApplyBinds("game's bar setting " .. name)
 	end
 end)
 
-ns.On("ACTIVE_TALENT_GROUP_CHANGED", function()
+part.On("ACTIVE_TALENT_GROUP_CHANGED", function()
 	ns.ApplyBinds("talent group changed")
 end)
 
 -- With debug on: how long from the press to the game sending the cast. A long gap is the
 -- game's spell queue or a busy frame, not FamiliarPad.
-ns.On("UNIT_SPELLCAST_SENT", function(_, unit, _, _, spellID)
+part.On("UNIT_SPELLCAST_SENT", function(_, unit, _, _, spellID)
 	if unit == "player" and lastPress and ns.Logging("cast") then
 		ns.Log("cast", "sent %s +%d ms after %s", tostring(spellID), debugprofilestop() - lastPress.at, lastPress.what)
 		lastPress = nil
