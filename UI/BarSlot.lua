@@ -282,13 +282,12 @@ end
 -- slot over the Hold Time, full exactly when letting go would do the Hold (it follows the press
 -- clock's own counts, Core/Press.lua). Then it glows, and the Hold's picture takes the slot's
 -- middle until the button is let go. Only drawing: nothing here touches a binding, so it shows in
--- a fight too. The ring is FamiliarPad's own (Media/Ring/HoldRing.tga, a cooldown's swipe takes a
--- file), tinted the game's press-and-hold orange, over the game's own dark track and with its
+-- a fight too. The ring is FamiliarPad's own (Media/Ring/HoldRing.tga, filled as a radial progress bar as the
+-- game's swing timer fills it), tinted the game's press-and-hold orange, over the game's own dark track and with its
 -- casting-complete glow (gamepadpressandhold.blp, file 8525024; the glow, file 6227336).
 local HOLD_REACH = 1.62 -- the ring's picture to the slot: its ring sits just outside the slot's edge
 local HOLD_RING = "Interface\\AddOns\\FamiliarPad\\Media\\Ring\\HoldRing"
 local HOLD_COLOR = { 1, 0.73, 0.42 }
-local SWEEP = 1000 -- (the cooldown's length: long, so it barely moves between two drawings)
 local function MakeHoldTimer(slot)
 	local timer = CreateFrame("Frame", nil, slot)
 	timer:SetFrameLevel((slot:GetFrameLevel() or 1) + 6)
@@ -298,16 +297,9 @@ local function MakeHoldTimer(slot)
 	timer.track = timer:CreateTexture(nil, "BACKGROUND")
 	timer.track:SetAtlas("gamepad-press&hold-loadbar-bg")
 	timer.track:SetAllPoints()
-	timer.fill = CreateFrame("Cooldown", nil, timer, "CooldownFrameTemplate")
-	timer.fill:SetAllPoints()
-	if timer.fill.SetSwipeTexture then
-		timer.fill:SetSwipeTexture(HOLD_RING)
-	end
-	timer.fill:SetSwipeColor(HOLD_COLOR[1], HOLD_COLOR[2], HOLD_COLOR[3], 1)
-	timer.fill:SetReverse(true)
-	timer.fill:SetDrawEdge(false)
-	timer.fill:SetDrawBling(false)
-	timer.fill:SetHideCountdownNumbers(true)
+	-- (The fill: the cast ring's sweep, a radial progress bar from the top, clockwise, as the game's
+	-- swing timer draws it; UI/CastRing.lua NewSweep. A cooldown's swipe drew the wrong side in game.)
+	timer.fill = UI.CastRing.NewSweep(timer, 1, true)
 	-- (The game's swing timer's two moving parts, gamepadreticle.xml 6429359 l.16-31 and its
 	-- FullCircleAnim: a soft glow that grows in as the ring fills, and the bright spinner tip riding
 	-- the ring's front edge, turning clockwise once over the whole fill. Both on the same 78x78
@@ -353,10 +345,11 @@ function Slot.HoldTimer(slot, progress, ready)
 	timer:Show()
 	timer.full:SetShown(ready == true)
 	timer.glow:SetShown(ready == true)
-	timer.fill:SetShown(not ready)
 	timer.tip:SetShown(not ready)
-	if not ready then
-		timer.fill:SetCooldown(GetTime() - progress * SWEEP, SWEEP)
+	if ready then
+		timer.fill:Hide()
+	else
+		UI.CastRing.Sweep(timer.fill, progress, HOLD_COLOR)
 		-- (The tip starts at the top, as the fill does, and turns clockwise with its front edge.)
 		timer.tip:SetRotation(-progress * 2 * math.pi)
 	end

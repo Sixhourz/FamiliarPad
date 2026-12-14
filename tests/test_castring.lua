@@ -29,13 +29,15 @@ function Run(ns)
 		local fn = frame and frame.scripts.OnUpdate
 		if fn then fn(frame, 0) end
 	end
-	local function Fill(cooldown)
-		local start, duration = cooldown:GetCooldownTimes()
-		return (GetTime() * 1000 - start) / duration
+	-- Where a sweep's point is, 0 at the top round to 1 (a fill from the top shows up to it; the lag at
+	-- a cast's end shows from it to the top).
+	local function Fill(sweep)
+		local share = sweep.bar:GetRadialProgressBarPercent() or 0
+		return sweep.bar:GetRadialProgressBarReverse() and (1 - share) or share
 	end
-	local function Colour(cooldown)
-		local c = cooldown.swipeColor or {}
-		return ("%.2f %.2f %.2f"):format(c[1] or -1, c[2] or -1, c[3] or -1)
+	local function Colour(sweep)
+		local r, g, b = sweep.bar:GetVertexColor()
+		return ("%.2f %.2f %.2f"):format(r or -1, g or -1, b or -1)
 	end
 
 	equal(Ring.Set("ring"), true, "Crosshair Cast Ring: On at first (the author, 10:53 PM)")
@@ -57,6 +59,15 @@ function Run(ns)
 	check(not frame.fill:IsShown() or Fill(frame.fill) < 0.01, "empty at the start")
 	check(frame.lagEnd:IsShown(), "the latency at the end")
 	near(Fill(frame.lagEnd), 0.9, 0.01, "300 ms of a 3 s cast: the last tenth")
+	-- The fill is drawn as the game draws its swing timer's ring (gamepadreticle.xml 6429359 l.22-23): a
+	-- radial progress bar from the top, clockwise. A cooldown's swipe drew the part ahead of the tip in
+	-- game, so the fill behind it seemed to vanish part way (the author's screenshots, 14 Dec).
+	check(frame.fill.bar:GetObjectType() == "Texture", "the fill is a texture, not a cooldown's swipe")
+	equal(frame.fill.bar:GetRadialProgressBarStartOffset(), 0.5, "it starts at the top, as the game's ring")
+	equal(frame.fill.bar:GetRadialProgressBarReverse(), false, "and fills clockwise, behind the tip")
+	equal(frame.lagEnd.bar:GetRadialProgressBarStartOffset(), 0.5, "the latency starts at the top too")
+	equal(frame.lagEnd.bar:GetRadialProgressBarReverse(), true, "turned back from it")
+	near(frame.lagEnd.bar:GetRadialProgressBarPercent(), 0.1, 0.01, "a tenth of the ring: the end of the cast")
 	MOCK.Advance(1.5)
 	Tick()
 	near(Fill(frame.fill), 0.5, 0.01, "half way: half full")

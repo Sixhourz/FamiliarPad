@@ -44,7 +44,6 @@ local COLOURS = {
 }
 local LAG_ALPHA, GHOST_ALPHA = 0.55, 0.35
 local ICON, ICON_SWING = 0.46, 0.36 -- (the picture to the ring; smaller while the game's swing ring plays)
-local SWEEP = 1000 -- (a cooldown's length: long, so it barely moves between two drawings; set each frame)
 local GHOST_TIME, STOP_TIME, FADE_TIME = 0.5, 0.5, 0.3
 -- (FamiliarPad's cast bar, UI/CastBar.lua, keeps the same times and colours: one look, two places.)
 Ring.TIMES = { ghost = GHOST_TIME, stop = STOP_TIME, fade = FADE_TIME, ghostAlpha = GHOST_ALPHA }
@@ -64,31 +63,41 @@ local state -- { name, icon, start, finish, channel, locked, test } while a cast
 local after -- { kind = "done" | "failed" | "gone", at = GetTime() } while it ends
 local ghost -- { from, to, at } after a pushback
 
-local function Sweep(cooldown, share, colour, alpha)
+-- A ring that fills, drawn the game's own way: a texture with a radial progress bar, as the game's
+-- swing timer draws this same ring (gamepadreticle.xml 6429359 l.22-23: the LoadBar's RadialProgressBar,
+-- startOffset 0.5 = from the top, filling clockwise as its spinner tip turns -360). It was a cooldown's
+-- swipe set again each frame; in the game that drew the part of the ring ahead of the tip, so the fill
+-- behind it seemed to vanish part way (the author's screenshots, 14 Dec).
+--   fromTop: the part from the top round to the point, clockwise (a cast's fill, a channel's lag).
+--   Not: the part from the point round to the top (the lag at a cast's end).
+local function Sweep(sweep, share, colour, alpha)
 	share = math.max(0, math.min(1, share))
-	cooldown:SetShown(share > 0.001)
-	cooldown:SetSwipeColor(colour[1], colour[2], colour[3], alpha or 1)
-	cooldown:SetCooldown(GetTime() - share * SWEEP, SWEEP)
+	sweep:SetShown(share > 0.001)
+	sweep.bar:SetVertexColor(colour[1], colour[2], colour[3], alpha or 1)
+	sweep.bar:SetRadialProgressBarPercent(sweep.fromTop and share or (1 - share))
 end
 
-local function Cooldown(parent, level, reverse)
-	local cooldown = CreateFrame("Cooldown", nil, parent, "CooldownFrameTemplate")
-	cooldown:SetAllPoints()
-	cooldown:SetFrameLevel(parent:GetFrameLevel() + level)
-	if cooldown.SetSwipeTexture then
-		cooldown:SetSwipeTexture(RING)
-	end
-	-- (Reverse: the part from the top round to the point is drawn, as the hold timer's fill.
-	-- Not reversed: the part from the point round to the top, for the lag at a cast's end.)
-	cooldown:SetReverse(reverse)
-	cooldown:SetDrawEdge(false)
-	cooldown:SetDrawBling(false)
-	cooldown:SetHideCountdownNumbers(true)
-	return cooldown
+local function NewSweep(parent, level, fromTop)
+	local sweep = CreateFrame("Frame", nil, parent)
+	sweep:SetAllPoints()
+	sweep:SetFrameLevel(parent:GetFrameLevel() + level)
+	sweep.fromTop = fromTop and true or false
+	sweep.bar = sweep:CreateTexture(nil, "ARTWORK")
+	sweep.bar:SetTexture(RING)
+	sweep.bar:SetAllPoints()
+	sweep.bar:SetRadialProgressBarStartOffset(0.5)
+	-- (From the point to the top is the same ring turned the other way from the top.)
+	sweep.bar:SetRadialProgressBarReverse(not fromTop)
+	sweep.bar:SetRadialProgressBarPercent(0)
+	sweep:Hide()
+	return sweep
+end
+Ring.Share = function(sweep) -- (how much of the ring a sweep shows, from where it starts)
+	return sweep:IsShown() and sweep.bar:GetRadialProgressBarPercent() or 0
 end
 
 -- (The progress bars' rings and level plate use the same ring, rule 9: UI/ProgressBars.lua.)
-Ring.NewSweep, Ring.Sweep, Ring.ART = Cooldown, Sweep, RING
+Ring.NewSweep, Ring.Sweep, Ring.ART = NewSweep, Sweep, RING
 
 local function Make()
 	frame = CreateFrame("Frame", nil, UIParent)
@@ -102,10 +111,10 @@ local function Make()
 	frame.grow:SetAtlas("gamepad-press&hold-loadbar-glw-bg")
 	frame.grow:SetAllPoints()
 	frame.grow:SetAlpha(0)
-	frame.lagEnd = Cooldown(frame, 1, false) -- (a cast's lag: the last part, up to the top)
-	frame.lagStart = Cooldown(frame, 1, true) -- (a channel's: the first part, from the top)
-	frame.ghost = Cooldown(frame, 2, true)
-	frame.fill = Cooldown(frame, 3, true)
+	frame.lagEnd = NewSweep(frame, 1, false) -- (a cast's lag: the last part, up to the top)
+	frame.lagStart = NewSweep(frame, 1, true) -- (a channel's: the first part, from the top)
+	frame.ghost = NewSweep(frame, 2, true)
+	frame.fill = NewSweep(frame, 3, true)
 	frame.top = CreateFrame("Frame", nil, frame)
 	frame.top:SetAllPoints()
 	frame.top:SetFrameLevel(frame:GetFrameLevel() + 6)

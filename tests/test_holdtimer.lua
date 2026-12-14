@@ -77,8 +77,7 @@ function Run(ns)
 	check(timer.fill:IsShown() and not timer.full:IsShown(), "filling, not full")
 	local need = ns.db.holdTicks
 	local function Progress()
-		local start, duration = timer.fill:GetCooldownTimes()
-		return (GetTime() * 1000 - start) / duration
+		return timer.fill.bar:GetRadialProgressBarPercent() or 0
 	end
 	check(math.abs(Progress() - 1 / need) < 0.01, ("one count: a %d part (%.3f)"):format(need, Progress()))
 	MOCK.Advance(0.1)

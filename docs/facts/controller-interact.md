@@ -84,6 +84,11 @@
   (0 clears). Party members are `/target party1` to `party4`; the last enemy `/targetlastenemy`.
 - **File.** The game's pointer skips a frame marked with `SmartNavigation_MarkFrameIgnored`.
 - **Seen.** FamiliarPad needs the game's Gamepad mode on (as Controller Forever does).
+- **Seen (the author's saved file, 14 Dec 7:23 AM CT).** "Requires Mining Pick" at an Iron Deposit came from the
+  game's own Interact: FamiliarPad's press was `/click` of the game's Interact button (game line soft, soft interact an
+  object in range), the game cast Mining (3564), and the game answered "cast failed 3564" with that red text; the next
+  press 0.5 s later cast Mining. FamiliarPad casts nothing of its own there. Inferred, not seen: the game's own press
+  does the same (it is the same button).
 
 ## The game's controller code, read through `ns.Game`
 

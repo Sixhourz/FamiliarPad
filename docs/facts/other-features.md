@@ -57,7 +57,14 @@
   `UnitCastingInfo` / `UnitChannelInfo`, 8th / 7th value = can't be interrupted) and fades with the crosshair by looking
   at `GamepadReticle.Icons:IsShown()` each frame it draws; `GamepadReticle.SwingTimer:IsShown()` says the game's swing ring
   plays inside it. **Unseen**: whether Forever gives the player's own can't-be-interrupted flag (a secret value in a fight
-  is read as interruptible), and which way a reversed cooldown's swipe turns (the hold timer's, too).
+  is read as interruptible).
+- **Seen** (the author's screenshots, 14 Dec): the ring's fill as a cooldown's swipe (`SetReverse(true)`, `SetCooldown(now -
+  share x 1000, 1000)` each frame) drew in game the part of the ring ahead of the spinner tip, not behind it, so the
+  progress seemed to vanish part way. **File**: the game fills this same ring with a texture's radial progress bar
+  (gamepadreticle.xml 6429359 l.22-23, `RadialProgressBar startOffset="0.5"`: from the top, clockwise, as its tip turns
+  -360 over the same time; `SetRadialProgressBar*` on TextureBase in Forever's widget API). So the cast ring, the hold
+  timer and the progress rings now fill that way (`CastRing.NewSweep`). **Unseen**: the new fill in game.
+  Twin: tests/test_castring.lua "and fills clockwise, behind the tip"
 - FamiliarPad's own cast bar (UI/CastBar.lua, 12 Dec) is drawn in the game's cast bar atlases (atlas tables, file 4505194,
   1.60.1.71346): `ui-castingbar-background`, `-filling-standard` / `-filling-channel` / `-uninterruptable` / `-interrupted`,
   `-full-standard` / `-full-channel`, `-full-glow-standard` / `-full-glow-channel`, `-frame`, `-pip`, `-shield`. The fill is cut,
