@@ -3,7 +3,28 @@
 Each release has a section, newest first: Added, Changed, Fixed, Removed, Known issues.
 Plain words: what a player notices, not what the code does.
 
-## Unreleased
+## 1.0.0-beta.1
+The first beta of FamiliarPad: WoW Forever's own gamepad, with what it can't do added on top, in the game's look. Turn on the game's Gamepad mode (Options › Controls › Gamepad) first: FamiliarPad works on top of it and is off while it is off. On first load nothing changes; a short setup guide shows you around (`/fpad setup`).
+
+### Added
+- Quick Bind: change any button on your real bar, the face buttons too, on every layer (LT, RT, LT + RT, LB, RB, LB + RB), with a different action Out of Combat and a Hold action. Choose Action picks from the spellbook's own tabs, with spell ranks.
+- Rings: hold a button, point the stick, let go. Class rings come ready made (Forms, Stances, Auras, pets, stones); make your own from spells, items, mounts and macros.
+- The bar in Forever's own look, a cast ring on the crosshair, a cast bar in the game's art, crosshair looks, and experience and reputation bars made for the pad.
+- Targeting on the shoulders, Start Attack per spell, Walk Group Frames, and prompts that show the button to press: Interact (Loot, Use, Talk), Player Options, the rez plate and New Rank after a trainer.
+- Bags: the game's own bag in FamiliarPad's look, with an Item Menu, one press To Bank and Attach, and Clean Up.
+- Chat: a keyboard in the middle of the screen, quick phrases, and Hide Chat (whispers as toasts, loot and money as short rows).
+- Immersion Mode: one press fades chat, damage meters and the parts you pick for questing.
+- Minimap Settings by the minimap, Point at Minimap, and Add-on Buttons (other add-ons' minimap buttons in one box).
+- FamiliarPad Edit Mode: move the game's pieces and FamiliarPad's with the sticks.
+- Profiles per character and spec, which you can copy as text to share.
+- One window for everything (`/fpad`), driven with the pad, with Live Preview of each setting.
+
+### Known issues
+- This is a beta: please report anything that doesn't work. Type `/fpad debug`, do it again, then `/fpad debug copy` and paste the box in a comment with your controller and what you expected.
+- Don't run it together with ConsolePort or Controller Forever.
+- Bags: Item Tabs are not in this version.
+
+## Before 1.0.0-beta.1 (development notes)
 - Logging in with the game's Gamepad mode off and turning it on during a fight: FamiliarPad says once that it comes on when the fight ends (In Combat), and does then, with nothing blocked. Turned off again before the end, it stays off.
 - In a fight, Quick Bind, Edit Mode, the setup guide, the chat keyboard, Minimap Settings, the bag's Item Menu, Point at Minimap, `/fpad listtest` and FamiliarPad's window all say no the game's way: its red "You can't do that while in combat" line (before, some said it in chat in their own words and some said nothing). The chat keyboard's "Quick Chat works now" hint went with it.
 - Turning the game's Gamepad mode off now closes Edit Mode too (nothing saved), as it closes every other FamiliarPad screen; and the game's own {lb} picture under the party frames comes back (Walk Group Frames had left it hidden).
