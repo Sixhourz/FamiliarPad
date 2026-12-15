@@ -32,7 +32,8 @@ ns.defaults.progress = {
 	style = "bars", -- "bars" or "rings" (the author: Rings Off at first)
 	words = "short", -- "short", "full" or "change" (Only on Change)
 	pet = true, -- Pet Experience
-	background = "dark", -- Background: "dark" (the board's plate), "light" or "none" (the author, 12 Dec 1:36 PM CT)
+	background = "none", -- Background: "dark" (the board's plate), "light" or "none" (the author picked the three 12 Dec
+	-- 1:36 PM CT; None by default since his first Legion Go S run, 14 Dec)
 	height = 12, -- Thin 8, Normal 12, Thick 16: the experience bar; reputation 2/3 of it, the pet's half
 	motion = true,
 	width = 596, -- the game's gamepad bar width (STATUS_BAR_CONTAINER_WIDTH_GAMEPAD, 1192 / 2)
@@ -1015,10 +1016,10 @@ function PB.CheckLines()
 	local count = 0
 	for _ in pairs(PB.ART) do count = count + 1 end
 	return {
-		("Progress Bars: %s, %s; experience %s, reputation %s, pet %s"):format(
+		("Experience Bar: %s, %s; experience %s, reputation %s, pet %s"):format(
 			Set("show") == "padline" and "FamiliarPad Bars" or "The Game's Bars", Set("style") == "rings" and "Rings" or "Bars",
 			model.xp and "shown" or "none", model.rep and model.rep.name or "none watched", model.pet and "shown" or "none"),
-		("Progress Bars art: %d of %d there%s; the game's bars: %s"):format(art, count,
+		("Experience Bar art: %d of %d there%s; the game's bars: %s"):format(art, count,
 			#gone > 0 and (" (missing, flat colour: " .. table.concat(gone, ", ") .. ")") or "", table.concat(holders, ", ")),
 	}
 end
@@ -1065,7 +1066,7 @@ local function SnapHeight(value)
 	return best
 end
 ns.OwnPiece({
-	id = "progress", name = "Progress Bars",
+	id = "progress", name = "Experience Bar",
 	InUse = function() return PB.Shows() and Set("style") == "bars" end,
 	Frame = function() return Make() end,
 	Size = function() return PB.Size() end,

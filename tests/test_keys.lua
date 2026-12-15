@@ -116,6 +116,33 @@ function Run(ns)
 		return id == 1000 and { name = "Xbox Wireless Controller" } or { name = "Other" }
 	end
 	equal(ns.DeviceName(), "Xbox Wireless Controller", "the active device's own name comes first")
+	-- Steam Input (the author's first run on a Legion Go S under SteamOS, 14 Dec): the game's name for
+	-- the pad was a run of letters and digits, then Steam Controller, and it was found as Xbox.
+	local function As(name, vendor, product)
+		pad.GetDeviceRawState = function(id)
+			return id == 1000 and { name = name, vendorID = vendor, productID = product } or nil
+		end
+		return ns.DeviceType(), ns.DeviceName()
+	end
+	local found, shown = As("03000000de2800000512000011010000Steam Controller")
+	equal(found, "steam", "a run of the pad's id then Steam Controller: the Steam Controller")
+	equal(shown, "Steam Controller", "and its name shows without the id")
+	equal(ns.DevicePicture(), ns.PICTURES.SteamController, "with the Steam Controller's picture")
+	equal((As("SteamController")), "steam", "the words run together: the same")
+	equal((As("steam_controller")), "steam", "or with a mark between them")
+	equal((As("Steam Virtual Gamepad")), "steam", "Steam's virtual pad")
+	equal((As("Microsoft X-Box 360 pad 0", 10462, 4607)), "steam", "Valve's vendor number with another name: Steam")
+	equal((As("Microsoft X-Box 360 pad 0", 10462, 4613)), "deck", "and the Deck's own product number: the Deck")
+	equal((As("Steam Deck")), "deck", "Steam Deck by name")
+	found = As("Legion Go S Controller")
+	equal(found, "legion", "a Legion Go by name: Legion Go S")
+	equal(ns.DevicePicture(), ns.PICTURES.LegionGoS, "with its own picture")
+	check(ns.HasSpot("p1") and ns.HasSpot("p2") and not ns.HasSpot("p3"), "and its two back buttons")
+	equal(ns.SpotName("p1"), "Y1", "named as on the Legion Go S")
+	equal((As("Xbox Wireless Controller", 1118, 2835)), "xbox", "an Xbox pad stays Xbox")
+	equal(ns.CleanDeviceName("DualSense Wireless Controller"), "DualSense Wireless Controller", "a plain name is kept")
+	equal(ns.CleanDeviceName("8BitDo Pro 2"), "8BitDo Pro 2", "a name that starts with a number is kept")
+	equal(ns.CleanDeviceName("{0A1B2C3D-0000} Steam Controller"), "Steam Controller", "an id in braces is taken off")
 	pad.GetAllDeviceIDs = function() return {} end
 	pad.GetDeviceRawState = function() return nil end
 	equal(ns.DeviceName(), nil, "no pad at all: none")

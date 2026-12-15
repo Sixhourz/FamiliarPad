@@ -45,3 +45,18 @@
 - **CF.** Controller Forever has no binding mode on the game screen (its Quick Binds is a menu
   tab of fixed actions). Its Edit Layout takes the sticks with a full-screen frame and
   `EnableGamePadStick`. FamiliarPad's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.
+
+## Which controller is in use (Core/Devices.lua)
+
+- **Seen.** Under SteamOS (the author's Legion Go S, 14 Dec, first run there) the game named the pad with a
+  run of letters and digits and then Steam Controller, and FamiliarPad found it as Xbox: the name was read
+  only as the words "steam controller". The name is now read as letters and digits only, any case, and a
+  leading id run (eight or more of 0-9 a-f) is taken off what the player sees.
+  Twin: tests/test_keys.lua "a run of the pad's id then Steam Controller: the Steam Controller".
+- **CF.** Controller Forever 3.9.72 (`ControllerForever_Shoulders.lua` backButtonGuide) reads the raw
+  state's numbers: vendor 10462 is Valve (Steam Input hands every pad it passes on with it), product 4613
+  the Steam Deck. FamiliarPad does the same (`ns.DeviceFromName`). Its own picker (`/cr padstyle`) leaves
+  Steam to a pick by hand, since Steam Input shows pads to the game as Xbox ones.
+- **Not known.** Steam Input's pad doesn't say which handheld it comes from: a Legion Go S under SteamOS
+  reads as a Steam Controller. Your Controller › Legion Go S (its picture, Y1 / Y2 back buttons; Lenovo's
+  names) is picked by hand there. Unseen in the game.

@@ -77,8 +77,12 @@ function Run(ns)
 	equal(PB.Set("height"), 12, "Height: Normal (12)")
 	equal(PB.Set("width"), 596, "596 wide, the game's gamepad bar width")
 
-	-- Background (the author, 12 Dec 1:36 PM CT): Dark at first, as the board; Light half as dark; None, no plate.
-	equal(PB.Set("background"), "dark", "Background: Dark at first")
+	-- Background (the author, 12 Dec 1:36 PM CT): Dark, as the board; Light half as dark; None, no plate.
+	-- None at first (the author's first Legion Go S run, 14 Dec: "default background to none").
+	equal(PB.Set("background"), "none", "Background: None at first")
+	check(root.plate:GetAlpha() == 0, "None at first: no plate")
+	ns.db.progress.background = "dark"
+	PB.Apply()
 	local function Strength() return root.plate:GetAlpha() * 0.67, root.shadow:GetAlpha() * 0.35, root.edge.lines[1]:GetAlpha() * 0.9 end
 	local plate, shadow, edgeAlpha = Strength()
 	check(math.abs(plate - 0.67) < 0.01 and math.abs(shadow - 0.35) < 0.01 and math.abs(edgeAlpha - 0.9) < 0.01, "Dark: the board's plate")

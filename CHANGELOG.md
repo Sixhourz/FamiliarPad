@@ -3,6 +3,17 @@
 Each release has a section, newest first: Added, Changed, Fixed, Removed, Known issues.
 Plain words: what a player notices, not what the code does.
 
+## Next beta (not released yet)
+### Changed
+- Progress Bars is now called Experience Bar, everywhere you see it (Interface › Bar, FamiliarPad Edit Mode, /fpad check). Its Background starts at None: the bars with no plate behind them (Dark and Light are still there).
+- Quick Bind's Not on the Bar box is smaller on small screens and big UI scales (a handheld's 1920 x 1200 screen at scale 1 shows it at about two thirds), never wider than about a fifth of the screen, and back buttons go on a second row instead of making it long.
+
+### Fixed
+- A pad that Steam Input hands the game (SteamOS, or Steam on a PC) is found as a Steam Controller, not Xbox, also when the game's name for it starts with a run of letters and digits; Your Controller shows the name without them. Vendor and product numbers count too (Valve's pads, the Steam Deck).
+
+### Added
+- Your Controller › Legion Go S: its own picture and its two back buttons, Y1 and Y2. Pick it by hand under SteamOS, where Steam shows it to the game as a Steam Controller.
+
 ## 1.0.0-beta.1
 The first beta of FamiliarPad: WoW Forever's own gamepad, with what it can't do added on top, in the game's look. Turn on the game's Gamepad mode (Options › Controls › Gamepad) first: FamiliarPad works on top of it and is off while it is off. On first load nothing changes; a short setup guide shows you around (`/fpad setup`).
 

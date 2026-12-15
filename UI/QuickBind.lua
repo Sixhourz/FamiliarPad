@@ -330,9 +330,41 @@ end
 -- Selected tag over its name. The pictures are the size of the window's button tokens now (22,
 -- 34.8 wide in the game), and the row has room above its buttons for the mark and its tag, and
 -- round them for the mark's edge: nothing of it leaves the row's panel.)
-local EXTRA, EXTRA_STEP, EXTRA_KEY = 40, 60, 22
+local EXTRA, EXTRA_STEP, EXTRA_KEY = 40, 52, 22
 local EXTRA_EDGE, EXTRA_HIGH = 14, EXTRA + 44 -- (the mark is 8 out, its tag 22 above that)
 local EXTRA_TAG_ROOM = 8 + 2 + 20 + 6
+local EXTRA_TITLE_WIDTH = 150 -- (room for "Not on the Bar" in the band with one button)
+-- How big the box is drawn: its full size on a big screen, smaller where the screen has fewer of
+-- the game's units (a small screen, or a big UI scale), and never more than a share of the screen's
+-- width, so a pad with back buttons doesn't make it long. (The author's first Legion Go S run,
+-- 14 Dec, 1920 x 1200 on an 8-inch screen at UI scale 1: "too large for smaller screens". At his
+-- 3440 x 1440 at 0.64 it was 11% of the width; there it was 26%, and 46% with the back buttons.)
+local EXTRA_FULL_AT, EXTRA_SMALLEST, EXTRA_SHARE, EXTRA_COLUMNS = 1100, 0.6, 0.22, 5
+-- How big (fit, 1 = full size) and how many buttons to a row (at most five: the back buttons
+-- go on a second row above, with room between for the mark's tag).
+local function ExtrasFit(count)
+	local high = UIParent:GetHeight() or 768
+	local wide = UIParent:GetWidth() or 1229
+	local columns = math.max(1, math.min(count, EXTRA_COLUMNS))
+	local fit = math.max(EXTRA_SMALLEST, math.min(1, high / EXTRA_FULL_AT))
+	local natural = columns * EXTRA_STEP - 8 + 2 * EXTRA_EDGE
+	if natural * fit > wide * EXTRA_SHARE then
+		fit = math.max(EXTRA_SMALLEST, wide * EXTRA_SHARE / natural)
+	end
+	return fit, columns, math.max(1, math.ceil(count / columns))
+end
+Quick.ExtrasFit = ExtrasFit
+local function LayExtra(extra, index, fit, columns, rows)
+	local cell = math.floor(EXTRA * fit + 0.5)
+	local column, row = (index - 1) % columns, rows - 1 - math.floor((index - 1) / columns)
+	extra:SetSize(math.floor((EXTRA_STEP - 8) * fit + 0.5), math.floor(EXTRA_HIGH * fit + 0.5))
+	extra:ClearAllPoints()
+	extra:SetPoint("BOTTOMLEFT", (column * EXTRA_STEP + EXTRA_EDGE) * fit,
+		(EXTRA_EDGE + row * EXTRA_HIGH) * fit + row * EXTRA_TAG_ROOM)
+	extra.back:SetSize(cell, cell)
+	extra.socket:SetSize(cell, cell)
+	extra.key.keySize = math.floor(EXTRA_KEY * fit + 0.5)
+end
 local function MakeExtra(parent, index)
 	local extra = CreateFrame("Frame", nil, parent)
 	UI.Name(extra, "quick.extra")
@@ -372,10 +404,14 @@ end
 local function ShowExtras()
 	local list = Extras()
 	local lifted = UI.Bar.lifted
-	overlay.extras:SetWidth(#list * EXTRA_STEP - 8 + 2 * EXTRA_EDGE)
+	local fit, columns, rows = ExtrasFit(#list)
+	overlay.extras.fit = fit
+	overlay.extras:SetSize(math.max(EXTRA_TITLE_WIDTH, (columns * EXTRA_STEP - 8 + 2 * EXTRA_EDGE) * fit),
+		UI.FRAME.top + rows * EXTRA_TAG_ROOM + (rows * EXTRA_HIGH + EXTRA_EDGE) * fit)
 	for index, spot in ipairs(list) do
 		local extra = overlay.extraList[index] or MakeExtra(overlay.extras, index)
 		overlay.extraList[index] = extra
+		LayExtra(extra, index, fit, columns, rows)
 		extra.spot, extra.socket.spot = spot, spot
 		local can = ns.CanBind(state.layer, spot)
 		local action = can and ns.ButtonAction(state.layer, spot) or nil

@@ -1036,6 +1036,58 @@ function Run(ns)
 		Close()
 	end
 	check(liftedSeen >= #MOCK.SCREENS * 3, ("the action in hand shows beside its slot on most screens (%d)"):format(liftedSeen))
+	-- Not on the Bar fits small screens (the author's first Legion Go S run, 14 Dec: 1920 x 1200 on an
+	-- 8-inch screen, "too large for smaller screens"): full size on a big screen, smaller where the
+	-- screen has fewer units, and never more than 22% of the width, with the back buttons too. It keeps
+	-- clear of the bar.
+	local function Fits(size, paddles, what)
+		MOCK.uiParentSize = { size[1], size[2] }
+		ns.db.paddlesSeen = paddles and { p1 = true, p2 = true, p3 = true, p4 = true } or nil
+		Bar.Place()
+		Quick.Enter()
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		local box = Screen(overlay.extras)
+		local shown = 0
+		for _, extra in ipairs(overlay.extraList) do
+			if extra:IsShown() then
+				shown = shown + 1
+				Inside(extra, overlay.extras, "each button inside the box, " .. what)
+			end
+		end
+		equal(shown, paddles and 9 or 5, "the buttons off the bar, " .. what)
+		check(box.right - box.left <= size[1] * 0.22 + 0.5,
+			("Not on the Bar at most 22%% of the width, %s (%d of %d)"):format(what, box.right - box.left, size[1]))
+		check(not Touch(box, Screen(Bar.Box())), "and clear of the bar, " .. what)
+		for _, key in ipairs(paddles and { "PADLSTICK", "PADPADDLE1" } or { "PADLSTICK" }) do
+			MOCK.Pad(key)
+			MOCK.Flush()
+			MOCK.ResolveLayout()
+			local mark = UI.QuickMark.Frame()
+			check(mark:IsShown() and mark.target and mark.target.spot, "the mark on a button off the bar, " .. key .. ", " .. what)
+			Inside(mark.tag, overlay.extras, "its tag inside the box, " .. key .. ", " .. what)
+			local tag = Screen(mark.tag)
+			for _, extra in ipairs(overlay.extraList) do
+				if extra:IsShown() and extra.socket ~= mark.target then
+					check(not Touch(tag, Screen(extra.socket)), "the tag covers no other button, " .. key .. ", " .. what)
+				end
+			end
+			MOCK.Pad(key) -- (put back)
+		end
+		local fit = overlay.extras.fit
+		Close()
+		ns.db.paddlesSeen = nil
+		return fit
+	end
+	local legion = { 1229, 768 } -- (1920 x 1200 at UI scale 1)
+	local small = Fits(legion, false, "1920x1200 at scale 1")
+	Fits(legion, true, "1920x1200 at scale 1, with back buttons")
+	Fits(MOCK.SCREENS[1], true, "Steam Deck at the largest UI scale, with back buttons")
+	local big = Fits({ 2865, 1200 }, false, "3440x1440 at 0.64")
+	equal(big, 1, "full size on the author's 3440 x 1440 at 0.64")
+	check(small < 0.75, ("smaller on 1920 x 1200 at scale 1 (%.2f)"):format(small))
+	MOCK.uiParentSize = { 1920, 1080 }
+	Bar.Place()
 	-- Changed: plain, no gold ring.
 	Quick.Enter()
 	Hold()

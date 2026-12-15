@@ -180,9 +180,9 @@ UI.AddPage({
 					return rawget(_G, PB.HOLDERS[1]), "the game's bars"
 				end
 				if PB.Set("style") == "rings" and PB.rings then
-					return PB.rings.xp, "the progress rings"
+					return PB.rings.xp, "the experience rings"
 				end
-				return PB.Frame(), "the progress bars"
+				return PB.Frame(), "the experience bar"
 			end
 			if row and row.gameBar then
 				local game = ns.Game.Bar()
@@ -239,7 +239,7 @@ UI.AddPage({
 						"When the possess action bar is displayed, the selected action bar will be temporarily replaced with it." },
 						"the possess bar shows only while you control a pet or a vehicle that has one."),
 				} },
-				{ "Progress Bars", {
+				{ "Experience Bar", {
 					ProgressRow("choice", "Show", "show",
 						"FamiliarPad's experience, reputation and pet experience bars, made for the pad, with the game's own bars made see-through (never hidden). The Game's Bars: the game's own, as they were.",
 						{ choices = { { "padline", "FamiliarPad Bars" }, { "game", "The Game's Bars" } } }),
@@ -250,8 +250,8 @@ UI.AddPage({
 						"Short: XP · 62% · Rested 15%. Full: the numbers. Only on Change: the words show for 3 s after a change. With the pointer up the numbers always show.",
 						{ choices = { { "short", "Short" }, { "full", "Full" }, { "change", "Only on Change" } } }),
 					ProgressRow("choice", "Background", "background",
-						"The dark plate behind the bars, which keeps the words easy to read over a bright ground. Light: half as dark. None: the bars alone.",
-						{ choices = { { "dark", "Dark" }, { "light", "Light" }, { "none", "None" } } }),
+						"None: the bars alone. Dark: a plate behind them, which keeps the words easy to read over a bright ground. Light: half as dark.",
+						{ choices = { { "none", "None" }, { "dark", "Dark" }, { "light", "Light" } } }),
 					ProgressRow("toggle", "Pet Experience", "pet", "A hunter's pet's experience, while the pet is out and below its top level."),
 					ProgressRow("choice", "Height", "height", "How tall the experience bar is; reputation and the pet's are thinner. With Rings: how big the rings are.",
 						{ choices = { { 8, "Thin" }, { 12, "Normal" }, { 16, "Thick" } } }),

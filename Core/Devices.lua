@@ -71,9 +71,11 @@ end
 
 -- Whether the controller in use has the button at all: the back paddles are only on some.
 local PADDLES = { p1 = true, p2 = true, p3 = true, p4 = true }
-local HAS_PADDLES = { deck = true, steam = true }
+-- (The Legion Go S has two, Y1 and Y2 on its back: Lenovo's own names for them.)
+local HAS_PADDLES = { deck = PADDLES, steam = PADDLES, legion = { p1 = true, p2 = true } }
 function ns.HasSpot(spot)
-	return not PADDLES[spot] or HAS_PADDLES[ns.DeviceType()] == true
+	local has = HAS_PADDLES[ns.DeviceType()]
+	return not PADDLES[spot] or (has and has[spot]) == true
 		or (ns.db and ns.db.paddlesSeen and ns.db.paddlesSeen[spot]) == true
 end
 -- A back button the game has seen pressed (Elite, DualSense Edge, 8BitDo...): shown from then on,
@@ -107,13 +109,43 @@ local NAMES = {
 		l3 = "L3", r3 = "R3", view = "View", menu = "Menu", p1 = "L4", p2 = "R4", p3 = "L5", p4 = "R5" },
 	steam = { bottom = "A", right = "B", left = "X", top = "Y", lb = "LB", rb = "RB", lt = "LT", rt = "RT",
 		l3 = "L3", r3 = "R3", view = "View", menu = "Menu", p1 = "L4", p2 = "R4", p3 = "L5", p4 = "R5" },
+	legion = { bottom = "A", right = "B", left = "X", top = "Y", lb = "LB", rb = "RB", lt = "LT", rt = "RT",
+		l3 = "L3", r3 = "R3", view = "View", menu = "Menu", p1 = "Y1", p2 = "Y2", p3 = "P3", p4 = "P4" },
 }
 local DPAD = { up = "Up", down = "Down", dleft = "Left", dright = "Right" }
-ns.DEVICE_TYPES = { "xbox", "ps", "deck", "steam", "switch", "other" }
+ns.DEVICE_TYPES = { "xbox", "ps", "deck", "steam", "legion", "switch", "other" }
 ns.DEVICE_LABEL = { xbox = "Xbox", ps = "PlayStation", deck = "Steam Deck", steam = "Steam Controller",
-	switch = "Switch Pro", other = "Other controller" }
+	legion = "Legion Go S", switch = "Switch Pro", other = "Other controller" }
+
+-- Valve's USB vendor number: every pad Steam Input hands the game (Steam's own controllers, the
+-- Deck, and any pad Steam passes on, as on SteamOS) carries it; the Deck's own product is 4613.
+-- (Controller Forever 3.9.72 reads the same numbers, ControllerForever_Shoulders.lua
+-- backButtonGuide: 10462, 4613.)
+local VALVE, STEAM_DECK = 10462, 4613
 ns.defaults.device = "auto"
 
+-- The pad's raw state: { name, vendorID, productID } (the game's GamePadRawState), or nil.
+local function PadState()
+	local pad = C_GamePad
+	if not (pad and pad.GetDeviceRawState) then
+		return nil
+	end
+	local function State(id)
+		if id == nil then
+			return nil
+		end
+		local ok, state = pcall(pad.GetDeviceRawState, id)
+		local name = ok and type(state) == "table" and state.name
+		return type(name) == "string" and name ~= "" and state or nil
+	end
+	local state = State(pad.GetActiveDeviceID and pad.GetActiveDeviceID())
+	if not state and pad.GetAllDeviceIDs then
+		for _, id in ipairs(pad.GetAllDeviceIDs() or {}) do
+			state = state or State(id)
+		end
+	end
+	return state
+end
 -- The controller type in use: the one picked, or else a guess from the game's name for the
 -- active pad.
 function ns.DeviceType()
@@ -121,15 +153,10 @@ function ns.DeviceType()
 	if picked and picked ~= "auto" then
 		return picked
 	end
-	local name = (ns.DeviceName() or ""):lower()
-	if name:find("dualsense") or name:find("dualshock") or name:find("playstation") or name:find("wireless controller") and name:find("sony") then
-		return "ps"
-	elseif name:find("steam deck") or name:find("neptune") or name:find("legion go") then
-		return "deck"
-	elseif name:find("steam controller") then
-		return "steam"
-	elseif name:find("switch") or name:find("pro controller") or name:find("nintendo") then
-		return "switch"
+	local state = PadState()
+	local found = state and ns.DeviceFromName(state.name, tonumber(state.vendorID), tonumber(state.productID))
+	if found then
+		return found
 	end
 	-- The game's own pick for its button pictures (InputDeviceIconSetManager reads the same):
 	-- Shapes = PlayStation, Reverse = Nintendo, Letters = Xbox style. A PS5 pad's name can be
@@ -141,6 +168,35 @@ function ns.DeviceType()
 		return "switch"
 	end
 	return "xbox"
+end
+
+-- The controller type a pad's name and numbers say, or nil when they say nothing. The name is read
+-- as its letters and digits only, any case: under SteamOS the game named the author's Legion Go S
+-- with a run of letters and digits and then Steam Controller (his first run there, 14 Dec), and
+-- found it as Xbox. A name can run words together or put a mark between them.
+function ns.DeviceFromName(name, vendor, product)
+	local key = (type(name) == "string" and name or ""):lower():gsub("[^%a%d]", "")
+	local function Has(...)
+		for index = 1, select("#", ...) do
+			if key:find((select(index, ...)), 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+	if Has("dualsense", "dualshock", "playstation", "ps4controller", "ps5controller")
+		or (Has("wirelesscontroller") and Has("sony")) then
+		return "ps"
+	elseif Has("legiongo") then
+		return "legion"
+	elseif Has("steamdeck", "neptune") or (vendor == VALVE and product == STEAM_DECK) then
+		return "deck"
+	elseif Has("steamcontroller", "steamvirtual", "steaminput") or vendor == VALVE then
+		return "steam"
+	elseif Has("switch", "procontroller", "nintendo") then
+		return "switch"
+	end
+	return nil
 end
 
 -- The active pad's label style from the game ("Letters", "Shapes", "Reverse" or "Generic").
@@ -156,26 +212,31 @@ end
 -- "combined" one (every pad read as one, its default), which has no name of its own (the author,
 -- 8 Dec: "None yet" with a DualSense the game itself named). So: the active device's name, else
 -- the first connected pad's (C_GamePad.GetAllDeviceIDs, as ConsolePort lists them).
-function ns.DeviceName()
-	local pad = C_GamePad
-	if not (pad and pad.GetDeviceRawState) then
+-- A name as a player reads it: a leading run of the pad's id number (eight or more letters and
+-- digits of 0-9 a-f, as in "03000000de28...Steam Controller") taken off, and the spaces round it.
+function ns.CleanDeviceName(name)
+	if type(name) ~= "string" then
 		return nil
 	end
-	local function Name(id)
-		if id == nil then
-			return nil
-		end
-		local ok, state = pcall(pad.GetDeviceRawState, id)
-		local name = ok and state and state.name
-		return type(name) == "string" and name ~= "" and name or nil
+	local rest = name:match("^[{%[(]?[%x%-]+[}%])]?[%s_:%-]*(.*)$")
+	local run = name:match("^[{%[(]?([%x%-]+)")
+	if rest and run and #run:gsub("%-", "") >= 8 and rest:find("%a") then
+		name = rest
 	end
-	local name = Name(pad.GetActiveDeviceID and pad.GetActiveDeviceID())
-	if not name and pad.GetAllDeviceIDs then
-		for _, id in ipairs(pad.GetAllDeviceIDs() or {}) do
-			name = name or Name(id)
-		end
+	name = name:gsub("^%s+", ""):gsub("%s+$", "")
+	return name ~= "" and name or nil
+end
+function ns.DeviceName()
+	local state = PadState()
+	return state and ns.CleanDeviceName(state.name) or nil
+end
+-- The pad's vendor and product numbers, as the game reads them (nil, nil when it gives none).
+function ns.DeviceIDs()
+	local state = PadState()
+	if not state then
+		return nil, nil
 	end
-	return name
+	return tonumber(state.vendorID), tonumber(state.productID)
 end
 
 -- Controller pictures (Media/Controllers, from ConsolePort; see its README) and where each
@@ -217,18 +278,15 @@ ns.PICTURES = {
 }
 
 -- The picture for the controller in use, or nil for Other (a plain drawn body). PlayStation
--- shows the DualShock 4 when the game names one, else the DualSense; a Legion Go shows the
--- Legion Go S rather than the Deck.
+-- shows the DualShock 4 when the game names one, else the DualSense.
 function ns.DevicePicture(deviceType)
 	deviceType = deviceType or ns.DeviceType()
 	if deviceType == "ps" then
 		local name = (ns.DeviceName() or ""):lower()
 		return (name:find("dualshock") or name:find("ps4")) and ns.PICTURES.DS4 or ns.PICTURES.DS5
 	end
-	if deviceType == "deck" and (ns.DeviceName() or ""):lower():find("legion go") then
-		return ns.PICTURES.LegionGoS
-	end
-	local key = ({ xbox = "Xbox", switch = "Switch", deck = "Deck", steam = "SteamController" })[deviceType]
+	local key = ({ xbox = "Xbox", switch = "Switch", deck = "Deck", steam = "SteamController",
+		legion = "LegionGoS" })[deviceType]
 	return key and ns.PICTURES[key] or nil
 end
 
