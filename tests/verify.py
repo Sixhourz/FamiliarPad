@@ -755,8 +755,7 @@ TRIANGLE = {
     "Options": "on a piece in hand (Edit Mode)",
     "Space": "on a keyboard (Search, chat)",
     "Invite": "on a person (quick chat)",
-    "Skip": "on the setup guide's Bind step (First Steps 2; board SetupFlow screen 8, the author approved 12 Dec)",
-    "Skip This Step": "on a First Steps chip on Home (the author, 12 Dec: \"these card steps should be skippable\")",
+    "Skip This Step": "on a New to a Controller? chip on Home (the author, 12 Dec: \"these card steps should be skippable\")",
     "Show All Spell Ranks": "on a spell tab of Choose Action: the game's own setting, On or Off after it (board RankSwapPrompt section 6, the author approved 14 Dec)",
     "Quick Bind": "on any row of Keybindings › Binds (the author's pick, 10 Dec); on the read-only Targeting › Targeting Buttons (11 Dec)",
 }
@@ -873,9 +872,9 @@ GAME_DOOR_KEPT = {
     "Core/ChatHide/Gamepad.lua": {"FrameControlsManager", "GamepadMode", "SmartNavigation"},
 }
 # A walk of a frame's children reads the game's frames too (a forbidden one errors on any call): Game.Children
-# leaves those out. These files walk only FamiliarPad's own frames: the layout check's roots (UI/Layout.lua)
-# and the bar's box (UI/Setup.lua).
-OWN_CHILDREN = {"UI/Layout.lua", "UI/Setup.lua"}
+# leaves those out. These files walk only FamiliarPad's own frames: the layout check's roots
+# (UI/Layout.lua).
+OWN_CHILDREN = {"UI/Layout.lua"}
 
 
 def game_door_problems():
@@ -1110,7 +1109,6 @@ LEDGER_KEPT = {
     "Core/Nameplates.lua": "ns.SetBox: one box of a nameplate setting the player picks on the Nameplates page (FamiliarPad's start values are held around it)",
     "Core/Press.lua": "puts back, once, the LT and RT stand-in settings an old FamiliarPad changed",
     "UI/Actions.lua": "Show All Spell Ranks, the player's choice in the picker",
-    "UI/Setup.lua": "the setup guide's Moving step, the player's choice",
     "UI/Pages/Camera.lua": "the game's camera settings, the player's choices",
     "UI/Pages/GameExtras.lua": "the game's settings shown on the page, the player's choices",
     "UI/Pages/Nameplates.lua": "the game's nameplate settings, the player's choices",

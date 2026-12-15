@@ -18,6 +18,10 @@ end
 function Run(ns)
 	local UI = ns.UI
 	ns.db.welcomed = true
+	ns.db.hints.hidden = true -- (Home's What's New and Next rows: tests/test_hints.lua; here the cards)
+	for _, step in ipairs(ns.NEXT_STEPS) do
+		ns.char.nextSeen[step.key] = true
+	end
 	MOCK.Fire("PLAYER_ENTERING_WORLD", true, false)
 	-- 1.
 	equal(UI.SECTIONS[1], "Home", "Home is the first section")

@@ -1,13 +1,12 @@
--- First Steps (spec doc "Setup guide and First Steps"; boards SetupFlow and SetupFirstSteps; the author,
--- 12 Dec 1:08 AM CT: "build it as drawn"). Six things a new player must know, each done once in the
--- real game and ticked by itself: Sets, Interact and Bind on the setup guide's end strip (UI/Setup.lua;
--- Interact is shown there and ticked by Next, board InteractStep), then Target, Main Menu and
--- FamiliarPad on a plate at the top centre while playing (UI/FirstSteps.lua). Home keeps a row until they are done or hidden; Help shows them again.
+-- New to a Controller? (spec doc "First launch: one question, the rest where you meet it"; the author, 15 Dec
+-- 10:34 PM CT). The game's own controller basics, for a player new to a pad: Sets, Interact, Target and
+-- Main Menu, each done once in the real game and ticked by itself, on the plate at the top centre while
+-- playing (UI/FirstSteps.lua). Never pushed: they start only from Home's What's New row or Help's
+-- "New to a Controller?" row. Home keeps a row while they run.
 --
--- One list, ns.FIRST_STEPS, feeds the strip, the plate, Home and Help (rule 9). Steps only watch:
--- nothing here binds, unbinds or changes a setting (promise 1). A step ticks only from the real
--- thing done (promise 3). They start only from the guide's end, Home's Try It or Help (promise 6).
--- Progress is per account (FamiliarPadDB.firstSteps); the Next chips are per character
+-- One list, ns.FIRST_STEPS, feeds the plate, Home and Help (rule 9). Steps only watch: nothing here
+-- binds, unbinds or changes a setting (promise 1). A step ticks only from the real thing done
+-- (promise 3). Progress is per account (FamiliarPadDB.firstSteps); the Next chips are per character
 -- (FamiliarPadCharDB.nextSeen).
 
 local _, ns = ...
@@ -18,14 +17,14 @@ local FirstSteps = {}
 ns.FirstSteps = FirstSteps
 
 ns.defaults.firstSteps = {
-	started = false, -- (the guide's end, Try It or Help started them)
+	started = false, -- (Home's What's New row or Help started them)
 	hidden = false, -- (Hide First Steps)
 	done = {}, -- key -> true: ticked
 	skipped = {}, -- key -> true: skipped, or moved on after five minutes (unticked, still on Home)
 	at = nil, -- the step now
 	shown = 0, -- seconds of play the step now has been shown
 	lt = false, rt = false, -- (Sets: each trigger held once)
-	allShown = false, -- (Home has shown "6 of 6 done" once; then the row is Next)
+	allShown = false, -- (Home has shown "4 of 4 done" once; then the row goes)
 }
 ns.charDefaults.nextSeen = {} -- key -> true: that Next chip was opened
 
@@ -70,7 +69,6 @@ FirstSteps.Where = Where
 
 local ENEMY = { kind = "command", name = "TARGETNEARESTENEMY" }
 local FRIEND = { kind = "command", name = "TARGETNEARESTFRIEND" }
-local OPEN = { kind = "special", name = "OPENPADLINE" }
 
 local function TargetLine()
 	if not (ns.OwnTargeting and ns.OwnTargeting()) then
@@ -90,38 +88,14 @@ local function TargetLine()
 end
 FirstSteps.TargetLine = TargetLine
 
--- FamiliarPad's window: the hold of {l3} + {r3} (Help › Opening) and any button Open FamiliarPad is on.
-local function OpenLine()
-	local parts = {}
-	if ns.db and ns.db.holdToOpen then
-		table.insert(parts, "Hold {l3} + {r3} for 1 Second")
-	end
-	local bound = Where(OPEN)
-	if bound then
-		table.insert(parts, bound)
-	end
-	if #parts == 0 then
-		return "Not Bound: Keybindings › All Actions › Open FamiliarPad"
-	end
-	return table.concat(parts, " or ") .. ": Open or Close"
-end
-FirstSteps.OpenLine = OpenLine
-
--- The six. key, name, line (what the strip or the plate says), plate (shown on the plate while
--- playing; else on the guide's strip).
+-- The four. key, name, line (what the plate says).
 ns.FIRST_STEPS = {
 	{ key = "sets", name = "Sets", line = function() return "Hold {lt}, {rt} or both: the bar shows that set." end },
-	-- (On the guide's strip since 12 Dec, after Sets: shown there, ticked by Next, no NPC to find. The
-	-- author, 12 Dec 4:02 PM CT; board InteractStep. A real interaction still ticks it.)
 	{ key = "interact", name = "Interact", line = function()
 		return "{" .. InteractSpot() .. "} Talk, Loot, Open   In reach only"
 	end },
-	{ key = "bind", name = "Bind", line = function() return "Press one of them: it comes into your hand. Then put it back." end,
-		-- (Home's tip line: the spellbook's way too, off the guide's strip since its redraw. Board BindFaceButtons.)
-		tip = function() return "Any button, the face buttons too.   In the spellbook: {left} on a spell." end },
-	{ key = "target", name = "Target", plate = true, line = TargetLine },
-	{ key = "menu", name = "Main Menu", plate = true, line = function() return "{menu} Open   {rstick} Point   {bottom} Choose" end },
-	{ key = "open", name = "FamiliarPad", plate = true, line = OpenLine },
+	{ key = "target", name = "Target", line = TargetLine },
+	{ key = "menu", name = "Main Menu", line = function() return "{menu} Open   {rstick} Point   {bottom} Choose" end },
 }
 local INDEX = {}
 for index, step in ipairs(ns.FIRST_STEPS) do
@@ -177,7 +151,7 @@ function FirstSteps.Current()
 end
 
 local function Changed(why)
-	ns.Log("ui", "first steps: %s · %d of 6 · now %s", why, FirstSteps.Count(), tostring(Saved().at))
+	ns.Log("ui", "first steps: %s · %d of %d · now %s", why, FirstSteps.Count(), #ns.FIRST_STEPS, tostring(Saved().at))
 	ns.Send("FIRST_STEPS_CHANGED", why)
 end
 
@@ -187,7 +161,7 @@ local function MoveOn()
 	saved.shown = 0
 end
 
--- Starts them (the guide's end, Help's Show Again): from the first not done, skips forgotten.
+-- Starts them (Home's What's New row, Help's Show Me): from the first not done, skips forgotten.
 function FirstSteps.Start(key)
 	local saved = Saved()
 	saved.started, saved.hidden = true, false
@@ -225,23 +199,6 @@ function FirstSteps.Done(key)
 	return true
 end
 
--- The setup guide ends: First Steps go on with the first plate step neither done nor skipped
--- (the guide's own steps were each shown, ticked or skipped there).
-function FirstSteps.ToPlate()
-	local saved = Saved()
-	saved.started, saved.hidden = true, false
-	saved.at = nil
-	for _, step in ipairs(ns.FIRST_STEPS) do
-		if step.plate and not saved.done[step.key] and not saved.skipped[step.key] then
-			saved.at = step.key
-			break
-		end
-	end
-	saved.shown = 0
-	FirstSteps.justDone = nil
-	Changed("to the plate")
-end
-
 -- Skipped: it stays unticked (Home still shows it) and the next comes.
 function FirstSteps.Skip(key, why)
 	local saved = Saved()
@@ -270,7 +227,7 @@ function FirstSteps.About()
 		table.insert(names, step.name)
 		table.insert(saved.done[step.key] and done or open, step.name)
 	end
-	local lines = { "Six things to try in the game: " .. table.concat(names, ", ") .. "." }
+	local lines = { "The game's own controller basics, one at a time while you play: " .. table.concat(names, ", ") .. "." }
 	if #done > 0 then
 		table.insert(lines, "")
 		table.insert(lines, "Done: " .. table.concat(done, ", ") .. ".")
@@ -293,7 +250,7 @@ function FirstSteps.Played(seconds)
 	end
 end
 
--- Sets: each trigger held once (the guide's strip tells it).
+-- Sets: each trigger held once (the plate's driver tells it, from the pad: UI/FirstSteps.lua).
 function FirstSteps.Trigger(spot)
 	local saved = Saved()
 	if spot == "lt" then saved.lt = true end
@@ -304,7 +261,7 @@ function FirstSteps.Trigger(spot)
 end
 
 ---------------------------------------------------------------------------
--- Next, for this character (after the six, or once hidden): only what fits it, each until opened.
+-- Next, for this character (once What's New is done or hidden): only what fits it, each until opened.
 
 local HEALERS = { PALADIN = true, PRIEST = true, DRUID = true, SHAMAN = true }
 local function KnownSpell(id)
@@ -362,16 +319,10 @@ function FirstSteps.OpenNext(key)
 	ns.Log("ui", "first steps: next %s opened", key)
 end
 
--- What Home's row is: "steps" (the six), "next", or nil (no row).
-function FirstSteps.HomeRow()
+-- Whether Home shows their row: while they run (started, not hidden, "4 of 4 done" not yet shown).
+function FirstSteps.Running()
 	local saved = ns.db and ns.db.firstSteps
-	if saved and saved.started and not saved.hidden and not (FirstSteps.AllDone() and saved.allShown) then
-		return "steps"
-	end
-	if saved and (saved.started or saved.hidden) and #FirstSteps.NextChips() > 0 then
-		return "next"
-	end
-	return nil
+	return saved and saved.started and not saved.hidden and not (FirstSteps.AllDone() and saved.allShown) and true or false
 end
 
 ---------------------------------------------------------------------------
@@ -407,34 +358,5 @@ end
 part.Listen("RING_OPENED", function(_, id)
 	if id == "mainmenu" then
 		FirstSteps.Done("menu")
-	end
-end)
-
--- FamiliarPad: the window opened by holding {l3} + {r3} (UI/Shell.lua).
-part.Listen("OPENED_BY_HOLD", function()
-	FirstSteps.Done("open")
-end)
-
--- Bind: a bind made out of the setup guide (Quick Bind, Choose Action, All Actions).
-ns.AfterLoad(function()
-	part.Hook(ns, "SetBind", function(layer, spot, which, action)
-		local guide = ns.UI and ns.UI.Setup and ns.UI.Setup.Frame and ns.UI.Setup.Frame()
-		if action and not (guide and guide:IsShown()) then
-			FirstSteps.Done("bind")
-		end
-	end, "first steps bind")
-end)
-
--- Quick Bind closed from the Bind step with nothing bound: Bind stays unticked and the next step
--- comes, unless the setup guide came back over it (Back to Setup: the guide shows Bind again).
-ns.AfterLoad(function()
-	local quick = ns.UI and ns.UI.QuickBind
-	if quick and quick.Leave then
-		part.Hook(quick, "Leave", function()
-			local guide = ns.UI.Setup and ns.UI.Setup.Frame and ns.UI.Setup.Frame()
-			if FirstSteps.Current() == "bind" and not (guide and guide:IsShown()) then
-				FirstSteps.Skip("bind")
-			end
-		end, "first steps quick bind")
 	end
 end)

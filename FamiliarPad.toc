@@ -78,6 +78,7 @@ Core\Check.lua
 Core\SelfTest.lua
 Core\Record.lua
 Core\FirstSteps.lua
+Core\Hints.lua
 UI\Layout.lua
 UI\Theme.lua
 UI\Look.lua
@@ -119,7 +120,6 @@ UI\ActionItem.lua
 UI\Flyout.lua
 UI\QuickMark.lua
 UI\QuickBind.lua
-UI\BindWalk.lua
 UI\GameBind.lua
 UI\Pages\Home.lua
 UI\Pages\YourButtons.lua

@@ -134,8 +134,6 @@ local UNBIND, CANCEL, BACK = UI.UNBIND, Game("FRAME_ACTION_CANCEL", "Cancel"), G
 -- the box, not in a line at the screen's foot: UI.HintRow, in the game's order, Back last. The two
 -- Hold prompts are one: every shoulder and trigger shows its buttons the same way. Board QuickBindTab.)
 local HINTS_PICK = { { "press", "Press a Button: Change It" }, { "holds", "Hold: Show Its Buttons" }, { "menu", "Close" } }
--- (Opened from the setup guide's Bind step: nothing selected, {menu} goes straight back to the guide.)
-local HINTS_WALK = { { "press", "Press a Button: Change It" }, { "holds", "Hold: Show Its Buttons" }, { "menu", "Back to Setup" } }
 local HINTS_HAND = { { "press", "Press a Button: Put It Here" }, { "holds", "Hold: Show Its Buttons" }, { "menu", "Options" } }
 local HINTS_EMPTY = { { "press", "Press a Button: Select It" }, { "holds", "Hold: Show Its Buttons" }, { "top", "Choose Action" }, { "right", "Back" }, { "menu", "Options" } }
 local HINTS_CARRY = HINTS_HAND
@@ -618,14 +616,10 @@ local function Draw()
 		overlay.flyTab:Hide()
 		overlay.flyout:Hide()
 		TabHints(WithDoubleTap(state.carry and HINTS_CARRY
-			or sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or (state.after and HINTS_WALK or HINTS_PICK)))
+			or sel and (sel.own and HINTS_HAND or HINTS_EMPTY) or HINTS_PICK))
 		PlaceBanner(false)
 	end
 	MarkNow()
-	-- (The Bind step's walk, opened from the guide's Try It: its line at the box's foot, UI/BindWalk.lua.)
-	if UI.BindWalk and overlay.bannerBase then
-		overlay.banner:SetHeight(overlay.bannerBase + UI.BindWalk.Draw(state, overlay))
-	end
 end
 
 -- The game's own face action on a bare face button, as an action to hold (Jump, Interact, Inspect,
@@ -1157,10 +1151,6 @@ function Quick.Pad(spot)
 		return
 	end
 	if spot == "menu" then
-		if state.after and not state.sel and not state.carry then
-			Quick.Leave() -- (Back to Setup: the guide's next page, UI/Setup.lua)
-			return
-		end
 		Options()
 		return
 	end
@@ -1394,11 +1384,7 @@ function EnterNow(how)
 		Make()
 	end
 	state = { layer = UI.HeldLayer(), carry = how and how.carry or nil, back = how and how.back or nil,
-		once = how and how.choose and true or nil, slot = how and how.choose and how.slot or nil,
-		after = how and how.after or nil }
-	if how and how.walk and UI.BindWalk then
-		UI.BindWalk.Start() -- (the Bind step's Try It: UI/BindWalk.lua)
-	end
+		once = how and how.choose and true or nil, slot = how and how.choose and how.slot or nil }
 	UI.BindCancel()
 	overlay:Show()
 	-- (Asked of the pad itself, as FamiliarPad's window does for a layer held: UI.HeldLayer.)
@@ -1418,7 +1404,7 @@ function EnterNow(how)
 	return true
 end
 
--- quiet: FamiliarPad's window stays shut and the setup guide isn't told (Close from a list, a fight).
+-- quiet: FamiliarPad's window stays shut (Close from a list, a fight).
 function Quick.Leave(quiet)
 	return ns.Timed("quick bind: close", screen.Close, quiet and "quiet" or nil)
 end
@@ -1426,18 +1412,13 @@ function LeaveNow(why)
 	if not state then
 		return
 	end
-	local quiet = ns.QuietClose(why) -- (the owner's list: the same closes that leave the window shut)
-	local after = not quiet and state.after or nil
-	closed = { back = state.back, after = after }
+	closed = { back = state.back }
 	if UI.ChoiceListParent() == overlay then
 		UI.CloseChoiceList()
 	end
 	state.ticker:Cancel()
 	Settle() -- (what is in hand with no button under it goes back: nothing is lost)
 	state = nil
-	if UI.BindWalk then
-		UI.BindWalk.Stop()
-	end
 	UI.Bar.lifted = nil
 	UI.BindCancel()
 	UI.QuickMark.Hide()
@@ -1449,9 +1430,6 @@ function LeaveNow(why)
 	if UI.GameBind then
 		UI.GameBind.Refresh() -- (the spellbook under it: its two keys are FamiliarPad's again)
 	end
-	if after then
-		after() -- (the setup guide's Bind step: back to the guide, UI/Setup.lua)
-	end
 	if why == "fight" then
 		ns.Print("Quick Bind closed: a fight started.")
 	end
@@ -1460,7 +1438,7 @@ end
 -- The window it hid comes back (the owner calls this only after a close that isn't quiet).
 local function Reopen()
 	local back = closed and closed.back
-	if (closed and closed.after) or not UI.Open then
+	if not UI.Open then
 		return
 	end
 	if back and back.section and back.tab and not back.hidden then

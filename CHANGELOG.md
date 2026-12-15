@@ -5,11 +5,18 @@ Plain words: what a player notices, not what the code does.
 
 ## Next beta (not released yet)
 ### Changed
+- First launch asks one thing: is this your controller? Yes, or the D-pad picks another (the picture follows, the Legion Go S too). Nothing else changes; Help › Run Setup Again shows it again.
+- Each new thing is said once, the first time you meet it: the bag in FamiliarPad's look, FamiliarPad's nameplates, the spellbook (any spell on any button), and Rings after FamiliarPad's window. A small plate, gone after a few seconds or your next press, never in a fight.
+- Home's row is What's New: what you've seen in the game, each opening its page. New to a Controller? (Sets, Interact, Target, Main Menu, one at a time while you play) starts from there or from Help, never by itself.
+- Help › What's New is now Changes in This Version.
 - Progress Bars is now called Experience Bar, everywhere you see it (Interface › Bar, FamiliarPad Edit Mode, /fpad check). Its Background starts at None: the bars with no plate behind them (Dark and Light are still there).
 - Quick Bind's Not on the Bar box is smaller on small screens and big UI scales (a handheld's 1920 x 1200 screen at scale 1 shows it at about two thirds), never wider than about a fifth of the screen, and back buttons go on a second row instead of making it long.
 
 ### Fixed
 - A pad that Steam Input hands the game (SteamOS, or Steam on a PC) is found as a Steam Controller, not Xbox, also when the game's name for it starts with a run of letters and digits; Your Controller shows the name without them. The Steam Deck's own vendor and product numbers count too. Otherwise the game's own button style decides, as Controller Forever and ConsolePort do.
+
+### Removed
+- The setup guide's Default / Custom choice, its Custom pages (targeting, screens, moving) and the First Steps strip on the bar. Moving is set in Camera and feel › Moving.
 
 ### Added
 - Your Controller › Legion Go S: its own picture and its two back buttons, Y1 and Y2. Pick it by hand under SteamOS, where Steam shows it to the game as a Steam Controller.

@@ -1013,6 +1013,7 @@ local function OpenNow(section, tab)
 		state.tabs[section] = tab
 	end
 	UI.ShowSection(section or state.section)
+	ns.Send("WINDOW_OPENED") -- (What's New's Rings hint: Core/Hints.lua)
 end
 
 -- A fight closes the window as it starts, the way Controller Forever closes its menu, so every
@@ -1066,9 +1067,7 @@ function UI.CheckHold()
 		fired = true
 		ns.Log("input", "L3 + R3 held: open FamiliarPad")
 		UI.Toggle()
-		if screen.IsOpen() then
-			ns.Send("OPENED_BY_HOLD") -- (First Steps 6: Core/FirstSteps.lua)
-		end
+
 	end
 end
 

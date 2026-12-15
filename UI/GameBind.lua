@@ -217,7 +217,10 @@ local function HookBook()
 		return
 	end
 	bookHooked = true
-	part.HookScript(book, "OnShow", GameBind.Refresh)
+	part.HookScript(book, "OnShow", function(...)
+		GameBind.Refresh(...)
+		ns.Send("SPELLBOOK_SHOWN") -- (What's New's Any Button hint: Core/Hints.lua)
+	end)
 	part.HookScript(book, "OnHide", LetGo)
 	if type(book.SetTab) == "function" then
 		part.Hook(book, "SetTab", GameBind.Refresh)

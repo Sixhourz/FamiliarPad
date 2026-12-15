@@ -54,8 +54,9 @@ it and is off while it is off. Don't run it together with ConsolePort or Control
 
 ### It starts as the game
 
-On first load nothing changes: every button does what Forever's own gamepad does. A short setup
-guide (Default is one press) and six First Steps show you around. FamiliarPad only takes a
+On first load nothing changes: every button does what Forever's own gamepad does. The first launch
+asks one thing, whether it found the right controller; the rest is said once, the first time you
+meet it (the bag, the nameplates, the spellbook, FamiliarPad's window). FamiliarPad only takes a
 button you change; turning it off gives the game's binds back.
 
 ### What it adds
@@ -91,7 +92,7 @@ Switch Pro, Steam Deck, Steam Controller, Legion Go S and more.
 | Command | What it does |
 | --- | --- |
 | `/fpad` | Opens the window |
-| `/fpad setup` | The setup guide again |
+| `/fpad setup` | Which controller, again |
 | `/fpad check` | Checks what FamiliarPad needs from the game and lists things to try |
 | `/fpad edit` | Edit Mode for the pad |
 | `/fpad chat` | The chat keyboard |

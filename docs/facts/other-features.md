@@ -11,7 +11,7 @@
   `!Shoot` after an instant starting the wand (the global cooldown may hold it back; the next press tries again).
   The recorder notes "auto attack on" (PLAYER_ENTER_COMBAT) and "wand or Auto Shot on" (START_AUTOREPEAT_SPELL).
 
-## The left stick while a FamiliarPad frame holds the pad (setup guide, Moving page)
+## The left stick while a FamiliarPad frame holds the pad (the old setup guide's Moving page, removed 15 Dec)
 
 - A frame takes the sticks only with `EnableGamePadStick(true)`; `EnableGamePadButton(true)` takes the buttons alone
   (warcraft.wiki.gg, Frame:EnableGamePadStick; unproven on Forever). The setup guide's frame turns

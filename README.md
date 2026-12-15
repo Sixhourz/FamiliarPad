@@ -18,8 +18,9 @@ it and is off while it is off. Don't run it together with ConsolePort or Control
 
 ## It starts as the game
 
-On first load nothing changes: every button does what Forever's own gamepad does. A short setup
-guide (Default is one press) and six First Steps show you around. FamiliarPad only takes a
+On first load nothing changes: every button does what Forever's own gamepad does. The first launch
+asks one thing, whether it found the right controller; the rest is said once, the first time you
+meet it (the bag, the nameplates, the spellbook, FamiliarPad's window). FamiliarPad only takes a
 button you change; turning it off gives the game's binds back.
 
 ## What it adds
@@ -64,7 +65,7 @@ seen in the game before the first beta upload. Run `/fpad check` first (below).
 | Command | What it does |
 | --- | --- |
 | `/fpad` | Opens the window (also Hold L3 + R3, or FamiliarPad in the game's Game Menu under Options, with FamiliarPad Edit Mode under it) (Keybindings, Rings, Targeting, Interface, Edit Mode, Camera and feel, Profiles, Help) |
-| `/fpad setup` | The setup guide (also Help › Run Setup Again) |
+| `/fpad setup` | The first-launch window: which controller (also Help › Run Setup Again) |
 | `/fpad check` | Checks what FamiliarPad needs from the game and lists things to try with the pad; the results also go in the saved file |
 | `/fpad edit` | Edit Mode for the pad |
 | `/fpad bind` | Quick Bind: select, move and change buttons on your real bar, as the game's Edit Action Bars does (also Y / Triangle on Keybindings, and a special action) |
@@ -75,7 +76,7 @@ seen in the game before the first beta upload. Run `/fpad check` first (below).
 
 ## First time in the game
 
-0. `/fpad` opens the setup guide the first time: Default (one press) or Custom (three pages); closing it changes nothing.
+0. The first login shows one window: is this your controller? Yes keeps it, the D-pad picks another; closing it changes nothing.
 1. `/fpad check`. Any line starting with NO is something the game doesn't give FamiliarPad.
 2. Try the steps it lists, and note any that didn't happen.
 3. Copy the box (or send `WTF\Account\<account>\SavedVariables\FamiliarPad.lua`).

@@ -65,19 +65,19 @@ local NOTHING_TO_SWITCH = {
 	"Rings",
 	"Zoom",
 	"NewRank",
-	-- (Quests, rings' sources, first steps, chat memory: on with Gamepad mode.)
+	-- (Quests, rings' sources, first steps, hints, chat memory: on with Gamepad mode.)
 	"RingSources",
 	"QuestItemProbe",
 	"QuestMarks",
 	"ZoneQuests",
 	"FirstSteps",
+	"Hints",
 	"ChatMemory",
 	-- (On-screen pieces and widget makers: on with Gamepad mode, their frames under the layer.)
 	"HoldTimer",
 	"Flyout",
 	"RingLook",
 	"Theme",
-	"BindWalk",
 	"Confirm",
 	"LivePreview",
 	"Crosshair",

@@ -38,16 +38,19 @@ local helpPage = UI.AddPage({
 						about = "What FamiliarPad costs each frame, from the game's own add-on profiler." },
 					{ label = "Run Setup Again", kind = "text", get = function() return "/fpad setup" end,
 						open = function() UI.Setup.Open() end,
-						about = "The setup guide: Default in one press, or Custom: your controller, targeting, FamiliarPad's screens and moving. Closing it changes nothing you didn't keep." },
-					{ label = "First Steps", kind = "text", openLabel = "Show Again",
+						about = "The first-launch window: the controller FamiliarPad found, or pick another. Button pictures everywhere follow it." },
+					{ label = "What's New", kind = "text", openLabel = "Show Me",
+						get = function() return ns.Hints.CountText() end,
+						open = function()
+							ns.Hints.Unhide()
+							UI.Open("Home")
+						end,
+						about = function() return ns.Hints.About() end },
+					{ label = "New to a Controller?", kind = "text", openLabel = "Show Me",
 						get = function() return ("%d of %d done"):format(ns.FirstSteps.Count(), #ns.FIRST_STEPS) end,
 						open = function()
 							ns.FirstSteps.Start()
-							local at = ns.FirstSteps.Current()
-							local step = at and ns.FirstSteps.Step(at)
-							if step and not step.plate then
-								UI.Setup.OpenStrip()
-							elseif step and UI.window then
+							if UI.window then
 								UI.window:Hide()
 							end
 						end,
@@ -58,7 +61,7 @@ local helpPage = UI.AddPage({
 					{ label = "Something Not Working", kind = "text", get = function() return "Debug" end,
 						open = function() UI.Open("Help", "Debug") end,
 						about = "Debug writes down everything FamiliarPad does. Turn it on, play until the bug happens, then copy the log." },
-					{ label = "What's New", kind = "text", get = function() return ns.Version() end,
+					{ label = "Changes in This Version", kind = "text", get = function() return ns.Version() end,
 						open = function() UI.ShowText("What's new", ns.WHATS_NEW, "Changes in this version.") end,
 						about = "The changes in this version." },
 				} },

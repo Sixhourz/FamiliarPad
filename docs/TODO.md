@@ -67,16 +67,12 @@ until it's done (then move it to Done with its commit).
   - Targeting › Targeting Buttons: every shoulder button in words, Yours on your changes; {top} Quick Bind. Help › Targeting Buttons opens it.
   - Targeting › Interact: On an Enemy and Start Attack Too on top, the game's order as a table under them.
   - Switches round, with the dot; arrows each side of a choice box.
-- The setup guide, reworked (main 008d234, 10 Dec, tests only, unseen in the game). Try (Help › Run Setup Again):
-  - Welcome: the controller's picture, three lines, Default (Recommended) and Custom; {menu} closes and nothing changes.
-  - Default: one press; your bar lights, a strip above it says what was set (the box grows round the words). L1 / R1 target FamiliarPad's way; bags, nameplates and quest marks are FamiliarPad's; every other button does what it did; {view} still focuses pop-ups.
-  - The strip: hold {lt}, {rt}, both: the real bar shows that set; the boxed line loses its box after the first hold. Put a Spell on a Button opens Quick Bind; Try a Ring opens one (or says there is none); Change Setup goes back to Welcome.
-  - Custom: the guide docks to the left, the game beside it. Highlighting a card puts it on (controller pictures change; on Targeting tap {lb} / {rb} in the world, the prompt line says Try; nameplates change on Screens). {bottom} keeps it, {right} goes back and puts it back, {menu} puts back what wasn't kept.
-  - Pick each: four rows On / Off, the chat keyboard among them; Keep These ends on the bar.
-  - Start a fight with the guide open: it closes, and what was only being tried goes back.
-  - UNPROVEN, check first: on the Targeting page, does tapping {rb} target an enemy? The page lets {lb} / {rb} through with SetPropagateKeyboardInput on a pad-enabled frame, which has never been proven to carry pad presses (bags and chat moved off it on 8 Dec). If it fails: read how Controller Forever lets a press through an open menu first, then bind {lb} / {rb} while the page is open through override bindings as UI.PadKeys does, out of a fight only.
+- First launch, one question (15 Dec, tests only, unseen in the game; the author's done test). On a new account (or delete `FamiliarPadDB` from the saved file), PC and Legion Go S:
+  - A few seconds in: one window, the controller's picture, FamiliarPad Is On, Controller and its name, "Is this your controller?". The right one? {bottom} Yes. Else the D-pad left / right: the picture and the name change (Legion Go S among them), {bottom} Yes keeps it; {right} or {menu} puts back the one it found.
+  - Open the bag the first time: a plate beside it, "New  Bags  FamiliarPad's look...", gone after about 5 s or the next press. Never again.
+  - The first nameplate in view: "New  Nameplates..." at the top centre, once. The spellbook: "Any Button...", once. FamiliarPad's window, once closed: "Rings...", once.
+  - Home: What's New, Seen in the game: n of 4, a chip each; {bottom} Show Me opens its page; New to a Controller? starts Sets, Interact, Target, Main Menu on the plate. {left} Hide. Help › What's New brings it back.
 - The redesign, group 6: Setup, Help and Profiles, and one keyboard (built 10 Dec, tests only, unseen in the game). Try:
-  - (The five-step setup tour was replaced 10 Dec by the reworked guide: see its entry above.)
   - Profiles: the row is Saved Profile (value: the profile picked); {bottom} Copy, {left} Delete opens a box with Cancel lit; Cancel keeps it; Right then {bottom} deletes, and the page says so.
   - Help › Debug: Clear Log asks first.
   - Search and chat: the same keyboard (numbers, then q w e r t y), the key with focus outlined in gold. In chat, type something, {right}, open it again: the text is still there.

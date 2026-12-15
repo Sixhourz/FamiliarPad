@@ -229,28 +229,6 @@ function Run(ns)
 	local sel = Quick.State() and Quick.State().sel
 	check(sel and sel.layer == "" and sel.spot == "bottom", "the pick survives the window's hide")
 	Quick.Leave(true)
-	-- The setup guide's Bind step opens Quick Bind (after = back to the guide): a fight, or Gamepad mode
-	-- off, closes it quietly; neither the guide nor the window comes back.
-	for _, how in ipairs({ "a fight", "Gamepad mode off" }) do
-		UI.Setup.Open()
-		UI.Setup.Finish(true)
-		check(Quick.Enter({ walk = true, after = UI.Setup.BackFromBind }), how .. ": (Quick Bind from the guide)")
-		if how == "a fight" then
-			MOCK.EnterCombat()
-		else
-			MOCK.GamepadMode(false)
-		end
-		check(not Quick.IsOpen(), how .. ": Quick Bind closes")
-		check(not UI.Setup.Frame():IsShown(), how .. ": the guide doesn't come back")
-		check(not UI.window:IsShown(), how .. ": nor the window")
-		if how == "a fight" then
-			MOCK.LeaveCombat()
-		else
-			MOCK.GamepadMode(true)
-		end
-		check(not UI.Setup.Frame():IsShown() and not UI.window:IsShown(), how .. ": nor after it")
-	end
-
 	-- Edit Mode (overWindow "hide", brings the window back itself): the same, its own words in a fight.
 	local Edit = UI.EditMode
 	UI.Toggle()

@@ -7,10 +7,15 @@
 --   A tip line: hold {l3} + {r3} to open FamiliarPad; {menu} opens the Main Menu.
 --   Beside it: What's New in this version (a few lines, and a card that shows everything new),
 --   then the checks: the game's Gamepad setting, a controller, and another controller add-on on.
---   Between the hero and the cards, while they run: First Steps (Core/FirstSteps.lua; spec "Setup
---   guide and First Steps", promise 5): "n of 6 done" and the six chips; {bottom} Try It, {top}
---   Skip This Step, {left} Skip All (Hide First Steps). After the six, once seen: Next, for this character (a chip opens its page and
---   leaves). No chips: no row, and Home is as before.
+--   Between the hero and the cards, one row (spec "First launch: one question, the rest where you meet
+--   it"), the first that applies:
+--     New to a Controller? while the player runs them (Core/FirstSteps.lua): "n of 4 done" and the
+--       four chips; {bottom} Try It, {top} Skip This Step, {left} Skip All.
+--     What's New (Core/Hints.lua): "Seen in the game: n of 4" and a chip for each hint, then New to a
+--       Controller? (never pushed: it starts from here or Help); {bottom} Show Me opens the hint's page
+--       (the tip line says its line), {left} Hide. Once all are seen and shown, it goes.
+--     Next, for this character (a chip opens its page and leaves).
+--   No chips: no row, and Home is as before.
 
 local _, ns = ...
 -- (The lifecycle: on with Gamepad mode; "two controller add-ons" is said at the first world after on.)
@@ -20,7 +25,7 @@ local S, C = UI.SIZES, UI.COLOR
 
 local ASIDE_W = 280
 local HERO_H, CARD_H, TIP_H, CARD_PIC = 188, 176, 44, 64
-local ROW_H = 88 -- (First Steps or Next, between the hero and the cards)
+local ROW_H = 88 -- (New to a Controller?, What's New or Next, between the hero and the cards)
 local PICTURE_H = 168 -- (the controller, cut as the setup guide cuts it: 960 x 672 of 1024)
 local PICTURE_W = math.floor(PICTURE_H * 960 / 672 + 0.5)
 UI.HOME = { aside = ASIDE_W, hero = HERO_H, card = CARD_H, tip = TIP_H, row = ROW_H }
@@ -109,7 +114,17 @@ UI.HOME_CARDS = CARDS
 local page = { section = "Home", tab = "Home", title = "Home", sub = "", at = 1 }
 local TIP = "Hold {l3} + {r3} anywhere to open FamiliarPad.   {menu} opens the Main Menu."
 
--- A Next chip: its name, then why it fits this character (muted), as the First Steps chips (the
+-- What's New's chips: the hints, then New to a Controller? (it starts them).
+local NEW_PAD = { key = "newpad", name = "New to a Controller?", plain = true,
+	line = "The game's own controller basics, one at a time while you play: Sets, Interact, Target, Main Menu." }
+local NEW_LIST = {}
+for _, hint in ipairs(ns.HINTS) do
+	table.insert(NEW_LIST, hint)
+end
+table.insert(NEW_LIST, NEW_PAD)
+UI.HOME_NEW = NEW_LIST
+
+-- A Next chip: its name, then why it fits this character (muted), as the other rows' chips (the
 -- rail's look: the focus is the lit pill).
 local function NextChip(self, index)
 	local chip = self.nextChips[index]
@@ -190,7 +205,7 @@ function page:Build(frame)
 	self.status:SetPoint("TOPLEFT", self.meta, "BOTTOMLEFT", 0, -10)
 	self.status:SetJustifyH("LEFT")
 
-	-- First Steps / Next.
+	-- New to a Controller? / What's New / Next.
 	local row = CreateFrame("Frame", nil, frame)
 	UI.Name(row, "home.steps")
 	row:SetPoint("TOPLEFT", hero, "BOTTOMLEFT", 0, -S.gap)
@@ -203,13 +218,17 @@ function page:Build(frame)
 	self.rowTitle:SetPoint("TOPLEFT", 14, -12)
 	self.rowCount = UI.Text(row, "GameFontHighlightSmall", C.muted)
 	self.rowCount:SetPoint("LEFT", self.rowTitle, "RIGHT", 12, 0)
-	self.stepChips = UI.FirstSteps.Chips(row, "home.firststeps")
+	self.stepChips = UI.FirstSteps.Chips(row, "home.firststeps", ns.FIRST_STEPS)
 	self.stepChips:SetPoint("TOPLEFT", 14, -40)
-	for index, chip in ipairs(self.stepChips.chips) do
-		UI.Mouse.Click(chip, function()
-			self.zone, self.rowAt = "row", index
-			self:OnPad("bottom")
-		end)
+	self.newChips = UI.FirstSteps.Chips(row, "home.whatsnew", NEW_LIST)
+	self.newChips:SetPoint("TOPLEFT", 14, -40)
+	for _, chips in ipairs({ self.stepChips, self.newChips }) do
+		for index, chip in ipairs(chips.chips) do
+			UI.Mouse.Click(chip, function()
+				self.zone, self.rowAt = "row", index
+				self:OnPad("bottom")
+			end)
+		end
 	end
 	self.nextHolder = CreateFrame("Frame", nil, row)
 	self.nextHolder:SetPoint("TOPLEFT", 14, -40)
@@ -297,16 +316,46 @@ local function Place(self)
 	self.tipText:SetWidth(width - 36)
 end
 
--- The row now: "steps", "next" or nil, with its chips. The first time a kind shows, the focus goes
--- onto it (on the step now, or the first not done), except "6 of 6 done", which has nothing to do.
+-- The row now: "steps" (New to a Controller?), "done" (their "4 of 4 done", once), "new" (What's New),
+-- "next" or nil.
+local function RowKind()
+	local FS, Hints = ns.FirstSteps, ns.Hints
+	if FS.Running() then
+		if FS.AllDone() then
+			FS.Saved().allShown = true -- (shown once; next time the row is the next kind)
+			return "done"
+		end
+		return "steps"
+	end
+	local saved = Hints.Saved()
+	if not saved.hidden and not (Hints.AllSeen() and saved.allShown) then
+		if Hints.AllSeen() then
+			saved.allShown = true
+		end
+		return "new"
+	end
+	if #FS.NextChips() > 0 then
+		return "next"
+	end
+	return nil
+end
+
+-- The row's chips list now (nil for Next, whose chips are made as they come).
+local function RowList(self)
+	if self.rowKind == "steps" or self.rowKind == "done" then
+		return ns.FIRST_STEPS
+	elseif self.rowKind == "new" then
+		return NEW_LIST
+	end
+	return nil
+end
+
+-- The row and its chips. The first time a kind shows, the focus goes onto it (on the step now, or the
+-- first not done or seen), except "4 of 4 done", which has nothing to do.
 local function ShowRow(self)
 	local FS = ns.FirstSteps
-	local kind = FS.HomeRow()
+	local kind = RowKind()
 	local saved = FS.Saved()
-	if kind == "steps" and FS.AllDone() then
-		saved.allShown = true -- (shown once; next time the row is Next)
-		kind = "done"
-	end
 	self.next = kind == "next" and FS.NextChips() or nil
 	if kind ~= self.rowKind then
 		self.rowKind = kind
@@ -315,6 +364,15 @@ local function ShowRow(self)
 			local at = FS.Current() or saved.at
 			for index, step in ipairs(ns.FIRST_STEPS) do
 				if step.key == at or (not at and not saved.done[step.key]) then
+					self.rowAt = index
+					break
+				end
+			end
+			self.zone = "row"
+		elseif kind == "new" then
+			local seen = ns.Hints.Saved().seen
+			for index, entry in ipairs(NEW_LIST) do
+				if not seen[entry.key] then
 					self.rowAt = index
 					break
 				end
@@ -333,7 +391,8 @@ local function ShowRow(self)
 		return
 	end
 	local onRow = self.zone == "row"
-	self.stepChips:SetShown(kind ~= "next")
+	self.stepChips:SetShown(kind == "steps" or kind == "done")
+	self.newChips:SetShown(kind == "new")
 	self.nextHolder:SetShown(kind == "next")
 	if kind == "next" then
 		self.rowTitle:SetText("Next")
@@ -364,11 +423,14 @@ local function ShowRow(self)
 		for index = #self.next + 1, #self.nextChips do
 			self.nextChips[index]:Hide()
 		end
+	elseif kind == "new" then
+		self.rowTitle:SetText("What's New")
+		self.rowCount:SetText(ns.Hints.CountText())
+		UI.FirstSteps.ShowChips(self.newChips, ns.Hints.Saved().seen, onRow and self.rowAt or nil)
 	else
-		self.rowTitle:SetText("First Steps")
+		self.rowTitle:SetText("New to a Controller?")
 		self.rowCount:SetText(("%d of %d done"):format(FS.Count(), #ns.FIRST_STEPS))
-		local at = onRow and ns.FIRST_STEPS[self.rowAt] and ns.FIRST_STEPS[self.rowAt].key
-		UI.FirstSteps.ShowChips(self.stepChips, at, onRow and self.rowAt or nil)
+		UI.FirstSteps.ShowChips(self.stepChips, saved.done, onRow and self.rowAt or nil)
 	end
 end
 
@@ -376,7 +438,10 @@ end
 local function ShowTip(self)
 	if self.zone == "row" and self.rowKind == "steps" then
 		local step = ns.FIRST_STEPS[self.rowAt]
-		self.tipText:SetText(step.name .. ":   " .. (step.tip or step.line)())
+		self.tipText:SetText(step.name .. ":   " .. step.line())
+	elseif self.zone == "row" and self.rowKind == "new" and NEW_LIST[self.rowAt] then
+		local entry = NEW_LIST[self.rowAt]
+		self.tipText:SetText(entry.name .. ":   " .. entry.line)
 	elseif self.zone == "row" and self.rowKind == "next" and self.next[self.rowAt] then
 		local step = self.next[self.rowAt].step
 		self.tipText:SetText(step.about)
@@ -461,6 +526,8 @@ function page:Show()
 	self.message = nil
 	if self.zone == "row" and self.rowKind == "steps" then
 		self.hints = { { "bottom", "Try It" }, { "top", "Skip This Step" }, { "left", "Skip All" }, { "dpad", "Move" }, { "lbrb", "Section" }, { "right", "Back" } }
+	elseif self.zone == "row" and self.rowKind == "new" then
+		self.hints = { { "bottom", "Show Me" }, { "left", "Hide" }, { "dpad", "Move" }, { "lbrb", "Section" }, { "right", "Back" } }
 	elseif self.zone == "row" then
 		self.hints = { { "bottom", "Open" }, { "left", "Hide" }, { "dpad", "Move" }, { "lbrb", "Section" }, { "right", "Back" } }
 	else
@@ -473,11 +540,12 @@ function page:FocusKey()
 	return self.zone == "row" and ("row" .. tostring(self.rowAt)) or self.at
 end
 
--- {bottom} on the row: Try It (the window closes and that step shows; Sets and Bind on the guide's
--- strip), or a Next chip opens its page. {left}: Hide First Steps, or the Next chips go.
+-- {bottom} on the row: Try It (the window closes and that step shows on the plate), Show Me (a hint's
+-- page; New to a Controller? starts them), or a Next chip opens its page. {left}: Skip All (New to a
+-- Controller?), Hide (What's New), or the Next chips go.
 local function RowPad(self, spot)
 	local FS = ns.FirstSteps
-	local count = self.rowKind == "next" and #self.next or #ns.FIRST_STEPS
+	local count = self.rowKind == "next" and #self.next or #(RowList(self) or {})
 	if spot == "dleft" then
 		self.rowAt = ((self.rowAt or 1) - 2) % count + 1
 	elseif spot == "dright" then
@@ -494,15 +562,21 @@ local function RowPad(self, spot)
 			FS.OpenNext(entry.step.key)
 			UI.Open(entry.step.section, entry.step.tab)
 			return true
+		elseif self.rowKind == "new" then
+			local entry = NEW_LIST[self.rowAt]
+			ns.Log("ui", "home: show me %s", entry.key)
+			if entry.plain then
+				FS.Start()
+				UI.window:Hide()
+			else
+				UI.Open(entry.page[1], entry.page[2])
+			end
+			return true
 		else
 			local step = ns.FIRST_STEPS[self.rowAt]
 			FS.Try(step.key)
 			ns.Log("ui", "home: try %s", step.key)
-			if step.plate then
-				UI.window:Hide()
-			else
-				UI.Setup.OpenStrip()
-			end
+			UI.window:Hide()
 			return true
 		end
 	elseif spot == "top" and self.rowKind == "steps" then
@@ -520,6 +594,8 @@ local function RowPad(self, spot)
 			for _, entry in ipairs(self.next) do
 				FS.OpenNext(entry.step.key)
 			end
+		elseif self.rowKind == "new" then
+			ns.Hints.Hide()
 		else
 			FS.Hide()
 		end
