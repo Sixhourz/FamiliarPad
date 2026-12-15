@@ -117,10 +117,10 @@ ns.DEVICE_TYPES = { "xbox", "ps", "deck", "steam", "legion", "switch", "other" }
 ns.DEVICE_LABEL = { xbox = "Xbox", ps = "PlayStation", deck = "Steam Deck", steam = "Steam Controller",
 	legion = "Legion Go S", switch = "Switch Pro", other = "Other controller" }
 
--- Valve's USB vendor number: every pad Steam Input hands the game (Steam's own controllers, the
--- Deck, and any pad Steam passes on, as on SteamOS) carries it; the Deck's own product is 4613.
--- (Controller Forever 3.9.72 reads the same numbers, ControllerForever_Shoulders.lua
--- backButtonGuide: 10462, 4613.)
+-- Valve's USB vendor number with the Deck's own product (Controller Forever 3.9.72 reads the same,
+-- ControllerForever_Shoulders.lua backButtonGuide: 10462, 4613). Valve's number alone says
+-- nothing: Steam Input hands the game every pad it passes on under it (a DualSense through Steam
+-- too), so, as Controller Forever and ConsolePort do, the game's label style decides then.
 local VALVE, STEAM_DECK = 10462, 4613
 ns.defaults.device = "auto"
 
@@ -191,7 +191,7 @@ function ns.DeviceFromName(name, vendor, product)
 		return "legion"
 	elseif Has("steamdeck", "neptune") or (vendor == VALVE and product == STEAM_DECK) then
 		return "deck"
-	elseif Has("steamcontroller", "steamvirtual", "steaminput") or vendor == VALVE then
+	elseif Has("steamcontroller") then
 		return "steam"
 	elseif Has("switch", "procontroller", "nintendo") then
 		return "switch"

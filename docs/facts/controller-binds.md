@@ -55,8 +55,16 @@
   Twin: tests/test_keys.lua "a run of the pad's id then Steam Controller: the Steam Controller".
 - **CF.** Controller Forever 3.9.72 (`ControllerForever_Shoulders.lua` backButtonGuide) reads the raw
   state's numbers: vendor 10462 is Valve (Steam Input hands every pad it passes on with it), product 4613
-  the Steam Deck. FamiliarPad does the same (`ns.DeviceFromName`). Its own picker (`/cr padstyle`) leaves
-  Steam to a pick by hand, since Steam Input shows pads to the game as Xbox ones.
+  the Steam Deck, for its back-button help only. Its picture picker (`ruleBar.detectPadStyle`) reads the
+  name's words (PlayStation, Nintendo, Xbox), then the game's `labelStyle`, then the game's own face art,
+  and leaves Steam to a pick by hand, since Steam Input shows pads to the game as Xbox ones.
+- **File.** ConsolePort (Artistic 2.0, facts only): the player picks the controller in its guide; it marks
+  one Recommended when the first pad's `GetDeviceMappedState().labelStyle` (not Generic) matches the
+  controller's, and for PlayStation 5 when the name has PS5, DS5, DualSense or PlayStation 5
+  (ConsolePort_Config/View/Guide/Graphics.lua; Model/Gamepad/*.lua). The Deck is a hand pick there too.
+- **FamiliarPad** follows both: the name's words first (letters and digits only), then the game's label
+  style; Valve + 4613 is the Deck; Valve's number alone counts for nothing (a DualSense through Steam
+  carries it too).
 - **Not known.** Steam Input's pad doesn't say which handheld it comes from: a Legion Go S under SteamOS
   reads as a Steam Controller. Your Controller › Legion Go S (its picture, Y1 / Y2 back buttons; Lenovo's
   names) is picked by hand there. Unseen in the game.
