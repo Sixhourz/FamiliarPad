@@ -106,6 +106,7 @@ local function Draw()
 	end
 	frame.base = UI.FRAME.top + 4 + #state.rows * ROW_H + 4 + HINTS_H + UI.FRAME.bottom
 	frame:SetHeight(frame.base)
+	UI.Fit(frame, "minimapmenu", WIDTH, frame.base) -- (UI/Fit.lua: the one sizing rule)
 	if UI.MinimapPoint.IsOn() then
 		UI.PieceHints(frame.hintBar, frame.hintTexts,
 			{ { "dpad", "Move" }, { "rstick", "Move" }, { "bottom", "Point" }, { "right", Word("BACK", "Back") } })

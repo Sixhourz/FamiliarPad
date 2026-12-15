@@ -281,6 +281,7 @@ end
 EditMode.ShowPreviews = ShowPreviews
 
 local PlaceHead
+local PaintUnsaved -- (below)
 local function PaintAll()
 	ShowPreviews()
 	for _, box in pairs(state.boxes) do
@@ -343,7 +344,7 @@ local function Hints()
 		table.insert(list, { "lb", "Hide Prompts" })
 	end
 	-- (The head's tab: the game's hint row, in the game's order, Back last, as wide as the head.)
-	local width = math.min(HEAD_W, math.floor((UIParent:GetWidth() or 1280) - 40))
+	local width = UI.FitWidth("edit.head", HEAD_W) -- (UI/Fit.lua: a band, the screen less its margins)
 	overlay.head:SetWidth(width)
 	UI.HintRow.Words(overlay.tab, list, width)
 	overlay.hints = overlay.tab.texts
@@ -472,6 +473,7 @@ local function PaintOptions()
 	panel.note:ClearAllPoints()
 	panel.note:SetPoint("TOPLEFT", OPTIONS_PAD, -OPTIONS_TOP - rows * UI.SIZES.row - 12)
 	panel:SetHeight(OPTIONS_TOP + rows * UI.SIZES.row + 12 + math.ceil(panel.note:GetStringHeight()) + 16)
+	UI.Fit(panel, "edit.options", OPTIONS_W, panel:GetHeight()) -- (UI/Fit.lua: clear of the piece it moves)
 	panel:Show()
 end
 
@@ -977,6 +979,24 @@ local function EnterNow()
 	-- (Pieces that show only while held, the rings and the Main Menu, are held open under their
 	-- boxes as a live preview while picked: PaintAll, ShowPreviews.)
 	overlay:Show()
+	if not overlay.fitWatched then
+		-- (A new resolution or UI scale while it shows: the grid, the head and the boxes again.)
+		overlay.fitWatched = true
+		UI.FitWatch(overlay, function()
+			if not state then
+				return
+			end
+			Grid()
+			PaintAll()
+			Hints()
+			if state.options then
+				PaintOptions()
+			end
+			if state.unsaved then
+				PaintUnsaved()
+			end
+		end)
+	end
 	Grid()
 	Say("")
 	PaintAll()
@@ -1057,8 +1077,9 @@ function EditMode.Save()
 	Close()
 end
 
-local function PaintUnsaved()
+function PaintUnsaved()
 	local box = overlay.unsaved
+	UI.Fit(box, "edit.unsaved", box:GetWidth(), box:GetHeight())
 	box:SetShown(state.unsaved ~= nil)
 	for index, row in ipairs(box.rows) do
 		UI.ListRowOn(row, state.unsaved ~= nil and state.unsaved.at == index)

@@ -17,7 +17,7 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [controller-binds.md](controller-binds.md): The game's controller mode: the spellbook's Bind and Edit Action Bars, the bag's Bind, binding lists, which controller is in use (Steam Input, Legion Go S)
 - [controller-wheel.md](controller-wheel.md): The game's controller mode: shoulder targeting, the Start wheel, View Buffs, sticks reaching frames
 - [controller-sticks.md](controller-sticks.md): The game's controller mode: windows taking the pad's keys, the camera and sticks, atlases by element, the Game Menu button, the ring's pick, Inspect, compare tooltips
-- [look.md](look.md): Drawing in the game's look: the bar, the spellbook item, the Interact badge, cast bars, sizes on a real screen
+- [look.md](look.md): Drawing in the game's look: the bar, the spellbook item, the Interact badge, cast bars, sizes on a real screen, screen sizes and UI scale (the one sizing rule)
 - [nameplates.md](nameplates.md): The game's nameplates: its unit code can't run from an add-on (secret health), what a real Forever plate draws, the Options preview
 - [game-bars.md](game-bars.md): Forms and override bars, the Target Tooltip, the experience and reputation bars
 - [escape.md](escape.md): The Escape order and Start, and the Start wheel's Minimap Settings and View Objectives

@@ -213,6 +213,7 @@ local function Draw()
 	end
 	frame.base = UI.FRAME.top + 4 + #state.rows * ROW_H + 4 + HINTS_H + UI.FRAME.bottom
 	frame:SetHeight(frame.base)
+	UI.Fit(frame, "bagmenu", WIDTH, frame.base) -- (UI/Fit.lua: the one sizing rule)
 	local row = state.rows[state.at]
 	local hints
 	if row and row.kind == "split" and state.amount then
@@ -230,7 +231,7 @@ local function Place(cell)
 	frame:ClearAllPoints()
 	local left = cell and cell.GetLeft and cell:GetLeft()
 	local scale = cell and cell.GetEffectiveScale and cell:GetEffectiveScale() / UIParent:GetEffectiveScale() or 1
-	if left and left * scale > WIDTH + 24 then
+	if left and left * scale > WIDTH * (frame:GetScale() or 1) + 24 then
 		frame:SetPoint("TOPRIGHT", cell, "TOPLEFT", -8, 0)
 		model:ClearAllPoints()
 		model:SetPoint("TOPRIGHT", frame, "TOPLEFT", -8, 0)

@@ -357,12 +357,15 @@ end
 function UI.FitToScreen()
 	local width, height = UIParent:GetWidth(), UIParent:GetHeight()
 	local wanted = ns.db and ns.db.layout and ns.db.layout.window or 1 -- Window Size (Edit Mode page)
+	if not window.fitWatched then
+		window.fitWatched = true
+		UI.FitWatch(window, UI.FitToScreen) -- (a new resolution or UI scale while it shows)
+	end
 	window:ClearAllPoints()
 	if window.docked then
 		-- Docked: one column down a side of the screen, a third of its width at most (never
 		-- under three quarters of its size, so it stays readable on a small screen).
-		local scale = math.min(wanted, math.max(0.75, (width * 0.33) / UI.DOCK.width))
-		window:SetScale(scale)
+		local scale = UI.Fit(window, "dock", UI.DOCK.width, nil, { size = wanted })
 		-- It never covers the piece its page previews (group 1 promise 11; overseer, 10 Dec):
 		-- the other side if that one is clear, else it ends above the piece and its list scrolls.
 		-- (16 from the screen's edges; a little less on a screen as short as the Deck's at its
@@ -392,8 +395,7 @@ function UI.FitToScreen()
 		window:SetPoint(corner, UIParent, corner, (side == "right" and -margin or margin) / scale, -margin / scale)
 		return
 	end
-	local scale = math.min(wanted, (width * 0.96) / UI.WINDOW.width, (height * 0.94) / UI.WINDOW.height)
-	window:SetScale(scale)
+	UI.Fit(window, "window", UI.WINDOW.width, UI.WINDOW.height, { size = wanted })
 	window:SetSize(UI.WINDOW.width, UI.WINDOW.height)
 	window:SetPoint("CENTER")
 end

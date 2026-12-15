@@ -439,6 +439,7 @@ function Box.Place()
 	frame:SetWidth(width)
 	frame.base = UI.FRAME.top + 8 + grid:GetHeight() + 6 + NAME_H + HINTS_H + UI.FRAME.bottom
 	frame:SetHeight(frame.base)
+	UI.Fit(frame, "addonbuttons", width, frame.base) -- (UI/Fit.lua: the one sizing rule)
 	PlaceMark()
 	if state then
 		state.at = math.max(1, math.min(state.at, #shown))

@@ -163,8 +163,11 @@ local function Place()
 	local left = PICTURE_H + 14 + math.ceil(frame.question:GetStringHeight() or 20)
 	local right = 10 + math.ceil(frame.title:GetStringHeight() or 30) + 12 + math.ceil(frame.line:GetStringHeight() or 20) + 14 + NAME_H
 	local height = top + math.max(left, right) + 24 + S.hints
-	local scale = math.min(1, (UIParent:GetWidth() * 0.9) / WIDTH, (UIParent:GetHeight() * 0.8) / height)
-	frame:SetScale(scale)
+	local scale = UI.Fit(frame, "setup", WIDTH, height) -- (UI/Fit.lua: the one sizing rule)
+	if not frame.fitWatched then
+		frame.fitWatched = true
+		UI.FitWatch(frame, Place)
+	end
 	frame:SetSize(WIDTH, height)
 	frame:ClearAllPoints()
 	frame:SetPoint("CENTER", 0, math.floor(UIParent:GetHeight() * 0.06 / scale))

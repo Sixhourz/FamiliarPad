@@ -144,10 +144,12 @@ local function Place(now)
 	frame:ClearAllPoints()
 	local bag = now.hint and now.hint.where == "bag" and UI.GameBags and UI.GameBags.Frame()
 	if bag and bag:IsShown() and bag:GetLeft() and bag:GetTop() then
+		-- (In the plate's own units: it may be drawn smaller, UI.Fit.)
 		local scale = bag:GetEffectiveScale() / frame:GetEffectiveScale()
+		local own = frame:GetScale() or 1
 		local left, right, top = bag:GetLeft() * scale, bag:GetRight() * scale, bag:GetTop() * scale
-		local width = UIParent:GetWidth()
-		local y = math.min(top - HEIGHT / 2, UIParent:GetHeight() - TOP)
+		local width = UIParent:GetWidth() / own
+		local y = math.min(top - HEIGHT / 2, UIParent:GetHeight() / own - TOP)
 		if left > width - right then
 			frame:SetPoint("RIGHT", UIParent, "BOTTOMLEFT", math.max(frame:GetWidth(), left - BESIDE), y)
 		else
@@ -188,6 +190,7 @@ local function Draw(now)
 		+ (done and 0 or 16 + (frame.line:GetStringWidth() or 0))
 	width = math.max(width, frame.head:GetStringWidth() or 0)
 	frame:SetWidth(math.floor(width + 2 * PAD))
+	UI.Fit(frame, "firststeps.plate", frame:GetWidth(), HEIGHT) -- (UI/Fit.lua: the one sizing rule)
 	Place(now)
 	frame:Show()
 end

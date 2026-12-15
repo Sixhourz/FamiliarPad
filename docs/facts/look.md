@@ -95,3 +95,21 @@ pixels a unit), from his layout report and screenshots. The tests' mock is set f
   be told apart with the game's own yellow beside FamiliarPad's swatches: `/fpad check` shows them
   above its text (black, grey 808080, white, then FamiliarPad's own), so one screenshot tells. Change
   no colour until then.
+
+## Screen sizes and UI scale (UI/Fit.lua, the one sizing rule)
+
+- **File.** The game's UI Scale slider runs 0.65 to 1.15 (graphics.lua 5612913, `uiscale`); `UIParent` is
+  768 / scale units tall at any resolution: 668 at 1.15, 768 at 1, 1200 at the author's 0.64.
+- **File.** The game's gamepad UI never reads the screen's size to size a piece (the 64 Lua files of
+  blizzard_gamepad*, 1.60.1.71309): fixed sizes in its units, Edit Mode's Size, the UI scale. Its
+  reticle places itself again on `DISPLAY_SIZE_CHANGED` (gamepadreticle.lua 6429360).
+- **CF.** Controller Forever 3.9.72 sizes its window as the player's Menu Size cut to what fits the
+  screen, never under 30% (`menu.windowScale`), and snaps 1-unit lines to whole screen pixels,
+  768 / physical height / scale (`L2.onePixel`). FamiliarPad: `UI.Fit`, `UI.Pixel`.
+- **Seen.** On the Legion Go S (1920 x 1200 at UI scale 1: 1229 x 768 units, the Deck's too) Not on the
+  Bar was "too large for smaller screens" (the author, 14 Dec): 26% of the width, 46% with back buttons,
+  against 11% on his desktop. The box hadn't changed; the room round it had. Now every box has a share
+  of the screen (`UI.FIT`).
+  Twin: tests/test_quickbind.lua "Not on the Bar at most 22 ..." (at 1920x1200 at scale 1).
+- **Unseen.** FamiliarPad fits what shows again on `DISPLAY_SIZE_CHANGED` and `UI_SCALE_CHANGED`.
+  Twin: tests/test_fit.lua "the window fits the smaller screen at once".

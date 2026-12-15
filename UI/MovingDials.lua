@@ -249,8 +249,12 @@ local function Place()
 			right = dock.left
 		end
 	end
-	local scale = math.min(1, (right - left) * 0.9 / frame:GetWidth(), tall * 0.42 / frame:GetHeight())
-	frame:SetScale(scale)
+	-- (UI/Fit.lua: the one sizing rule, in the width the docked window leaves free.)
+	local scale = UI.Fit(frame, "moving.dials", frame:GetWidth(), frame:GetHeight(), { room = { right - left, tall } })
+	if not frame.fitWatched then
+		frame.fitWatched = true
+		UI.FitWatch(frame, Place)
+	end
 	frame:ClearAllPoints()
 	frame:SetPoint("TOP", UIParent, "TOPLEFT", ((left + right) / 2) / scale, -(tall * 0.06) / scale)
 end

@@ -81,6 +81,7 @@ Core\FirstSteps.lua
 Core\Hints.lua
 UI\Layout.lua
 UI\Theme.lua
+UI\Fit.lua
 UI\Look.lua
 UI\Glyph.lua
 UI\Mouse.lua

@@ -1085,7 +1085,7 @@ function Run(ns)
 	Fits(MOCK.SCREENS[1], true, "Steam Deck at the largest UI scale, with back buttons")
 	local big = Fits({ 2865, 1200 }, false, "3440x1440 at 0.64")
 	equal(big, 1, "full size on the author's 3440 x 1440 at 0.64")
-	check(small < 0.75, ("smaller on 1920 x 1200 at scale 1 (%.2f)"):format(small))
+	check(small < 1 and small >= UI.FIT_LEAST, ("a little smaller on 1920 x 1200 at scale 1, never under the rule's least (%.2f)"):format(small))
 	MOCK.uiParentSize = { 1920, 1080 }
 	Bar.Place()
 	-- Changed: plain, no gold ring.

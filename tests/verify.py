@@ -1148,6 +1148,58 @@ SCREEN_NAME = re.compile(r'part\.Screen\(\{\s*name\s*=\s*"([^"]+)"')
 SCREEN_IS_OPEN = re.compile(r'ns\.ScreenIsOpen\("([^"]+)"\)')
 
 
+# The one sizing rule (UI/Fit.lua, the author's OK 15 Dec): a piece's size on the screen comes from UI.Fit
+# and its line in UI.FIT, or from the player's own Size. Each other SetScale says why below, one count per
+# file; a new one, or a share of the screen worked out by hand, fails.
+FIT_KEPT = {
+    "UI/Bar.lua": (1, "the bar's Size (Edit Mode)"),
+    "UI/BarSlot.lua": (1, "an animation's start size (the press burst)"),
+    "UI/PromptPlate.lua": (1, "the prompts' Size (Edit Mode)"),
+    "UI/InteractPrompt.lua": (1, "the prompts' Size (Edit Mode)"),
+    "UI/AddonButtons.lua": (3, "other add-ons' buttons drawn to a cell and put back; a mark's text"),
+    "UI/QuickBind.lua": (1, "the box's tab at the box's own scale (UI.Fit's)"),
+    "UI/StartMenu.lua": (1, "the game's Start menu at Ring Size"),
+    "UI/EditMode.lua": (1, "a piece's Size put back (Undo)"),
+    "UI/CastBar.lua": (2, "the sample at the game's cast bar's scale"),
+    "UI/BagMoves.lua": (2, "rows at the game's bag's scale"),
+    "UI/GameBags.lua": (3, "the game's bag at Bags › Size"),
+    "UI/Ring.lua": (1, "a ring's preview at Ring Size"),
+    "Core/Pieces.lua": (2, "a game piece's Size (Edit Mode) and Ring Size"),
+    "Core/QuestMarks.lua": (1, "quest marks' Size"),
+    "Core/ChatHide/Engine.lua": (1, "Hide Chat's button Size (Edit Mode)"),
+    "Core/ChatHide/Feed.lua": (1, "the Activity Feed's Size (Edit Mode)"),
+}
+SCREEN_SHARE = re.compile(r"(UIParent:Get(?:Width|Height)\(\)|GetScreen(?:Width|Height)\(\))[^-]*\*\s*0?\.[0-9]")
+SCREEN_SHARE_KEPT = {"UI/Setup.lua": (1, "where the box sits, not how big")}
+
+
+def fit_problems():
+    problems = []
+    fit = (ADDON / "UI" / "Fit.lua").read_text(encoding="utf-8")
+    names = set(re.findall(r'\["([\w.]+)"\]\s*=\s*\{\s*"(?:menu|side|box|band|play)"', fit))
+    used = set()
+    for rel in (name.replace("\\", "/") for name in toc_files()):
+        if not rel.endswith(".lua") or rel == "UI/Fit.lua":
+            continue
+        code = [line.split("--", 1)[0] for line in (ADDON / rel).read_text(encoding="utf-8").splitlines()]
+        for kept, pattern, what in ((FIT_KEPT, re.compile(r":SetScale\("), "SetScale"),
+                                    (SCREEN_SHARE_KEPT, SCREEN_SHARE, "a share of the screen by hand")):
+            count = sum(1 for line in code if pattern.search(line))
+            allowed = kept.get(rel, (0, ""))[0]
+            if count > allowed:
+                problems.append(f"{rel}: {what} {count} times ({allowed} kept): size it with UI.Fit and a line in UI.FIT (UI/Fit.lua), or say why in verify.py")
+            elif count < allowed:
+                problems.append(f"{rel}: {what} {count} times, {allowed} kept: lower it in verify.py (it only shrinks)")
+        for line in code:
+            used.update(re.findall(r'UI\.Fit(?:Width|Scale)?\([^"()]*(?:\([^"()]*\)[^"()]*)*"([\w.]+)"', line))
+    for name in sorted(used - names):
+        problems.append(f'UI.Fit "{name}": no line in UI.FIT (UI/Fit.lua)')
+    plays = set(re.findall(r'\["([\w.]+)"\]\s*=\s*\{\s*"play"', fit))
+    for name in sorted(names - used - plays):
+        problems.append(f'UI.FIT "{name}": no piece is sized by it (take the line out)')
+    return problems
+
+
 def screen_problems():
     problems = []
     names = [name.replace("\\", "/") for name in toc_files()]
@@ -1350,7 +1402,7 @@ def source_problems():
             # "The game's menus".)
             if re.search(r'\b(gamepadFooter|inputLegend|promptFrames)\s*(\.\w+|\[[^\]]*\])\s*=(?!=)', code):
                 problems.append(f"{name}:{number}: writes a field into the game's bag footer or hint row: alpha only, never its tables")
-    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems() + layer_problems() + ledger_problems() + screen_problems()
+    return problems + own_media_problems() + atlas_list_problems() + spelled_problems() + spell_list_problems() + capitals_problems() + triangle_problems() + old_name_problems() + menu_icon_problems() + late_local_problems() + game_door_problems() + regen_problems() + key_owner_problems() + press_writer_problems() + hand_made_stack_problems() + part_problems() + layer_problems() + ledger_problems() + screen_problems() + fit_problems()
 
 
 # luacheck (restructure plan, step A5): FamiliarPad's files read no global that neither the game nor FamiliarPad

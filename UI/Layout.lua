@@ -3,7 +3,9 @@
 -- where something is wrong: OUT (a part reaching out of its parent), OVER (two pieces of text
 -- or buttons on top of each other), CUT (text cut short), TIGHT (neighbours closer than the
 -- spacing allows), ZERO (a part with no size), OFFGRID (a row of a height the theme doesn't
--- have), RAWKEY (a button's token, "{lt}", showing as text instead of the button's picture). UI.CheckOnScreen adds OFFSCREEN for pieces on the screen itself. /fpad debug
+-- have), RAWKEY (a button's token, "{lt}", showing as text instead of the button's picture),
+-- OVERFIT and TINY (a piece breaking the one sizing rule, UI/Fit.lua). UI.CheckOnScreen adds
+-- OFFSCREEN for pieces on the screen itself. /fpad debug
 -- layout runs both on what is showing and writes the report to the debug log. The tests run
 -- the same check on their stand-in for the game (tests/test_layout.lua).
 --
@@ -56,20 +58,28 @@ end
 
 -- A part's rectangle, { left, top, right, bottom } in the game's units (y grows upward), or
 -- nil if nothing places it.
+-- (A part drawn at a scale of its own, UI.Fit's, measures in its own units: the check turns them into
+-- the root's, boxUnit being the root's scale on the screen.)
+local boxUnit
 local function Box(object)
 	local left, top = object:GetLeft(), object:GetTop()
 	if not left or not top then
 		return nil
 	end
 	local width, height = object:GetWidth() or 0, object:GetHeight() or 0
+	local ratio = boxUnit and object.GetEffectiveScale and (object:GetEffectiveScale() or boxUnit) / boxUnit or 1
+	if ratio ~= 1 then
+		left, top, width, height = left * ratio, top * ratio, width * ratio, height * ratio
+	end
 	return { left = left, top = top, right = left + width, bottom = top - height, width = width, height = height }
 end
 
 -- Where a font string's letters are: as wide as its text (or the room it has, if less), set
 -- left, right or in the middle as it's justified, and as tall as its lines.
 local function Ink(object, box)
-	local width = math.min(box.width, object:GetStringWidth() or box.width)
-	local height = math.min(box.height, object.GetStringHeight and object:GetStringHeight() or box.height)
+	local ratio = boxUnit and object.GetEffectiveScale and (object:GetEffectiveScale() or boxUnit) / boxUnit or 1
+	local width = math.min(box.width, (object:GetStringWidth() or box.width) * ratio)
+	local height = math.min(box.height, object.GetStringHeight and object:GetStringHeight() * ratio or box.height)
 	local justify = object.GetJustifyH and object:GetJustifyH() or "LEFT"
 	local left = box.left
 	if justify == "RIGHT" then
@@ -137,8 +147,10 @@ end
 function UI.CheckLayout(root)
 	root = root or ns.UI.window
 	local problems, parts = {}, {}
+	boxUnit = root and root.GetEffectiveScale and root:GetEffectiveScale() or nil
 	local rootBox = root and root:IsShown() and Box(root)
 	if not rootBox then
+		boxUnit = nil
 		return problems, parts
 	end
 	local heights = RowHeights()
@@ -294,12 +306,14 @@ function UI.CheckLayout(root)
 			if owner and owner:match("row$") and p.height > box.height + SLACK then
 				Report("TALL", picture.object, owner, p, ("%s taller than its row"):format(Round(p.height - box.height)))
 			end
+			-- (How near and how far off in the picture's own units: a box drawn smaller, UI.Fit's, keeps its spacing.)
+			local own = boxUnit and picture.object.GetEffectiveScale and (picture.object:GetEffectiveScale() or boxUnit) / boxUnit or 1
 			for _, word in ipairs(words) do
 				local w = word.ink
-				local beside = math.max(w.left - p.right, p.left - w.right)
+				local beside = math.max(w.left - p.right, p.left - w.right) / own
 				local down = math.min(p.top, w.top) - math.max(p.bottom, w.bottom)
 				if beside >= -SLACK and beside <= 16 and down > 0 then
-					local off = (p.top + p.bottom) / 2 - (w.top + w.bottom) / 2
+					local off = ((p.top + p.bottom) / 2 - (w.top + w.bottom) / 2) / own
 					if math.abs(off) > 2 then
 						Report("ALIGN", picture.object, owner, p, ("%s off the centre of %s"):format(Round(off), Label(word.object, owner)))
 					end
@@ -326,6 +340,11 @@ function UI.CheckLayout(root)
 	end
 
 	Walk(root, nil, nil, nil)
+	boxUnit = nil
+	-- OVERFIT / TINY: a piece under root that breaks the one sizing rule (UI/Fit.lua).
+	for _, problem in ipairs(UI.FitProblems and UI.FitProblems(root) or {}) do
+		table.insert(problems, problem)
+	end
 	return problems, parts
 end
 
@@ -351,6 +370,9 @@ function UI.CheckOnScreen(frames)
 					table.insert(problems, { flag = "OFFSCREEN", name = frame.padlineName,
 						text = ("OFFSCREEN %s  %s past the screen's edge"):format(frame.padlineName or "?", Round(past)) })
 				end
+			end
+			for _, problem in ipairs(UI.FitProblems and UI.FitProblems(frame) or {}) do
+				table.insert(problems, problem)
 			end
 		end
 	end

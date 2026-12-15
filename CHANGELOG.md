@@ -3,6 +3,13 @@
 Each release has a section, newest first: Added, Changed, Fixed, Removed, Known issues.
 Plain words: what a player notices, not what the code does.
 
+## Unreleased
+
+### Changed
+- One sizing rule for every screen size: each FamiliarPad box may take only its share of the screen, shrinks to fit it (never under three quarters of its size; past that it shows less, such as a second row), and never grows past its own size on a big screen. On a 3440 x 1440 screen at UI scale 0.64 nothing changes. On a handheld (the Legion Go S or the Steam Deck at UI scale 1), Quick Bind's box, the first-launch plate and Edit Mode's Options are a little smaller, and Not on the Bar is about full size again, still never wider than a fifth of the screen and never over the bar.
+- A new resolution or UI scale while a FamiliarPad screen is open fits it again at once.
+- Pieces in play (the bar, rings, prompts, the Experience Bar) are untouched: their Size in Edit Mode decides, as for the game's own.
+
 ## 1.0.0-beta.2
 A patch for the first beta: a shorter first launch, the Legion Go S, and better handheld screens.
 

@@ -296,14 +296,17 @@ end
 -- With its tab under it the box moves up by the tab's height, so the two end where the box alone
 -- did and the bar keeps the room it had (the mark and the action in hand go over their slot); never
 -- off the top of the screen.
+-- (Its size: UI/Fit.lua's rule, "quick.banner", the box and its tab together, at one scale.)
 local function PlaceBanner(choosing)
+	local tab = overlay.tab:IsShown() and overlay.tab:GetHeight() or 0
+	local scale = UI.Fit(overlay.banner, "quick.banner", BANNER_WIDTH, (overlay.banner:GetHeight() or 0) + tab)
+	overlay.tab:SetScale(scale)
 	overlay.banner:ClearAllPoints()
 	if choosing then
-		overlay.banner:SetPoint("TOP", 0, -24)
+		overlay.banner:SetPoint("TOP", 0, -24 / scale)
 	else
-		local tab = overlay.tab:IsShown() and overlay.tab:GetHeight() or 0
-		local most = ((UIParent:GetHeight() or 768) - (overlay.banner:GetHeight() or 0)) / 2 - 8
-		overlay.banner:SetPoint("CENTER", 0, math.min(110 + tab, most))
+		local most = ((UIParent:GetHeight() or 768) - (overlay.banner:GetHeight() or 0) * scale) / 2 - 8
+		overlay.banner:SetPoint("CENTER", 0, math.min(110 + tab * scale, most) / scale)
 	end
 end
 
@@ -332,24 +335,38 @@ local EXTRA, EXTRA_STEP, EXTRA_KEY = 40, 52, 22
 local EXTRA_EDGE, EXTRA_HIGH = 14, EXTRA + 44 -- (the mark is 8 out, its tag 22 above that)
 local EXTRA_TAG_ROOM = 8 + 2 + 20 + 6
 local EXTRA_TITLE_WIDTH = 150 -- (room for "Not on the Bar" in the band with one button)
--- How big the box is drawn: its full size on a big screen, smaller where the screen has fewer of
--- the game's units (a small screen, or a big UI scale), and never more than a share of the screen's
--- width, so a pad with back buttons doesn't make it long. (The author's first Legion Go S run,
--- 14 Dec, 1920 x 1200 on an 8-inch screen at UI scale 1: "too large for smaller screens". At his
--- 3440 x 1440 at 0.64 it was 11% of the width; there it was 26%, and 46% with the back buttons.)
-local EXTRA_FULL_AT, EXTRA_SMALLEST, EXTRA_SHARE, EXTRA_COLUMNS = 1100, 0.6, 0.22, 5
--- How big (fit, 1 = full size) and how many buttons to a row (at most five: the back buttons
--- go on a second row above, with room between for the mark's tag).
-local function ExtrasFit(count)
-	local high = UIParent:GetHeight() or 768
-	local wide = UIParent:GetWidth() or 1229
-	local columns = math.max(1, math.min(count, EXTRA_COLUMNS))
-	local fit = math.max(EXTRA_SMALLEST, math.min(1, high / EXTRA_FULL_AT))
-	local natural = columns * EXTRA_STEP - 8 + 2 * EXTRA_EDGE
-	if natural * fit > wide * EXTRA_SHARE then
-		fit = math.max(EXTRA_SMALLEST, wide * EXTRA_SHARE / natural)
+-- How big the box is drawn: UI/Fit.lua's rule, "quick.extras" (a share of the screen's width, so a
+-- pad with back buttons doesn't make it long; the author's first Legion Go S run, 14 Dec, 1920 x 1200
+-- on an 8-inch screen at UI scale 1: "too large for smaller screens". At 3440 x 1440 at 0.64 it was
+-- 11% of the width; there it was 26%, and 46% with the back buttons). Full size where it fits.
+local EXTRA_COLUMNS = 5
+-- How big (fit, 1 = full size) and how many buttons to a row (at most five: the back buttons go on a
+-- second row above, with room between for the mark's tag; fewer to a row when even the rule's least
+-- size is too wide).
+local EXTRA_RIGHT, EXTRA_BAR_GAP = 24, 8 -- (its right edge from the screen's; clear of the bar)
+-- The width beside the bar (the box sits at the screen's bottom right): nil when the bar isn't placed.
+local function BesideBar()
+	local bar = UI.Bar and UI.Bar.Box and UI.Bar.Box()
+	local left = bar and bar:IsShown() and bar:GetLeft()
+	if not left then
+		return nil
 	end
-	return fit, columns, math.max(1, math.ceil(count / columns))
+	local ratio = (bar:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	return math.max(0, (UIParent:GetWidth() or 0) - EXTRA_RIGHT - EXTRA_BAR_GAP - (left + bar:GetWidth()) * ratio)
+end
+local function ExtrasFit(count)
+	local columns = math.max(1, math.min(count, EXTRA_COLUMNS))
+	local beside = BesideBar()
+	while true do
+		local rows = math.max(1, math.ceil(count / columns))
+		local width = columns * EXTRA_STEP - 8 + 2 * EXTRA_EDGE
+		local height = UI.FRAME.top + rows * EXTRA_TAG_ROOM + rows * EXTRA_HIGH + EXTRA_EDGE
+		local fit, short = UI.Fit(overlay and overlay.extras, "quick.extras", width, height, { measure = true, most = { beside } })
+		if not short or columns == 1 then
+			return fit, columns, rows
+		end
+		columns = columns - 1
+	end
 end
 Quick.ExtrasFit = ExtrasFit
 local function LayExtra(extra, index, fit, columns, rows)
@@ -568,8 +585,8 @@ local function PlaceFlyout()
 	local over, under = screenH - math.max(top, targetTop or top) - BannerRoom() - POINTER, bottom - 56 - POINTER
 	local above = over >= under or not ns.IN_BAR[choosing.spot]
 	local room = math.max(above and over or under, 120)
-	local scale = math.max(0.5, math.min(1, room / (height + tab), (screenW - 16) / width))
-	host:SetScale(scale)
+	-- (UI/Fit.lua's rule, "quick.flyout": the room over or under the bar, and the screen less 8 a side.)
+	local scale = UI.Fit(host, "quick.flyout", width, height + tab, { most = { screenW - 16, room } })
 	host:ClearAllPoints()
 	local x = math.max(8, math.min(screenW - 8 - width * scale, aim - width * scale / 2))
 	if above then
@@ -1300,7 +1317,7 @@ local function Make()
 	-- The buttons the bar has no slot for, in the corner over the hints.
 	local extras = CreateFrame("Frame", nil, overlay)
 	UI.Name(extras, "quick.extras")
-	extras:SetPoint("BOTTOMRIGHT", -24, 56)
+	extras:SetPoint("BOTTOMRIGHT", -EXTRA_RIGHT, 56)
 	UI.Background(extras, C.window)
 	-- (The window's dress, as the box: the game's metal frame, its name in the title band. The
 	-- gold glow only while the button selected is in here: then it leaves the box, so the glow
@@ -1382,6 +1399,11 @@ function EnterNow(how)
 	end
 	if not overlay then
 		Make()
+		UI.FitWatch(overlay, function() -- (a new resolution or UI scale while it shows)
+			if state then
+				Draw()
+			end
+		end)
 	end
 	state = { layer = UI.HeldLayer(), carry = how and how.carry or nil, back = how and how.back or nil,
 		once = how and how.choose and true or nil, slot = how and how.choose and how.slot or nil }
