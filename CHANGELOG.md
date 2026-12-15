@@ -3,7 +3,9 @@
 Each release has a section, newest first: Added, Changed, Fixed, Removed, Known issues.
 Plain words: what a player notices, not what the code does.
 
-## Next beta (not released yet)
+## 1.0.0-beta.2
+A patch for the first beta: a shorter first launch, the Legion Go S, and better handheld screens.
+
 ### Changed
 - First launch asks one thing: is this your controller? Yes, or the D-pad picks another (the picture follows, the Legion Go S too). Nothing else changes; Help › Run Setup Again shows it again.
 - Each new thing is said once, the first time you meet it: the bag in FamiliarPad's look, FamiliarPad's nameplates, the spellbook (any spell on any button), and Rings after FamiliarPad's window. A small plate, gone after a few seconds or your next press, never in a fight.
