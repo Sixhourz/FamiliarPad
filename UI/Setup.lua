@@ -18,6 +18,9 @@
 --  4. It opens by itself once (the first login, UI/Shell.lua's welcome, a few seconds in); Help ›
 --     Run Setup Again and /fpad setup open it again.
 --  5. No text in it says Edit Mode, Recommended, Custom or a settings path.
+--  6. Under the controller, a muted line: six short pages follow, nothing to set. Yes goes on to them
+--     (UI/SetupPages.lua, the author 15 Dec 2:25 PM CT, board SetupShowMe); {menu} Skip ends here. Their
+--     Back on the first page comes back to the question; their Done and Skip end the first launch.
 -- It takes the pad while open, so nothing is cast; a fight closes it (the owner, Core/Lifecycle.lua).
 
 local _, ns = ...
@@ -38,7 +41,8 @@ local DIM = 0.3
 Setup.TITLE = "FamiliarPad Is On"
 Setup.LINE = "Every button does what it did in the game's controller mode."
 Setup.QUESTION = "Is this your controller?"
-Setup.HINTS = { { "bottom", "Yes" }, { "dpadlr", "Pick Another" } }
+Setup.THEN = "Then 6 short pages show what FamiliarPad adds. Nothing to set."
+Setup.HINTS = { { "bottom", "Yes" }, { "dpadlr", "Pick Another" }, { "menu", "Skip" } }
 
 local frame
 -- before: ns.db.device as it opened; shown: the controller type shown now.
@@ -95,7 +99,6 @@ local function Make()
 	frame.dim:EnableMouse(false)
 	UI.Fill(frame.dim:CreateTexture(nil, "BACKGROUND"), { 0, 0, 0, DIM }):SetAllPoints()
 	frame.dim:Hide()
-	frame:HookScript("OnHide", function() frame.dim:Hide() end)
 
 	local top = UI.FRAME.top + 24
 	frame.picture = frame:CreateTexture(nil, "ARTWORK")
@@ -135,6 +138,11 @@ local function Make()
 	frame.device.name:SetWordWrap(false)
 	frame.device.name:SetJustifyH("LEFT")
 	frame.device.name:SetWidth(width - 24 - math.ceil(frame.device.label:GetStringWidth() or 80) - 10)
+	frame.next = UI.Text(frame, "GameFontHighlight", C.muted)
+	frame.next:SetPoint("TOPLEFT", frame.device, "BOTTOMLEFT", 0, -12)
+	frame.next:SetWidth(width)
+	frame.next:SetJustifyH("LEFT")
+	frame.next:SetText(Setup.THEN)
 
 	frame.hints = CreateFrame("Frame", nil, frame)
 	UI.Name(frame.hints, "setup.hints")
@@ -162,6 +170,7 @@ local function Place()
 	local top = UI.FRAME.top + 24
 	local left = PICTURE_H + 14 + math.ceil(frame.question:GetStringHeight() or 20)
 	local right = 10 + math.ceil(frame.title:GetStringHeight() or 30) + 12 + math.ceil(frame.line:GetStringHeight() or 20) + 14 + NAME_H
+		+ 12 + math.ceil(frame.next:GetStringHeight() or 20)
 	local height = top + math.max(left, right) + 24 + S.hints
 	local scale = UI.Fit(frame, "setup", WIDTH, height) -- (UI/Fit.lua: the one sizing rule)
 	if not frame.fitWatched then
@@ -203,13 +212,24 @@ local function Step(by)
 	Setup.Refresh()
 end
 
--- Yes: that controller stays. The one found stays on auto (so a new pad is found again).
+-- Yes: that controller stays (the one found stays on auto, so a new pad is found again), and the pages
+-- of what FamiliarPad adds follow.
 function Setup.Yes()
 	local keep = state.shown == FoundDevice() and state.before == "auto" and "auto" or state.shown
 	state.before = keep
 	SetDevice(keep)
 	ns.Log("ui", "setup: controller %s kept (%s)", tostring(state.shown), keep)
-	Setup.Finish()
+	frame:Hide()
+	frame.dim:Hide()
+	UI.SetupPages.Show(1)
+end
+
+-- The first page's Back: the question again.
+function Setup.Back()
+	UI.SetupPages.Hide()
+	state.shown = ns.DeviceType()
+	frame:Show()
+	Setup.Refresh()
 end
 
 function Setup.Pad(spot)
@@ -233,6 +253,7 @@ local function OpenNow()
 	if not frame then
 		Make()
 	end
+	UI.SetupPages.Hide()
 	state.before = ns.db.device
 	state.shown = ns.DeviceType()
 	frame:Show()
@@ -240,14 +261,21 @@ local function OpenNow()
 	Setup.Refresh()
 end
 
--- Closes it: the controller it opened with goes back, unless Yes kept another.
+local function IsOpen()
+	return (frame ~= nil and frame:IsShown()) or UI.SetupPages.Showing()
+end
+
+-- Closes it, the pages too: the controller it opened with goes back, unless Yes kept another; all a
+-- page showed is put back (UI.SetupPages.Hide).
 function Setup.Finish()
 	ns.db.setupSeen = true
-	if not (frame and frame:IsShown()) then
+	if not IsOpen() then
 		return
 	end
 	SetDevice(state.before)
+	UI.SetupPages.Hide()
 	frame:Hide()
+	frame.dim:Hide()
 	ns.Log("ui", "setup closed")
 end
 
@@ -264,6 +292,6 @@ ns.defaults.setupSeen = false
 -- The owner closes it as a fight starts (and with Gamepad mode off), so every button is the player's
 -- again at once, and the controller it opened with goes back.
 screen = part.Screen({ name = "Setup", Open = OpenNow, Close = function() Setup.Finish() end,
-	IsOpen = function() return frame ~= nil and frame:IsShown() end, overWindow = "hide" })
+	IsOpen = IsOpen, overWindow = "hide" })
 
 part.Command("setup", function() Setup.Open() end, "the first-launch window: which controller")

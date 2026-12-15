@@ -49,6 +49,7 @@ local NOTHING_TO_SWITCH = {
 	"QuickBind",
 	"EditMode",
 	"Setup",
+	"SetupPages", -- (the first launch's pages: closed in the scene; test_setup_pages.lua turns the mode off on each)
 	"MinimapPoint",
 	"ListTest",
 	"Window",

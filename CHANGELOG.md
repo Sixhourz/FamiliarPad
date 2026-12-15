@@ -13,6 +13,7 @@ Plain words: what a player notices, not what the code does.
 - The Bags plate says what {top} does on an item (Quick Bind, Split Stack, Inspect and more) instead of the bag's look. It shows only with Item Menu On and BagPad off.
 
 ### Added
+- After the first launch's controller question, six short pages show what FamiliarPad adds: Change Any Button, Quick Bind, Rebind Targeting, Rings, Edit Mode for the Pad and Hide Chat. Each shows the thing beside it where it can (your bar's face buttons lit, your targeting, a ring open, chat hiding and showing slowly), says where to find it, and changes nothing. Next, Back, or Skip any time.
 - What's New: Bank and Mail. The first time the bank or Send Mail opens, a plate says what {left} does on an item there: To Bank, or Attach. Only with Quick Moves On and BagPad off.
 
 ## 1.0.0-beta.2

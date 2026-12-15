@@ -32,6 +32,8 @@ UI.FIT = {
 	-- window (Confirm, pickers) are held by the window's own fit.
 	["window"] = { "menu", w = 0.96, h = 0.94 },
 	["setup"] = { "menu", w = 0.9, h = 0.8 },
+	-- (The first launch's pages, docked top left: what they show stands beside them.)
+	["setup.pages"] = { "side", w = 0.36, h = 0.9 },
 	["chat"] = { "menu", w = 0.9, h = 0.8 },
 	["textbox"] = { "menu", w = 0.96, h = 0.94 },
 	-- The docked window: a third of the width, never under three quarters of its size.

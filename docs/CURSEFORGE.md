@@ -55,8 +55,9 @@ it and is off while it is off. Don't run it together with ConsolePort or Control
 ### It starts as the game
 
 On first load nothing changes: every button does what Forever's own gamepad does. The first launch
-asks one thing, whether it found the right controller; the rest is said once, the first time you
-meet it (the bag, the nameplates, the spellbook, FamiliarPad's window). FamiliarPad only takes a
+asks one thing, whether it found the right controller, then six short read-only pages show what
+FamiliarPad adds (Skip any time); each thing is also said once, the first time you meet it (the bag,
+the bank and mail, the nameplates, the spellbook, FamiliarPad's window). FamiliarPad only takes a
 button you change; turning it off gives the game's binds back.
 
 ### What it adds

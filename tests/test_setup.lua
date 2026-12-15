@@ -89,6 +89,7 @@ function Run(ns)
 		other = other or (text:IsShown() and words:find("Pick Another", 1, true) ~= nil)
 	end
 	check(yes and other, "{bottom} Yes and {dpadlr} Pick Another")
+	equal(frame.next:GetText(), "Then 6 short pages show what FamiliarPad adds. Nothing to set.", "and what follows Yes")
 	for _, text in ipairs(Texts(frame)) do
 		for _, word in ipairs(BANNED) do
 			check(not text:find(word, 1, true), ("no %q on first launch: %s"):format(word, text))
@@ -98,6 +99,9 @@ function Run(ns)
 	-- Yes with the one found: it stays on auto, and nothing else changes.
 	MOCK.Pad("PAD1")
 	check(not frame:IsShown(), "Yes closes it")
+	check(UI.SetupPages.Showing() and UI.SetupPages.At() == 1, "and the pages of what FamiliarPad adds follow")
+	MOCK.Pad("PADFORWARD")
+	check(not UI.SetupPages.Showing() and not ns.ScreenOpen(), "{menu} Skip on them ends the first launch")
 	equal(ns.db.device, "auto", "the one found stays automatic")
 	equal(Settings(), before, "Yes changes nothing else: no bind, no setting")
 	UI.Toggle()
@@ -146,6 +150,7 @@ function Run(ns)
 	end
 	MOCK.Pad("PAD1")
 	equal(ns.db.device, "legion", "Yes keeps the Legion Go S")
+	MOCK.Pad("PADFORWARD")
 	equal(ns.DeviceType(), "legion", "and pictures follow it")
 	Setup.Open()
 	equal(state.shown, "legion", "the next opening shows the one kept")

@@ -609,9 +609,50 @@ local function Place(demo)
 end
 -- The ring a preview shows: the Main Menu itself, or the ring with the most slices, the first by
 -- name among equals (the same one each time; never the Main Menu: it has a look and a place of its own).
+-- "spells" (the first launch's Rings page, UI/SetupPages.lua: "many spells on one button"): the ring of
+-- spells with the most slices (a class's ready-made one: Blessings, Seals, Forms, Demons, a flyout's),
+-- else one made here from the player's own known spells, for the picture only (never saved, no button),
+-- else nil.
+local SPELLS_MOST = 8
+local function SpellRing()
+	local from
+	for _, ring in pairs(ns.rings or {}) do
+		local count = ring.slices and #ring.slices or 0
+		local spells = count >= 2 and not (ring.look and ring.look.game)
+			and not (ns.MainMenu and ring.id == ns.MainMenu.ID)
+		for _, slice in ipairs(spells and ring.slices or {}) do
+			if slice.kind ~= "spell" then
+				spells = false
+			end
+		end
+		local most = from and #from.slices or 0
+		if spells and (count > most or (count == most and tostring(ring.id) < tostring(from.id))) then
+			from = ring
+		end
+	end
+	if from then
+		return from, "class"
+	end
+	local names = {}
+	for name in pairs(ns.KnownSpells and ns.KnownSpells() or {}) do
+		table.insert(names, name)
+	end
+	if #names < 2 then
+		return nil
+	end
+	table.sort(names)
+	local known, slices = ns.KnownSpells(), {}
+	for index = 1, math.min(SPELLS_MOST, #names) do
+		table.insert(slices, { kind = "spell", id = known[names[index]], name = names[index] })
+	end
+	return { id = "show.spells", name = "Your Spells", slices = slices }, "made"
+end
 function UI.RingDemoSource(which)
 	if which == "mainmenu" then
 		return ns.MainMenu and ns.rings and ns.rings[ns.MainMenu.ID]
+	end
+	if which == "spells" then
+		return SpellRing()
 	end
 	local from
 	for _, ring in pairs(ns.rings or {}) do

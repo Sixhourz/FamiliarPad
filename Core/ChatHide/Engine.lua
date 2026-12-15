@@ -250,7 +250,7 @@ Apply = function()
             if targets[parent] then inherited=true;break end
             parent=parent:GetParent()
         end
-        fader:Start(frame,not hide,db.chatFadeDuration,not inherited)
+        fader:Start(frame,not hide,NS.demoFade or db.chatFadeDuration,not inherited)
     end
     changing = false
     UpdateIcon()
@@ -564,7 +564,10 @@ local function OnEvent(_, event, name, ...)
             local rule = NS.GetRule(db, ruleKey)
             if rule and rule.toast and model:Hidden() then NS.Toast.Message(event, source, ruleKey, name, ...) end
         elseif event == "PLAYER_LOGOUT" then
-            db.session = model.group and {group=model.group, override=model.override} or nil
+            -- (FamiliarPad: the guide's Hide Chat page held aside the player's own choice; that one is kept.)
+            local override = model.override
+            if NS.demoKept then override = NS.demoKept.override end
+            db.session = model.group and {group=model.group, override=override} or nil
         elseif event == "ADDON_LOADED" then Discover()
         elseif event == "PLAYER_REGEN_ENABLED" then enforce = not Enforce()
         end
@@ -658,6 +661,29 @@ function NS.Resume()
     if model and not asleep then Resume() end
 end
 function NS.ManualHidden() return model ~= nil and model.suppressed == true end
+
+-- The first-launch guide's Hide Chat page (UI/SetupPages.lua; the author, 15 Dec 1:23 PM CT: shown live,
+-- slowly). Chat is hidden and shown through Apply and the fader as ever, every guard the same (rule 11):
+-- only the fade is longer while it runs. The model's choice is held aside, never saved (no db.hidden
+-- written), and put back as it was at DemoStop. A typing reveal, a lease, wins over it as over any choice.
+function NS.DemoStart(fade)
+    if not model or asleep or NS.demoKept then return false end
+    NS.demoKept = { override = model.override }
+    NS.demoFade = fade
+    return true
+end
+function NS.DemoSet(hidden)
+    if not (model and NS.demoKept) or asleep then return end
+    model.override = hidden and true or false
+    Apply()
+end
+function NS.DemoRunning() return NS.demoKept ~= nil end
+function NS.DemoStop()
+    if not NS.demoKept then return end
+    if model then model.override = NS.demoKept.override end
+    NS.demoKept, NS.demoFade = nil, nil
+    if model and not asleep then Apply() end
+end
 function NS.SetManualHidden(hidden)
     if not model or asleep then return end
     if hidden then model:Manual(true) else model:Resume(GetTime()) end
@@ -765,6 +791,7 @@ local function Settle()
 end
 function NS.Sleep()
 	if not model or asleep then return end
+	NS.DemoStop() -- (the guide's Hide Chat page: its choice put back first)
 	asleep = true
 	model.leases.padoff, model.durations.padoff = math.huge, math.huge
 	Apply()

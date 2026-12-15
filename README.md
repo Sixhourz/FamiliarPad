@@ -19,8 +19,9 @@ it and is off while it is off. Don't run it together with ConsolePort or Control
 ## It starts as the game
 
 On first load nothing changes: every button does what Forever's own gamepad does. The first launch
-asks one thing, whether it found the right controller; the rest is said once, the first time you
-meet it (the bag, the nameplates, the spellbook, FamiliarPad's window). FamiliarPad only takes a
+asks one thing, whether it found the right controller, then six short read-only pages show what
+FamiliarPad adds (Skip any time); each thing is also said once, the first time you meet it (the bag,
+the bank and mail, the nameplates, the spellbook, FamiliarPad's window). FamiliarPad only takes a
 button you change; turning it off gives the game's binds back.
 
 ## What it adds
@@ -76,7 +77,7 @@ seen in the game before the first beta upload. Run `/fpad check` first (below).
 
 ## First time in the game
 
-0. The first login shows one window: is this your controller? Yes keeps it, the D-pad picks another; closing it changes nothing.
+0. The first login shows one window: is this your controller? Yes keeps it and goes on to six read-only pages of what FamiliarPad adds (Next, Back, Skip; Hide Chat's page hides and shows chat slowly, on a loop); the D-pad picks another; closing it changes nothing.
 1. `/fpad check`. Any line starting with NO is something the game doesn't give FamiliarPad.
 2. Try the steps it lists, and note any that didn't happen.
 3. Copy the box (or send `WTF\Account\<account>\SavedVariables\FamiliarPad.lua`).

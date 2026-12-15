@@ -160,4 +160,5 @@ UI\AddonButtons.lua
 UI\BagMoves.lua
 UI\Chat.lua
 UI\Setup.lua
+UI\SetupPages.lua
 UI\ListTest.lua
