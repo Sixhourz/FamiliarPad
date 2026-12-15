@@ -132,17 +132,21 @@ function Run(ns)
 	-- 1. Nothing but firstSteps changed.
 	equal(Settings(), before, "no bind, no setting changed by them")
 
-	-- 7. Home's row: "4 of 4 done" once, then Next; a chip opens its page; none, no row.
+	-- 7. Home's row: "4 of 4 done" until the window closes, then Next; a chip opens its page; none, no row.
 	UI.HomePage.rowKind = nil
 	UI.Open("Home")
 	local page = UI.CurrentPage()
 	equal(page, UI.HomePage, "(Home)")
 	check(page.row:IsShown(), "Home shows the row")
 	equal(page.rowTitle:GetText(), "New to a Controller?", "titled New to a Controller?")
-	equal(page.rowCount:GetText(), "4 of 4 done", "Home shows 4 of 4 once")
+	equal(page.rowCount:GetText(), "4 of 4 done", "Home shows 4 of 4")
 	check(page.zone ~= "row", "with the focus on the cards")
+	MOCK.Pad("PADDRIGHT")
 	page:Show()
-	equal(page.rowTitle:GetText(), "Next", "then Next (What's New hidden)")
+	equal(page.rowCount:GetText(), "4 of 4 done", "and keeps it while the window is open")
+	UI.window:Hide()
+	UI.Open("Home")
+	equal(page.rowTitle:GetText(), "Next", "the window closed and opened again: Next (What's New hidden)")
 	local healer = page.next[1]
 	equal(healer and healer.step.key, "healer", "a paladin: Healer {dpad}")
 	contains(healer.why, "heals", "with why")

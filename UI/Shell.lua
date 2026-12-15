@@ -288,6 +288,7 @@ local function Make()
 			UI.Sound("close")
 		end
 		ns.Log("ui", "close")
+		ns.Send("WINDOW_CLOSED") -- (Home's finished rows go now: UI/Pages/Home.lua)
 	end)
 	-- Escape closes it, as other windows (or the search, when it shows); every other key goes on
 -- to the game, apart from the letters the search takes.

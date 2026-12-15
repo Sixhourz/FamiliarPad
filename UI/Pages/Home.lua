@@ -13,7 +13,8 @@
 --       four chips; {bottom} Try It, {top} Skip This Step, {left} Skip All.
 --     What's New (Core/Hints.lua): "Seen in the game: n of 4" and a chip for each hint, then New to a
 --       Controller? (never pushed: it starts from here or Help); {bottom} Show Me opens the hint's page
---       (the tip line says its line), {left} Hide. Once all are seen and shown, it goes.
+--       (the tip line says its line), {left} Hide. Once all are seen, "4 of 4" stays until the window
+--       closes, then the row goes.
 --     Next, for this character (a chip opens its page and leaves).
 --   No chips: no row, and Home is as before.
 
@@ -316,22 +317,29 @@ local function Place(self)
 	self.tipText:SetWidth(width - 36)
 end
 
--- The row now: "steps" (New to a Controller?), "done" (their "4 of 4 done", once), "new" (What's New),
+-- A finished row ("4 of 4") stays until the window closes, then goes for good (finished: which rows
+-- were seen finished on this visit).
+local finished = {}
+part.Listen("WINDOW_CLOSED", function()
+	if finished.steps then ns.FirstSteps.Saved().allShown = true end
+	if finished.new then ns.Hints.Saved().allShown = true end
+	finished = {}
+end)
+
+-- The row now: "steps" (New to a Controller?), "done" (their "4 of 4 done"), "new" (What's New),
 -- "next" or nil.
 local function RowKind()
 	local FS, Hints = ns.FirstSteps, ns.Hints
 	if FS.Running() then
 		if FS.AllDone() then
-			FS.Saved().allShown = true -- (shown once; next time the row is the next kind)
+			finished.steps = true
 			return "done"
 		end
 		return "steps"
 	end
 	local saved = Hints.Saved()
 	if not saved.hidden and not (Hints.AllSeen() and saved.allShown) then
-		if Hints.AllSeen() then
-			saved.allShown = true
-		end
+		finished.new = Hints.AllSeen() or nil
 		return "new"
 	end
 	if #FS.NextChips() > 0 then

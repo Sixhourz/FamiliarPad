@@ -134,12 +134,23 @@ function Run(ns)
 	-- 4. No bind, no setting.
 	equal(Settings(), before, "the hints changed nothing")
 
+	-- 5. All four seen: Home keeps "4 of 4" until the window closes, then the row goes.
+	UI.HomePage.rowKind = nil
+	UI.Open("Home")
+	local page = UI.CurrentPage()
+	equal(page.rowCount:GetText(), "Seen in the game: 4 of 4", "all four: 4 of 4")
+	MOCK.Pad("PADDRIGHT")
+	page:Show()
+	equal(page.rowCount:GetText(), "Seen in the game: 4 of 4", "still there while the window is open")
+	UI.window:Hide()
+	UI.Open("Home")
+	check(page.rowKind ~= "new", "the window closed and opened again: the row is gone")
+
 	-- 5. Home: What's New.
 	UI.HomePage.rowKind = nil
 	Hints.Saved().allShown = false
 	Hints.Saved().seen.rings = nil
 	UI.Open("Home")
-	local page = UI.CurrentPage()
 	check(page.row:IsShown(), "Home shows the row")
 	equal(page.rowTitle:GetText(), "What's New", "titled What's New")
 	equal(page.rowCount:GetText(), "Seen in the game: 3 of 4", "with the count")
