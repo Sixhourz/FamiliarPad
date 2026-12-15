@@ -1,5 +1,5 @@
 -- First launch, then what FamiliarPad adds (UI/SetupPages.lua; board SetupShowMe; brief
--- Padline/mockups/first-steps/BUILD-BRIEF-showme.md; the author, 15 Dec 2:25 PM CT).
+-- BUILD-BRIEF-showme.md in the project files; the author, 15 Dec 2:25 PM CT).
 --  1. Yes on the first-launch window opens page 1; {bottom} Next and {right} Back walk 1 to 6; Back on
 --     page 1 is the question again; Done on page 6 and {menu} Skip close.
 --  2. Read only: no setting, bind, ring or saved value changes from opening to closing (but setupSeen,

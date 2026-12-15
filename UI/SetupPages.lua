@@ -1,5 +1,5 @@
 -- First launch, then what FamiliarPad adds (the author, 15 Dec 2:25 PM CT: "This look good. Go ahead"; board
--- SetupShowMe; brief Padline/mockups/first-steps/BUILD-BRIEF-showme.md). The author: a new player can't tell
+-- SetupShowMe; brief BUILD-BRIEF-showme.md in the project files). The author: a new player can't tell
 -- "what all just changed or what additional features I get"; the guide "should simply move to each feature,
 -- read-only basically. They don't do anything, it just shows them it."
 --
