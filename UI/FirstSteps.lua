@@ -1,7 +1,8 @@
 -- The plate while playing, at the top centre (or beside the game's bag), on the Interact Prompt's plate
 -- (UI.InteractPrompt.DressPlate, rule 9). It says two kinds of thing, one at a time:
 --   What's New hints (Core/Hints.lua): "New", then the thing's name in the game's yellow and its line,
---     once, the first clear moment after the player met it; gone after about 5 s or the next press.
+--     once, the first clear moment after the player met it; gone after about 5 s or the next press, the
+--     time left drawn round the plate's edge (UI.PromptPlate.Timer).
 --   New to a Controller? (Core/FirstSteps.lua), while the player has started them: "New to a
 --     Controller? · 2 of 4", then the step's name and its short facts with the buttons' pictures. On a
 --     tick the name shows in green with a tick for 1.5 s, then the next step.
@@ -53,6 +54,8 @@ local function Make()
 	frame.line.keySize = 22
 	frame.line:SetPoint("LEFT", frame.name, "RIGHT", 16, 0)
 	frame.line:SetWordWrap(false)
+	-- (A hint's time left, round the edge: the prompts' one timer, UI/PromptPlate.lua.)
+	frame.timer = UI.PromptPlate.Timer(frame, HEIGHT)
 	frame:Hide()
 	UI.AddRoot(frame, true)
 end
@@ -115,7 +118,7 @@ function Plate.Now()
 	end
 	local hint = ns.Hints.Next()
 	if hint and not Plate.Covered(true) then
-		showing = { hint = hint, t = 0, buttons = {} }
+		showing = { hint = hint, line = ns.Hints.LineOf(hint), t = 0, buttons = {} }
 		for index, down in pairs(Buttons()) do
 			showing.buttons[index] = down
 		end
@@ -182,7 +185,7 @@ local function Draw(now)
 		frame.tick:Hide()
 		frame.name:SetPoint("BOTTOMLEFT", PAD, 10)
 		frame.name:SetTextColor(C.gold[1], C.gold[2], C.gold[3], 1)
-		frame.line:SetText(now.hint and now.hint.line or now.step.line())
+		frame.line:SetText(now.hint and showing.line or now.step.line())
 		frame.line:Show()
 	end
 	frame.name:SetText((now.hint or now.step).name)
@@ -208,6 +211,8 @@ local function HintTick(elapsed)
 		ns.Log("ui", "hint %s fades (%s)", showing.hint.key, showing.t >= ns.Hints.SHOW and "time" or "a press")
 	end
 	local alpha = math.min(1, showing.t / FADE_IN)
+	-- (Its time left round the edge, full to gone over SHOW; held where it was as it fades.)
+	frame.timer.Set(1 - (showing.out or showing.t) / ns.Hints.SHOW)
 	if showing.out then
 		alpha = math.max(0, 1 - (showing.t - showing.out) / FADE_OUT)
 		if alpha <= 0 then
@@ -252,6 +257,7 @@ function Plate.Update(elapsed)
 	end
 	if not now.hint then
 		frame:SetAlpha(1)
+		frame.timer.Set(nil) -- (a step stays until done: no time)
 	end
 	local key = now.hint and ("hint " .. now.hint.key) or (now.step.key .. (now.done and ":done" or ""))
 	if key ~= shownKey then
@@ -268,6 +274,10 @@ function Plate.Frame()
 end
 function Plate.Showing()
 	return showing and showing.hint or nil
+end
+-- The line on the plate now (a hint's, for where it was met).
+function Plate.ShowingLine()
+	return showing and showing.line or nil
 end
 
 -- A row of chips (Home's What's New and New to a Controller?, one helper: rule 9), as the rail's

@@ -1,12 +1,14 @@
 -- What's New: one-time hints where the player meets each thing (Core/Hints.lua, the plate in
 -- UI/FirstSteps.lua, Home's row, Help's row; spec doc "First launch: one question, the rest where you meet
 -- it"; board SetupFirstRun).
---  1. Each hint is owed only from its real thing: the game's bag opened in FamiliarPad's look, one of
---     FamiliarPad's nameplates in view, the spellbook opened, FamiliarPad's window opened.
+--  1. Each hint is owed only from its real thing: the game's bag opened (Item Menu On), the bank or
+--     Send Mail opened (Quick Moves On), one of FamiliarPad's nameplates in view, the spellbook opened,
+--     FamiliarPad's window opened. With the switch Off or BagPad on: ticked, never shown.
 --  2. Each shows once per account, ticked as it shows; never again.
 --  3. Never in a fight, a vehicle, with a window over its place: it waits for the next clear moment.
---  4. No button, no bind, no setting: it fades after about 5 s or the next press.
---  5. Home: What's New "Seen in the game: n of 4", a chip each, then New to a Controller?; Show Me
+--  4. No button, no bind, no setting: it fades after about 5 s or the next press; its time left is a
+--     gold line round the plate's edge, as long as the time left (UI.PromptPlate.Timer).
+--  5. Home: What's New "Seen in the game: n of 5", a chip each, then New to a Controller?; Show Me
 --     opens the hint's page (or starts New to a Controller?); {left} Hide. Help's What's New brings it back.
 --  6. The layout check: the plate (top centre and beside the bag), Home's row and Help at every size.
 
@@ -62,10 +64,25 @@ function Run(ns)
 	check(not Hints.Next(), "the game's own nameplates: no Nameplates hint")
 	ns.db.nameplates.started, ns.db.questMarks.show = true, true
 
-	-- 1 and 3. The bag opened in FamiliarPad's look, in a fight: owed, waiting.
+	-- 1. The Item Menu Off, or BagPad on: the bag's line would be untrue: ticked, never shown.
+	ns.db.bagItemMenu = false
+	OpenAllBags()
+	check(Hints.Saved().seen.bags and not Hints.Next(), "Item Menu Off: Bags ticked, not owed")
+	check(not Plated(), "and not shown")
+	CloseAllBags()
+	Hints.Saved().seen.bags = nil
+	ns.db.bagItemMenu = true
+	MOCK.loadedAddOns.BagPad = true
+	OpenAllBags()
+	check(Hints.Saved().seen.bags and not Hints.Next(), "BagPad on: Bags ticked, not owed")
+	CloseAllBags()
+	MOCK.loadedAddOns.BagPad = nil
+	Hints.Saved().seen.bags = nil
+
+	-- 1 and 3. The bag opened, in a fight: owed, waiting.
 	MOCK.combat = true
 	OpenAllBags()
-	check(Hints.Saved().owed.bags, "the bag opened in FamiliarPad's look: Bags is owed")
+	check(Hints.Saved().owed.bags, "the bag opened: Bags is owed")
 	check(not Plated(), "in a fight: no plate")
 	check(not Hints.Saved().seen.bags, "and not seen yet")
 	MOCK.combat = false
@@ -73,7 +90,7 @@ function Run(ns)
 	check(frame, "the fight over: it shows")
 	equal(frame and frame.head:GetText(), "New", "headed New")
 	equal(frame and frame.name:GetText(), "Bags", "titled Bags")
-	equal(frame and frame.line:GetText(), "FamiliarPad's look. The game's: Interface › Bags.", "its line")
+	equal(Plate.ShowingLine(), "{top} on an item: Quick Bind, Split Stack, Inspect and more.", "its line names the Item Menu")
 	check(Hints.Saved().seen.bags, "ticked as it shows")
 	check(not frame.gamePadButton and not frame:IsMouseEnabled(), "it takes no button")
 	-- Beside the bag, on the screen, not on it.
@@ -84,14 +101,56 @@ function Run(ns)
 	local bag = UI.GameBags.Frame()
 	check(frame:GetRight() <= bag:GetLeft() * bag:GetEffectiveScale() / frame:GetEffectiveScale() + 0.5, "beside the bag, not over it")
 
-	-- 4. About 5 seconds, then it fades and goes.
-	for _ = 1, 5 do Plated(1) end
+	-- 4. Its time left round the edge: all the way round at first, half at half, then gone.
+	local timer = frame.timer
+	Plated(0)
+	check(timer.left and timer.left > 0.99, "the time line starts full")
+	check(math.abs(timer.lit - timer.length) < 0.5, "lit all the way round at first")
+	check(timer.length > 2 * frame:GetWidth(), "(the whole outline)")
+	local first = timer.lines[1]
+	check(first:IsShown() and first.startPoint[3] == frame:GetWidth() / 2 and first.startPoint[4] == -1, "it starts at the top centre, on the edge")
+	check(first.endPoint[3] > first.startPoint[3], "and runs clockwise (right)")
+	Plated(2.5)
+	check(math.abs(timer.left - 0.5) < 0.01, "half the time: half left")
+	check(math.abs(timer.lit - timer.length / 2) < 0.5, "lit for half the outline")
+	check(timer.lines[1]:IsShown() and not timer.lines[7]:IsShown(), "from the start, the last part unlit")
+	Plated(2.5)
+	check(timer.lit < 0.5, "the time out: the line is gone")
+	for _ = 1, 2 do Plated(1) end
 	Plated(0.5)
 	check(not Plated(), "gone after about 5 seconds")
 	CloseAllBags()
 	OpenAllBags()
 	check(not Hints.Next() and not Plated(), "2. never again")
 	CloseAllBags()
+
+	-- 1. The bank (Quick Moves On): Bank and Mail, with the bank's line.
+	MOCK.Fire("BANKFRAME_OPENED")
+	frame = Plated()
+	equal(frame and frame.name:GetText(), "Bank and Mail", "the bank: Bank and Mail")
+	equal(Plate.ShowingLine(), "{left} on an item: To Bank.", "with To Bank")
+	for _ = 1, 6 do Plated(1) end
+	MOCK.Fire("BANKFRAME_CLOSED")
+	MOCK.Fire("BANKFRAME_OPENED")
+	check(not Hints.Next(), "once, whichever comes first")
+	-- The mail's Send Mail, when it is the first: its line.
+	Hints.Saved().seen.bankmail = nil
+	local mail = CreateFrame("Frame", "SendMailFrame", UIParent)
+	mail:Hide()
+	MOCK.Fire("MAIL_SHOW")
+	check(not Hints.Next(), "the inbox: not yet")
+	mail:Show()
+	frame = Plated()
+	equal(Plate.ShowingLine(), "{left} on an item: Attach.", "Send Mail: Attach")
+	for _ = 1, 6 do Plated(1) end
+	mail:Hide()
+	-- Quick Moves Off: ticked, never shown.
+	Hints.Saved().seen.bankmail = nil
+	ns.db.bagQuickMoves = false
+	MOCK.Fire("BANKFRAME_OPENED")
+	check(Hints.Saved().seen.bankmail and not Hints.Next(), "Quick Moves Off: ticked, not owed")
+	ns.db.bagQuickMoves = true
+	SendMailFrame = nil
 
 	-- 4. The next press ends it. (FamiliarPad's nameplates in view.)
 	MOCK.Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
@@ -116,7 +175,7 @@ function Run(ns)
 	GetUIPanel = function(where) return where == "left" and {} or nil end
 	frame = Plated()
 	equal(frame and frame.name:GetText(), "Any Button", "beside the spellbook: Any Button")
-	equal(Plate.Showing() and Plate.Showing().line, "Any spell, item or ring can go on any button. {left} Quick Bind.", "with the spellbook's Quick Bind")
+	equal(Plate.ShowingLine(), "Any spell, item or ring can go on any button. {left} Quick Bind.", "with the spellbook's Quick Bind")
 	GetUIPanel = panel
 	for _ = 1, 6 do Plated(1) end
 
@@ -129,19 +188,19 @@ function Run(ns)
 	frame = Plated()
 	equal(frame and frame.name:GetText(), "Rings", "closed: Rings")
 	for _ = 1, 6 do Plated(1) end
-	equal(Hints.Count(), 4, "four of four, each once")
+	equal(Hints.Count(), 5, "five of five, each once")
 
 	-- 4. No bind, no setting.
 	equal(Settings(), before, "the hints changed nothing")
 
-	-- 5. All four seen: Home keeps "4 of 4" until the window closes, then the row goes.
+	-- 5. All five seen: Home keeps "5 of 5" until the window closes, then the row goes.
 	UI.HomePage.rowKind = nil
 	UI.Open("Home")
 	local page = UI.CurrentPage()
-	equal(page.rowCount:GetText(), "Seen in the game: 4 of 4", "all four: 4 of 4")
+	equal(page.rowCount:GetText(), "Seen in the game: 5 of 5", "all five: 5 of 5")
 	MOCK.Pad("PADDRIGHT")
 	page:Show()
-	equal(page.rowCount:GetText(), "Seen in the game: 4 of 4", "still there while the window is open")
+	equal(page.rowCount:GetText(), "Seen in the game: 5 of 5", "still there while the window is open")
 	UI.window:Hide()
 	UI.Open("Home")
 	check(page.rowKind ~= "new", "the window closed and opened again: the row is gone")
@@ -153,12 +212,12 @@ function Run(ns)
 	UI.Open("Home")
 	check(page.row:IsShown(), "Home shows the row")
 	equal(page.rowTitle:GetText(), "What's New", "titled What's New")
-	equal(page.rowCount:GetText(), "Seen in the game: 3 of 4", "with the count")
+	equal(page.rowCount:GetText(), "Seen in the game: 4 of 5", "with the count")
 	equal(page.zone, "row", "the focus on the row")
 	equal(UI.HOME_NEW[page.rowAt].key, "rings", "on the one not seen")
 	contains(page.tipText:GetText(), "Many spells on one button", "the tip line says its line")
 	check(page.newChips.chips[1].label:GetText() == "Bags", "a seen one has its tick, no number")
-	equal(page.newChips.chips[5].label:GetText(), "New to a Controller?", "then New to a Controller?")
+	equal(page.newChips.chips[6].label:GetText(), "New to a Controller?", "then New to a Controller?")
 	local hints = {}
 	for _, entry in ipairs(page.hints) do hints[entry[2]] = entry[1] end
 	equal(hints["Show Me"], "bottom", "{bottom} Show Me")
@@ -169,7 +228,7 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	equal(UI.CurrentPage().tab, "Bags", "Show Me on Bags: Interface › Bags")
 	UI.Open("Home")
-	page.zone, page.rowAt = "row", 5
+	page.zone, page.rowAt = "row", 6
 	page:Show()
 	contains(page.tipText:GetText(), "Sets, Interact, Target, Main Menu", "New to a Controller? says what it is")
 	MOCK.Pad("PAD1")
@@ -195,7 +254,7 @@ function Run(ns)
 	end
 	check(row, "Help has a What's New row")
 	if row then
-		equal(row.get(), "Seen in the game: 3 of 4", "with the count")
+		equal(row.get(), "Seen in the game: 4 of 5", "with the count")
 		equal(row.openLabel, "Show Me", "{bottom} Show Me")
 		row.open()
 		check(not Hints.Saved().hidden, "back")

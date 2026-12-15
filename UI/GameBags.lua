@@ -699,8 +699,8 @@ ns.AfterLoad(function()
 	if bag.HookScript then
 		part.HookScript(bag, "OnShow", function()
 			GameBags.Refresh()
-			if GameBags.On() then
-				ns.Send("BAG_SHOWN") -- (What's New's Bags hint: Core/Hints.lua)
+			if part.on then
+				ns.Send("BAG_SHOWN") -- (What's New's Bags hint, the item menu's: Core/Hints.lua; any look)
 			end
 		end)
 	end

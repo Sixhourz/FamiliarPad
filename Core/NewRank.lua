@@ -346,7 +346,7 @@ local function Make()
 		end
 	end)
 end
-local timer = 0
+local timer, heldAt = 0, nil
 function ns.NewRankHold(on)
 	on = on and not InCombatLockdown() and true or false
 	if on == (held or false) then
@@ -360,6 +360,7 @@ function ns.NewRankHold(on)
 		ns.Log("press", "new rank: {bottom} and {right} answer the plate")
 		-- (60 s with no answer: Not now, promise 5. Counted from when the plate first shows.)
 		timer = timer + 1
+		heldAt = GetTime()
 		local mine, list = timer, pending
 		part.After(ns.NEW_RANK_WAIT, function()
 			if timer == mine and pending == list and held then
@@ -373,6 +374,14 @@ function ns.NewRankHold(on)
 end
 function ns.NewRankHeld()
 	return held == true
+end
+-- The share of the 60 s still to go while the plate is answered (1 to 0), else nil: drawn round the
+-- plate's edge (UI.PromptPlate.Timer).
+function ns.NewRankLeft()
+	if not (held and heldAt) then
+		return nil
+	end
+	return math.max(0, 1 - (GetTime() - heldAt) / ns.NEW_RANK_WAIT)
 end
 -- A fight (promise 8): the keys go back before the game locks them (the event comes just before the
 -- lockdown, so the plate is told it is a fight already); the plate looks again once it is safe.

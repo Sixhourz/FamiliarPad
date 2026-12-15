@@ -6,9 +6,10 @@
 -- name in the game's yellow, the badge at the right end (a spell's icon or a game atlas). A plain
 -- frame, never protected; hidden under the same things as the Interact Prompt.
 --
--- UI.PromptPlate.New{ kind, frameName, sample, On = fn, Wanted = fn } -> a plate object with
+-- UI.PromptPlate.New{ kind, frameName, sample, On = fn, Wanted = fn, Left = fn } -> a plate object with
 -- Line, Now, Update, Preview, Frame, Place, Tick. kind is its name in ns.PROMPT_RANK; Wanted()
--- is what it would show with nothing ranked above it.
+-- is what it would show with nothing ranked above it. Left(), for a plate that goes by itself: the share
+-- of its time still to go (1 to 0, nil for none), drawn round its edge (Plate.Timer).
 
 local _, ns = ...
 -- (The lifecycle: on with Gamepad mode; its plates hang from ns.Layer.)
@@ -66,6 +67,101 @@ local function HideNow(frame)
 end
 Plate.HideNow = HideNow
 
+---------------------------------------------------------------------------
+-- The time left, round the plate's edge (the author, 15 Dec, on the Nameplates hint: "a progress bar that
+-- goes around the border, following the edges"; board SetupFirstRun). One timer for every plate that goes
+-- by itself (rule 9): a plate turns it on with UI.PromptPlate.Timer(plate, height), then each frame
+-- timer.Set(left), left the share of its time still to go (1 full, 0 gone), or nil to hide it.
+-- A bright gold line starts at the top centre and runs clockwise round the plate's outline; it
+-- shortens back toward its start as the time goes. Behind it the plate's own gold edge is dimmed to
+-- about 55%, so the line reads as the time. The plate is pointed (tools/draw_plate.py: the point
+-- reaches 26 of the picture's 64 rows in from each end), so the line is drawn as seven straight lines,
+-- one for each part of the outline, each lit for its share of the time left, in order.
+local TIMER_GOLD = { 1, 0.827, 0.302 }
+local TIMER_DIM = { 0.043, 0.039, 0.035, 0.45 } -- (the plate's dark gap colour, over its edge)
+local TIMER_THICK, TIMER_GLOW, TIMER_GLOW_ALPHA = 3, 7, 0.22
+local POINT_SHARE = 26 / 64 -- (how far the point reaches in, per unit of the plate's height)
+local TIMER_INSET = 1 -- (from the outline to the line's middle: on the plate's gold edge)
+
+-- The outline's corners, clockwise from the top centre, in the plate's own units from its top left
+-- (y down), for a plate this wide and high.
+local function Outline(width, height)
+	local p, i = POINT_SHARE * height + TIMER_INSET * 0.6, TIMER_INSET
+	local tip = TIMER_INSET * 1.6
+	return {
+		{ width / 2, i }, { width - p, i }, { width - tip, height / 2 }, { width - p, height - i },
+		{ p, height - i }, { tip, height / 2 }, { p, i }, { width / 2, i },
+	}
+end
+Plate.Outline = Outline
+
+function Plate.Timer(plate, height)
+	local timer = { lit = 0, length = 0 }
+	local dim, glow, line = {}, {}, {}
+	local function Line(color, alpha, thick, layer, sub)
+		local each = plate:CreateLine(nil, layer, nil, sub)
+		each:SetColorTexture(color[1], color[2], color[3], alpha)
+		each:SetThickness(thick)
+		each:Hide()
+		return each
+	end
+	for index = 1, 7 do
+		dim[index] = Line(TIMER_DIM, TIMER_DIM[4], TIMER_THICK - 1, "BORDER", 1)
+		glow[index] = Line(TIMER_GOLD, TIMER_GLOW_ALPHA, TIMER_GLOW, "BORDER", 2)
+		glow[index]:SetBlendMode("ADD")
+		line[index] = Line(TIMER_GOLD, 1, TIMER_THICK, "BORDER", 3)
+	end
+	local function Hide()
+		for index = 1, 7 do
+			dim[index]:Hide()
+			glow[index]:Hide()
+			line[index]:Hide()
+		end
+		timer.left, timer.lit = nil, 0
+	end
+	local function Put(each, from, to)
+		each:SetStartPoint("TOPLEFT", plate, from[1], -from[2])
+		each:SetEndPoint("TOPLEFT", plate, to[1], -to[2])
+		each:Show()
+	end
+	-- left: 0 to 1 (nil hides it).
+	function timer.Set(left)
+		if type(left) ~= "number" then
+			Hide()
+			return
+		end
+		left = math.max(0, math.min(1, left))
+		local corners = Outline(plate:GetWidth() or 0, height)
+		local lengths, total = {}, 0
+		for index = 1, 7 do
+			local a, b = corners[index], corners[index + 1]
+			lengths[index] = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
+			total = total + lengths[index]
+		end
+		local rest = total * left
+		timer.left, timer.length, timer.lit = left, total, 0
+		for index = 1, 7 do
+			local a, b = corners[index], corners[index + 1]
+			Put(dim[index], a, b)
+			local share = lengths[index] > 0 and math.min(1, rest / lengths[index]) or 0
+			if share > 0 then
+				local to = { a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share }
+				Put(glow[index], a, to)
+				Put(line[index], a, to)
+				timer.lit = timer.lit + lengths[index] * share
+				rest = rest - lengths[index] * share
+			else
+				glow[index]:Hide()
+				line[index]:Hide()
+			end
+		end
+	end
+	timer.Hide = Hide
+	-- (The tests read the lines.)
+	timer.lines = line
+	return timer
+end
+
 function Plate.New(spec)
 	local self = { kind = spec.kind }
 	local frame, want, wanted
@@ -106,6 +202,11 @@ function Plate.New(spec)
 		if alpha <= 0 and not want then
 			frame:Hide()
 		end
+		-- (Its time left, round the edge: a plate that goes by itself, spec.Left. Held as it was while it
+		-- fades out; none on the Live Preview's sample.)
+		if frame.timer and want then
+			frame.timer.Set(not want.sample and spec.Left() or nil)
+		end
 	end
 	self.Tick = function(elapsed)
 		if frame then
@@ -138,6 +239,9 @@ function Plate.New(spec)
 		frame.later:Hide()
 		frame:SetAlpha(0)
 		frame:Hide()
+		if spec.Left then
+			frame.timer = Plate.Timer(frame, HEIGHT)
+		end
 		frame:SetScript("OnUpdate", function(_, elapsed) Tick(elapsed) end)
 		UI.AddRoot(frame, true)
 	end

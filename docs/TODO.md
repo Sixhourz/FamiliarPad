@@ -69,9 +69,11 @@ until it's done (then move it to Done with its commit).
   - Switches round, with the dot; arrows each side of a choice box.
 - First launch, one question (15 Dec, tests only, unseen in the game; the author's done test). On a new account (or delete `FamiliarPadDB` from the saved file), PC and Legion Go S:
   - A few seconds in: one window, the controller's picture, FamiliarPad Is On, Controller and its name, "Is this your controller?". The right one? {bottom} Yes. Else the D-pad left / right: the picture and the name change (Legion Go S among them), {bottom} Yes keeps it; {right} or {menu} puts back the one it found.
-  - Open the bag the first time: a plate beside it, "New  Bags  FamiliarPad's look...", gone after about 5 s or the next press. Never again.
+  - Open the bag the first time: a plate beside it, "New  Bags  {top} on an item: Quick Bind, Split Stack, Inspect and more.", a gold line round its edge shortening over about 5 s, then it fades (or the next press ends it). Never again.
+  - The bank or Send Mail the first time: "New  Bank and Mail  {left} on an item: To Bank." (at the mail: "Attach."), once, whichever comes first.
+  - New Rank's plate: the gold line round its edge shortens over its 60 s.
   - The first nameplate in view: "New  Nameplates..." at the top centre, once. The spellbook: "Any Button...", once. FamiliarPad's window, once closed: "Rings...", once.
-  - Home: What's New, Seen in the game: n of 4, a chip each; {bottom} Show Me opens its page; New to a Controller? starts Sets, Interact, Target, Main Menu on the plate. {left} Hide. Help › What's New brings it back.
+  - Home: What's New, Seen in the game: n of 5, a chip each; {bottom} Show Me opens its page; New to a Controller? starts Sets, Interact, Target, Main Menu on the plate. {left} Hide. Help › What's New brings it back.
 - The redesign, group 6: Setup, Help and Profiles, and one keyboard (built 10 Dec, tests only, unseen in the game). Try:
   - Profiles: the row is Saved Profile (value: the profile picked); {bottom} Copy, {left} Delete opens a box with Cancel lit; Cancel keeps it; Right then {bottom} deletes, and the page says so.
   - Help › Debug: Clear Log asks first.

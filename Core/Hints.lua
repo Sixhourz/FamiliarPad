@@ -5,9 +5,10 @@
 --
 -- Promises:
 --  1. One list, ns.HINTS, feeds the plate, Home's What's New row and Help's row (rule 9).
---  2. A hint is owed only from its real thing (the bag opened in FamiliarPad's look, a nameplate of
---     FamiliarPad's in view, the spellbook opened, FamiliarPad's window opened), and shows once per
---     account, ticked as it shows.
+--  2. A hint is owed only from its real thing (the bag opened with the Item Menu On, the bank or Send
+--     Mail opened with Quick Moves On, a nameplate of FamiliarPad's in view, the spellbook opened,
+--     FamiliarPad's window opened), and shows once per account, ticked as it shows. Met where its line
+--     would be untrue (the switch Off, BagPad on), it is ticked and never shown.
 --  3. It waits, never dropped, while a fight, a vehicle, a cinematic, Edit Mode or a window is over its
 --     place, and shows at the next clear moment.
 --  4. It only says: no button, no bind, no setting. It fades after about 5 seconds or the next press.
@@ -31,10 +32,15 @@ ns.defaults.hints = {
 Hints.SHOW = 5 -- (seconds on the screen, unless a press comes first)
 
 -- key, name (the plate's title and Home's chip), line, page (Home's Show Me), where: "bag" beside the
--- game's bag, else the top centre.
+-- game's bag, else the top centre; lines: the line by the place it was met (Hints.Met's place).
+-- Bags and Bank and Mail name what a press does there, not the look (the author, 15 Dec: the bag's look
+-- barely changed, so a line about it tells the player nothing; board SetupFirstRun).
 ns.HINTS = {
 	{ key = "bags", name = "Bags", where = "bag", page = { "Interface", "Bags" },
-		line = "FamiliarPad's look. The game's: Interface › Bags." },
+		line = "{top} on an item: Quick Bind, Split Stack, Inspect and more." },
+	{ key = "bankmail", name = "Bank and Mail", page = { "Interface", "Bags" },
+		line = "{left} on an item: To Bank.",
+		lines = { bank = "{left} on an item: To Bank.", mail = "{left} on an item: Attach." } },
 	{ key = "plates", name = "Nameplates", page = { "Interface", "Nameplates" },
 		line = "FamiliarPad's, with quest marks. The game's: Interface › Nameplates." },
 	{ key = "anybutton", name = "Any Button", page = { "Keybindings", "All Actions" },
@@ -81,15 +87,33 @@ local function Changed(why)
 	ns.Send("HINTS_CHANGED", why)
 end
 
--- The thing was met in the game: its hint is owed (once).
-function Hints.Met(key)
+-- The thing was met in the game: its hint is owed (once). place: which of the hint's lines (its lines).
+function Hints.Met(key, place)
 	local saved = Saved()
 	if not INDEX[key] or saved.seen[key] or saved.owed[key] or saved.hidden then
 		return false
 	end
-	saved.owed[key] = true
-	Changed("met " .. key)
+	saved.owed[key] = place or true
+	Changed("met " .. key .. (place and (" at the " .. place) or ""))
 	return true
+end
+
+-- Met where its line would be untrue (the item menu Off, BagPad's own on {top}): ticked, never shown.
+function Hints.Skip(key)
+	local saved = Saved()
+	if not INDEX[key] or saved.seen[key] or saved.hidden then
+		return false
+	end
+	saved.seen[key] = true
+	saved.owed[key] = nil
+	Changed("skipped " .. key)
+	return true
+end
+
+-- The line it says, for where it was met.
+function Hints.LineOf(hint)
+	local place = Saved().owed[hint.key]
+	return hint.lines and hint.lines[place] or hint.line
 end
 
 -- The hint owed first, in the list's order; nil when none is.
@@ -136,9 +160,46 @@ end
 ---------------------------------------------------------------------------
 -- The real things (promise 2). Nothing here acts on them.
 
--- The game's bag opened in FamiliarPad's look (UI/GameBags.lua).
+-- What a press of FamiliarPad's does in the bag, at the bank or the mail: said only while it is so
+-- (the switch On and BagPad, which has its own keys there, off); else ticked, never shown.
+local function BagPad()
+	return ns.UI.BagMenu and ns.UI.BagMenu.BagPadOn()
+end
+-- The game's bag opened (UI/GameBags.lua): {top}'s Item Menu.
 part.Listen("BAG_SHOWN", function()
-	Hints.Met("bags")
+	if ns.db.bagItemMenu ~= false and not BagPad() then
+		Hints.Met("bags")
+	else
+		Hints.Skip("bags")
+	end
+end)
+-- The bank, or the mailbox's Send Mail: {left}'s Quick Moves, once, whichever comes first.
+local function BankMail(place)
+	if ns.db.bagQuickMoves ~= false and not BagPad() then
+		Hints.Met("bankmail", place)
+	else
+		Hints.Skip("bankmail")
+	end
+end
+part.On("BANKFRAME_OPENED", function()
+	BankMail("bank")
+end)
+local mailHooked
+local function HookMail()
+	local send = rawget(_G, "SendMailFrame")
+	if not mailHooked and type(send) == "table" and send.HookScript then
+		mailHooked = true
+		part.HookScript(send, "OnShow", function()
+			BankMail("mail")
+		end)
+	end
+end
+part.On("MAIL_SHOW", function()
+	HookMail()
+	local send = rawget(_G, "SendMailFrame")
+	if type(send) == "table" and send.IsVisible and send:IsVisible() then
+		BankMail("mail")
+	end
 end)
 -- One of FamiliarPad's nameplates in view: the game's plates with FamiliarPad's start values or its
 -- quest marks.
