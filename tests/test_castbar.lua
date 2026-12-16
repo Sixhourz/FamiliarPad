@@ -314,7 +314,7 @@ function Run(ns)
 		for _ = 1, 40 do MOCK.Pad("PADLTRIGGER") end
 		equal(ns.db.cast.width, 150, "LT stops at the page's narrowest, 150")
 		equal(ns.db.cast.height, 12, "and its thinnest, 12")
-		MOCK.Pad("PAD4")
+		MOCK.Pad("PAD3")
 		local names = {}
 		for _, row in ipairs(EM.State().options.rows) do table.insert(names, row.label) end
 		check(table.concat(names, ", "):find("Width, Height", 1, true), "its options: Width and Height")

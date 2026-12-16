@@ -1,6 +1,6 @@
 -- Edit Mode: boxes for every piece, the D-pad jumps toward a piece, A picks up, the left stick
 -- slides, the D-pad nudges, snapping lines up with the middle, B puts back, LT / RT size,
--- Y Options, X hides, Menu saves (the game's pieces into the game's own layout, a "FamiliarPad"
+-- Square Settings (in hand) or the panel, Menu saves (the game's pieces into the game's own layout, a "FamiliarPad"
 -- copy when a preset is in use), B leaves and puts everything back, a fight closes it.
 
 local saves, added = MOCK.editModeSaves, MOCK.editModeAdded
@@ -144,11 +144,11 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PADRTRIGGER")
 	near(ns.db.bar.scale, 1.05, 0.001, "RT makes it bigger")
-	MOCK.Pad("PAD4")
-	check(state.options and state.options.rows[1].label == "Size", "Y opens its Options, Size first")
+	MOCK.Pad("PAD3")
+	check(state.options and state.options.rows[1].label == "Size", "Square on a piece in hand opens its Settings, Size first")
 	local names = {}
 	for _, row in ipairs(state.options.rows) do table.insert(names, row.label) end
-	equal(table.concat(names, ", "), "Size, Position X, Position Y, Show, Lock in Place", "the bar's options")
+	equal(table.concat(names, ", "), "Size, Position X, Position Y, Show, Lock in Place, All Settings", "the bar's Settings, then its page")
 	-- (the author, 11 Dec: the box was buried under the pieces' boxes and see-through.)
 	local panel = UI.EditMode.Overlay().options
 	local over = true
@@ -182,7 +182,7 @@ function Run(ns)
 	MOCK.Pad("PADDUP")
 	equal(state.at, target, "up three times (the cast bar, the Ring): Target Frame, now right above")
 	MOCK.Pad("PAD1")
-	MOCK.Pad("PAD4")
+	MOCK.Pad("PAD3")
 	names = {}
 	for _, row in ipairs(state.options.rows) do table.insert(names, row.label) end
 	equal(table.concat(names, ", "), "Size, Position X, Position Y, Lock in Place", "a game piece's options")
@@ -247,9 +247,9 @@ function Run(ns)
 	-- board EditModeLook: with changes made the unsaved box asks first, and Cancel stays.)
 	MOCK.Pad("PAD3")
 	equal(ns.db.bar.show, nil, "Square hides nothing")
-	check(EM.Overlay().unsaved:IsShown() and state.goTo ~= nil, "Square Settings with changes made: the box asks first")
+	check(UI.EditPanel.Shown(), "Square with nothing in hand: the panel")
 	MOCK.Pad("PAD2")
-	check(EM.IsOpen() and state.goTo == nil and not EM.Overlay().unsaved:IsShown(), "Cancel: still in Edit Mode")
+	check(EM.IsOpen() and not UI.EditPanel.Shown(), "B: back to Edit Mode")
 	equal(state.changes, moved, "and the change is still there")
 	local hintWords = {}
 	for _, text in ipairs(EM.Overlay().hints) do
@@ -313,7 +313,7 @@ function Run(ns)
 		MOCK.uiParentSize = size
 		EM.Enter()
 		MOCK.Pad("PAD1")
-		MOCK.Pad("PAD4")
+		MOCK.Pad("PAD3")
 		MOCK.Flush()
 		MOCK.ResolveLayout()
 		local overlay = UI.EditMode.Overlay()
@@ -414,6 +414,7 @@ function Run(ns)
 	equal(info.layouts[3].layoutName, "FamiliarPad", "the old one renamed FamiliarPad")
 	equal(info.activeLayout, 3, "and in use")
 	C_EditMode.GetLayouts = getLayouts
+	MOCK.editModeLayouts = { activeLayout = 1, layouts = {} } -- (the twin keeps what was saved: start afresh)
 
 	-- A game piece's size (the author, 8 Dec: "FamiliarPad can't resize the elements?"): LT / RT step it by
 	-- the game's own step, the frame shows it, and Save writes the game's setting into its layout.
@@ -431,7 +432,7 @@ function Run(ns)
 	MOCK.Pad("PADRTRIGGER")
 	near(playerPiece.scale.get(), 1.1, 0.001, "RT twice: 110%, in the game's steps of 5")
 	near(PlayerFrame:GetScale(), 1.1, 0.001, "and the frame shows it")
-	MOCK.Pad("PAD4")
+	MOCK.Pad("PAD3")
 	MOCK.Pad("PADDLEFT")
 	near(playerPiece.scale.get(), 1.05, 0.001, "Options' Size steps by the game's step too")
 	MOCK.Pad("PAD2")
@@ -445,6 +446,7 @@ function Run(ns)
 	end
 	equal(sizeValue, 1, "saved as the game keeps it: (105 - 100) / 5")
 	PlayerFrame:SetScale(1)
+	MOCK.editModeLayouts = { activeLayout = 1, layouts = {} } -- (back to the preset: 100%)
 	EM.Enter()
 	EM.State().at = Find("player")
 	MOCK.Pad("PAD1")
@@ -481,7 +483,7 @@ function Run(ns)
 	MOCK.Pad("PADRTRIGGER")
 	equal(chat:GetWidth(), 450, "RT: 20 wider")
 	equal(chat:GetHeight(), 200, "and 10 taller")
-	MOCK.Pad("PAD4")
+	MOCK.Pad("PAD3")
 	names = {}
 	for _, row in ipairs(EM.State().options.rows) do table.insert(names, row.label) end
 	equal(table.concat(names, ", "), "Width, Height, Position X, Position Y, Lock in Place", "its options: Width and Height")
@@ -548,12 +550,16 @@ function Run(ns)
 	local count = 0
 	for _ in pairs(names) do count = count + 1 end
 	equal(count, 3, "and not the game's controller bar under FamiliarPad's")
+	-- The game's tick seeds FamiliarPad's own once; after that FamiliarPad's panel decides.
 	C_EditMode.GetAccountSettings = function() return {} end
+	equal(ns.PieceTicked("DamageMeter"), true, "the game's tick, kept")
+	ns.SetPieceTicked("DamageMeter", false)
 	names = {}
 	for _, piece in ipairs(ns.PiecesInUse()) do
 		names[piece.name] = true
 	end
-	check(not names["Damage Meter"], "Show box unticked: no Damage Meter")
+	check(not names["Damage Meter"], "unticked in the panel: no Damage Meter")
+	ns.db.layout.ticks.DamageMeter = nil
 	C_EditMode.GetAccountSettings = accountSettings
 	EditModeManagerFrame = nil
 	_G.MainStatusTrackingBarContainer, _G.DamageMeter, _G.TalkingHeadFrame = nil, nil, nil

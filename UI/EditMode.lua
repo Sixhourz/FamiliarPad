@@ -2,11 +2,12 @@
 -- its name over the screen.
 --   Picking:  D-pad or right stick jumps to the nearest piece that way · A Pick Up ·
 --             Y Reset To Default (FamiliarPad's) or Undo (the game's) ·
---             Create Next Piece (each in turn) · Square Settings (a piece with a page of FamiliarPad's) ·
---             B Back (Menu too: both leave)
+--             Create Next Piece (each in turn) · Square the panel: which pieces show, the grid, snap and
+--             the layout (UI/EditPanel.lua) · B Back (Menu too: both leave)
 --   Holding:  left stick slides · D-pad nudges 1 · LT / RT size (FamiliarPad's) · L3 Snap ·
---             A Put Down · B Put Back · Y Options
---   Options:  D-pad up / down row, left / right change by 1 · LB / RB by 10 · B back
+--             A Put Down · B Put Back · Square Settings
+--   Settings: D-pad up / down row, left / right change by 1 · LB / RB by 10 · A on All Settings opens
+--             the piece's page in the window · B back
 -- Snapping lines a piece's middle up with the middle of the screen or another piece's middle.
 -- Nothing is kept until Save and Exit. B, Menu (or Escape) with changes made asks first, in the game's
 -- own words for its Edit Mode: Save and Exit, Exit, Cancel (the author, 9 Dec: "it's easy to quit
@@ -17,8 +18,9 @@
 -- boxes, and go to the bottom while the piece picked is at the top (the author, 9 Dec: the legend at the
 -- bottom was covered by the pieces there). L1 hides and shows them, remembered (the author, 12 Dec:
 -- "it won't be this big and annoying will it?"; board EditModeLook).
--- Square on a picked piece opens its settings in FamiliarPad's window (the unsaved box asks first),
--- and Back there comes back to Edit Mode with the piece picked (the author, 12 Dec 1:35 PM).
+-- All Settings in a held piece's Settings opens its page in FamiliarPad's window (the unsaved box asks
+-- first), and Back there comes back to Edit Mode with the piece picked (12 Dec; on Square after picking
+-- up since 16 Dec, when Square on a piece not held became the panel: docs/SPEC.md, Edit Mode panel).
 
 local _, ns = ...
 local UI = ns.UI
@@ -91,6 +93,9 @@ end
 EditMode.SettingsOf = SettingsOf
 
 local function PromptsShown()
+	if state and state.panel then
+		return false
+	end
 	return ns.db.layout.prompts ~= false or (state and (state.unsaved or state.options)) and true or false
 end
 
@@ -214,8 +219,7 @@ local function Paint(box, st, parent)
 	box:SetFrameLevel(parent:GetFrameLevel() + (on and 20 or piece.Preview and 2 or 5))
 	box.name:ClearAllPoints()
 	box.tag:Hide()
-	local where = st.at == piece and not st.held and SettingsOf(piece)
-	if on and (piece.Preview or where) then
+	if on and piece.Preview then
 		if box.room > 40 then
 			box.name:SetPoint("BOTTOM", box, "TOP", 0, 8)
 		else
@@ -232,9 +236,6 @@ local function Paint(box, st, parent)
 	local name = piece.name
 	if Locked(piece) then
 		name = name .. " · Locked"
-	end
-	if where then
-		name = name .. "    " .. UI.HintText("left", "Settings: " .. where.words)
 	end
 	box.name:SetText(name)
 	local nameColor = st.at == piece and C.gold or C.text
@@ -322,9 +323,11 @@ local function Hints()
 	if state.unsaved then
 		list = { { "dpad", "Move" }, { "bottom", "Choose" }, { "right", CANCEL or "Cancel" } }
 	elseif state.options then
-		list = { { "dpad", "Change" }, { "lbrb", "By 10" }, { "right", "Back" } }
+		local row = state.options.rows[state.options.at]
+		list = row and row.go and { { "bottom", "Open" }, { "dpad", "Move" }, { "right", "Back" } }
+			or { { "dpad", "Change" }, { "lbrb", "By 10" }, { "right", "Back" } }
 	elseif state.held then
-		list = { { "dpad", "Nudge" }, { "bottom", "Put Down" }, { "right", "Put Back" }, { "top", "Options" },
+		list = { { "dpad", "Nudge" }, { "bottom", "Put Down" }, { "right", "Put Back" }, { "left", "Settings" },
 			{ "l3", "Snap" }, { "r3", "Grid" } }
 		if state.held.scale or state.held.dims then
 			table.insert(list, 2, { "ltrt", "Size" })
@@ -335,17 +338,14 @@ local function Hints()
 		-- (The D-pad goes to the nearest piece that way; Create steps through every piece in turn,
 		-- so it reaches pieces on top of each other the D-pad can't. Options closes, Circle is
 		-- Back, both through the game's unsaved box; Save lives there. Group 4 review.)
-		list = { { "dpad", "Piece That Way" }, { "bottom", "Pick Up" } }
-		if SettingsOf(piece) then
-			table.insert(list, { "left", "Settings" })
-		end
+		list = { { "dpad", "Piece That Way" }, { "bottom", "Pick Up" }, { "left", "Pieces and Layout" } }
 		if piece then
 			table.insert(list, { "top", piece.own and "Reset To Default" or "Undo" })
 		end
 		-- (Menu still leaves as Back does; the tab names Back alone, so its prompts fit one row: the author,
 		-- 12 Dec, "it won't be this big and annoying will it?")
+		-- ({r3} still shows the grid; its prompt gave its room to the panel's, which has Show Grid.)
 		table.insert(list, { "view", "Next Piece" })
-		table.insert(list, { "r3", "Grid" })
 		table.insert(list, { "right", "Back" })
 	end
 	if not state.unsaved and not state.options then
@@ -381,7 +381,7 @@ function PlaceHead()
 	local head, tab, corner = overlay.head, overlay.tab, overlay.corner
 	head:SetShown(shown)
 	tab:SetShown(shown)
-	corner:SetShown(not shown)
+	corner:SetShown(not shown and not (state and state.panel))
 	for _, part in ipairs({ head, tab, corner, overlay.say, overlay.numbers, overlay.lined }) do
 		part:ClearAllPoints()
 	end
@@ -408,8 +408,9 @@ local function Say(text)
 end
 
 ---------------------------------------------------------------------------
--- Options (Y while holding a piece).
+-- Settings (Square while holding a piece).
 
+local PutDown -- (below)
 local function OptionRows(piece)
 	local rows = {}
 	if piece.scale then
@@ -442,6 +443,14 @@ local function OptionRows(piece)
 			ns.db.layout.locked[piece.id] = not Locked(piece) or nil
 			state.changes = state.changes + 1
 		end })
+	-- (Its page in FamiliarPad's window, where it has one: A goes there, as Square did before 16 Dec.)
+	local where = SettingsOf(piece)
+	if where then
+		table.insert(rows, { label = "All Settings", get = function() return where.words end, go = function()
+			PutDown(false)
+			EditMode.GoToSettings(piece)
+		end, change = function() end })
+	end
 	return rows
 end
 
@@ -450,7 +459,7 @@ local OPTIONS_W, OPTIONS_PAD, OPTIONS_TOP = 340, 16, UI.FRAME.top + 10
 local function PaintOptions()
 	local panel = overlay.options
 	local piece = state.held
-	panel.title:SetText(piece.name .. " (Options)")
+	panel.title:SetText(piece.name .. " (Settings)")
 	for _, line in ipairs(panel.lines) do
 		line:Hide()
 	end
@@ -471,7 +480,7 @@ local function PaintOptions()
 			panel.lines[index] = line
 		end
 		line.label:SetText(row.label)
-		line.value:SetText("‹ " .. row.get() .. " ›")
+		line.value:SetText(row.go and row.get() or ("‹ " .. row.get() .. " ›"))
 		line.back:SetShown(index == state.options.at)
 		line:Show()
 	end
@@ -697,7 +706,7 @@ local function PickUp()
 		return
 	end
 	if Locked(piece) then
-		Say(piece.name .. " is locked. Unlock it in its Options.")
+		Say(piece.name .. " is locked. Unlock it in its Settings.")
 		return
 	end
 	state.held = piece
@@ -716,7 +725,7 @@ local function PickUp()
 	Hints()
 end
 
-local function PutDown(back)
+function PutDown(back)
 	local piece = state.held
 	if back then
 		if piece.scale and state.start[3] then
@@ -1072,6 +1081,9 @@ function EditMode.IsOpen()
 end
 
 local function Close()
+	if UI.EditPanel then
+		UI.EditPanel.Hide()
+	end
 	for _, piece in ipairs(state and state.pieces or {}) do
 		if piece.Preview then
 			piece.Preview(false)
@@ -1132,6 +1144,9 @@ function EditMode.Save()
 			ns.Print("The game's pieces weren't saved (%s).", why)
 		end
 	end
+	if name and ns.Layouts then
+		ns.Layouts.Adopt(name) -- (FamiliarPad's places as saved belong to that layout)
+	end
 	ns.Log("ui", "edit: saved, %d changes%s", state.changes, name and (", game layout " .. name) or "")
 	if name then
 		ns.Print("Saved. The game's pieces are in the game's Edit Mode layout \"%s\".", name)
@@ -1182,10 +1197,15 @@ local function OptionsPad(spot)
 		row.change(spot == "dright" and 1 or -1)
 	elseif spot == "lb" or spot == "rb" then
 		row.change(spot == "rb" and 10 or -10)
-	elseif spot == "right" or spot == "top" then
+	elseif spot == "bottom" and row.go then
+		return row.go()
+	elseif spot == "right" or spot == "left" then
 		state.options = nil
 		overlay.options:Hide()
 		Hints()
+	end
+	if not state then
+		return
 	end
 	PaintAll()
 	if state.options then PaintOptions() end
@@ -1219,6 +1239,9 @@ function EditMode.Pad(spot)
 	if state.options then
 		return OptionsPad(spot)
 	end
+	if UI.EditPanel and UI.EditPanel.Shown() then
+		return UI.EditPanel.Pad(spot)
+	end
 	if state.held then
 		local piece = state.held
 		if DIRECTION[spot] then
@@ -1230,7 +1253,7 @@ function EditMode.Pad(spot)
 			PutDown(false)
 		elseif spot == "right" then
 			PutDown(true)
-		elseif spot == "top" then
+		elseif spot == "left" then
 			state.options = { rows = OptionRows(piece), at = 1 }
 			PaintOptions()
 			Hints()
@@ -1251,8 +1274,8 @@ function EditMode.Pad(spot)
 		Jump(DIRECTION[spot][1], DIRECTION[spot][2])
 	elseif spot == "bottom" then
 		PickUp()
-	elseif spot == "left" and SettingsOf(piece) then
-		EditMode.GoToSettings(piece)
+	elseif spot == "left" then
+		UI.EditPanel.Open()
 	elseif spot == "lb" then
 		EditMode.TogglePrompts()
 	elseif spot == "top" and piece then
@@ -1311,6 +1334,9 @@ function EditMode.Update(elapsed)
 		return
 	end
 	state.wait = math.max(0, state.wait - elapsed)
+	if state.panel then
+		return -- (the panel has the pad: the sticks move nothing behind it)
+	end
 	if state.held and not state.options then
 		local x, y, len = state.stick[1], state.stick[2], state.stick[3]
 		if len > STICK_DEAD then
@@ -1352,7 +1378,7 @@ function EditMode.TogglePrompts()
 	PlaceHead()
 end
 
--- Square on a picked piece: its settings in FamiliarPad's window. With changes made the game's
+-- All Settings on a held piece: its settings in FamiliarPad's window. With changes made the game's
 -- unsaved box asks first (Save and Exit, Exit: then the settings; Cancel: stays). Back on that page
 -- comes back here with the piece picked (UI.returnTo, UI/Shell.lua).
 function EditMode.GoToSettings(piece)
@@ -1422,3 +1448,107 @@ end
 part.Command("edit", function()
 	EditMode.Enter()
 end, "open Edit Mode")
+
+---------------------------------------------------------------------------
+-- For the panel (UI/EditPanel.lua): the changes made, the pieces again after a tick, the places
+-- again after the layout changed, the grid and the head.
+
+function EditMode.Changes()
+	return state and state.changes or 0
+end
+
+-- The pieces again (a tick changed): a box for each one ticked, none for one unticked. What was
+-- moved stays moved until Save and Exit or Exit, ticked or not.
+function EditMode.RefreshPieces()
+	if not state then
+		return
+	end
+	local keep = {}
+	for _, piece in ipairs(state.pieces) do
+		keep[piece] = true
+	end
+	state.pieces = ns.PiecesInUse()
+	local shown = {}
+	for _, piece in ipairs(state.pieces) do
+		shown[piece] = true
+		if not state.boxes[piece] then
+			local index = #overlay.boxList + 1
+			for at, box in ipairs(overlay.boxList) do
+				if not box:IsShown() then
+					index = at
+					break
+				end
+			end
+			local box = overlay.boxList[index] or Box(piece)
+			overlay.boxList[index] = box
+			box.piece = piece
+			state.boxes[piece] = box
+		end
+		state.boxes[piece]:Show()
+		if not state.places[piece] then
+			state.places[piece] = { piece:Get() }
+		end
+		state.before[piece] = state.before[piece] or Remember(piece)
+	end
+	for piece in pairs(keep) do
+		if not shown[piece] then
+			local box = state.boxes[piece]
+			if piece.Preview and state.preview and state.preview[piece] then
+				piece.Preview(false)
+				state.preview[piece] = false
+			end
+			box:Hide()
+			box.ghost:Hide()
+			state.boxes[piece] = nil
+		end
+	end
+	if not shown[state.at] then
+		state.at = state.pieces[1]
+	end
+	PaintAll()
+	Hints()
+end
+
+-- The layout changed: every change made is put back first (the panel asks), then each piece's
+-- place is read again from where it now sits.
+function EditMode.PutBackAll()
+	if not state then
+		return
+	end
+	PutAllBack()
+	state.moved, state.changes = {}, 0
+end
+function EditMode.Reread()
+	if not state then
+		return
+	end
+	for _, piece in ipairs(state.pieces) do
+		if piece ~= state.held then
+			state.places[piece] = { piece:Get() }
+			if state.changes == 0 then
+				state.before[piece] = Remember(piece) -- (what Exit puts back: as it is now)
+			end
+		end
+	end
+	PaintAll()
+end
+
+function EditMode.Grid()
+	if state then
+		Grid()
+		PaintAll()
+	end
+end
+
+-- While the panel shows, the head and its prompts give way to it (it has its own hint row).
+function EditMode.PanelShown(on)
+	if not state then
+		return
+	end
+	state.panel = on and true or nil
+	overlay.headKey = nil
+	PlaceHead()
+	if not on then
+		Hints()
+	end
+end

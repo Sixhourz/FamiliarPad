@@ -50,6 +50,8 @@ Core\Zoom.lua
 Core\RingSources.lua
 Core\MainMenu.lua
 Core\Pieces.lua
+Core\PieceGroups.lua
+Core\Layouts.lua
 Core\Nameplates.lua
 Core\QuestMarks.lua
 Core\QuestItems.lua
@@ -147,6 +149,7 @@ UI\Pages\GameExtras.lua
 UI\Pages\Minimap.lua
 UI\UnitSamples.lua
 UI\EditMode.lua
+UI\EditPanel.lua
 UI\Pages\EditMode.lua
 UI\Pages\Rings.lua
 UI\Pages\RingsLook.lua

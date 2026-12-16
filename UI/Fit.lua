@@ -46,6 +46,8 @@ UI.FIT = {
 	["firststeps.plate"] = { "box", w = 0.4, h = 0.12 },
 	["edit.options"] = { "box", w = 0.4, h = 0.4 },
 	["edit.unsaved"] = { "box", w = 0.4, h = 0.45 },
+	-- (Edit Mode's panel, down the left: every piece's tick, shrunk rather than scrolled.)
+	["edit.panel"] = { "side", w = 0.42, h = 0.86, least = 0.6 },
 	["moving.dials"] = { "box", w = 0.9, h = 0.42 }, -- (of the width the docked window leaves free)
 	["minimapmenu"] = { "box", w = 0.4, h = 0.45 },
 	["trackermenu"] = { "box", w = 0.4, h = 0.6 },

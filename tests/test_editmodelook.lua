@@ -1,5 +1,6 @@
--- Edit Mode in FamiliarPad's look (board EditModeLook, the author 12 Dec): Square on a picked piece
--- opens its settings (the unsaved box asks first), Back there comes back to Edit Mode on the same
+-- Edit Mode in FamiliarPad's look (board EditModeLook, the author 12 Dec; board EditModePanel, 16 Dec):
+-- Square with a piece in hand opens its Settings, whose All Settings row goes to its page (the unsaved
+-- box asks first), Back there comes back to Edit Mode on the same
 -- piece; the slim head with one tab of prompts, at the top or the bottom; L1 hides and shows them,
 -- remembered.
 
@@ -24,43 +25,47 @@ function Run(ns)
 	ns.db.bags.where = "left"
 	ns.db.progress.show = "game"
 
-	-- Picked: the bar has a page, so Square is on the tab and its tag says where it goes.
+	-- Not held: Square is the panel (Pieces and Layout); Settings waits for a piece in hand.
 	check(EM.Enter(), "Edit Mode opens")
 	EM.Focus("bar")
 	MOCK.Flush()
 	local overlay, state = EM.Overlay(), EM.State()
 	local hints = Words(overlay.hints)
-	contains(hints, "Settings", "Square Settings on the tab")
+	contains(hints, "Pieces and Layout", "Square Pieces and Layout on the tab")
+	check(not hints:find("Settings", 1, true), "no Settings until a piece is in hand")
 	contains(hints, "Hide Prompts", "and L1 Hide Prompts")
-	local box = state.boxes[ns.Piece("bar")]
-	contains(box.name:GetText(), "Settings: Interface › Bar", "the picked box's tag says where it goes")
-	check(box.tag:IsShown(), "on a tag")
 	contains(overlay.head.title:GetText(), "Edit Mode · FamiliarPad Bar", "the head's title: Edit Mode and the piece")
 	equal(overlay.head.whose:GetText(), "FamiliarPad's", "whose piece at the left")
 	contains(overlay.head.line:GetText(), "Snap: On · Changes: 0", "Snap and the changes at the right")
 	equal(overlay.head:GetHeight(), UI.FRAME.top + 8, "the head is only the band tall")
 
-	-- A game piece with no page of FamiliarPad's: no Square, and Square does nothing.
+	-- Held: Square is its Settings; a game piece with no page of FamiliarPad's has no All Settings row.
 	EM.Focus("player")
-	MOCK.Flush()
-	check(not Words(overlay.hints):find("Settings", 1, true), "no Settings on the game's Player Frame")
-	check(not state.boxes[ns.Piece("player")].name:GetText():find("Settings", 1, true), "nor on its tag")
-	MOCK.Pad("PAD3")
-	check(EM.IsOpen() and not state.unsaved and not state.goTo, "Square does nothing there")
-
-	-- Held: no Settings.
-	EM.Focus("bar")
 	MOCK.Pad("PAD1")
-	check(state.held ~= nil, "set up: the bar in hand")
-	check(not Words(overlay.hints):find("Settings", 1, true), "no Settings while a piece is held")
+	check(state.held ~= nil, "set up: the Player Frame in hand")
+	contains(Words(overlay.hints), "Settings", "Square Settings while a piece is held")
 	MOCK.Pad("PAD3")
-	check(EM.IsOpen() and state.held and not state.goTo, "Square does nothing while held")
+	check(state.options ~= nil, "Square: its Settings")
+	for _, row in ipairs(state.options.rows) do
+		check(row.label ~= "All Settings", "no All Settings on the game's Player Frame")
+	end
+	MOCK.Pad("PAD2")
 	MOCK.Pad("PAD2") -- (put back)
 	check(not state.held and state.changes == 0, "put back, nothing changed")
 
-	-- No changes: Square goes straight to the page, and Back comes back with the piece picked.
-	MOCK.Pad("PAD3")
-	check(not EM.IsOpen(), "Square: Edit Mode closes")
+	-- The bar: Settings, then All Settings (the last row) goes to its page, and Back comes back.
+	local function AllSettings(id)
+		EM.Focus(id)
+		MOCK.Pad("PAD1")
+		MOCK.Pad("PAD3")
+		local options = EM.State().options
+		local last = options and options.rows[#options.rows]
+		check(last and last.label == "All Settings", "set up: All Settings on " .. id .. "'s Settings")
+		MOCK.Pad("PADDUP")
+		MOCK.Pad("PAD1")
+	end
+	AllSettings("bar")
+	check(not EM.IsOpen(), "All Settings: Edit Mode closes")
 	check(UI.window:IsShown(), "and the window opens")
 	local page = UI.CurrentPage()
 	equal(page.section .. " › " .. page.tab, "Interface › Bar", "on the bar's page")
@@ -70,12 +75,11 @@ function Run(ns)
 	check(EM.IsOpen(), "and Edit Mode opens again")
 	state = EM.State()
 	equal(state.at and state.at.id, "bar", "with the bar picked")
+	equal(state.changes, 0, "and nothing changed by going")
 	EM.Leave()
 	check(not EM.IsOpen() and not UI.window:IsShown(), "leaving it then goes nowhere (it was opened from a command)")
 
 	-- Progress Bars: the bar's page, on the first Progress Bars row.
-	ns.db.progress.show = "always"
-	ns.db.progress.show = "game"
 	local progress = ns.Piece("progress")
 	if progress and progress.InUse and not progress.InUse() then
 		ns.db.progress.show = nil
@@ -84,7 +88,7 @@ function Run(ns)
 	EM.Focus("progress")
 	state = EM.State()
 	if state.at and state.at.id == "progress" then
-		MOCK.Pad("PAD3")
+		AllSettings("progress")
 		page = UI.CurrentPage()
 		local row = page.rows[page.selected or 1]
 		check(row and row.progress, "Progress Bars: its first row picked on Interface › Bar")
@@ -105,8 +109,8 @@ function Run(ns)
 	MOCK.Pad("PADDLEFT")
 	MOCK.Pad("PAD1")
 	check(state.changes > 0, "set up: a change")
-	MOCK.Pad("PAD3")
-	check(EM.IsOpen() and overlay.unsaved:IsShown(), "Square with changes: the unsaved box asks first")
+	AllSettings("bags")
+	check(EM.IsOpen() and overlay.unsaved:IsShown(), "All Settings with changes: the unsaved box asks first")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PAD1") -- (Exit)
 	check(not EM.IsOpen(), "Exit: Edit Mode closes")
@@ -123,8 +127,7 @@ function Run(ns)
 	UI.Open("Interface", "Edit Mode")
 	EM.Enter()
 	check(EM.reopen, "set up: Edit Mode opened from the window")
-	EM.Focus("bar")
-	MOCK.Pad("PAD3")
+	AllSettings("bar")
 	MOCK.Pad("PAD2")
 	check(EM.IsOpen(), "Back to Edit Mode")
 	EM.Leave()

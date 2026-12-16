@@ -116,6 +116,15 @@ Own({
 		ns.db.bar.when = "always"
 		ns.UI.Bar.Place()
 	end,
+	-- (Its place, size and Show, kept with each layout: Core/Layouts.lua.)
+	Remember = function()
+		return { at = ns.db.bar.at, scale = ns.db.bar.scale, when = ns.db.bar.when }
+	end,
+	Restore = function(before)
+		ns.db.bar.at, ns.db.bar.scale = before.at, before.scale or ns.defaults.bar.scale
+		ns.db.bar.when = before.when or "always"
+		ns.UI.Bar.Place()
+	end,
 	scale = {
 		get = function() return ns.db.bar.scale end,
 		set = function(value) ns.db.bar.scale = value ns.UI.Bar.Place() end,
@@ -171,6 +180,13 @@ Own({
 	Reset = function()
 		ns.db.layout.ring = nil
 		ns.db.layout.ringScale = 1
+		ns.PlaceRings()
+	end,
+	Remember = function()
+		return { at = ns.db.layout.ring, scale = ns.db.layout.ringScale }
+	end,
+	Restore = function(before)
+		ns.db.layout.ring, ns.db.layout.ringScale = before.at, before.scale or 1
 		ns.PlaceRings()
 	end,
 	scale = {
@@ -620,7 +636,13 @@ local function GamePieces()
 	for _, frame in ipairs(frames) do
 		local named = frame.GetName and frame:GetName()
 		local on = frame:IsShown() and (frame:GetAlpha() or 1) > 0
-		if frame ~= ns.Game.Bar() and (on or ALWAYS[named] or SAMPLED[named] or ShowTicked(frame)) then
+		-- (While it shows, as in the game; a piece in one of the Edit Mode panel's groups also while
+		-- hidden, when ticked there: Core/PieceGroups.lua. The Target Frame's tick starts on, as its
+		-- sample stands in for it: SAMPLED.)
+		local item = ns.PieceItemOfFrame and ns.PieceItemOfFrame(frame)
+		local wanted = on or ALWAYS[named] or (item and ns.PieceTicked(item.key))
+			or (not item and (SAMPLED[named] or ShowTicked(frame)))
+		if frame ~= ns.Game.Bar() and wanted then
 			local name = frame.systemNameString
 			if type(name) == "string" and frame.addSystemIndexToName and frame.systemIndex then
 				name = name:format(frame.systemIndex)
@@ -634,6 +656,13 @@ local function GamePieces()
 	return list
 end
 ns.GamePieces = GamePieces
+
+-- Every frame the game's Edit Mode registered (read only), or none.
+function ns.GameSystemFrames()
+	local manager = ns.Game.EditMode()
+	local frames = manager and manager.registeredSystemFrames
+	return type(frames) == "table" and frames or {}
+end
 
 function ns.Piece(id)
 	for _, piece in ipairs(ns.PIECES) do
@@ -655,14 +684,16 @@ function ns.PiecesInUse()
 	for _, piece in ipairs(ns.PIECES) do
 		local frame = piece:Frame()
 		if piece.own then
-			if (piece.id ~= "ring" or next(ns.rings or {})) and (not piece.InUse or piece.InUse()) then
+			if (piece.id ~= "ring" or next(ns.rings or {})) and (not piece.InUse or piece.InUse())
+				and (not ns.PieceTicked or ns.PieceTicked(ns.OwnPieceKey(piece), true)) then
 				table.insert(list, piece)
 			end
 		end
 	end
 	for _, piece in ipairs(GamePieces()) do
 		local frame = piece:Frame()
-		if frame and frame.system ~= nil then
+		local item = frame and ns.PieceItemOfFrame and ns.PieceItemOfFrame(frame)
+		if frame and frame.system ~= nil and (not item or frame:IsShown() or ns.PieceTicked(item.key)) then
 			table.insert(list, piece)
 		end
 	end

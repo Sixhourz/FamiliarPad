@@ -79,7 +79,7 @@ function ns.Snapshot()
 		bar = Copy(ns.db.bar),
 		layout = { ring = Copy(ns.db.layout.ring), ringScale = ns.db.layout.ringScale, locked = Copy(ns.db.layout.locked),
 			mainMenu = Copy(ns.db.layout.mainMenu), mainMenuScale = ns.db.layout.mainMenuScale,
-			snap = ns.db.layout.snap },
+			snap = ns.db.layout.snap, name = ns.db.layoutInUse },
 	}
 end
 
@@ -90,6 +90,17 @@ function ns.ApplyProfile(snapshot, why)
 		return false
 	end
 	ns.char.undo = { at = GetTime(), snapshot = ns.Snapshot(), why = why, group = ns.TalentGroup() }
+	-- (The game's layout it was saved with, when there is one of that name: Core/Layouts.lua; first,
+	-- so the profile's own places below win.)
+	local name = type(snapshot.layout) == "table" and snapshot.layout.name
+	if type(name) == "string" and ns.Layouts then
+		for _, entry in ipairs((ns.Layouts.List())) do
+			if entry.name == name then
+				ns.Layouts.Use(entry.index)
+				break
+			end
+		end
+	end
 	local binds = ns.Binds()
 	for _, layer in ipairs(ns.BIND_LAYERS) do
 		for spot in pairs(Copy(binds[layer])) do

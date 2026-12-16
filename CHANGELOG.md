@@ -8,8 +8,12 @@ Plain words: what a player notices, not what the code does.
 ### Added
 - Objectives tracker: the top face button on a quest (in View Objectives) opens Quest Options beside it: Focus, Share in Chat, and how the tracked quests are sorted (This Zone First, Focused Quest First, Sort Quests, Completed Quests, Objective Done Sound). A choice sorts the tracker at once. Press the top face button again for the game's own Options (Details, Map, Untrack, Abandon). The same settings are on Interface › Game Tools › Objectives.
 - Bags On The Side (Interface › Bags, On): the pictures of your worn bags now stand in a column on the left of the bag instead of in front of each bag's slots, so the grid holds only items. Moving through the slots is the same; Left from a row's first slot goes to the bag on that row and Right comes back. Every press on a bag (pick it up, collapse it, Manage Bag, the shoulder buttons from bag to bag) works as before.
+- Edit Mode's panel, Pieces and Layout: press the left face button with nothing in hand. Tick which pieces get a box to move (the game's own, in its groups and words, and FamiliarPad's), even while they are hidden; Show Grid with its size, and Snap to Elements.
+- Layouts: switch between the game's Edit Mode layouts from the panel, and make a New, Copy, Rename or Delete one. FamiliarPad's own pieces (the bar, the rings and the rest) keep a place for each layout, also when you switch in the game's own Edit Mode.
+- A saved profile remembers its layout and switches to it when put in.
 
 ### Changed
+- Edit Mode: a piece's Settings is now the left face button with the piece in hand (it was the top one). An All Settings line at its bottom goes to the piece's page in FamiliarPad's window.
 - The bags keep the game's own frame, title and item borders. FamiliarPad adds only the item level on gear and the glow on the item the pointer is on (Interface › Bags › FamiliarPad's Look). Its own frame cut into the bag's picture and its title ran past the band.
 - Main Menu › View Objectives is greyed when the game still holds the tracker with the controller back on the world (after the game's Options on a quest, or the mouse), where it would do nothing. It says to press View, which gives the controller back to the tracker.
 

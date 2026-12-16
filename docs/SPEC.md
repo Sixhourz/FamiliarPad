@@ -48,3 +48,46 @@ Answered from the game files: snippets get `PlayerInCombat` and `GetGamePadState
   Held by `tests/test_spelltabs.lua` and the spell-list check in `tests/verify.py`.
   Keybindings › All Actions (12 Dec, replacing the Binds list) has the same column after Not on a
   Button; there L2 / R2 stay the window's tabs and the D-pad alone reaches it (rule 10's one exception).
+
+## Edit Mode panel and Layouts (approved 16 Dec; board EditModePanel)
+
+**Scope.** FamiliarPad Edit Mode gets the game's HUD Edit Mode panel, made for the pad: which pieces
+show to edit, the grid and snap, and the game's layouts as profiles of where everything sits. A piece's
+own Settings move to Square after picking it up. Not in scope: the game's Advanced Options, its
+import and export of layouts, character-only layouts (new ones are account-wide).
+
+**Promises.**
+1. Square with nothing picked up opens the panel on the left; Circle or Square closes it. While it
+   shows it has the pad, and the head and its prompts give way to the panel's own hint row.
+2. Rows: Layout, Show Grid (with Grid Size), Snap to Elements, then the groups FamiliarPad, Frames,
+   Combat and Misc in the game's own words and order. A game item shows only when the game has that
+   piece.
+3. A tick shows that piece's box at once and an untick takes it away; moves already made stay until
+   Save and Exit or Exit, as before. The game's ticks work as the game's: unticked, a piece still
+   shows while it is on the screen (a target up); FamiliarPad's own, unticked, never show.
+4. A ticked piece that is hidden now (no target, no party) still gets its box where it sits.
+5. Pieces always on the screen (Player Frame, Minimap, Action Bars, Chat, Objective Tracker) have no
+   tick and always show, as in the game.
+6. Ticks are remembered. The first time, the game's ticks start as the game's Edit Mode has them
+   (`C_EditMode.GetAccountSettings`); FamiliarPad's start ticked. FamiliarPad never writes the game's.
+7. Layout lists the game's layouts, presets first, the one in use marked. Picking one switches the
+   game to it (`C_EditMode.SetActiveLayout`); with changes made the panel asks first (they are put
+   back). Never in a fight.
+8. Each layout keeps its own places for FamiliarPad's pieces: switching moves them too. A layout
+   FamiliarPad hasn't seen yet keeps the places in use, and remembers them from then on.
+9. New Layout (a copy of the game's first preset, named Layout n) and Copy Layout (a copy of the one
+   in use, named "<name> Copy") add a saved layout and switch to it; at the game's most layouts it
+   says so in the game's words. Rename asks for a name (the game's check: not empty, valid, not
+   taken). Delete asks first. Presets can't be renamed or deleted.
+10. Cross picks a piece up; Square then opens its Settings (Size, Position, Show, Lock in Place) and,
+   when it has a page in the window, All Settings, which goes there as Square did before. Triangle
+   no longer opens them.
+11. A saved profile keeps the name of its layout; copying it in switches to that layout when it exists.
+12. Only `C_EditMode` is called: never the game's Edit Mode window or its mixins.
+
+**Done test (in the game).** Open FamiliarPad Edit Mode; Square opens the panel; untick Ring and Bags:
+their boxes go; tick Party Frames with no group: its box shows where the party frames sit; Circle
+closes. Pick a layout from the list: the game's frames and FamiliarPad's bar move to that layout's
+places; switch back: they return. Copy Layout, Rename it, Delete it (asked first). Pick up the bar,
+Square: Settings with All Settings; All Settings opens Interface › Bar. `/reload`: the ticks are as left.
+The game's own Edit Mode shows the same layout in use and opens without an error.
