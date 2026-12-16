@@ -78,8 +78,8 @@
 -- is in hand, with no pause. Hold LT, press X: it goes on LT + X (the two swapped). Press X
 -- with nothing held: Interact is in hand, X drawn empty; press B: Interact is on B, Back in
 -- hand; press X: Back is on X (the two swapped, no holds). {menu}: Options lists Unbind, Put Back,
--- Choose Action, Close; Put Back: everything as it was. Press L1 and let go: Target Nearest
--- Friend is in hand; {menu} › Unbind: it is off L1, the bar's L1 slot gone. Hold LT, press
+-- Choose Action, Close; Put Back: everything as it was. Tap L1: Target Nearest
+-- Friend is in hand (hold L1 past Hold Time and let go: its set was shown, nothing in hand); {menu} › Unbind: it is off L1, the bar's L1 slot gone. Hold LT, press
 -- D-pad down (empty): it is selected; {menu} › Choose Action: the flyout opens over the bar,
 -- pointing at it; B inside it is Back; choose a spell: it is on the slot and Quick Bind is
 -- still open. {menu} with nothing selected: play is back and the buttons cast what they show.

@@ -12,7 +12,7 @@
 --  7. Y is Choose Action: the flyout, pointing at the button, never over the bar or the
 --     banner, at every screen size; a choice lands, moves off the action's other button, and
 --     Quick Bind stays; B in the flyout keeps the button selected;
---  8. a lone shoulder is selected when let go; a button the bar has no slot for can be;
+--  8. a lone shoulder is selected when tapped (let go within Hold Time), not after a hold; a button the bar has no slot for can be;
 --  9. nothing is lost: a fight with an action loose in hand puts it on the empty button;
 -- 10. an action in hand from the list (Keybindings › All Actions) lands on the next button, moves
 --     off its old one, and the list comes back;
@@ -489,6 +489,15 @@ function Run(ns)
 	sel = Quick.State().sel
 	check(sel and sel.spot == "lb" and sel.layer == "", "let go with nothing else pressed: LB itself is selected")
 	Option("Put Back")
+	-- (A hold past Hold Time shows LB's set; let go with nothing pressed, it chooses nothing. The
+	-- author, 15 Dec 11:12 PM CT: "if I release r1/l1 and didn't bind it, upon release it binds to r1/l1".)
+	Hold(false, false, true)
+	MOCK.Pad("PADLSHOULDER")
+	for _ = 1, 8 do Tick() end
+	equal(Quick.State().layer, "LB", "LB held past Hold Time: its set shows")
+	Hold()
+	equal(Quick.State().sel, nil, "LB let go after a hold: nothing selected")
+	equal(Quick.State().layer, "", "and the Button layer is back")
 	local extras = {}
 	for _, spot in ipairs(Quick.Extras()) do
 		extras[spot] = true

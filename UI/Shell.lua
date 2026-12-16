@@ -1164,12 +1164,15 @@ function UI.HeldLayer()
 	return lb and rb and "LBRB" or lb and "LB" or rb and "RB" or ""
 end
 
-local shoulderWait -- { spot = "lb", decide = fn }: a shoulder is down and nothing is decided yet
+local shoulderWait -- { spot = "lb", decide = fn, at = when }: a shoulder is down and nothing is decided yet
 function UI.BindCancel()
 	shoulderWait = nil
 end
 -- A press while a screen waits for a button. decide(layer, spot) is called once the button is
--- known: now, or when a lone shoulder is let go. Returns true if it was called now.
+-- known: now, or when a lone shoulder is tapped: let go within Hold Time (Keybindings › Config).
+-- A shoulder held longer was held to show its set: let go, it decides nothing (the author, 15 Dec
+-- 11:12 PM CT: "if I release r1/l1 and didn't bind it, upon release it binds to r1/l1").
+-- Returns true if it was called now.
 function UI.BindPress(spot, decide)
 	if not ns.SPOT[spot] then
 		return false -- (the triggers only pick the layer)
@@ -1179,7 +1182,7 @@ function UI.BindPress(spot, decide)
 		if layer == "LB" or layer == "RB" or layer == "LBRB" then
 			-- (Down by itself, or the second shoulder: a shoulder has no place on a shoulder layer.)
 			if not shoulderWait then
-				shoulderWait = { spot = spot, decide = decide }
+				shoulderWait = { spot = spot, decide = decide, at = GetTime() }
 				ns.Log("input", "bind: %s down, waiting for a button or its release", spot)
 			end
 			return false
@@ -1196,6 +1199,10 @@ function UI.BindPoll()
 	local key = wait and SHOULDER_KEY[wait.spot]
 	if wait and not PadHeld(key[1], key[2]) then
 		shoulderWait = nil
+		if GetTime() - wait.at >= (ns.db.holdTicks or 3) * 0.2 then
+			ns.Log("input", "bind: %s let go after a hold: its set was shown, nothing chosen", wait.spot)
+			return
+		end
 		wait.decide("", wait.spot)
 	end
 end

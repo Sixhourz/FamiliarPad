@@ -7,6 +7,7 @@ Plain words: what a player notices, not what the code does.
 
 ### Fixed
 - `/fpad debug copy` (and Help › Debug › Copy Log) showed an empty box when the log was long. It now shows the newest lines a page at a time (the left shoulder button for older, the right for newer), each page headed with FamiliarPad's version, the game, the device and the other add-ons. With Debug off and nothing recorded, it shows the in-game check's results instead of nothing.
+- Quick Bind: holding L1 or R1 to look at its set and letting go without pressing anything no longer picks L1 or R1. Only a quick tap (let go within Hold Time, Keybindings › Config) picks the shoulder itself.
 
 ## 1.0.0-beta.3
 A second patch: six pages after the first launch that show what FamiliarPad adds, one sizing rule for every screen, and the window tidied after a review of every screen.
