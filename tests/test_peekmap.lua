@@ -105,6 +105,13 @@ function Run(ns)
 	equal(math.floor(ax + 0.5) .. "," .. math.floor(ay + 0.5), math.floor(0.5 * width + 0.5) .. "," .. math.floor(-0.25 * height + 0.5), "the arrow where the game's position is")
 	-- Quests: the watched ones only, the followed one in gold.
 	equal(Peek.questsShown, 3, "the three tracked quests, not the one not watched")
+	-- The arrow follows every frame, not only on the 0.1 s look.
+	MOCK.position = { 0.6, 0.25 }
+	MOCK.facing = 2
+	Peek.Tick(nil, 0.016)
+	_, _, _, ax = frame.arrow:GetPoint(1)
+	equal(math.floor(ax + 0.5), math.floor(0.6 * width + 0.5), "the arrow moves on the next frame, before the 0.1 s look")
+	MOCK.position = { 0.5, 0.25 }
 	Peek.Tick(nil, 0.2)
 	check(Peek.IsShown(), "still held: still shown")
 	Pad(false)

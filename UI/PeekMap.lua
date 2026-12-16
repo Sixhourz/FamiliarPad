@@ -30,7 +30,7 @@
 --  3. It works In Combat the same as out of one.
 --  4. It never calls anything on the game's world map (WorldMapFrame).
 --  5. The arrow is where the game's position puts it on the drawn map.
---  6. Hidden, nothing runs; shown, one look every 0.1 s (the art only on a new zone).
+--  6. Hidden, nothing runs; shown, the arrow every frame, the rest every 0.1 s (the art only on a new zone).
 --  7. Off with Gamepad mode off (its part).
 --  8. It fits the screen at every size (UI.Fit "peekmap"), with the longest names.
 -- Held by tests/test_peekmap.lua.
@@ -310,6 +310,25 @@ local function DrawQuests(mapID)
 	Peek.questsShown = count
 end
 
+-- Your arrow, every frame while shown: its place and facing change as you walk and turn, and a look
+-- every 0.1 s made it step behind you (seen in the game, 16 Dec). One position call and two writes.
+function Peek.MoveArrow()
+	if not (frame and Peek.hasArt and shownMap) then
+		return
+	end
+	local spot = C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(shownMap, "player")
+	local x, y = spot and (spot.x or (spot.GetXY and select(1, spot:GetXY()))), spot and (spot.y or (spot.GetXY and select(2, spot:GetXY())))
+	if x and y then
+		frame.arrow:Show()
+		Place(frame.arrow, x, y)
+		frame.arrow:SetRotation(GetPlayerFacing and GetPlayerFacing() or 0)
+		Peek.arrowAt = { x, y }
+	else
+		frame.arrow:Hide()
+		Peek.arrowAt = nil
+	end
+end
+
 -- One look: the marks that move, and the art again on a new zone.
 local function Look()
 	local mapID = MapID()
@@ -337,17 +356,7 @@ local function Look()
 		DrawQuests(-1)
 		return
 	end
-	local spot = C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
-	local x, y = spot and (spot.x or (spot.GetXY and select(1, spot:GetXY()))), spot and (spot.y or (spot.GetXY and select(2, spot:GetXY())))
-	if x and y then
-		frame.arrow:Show()
-		Place(frame.arrow, x, y)
-		frame.arrow:SetRotation(GetPlayerFacing and GetPlayerFacing() or 0)
-		Peek.arrowAt = { x, y }
-	else
-		frame.arrow:Hide()
-		Peek.arrowAt = nil
-	end
+	Peek.MoveArrow()
 	local count = 0
 	for index = 1, 4 do
 		local unit = "party" .. index
@@ -412,6 +421,7 @@ end
 local function OnUpdate(_, elapsed)
 	since = since + elapsed
 	if since < LOOK then
+		Peek.MoveArrow()
 		return
 	end
 	since = 0
