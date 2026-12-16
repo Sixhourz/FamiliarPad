@@ -912,25 +912,33 @@ local function GroupOfPointer()
 	return nil
 end
 
--- Add Art: the one under the pointer shows on the screen where it will go; B takes it away again.
+-- Add Art: the one under the pointer shows on the screen where it will go, drawn and never saved (the bar's
+-- own Bar.testing draws a bar layout that isn't kept); B, or any close, takes it away again. Only A adds it.
+local function Trial(key)
+	if not key then
+		UI.Bar.testing = nil
+		st.trial = nil
+	else
+		local layout = E.Copy(st.layout)
+		E.AddArt(layout, key)
+		UI.Bar.testing = layout
+		st.trial = key
+	end
+	UI.Bar.Apply()
+end
 local function OpenGallery()
-	local trial = E.AddArt(st.layout, M.ART[1].key)
-	Changed()
+	Trial(M.ART[1].key)
 	local spec
 	local function Show(row)
-		local art = trial and E.Find(st.layout, "art", trial.id)
-		if art and row and row.key then
-			art.art = row.key
-			Changed()
+		if st.trial and row and row.key then
+			Trial(row.key)
 		end
 	end
 	spec = { title = "Add Art", note = "The game's own art. The one under the pointer shows on the screen where it will go.",
 		Moved = Show,
 		Back = function()
-			if trial and E.Find(st.layout, "art", trial.id) then
-				E.Remove(st.layout, trial)
-				trial = nil
-				Changed()
+			if st.trial then
+				Trial(nil)
 			end
 		end,
 		Rows = function()
@@ -939,11 +947,15 @@ local function OpenGallery()
 				table.insert(rows, { key = entry.key, label = entry.name, atlas = entry.atlas, aw = 30, ah = 28,
 					get = function() return "" end,
 					go = function()
-						local kept = trial
-						trial = nil
+						Trial(nil)
+						local kept = E.AddArt(st.layout, entry.key)
 						spec.Back = nil
 						st.panels = {}
 						st.panel = nil
+						if not Changed() then
+							Builder.PaintPanel()
+							return
+						end
 						Builder.PaintPanel()
 						Focus("bb.art." .. kept.id)
 						Say(("Added Art: %s. %s picks it up to move it."):format(entry.name, Glyph("bottom")))
@@ -1233,6 +1245,9 @@ function host.Closed()
 	local was = st
 	if not was then
 		return
+	end
+	if was.trial then
+		Trial(nil) -- (a picture only being looked at in Add Art is never kept)
 	end
 	Commit()
 	st = nil

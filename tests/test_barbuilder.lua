@@ -215,15 +215,17 @@ function Run(ns)
 	GoTo("Art")
 	MOCK.Pad("PAD1")
 	equal(B.State().panel.title, "Add Art", "Art: the gallery")
-	equal(Count(M.Get(name), "art"), 1, "the art under the pointer is on the bar while choosing")
+	check(Bar.testing ~= nil and Count(Bar.testing, "art") == 1, "the art under the pointer is drawn on the bar while choosing")
+	equal(Count(M.Get(name), "art"), 0, "and never saved")
 	MOCK.Pad("PADDDOWN")
-	local trial = M.Get(name).pieces[#M.Get(name).pieces]
+	local trial = Bar.testing.pieces[#Bar.testing.pieces]
 	equal(trial.art, M.ART[2].key, "down: the next art shows in its place")
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PAD1")
 	Settle()
 	local gryphon = M.Get(name).pieces[#M.Get(name).pieces]
 	equal(gryphon.art, "gryphon", "A: the gryphon is kept")
+	check(Bar.testing == nil, "the bar draws the bar layout again")
 	equal(EM.State().at.kind, "art", "the pointer on it")
 	-- Its Settings: Flip, Order.
 	MOCK.Pad("PAD3")
@@ -238,9 +240,11 @@ function Run(ns)
 	MOCK.Pad("PAD4")
 	GoTo("Art")
 	MOCK.Pad("PAD1")
-	equal(Count(M.Get(name), "art"), 2, "a second one shows while choosing")
+	check(Bar.testing ~= nil and Count(Bar.testing, "art") == 2, "a second one shows while choosing")
+	equal(Count(M.Get(name), "art"), 1, "not saved")
 	MOCK.Pad("PAD2")
-	equal(Count(M.Get(name), "art"), 1, "Circle: it goes again")
+	check(Bar.testing == nil, "Circle: it goes again")
+	equal(Count(M.Get(name), "art"), 1, "one art kept")
 	MOCK.Pad("PAD2")
 	check(B.State().panel == nil, "Circle again: out of the lists")
 
@@ -253,6 +257,48 @@ function Run(ns)
 	equal(Count(M.Get(name), "art"), 1, "the gryphon kept")
 	equal(Text(M.Get("Cross")), crossBefore, "Cross is still as it was")
 	check(Bar.demo == nil, "nothing previewed after")
+
+	-- Add Art opened and left with nothing chosen: no copy, the pick as it was; a fight the same.
+	M.Pick("Row")
+	check(B.Open(), "open on Row")
+	MOCK.Pad("PAD4")
+	GoTo("Art")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD2")
+	MOCK.Pad("PAD2")
+	Settle()
+	check(M.Get("Row (Custom)") == nil, "Add Art backed out of: no copy of Row")
+	equal((M.Current()), "Row", "and Row still picked")
+	check(Bar.testing == nil, "nothing left drawn")
+	check(B.Open(), "open on Row again")
+	MOCK.Pad("PAD4")
+	GoTo("Art")
+	MOCK.Pad("PAD1")
+	MOCK.EnterCombat()
+	Settle()
+	check(not B.IsOpen(), "a fight closes it with Add Art open")
+	check(M.Get("Row (Custom)") == nil, "the art only looked at is not kept, no copy")
+	equal((M.Current()), "Row", "Row still picked")
+	check(Bar.testing == nil, "and not drawn")
+	MOCK.LeaveCombat()
+	Settle()
+	-- Add Button never lands on a button: its arrangement's place, else past the right-most one.
+	for _, key in ipairs(E.Arrangements()) do
+		local g = { kind = "group", shows = "", start = key }
+		for _, b in ipairs(E.CanAdd(g)) do
+			local try = E.Copy(g)
+			E.AddButton(try, b)
+			local list = M.Buttons(try)
+			local new = list[#list]
+			for index = 1, #list - 1 do
+				local other = list[index]
+				check(math.abs(other.x - new.x) >= 30 or math.abs(other.y - new.y) >= 30,
+					("%s: %s added clear of %s (%d, %d)"):format(key, b, other.b, new.x, other.x))
+			end
+		end
+	end
+	M.Pick(name)
 
 	-- 2. Remove, and L3 puts it back. All Pieces reaches each piece.
 	check(B.Open(), "open again, on the player's own")
