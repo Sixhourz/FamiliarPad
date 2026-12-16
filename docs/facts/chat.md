@@ -12,6 +12,14 @@ From Forever Chat Toggle 0.13.1 (commit 6c93039), the author's own add-on, seen 
 - **No hide while busy.** Never while a chat edit box has focus, a chat frame is in
   `GamepadMode.FrameControlsManager.shownFrames` (read with `rawget`), or `SettingsPanel` is shown; the
   hide is retried every 0.05 s. A fade-out already running pauses the same way.
+- **A pad-opened chat box can stay marked as typing (seen in game, the author's log 16 Dec).** In Forever
+  the chat box stays shown after it loses focus. Right after login `ChatFrame1EditBox` was marked as opened
+  with the pad (`GP.BeginComposition`), lost focus, and with the box still shown the mark never ended:
+  the typing reveal was renewed every tick and no hide went through (the guide's Hide Chat page, Immersion
+  Mode, Toggle Chat), with the game's window list empty. Now the mark ends once the box has had no focus
+  and no chat frame is in `shownFrames` for 1 s; a focus loss while the game holds chat in that list keeps
+  it (the author's OK, 16 Dec 12:10 AM CT). Twin: tests/test_chathide.lua "a pad-opened chat box with no
+  focus, chat out of the window list: no longer typing".
 - **Protected frames** are not changed in a fight; they are caught up on `PLAYER_REGEN_ENABLED`.
 - **Reveal While Typing off, controller UI on:** the edit box's focus is left alone (`ClearFocus` runs
   the focus manager).

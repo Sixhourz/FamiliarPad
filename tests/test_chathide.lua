@@ -179,11 +179,25 @@ function Run(ns)
 		RefreshButtonGroups = forbidden, SelectTopLeftButton = forbidden }
 	local gp = CH.Gamepad
 	db.reveal = true; db.delay = .5; db.chatFadeDuration = 0
+	-- (A focus loss while the game holds chat in its window list: still typing.)
+	fcm.shownFrames = { ChatFrame1 }
 	cmd('hide'); ChatEdit_ActivateChat(ChatFrame1EditBox); ChatFrame1EditBox:ClearFocus()
 	tick(3); check(ChatFrame1:IsShown() and ChatFrame1EditBox:IsShown(), 'controller composition survives focus loss')
 	pad = false; tick(3); check(ChatFrame1:IsShown(), 'composition survives interface-style change')
-	ChatFrame1EditBox.scripts.OnEnterPressed(ChatFrame1EditBox); ChatFrame1EditBox:Hide(); tick(.1); tick(1)
+	ChatFrame1EditBox.scripts.OnEnterPressed(ChatFrame1EditBox); ChatFrame1EditBox:Hide(); fcm.shownFrames = {}; tick(.1); tick(1)
 	check(not ChatFrame1:IsShown(), 'send releases composition and restarts hide timer')
+	-- The author's log 16 Dec: marked at login, no focus, chat box still shown, chat out of the game's
+	-- window list. The mark ends after a second, and the hide goes through.
+	pad = true; cmd('show'); tick(.3)
+	cmd('hide'); tick(.3)
+	ChatFrame1EditBox:Show(); ChatEdit_ActivateChat(ChatFrame1EditBox); ChatFrame1EditBox:ClearFocus()
+	tick(.5)
+	check(ChatFrame1:IsShown() and gp.Composing(ChatFrame1EditBox), '(still typing for a moment)')
+	tick(1); tick(1)
+	check(not gp.Composing(ChatFrame1EditBox), 'a pad-opened chat box with no focus, chat out of the window list: no longer typing')
+	tick(.5)
+	check(not ChatFrame1:IsShown(), 'and the hide goes through')
+	ChatFrame1EditBox:Hide(); cmd('show'); tick(.3)
 	-- While chat has the controller's focus, hiding waits: it would run Blizzard's focus manager.
 	pad = true; ChatEdit_ActivateChat(ChatFrame1EditBox); cmd('hide')
 	check(ChatFrame1:IsShown() and gp.Composing(ChatFrame1EditBox), 'controller chat focus defers manual hide')

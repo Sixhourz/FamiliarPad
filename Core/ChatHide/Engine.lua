@@ -61,6 +61,7 @@ local concealed, changing = false, false
 local dirty, enforce = false, false
 local placedX, placedY, placedScale
 local Apply, Discover, Reveal
+local EndStaleCompositions
 local DemoKeeps -- (the guide's Hide Chat page: the choice to put back; below, with the demo)
 
 local function CanChange(frame)
@@ -96,6 +97,35 @@ local function Keyboard()
     local Chat = ns.UI and ns.UI.Chat
     local frame = Chat and Chat.Frame and Chat.Frame()
     return frame ~= nil and frame:IsShown() and not Chat.Asking()
+end
+
+-- (FamiliarPad, the author's log 16 Dec: a chat box marked as opened with the pad at login, then left
+-- without focus and still shown, as Forever keeps it, stayed "typing" for the whole session, so no hide
+-- ever went through. A pad-opened chat box keeps its mark through a focus loss while the game still
+-- holds chat in its window list, as before; once the box has had no focus and chat is out of that list
+-- for STALE_TYPING seconds, the mark ends.)
+local STALE_TYPING = 1
+local staleSince = {}
+local function ChatInWindowList()
+    for frame in pairs(chatFrames) do
+        if NS.Gamepad.Managed(frame) then return true end
+    end
+    return false
+end
+function EndStaleCompositions()
+    local now = GetTime()
+    for edit in pairs(edits) do
+        if NS.Gamepad.Composing(edit) and not edit:HasFocus() and not ChatInWindowList() then
+            staleSince[edit] = staleSince[edit] or now
+            if now - staleSince[edit] >= STALE_TYPING then
+                NS.Gamepad.EndComposition(edit)
+                staleSince[edit] = nil
+                ns.Log("ui", "chat hide: %s no longer typing (no focus, chat out of the game's window list)", edit.GetName and edit:GetName() or "a chat box")
+            end
+        else
+            staleSince[edit] = nil
+        end
+    end
 end
 
 local function Typing()
@@ -610,6 +640,7 @@ local function OnUpdate(_, elapsed)
             if edit:IsShown() and not edit:HasFocus() and not NS.Gamepad.Composing(edit) and not fader.active[edit] and CanChange(edit) then edit:Hide() end
         end
     end
+    EndStaleCompositions()
     if next(model.leases) then
         model:Tick(GetTime(), Typing(), Reading())
         dirty = true
