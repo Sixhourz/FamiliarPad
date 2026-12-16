@@ -119,8 +119,8 @@ UI.AddPage({
 				open = function() UI.DebugLayout() end,
 				about = "Checks everything FamiliarPad shows for overlaps, cut-off text and pieces off the screen, and shows the report." },
 			{ label = "Copy Log", kind = "text", get = function() return "Show Text ›" end,
-				open = function() UI.ShowText("FamiliarPad debug log", ns.LogText()) end,
-				about = "Shows the log in a box, selected, to copy and send.\nNeeds a keyboard: Ctrl + C copies it. Without one, send the saved file." },
+				open = function() ns.ShowLog() end,
+				about = "Shows the log in a box, selected, to copy and send, the newest lines first.\nNeeds a keyboard: Ctrl + C copies it. Without one, send the saved file." },
 			{ label = "Clear Log", kind = "text", get = function() return #ns.db.debug.lines .. " lines" end,
 				-- (The log can't come back, so it asks first in FamiliarPad's one dialog; redesign group 6.
 				-- The prompt line shows only what works on each row: no fixed list here.)

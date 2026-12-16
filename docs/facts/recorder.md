@@ -85,3 +85,11 @@
   GameFontNormalSmall / GameFontNormal / GameFontNormalLarge / GameFontNormalHuge, one line 10.1 / 12.3 / 16.0
   / 20.3 tall.
   Twin: tests/test_selftest.lua "the block is written 3 s after login, with Debug off"
+- **Seen (the author's game, 16 Dec, his screenshot; saved file of 14 Dec, build 71346).** The copy box: `/fpad
+  debug copy` opened with nothing in it while the log held the full 3,000 lines, 325 KB, handed to the box's one
+  multi-line EditBox as one text. The check's 11 KB report drew nothing the same way (8 to 11 Dec, now read-only
+  lines). Hitlist's box, the same make, draws in the game with at most 500 lines. Where the game's limit lies is
+  not known, so the box gets one page (`ns.LogPages`: at most 150 lines and 8,000 letters, newest first, {lb} /
+  {rb} for older and newer), each page headed with the version, game, device and other add-ons; an empty log
+  first runs the check, whose results are kept with Debug off. A page drawing in the game is not seen yet.
+  Twin: tests/test_logcopy.lua "one page, not the whole log".

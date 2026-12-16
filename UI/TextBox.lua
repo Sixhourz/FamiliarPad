@@ -71,6 +71,13 @@ local function Make()
 			box:Hide()
 		elseif spot == "bottom" and box.done then
 			Done()
+		elseif box.pages and (spot == "lb" or spot == "rb") then
+			-- (the debug log's pages: page 1 is the newest, so L1 goes back in time)
+			local page = box.page + (spot == "lb" and 1 or -1)
+			if box.pages[page] then
+				box.page = page
+				box.ShowPage()
+			end
 		elseif box.list and box.list:IsShown() and (spot == "up" or spot == "down" or spot == "lb" or spot == "rb") then
 			local step = (spot == "up" or spot == "down") and 1 or #box.list.rows - 1
 			box.list.top = box.list.top + ((spot == "up" or spot == "lb") and -step or step)
@@ -145,6 +152,7 @@ function UI.ShowText(title, text, note, swatches)
 		Make()
 	end
 	box.done = nil
+	box.pages = nil
 	-- (the text sits under the swatch strip while it shows)
 	local scroll = box.edit:GetParent()
 	scroll:ClearAllPoints()
@@ -171,6 +179,27 @@ function UI.ShowText(title, text, note, swatches)
 	-- nothing in the author's game, 8 to 11 Dec. GAME_FACTS waits on these numbers.)
 	ns.Log("ui", "copy box %q: %d letters given, %s kept, %s tall", tostring(title), #(text or ""),
 		tostring(box.edit.GetNumLetters and box.edit:GetNumLetters()), tostring(box.edit:GetHeight()))
+	return box
+end
+
+-- A long text a page at a time (the debug log, ns.LogPages): one page in the copy box, page 1 first, {lb} and {rb}
+-- to the next and back. One long text drew nothing in the box in the author's game (Core/Log.lua, LogPages).
+function UI.ShowPages(title, pages, note)
+	local function ShowPage()
+		local index = box.page
+		UI.ShowText(title, pages[index], note)
+		box.pages, box.page = pages, index
+		box.edit:GetParent():SetVerticalScroll(0)
+		if #pages > 1 then
+			box.hints:SetText(("Page %d of %d    {lb} Older    {rb} Newer    {right} Back"):format(index, #pages))
+		end
+	end
+	if not box then
+		Make()
+	end
+	box.page = 1
+	box.ShowPage = ShowPage
+	ShowPage()
 	return box
 end
 
@@ -231,6 +260,7 @@ function UI.ShowLines(title, text, note, swatches)
 		Make()
 	end
 	box.done = nil
+	box.pages = nil
 	local scroll = box.edit:GetParent()
 	scroll:Hide()
 	if swatches then
@@ -282,6 +312,7 @@ function UI.AskText(title, note, done)
 		Make()
 	end
 	box.done = done
+	box.pages = nil
 	if box.swatches then box.swatches:Hide() end
 	local scroll = box.edit:GetParent()
 	scroll:ClearAllPoints()

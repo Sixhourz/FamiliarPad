@@ -9,7 +9,7 @@
 -- results (layer "check") are kept even with Debug off: they are asked for.
 --
 -- The lines live in FamiliarPadDB.debug.lines (the newest 3,000, or as set), so they survive a reload or
--- a crash and the author can send the saved file. /fpad debug copy shows them in a box to copy.
+-- a crash and the author can send the saved file. /fpad debug copy shows them in a box to copy, a page at a time.
 -- Nothing personal is kept: no chat text, no other players' names.
 
 local _, ns = ...
@@ -205,6 +205,69 @@ function ns.LogText()
 	return table.concat(Settings().lines, "\n")
 end
 
+-- The log as pages for the copy box (the author, 16 Dec: /fpad debug copy opened an empty box). His saved file held
+-- the full 3,000 lines, 325 KB, all handed to the box as one text, and the game drew none of it: the same as the
+-- check's report, 11 KB, which drew nothing in the box 8 to 11 Dec. Hitlist's box, which draws in the game, gets
+-- at most 500 lines. So the box gets one page: the newest lines first, at most LOG_PAGE_LINES lines and
+-- LOG_PAGE_LETTERS letters, and the pad pages back to older ones. Each page starts with what FamiliarPad ran on,
+-- so any page sent alone says it. An empty log (Debug never on) runs the check first, whose results are kept
+-- with Debug off, so the box always holds something worth sending (docs/facts/recorder.md, "The copy box").
+ns.LOG_PAGE_LINES = 150
+ns.LOG_PAGE_LETTERS = 8000
+
+function ns.LogPages()
+	local lines = Settings().lines
+	if #lines == 0 and ns.CheckReport then
+		pcall(ns.CheckReport)
+	end
+	local head = {
+		ns.Header(),
+		ns.OtherAddons(),
+		("Debug: %s · lines kept: %d"):format(ns.DebugOn() and "On" or "Off", #lines),
+	}
+	if not ns.DebugOn() then
+		table.insert(head, "To record everything: /fpad debug, play until it goes wrong, then /fpad debug copy.")
+	end
+	local pages, last = {}, #lines
+	while last >= 1 do
+		local first, letters = last, #lines[last] + 1
+		while first > 1 and last - first + 1 < ns.LOG_PAGE_LINES and letters + #lines[first - 1] + 1 <= ns.LOG_PAGE_LETTERS do
+			first = first - 1
+			letters = letters + #lines[first] + 1
+		end
+		table.insert(pages, { first = first, last = last })
+		last = first - 1
+	end
+	local out = {}
+	for index, range in ipairs(pages) do
+		local page = {}
+		for _, line in ipairs(head) do
+			table.insert(page, line)
+		end
+		table.insert(page, ("Lines %d to %d of %d (page %d of %d%s)"):format(range.first, range.last, #lines, index,
+			#pages, index == 1 and ", the newest" or ""))
+		table.insert(page, "")
+		for at = range.first, range.last do
+			table.insert(page, lines[at])
+		end
+		out[index] = table.concat(page, "\n")
+	end
+	if #out == 0 then
+		table.insert(head, "The log is empty.")
+		out[1] = table.concat(head, "\n")
+	end
+	return out
+end
+
+-- /fpad debug copy and Help › Debug › Copy Log: the newest page in the copy box.
+function ns.ShowLog()
+	if ns.UI.ShowPages then
+		return ns.UI.ShowPages("FamiliarPad debug log", ns.LogPages(),
+			"Selected: copy with Ctrl+C (Steam Deck: the Steam keyboard's copy). The whole log: the saved file.")
+	end
+	ns.Print("%d lines kept, in FamiliarPadDB.debug.lines", #Settings().lines)
+end
+
 -- What went wrong since login or /reload, counted with Debug off too (the login self-test,
 -- Core/SelfTest.lua, reads it): FamiliarPad's own Lua errors, and the actions the game refused,
 -- by the add-on it blames. Two numbers and a short table; nothing else is kept.
@@ -291,11 +354,7 @@ end)
 ns.Command("debug", function(rest)
 	rest = rest:lower()
 	if rest == "copy" then
-		if ns.UI.ShowText then
-			ns.UI.ShowText("FamiliarPad debug log", ns.LogText())
-		else
-			ns.Print("%d lines kept, in FamiliarPadDB.debug.lines", #Settings().lines)
-		end
+		ns.ShowLog()
 	elseif rest == "state" then
 		ns.LogState("asked for")
 		ns.Print(ns.DebugOn() and "state written to the log" or "debug is off: turn it on first (/fpad debug)")
