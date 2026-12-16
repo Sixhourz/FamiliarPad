@@ -5,8 +5,12 @@ Plain words: what a player notices, not what the code does.
 
 ## Next beta (not released yet)
 
+### Added
+- Objectives tracker: the top face button on a quest (in View Objectives) opens Quest Options beside it: Focus, Share in Chat, and how the tracked quests are sorted (This Zone First, Focused Quest First, Sort Quests, Completed Quests, Objective Done Sound). A choice sorts the tracker at once. Press the top face button again for the game's own Options (Details, Map, Untrack, Abandon). The same settings are on Interface › Game Tools › Objectives.
+
 ### Changed
 - The bags keep the game's own frame, title and item borders. FamiliarPad adds only the item level on gear and the glow on the item the pointer is on (Interface › Bags › FamiliarPad's Look). Its own frame cut into the bag's picture and its title ran past the band.
+- Main Menu › View Objectives is greyed when the game still holds the tracker with the controller back on the world (after the game's Options on a quest, or the mouse), where it would do nothing. It says to press View, which gives the controller back to the tracker.
 
 ### Fixed
 - Edit Mode now shows the Target Frame with no target. Pick its box and a sample Target Frame shows in its place, with the Target of Target under it when Interface › Target of Target is on, and both move together, as in the game's own Edit Mode. Your real target is left alone.

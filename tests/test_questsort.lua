@@ -1,6 +1,7 @@
 -- Sort Quests (Core/ZoneQuests.lua promises 4 and 5, UI/TrackerMenu.lua, Core/QuestSound.lua): the
--- tracker's order as the player likes it, by the game's own watch list; the Sort Quests list on
--- {rstick} while View Objectives has the pad; a sound when an objective is done.
+-- tracker's order as the player likes it, by the game's own watch list; Quest Options on {top} on a
+-- quest while View Objectives has the pad, {top} again the game's Options; a sound when an objective
+-- is done; View Objectives greyed while the game holds the tracker.
 
 local A, B, C, D = 101, 102, 103, 104 -- (four quests: A and B this zone's, C and D another's)
 
@@ -79,9 +80,21 @@ function BeforeLoad()
 	module.Header.Text:SetPoint("LEFT", module.Header, "LEFT", 10, 0)
 	module.Header.Text:SetText("Quests")
 	module.usedBlocks = {}
+	-- Quest D's block: its POI button and its name, as the game's pointer sees them (959083 SetUpGamepad).
+	local block = CreateFrame("Frame", nil, module)
+	block:SetSize(240, 60)
+	block:SetPoint("TOPLEFT", module, "TOPLEFT", 20, -120)
+	block.id = D
+	block.poiButton = CreateFrame("Button", nil, block)
+	block.poiButton.buttonContext = "ButtonContext_QuestPOIButton"
+	block.HeaderButton = CreateFrame("Button", nil, block)
+	block.HeaderButton.buttonContext = "ButtonContext_QuestHeaderButton"
+	MOCK.questBlock = block
+	SmartNavigation = { GetCurrentButton = function() return MOCK.navButton end }
+	function GetQuestLink(questID) return "|Hquest:" .. questID .. "|h[quest]|h" end
 	function module:EnumerateActiveBlocks() end
 	function module:Update() end
-	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PADRSTICK = "", PADDUP = "", PADDDOWN = "" })
+	MOCK.UseKeyStack({ PAD1 = "", PAD2 = "", PAD4 = "", PADRSTICK = "", PADDUP = "", PADDDOWN = "" })
 	MOCK.UseFocusManager()
 end
 
@@ -162,57 +175,110 @@ function Run(ns)
 	equal(Order(), "A B D C", "Off: this zone's first, the others keeping the order they had")
 	MOCK.superTrackedQuest = nil
 
-	-- Sort Quests on {rstick} while the tracker has the pad.
+	-- Quest Options on {top} on a quest while the tracker has the pad.
 	local fcm = GamepadMode.FrameControlsManager
 	local manager = GamepadSharedUtility.InputBindingManager
 	local tracker = ObjectiveTrackerFrame
 	local footer = MOCK.KeySet("ObjectiveTrackerFooter", {})
-	local OURS = "CLICK FamiliarPadSpellbookKeys:PADRSTICK"
-	local before = GetBindingAction("PADRSTICK")
-	check(before ~= OURS, "{rstick} isn't the menu's while the tracker hasn't the pad")
-	check(not (Menu.HintText() and Menu.HintText():IsShown()), "and no hint on the heading")
+	local OURS = "CLICK FamiliarPadSpellbookKeys:PAD4"
+	local before = GetBindingAction("PAD4")
+	check(before ~= OURS, "{top} isn't Quest Options' while the tracker hasn't the pad")
 	fcm:FrameShown(tracker)
 	fcm:FocusFrame(tracker)
 	manager:AddBindingSet(footer)
 	MOCK.Flush()
-	equal(GetBindingAction("PADRSTICK"), OURS, "View Objectives: {rstick} is FamiliarPad's")
-	check(Menu.HintText() and Menu.HintText():IsShown(), "and the heading says {rstick} Sort")
-	contains(Menu.HintText():GetText(), "Sort", "its words")
-	MOCK.Press("PADRSTICK")
-	MOCK.Press("PADRSTICK", true)
+	check(GetBindingAction("PAD4") ~= OURS, "View Objectives, the pointer on no quest: {top} is the game's")
+	MOCK.navButton = MOCK.questBlock.poiButton
+	manager:RemoveSet(footer)
+	manager:AddBindingSet(footer)
 	MOCK.Flush()
-	check(Menu.IsOpen(), "{rstick} opens Sort Quests beside the tracker")
+	equal(GetBindingAction("PAD4"), OURS, "the pointer on a quest: {top} is FamiliarPad's")
+	MOCK.Press("PAD4")
+	MOCK.Press("PAD4", true)
+	MOCK.Flush()
+	check(Menu.IsOpen(), "{top} opens Quest Options")
+	equal(Menu.State().questID, D, "on the quest the pointer is on")
+	equal(Menu.Frame().title:GetText(), "A Dwarf and His Tools", "titled with the quest")
 	check(Menu.Frame():GetRight() <= tracker:GetLeft(), "on the tracker's left")
-	equal(Menu.State().at, 1, "on its first row")
-	-- Down to Focused Quest First, {bottom}: set at once; down past the heading to Nearest First.
+	check(math.abs(Menu.Frame():GetTop() - MOCK.questBlock:GetTop()) < 1, "at the quest's top")
+	equal(Menu.State().rows[1].text, "Focus", "first row: Focus")
+	equal(Menu.State().rows[2].text, "Share in Chat", "then Share in Chat")
+	check(GetBindingAction("PAD4") ~= OURS, "while it shows {top} is the game's again (its own Options)")
+	-- Down past the heading to This Zone First, Focused Quest First: set at once.
+	Menu.Pad("down")
+	Menu.Pad("down")
+	equal(Menu.State().rows[Menu.State().at].text, "This Zone First", "the D-pad steps over the heading")
 	Menu.Pad("down")
 	Menu.Pad("bottom")
 	equal(ns.db.tracker.focusFirst, true, "a tick box set at once")
 	Menu.Pad("down")
-	equal(Menu.State().rows[Menu.State().at].text, "As Tracked", "the D-pad steps over the heading")
+	equal(Menu.State().rows[Menu.State().at].text, "As Tracked", "over the next heading")
 	Menu.Pad("down")
-	Menu.Pad("bottom")
-	equal(ns.db.tracker.sort, "nearest", "a choice set at once, the page's own setting")
 	MOCK.watches = { A, B, C, D }
 	MOCK.distance = { [A] = 900, [B] = 100, [C] = 50, [D] = 5 }
+	Menu.Pad("bottom")
+	equal(ns.db.tracker.sort, "nearest", "a choice set at once, the page's own setting")
+	equal(Order(), "B A D C", "and the tracker sorted at once, though it has the pad (picked by the player)")
+	MOCK.distance = { [A] = 900, [B] = 100, [C] = 5, [D] = 50 }
 	MOCK.Advance(6)
-	equal(Order(), "A B C D", "not reordered while the tracker has the pad (the rows stay under its pointer)")
+	equal(Order(), "B A D C", "Nearest First's own re-check waits while the tracker has the pad")
 	Menu.Pad("up")
 	Menu.Pad("up")
-	equal(Menu.State().rows[Menu.State().at].text, "Focused Quest First", "up, over the heading")
+	Menu.Pad("up")
+	equal(Menu.State().rows[Menu.State().at].text, "This Zone First", "up, over the heading")
+	Menu.Pad("up")
 	Menu.Pad("up")
 	Menu.Pad("up")
 	equal(Menu.State().rows[Menu.State().at].text, "Objective Done Sound", "and past the top it wraps to the last row")
-	Menu.Pad("right")
-	check(not Menu.IsOpen(), "{right} closes it")
+	-- Focus: the quest focused, and the list closes.
+	Menu.State().at = 1
+	MOCK.superTrackedQuest = nil
+	Menu.Pad("bottom")
+	equal(MOCK.superTrackedQuest, D, "Focus: the quest focused, as the game's Focus")
+	check(not Menu.IsOpen(), "and the list closed")
+	equal(GetBindingAction("PAD4"), OURS, "{top} is Quest Options' again")
+	MOCK.Press("PAD4")
+	MOCK.Press("PAD4", true)
+	MOCK.Flush()
+	equal(Menu.State().rows[1].text, "Stop Focus", "on the focused quest: Stop Focus")
+	-- {top} again: the game's Options opens (a pop-up takes the pad) and the list goes.
+	local popup = CreateFrame("Frame", nil, UIParent)
+	popup:Show()
+	fcm:FrameShown(popup, true)
+	manager:AddBindingSet(MOCK.KeySet("Menu", {}))
+	MOCK.Flush()
+	check(not Menu.IsOpen(), "the game's Options came up: the list closed")
+	fcm:FrameHidden(popup)
 	fcm:FrameHidden(tracker)
 	manager:RemoveSet(footer)
 	MOCK.Flush()
-	equal(GetBindingAction("PADRSTICK"), before, "the tracker let go: {rstick} is as it was")
+	equal(GetBindingAction("PAD4"), before, "the tracker let go: {top} is as it was")
+	MOCK.navButton = nil
+	MOCK.superTrackedQuest = nil
 	MOCK.Advance(6)
-	equal(Order(), "B A D C", "and the tracker is sorted once it let go")
+	equal(Order(), "B A C D", "and Nearest First looked at again once it let go")
 	Z.Set("sort", "tracked")
 	Z.Set("focusFirst", false)
+	MOCK.superTrackedQuest = nil
+
+	-- View Objectives (Main Menu) while the game holds the tracker with the pad on the world: greyed, and
+	-- it says {view} gives the pad back.
+	tracker:Show()
+	fcm:FrameShown(tracker)
+	fcm.isUIFocused = false
+	check(ns.Game.TrackerHeld(), "the tracker on the game's list, the pad on the world: held")
+	local objectives
+	for page in pairs(ns.MainMenu.PAGE_KEYS) do
+		for _, slice in ipairs(ns.MainMenu.PageSlices(page)) do
+			if slice.name == "objectives" then objectives = slice end
+		end
+	end
+	check(objectives and not objectives.usable(), "View Objectives greyed then (the game's FrameShown would do nothing)")
+	contains(UI.GameRingWhy(objectives) or "", "{view}", "and it says to press View")
+	fcm.isUIFocused = true
+	check(not ns.Game.TrackerHeld(), "the tracker with the pad: not held")
+	fcm:FrameHidden(tracker)
+	check(objectives and objectives.usable(), "closed: View Objectives can be used")
 
 	-- In a fight it can't open.
 	MOCK.EnterCombat()
@@ -242,6 +308,6 @@ function Run(ns)
 	Settle()
 	equal(#MOCK.sounds, count, "Off again: none")
 
-	ObjectiveTrackerFrame, QuestObjectiveTracker, GetRealZoneText = nil, nil, nil
+	ObjectiveTrackerFrame, QuestObjectiveTracker, GetRealZoneText, SmartNavigation, GetQuestLink = nil, nil, nil, nil, nil
 	GamepadSharedUtility = nil
 end

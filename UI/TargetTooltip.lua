@@ -279,7 +279,7 @@ function Tip.Slice(display, action, right)
 		end
 		UI.FillActionTip(frame, { action = action, text = action.text, about = action.about })
 		if action.unusable and UI.GameRingUsable and not UI.GameRingUsable(action) then
-			frame:AddLine(action.unusable, 0.6, 0.6, 0.6, true)
+			frame:AddLine(ns.Keys(UI.GameRingWhy(action) or ""), 0.6, 0.6, 0.6, true)
 		end
 		frame:Show()
 	end)

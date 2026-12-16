@@ -79,14 +79,21 @@ E.buffs = { label = { "RADIAL_LABEL_BUFFS", "View Buffs" }, icon = "gamepad-radi
 -- View Objectives: the game's own Shortcuts bar D-pad Up (shortcutsactionbar.lua SetUpDpadTop:
 -- the controller goes to the quest tracker on the right, FrameControlsManager:FrameShown), its
 -- button 2 on that bar, pressed as View Buffs is. Greyed while the tracker isn't shown, as the game's
--- button does nothing then (the author, 12 Dec 8:58 AM).
+-- button does nothing then (the author, 12 Dec 8:58 AM). Greyed too while the game holds the tracker
+-- with the pad on the world (Game.TrackerHeld: its FrameShown does nothing then), saying {view} gives
+-- the pad back to it (seen 16 Dec).
 MainMenu.OBJECTIVES_BUTTON = "GamepadMainActionBarFramePageUnitShortcutsActionBarActionButton2"
+local function TrackerShown()
+	local tracker = _G.ObjectiveTrackerFrame
+	return tracker and tracker.IsShown and tracker:IsShown() and true or false
+end
 E.objectives = { label = { nil, "View Objectives" }, icon = "gamepad-radial-icon-quests", press = MainMenu.OBJECTIVES_BUTTON,
 	usable = function()
-		local tracker = _G.ObjectiveTrackerFrame
-		return tracker and tracker.IsShown and tracker:IsShown() and true or false
+		return TrackerShown() and not ns.Game.TrackerHeld()
 	end,
-	unusable = "No objectives to view",
+	unusable = function()
+		return TrackerShown() and "Press {view} to go back to the tracker" or "No objectives to view"
+	end,
 	about = "The game's own View Objectives: the controller goes to the quest tracker on the right." }
 -- Minimap Settings: the game's opens its tracking menu, which only the mouse can open (GAME_FACTS);
 -- this opens FamiliarPad's menu by the minimap: the same list and order, the right stick zooms (UI/MinimapMenu.lua).

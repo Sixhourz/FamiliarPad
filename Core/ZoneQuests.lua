@@ -15,7 +15,8 @@
 --     Quests: In Place, At Top, At Bottom. Focused Quest First: the quest the player focused, above
 --     all. Quests alike keep the order they had. The focus is kept through the reorder.
 --  5. Never while the world map is open, a tooltip shows, or a window of the game's has the pad
---     (View Objectives among them): after.
+--     (View Objectives among them): after. A setting changed by the player (Quest Options, the settings
+--     page) sorts at once, the world map alone waited for (the author, 16 Dec: "nothing updates realtime").
 
 -- Facts (docs/facts/tracker.md): the Quests part lists the watched quests by their watch index
 -- (questobjectivetracker.lua 959085, CompareQuestWatchInfos), so the order of the watch list is the
@@ -277,12 +278,18 @@ end
 -- while the world map is open, each change makes it build its quest list and pins again (it froze the
 -- game for seconds); while a tooltip shows, the change closes it; and while one of the game's windows
 -- has the pad (View Objectives among them), the rows would move under its pointer. Tried again after.
+-- But a setting the player just changed is put in at once, the tracker's pad and a tooltip
+-- notwithstanding (asked): the game keeps each quest's block through it (module.lua 5828602,
+-- usedBlocks by quest id, laid out once after), so the pointer stays on the same quest, moved.
 -- And the game lets go of the focused quest when its watch is taken off (Improved Forever's reading of
 -- the game's super tracking on QUEST_WATCH_LIST_CHANGED): it is focused again after.
-function ZoneQuests.Busy()
+function ZoneQuests.Busy(asked)
 	local map = rawget(_G, "WorldMapFrame")
 	if map and map.IsShown and map:IsShown() then
 		return "the world map is open"
+	end
+	if asked then
+		return nil
 	end
 	local tip = rawget(_G, "GameTooltip")
 	if tip and tip.IsShown and tip:IsShown() then
@@ -302,7 +309,7 @@ local function Key(list)
 end
 
 ns.SafeSlot("zone quests", { kind = "draw" })
-function ZoneQuests.Order()
+function ZoneQuests.Order(asked)
 	if not ZoneQuests.Steering() then
 		return 0
 	end
@@ -310,7 +317,7 @@ function ZoneQuests.Order()
 		ns.WhenSafe("zone quests", function() ZoneQuests.Order() end)
 		return 0
 	end
-	if ZoneQuests.Busy() then
+	if ZoneQuests.Busy(asked) then
 		ZoneQuests.Soon() -- (again in a moment, until it's clear)
 		return 0
 	end
@@ -406,7 +413,7 @@ end
 function ZoneQuests.Set(name, value)
 	ns.db.tracker[name] = value
 	ns.Log("ui", "tracker %s = %s", name, tostring(value))
-	ZoneQuests.Order()
+	ZoneQuests.Order(true)
 	ns.Send("ZONE_QUESTS_CHANGED")
 end
 

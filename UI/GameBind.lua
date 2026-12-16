@@ -19,6 +19,8 @@
 -- blocked (the author's 12:59 AM log, 12 Dec; GAME_FACTS). So, BagPad's way, FamiliarPad takes the bag's
 -- {top} for its own Item Menu (UI/BagMenu.lua, with Quick Bind in it; held: Clean Up Bags) and, at the
 -- bank and the mailbox, {left} for To Bank, To Bags and Attach (UI/BagMoves.lua), on the same button.
+-- The tracker: its Options on a quest can't take an entry either, so {top} on a quest opens FamiliarPad's
+-- Quest Options (UI/TrackerMenu.lua), the same way.
 
 local _, ns = ...
 -- (The lifecycle: on with Gamepad mode.)
@@ -32,7 +34,6 @@ ns.defaults.spellbookQuickBind = true
 
 local SQUARE = rawget(_G, "GAMEPAD_FACE_LEFT") or "PAD3"
 local TRIANGLE = rawget(_G, "GAMEPAD_FACE_TOP") or "PAD4"
-local RSTICK = "PADRSTICK" -- (the tracker's Sort Quests, UI/TrackerMenu.lua)
 
 local owner -- FamiliarPad's button the two keys click: the button is its own binding owner
 local held = {} -- key -> true while FamiliarPad has it
@@ -95,8 +96,8 @@ end
 -- Whether the spellbook's {left} / {top} are FamiliarPad's now; {top} also in the game's bag, on
 -- an item: FamiliarPad's item menu (UI/BagMenu.lua).
 local function Wanted(key)
-	if key == RSTICK then
-		return UI.TrackerMenu and UI.TrackerMenu.Wanted() or false
+	if key == TRIANGLE and UI.TrackerMenu and UI.TrackerMenu.Wanted() then
+		return true -- (a quest in the tracker: Quest Options, UI/TrackerMenu.lua)
 	end
 	if key == TRIANGLE and ((UI.BagMenu and UI.BagMenu.Wanted()) or (UI.BagMoves and (UI.BagMoves.Holding() or UI.BagMoves.CleanWanted()))) then
 		return true
@@ -122,7 +123,7 @@ function GameBind.Refresh()
 	if not owner or InCombatLockdown() then
 		return
 	end
-	for _, key in ipairs({ SQUARE, TRIANGLE, RSTICK }) do
+	for _, key in ipairs({ SQUARE, TRIANGLE }) do
 		local want = Wanted(key)
 		if want then
 			ns.KeyOwner.Click("spellbook keys", "gamewindow", owner, key, owner:GetName(), key)
@@ -148,10 +149,8 @@ local function Pressed(key)
 	if InCombatLockdown() then
 		return
 	end
-	if key == RSTICK then
-		if UI.TrackerMenu and UI.TrackerMenu.Wanted() then
-			UI.TrackerMenu.Open()
-		end
+	if key == TRIANGLE and UI.TrackerMenu and UI.TrackerMenu.Wanted() then
+		UI.TrackerMenu.Open()
 		GameBind.Refresh()
 		return
 	end

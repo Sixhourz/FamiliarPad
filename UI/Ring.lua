@@ -291,6 +291,16 @@ end
 
 -- Whether an entry can act now: it has a press, and nothing says no (View Buffs with no buff or
 -- debuff to view, as the game's wheel greys it). Read each time the hub or a pick is drawn.
+-- Why it can't be used now: a word, or a function that says it (View Objectives).
+function UI.GameRingWhy(action)
+	local why = action.unusable
+	if type(why) == "function" then
+		local ok, text = pcall(why)
+		why = ok and text or nil
+	end
+	return why
+end
+
 function UI.GameRingUsable(action)
 	if not action.macro then
 		return false
@@ -319,7 +329,7 @@ function UI.GameRingPick(display, at)
 	local action = at and display.used[at]
 	if action then
 		display.name:SetText(action.Text and action.Text() or action.text)
-		display.note:SetText(not action.macro and (action.missing or "") or not UI.GameRingUsable(action) and (action.unusable or "") or "")
+		display.note:SetText(not action.macro and (action.missing or "") or not UI.GameRingUsable(action) and (UI.GameRingWhy(action) or "") or "")
 	else
 		display.name:SetText(Stick(ring))
 		display.note:SetText("")

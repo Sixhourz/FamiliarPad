@@ -57,12 +57,12 @@ UI.CombatToolsPage = UI.AddPage({
 						get = function() return ns.db.tracker.zoneFirst ~= false end,
 						set = function(value) ns.ZoneQuests.SetOn(value) end,
 						about = "On: the tracked quests of the zone you are in come first; nothing is tracked or untracked.\nOff: the game's order.\nIn a fight: waits until it ends." },
-					-- (Sort Quests and the rest, the author 16 Dec: also on {rstick} while View Objectives has the
-					-- pad, UI/TrackerMenu.lua.)
+					-- (Sort Quests and the rest, the author 16 Dec: also in Quest Options, {top} on a quest while
+					-- View Objectives has the pad, UI/TrackerMenu.lua.)
 					{ label = "Sort Quests", kind = "choice", choices = ns.ZoneQuests.SORTS, default = ns.defaults.tracker.sort,
 						get = function() return ns.db.tracker.sort or "tracked" end,
 						set = function(value) ns.ZoneQuests.Set("sort", value) end,
-						about = "The order of the tracked quests, after This Zone First.\nAs Tracked: the game's order.\nNearest First: looked at again every 5 seconds.\nBy Zone: as the quest log's headings.\nOn the tracker: {rstick} Sort." },
+						about = "The order of the tracked quests, after This Zone First.\nAs Tracked: the game's order.\nNearest First: looked at again every 5 seconds.\nBy Zone: as the quest log's headings.\nOn the tracker: {top} on a quest." },
 					{ label = "Completed Quests", kind = "choice", choices = ns.ZoneQuests.COMPLETED, default = ns.defaults.tracker.completed,
 						get = function() return ns.db.tracker.completed or "inplace" end,
 						set = function(value) ns.ZoneQuests.Set("completed", value) end,

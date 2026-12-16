@@ -766,7 +766,7 @@ TRIANGLE = {
     "Item Menu": "on an item (bags)",
     "More Actions": "in FamiliarPad's bag item menu: the game's own More Actions, one press away (the author, 12 Dec)",
     "Repair All": "at a vendor (bags)",
-    "Options": "on a piece in hand (Edit Mode)",
+    "Options": "on a piece in hand (Edit Mode); in Quest Options: the game's own Options on that quest, one press away (the author, 16 Dec)",
     "Space": "on a keyboard (Search, chat)",
     "Invite": "on a person (quick chat)",
     "Skip This Step": "on a New to a Controller? chip on Home (the author, 12 Dec: \"these card steps should be skippable\")",

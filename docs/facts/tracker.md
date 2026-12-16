@@ -69,5 +69,25 @@
   sound is `SOUNDKIT.UI_QUEST_ROLLING_FORWARD_01` when an objective turns finished. All of these calls and
   `SUPER_TRACKING_CHANGED` are in Forever 1.60.1.71427's API (`tests/api_check.py`). FamiliarPad's Sort Quests
   (`Core/ZoneQuests.lua`, `UI/TrackerMenu.lua`, `Core/QuestSound.lua`) reorders only the game's watch list and
-  binds {rstick} the bag's way while the tracker has the pad (unseen: what the game's {rstick} does there).
+  had its menu on {rstick} (replaced 16 Dec: Quest Options on {top}, below).
   (Unseen in FamiliarPad's game.) Twin: tests/test_questsort.lua "and still focused after it was tracked again"
+- **Seen (the author's log, 16 Dec 12:18 AM CT).** Picks in the sort menu changed nothing while the tracker had
+  the pad: the reorder waited for it to let go, which read as broken ("nothing updates realtime"). A setting the
+  player changes now sorts at once, the tracker's pad and a tooltip notwithstanding (`ZoneQuests.Order(asked)`):
+  the Quests part keeps each quest's block by its id through the watches (`module.lua` 5828602, `usedBlocks`,
+  laid out once after), so the pointer stays on the same quest. The ticker's and the events' reorders still wait.
+  (Unseen: the pointer through a live sort.) Twin: tests/test_questsort.lua "and the tracker sorted at once, though it has the pad (picked by the player)"
+- **File (questobjectivetracker.lua 959085, `OnBlockHeaderClick`).** The tracker's Options on a quest ({top}) is
+  `MenuUtil.CreateContextMenu` built in a local: Focus / Stop Focus (`C_SuperTrack.SetSuperTrackedQuestID`), Open
+  Quest Details and Open Quest Map (both hide `GamepadHudMode`), Untrack, Share (in a group), Share in Chat,
+  Abandon; on close, unless an entry asked to keep it, `FrameControlsManager:FrameHidden(owner)`. An add-on's entry
+  would taint it (the bag's More Actions, menus-bags.md). So {top} on a quest opens FamiliarPad's Quest Options
+  (`UI/TrackerMenu.lua`: Focus, Share in Chat, the order's settings) and {top} again is the game's own.
+  Twin: tests/test_questsort.lua "the game's Options came up: the list closed"
+- **Seen (the author's log, 16 Dec, three sessions) and File (framecontrolsmanager.lua 7375357).** After the
+  game's Options on a quest, or the mouse, the pad went back to the world with the tracker still on the
+  controls manager's `shownFrames` (`isUIFocused` false). View Objectives is `FrameShown(ObjectiveTrackerFrame)`
+  (shortcutsactionbar.lua 8419628), which returns at once for a window already on that list: it did nothing,
+  twice, until another window took the pad (chat). The game's own View (`TOGGLEUIFOCUS`) gives the pad back to
+  the tracker. The Main Menu's View Objectives is greyed then and says so (`Game.TrackerHeld`).
+  Twin: tests/test_questsort.lua "the tracker on the game's list, the pad on the world: held"
