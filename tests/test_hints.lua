@@ -6,7 +6,7 @@
 --     FamiliarPad's window opened. With the switch Off or BagPad on: ticked, never shown.
 --  2. Each shows once per account, ticked as it shows; never again.
 --  3. Never in a fight, a vehicle, with a window over its place: it waits for the next clear moment.
---  4. No button, no bind, no setting: it fades after about 5 s or the next press; its time left is a
+--  4. No button, no bind, no setting: it fades after about 10 s or the next press; its time left is a
 --     gold line round the plate's edge, as long as the time left (UI.PromptPlate.Timer).
 --  5. Home: What's New "Seen in the game: n of 5", a chip each, then New to a Controller?; Show Me
 --     opens the hint's page (or starts New to a Controller?); {left} Hide. Help's What's New brings it back.
@@ -110,15 +110,15 @@ function Run(ns)
 	local first = timer.lines[1]
 	check(first:IsShown() and first.startPoint[3] == frame:GetWidth() / 2 and first.startPoint[4] == -1, "it starts at the top centre, on the edge")
 	check(first.endPoint[3] > first.startPoint[3], "and runs clockwise (right)")
-	Plated(2.5)
+	Plated(ns.Hints.SHOW / 2)
 	check(math.abs(timer.left - 0.5) < 0.01, "half the time: half left")
 	check(math.abs(timer.lit - timer.length / 2) < 0.5, "lit for half the outline")
 	check(timer.lines[1]:IsShown() and not timer.lines[7]:IsShown(), "from the start, the last part unlit")
-	Plated(2.5)
+	Plated(ns.Hints.SHOW / 2)
 	check(timer.lit < 0.5, "the time out: the line is gone")
 	for _ = 1, 2 do Plated(1) end
 	Plated(0.5)
-	check(not Plated(), "gone after about 5 seconds")
+	check(not Plated(), "gone after about 10 seconds")
 	CloseAllBags()
 	OpenAllBags()
 	check(not Hints.Next() and not Plated(), "2. never again")
@@ -129,7 +129,7 @@ function Run(ns)
 	frame = Plated()
 	equal(frame and frame.name:GetText(), "Bank and Mail", "the bank: Bank and Mail")
 	equal(Plate.ShowingLine(), "{left} on an item: To Bank.", "with To Bank")
-	for _ = 1, 6 do Plated(1) end
+	for _ = 1, ns.Hints.SHOW + 1 do Plated(1) end
 	MOCK.Fire("BANKFRAME_CLOSED")
 	MOCK.Fire("BANKFRAME_OPENED")
 	check(not Hints.Next(), "once, whichever comes first")
@@ -142,7 +142,7 @@ function Run(ns)
 	mail:Show()
 	frame = Plated()
 	equal(Plate.ShowingLine(), "{left} on an item: Attach.", "Send Mail: Attach")
-	for _ = 1, 6 do Plated(1) end
+	for _ = 1, ns.Hints.SHOW + 1 do Plated(1) end
 	mail:Hide()
 	-- Quick Moves Off: ticked, never shown.
 	Hints.Saved().seen.bankmail = nil
@@ -177,7 +177,7 @@ function Run(ns)
 	equal(frame and frame.name:GetText(), "Any Button", "beside the spellbook: Any Button")
 	equal(Plate.ShowingLine(), "Any spell, item or ring can go on any button. {left} Quick Bind.", "with the spellbook's Quick Bind")
 	GetUIPanel = panel
-	for _ = 1, 6 do Plated(1) end
+	for _ = 1, ns.Hints.SHOW + 1 do Plated(1) end
 
 	-- 3. FamiliarPad's window: Rings owed as it opens, shown once it closes.
 	SlashCmdList.FAMILIARPAD("")
@@ -187,7 +187,7 @@ function Run(ns)
 	UI.window:Hide()
 	frame = Plated()
 	equal(frame and frame.name:GetText(), "Rings", "closed: Rings")
-	for _ = 1, 6 do Plated(1) end
+	for _ = 1, ns.Hints.SHOW + 1 do Plated(1) end
 	equal(Hints.Count(), 5, "five of five, each once")
 
 	-- 4. No bind, no setting.
@@ -284,7 +284,7 @@ function Run(ns)
 			for _, problem in ipairs(LayoutFailures(UI.CheckOnScreen({ plate }))) do
 				check(false, ("the plate (%s) at %dx%d: %s"):format(hint.key, size[1], size[2], problem.text))
 			end
-			for _ = 1, 6 do Plated(1) end
+			for _ = 1, ns.Hints.SHOW + 1 do Plated(1) end
 			CloseAllBags()
 		end
 		page.rowKind = nil

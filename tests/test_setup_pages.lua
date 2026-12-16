@@ -165,6 +165,17 @@ function Run(ns)
 				if line:IsShown() then table.insert(words, line:GetText()) end
 			end
 			contains(table.concat(words, " "), "Nearest Enemy", "with the player's own targeting")
+		elseif n == 5 then
+			local look = Pages.ShownFrame()
+			check(look and look:IsShown(), "page 5: Edit Mode's boxes over the screen")
+			check(not UI.EditMode.IsOpen(), "only drawn: Edit Mode isn't open")
+			check(not look:IsMouseEnabled() and not look.gamePadButton, "it takes no button")
+			local named = 0
+			for _, box in ipairs(look.boxList) do
+				if box:IsShown() and box.name:GetText() then named = named + 1 end
+			end
+			equal(named, #UI.EditMode.LookPieces(), "a box and a name for each piece")
+			check(named > 3, "(several pieces)")
 		elseif n == 4 then
 			local ring = Pages.ShownFrame()
 			check(ring and ring:IsShown(), "page 4: a ring open")
@@ -190,7 +201,7 @@ function Run(ns)
 	end
 	equal(table.concat(titles, ", "), "Change Any Button, Quick Bind, Rebind Targeting, Rings, Edit Mode for the Pad, Hide Chat", "the six, in order")
 	equal(shows[2], "words", "Quick Bind: words only")
-	equal(shows[5], "words", "Edit Mode: words only")
+	equal(shows[5], "edit", "Edit Mode: its boxes, live")
 	equal(shows[6], "chat", "Hide Chat: live")
 	local hints = {}
 	for _, text in ipairs(frame.hintTexts) do
@@ -198,8 +209,14 @@ function Run(ns)
 	end
 	contains(table.concat(hints, " "), "Done", "the last page: Done")
 	-- Back steps back, and the page before stops what it showed.
+	-- Dots: this page bright, pages seen dim gold, none ahead.
+	equal(frame.dots[6].atlas, "gamepad-radialgamemenu-cursorbg-neutral", "page 6's dot lit")
+	equal(frame.dots[6]:GetAlpha(), 1, "bright")
+	equal(frame.dots[2].atlas, "gamepad-radialgamemenu-cursorbg-neutral", "a page seen: filled")
+	equal(frame.dots[2]:GetAlpha(), Pages.SEEN_ALPHA, "dim")
 	MOCK.Pad("PAD2")
 	equal(Pages.At(), 5, "Back: page 5")
+	equal(frame.dots[6]:GetAlpha(), Pages.SEEN_ALPHA, "page 6 now seen: dim")
 	equal(ChatState(), chatBefore, "Back from Hide Chat: chat as it was")
 	check(not CH.DemoRunning(), "the loop is over")
 	MOCK.Pad("PAD1")
@@ -213,13 +230,21 @@ function Run(ns)
 	check(ChatFrame1:IsShown() and alpha > 0.1 and alpha < 0.9, "halfway through, half faded (" .. alpha .. ")")
 	Tick(0.85)
 	check(not ChatFrame1:IsShown() and CH.Hidden(), "1.5 s: hidden")
+	check(#CH.Toast.model.rows > 0, "hidden: Hide Chat's sample whisper toast shows")
+	check(#CH.Feed.model.rows > 0, "and the Activity Feed's sample rows")
 	Tick(1.9)
 	check(not ChatFrame1:IsShown() and not CH.Fading(), "2 s on: still hidden")
 	Tick(0.2)
 	check(CH.Fading() and ChatFrame1:IsShown(), "then fading in")
 	Tick(1.5)
 	check(ChatFrame1:IsShown() and not CH.Fading() and ChatFrame1:GetAlpha() > 0.99, "1.5 s: shown")
-	Tick(1.9)
+	Tick(1)
+	local live = 0
+	for _, row in ipairs(CH.Toast.model.rows) do
+		if not row.dismissing and not row.dismiss then live = live + 1 end
+	end
+	check(live == 0 or #CH.Toast.model.rows == 0, "shown again: the toast goes")
+	Tick(0.9)
 	check(not CH.Fading() and ChatFrame1:IsShown(), "2 s on: still shown")
 	Tick(0.2)
 	check(CH.Fading(), "and again")
@@ -251,6 +276,25 @@ function Run(ns)
 	check(not ns.ScreenOpen(), "Done closes it")
 	Tick(1)
 	equal(ChatState(), chatBefore, "Done: chat back as it was")
+
+	-- Page 5's boxes go on leaving it, at a fight and with Gamepad mode off.
+	Setup.Open()
+	MOCK.Pad("PAD1")
+	for _ = 1, 4 do MOCK.Pad("PAD1") end
+	check(UI.EditMode.LookFrame(), "(page 5: the boxes)")
+	MOCK.Pad("PAD2")
+	check(not UI.EditMode.LookFrame(), "Back: the boxes go")
+	MOCK.Pad("PAD1")
+	MOCK.EnterCombat()
+	check(not UI.EditMode.LookFrame(), "a fight: the boxes go")
+	MOCK.LeaveCombat()
+	Setup.Open()
+	MOCK.Pad("PAD1")
+	for _ = 1, 4 do MOCK.Pad("PAD1") end
+	MOCK.GamepadMode(false)
+	check(not UI.EditMode.LookFrame(), "Gamepad mode off: the boxes go")
+	MOCK.GamepadMode(true)
+	Tick(2)
 
 	-- A fight: closed, chat back.
 	Setup.Open()
@@ -337,8 +381,20 @@ function Run(ns)
 				local top = box:GetTop() * box:GetEffectiveScale()
 				check(left >= right or top <= bottom, ("page 4 at %dx%d: the ring clear of the guide (%d / %d)"):format(size[1], size[2], left, right))
 			end
+			local fs = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+			local middle = (frame:GetLeft() + frame:GetRight()) / 2 * fs
+			check(math.abs(middle - size[1] / 2) < 2, ("page %d at %dx%d: centred"):format(n, size[1], size[2]))
+			check(math.abs((size[2] - frame:GetTop() * fs) - math.floor(size[2] * 0.12)) < 2, ("page %d at %dx%d: its top 12%% down"):format(n, size[1], size[2]))
+			if n == 1 then
+				local _, body = frame.line:GetFont()
+				check(body * frame:GetEffectiveScale() / UIParent:GetEffectiveScale() >= math.min(16, size[2] * 0.014) - 0.5, ("at %dx%d: body text big enough (%.1f)"):format(size[1], size[2], body * fs))
+			end
 			if Pages.Shown() == "targets" then
-				check(beside:GetLeft() >= frame:GetRight() * frame:GetEffectiveScale() / beside:GetEffectiveScale(), ("page 3 at %dx%d: the plate beside the guide, not over it"):format(size[1], size[2]))
+				local ps = beside:GetEffectiveScale() / UIParent:GetEffectiveScale()
+				check(beside:GetTop() * ps <= frame:GetBottom() * fs or beside:GetLeft() * ps >= frame:GetRight() * fs, ("page 3 at %dx%d: the plate under the guide or beside it"):format(size[1], size[2]))
+				local bar = UI.Bar.Box()
+				local bs = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+				check(beside:GetBottom() * ps >= bar:GetTop() * bs, ("page 3 at %dx%d: and above the bar"):format(size[1], size[2]))
 			end
 			if n < 6 then MOCK.Pad("PAD1") end
 		end

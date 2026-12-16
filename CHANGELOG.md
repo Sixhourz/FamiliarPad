@@ -10,7 +10,7 @@ A second patch: six pages after the first launch that show what FamiliarPad adds
 - One sizing rule for every screen size: each FamiliarPad box may take only its share of the screen, shrinks to fit it (never under three quarters of its size; past that it shows less, such as a second row), and never grows past its own size on a big screen. On a 3440 x 1440 screen at UI scale 0.64 nothing changes. On a handheld (the Legion Go S or the Steam Deck at UI scale 1), Quick Bind's box, the first-launch plate and Edit Mode's Options are a little smaller, and Not on the Bar is about full size again, still never wider than a fifth of the screen and never over the bar.
 - A new resolution or UI scale while a FamiliarPad screen is open fits it again at once.
 - Pieces in play (the bar, rings, prompts, the Experience Bar) are untouched: their Size in Edit Mode decides, as for the game's own.
-- A What's New plate shows its time left: a gold line round its edge that shortens over its few seconds, then it fades. New Rank's plate shows its 60 seconds the same way.
+- A What's New plate shows its time left: a gold line round its edge that shortens over its 10 seconds, then it fades (or your next press ends it). New Rank's plate shows its 60 seconds the same way.
 - The Bags plate says what the top face button does on an item (Quick Bind, Split Stack, Inspect and more) instead of the bag's look. It shows only with Item Menu On and BagPad off.
 - The window, tidied after a review of every screen:
   - One mark for the game's own settings everywhere: the blue Game tag (Your Buttons and Targeting Buttons too).
@@ -27,7 +27,7 @@ A second patch: six pages after the first launch that show what FamiliarPad adds
   - Home: Changes in this version and All Changes, so What's New means one thing.
 
 ### Added
-- After the first launch's controller question, six short pages show what FamiliarPad adds: Change Any Button, Quick Bind, Rebind Targeting, Rings, Edit Mode for the Pad and Hide Chat. Each shows the thing beside it where it can (your bar's face buttons lit, your targeting, a ring open, chat hiding and showing slowly), says where to find it, and changes nothing. Next, Back, or Skip any time.
+- After the first launch's controller question, six short pages show what FamiliarPad adds: Change Any Button, Quick Bind, Rebind Targeting, Rings, Edit Mode for the Pad and Hide Chat. They sit in the upper middle of the screen, bigger on a big screen. Each shows the thing with it where it can (your bar's face buttons lit, your targeting, a ring of your spells open, Edit Mode's boxes over the screen, chat hiding and showing slowly with a sample whisper and loot rows while hidden), says where to find it, and changes nothing. The dots show the pages you've seen. Next, Back, or Skip any time.
 - What's New: Bank and Mail. The first time the bank or Send Mail opens, a plate says what the left face button does on an item there: To Bank, or Attach. Only with Quick Moves On and BagPad off.
 
 ### Fixed

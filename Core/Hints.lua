@@ -11,7 +11,7 @@
 --     would be untrue (the switch Off, BagPad on), it is ticked and never shown.
 --  3. It waits, never dropped, while a fight, a vehicle, a cinematic, Edit Mode or a window is over its
 --     place, and shows at the next clear moment.
---  4. It only says: no button, no bind, no setting. It fades after about 5 seconds or the next press.
+--  4. It only says: no button, no bind, no setting. It fades after about 10 seconds or the next press.
 --  5. Hide (Home's {left}) ends them, row and plate; Help's What's New brings them back.
 -- Progress is per account (FamiliarPadDB.hints).
 
@@ -29,7 +29,7 @@ ns.defaults.hints = {
 	allShown = false, -- (Home has shown "4 of 4" once; then the row is Next)
 }
 
-Hints.SHOW = 5 -- (seconds on the screen, unless a press comes first)
+Hints.SHOW = 10 -- (seconds on the screen, unless a press comes first; the author, 16 Dec: "What's new should be 10 seconds")
 
 -- key, name (the plate's title and Home's chip), line, page (Home's Show Me), where: "bag" beside the
 -- game's bag, else the top centre; lines: the line by the place it was met (Hints.Met's place).

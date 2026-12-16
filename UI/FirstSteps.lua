@@ -1,7 +1,7 @@
 -- The plate while playing, at the top centre (or beside the game's bag), on the Interact Prompt's plate
 -- (UI.InteractPrompt.DressPlate, rule 9). It says two kinds of thing, one at a time:
 --   What's New hints (Core/Hints.lua): "New", then the thing's name in the game's yellow and its line,
---     once, the first clear moment after the player met it; gone after about 5 s or the next press, the
+--     once, the first clear moment after the player met it; gone after about 10 s or the next press, the
 --     time left drawn round the plate's edge (UI.PromptPlate.Timer).
 --   New to a Controller? (Core/FirstSteps.lua), while the player has started them: "New to a
 --     Controller? · 2 of 4", then the step's name and its short facts with the buttons' pictures. On a
@@ -198,7 +198,7 @@ local function Draw(now)
 	frame:Show()
 end
 
--- A hint's time on the plate: in, about 5 s (or to the next press), out. A fight or a window over it
+-- A hint's time on the plate: in, about 10 s (or to the next press), out. A fight or a window over it
 -- takes it away at once (it was seen).
 local function HintTick(elapsed)
 	showing.t = showing.t + elapsed

@@ -5,23 +5,25 @@
 --
 -- Promises:
 --  1. After the first-launch window's Yes (UI/Setup.lua), six pages, one at a time, in a 420-wide window
---     docked top left (as Live Preview docks): a head row "What FamiliarPad Adds", six dots and "n of 6";
---     the title in gold, one line, a muted line on what the game's controller mode does instead (where
---     sure, "Without FamiliarPad: ..."), and a filled foot "Find it: <where>". {bottom} Next, {right} Back, {menu} Skip; the last page
---     {bottom} Done.
+--     centred in the upper middle of the screen (the author, 16 Dec: never in a corner), bigger on a big
+--     screen (body text at least ~1.4% of its height): a head row "What FamiliarPad Adds", six dots (this
+--     page bright, pages seen dim gold, the rest empty) and "n of 6"; the title in gold, one line, a muted
+--     "Without FamiliarPad: ..." line where sure, and a filled foot "Find it: <where>". {bottom} Next,
+--     {right} Back, {menu} Skip; the last page {bottom} Done.
 --  2. Read only: no page changes a setting, a bind, a ring or a saved value. Only Next, Back and Skip
 --     are taken (the window holds the pad, as the first-launch window does).
---  3. What a page is about is shown beside it, from the build itself: the real bar's face buttons lit in
---     the game's focus glow, the rest of the bar dimmed; the player's own targeting on the prompts' plate;
---     a ring of spells held open as Live Preview shows it (the class's, else one made from known spells
---     for the picture only, else the Main Menu ring; the stick picks, nothing is cast); chat hidden and
---     shown live. The window is as tall as its words. Quick Bind and
---     Edit Mode can't be opened under the guide and have no picture in the build: words only.
+--  3. What a page is about is shown with it, from the build itself, never over the guide: the real bar's
+--     face buttons lit in the game's focus glow, the rest of the bar dimmed; the player's own targeting on
+--     the prompts' plate under the guide; a ring of spells held open beside it (the class's, else one
+--     made from known spells for the picture only, else the Main Menu ring; the stick picks, nothing is
+--     cast); Edit Mode's own boxes and names over the screen, read only (UI.EditMode.Look); chat hidden
+--     and shown live. The window is as tall as its words. Quick Bind: words only.
 --  4. Hide Chat's page: while it shows, chat fades out over 1.5 s, stays hidden 2 s, fades back in over
 --     1.5 s, stays 2 s, and again, through Hide Chat's own engine and every guard (CLAUDE.md rule 11):
---     only the fade is longer. A guard that holds (a chat edit box with focus, typing) holds the loop.
---     Leaving the page (Next, Back, Skip, a fight, Gamepad mode off) puts chat back as it was. With Hide
---     Chat standing down (an older Forever Chat Toggle loaded), words only.
+--     only the fade is longer. While hidden, Hide Chat's own samples show: a whisper's toast and the
+--     Activity Feed's rows (the author, 16 Dec). A guard that holds (a chat edit box with focus, typing)
+--     holds the loop. Leaving the page (Next, Back, Skip, a fight, Gamepad mode off) puts chat back as it
+--     was. With Hide Chat standing down (an older Forever Chat Toggle loaded), words only.
 --  5. A fight closes it (the Setup screen, Core/Lifecycle.lua); nothing is left changed.
 
 local _, ns = ...
@@ -37,7 +39,8 @@ local WIDTH = 420
 local EDGE = 18
 local HEAD_H = 38
 local DOT = 12
-local MARGIN = 16 -- (from the screen's edges, as the docked window)
+local MARGIN = 16 -- (from the screen's edges)
+local TOP_AT, BODY_SHARE, BODY = 0.12, 0.014, 16 -- (where it sits and how big: Place)
 local SHOW_GAP = 40 -- (from the guide to what it shows)
 local DIM = 0.35
 
@@ -61,7 +64,7 @@ Pages.LIST = {
 		line = "Many spells on one button: hold it, point the stick, let go. Some come ready made for your class.",
 		game = "one button holds one action.",
 		later = "FamiliarPad › Rings" },
-	{ key = "editmode", title = "Edit Mode for the Pad",
+	{ key = "editmode", title = "Edit Mode for the Pad", show = "edit",
 		line = "Move the game's pieces and FamiliarPad's with the sticks, and open each piece's settings.",
 		later = "FamiliarPad › Edit Mode" },
 	{ key = "hidechat", title = "Hide Chat", show = "chat",
@@ -70,6 +73,7 @@ Pages.LIST = {
 		later = "Main Menu ring › Hide Chat, or FamiliarPad › Interface › Chat" },
 }
 Pages.COUNT = #Pages.LIST
+Pages.SEEN_ALPHA = 0.45
 Pages.HINTS = { { "bottom", "Next" }, { "right", "Back" }, { "menu", "Skip" } }
 Pages.LAST_HINTS = { { "bottom", "Done" }, { "right", "Back" } }
 
@@ -78,6 +82,7 @@ local at -- the page showing (1 to COUNT), or nil
 
 local function Make()
 	frame = CreateFrame("Frame", nil, ns.Layer)
+	UI.Sized(frame) -- (the window's text sizes, 14 / 16 / 20)
 	UI.Name(frame, "setup.pages")
 	frame:SetFrameStrata("DIALOG")
 	frame:EnableMouse(true)
@@ -316,7 +321,18 @@ local function TargetsShow()
 	end
 	targets:SetWidth(math.floor(widest + 2 * PLATE_PAD))
 	targets:ClearAllPoints()
-	targets:SetPoint("TOPLEFT", frame, "TOPRIGHT", SHOW_GAP, -(UI.FRAME.top + HEAD_H + 18))
+	-- (Under the guide, above the bar; where the screen is too short for that, beside the guide.)
+	local own = frame:GetScale() or 1
+	local screen = UIParent:GetHeight() or 768
+	local under = screen - math.floor(screen * TOP_AT) - (frame:GetHeight() or 0) * own - SHOW_GAP - height
+	local bar = UI.Bar and UI.Bar.Box and UI.Bar.Box()
+	local barTop = bar and bar:IsShown() and bar:GetTop()
+	barTop = barTop and barTop * bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	if barTop and under < barTop + SHOW_GAP / 2 then
+		targets:SetPoint("TOPLEFT", frame, "TOPRIGHT", SHOW_GAP, -(UI.FRAME.top + HEAD_H + 18) * own)
+	else
+		targets:SetPoint("TOP", frame, "BOTTOM", 0, -SHOW_GAP)
+	end
 	targets:Show()
 	return #parts > 0
 end
@@ -343,18 +359,21 @@ local function RingShow()
 	if not ring then
 		return false
 	end
-	-- (Where rings open, unless that is under the guide, as on a small screen: then just right of it.)
-	local at, scale = ns.RingPlace(UI.RingDemoSource(ringWhich))
-	local x, y = at and at.x or 0, at and at.y or 0
-	local width = UIParent:GetWidth() or 0
+	-- (Beside the guide, clear of it: right of it, at its middle's height; on a screen with no room
+	-- there, under it.)
+	local _, scale = ns.RingPlace(UI.RingDemoSource(ringWhich))
+	local width, height = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
 	local half = (ring:GetWidth() or 0) * scale / 2
-	local guide = MARGIN + WIDTH * (frame:GetScale() or 1) + SHOW_GAP
-	local need = guide - (width / 2 + x - half)
-	if need > 0 and width > 0 then
-		x = math.min(x + need, width / 2 - half - MARGIN)
-		ring:ClearAllPoints()
-		ring:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
+	local own = frame:GetScale() or 1
+	local guideHalf = WIDTH * own / 2
+	local guideTop = math.floor(height * TOP_AT)
+	local guideMid = height / 2 - guideTop - (frame:GetHeight() or 0) * own / 2
+	local x, y = guideHalf + SHOW_GAP + half, guideMid
+	if x + half > width / 2 - MARGIN then
+		x, y = 0, height / 2 - guideTop - (frame:GetHeight() or 0) * own - SHOW_GAP - half
 	end
+	ring:ClearAllPoints()
+	ring:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
 	return true
 end
 local function RingStop()
@@ -395,6 +414,12 @@ local function ChatTick(elapsed)
 	chat.hold = chat.hold + elapsed
 	if chat.hold >= Pages.CHAT_HOLD then
 		chat.waiting = { hide = chat.hide }
+		if chat.hide then
+			-- (What comes while chat is hidden, the author 16 Dec: Hide Chat's own samples, a whisper's
+			-- toast and the Activity Feed's rows, shown as soon as it is hidden; they go as chat comes back.)
+			if engine.Toast and engine.Toast.Test then engine.Toast.Test() end
+			if engine.Feed and engine.Feed.Test then engine.Feed.Test() end
+		end
 		engine.DemoSet(chat.hide)
 	end
 end
@@ -409,7 +434,18 @@ function Pages.ChatLoop()
 	return chat
 end
 
+-- Edit Mode's own boxes and names over the real screen, read only (UI.EditMode.Look: its own Box and Paint).
+local function EditShow()
+	return UI.EditMode and UI.EditMode.Look and UI.EditMode.Look(true) or false
+end
+local function EditStop()
+	if UI.EditMode and UI.EditMode.Look then
+		UI.EditMode.Look(false)
+	end
+end
+
 local SHOWS = {
+	edit = { EditShow, EditStop },
 	face = { FaceShow, FaceStop },
 	targets = { TargetsShow, TargetsStop },
 	ring = { RingShow, RingStop },
@@ -424,8 +460,12 @@ end
 
 ---------------------------------------------------------------------------
 
+-- Centred, upper middle (its top TOP_AT of the screen down), never in a corner (the author, 16 Dec, on a
+-- 3440 x 1440 screen: the box in the corner was far from everything). Bigger on a big screen: the body text
+-- at least BODY_SHARE of the screen's height (about 20 px at 1440 tall); 1280 x 800 as drawn.
 local function Place(height)
-	local scale = UI.Fit(frame, "setup.pages", WIDTH, height)
+	local grow = math.max(1, (UIParent:GetHeight() or 768) * BODY_SHARE / BODY)
+	local scale = UI.Fit(frame, "setup.pages", WIDTH, height, { size = grow })
 	if not frame.fitWatched then
 		frame.fitWatched = true
 		UI.FitWatch(frame, function()
@@ -436,7 +476,7 @@ local function Place(height)
 	end
 	frame:SetSize(WIDTH, height)
 	frame:ClearAllPoints()
-	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", MARGIN / scale, -MARGIN / scale)
+	frame:SetPoint("TOP", UIParent, "TOP", 0, -math.floor((UIParent:GetHeight() or 768) * TOP_AT) / scale)
 end
 
 -- Page n (1 to COUNT): drawn, and what it is about shown beside it.
@@ -452,8 +492,13 @@ function Pages.Show(n)
 		StopShowing()
 	end
 	at = n
+	-- (Dots: this page bright, pages seen dim gold, the rest empty.)
+	Pages.seen = Pages.seen or {}
+	Pages.seen[n] = true
 	for index, dot in ipairs(frame.dots) do
-		dot:SetAtlas(index == n and "gamepad-radialgamemenu-cursorbg-neutral" or "gamepad-radialgamemenu-cursorbg-inactive")
+		local seen = Pages.seen[index]
+		dot:SetAtlas((index == n or seen) and "gamepad-radialgamemenu-cursorbg-neutral" or "gamepad-radialgamemenu-cursorbg-inactive")
+		dot:SetAlpha((index == n or not seen) and 1 or Pages.SEEN_ALPHA)
 	end
 	frame.count:SetText(("%d of %d"):format(n, Pages.COUNT))
 	frame.title:SetText(page.title)
@@ -488,7 +533,7 @@ end
 
 function Pages.Hide()
 	StopShowing()
-	at = nil
+	at, Pages.seen = nil, nil
 	if frame then
 		frame:Hide()
 		frame.dim:Hide()
@@ -512,6 +557,7 @@ function Pages.ShownFrame()
 	if shown == "face" then return face end
 	if shown == "targets" then return targets end
 	if shown == "ring" then return UI.RingDemoFrame and UI.RingDemoFrame(ringWhich) end
+	if shown == "edit" then return UI.EditMode.LookFrame() end
 	return nil
 end
 

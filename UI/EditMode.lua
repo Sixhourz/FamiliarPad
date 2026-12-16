@@ -107,8 +107,10 @@ end
 ---------------------------------------------------------------------------
 -- The overlay's parts.
 
-local function Box(piece)
-	local box = CreateFrame("Frame", nil, overlay)
+-- (parent: Edit Mode's overlay, or the read-only look's frame: EditMode.Look.)
+local function Box(piece, parent)
+	parent = parent or overlay
+	local box = CreateFrame("Frame", nil, parent)
 	UI.Name(box, "edit.box", "overlay")
 	box.piece = piece
 	box.fill = UI.Fill(box:CreateTexture(nil, "BACKGROUND"), { 0.30, 0.55, 1, 0.18 })
@@ -137,7 +139,7 @@ local function Box(piece)
 	box.tag:SetPoint("BOTTOMRIGHT", box.name, "BOTTOMRIGHT", 8, -4)
 	box.tag:Hide()
 	-- The spot it was picked up from, while held.
-	box.ghost = CreateFrame("Frame", nil, overlay)
+	box.ghost = CreateFrame("Frame", nil, parent)
 	UI.Name(box.ghost, "edit.ghost", "overlay")
 	box.ghost.fill = UI.Fill(box.ghost:CreateTexture(nil, "BACKGROUND"), { 0.6, 0.6, 0.6, 0.25 })
 	box.ghost.fill:SetAllPoints()
@@ -164,9 +166,11 @@ local function Locked(piece)
 	return ns.db.layout.locked[piece.id]
 end
 
-local function Paint(box)
+-- (st: Edit Mode's state, or the read-only look's; parent: the frame the boxes hang from.)
+local function Paint(box, st, parent)
+	st, parent = st or state, parent or overlay
 	local piece = box.piece
-	local x, y = state.places[piece][1], state.places[piece][2]
+	local x, y = st.places[piece][1], st.places[piece][2]
 	local width, height = Size(piece)
 	-- (The box is the part of the piece on the screen: a piece that reaches past the edge, a big
 	-- bar on the Deck say, still has its whole box in view.)
@@ -181,12 +185,12 @@ local function Paint(box)
 	local left, right = math.max(-halfW, x - width / 2 - side), math.min(halfW, x + width / 2 + side)
 	local bottom, top = math.max(-halfH, y - height / 2), math.min(halfH, y + height / 2 + up)
 	box:ClearAllPoints()
-	box:SetPoint("CENTER", overlay, "CENTER", (left + right) / 2, (bottom + top) / 2)
+	box:SetPoint("CENTER", parent, "CENTER", (left + right) / 2, (bottom + top) / 2)
 	box:SetSize(math.max(right - left, 40), math.max(top - bottom, 24))
 	box.cx, box.cy, box.top, box.room = (left + right) / 2, (bottom + top) / 2, top, halfH - top
 	-- (the author, 8 Dec: the box picked must stand out. Picked or held: a gold edge three times as
 	-- thick and a gold wash; the others: a thin blue edge and a faint fill.)
-	local on = state.held == piece or state.at == piece
+	local on = st.held == piece or st.at == piece
 	local color = on and C.gold or C.blue
 	for edge, line in pairs(box.edges) do
 		UI.Fill(line, color)
@@ -198,16 +202,16 @@ local function Paint(box)
 		end
 	end
 	if on then
-		UI.Fill(box.fill, { C.gold[1], C.gold[2], C.gold[3], state.held == piece and 0.35 or 0.22 })
+		UI.Fill(box.fill, { C.gold[1], C.gold[2], C.gold[3], st.held == piece and 0.35 or 0.22 })
 	else
 		UI.Fill(box.fill, { 0.30, 0.55, 1, 0.10 })
 	end
 	-- (A ring's box lies under the other pieces' until picked, so the pieces it covers keep their
 	-- names on top: the Player Frame under the Main Menu, the author's screenshot 11 Dec.)
-	box:SetFrameLevel(overlay:GetFrameLevel() + (on and 20 or piece.Preview and 2 or 5))
+	box:SetFrameLevel(parent:GetFrameLevel() + (on and 20 or piece.Preview and 2 or 5))
 	box.name:ClearAllPoints()
 	box.tag:Hide()
-	local where = state.at == piece and not state.held and SettingsOf(piece)
+	local where = st.at == piece and not st.held and SettingsOf(piece)
 	if on and (piece.Preview or where) then
 		if box.room > 40 then
 			box.name:SetPoint("BOTTOM", box, "TOP", 0, 8)
@@ -230,15 +234,16 @@ local function Paint(box)
 		name = name .. "    " .. UI.HintText("left", "Settings: " .. where.words)
 	end
 	box.name:SetText(name)
-	local nameColor = state.at == piece and C.gold or C.text
+	local nameColor = st.at == piece and C.gold or C.text
 	box.name:SetTextColor(nameColor[1], nameColor[2], nameColor[3], 1)
 end
 
 -- Two names never sit on each other (the author, 11 Dec: "Main Menu" and "Ring" in one spot): where
 -- two would meet in the middles of their boxes, the bigger box's goes to its top.
-local function SpreadNames()
+local function SpreadNames(st)
+	st = st or state
 	local middle = {}
-	for _, box in pairs(state.boxes) do
+	for _, box in pairs(st.boxes) do
 		if box.named == "middle" and box:IsShown() then
 			table.insert(middle, box)
 		end
@@ -953,6 +958,7 @@ local function EnterNow()
 	if state then
 		return false
 	end
+	EditMode.Look(false) -- (the first launch's read-only look gives way to the real thing)
 	if not overlay then
 		Make()
 	end
@@ -1003,6 +1009,59 @@ local function EnterNow()
 	Hints()
 	ns.Log("ui", "edit: open with %d pieces", #state.pieces)
 	return true
+end
+
+-- The first launch's Edit Mode page (UI/SetupPages.lua; the author, 16 Dec, "show Edit Mode live"): every
+-- piece's box and name, drawn by Edit Mode's own Box and Paint, over the real screen. Read only: no key,
+-- no mouse, nothing picked, nothing moves, no unsaved box. Off (or Edit Mode itself opening) takes it away.
+local look, lookState
+function EditMode.Look(on)
+	if on and (state or InCombatLockdown()) then
+		on = false
+	end
+	if not on then
+		if look then
+			look:Hide()
+		end
+		lookState = nil
+		return false
+	end
+	if not look then
+		look = CreateFrame("Frame", nil, ns.Layer)
+		UI.Sized(look)
+		UI.Name(look, "edit.look", "overlay")
+		look:SetAllPoints(UIParent)
+		look:SetFrameStrata("HIGH")
+		look:EnableMouse(false)
+		look.boxList = {}
+	end
+	lookState = { pieces = ns.PiecesInUse(), boxes = {}, places = {} }
+	for _, box in ipairs(look.boxList) do
+		box:Hide()
+		box.ghost:Hide()
+	end
+	for index, piece in ipairs(lookState.pieces) do
+		local box = look.boxList[index] or Box(piece, look)
+		look.boxList[index] = box
+		box.piece = piece
+		box:EnableMouse(false)
+		box:Show()
+		lookState.boxes[piece] = box
+		lookState.places[piece] = { piece:Get() }
+	end
+	look:Show()
+	for _, box in pairs(lookState.boxes) do
+		Paint(box, lookState, look)
+	end
+	SpreadNames(lookState)
+	ns.Log("ui", "edit: look with %d pieces (read only)", #lookState.pieces)
+	return #lookState.pieces > 0
+end
+function EditMode.LookFrame()
+	return look and look:IsShown() and look or nil
+end
+function EditMode.LookPieces()
+	return lookState and lookState.pieces or nil
 end
 
 function EditMode.IsOpen()
