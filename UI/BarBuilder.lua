@@ -122,6 +122,9 @@ local function Begin()
 			Say(why)
 			return false
 		end
+		if ns.BarKeep and ns.BarKeep.Made then
+			ns.BarKeep.Made(copy) -- (Undo takes back only what this visit made)
+		end
 		st.note = ("%s is ready-made, so a copy was made: %s. %s itself is never changed."):format(st.name, copy, st.name)
 		Say(st.note)
 		ns.Log("ui", "builder: copied %s as %s", st.name, copy)
