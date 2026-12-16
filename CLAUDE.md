@@ -134,6 +134,7 @@ python tests/verify.py --jobs 4   # the full suite, 4 files at a time (serially 
                                   # the engine (Sixhourz/ForeverTwin) at $FOREVER_TWIN or ../ForeverTwin,
                                   # at the commit in tests/TWIN_VERSION
 python tests/verify.py words      # only the test files whose names hold one of the words
+python tests/api_check.py         # every C_ call and event is in Forever's live API (ForeverTwin's check; also in guard)
 python .githooks/guard.py test    # the full suite, and a record that this exact tree passed
 ```
 
@@ -145,7 +146,8 @@ recurring jobs are in `.claude/skills/` (`review-build`, `draw-board`, `read-sav
 
 The hated-wow MCP is pinned at 0.6.1: never `@latest` or another version without the author's OK.
 wow-api-mcp (`.mcp.json`, Forever 1.60.1 API data) is pinned at 0.2.29, the version whose code was read
-(16 Dec): look up whether a call or event exists in Forever before building on it. Same rule: no other version
+(16 Dec): look up whether a call or event exists in Forever before building on it; `tests/api_check.py` then fails any C_ call or
+event the live build's documentation lacks (`api_allow.txt` for one seen in the game). Same rule: no other version
 without the author's OK.
 
 The game's stand-in (mock_wow, mock_secure, widget_api, the write guard) lives in ForeverTwin, not here. A fact
