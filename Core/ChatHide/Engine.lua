@@ -226,6 +226,8 @@ Apply = function()
     if hide == concealed then UpdateIcon(); return end
     if hide and Busy() then
         -- Retried from OnUpdate once chat and Settings no longer have focus.
+        -- (FamiliarPad: why, once each time a hide starts waiting; read only.)
+        if not dirty then ns.Log("ui", "chat hide: hide waits (%s)", NS.Why()) end
         dirty = true
         UpdateIcon()
         return
@@ -635,6 +637,40 @@ function NS.StandsDown()
     return NS.OtherLoaded() and rawget(_G, "ForeverChatToggleButton") ~= nil
 end
 function NS.Running() return model ~= nil end
+-- (FamiliarPad: what holds a hide or keeps chat shown, for the log and /fpad check. Read only: the same
+-- reads as Busy() and the model, nothing called on the game's frames or its focus manager.)
+local function FrameName(frame)
+    local ok, name = pcall(function() return frame.GetName and frame:GetName() end)
+    return ok and name or tostring(frame)
+end
+function NS.Why()
+    if not model then return "not running" end
+    local why = {}
+    if SettingsPanel and SettingsPanel:IsShown() then table.insert(why, "Settings open") end
+    for edit in pairs(edits) do
+        if edit:HasFocus() then table.insert(why, FrameName(edit) .. " has focus") end
+    end
+    if NS.Gamepad.Enabled() then
+        for frame in pairs(chatFrames) do
+            if NS.Gamepad.Managed(frame) then table.insert(why, FrameName(frame) .. " in the game's window list") end
+        end
+    end
+    for reason in pairs(model.leases) do table.insert(why, "shown for a while: " .. tostring(reason)) end
+    if model.held then table.insert(why, "held") end
+    if #why == 0 then table.insert(why, "nothing") end
+    return table.concat(why, ", ")
+end
+function NS.CheckLine()
+    if not model then return "Hide Chat: not running" .. (NS.StandsDown() and " (Forever Chat Toggle is on)" or "") end
+    local shown = ns.Game and ns.Game.ShownFrames and ns.Game.ShownFrames()
+    local names = {}
+    if type(shown) == "table" then
+        for _, frame in ipairs(shown) do table.insert(names, FrameName(frame)) end
+    end
+    return ("Hide Chat: chat %s, wants %s, override %s, demo %s; in the way: %s; the game's window list: %s"):format(
+        concealed and "hidden" or "shown", model:Hidden() and "hidden" or "shown", tostring(model.override),
+        NS.demoKept and "running" or "off", NS.Why(), #names > 0 and table.concat(names, ", ") or "empty")
+end
 function NS.Hidden() return concealed end
 -- What a press of Toggle Chat will do now: "hide" or "show".
 function NS.NextPress()
@@ -678,6 +714,8 @@ function NS.DemoSet(hidden)
     model.override = hidden and true or false
     NS.demoKept.wrote = model.override
     Apply()
+    ns.Log("ui", "chat hide: guide asks %s, chat %s (in the way: %s)", hidden and "hidden" or "shown",
+        concealed and "hidden" or "shown", NS.Why())
 end
 function NS.DemoRunning() return NS.demoKept ~= nil end
 -- (The choice to put back: the one held aside, unless something other than the demo changed the

@@ -633,6 +633,10 @@ function ns.CheckGame()
 			Add(nil, "%s", line)
 		end
 	end)
+	Try("hide chat", function()
+		-- (Core/ChatHide: chat hidden or not, what it wants, what holds a hide, the game's window list.)
+		Add(nil, "%s", ns.ChatHide.CheckLine())
+	end)
 	Try("immersion", function()
 		-- (Core/Immersion.lua: each part, faded or not; each other add-on found; whether the game's
 		-- issecurevariable answers, which is how an add-on's window is found.)
