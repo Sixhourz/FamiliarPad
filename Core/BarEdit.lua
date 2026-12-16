@@ -41,22 +41,23 @@ end
 E.VISIBLE_WORDS = { always = "Always", held = "While Held", notheld = "While Not Held",
 	nothing = "While Nothing Is Held", hidden = "Never" }
 
--- Visible's choices for a group. A Nothing Held group's While Held and While Not Held would do what
--- While Nothing Is Held and Always do, so it has three; a stored "held" reads as While Nothing Is Held.
+-- Visible's choices for a group. A Nothing Held group's While Held does what While Nothing Is Held does, so
+-- it has Always, While Nothing Is Held and Never; a stored "held" reads as While Nothing Is Held. Its While Not
+-- Held (on screen only while something is held, as UI/Bar.lua's FaceShown draws it) is listed only while it
+-- is the one stored, so the row never says what the bar doesn't do. Only the Visible row writes Visible.
 function E.VisibleList(group)
 	if (group.shows or "") == "" then
+		if group.shown == "notheld" then
+			return { "always", "notheld", "nothing", "hidden" }
+		end
 		return { "always", "nothing", "hidden" }
 	end
 	return { "always", "held", "notheld", "nothing", "hidden" }
 end
 function E.VisibleOf(group)
 	local shown = group.shown or "always"
-	if (group.shows or "") == "" then
-		if shown == "held" then
-			return "nothing"
-		elseif shown == "notheld" then
-			return "always"
-		end
+	if (group.shows or "") == "" and shown == "held" then
+		return "nothing"
 	end
 	return shown
 end

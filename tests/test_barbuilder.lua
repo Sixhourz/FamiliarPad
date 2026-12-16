@@ -304,10 +304,54 @@ function Run(ns)
 	MOCK.Pad("PAD1")
 	Settle()
 	check(Said():find("no button would show", 1, true) ~= nil, "refused, with the rule: " .. Said())
-	local compactCopy = B.State().name
-	equal(Count(M.Get(compactCopy) or M.Get("Compact"), "group"), 1, "the group is still there")
+	equal(B.State().name, "Compact", "a refused first change copies nothing")
+	check(M.Get("Compact (Custom)") == nil, "no Compact (Custom) made")
+	equal(Count(M.Get("Compact"), "group"), 1, "the group is still there")
 	check(B.State().layout.pieces[1].kind == "group", "and in the builder")
 	B.Close()
+	equal((M.Current()), "Compact", "leaving: the pick is still Compact")
+
+	-- Stepping Actions never rewrites Visible; a Nothing Held group lists only what the bar does.
+	M.Pick(name)
+	check(B.Open(), "open for Actions and Visible")
+	local left = E.Find(B.State().layout, "group", 2)
+	left.shows, left.shown = "LT", "held"
+	EM.Focus("bb.group.2")
+	MOCK.Pad("PAD3")
+	GoTo("Actions")
+	local guard = 0
+	repeat MOCK.Pad("PADDLEFT") guard = guard + 1 until (E.Find(M.Get(name), "group", 2).shows or "") == "" or guard > 12
+	equal(E.Find(M.Get(name), "group", 2).shows, "", "stepped onto Nothing Held")
+	MOCK.Pad("PADDRIGHT")
+	local back = E.Find(M.Get(name), "group", 2)
+	equal(back.shows, "LT", "and back onto {lt}")
+	equal(back.shown, "held", "Visible is still While Held")
+	equal(#E.VisibleList({ shows = "", shown = "notheld" }), 4, "a Nothing Held group's stored While Not Held is listed")
+	equal(#E.VisibleList({ shows = "", shown = "always" }), 3, "else three")
+	equal(E.VisibleOf({ shows = "", shown = "notheld" }), "notheld", "and read as itself, as the bar draws it")
+	-- The interact prompt doesn't draw over the builder.
+	check(UI.InteractPrompt.Covered(), "the interact prompt is covered while Customize Bar is open")
+	B.Close()
+
+	-- The bar shows while the builder is open, whatever Show says, and Show is given back.
+	ns.db.bar.when = "combat"
+	Bar.Place()
+	Settle()
+	check(not Bar.root:IsShown(), "set up: Show In Combat, out of a fight: no bar")
+	check(B.Open(), "open with Show In Combat")
+	Settle()
+	check(Bar.root:IsShown(), "the bar shows while Customize Bar is open")
+	B.Close()
+	Settle()
+	check(not Bar.root:IsShown(), "closed: Show In Combat again")
+	check(B.Open(), "open again")
+	MOCK.GamepadMode(false)
+	Settle()
+	MOCK.GamepadMode(true)
+	Settle()
+	check(not Bar.live, "Gamepad mode off gives Show back too")
+	ns.db.bar.when = "always"
+	Bar.Place()
 
 	-- 5. A fight closes it and keeps the changes (7); in a fight it is refused.
 	M.Pick(name)

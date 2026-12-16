@@ -136,11 +136,15 @@ local function Commit()
 		return true
 	end
 	st.dirty = false
-	if not Begin() then
+	-- (Checked before the first change copies anything: a refused change leaves no copy and the pick as it was.)
+	local ok, why = M.Validate(st.layout)
+	if ok and not Begin() then
 		st.layout = E.Copy(st.good)
 		return false
 	end
-	local ok, why = M.Save(st.name, st.layout)
+	if ok then
+		ok, why = M.Save(st.name, st.layout)
+	end
 	if not ok then
 		-- (The model refused it: the change is taken back, and the rule said.)
 		st.layout = E.Copy(st.good)
@@ -625,7 +629,6 @@ local function GroupRows(data)
 		elseif data.shows ~= "held" then
 			data.follows = nil
 		end
-		data.shown = E.VisibleOf(data)
 		Changed()
 	end })
 	if data.shows == "held" then
@@ -1242,6 +1245,9 @@ function host.Closed()
 		UI.Bar.demo = nil
 		UI.Bar.Update(true)
 	end
+	if was.live then
+		UI.Bar.Live(false)
+	end
 	-- (Leaving keeps it: the copy, or the player's own, is picked, which applies what it holds. Nothing changed:
 	-- the bar is as it was.)
 	if was.begun then
@@ -1271,6 +1277,12 @@ local function OpenNow()
 	if not UI.EditMode.Host(host) then
 		st = nil
 		return false
+	end
+	-- (The bar shows while the builder is open, whatever Edit Mode's Show says, as its settings pages do;
+	-- given back on every close.)
+	st.live = not UI.Bar.live
+	if st.live then
+		UI.Bar.Live(true)
 	end
 	-- (A click on a prompt presses its button, as in the window.)
 	local tab = UI.EditMode.Overlay().tab

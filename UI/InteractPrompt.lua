@@ -248,7 +248,7 @@ local function Covered()
 	if ns.ScreenIsOpen("Window") or (ns.RingOpen and ns.RingOpen()) then
 		return true
 	end
-	if ns.ScreenIsOpen("Quick Bind") or ns.ScreenIsOpen("Edit Mode") then
+	if ns.ScreenIsOpen("Quick Bind") or ns.ScreenIsOpen("Edit Mode") or ns.ScreenIsOpen("Customize Bar") then
 		return true
 	end
 	local vehicle = _G.UnitHasVehicleUI
