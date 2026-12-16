@@ -531,6 +531,9 @@ function M.ApplyHolds(layout)
 					held[hold.key] = { before = now, set = want, users = { [me] = true }, active = true }
 					hold.Set(want)
 				end
+			elseif not entry.active and entry.declined and entry.declined[me] then
+				-- (This character turned it off by hand while held: that stands until its next pick.)
+				entry.users[me] = true
 			elseif not entry.active then
 				-- (Given back while another character played: on again for this one.)
 				entry.before, entry.set, entry.active = now, want, true
@@ -548,12 +551,17 @@ function M.ApplyHolds(layout)
 				-- (Given back, unless the player changed it meanwhile: then the player's value is the base.)
 				if hold.Get() == entry.set then
 					hold.Set(entry.before)
-					entry.active = false
 				else
-					held[hold.key] = nil
+					-- (Changed by hand while held: it stands, and each character that wanted it keeps a mark,
+					-- so its login doesn't turn it on again; cleared by that character's next pick.)
+					entry.declined = entry.declined or {}
+					for user in pairs(entry.users) do
+						entry.declined[user] = true
+					end
 				end
+				entry.active = false
 			end
-			if held[hold.key] and next(entry.users) == nil then
+			if next(entry.users) == nil and not (entry.declined and next(entry.declined)) then
 				held[hold.key] = nil
 			end
 		end
@@ -632,6 +640,18 @@ function M.Pick(name, spec)
 		picks.all = name
 	end
 	preview = nil
+	-- (A new choice: this character's own changes to held settings no longer stand in its way.)
+	for key, entry in pairs(Holds()) do
+		if entry.declined then
+			entry.declined[Me()] = nil
+			if next(entry.declined) == nil then
+				entry.declined = nil
+				if next(entry.users) == nil and not entry.active then
+					Holds()[key] = nil
+				end
+			end
+		end
+	end
 	M.ApplyHolds(M.Get(name))
 	if ns.char then
 		ns.char.barHoldsFor = name

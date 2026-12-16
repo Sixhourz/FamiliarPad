@@ -808,7 +808,7 @@ function Bar.Update(animate)
 		local piece = art.piece
 		-- (No Visible given, as on the ready-made ones, which never go through Validate: always.)
 		local shown = piece.shown or "always"
-		art:SetShown(shown == "always" or (shown == "held" and (piece.shows or "") == layer))
+		art:SetShown(shown == "always" or (shown == "held" and OwnHeld(piece.shows or "", layer)))
 	end
 	if changed then
 		ns.Log("bar", "layer %s", ns.LAYER_NAME[layer])
