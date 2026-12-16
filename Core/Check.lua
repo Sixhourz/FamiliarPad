@@ -78,6 +78,8 @@ ns.GAME_ATLASES = {
 	-- (Hide Chat: its Main Menu slice, and the Activity Feed's quest rows: Core/ChatHide)
 	"voicechat-icon-textchat-silenced", "questturnin", "questnormal",
 	"socialqueuing-icon-eye", -- (Immersion Mode's slice)
+	-- (The bar layouts' art gallery, Core/BarLayouts.lua's M.ART: read from Forever's atlas list, not yet seen)
+	"UI-HUD-ActionBar-Gryphon-Left", "UI-HUD-ActionBar-Wyvern-Left",
 	"playerpartyblip", "Waypoint-MapPin-Untracked", "Waypoint-MapPin-Tracked", "ui-questpoi-questnumber", "ui-questpoi-questnumber-supertracked", "Quest-In-Progress-Icon-yellow", "Quest-In-Progress-Icon-Brown", "UI-QuestIcon-TurnIn-Normal", -- (Peek Map)
 	"Crosshair_PVP_128", "gamepad-radial-menu-toptext", "gamepad-radial-menu-bottomtext",
 	"gamepad-radialgamemenu-cursorbg-neutral", "gamepad-radialgamemenu-cursorbg-inactive",
@@ -242,6 +244,8 @@ ns.CHECK_STEPS = {
 	"Quest Item (Kodo Roundup, the Kodo Kombobulator in your bags): target an Aged Kodo, stand next to it and type /fpad check; then step back about 30 yards and type it again. Say what the Quest Item lines say.",
 	"Clean Up: in the bag, hold {top} on an item: a ring fills over the item, then the game's Clean Up Bags. A tap of {top} is still the Item Menu.",
 	"Objectives: track quests in two zones and stand in one of them. Under Quests, that zone's come first and the heading names the zone and how many (Desolace · 3 Quests); the other zone's quests are faded. View Objectives ({lb} + {rb}, then {up}): {dpad} steps through the quests and {bottom} / {left} / {top} do as before. Type /fpad check and say what the Objectives lines say, then travel to the other zone: the order and the heading follow.",
+	"Bar cost: on a target dummy, fight for 30 s and type /fpad perf. Then /fpad bar test (a bar of 96 buttons in 16 groups shows), fight 30 s more and /fpad perf again; /fpad bar test once more puts your bar back. Say both Recent average lines, and whether the fight felt any different.",
+	"Bar art: /fpad check, and say what the Bar art line says (each picture of the art gallery the game has, or not).",
 	"Experience Bar: /reload. FamiliarPad's experience and reputation bars sit under its bar and the game's own are not seen; the words match the Character window. Kill a creature: the fill slides and +N XP shows for 2 s. Press {view}: full numbers. /fpad check: the Experience Bar lines say the art is there and the game's bars are at alpha 0.",
 }
 
@@ -713,6 +717,19 @@ function ns.CheckGame()
 				and (ns.GroupWalkFrames() .. " frames as shown") or "the group's order") or "nobody to walk",
 			shown and ("shown, " .. tostring(ns.UI.WalkHint.Text())) or "not shown",
 			(hint == "clear" and "clear" or hint or "not found") .. (ns.FamiliarPadHoldsL1() and " (FamiliarPad holds {lb})" or ""))
+	end)
+
+	-- (The bar layouts' art gallery, Core/BarLayouts.lua: each picture the game has under its name. None seen
+	-- in the game yet; a picture the game lacks would draw as nothing.)
+	Try("bar art", function()
+		local info = C_Texture and C_Texture.GetAtlasInfo
+		local have, lack = {}, {}
+		for _, entry in ipairs(ns.BarLayouts and ns.BarLayouts.ART or {}) do
+			local found = info and info(entry.atlas)
+			table.insert(found and have or lack, found and ("%s %dx%d"):format(entry.name, found.width or 0, found.height or 0) or entry.name)
+		end
+		Add(#lack == 0, "Bar art: has %s%s", #have > 0 and table.concat(have, ", ") or "none",
+			#lack > 0 and ("; lacks " .. table.concat(lack, ", ")) or "")
 	end)
 
 	-- (The press buttons' one writer, Core/Press.lua: a re-bind writes only what changed, so what it kept must be

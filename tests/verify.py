@@ -133,6 +133,11 @@ def bad_escape(line):
 # Built-in atlases known to exist in WoW Forever 1.60.1. SetAtlas with a name it lacks quietly
 # keeps the old picture, so every atlas FamiliarPad uses is listed here with where it was found.
 KNOWN_ATLASES = {
+    # Bar layouts' art gallery (Core/BarLayouts.lua M.ART, 16 Dec): the keyboard bar's end caps, by name in Forever's atlas
+    # list (BlizzardInterfaceResources, forever branch), as the Bar Builder doc's Look and art section says. Not yet seen
+    # drawn from FamiliarPad: /fpad check's Bar art line says whether the game has each.
+    "UI-HUD-ActionBar-Gryphon-Left",
+    "UI-HUD-ActionBar-Wyvern-Left",
     # Add-on Buttons (UI/AddonButtons.lua, 13 Dec): the game's own add-on mark on the minimap, as its add-on button draws it
     # (blizzard_minimap camelot addoncompartment.xml 8539476 and .lua 8539478, 1.60.1.71309; atlas tables in Ketho's forever
     # AtlasInfo, 23 by 22). Not yet seen drawn from FamiliarPad.
@@ -1169,7 +1174,7 @@ SCREEN_IS_OPEN = re.compile(r'ns\.ScreenIsOpen\("([^"]+)"\)')
 # and its line in UI.FIT, or from the player's own Size. Each other SetScale says why below, one count per
 # file; a new one, or a share of the screen worked out by hand, fails.
 FIT_KEPT = {
-    "UI/Bar.lua": (1, "the bar's Size (Edit Mode)"),
+    "UI/Bar.lua": (3, "the bar's Size (Edit Mode), shrunk as one past the screen (bar.screen); a group's and an extra's Size in its bar layout"),
     "UI/BarSlot.lua": (1, "an animation's start size (the press burst)"),
     "UI/PromptPlate.lua": (1, "the prompts' Size (Edit Mode)"),
     "UI/InteractPrompt.lua": (1, "the prompts' Size (Edit Mode)"),

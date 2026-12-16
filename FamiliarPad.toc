@@ -52,6 +52,7 @@ Core\MainMenu.lua
 Core\Pieces.lua
 Core\PieceGroups.lua
 Core\Layouts.lua
+Core\BarLayouts.lua
 Core\Nameplates.lua
 Core\QuestMarks.lua
 Core\QuestItems.lua

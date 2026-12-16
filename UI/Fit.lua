@@ -59,6 +59,9 @@ UI.FIT = {
 	["edit.head"] = { "band", w = 1, h = 0.12, margin = 20 },
 	-- In play, at their starting size on the design screen (never shrunk by the rule).
 	["bar"] = { "play", w = 0.6, h = 0.35 },
+	-- (A bar layout as a whole, at the player's Size: shrunk as one only when it would pass the screen, so
+	-- nothing of it is left off; on a screen it fits it is as sized. UI/Bar.lua, Bar.ScreenFit.)
+	["bar.screen"] = { "play", w = 0.98, h = 0.6, least = 0.2 },
 	["progress"] = { "play", w = 0.5, h = 0.15 },
 	["ring"] = { "play", w = 0.5, h = 0.5 },
 }

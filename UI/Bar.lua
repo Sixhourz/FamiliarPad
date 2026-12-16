@@ -72,22 +72,54 @@ Bar.SIZE = { rest = { 208, 68 }, held = { 266, 86 } }
 Bar.SQUARE = { rest = 32, held = 40 }
 Bar.CIRCLE = { rest = 30, held = 38 }
 Bar.SHADOW = { rest = 4, held = 13 }
-local PLACES = {
-	rest = {
-		up = { -58, 17 }, down = { -58, -17 }, dleft = { -92, 0 }, dright = { -24, 0 },
-		top = { 55, 18 }, bottom = { 55, -18 }, left = { 25, 0 }, right = { 85, 0 },
-	},
-	held = {
-		up = { -75, 23 }, down = { -75, -23 }, dleft = { -119, 0 }, dright = { -31, 0 },
-		top = { 70, 23 }, bottom = { 70, -23 }, left = { 32, 0 }, right = { 108, 0 },
-	},
-}
+-- (The places of a group's buttons and where the sets sit are bar layout data now: Core/BarLayouts.lua.)
+local Layouts = ns.BarLayouts
+local PLACES = Layouts.ARRANGEMENTS.forever
 Bar.PLACES = PLACES
-Bar.WHERE = { [""] = { 0, 58 }, LT = { -195, 0 }, RT = { 195, 0 }, LTRT = { 0, -58 } }
+Bar.WHERE = Layouts.WHERE.cross
+
+-- What the bar draws: a bar layout (Core/BarLayouts.lua), seen through a view that adds its box for Edit
+-- Mode and where each set sits. One view per bar layout table, so the same layout is the same view.
+local views = setmetatable({}, { __mode = "k" })
+local function Box(layout)
+	if layout.size then
+		return { layout.size[1], layout.size[2] }
+	end
+	local wide, tall = 150, 65
+	for _, piece in ipairs(layout.pieces) do
+		local w, h = 0, 0
+		if piece.kind == "group" then
+			w, h = 140 * (piece.size or 1), 50 * (piece.size or 1)
+		elseif piece.kind == "art" then
+			local art = Layouts.ArtOf(piece.art) or {}
+			w, h = (piece.w or art.w or 0) * (piece.size or 1) / 2, (piece.h or art.h or 0) * (piece.size or 1) / 2
+		end
+		wide = math.max(wide, math.abs(piece.x or 0) + w)
+		tall = math.max(tall, math.abs(piece.y or 0) + h)
+	end
+	return { wide * 2, tall * 2 }
+end
+local function View(layout)
+	local view = views[layout]
+	if not view then
+		view = { layout = layout, size = Box(layout), where = {} }
+		for _, piece in ipairs(layout.pieces) do
+			if piece.kind == "group" then
+				local sets = piece.shows == "held" and { "", "LT", "RT", "LTRT" } or { piece.shows }
+				for _, set in ipairs(sets) do
+					view.where[set] = view.where[set] or { piece.x or 0, piece.y or 0 }
+				end
+			end
+		end
+		views[layout] = view
+	end
+	return view
+end
+Bar.View = View
 Bar.LAYOUTS = {
-	cross = { where = Bar.WHERE, size = { 680, 220 } },
-	row = { where = { [""] = { -420, 0 }, LT = { -140, 0 }, RT = { 140, 0 }, LTRT = { 420, 0 } }, size = { 1140, 130 } },
-	compact = { where = { [""] = { 0, 0 }, LT = { 0, 0 }, RT = { 0, 0 }, LTRT = { 0, 0 } }, size = { 300, 130 } },
+	cross = View(Layouts.Get("Cross")),
+	row = View(Layouts.Get("Row")),
+	compact = View(Layouts.Get("Compact")),
 }
 function Bar.Layout()
 	-- (While a button is being bound, Quick Bind or the spellbook's Bind, the bar opens to all
@@ -96,7 +128,10 @@ function Bar.Layout()
 	if Bar.binding then
 		return Bar.LAYOUTS.cross
 	end
-	return Bar.LAYOUTS[ns.db and ns.db.bar and ns.db.bar.layout or "cross"] or Bar.LAYOUTS.cross
+	if Bar.testing then
+		return View(Bar.testing)
+	end
+	return View(select(2, Layouts.Shown()))
 end
 Bar.SLOTS = { "dleft", "up", "dright", "down", "left", "top", "right", "bottom" }
 
@@ -234,16 +269,23 @@ local function Atlas(texture, atlas)
 end
 
 local function PlaceSlot(bar, slot, state)
-	local size = (slot.square and Bar.SQUARE or Bar.CIRCLE)[state]
+	local button = slot.button
+	local size = (slot.square and Bar.SQUARE or Bar.CIRCLE)[state] * (button and button.size or 1)
 	local dip = 0
 	if slot.pressed then
 		-- (Forever's: 4 smaller, and half of that lower.)
 		size = size - Set("pressShrink")
 		dip = math.floor(Set("pressShrink") / 2 + 0.5)
 	end
-	local place = PLACES[state][slot.spot]
+	local x, y
+	if button then
+		x, y = state == "held" and button.hx or button.x, state == "held" and button.hy or button.y
+	else
+		local place = PLACES[state][slot.spot]
+		x, y = place[1], place[2]
+	end
 	slot:ClearAllPoints()
-	slot:SetPoint("CENTER", bar, "CENTER", place[1], place[2] - dip)
+	slot:SetPoint("CENTER", bar, "CENTER", x, y - dip)
 	Slot.Size(slot, size, state)
 	local shadow = Bar.SHADOW[state]
 	local piece = state == "held" and slot.focus or slot.shadow
@@ -293,7 +335,15 @@ function Bar.ShoulderHeld()
 	return ShoulderShown("", nil)
 end
 
+local FillInner
+-- (A button hidden in its group keeps its place and never shows.)
 local function FillSlot(slot, layer)
+	FillInner(slot, layer)
+	if slot.hidden then
+		slot:Hide()
+	end
+end
+function FillInner(slot, layer)
 	local cover = ns.LayerCover and ns.LayerCover(layer)
 	local shoulder = ShoulderShown(layer, cover)
 	local own = shoulder and ns.ShoulderOwn(shoulder, slot.spot) and Bar.Shows(shoulder, slot.spot) or nil
@@ -349,10 +399,19 @@ local function FillSlot(slot, layer)
 	slot:SetShown(action ~= nil or Set("empty") or binding)
 end
 
--- Bars ----------------------------------------------------------------------------------------
+-- Groups --------------------------------------------------------------------------------------
+-- A group of the bar layout is drawn as one frame per set it can show (a "face"): one for a group that
+-- shows one set, one for nothing held and one per set followed for a group that shows whatever is held
+-- (only the face of the set held now shows). Each face holds the group's buttons as slots
+-- (UI/BarSlot.lua). Faces are kept in a pool and handed out again when the bar layout changes, so a
+-- change makes no new frames once the pool is big enough.
 
-local bars = {}
+local faces = {} -- the faces in use, in the bar layout's order
+local bars = {} -- set -> the first face showing it (Quick Bind, the samples, the tests ask by set)
 Bar.bars = bars
+Bar.faces = faces
+local pool = {}
+local arts, artPool = {}, {}
 
 -- Double Tap (Core/DoubleTap.lua): while a Double Tap set is held, its trigger's own bar (left for
 -- LT, right for RT) shows that set, lit as a held bar is, with the trigger's picture twice. Not
@@ -365,13 +424,16 @@ local function Shown(layer)
 end
 Bar.ShownLayer = Shown
 
-local function MakeBar(layer)
+-- The set a slot shows: its button's own (cluster style), else its face's (or the Double Tap set in its place).
+local function SlotLayer(face, slot)
+	return slot.button and slot.button.shows or Shown(face.layer)
+end
+
+local function MakeFace()
 	local bar = CreateFrame("Frame", nil, root)
 	UI.Name(bar, "bar.layer")
-	bar.layer = layer
 	-- (Wider than the art: the D-pad's left slot reaches past the bar's back, as on Forever's.)
 	bar:SetSize(280, 100)
-	bar:SetPoint("CENTER", root, "CENTER", Bar.WHERE[layer][1], Bar.WHERE[layer][2])
 	-- (Forever's bar has this frame too, LeftButtonFrame / RightButtonFrame in
 	-- actionbartemplates.xml, but always hidden: both of actionbarstyles.lua's styles Hide it.
 	-- Shown, it drew a dark box behind each bar, seen in the game 8 Dec. Kept hidden, for its size.)
@@ -387,10 +449,9 @@ local function MakeBar(layer)
 	bar.keybind:SetPoint("CENTER")
 	bar.keybind:Hide()
 	bar.slots = {}
-	for _, spot in ipairs(Bar.SLOTS) do
-		bar.slots[spot] = Slot.Make(bar, spot)
-	end
-	bars[layer] = bar
+	bar.made = {} -- (every slot it has made, by button and shape: kept for the next bar layout)
+	bar.triggerSet = {}
+	bar.triggers = {}
 	return bar
 end
 
@@ -398,13 +459,13 @@ end
 -- ModifierIcons (actionbartemplates.xml: the game's button picture, 24, 35 under the bar's
 -- middle; the pair with the game's plus between), with the flash on top (62) and the glow
 -- behind (88) (actionbarfocusfx.lua).
-local triggers = {}
+local triggers = {} -- (the first face's of each: lt, rt, both1, both2)
 Bar.triggers = triggers
-local function MakeTrigger(key, side, layer, x)
-	local trigger = CreateFrame("Frame", nil, bars[layer])
+local function MakeTrigger(bar, side, x)
+	local trigger = CreateFrame("Frame", nil, bar)
 	UI.Name(trigger, "bar.trigger", "overlay")
 	trigger:SetSize(24, 24)
-	trigger:SetPoint("CENTER", bars[layer], "CENTER", x, -35)
+	trigger:SetPoint("CENTER", bar, "CENTER", x, -35)
 	trigger.side, trigger.spot = side, side == "L" and "lt" or "rt"
 	trigger.behind = Atlas(trigger:CreateTexture(nil, "BACKGROUND"), "gamepad-actionbar-fx-trigger-behind")
 	trigger.behind:SetSize(88, 88)
@@ -420,14 +481,159 @@ local function MakeTrigger(key, side, layer, x)
 	trigger.twin = UI.Glyph(trigger, 24)
 	trigger.twin:SetPoint("LEFT", trigger, "RIGHT", 2, 0)
 	trigger.twin:Hide()
-	triggers[key] = trigger
 	return trigger
 end
+
+-- The held buttons' pictures under a face, for its set: which triggers, and when each lights.
+-- (A trigger's picture lights while its trigger is down: LT's under the LT bar lights with LT + RT too.)
+local TRIGGER_SETS = {
+	LT = { { "lt", "L", 0, { LT = true, LTRT = true } } },
+	RT = { { "rt", "R", 0, { RT = true, LTRT = true } } },
+	LTRT = { { "both1", "L", -20, { LTRT = true } }, { "both2", "R", 20, { LTRT = true } } },
+}
+TRIGGER_SETS.LTLT, TRIGGER_SETS.RTRT = TRIGGER_SETS.LT, TRIGGER_SETS.RT
+local function FaceTriggers(bar, set, on)
+	for _, trigger in ipairs(bar.triggers) do
+		trigger:Hide()
+	end
+	wipe(bar.triggers)
+	if bar.plus then
+		bar.plus:Hide()
+	end
+	if not on then
+		return
+	end
+	for _, info in ipairs(TRIGGER_SETS[set] or {}) do
+		local trigger = bar.triggerSet[info[1]]
+		if not trigger then
+			trigger = MakeTrigger(bar, info[2], info[3])
+			bar.triggerSet[info[1]] = trigger
+		end
+		trigger.key, trigger.lights = info[1], info[4]
+		trigger:Show()
+		table.insert(bar.triggers, trigger)
+		triggers[info[1]] = triggers[info[1]] or trigger
+	end
+	if set == "LTRT" then
+		-- (The pair under the bottom bar: 24, the plus of 8 between, 4 away on each side.)
+		if not bar.plus then
+			bar.plus = Atlas(bar:CreateTexture(nil, "ARTWORK"), ns.GLYPH_PLUS)
+			bar.plus:SetSize(8, 8)
+			bar.plus:SetPoint("CENTER", bar, "CENTER", 0, -35)
+		end
+		bar.plus:Show()
+	end
+end
+
+-- A face's slots: the group's buttons, each made once per face, button and shape.
+local SHAPE_SQUARE = { square = true, round = false }
+local function FaceSlots(bar, group)
+	for _, slot in pairs(bar.slots) do
+		slot:Hide()
+		slot.button = nil
+	end
+	wipe(bar.slots)
+	for _, button in ipairs(Layouts.Buttons(group)) do
+		local shape = button.shape or group.shape
+		local square = SHAPE_SQUARE[shape or "forever"]
+		local made = button.b .. ":" .. tostring(square) .. ":" .. button.key
+		local slot = bar.made[made]
+		if not slot then
+			slot = Slot.Make(bar, button.b, square)
+			bar.made[made] = slot
+		end
+		slot.button = button
+		slot.hidden = button.hide or nil
+		bar.slots[button.key] = slot
+	end
+end
+
+-- Builds the faces for a view: every group of its bar layout (but a hidden one), the art and the extras.
+local built, builtRevision
+local PlaceExtras, PlaceArt -- (below)
+local function Build(view)
+	for _, bar in ipairs(faces) do
+		bar:Hide()
+		bar.group = nil
+		table.insert(pool, bar)
+	end
+	wipe(faces)
+	wipe(bars)
+	wipe(triggers)
+	for _, piece in ipairs(view.layout.pieces) do
+		if piece.kind == "group" and not piece.hidden and piece.shown ~= "hidden" then
+			local sets = { piece.shows }
+			if piece.shows == "held" then
+				sets = { "" }
+				for _, set in ipairs(Layouts.FOLLOWS) do
+					if piece.follows and piece.follows[set] then
+						table.insert(sets, set)
+					end
+				end
+			end
+			local size = piece.size or 1
+			for _, set in ipairs(sets) do
+				local bar = table.remove(pool, 1) or MakeFace()
+				bar.group, bar.layer, bar.follows = piece, set, piece.shows == "held"
+				bar.state = nil
+				bar:SetScale(size)
+				bar:ClearAllPoints()
+				bar:SetPoint("CENTER", root, "CENTER", (piece.x or 0) / size, (piece.y or 0) / size)
+				FaceSlots(bar, piece)
+				FaceTriggers(bar, set, piece.heldPicture ~= false)
+				table.insert(faces, bar)
+				bars[set] = bars[set] or bar
+			end
+		end
+	end
+	PlaceArt(view.layout)
+	PlaceExtras(view.layout)
+	built, builtRevision = view, Layouts.revision
+	-- (What the slots show and how they look: drawn for the new faces.)
+	Bar.Glyphs()
+	Bar.Refresh()
+	ns.Log("bar", "drawn from %d pieces: %d faces", #view.layout.pieces, #faces)
+end
+
+-- The set a face of a whatever-is-held group shows now: the one held, if it follows it, else nothing held.
+local function Current(bar, layer)
+	local follows = bar.group.follows or {}
+	if doubleTap and follows[doubleTap] then
+		return doubleTap
+	end
+	return follows[layer] and layer or ""
+end
+
+-- Whether a face shows now, with layer held (Visible: always, while held, while not, while nothing is held).
+local function FaceShown(bar, layer)
+	local mine = bar.layer
+	if bar.follows then
+		local now = Current(bar, layer)
+		if mine ~= now then
+			return false
+		end
+		if binding then
+			return true
+		end
+		local shown = bar.group.shown
+		local isHeld = now ~= "" or layer == ""
+		return shown == "always" or (shown == "held" and isHeld) or (shown == "notheld" and not isHeld)
+			or (shown == "nothing" and layer == "")
+	end
+	if binding then
+		return true
+	end
+	local shown = bar.group.shown
+	local isHeld = mine == layer or (doubleTap ~= nil and mine == doubleTap)
+	return shown == "always" or (shown == "held" and isHeld) or (shown == "notheld" and not isHeld)
+		or (shown == "nothing" and layer == "")
+end
+Bar.FaceShown = FaceShown
 
 -- The look of each bar for the layer held now.
 -- (held and binding are declared at the top: the slot fills above read binding.)
 
-local function ShowBar(bar, isHeld, animate)
+local function ShowBar(bar, isHeld, animate, layer)
 	local state = isHeld and Set("expand") and "held" or "rest"
 	local size = Bar.SIZE[state]
 	bar.back:SetSize(size[1], size[2])
@@ -449,8 +655,7 @@ local function ShowBar(bar, isHeld, animate)
 			slot.shadow:SetAlpha(1)
 		end
 	end
-	local compact = Set("layout") == "compact"
-	bar:SetShown(isHeld or binding or (Set("all") and not compact))
+	bar:SetShown(FaceShown(bar, layer))
 end
 
 local function TriggerHeld(trigger, isHeld, animate)
@@ -473,6 +678,15 @@ local function TriggerHeld(trigger, isHeld, animate)
 	trigger.held = isHeld
 end
 
+-- Every slot of every face, with the set it shows: fn(slot, layer, face).
+local function EachSlot(fn)
+	for _, bar in ipairs(faces) do
+		for _, slot in pairs(bar.slots) do
+			fn(slot, SlotLayer(bar, slot), bar)
+		end
+	end
+end
+
 -- A Double Tap set held or let go (the press header's mark, Core/DoubleTap.lua): its trigger's
 -- bar shows it, or its own set again.
 function Bar.DoubleTap(layer)
@@ -491,20 +705,25 @@ function Bar.DoubleTap(layer)
 	for _, each in pairs({ was or false, layer or false }) do
 		local side = each and DOUBLE_TAP_SIDE[each]
 		if side then
-			for _, slot in pairs(bars[side].slots) do
-				FillSlot(slot, Shown(side))
+			for _, bar in ipairs(faces) do
+				if bar.layer == side then
+					for _, slot in pairs(bar.slots) do
+						FillSlot(slot, SlotLayer(bar, slot))
+					end
+					local twin = Shown(side) ~= side
+					for _, trigger in ipairs(bar.triggers) do
+						-- (The pair sits where the one picture was: each half its width aside.)
+						trigger.glyph:ClearAllPoints()
+						trigger.glyph:SetPoint("CENTER", trigger, "CENTER", twin and -13 or 0, 0)
+						trigger.twin:ClearAllPoints()
+						trigger.twin:SetPoint("CENTER", trigger, "CENTER", 13, 0)
+						if twin then
+							trigger.twin:Set(trigger.spot, "focus", ns.DeviceType())
+						end
+						trigger.twin:SetShown(twin)
+					end
+				end
 			end
-			local trigger = triggers[side:lower()]
-			local twin = Shown(side) ~= side
-			-- (The pair sits where the one picture was: each half its width aside.)
-			trigger.glyph:ClearAllPoints()
-			trigger.glyph:SetPoint("CENTER", trigger, "CENTER", twin and -13 or 0, 0)
-			trigger.twin:ClearAllPoints()
-			trigger.twin:SetPoint("CENTER", trigger, "CENTER", 13, 0)
-			if twin then
-				trigger.twin:Set(trigger.spot, "focus", ns.DeviceType())
-			end
-			trigger.twin:SetShown(twin)
 		end
 	end
 	Bar.Update(true)
@@ -522,13 +741,17 @@ function Bar.Update(animate)
 	local layer = Bar.HeldLayer()
 	local changed = layer ~= held
 	held = layer
-	for _, each in ipairs(ns.LAYERS_ORDER) do
-		ShowBar(bars[each], each == layer, animate and changed)
+	for _, bar in ipairs(faces) do
+		local mine = bar.layer
+		ShowBar(bar, mine == layer or (doubleTap ~= nil and mine == doubleTap), animate and changed, layer)
+		for _, trigger in ipairs(bar.triggers) do
+			TriggerHeld(trigger, trigger.lights[layer] == true, animate)
+		end
 	end
-	TriggerHeld(triggers.lt, layer == "LT" or layer == "LTRT", animate)
-	TriggerHeld(triggers.rt, layer == "RT" or layer == "LTRT", animate)
-	TriggerHeld(triggers.both1, layer == "LTRT", animate)
-	TriggerHeld(triggers.both2, layer == "LTRT", animate)
+	for _, art in ipairs(arts) do
+		local piece = art.piece
+		art:SetShown(piece.shown == "always" or (piece.shown == "held" and (piece.shows or "") == layer))
+	end
 	if changed then
 		ns.Log("bar", "layer %s", ns.LAYER_NAME[layer])
 		Bar.Extras()
@@ -552,11 +775,9 @@ function Bar.Refresh()
 	if not root then
 		return
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		for _, slot in pairs(bars[layer].slots) do
-			FillSlot(slot, Shown(layer))
-		end
-	end
+	EachSlot(function(slot, layer)
+		FillSlot(slot, layer)
+	end)
 	RangeChecks()
 	Bar.Extras()
 	Bar.Healer()
@@ -568,14 +789,14 @@ end
 -- actions' prompts.
 local function Glyphs()
 	local device = ns.DeviceType()
-	for _, bar in pairs(bars) do
+	for _, bar in ipairs(faces) do
 		for _, slot in pairs(bar.slots) do
 			Slot.Device(slot, device)
 		end
-	end
-	for _, trigger in pairs(triggers) do
-		trigger.top:SetAtlas(Bar.TriggerAtlas(trigger.side, device))
-		trigger.glyph:Set(trigger.spot, trigger.glyph.state, device)
+		for _, trigger in ipairs(bar.triggers) do
+			trigger.top:SetAtlas(Bar.TriggerAtlas(trigger.side, device))
+			trigger.glyph:Set(trigger.spot, trigger.glyph.state, device)
+		end
 	end
 	for _, slot in ipairs(Bar.extras and Bar.extras.actions or {}) do
 		slot.keys:Set(slot.info.keys, "normal", device)
@@ -588,21 +809,62 @@ local function Glyphs()
 end
 Bar.Glyphs = Glyphs
 
+-- Art pieces: the game's own pictures from the gallery, never taking a press or the mouse.
+function PlaceArt(layout)
+	for _, art in ipairs(arts) do
+		art:Hide()
+		table.insert(artPool, art)
+	end
+	wipe(arts)
+	local level = root:GetFrameLevel() or 1
+	for _, piece in ipairs(layout.pieces) do
+		local entry = piece.kind == "art" and Layouts.ArtOf(piece.art)
+		if entry and piece.shown ~= "hidden" then
+			local art = table.remove(artPool, 1)
+			if not art then
+				art = CreateFrame("Frame", nil, root)
+				UI.Name(art, "bar.art", "overhang")
+				art.texture = art:CreateTexture(nil, "ARTWORK")
+				art.texture:SetAllPoints()
+			end
+			local size = piece.size or 1
+			art.piece = piece
+			art:SetSize((piece.w or entry.w) * size, (piece.h or entry.h) * size)
+			art:ClearAllPoints()
+			art:SetPoint("CENTER", root, "CENTER", piece.x or 0, piece.y or 0)
+			art:SetFrameLevel(piece.order == "front" and level + 20 or level)
+			art.texture:SetAtlas(entry.atlas)
+			art.texture:SetTexCoord(piece.flip and 1 or 0, piece.flip and 0 or 1, 0, 1)
+			art:SetAlpha(piece.alpha or 1)
+			art:Show()
+			table.insert(arts, art)
+		end
+	end
+end
+Bar.arts = arts
+
+-- The bar's box on the screen: its view's, and how much it is shrunk to fit a smaller screen. A bar layout
+-- wider or taller than the screen is shrunk as one, never cut off (the design doc's "A bar layout on another
+-- screen"); on a screen it fits it is as the player sized it.
+function Bar.ScreenFit(view, scale)
+	return (UI.FitScale("bar.screen", view.size[1] * scale, view.size[2] * scale))
+end
+
 -- Where the bar sits and how big: bottom middle by default; once Edit Mode moves it, its
 -- middle is ns.db.bar.at, from the middle of the screen.
 function Bar.Place()
 	if not root then
 		return
 	end
-	-- (The layout: where each bar sits in the bar's box, and the box's size for Edit Mode.)
-	local layout = Bar.Layout()
-	root:SetSize(layout.size[1], layout.size[2])
-	for layer, bar in pairs(bars) do
-		bar:ClearAllPoints()
-		bar:SetPoint("CENTER", root, "CENTER", layout.where[layer][1], layout.where[layer][2])
+	-- (The bar layout: its faces, art and extras are drawn again only when it changed.)
+	local view = Bar.Layout()
+	if view ~= built or builtRevision ~= Layouts.revision then
+		Build(view)
 	end
+	root:SetSize(view.size[1], view.size[2])
 	root:ClearAllPoints()
 	local scale = Set("scale")
+	scale = scale * Bar.ScreenFit(view, scale)
 	local at = Set("at")
 	-- (Until Edit Mode moves it, it sits where the game's bar is: the same middle, so every part
 	-- lines up with the game's, flyouts too.)
@@ -745,21 +1007,32 @@ local CLASS_ACTIONS = {
 	{ key = "RightClassAction", x = 138, keys = { "rb", "rt" } },
 }
 
+-- (Each extra is a piece of the bar layout: a holder at its place, sized with it, hidden with it. Its
+-- parts sit round the holder's middle as they sat round their set's bar in Forever's places.)
+local function Holder(name)
+	local holder = CreateFrame("Frame", nil, root)
+	UI.Name(holder, name, "overhang")
+	holder:SetSize(1, 1)
+	return holder
+end
+
 local function MakeExtras()
 	extras = { shoulders = {}, actions = {} }
 	Bar.extras = extras
+	local shoulders = Holder("bar.shoulders")
+	extras.shouldersHolder = shoulders
 	for _, info in ipairs(SHOULDERS) do
 		local shoulder = {}
-		shoulder.bg = root:CreateTexture(nil, "BACKGROUND", nil, -1)
+		shoulder.bg = shoulders:CreateTexture(nil, "BACKGROUND", nil, -1)
 		shoulder.bg:SetAtlas(info.bg, true)
-		shoulder.bg:SetPoint(info.point, bars[""], "CENTER", info.x, 42)
-		shoulder.icon = root:CreateTexture(nil, "BACKGROUND")
+		shoulder.bg:SetPoint(info.point, shoulders, "CENTER", info.x, 42)
+		shoulder.icon = shoulders:CreateTexture(nil, "BACKGROUND")
 		shoulder.icon:SetAtlas(info.icon, true)
 		shoulder.icon:SetPoint("CENTER", shoulder.bg)
 		-- (What a tap of the shoulder does, when it is something else than the default: a real
 		-- slot, so its cooldown, its press, grey when it can't be used, its cast and its glow show
 		-- as on any other. A bare picture showed none of it: the author, 11 Dec 8:43 AM.)
-		shoulder.own = Slot.Make(root, nil, false)
+		shoulder.own = Slot.Make(shoulders, nil, false)
 		UI.Name(shoulder.own, "bar.shoulder", "overhang")
 		Slot.Size(shoulder.own, SHOULDER_SLOT, "rest")
 		shoulder.own:SetPoint("CENTER", shoulder.bg)
@@ -773,7 +1046,7 @@ local function MakeExtras()
 		-- all come in a button of their own (gamepad-ps-triggerl1, gamepad-ps-32x-l1,
 		-- Gamepad_Ltr_LShoulder_64), which read as a button on a button (the author, 14 Dec: "I just
 		-- want the label"), and it has no empty-slot art for a shoulder.)
-		shoulder.glyph = CreateFrame("Frame", nil, root)
+		shoulder.glyph = CreateFrame("Frame", nil, shoulders)
 		UI.Name(shoulder.glyph, "bar.shoulderglyph")
 		shoulder.glyph:SetSize(SHOULDER_SLOT, SHOULDER_SLOT)
 		shoulder.glyph:SetPoint("CENTER", shoulder.bg)
@@ -786,7 +1059,7 @@ local function MakeExtras()
 			return label
 		end
 		shoulder.glyph:Hide()
-		shoulder.lit = root:CreateTexture(nil, "OVERLAY")
+		shoulder.lit = shoulders:CreateTexture(nil, "OVERLAY")
 		shoulder.lit:SetAtlas(info.lit, true)
 		shoulder.lit:SetPoint("CENTER", shoulder.bg)
 		shoulder.lit:Hide()
@@ -794,13 +1067,15 @@ local function MakeExtras()
 		table.insert(extras.shoulders, shoulder)
 	end
 	local size = Bar.CIRCLE.held
+	local actions = Holder("bar.classactions")
+	extras.actionsHolder = actions
 	for _, info in ipairs(CLASS_ACTIONS) do
 		-- (The holder is as big as what it holds: the slot, and the two buttons' pictures with
 		-- their middle 30 under the slot's.)
-		local holder = CreateFrame("Frame", nil, root)
+		local holder = CreateFrame("Frame", nil, actions)
 		UI.Name(holder, "bar.classaction", "overhang")
 		holder:SetSize(64, size / 2 + 30 + 12)
-		holder:SetPoint("TOP", bars.LTRT, "CENTER", info.x, -50 + size / 2)
+		holder:SetPoint("TOP", actions, "CENTER", info.x, -50 + size / 2)
 		local slot = Slot.Make(holder, nil, false)
 		slot:SetPoint("TOP", holder, "TOP")
 		Slot.Size(slot, size, "rest")
@@ -812,6 +1087,28 @@ local function MakeExtras()
 		slot.holder = holder
 		table.insert(extras.actions, slot)
 	end
+end
+
+-- Where the extras sit, from the bar layout's extra pieces (one that isn't there is hidden).
+function PlaceExtras(layout)
+	if not extras then
+		return
+	end
+	local place = {}
+	for _, piece in ipairs(layout.pieces) do
+		if piece.kind == "extra" then
+			place[piece.id] = piece
+		end
+	end
+	for id, holder in pairs({ shoulders = extras.shouldersHolder, classActions = extras.actionsHolder }) do
+		local piece = place[id]
+		local size = piece and piece.size or 1
+		holder:SetScale(size)
+		holder:ClearAllPoints()
+		holder:SetPoint("CENTER", root, "CENTER", (piece and piece.x or 0) / size, (piece and piece.y or 0) / size)
+		holder:SetShown(piece ~= nil and not piece.hidden)
+	end
+	extras.place = place
 end
 
 function Bar.Extras()
@@ -881,8 +1178,10 @@ local function Release(spot, entry)
 		return
 	end
 	down[spot] = nil
-	Slot.Press(entry.slot, false)
-	PlaceSlot(entry.bar, entry.slot, entry.bar.state or "rest")
+	for _, each in ipairs(entry.list) do
+		Slot.Press(each.slot, false)
+		PlaceSlot(each.bar, each.slot, each.bar.state or "rest")
+	end
 end
 
 -- A shoulder's release can be lost: a window that takes the pad's keys (the bags, the chat
@@ -917,8 +1216,12 @@ function Bar.Press(layer, spot, isDown)
 			shoulderWatch = life.Ticker(0.1, WatchShoulders)
 		end
 		if root then
-			for _, slot in pairs(bars[""].slots) do
-				FillSlot(slot, "")
+			for _, bar in ipairs(faces) do
+				for _, slot in pairs(bar.slots) do
+					if SlotLayer(bar, slot) == "" then
+						FillSlot(slot, "")
+					end
+				end
 			end
 		end
 	end
@@ -933,15 +1236,24 @@ function Bar.Press(layer, spot, isDown)
 		if entry then
 			Release(spot, entry)
 		end
-		local bar = layer and bars[layer]
-		local slot = bar and bar.slots[spot]
-		if not slot then
+		-- (Every slot of that button on that set, wherever the bar layout put it.)
+		local list = {}
+		for _, bar in ipairs(faces) do
+			for _, slot in pairs(bar.slots) do
+				if layer and slot.spot == spot and (slot.button and slot.button.shows or bar.layer) == layer then
+					list[#list + 1] = { bar = bar, slot = slot }
+				end
+			end
+		end
+		if #list == 0 then
 			return
 		end
-		entry = { bar = bar, slot = slot, at = GetTime() }
+		entry = { list = list, at = GetTime() }
 		down[spot] = entry
-		Slot.Press(slot, true)
-		PlaceSlot(bar, slot, bar.state or "rest")
+		for _, each in ipairs(list) do
+			Slot.Press(each.slot, true)
+			PlaceSlot(each.bar, each.slot, each.bar.state or "rest")
+		end
 	elseif entry then
 		local stretch = UI.Live and UI.Live.Stretch and UI.Live.Stretch() or 1
 		local left = (Set("pressTime") or 0) * stretch - (GetTime() - entry.at)
@@ -962,7 +1274,7 @@ local function Binding(on, quick)
 	local opened = (Bar.binding or false) ~= (on or false)
 	binding = on
 	Bar.binding = on or nil
-	if opened and Bar.LAYOUTS[Set("layout") or "cross"] ~= Bar.LAYOUTS.cross and not InCombatLockdown() then
+	if opened and not InCombatLockdown() then
 		Bar.Place()
 	end
 	local edit = ns.Game.EditFrame()
@@ -1005,7 +1317,7 @@ end
 -- The slot a button has on the bar (a shoulder layer's are on the Button bar), or nil.
 function Bar.SlotOf(layer, spot)
 	local bar = bars[QUICK_TRIGGERS[layer] or ""]
-	return bar and bar.slots[spot] or nil
+	return bar and (bar.slots[spot] or nil) or nil
 end
 
 -- Looking again -------------------------------------------------------------------------------
@@ -1018,8 +1330,8 @@ local function Each(fn, key, value)
 	if not root then
 		return
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		for _, slot in pairs(bars[layer].slots) do
+	for _, bar in ipairs(faces) do
+		for _, slot in pairs(bar.slots) do
 			if not slot.mirrored and (key == nil or slot[key] == value) then
 				fn(slot)
 			end
@@ -1039,13 +1351,11 @@ local function Mirrors()
 	if not root then
 		return
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		for _, slot in pairs(bars[layer].slots) do
-			if slot.mirrored then
-				FillSlot(slot, Shown(layer))
-			end
+	EachSlot(function(slot, layer)
+		if slot.mirrored then
+			FillSlot(slot, layer)
 		end
-	end
+	end)
 	Bar.Extras()
 end
 
@@ -1054,13 +1364,11 @@ function Bar.Face()
 	if not root then
 		return
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		for _, slot in pairs(bars[layer].slots) do
-			if slot.mirrored and not (ns.LayerCover and ns.LayerCover(layer)) then
-				FillSlot(slot, Shown(layer))
-			end
+	EachSlot(function(slot, layer, bar)
+		if slot.mirrored and not (ns.LayerCover and ns.LayerCover(bar.layer)) then
+			FillSlot(slot, layer)
 		end
-	end
+	end)
 	Wake()
 end
 
@@ -1072,8 +1380,8 @@ local function Polled()
 	if not UnitExists("target") then
 		return false
 	end
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		for _, slot in pairs(bars[layer].slots) do
+	for _, bar in ipairs(faces) do
+		for _, slot in pairs(bar.slots) do
 			if slot.kind == "spell" and not slot.mirrored then
 				return true
 			end
@@ -1141,14 +1449,15 @@ function Bar.Reach()
 	for _, shoulder in ipairs(extras.shoulders) do
 		shown = shown or shoulder.bg:IsShown()
 	end
-	if not shown then
+	local piece = extras.place and extras.place.shoulders
+	if not (shown and piece and extras.shouldersHolder:IsShown()) then
 		return 0, 0
 	end
 	local layout = Bar.Layout()
-	local at = layout.where[""]
+	local size = piece.size or 1
 	local scale = root:GetScale() or 1
-	local up = math.max(0, at[2] + 42 + 45 - layout.size[2] / 2)
-	local side = math.max(0, math.abs(at[1]) + 108 + 50 - layout.size[1] / 2)
+	local up = math.max(0, piece.y + (42 + 45) * size - layout.size[2] / 2)
+	local side = math.max(0, math.abs(piece.x) + (108 + 50) * size - layout.size[1] / 2)
 	return up * scale, side * scale
 end
 
@@ -1211,7 +1520,10 @@ function Bar.LivePlay()
 	if not (root and Bar.live and livePart) then
 		return
 	end
-	local bar, trigger = bars.LT, triggers.lt
+	local bar, trigger = bars.LT or bars[""], triggers.lt
+	if not (bar and trigger) then
+		return
+	end
 	if livePart == "shadow" then
 		for _, slot in pairs(bar.slots) do
 			Fade(slot.focus, 1, Set("shadowTo"), Set("shadowTime"))
@@ -1309,7 +1621,10 @@ function Bar.LiveWatch(part)
 	if not root then
 		return nil
 	end
-	local bar, trigger = bars.LT, triggers.lt
+	local bar, trigger = bars.LT or bars[""], triggers.lt
+	if not (bar and trigger) then
+		return nil
+	end
 	if part == "shadow" or part == "held" then
 		return bar.back, part == "shadow" and "the slots' shadows" or "the held bar"
 	elseif part == "flash" then
@@ -1331,17 +1646,6 @@ function Bar.Make()
 	root:SetSize(680, 220)
 	root:SetFrameStrata("MEDIUM")
 	Bar.root = root
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		MakeBar(layer)
-	end
-	MakeTrigger("lt", "L", "LT", 0)
-	MakeTrigger("rt", "R", "RT", 0)
-	-- (The pair under the bottom bar: 24, the plus of 8 between, 4 away on each side.)
-	MakeTrigger("both1", "L", "LTRT", -20)
-	MakeTrigger("both2", "R", "LTRT", 20)
-	local plus = Atlas(bars.LTRT:CreateTexture(nil, "ARTWORK"), ns.GLYPH_PLUS)
-	plus:SetSize(8, 8)
-	plus:SetPoint("CENTER", bars.LTRT, "CENTER", 0, -35)
 	MakeExtras()
 	UI.AddRoot(root, true)
 	Glyphs()
@@ -1469,6 +1773,32 @@ life.Listen("INTERACT_MARK", function() Bar.Refresh() end)
 life.Listen("BINDS_APPLIED", function() Bar.Refresh() end)
 life.Listen("BINDS_DRAWN", function() Bar.Refresh() end) -- (keys waiting on a game window: Core/Press.lua)
 life.Listen("DOUBLE_TAP", function(_, layer) Bar.DoubleTap(layer) end)
+-- A bar layout picked, previewed, saved, renamed or deleted (Core/BarLayouts.lua): drawn again.
+life.Listen("BAR_LAYOUT_CHANGED", function() Bar.Apply() end)
+
+-- /fpad bar test: the 96-button test bar (16 groups of 6, every set), for its cost in the game's profiler
+-- (/fpad check's step); again, or /reload, puts the picked one back. /fpad bar reset: Cross for every spec.
+function Bar.Test(on)
+	if on == nil then
+		on = not Bar.testing
+	end
+	Bar.testing = on and Layouts.FullTest() or nil
+	Bar.Apply()
+	return Bar.testing ~= nil
+end
+life.Command("bar", function(args)
+	local word = (args or ""):match("^%s*(%S*)"):lower()
+	if word == "test" then
+		local on = Bar.Test()
+		ns.Print(on and "bar test: 96 buttons in 16 groups. Fight for 30 s, then /fpad perf; /fpad bar test again to put yours back."
+			or "bar test: off, your bar layout is back.")
+	elseif word == "reset" then
+		Layouts.Reset()
+		ns.Print("bar: Cross, for every spec.")
+	else
+		ns.Print("bar: %s. /fpad bar reset: Cross; /fpad bar test: the 96-button test bar.", (Layouts.Shown()))
+	end
+end, "the bar layout: reset (Cross), test (96 buttons, for its cost)")
 
 -- Healer {dpad} (Core/Healer.lua): who the next helpful spell goes to, above the D-pad of the
 -- Button bar, grey when dead, offline or out of range; the D-pad's slots follow the switch.
@@ -1476,30 +1806,36 @@ function Bar.Healer()
 	if not root then
 		return
 	end
+	-- (Above D-pad up of the first group showing nothing held, else above that group, else the bar.)
 	local bar = bars[""]
-	if not bar.healerName then
-		bar.healerName = UI.Text(bar, "GameFontHighlightSmall", UI.COLOR.text)
-		UI.Name(bar.healerName, "bar.healer")
-		bar.healerName:SetPoint("BOTTOM", bar.slots.up, "TOP", 0, 6)
-		bar.healerName:SetWordWrap(false)
+	if not Bar.healerName then
+		Bar.healerName = UI.Text(root, "GameFontHighlightSmall", UI.COLOR.text)
+		UI.Name(Bar.healerName, "bar.healer")
+		Bar.healerName:SetWordWrap(false)
+	end
+	local text = Bar.healerName
+	local over = bar and (bar.slots.up or bar) or root
+	if text.over ~= over then
+		text.over = over
+		text:ClearAllPoints()
+		text:SetPoint("BOTTOM", over, "TOP", 0, 6)
 	end
 	local who = ns.HealerWho and ns.HealerWho()
 	local name = who and UI.HealerName and UI.HealerName(who)
-	bar.healerName:SetText(name and (name .. (who == "target" and " (Target)" or "")) or "")
-	bar.healerName:SetShown(name ~= nil)
+	text:SetText(name and (name .. (who == "target" and " (Target)" or "")) or "")
+	text:SetShown(name ~= nil)
 	local picking = ns.HealerPick and ns.HealerPick() ~= nil
 	if picking ~= (Bar.picking or false) then
 		Bar.picking = picking
-		for spot in pairs(ns.DPAD_DIRS) do
-			local slot = bar.slots[spot]
-			if slot then
+		EachSlot(function(slot, layer)
+			if layer == "" and ns.DPAD_DIRS[slot.spot] then
 				FillSlot(slot, "")
 			end
-		end
+		end)
 	end
 end
 function Bar.HealerName()
-	local text = bars[""] and bars[""].healerName
+	local text = Bar.healerName
 	return text and text:IsShown() and text:GetText() or nil
 end
 life.Listen("HEALER_PICK", function() Bar.Healer() end)

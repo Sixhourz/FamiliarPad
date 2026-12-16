@@ -81,6 +81,25 @@ ns.UPGRADES = {
 		end
 		db.emulateBefore = nil
 	end },
+	-- 6 (16 Dec): the bar becomes a bar layout (Core/BarLayouts.lua). Cross, Row and Compact are read from
+	-- bar.layout as before; Cross or Row with Show All Bars Off becomes a bar layout of the player's own that
+	-- draws the same (each group only while its set is held), picked for the account.
+	[6] = { account = function(db)
+		local bar = type(db.bar) == "table" and db.bar
+		if not (bar and bar.all == false and bar.layout ~= "compact") then
+			return
+		end
+		local key = bar.layout == "row" and "row" or "cross"
+		local layout = ns.BarLayouts.Validate(ns.BarLayouts.HeldOnly(key))
+		if not layout then
+			return
+		end
+		local name = (key == "row" and "Row" or "Cross") .. " (Custom)"
+		db.barLayouts = type(db.barLayouts) == "table" and db.barLayouts or {}
+		db.barLayouts[name] = db.barLayouts[name] or layout
+		db.barLayoutPick = name
+		bar.all = true
+	end },
 }
 ns.SETTINGS_VERSION = #ns.UPGRADES
 
