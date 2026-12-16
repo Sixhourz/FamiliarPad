@@ -74,8 +74,9 @@ function Run(ns)
 	equal(#pieces, 2, "an explored piece 300 wide: two tiles")
 	equal(pieces[2].x .. "," .. pieces[2].width .. "," .. pieces[2].right, "456,44,0.6875", "its last tile: 44 wide of a 64 file, as the game's")
 	equal(pieces[1].bottom, 100 / 128, "100 tall of a 128 file")
-	equal(Peek.ShortName("Wolves Across the Border"), "Wolves Across", "a long name cut at a word")
+	equal(Peek.ShortName("Hunting the Riverpaw Gnolls"), "Hunting the Riverpaw Gnolls", "a usual name whole (seen cut to two words in the game, 16 Dec)")
 	equal(Peek.ShortName("Kobold Candles"), "Kobold Candles", "a short one whole")
+	equal(Peek.ShortName("The Very Long Name of a Quest That Goes On"), "The Very Long Name of a Quest...", "a very long one cut at a word, with ...")
 
 	-- 1, 2. Held.
 	local before = Keys()
@@ -105,6 +106,19 @@ function Run(ns)
 	equal(math.floor(ax + 0.5) .. "," .. math.floor(ay + 0.5), math.floor(0.5 * width + 0.5) .. "," .. math.floor(-0.25 * height + 0.5), "the arrow where the game's position is")
 	-- Quests: the watched ones only, the followed one in gold.
 	equal(Peek.questsShown, 3, "the three tracked quests, not the one not watched")
+	local atlases = {}
+	for _, region in ipairs({ frame:GetChildren() }) do
+		for _, tex in ipairs({ region:GetRegions() }) do
+			if tex:IsShown() and tex.GetAtlas and tex:GetAtlas() then
+				atlases[tex:GetAtlas()] = (atlases[tex:GetAtlas()] or 0) + 1
+			end
+		end
+	end
+	equal(atlases[Peek.QUEST], 2, "two quests on the game's round back")
+	equal(atlases[Peek.QUEST_FOLLOWED], 1, "the followed one on the game's followed back")
+	equal(atlases["Quest-In-Progress-Icon-yellow"], 1, "the one in progress shows the game's dots")
+	equal(atlases["Quest-In-Progress-Icon-Brown"], 1, "the followed one shows the game's brown dots")
+	equal(atlases["UI-QuestIcon-TurnIn-Normal"], 1, "the complete one shows the game's turn-in mark")
 	-- The arrow follows every frame, not only on the 0.1 s look.
 	MOCK.position = { 0.6, 0.25 }
 	MOCK.facing = 2
@@ -117,6 +131,20 @@ function Run(ns)
 	Pad(false)
 	Peek.Tick(nil, 0.2)
 	check(not Peek.IsShown(), "let go: gone on the next look")
+
+	-- Bound: the Peek Map's own button closes it, even with another button still down (seen in the
+	-- game, 16 Dec: it stayed open until every button was up).
+	ns.SetBind("", "left", "combat", { kind = "special", name = "PEEKMAP" })
+	local LEFT = C_GamePad.ButtonBindingToIndex(ns.SPOT.left.key) + 1
+	MOCK.padState.buttons[LEFT] = true
+	Pad(true)
+	SlashCmdList.FAMILIARPAD("peek")
+	check(Peek.IsShown(), "bound: it shows on the press")
+	MOCK.padState.buttons[LEFT] = false
+	Peek.Tick(nil, 0.2)
+	check(not Peek.IsShown(), "bound: its button let go, gone while another is still down")
+	Pad(false)
+	ns.SetBind("", "left", "combat", nil)
 
 	-- A toggle: no button down.
 	SlashCmdList.FAMILIARPAD("peek")

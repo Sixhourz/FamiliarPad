@@ -306,6 +306,9 @@ KNOWN_ATLASES = {
     # names in blizzard_sharedmapdataproviders WaypointLocationDataProvider, the quest numbers in QuestPOI.
     "playerpartyblip", "Waypoint-MapPin-Untracked", "Waypoint-MapPin-Tracked",
     "ui-questpoi-questnumber", "ui-questpoi-questnumber-supertracked",
+    # The quest mark's dots and turn-in "?" on that back, as Blizzard_POIButton/POIButton.lua 1.60.1.71427 draws
+    # them: Quest-In-Progress-Icon-* 32x32 (atlas 2669), UI-QuestIcon-TurnIn-Normal 32x32 (1575).
+    "Quest-In-Progress-Icon-yellow", "Quest-In-Progress-Icon-Brown", "UI-QuestIcon-TurnIn-Normal",
     "gamepad-radial-menu-toptext",  # gamepadradial.xml: the banner over the game's wheel
     "gamepad-radial-menu-bottomtext",  # gamepadradial.xml: the D-pad strip under it
     "gamepad-radialgamemenu-cursorbg-neutral",  # gamepadradial.xml: its page dots, the page showing

@@ -50,16 +50,9 @@ Minimap Settings, UI/MinimapMenu.lua). Research 12 Dec (board MinimapNodeNames o
   game names the dot under it, as for a mouse. Twin: tests/test_minimapmenu.lua "the right stick moves the
   pointer while pointing".
 
-## The world map's art, read for Peek Map (UI/PeekMap.lua)
+## Peek Map
 
-- **File (1.60.1.71427).** A zone's map is one art layer (Elwynn Forest, UiMapArt 2153: 1002 x 668 in 256 tiles, 4 by 3,
-  UiMapArtTile) from `C_Map.GetMapArtLayers` / `GetMapArtLayerTextures`; the explored parts come from
-  `C_MapExplorationInfo.GetExploredMapTextures`, each cut into tiles, the last row and column a part of a power-of-two file
-  (blizzard_sharedmapdataproviders MapExplorationDataProvider.lua, about line 114). Peek Map lays them out the same way and
-  never touches `WorldMapFrame`, which in Gamepad mode takes the pad as it opens (Controller Forever 3.9.69 WalkMap.lua's notes).
-  Twin: tests/test_peekmap.lua "its last tile: 44 wide of a 64 file, as the game's"
-- **Unseen.** Whether `C_QuestLog.GetQuestsOnMap` gives Forever's tracked quests' marks, and whether
-  `C_Map.GetPlayerMapPosition` gives party members' spots there. Twin: tests/test_peekmap.lua "the three tracked quests, not the one not watched"
+In [peek-map.md](peek-map.md).
 
 ## The game's art
 

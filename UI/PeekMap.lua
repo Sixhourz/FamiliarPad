@@ -15,12 +15,13 @@
 --   your arrow             C_Map.GetPlayerMapPosition + GetPlayerFacing, the minimap's arrow atlas
 --   your party             C_Map.GetPlayerMapPosition("partyN"), the game's party blip
 --   your map pin           C_Map.GetUserWaypoint, the game's Waypoint-MapPin atlases
---   tracked quests         C_QuestLog.GetQuestsOnMap, the watched ones only, with a short name; the one
---                          you follow (C_SuperTrack) in gold. Show Quests: Off leaves them out.
+--   tracked quests         C_QuestLog.GetQuestsOnMap, the watched ones only, with the game's own quest
+--                          mark (dots in progress, "?" complete) and the name; the one you follow
+--                          (C_SuperTrack) on the followed mark, in gold. Show Quests: Off leaves them out.
 --
 -- How it is held: the press runs "/fpad peek" (In Combat too: a plain frame of FamiliarPad's, nothing
--- protected). The pad's buttons down at that moment are kept; the map stays while any of them is down and
--- goes when all are up (the pad's own state, C_GamePad.GetDeviceMappedState). A press that came with no
+-- protected). The Peek Map bind's own button is watched; the map goes when it is up (the pad's own state,
+-- C_GamePad.GetDeviceMappedState), whatever else is held. A press that came with no
 -- button down (a keyboard, or a button whose layer has a Hold, so the action fires on the release) is a
 -- toggle instead: the next one hides it.
 --
@@ -52,7 +53,7 @@ Peek.PLACES = {
 }
 local MARGIN = 40 -- (from the screen's edge, placed at one)
 local LOOK = 0.1 -- (seconds between looks while shown)
-local NAME_MOST = 14 -- (a quest's short name, letters at most)
+local NAME_MOST = 32 -- (a quest's name, letters at most: room for nearly every title whole)
 local NO_MAP_TIME = 2
 
 -- The game's own art (atlas tables 1.60.1.71427: UiTextureAtlasMember).
@@ -62,7 +63,13 @@ Peek.PIN = "Waypoint-MapPin-Untracked"
 Peek.PIN_TRACKED = "Waypoint-MapPin-Tracked"
 Peek.QUEST = "ui-questpoi-questnumber"
 Peek.QUEST_FOLLOWED = "ui-questpoi-questnumber-supertracked"
-Peek.QUEST_DONE = "questturnin"
+Peek.QUEST_DONE = "UI-QuestIcon-TurnIn-Normal"
+-- (The game's own quest mark, Blizzard_POIButton/POIButton.lua 1.60.1.71427: the round back
+-- UI-QuestPoi-QuestNumber, -SuperTracked when followed, with the in-progress dots on top, brown when
+-- followed; a complete quest shows the turn-in "?" on the same back. Atlases 2549, 2669, 1575; 32 x 32.)
+Peek.QUEST_DOTS = "Quest-In-Progress-Icon-yellow"
+Peek.QUEST_DOTS_FOLLOWED = "Quest-In-Progress-Icon-Brown"
+local QUEST_SIZE = 24
 
 local frame, art, marks
 local shownMap -- (the map whose art is drawn)
@@ -189,8 +196,7 @@ function Peek.ExploredTiles(info, tileWidth, tileHeight)
 	return list
 end
 
--- (Pure, tested.) A quest's name cut to a few letters at a word's end: "Wolves Across the Border" ->
--- "Wolves Across".
+-- (Pure, tested.) A quest's name, whole unless very long, then cut at a word's end with "...".
 function Peek.ShortName(name)
 	if type(name) ~= "string" or name == "" then
 		return ""
@@ -200,7 +206,7 @@ function Peek.ShortName(name)
 	end
 	local cut = name:sub(1, NAME_MOST)
 	local word = cut:match("^(.*%S)%s+%S*$")
-	return word or cut
+	return (word or cut) .. "..."
 end
 
 -- The zone's art and explored parts, drawn once a zone. False: the game has no map art here.
@@ -283,14 +289,20 @@ local function DrawQuests(mapID)
 			count = count + 1
 			local mark = Pooled(pool.quests, count, function()
 				local m = marks:CreateTexture(nil, "OVERLAY", nil, 3)
-				m:SetSize(20, 20)
+				m:SetSize(QUEST_SIZE, QUEST_SIZE)
+				m.icon = marks:CreateTexture(nil, "OVERLAY", nil, 4)
+				m.icon:SetSize(QUEST_SIZE, QUEST_SIZE)
+				m.icon:SetPoint("CENTER", m, "CENTER")
 				m.name = UI.Text(marks, "GameFontNormalSmall")
 				m.name:SetShadowColor(0, 0, 0, 1)
 				m.name:SetShadowOffset(1, -1)
 				return m
 			end)
 			local done = C_QuestLog.IsComplete and C_QuestLog.IsComplete(quest.questID)
-			mark:SetAtlas(done and Peek.QUEST_DONE or quest.questID == followed and Peek.QUEST_FOLLOWED or Peek.QUEST)
+			local isFollowed = quest.questID == followed
+			mark:SetAtlas(isFollowed and Peek.QUEST_FOLLOWED or Peek.QUEST)
+			mark.icon:SetAtlas(done and Peek.QUEST_DONE or isFollowed and Peek.QUEST_DOTS_FOLLOWED or Peek.QUEST_DOTS)
+			mark.icon:Show()
 			Place(mark, quest.x, quest.y)
 			mark.name:Show()
 			mark.name:SetText(Peek.ShortName(C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(quest.questID)))
@@ -306,6 +318,7 @@ local function DrawQuests(mapID)
 	for index = count + 1, #pool.quests do
 		pool.quests[index]:Hide()
 		pool.quests[index].name:Hide()
+		pool.quests[index].icon:Hide()
 	end
 	Peek.questsShown = count
 end
@@ -400,6 +413,42 @@ function Peek.Anchor()
 	art:SetAlpha(Settings().opacity)
 end
 
+-- The pad button that opened it: the Peek Map bind's button, if it is down now (seen in the game,
+-- 16 Dec: watching every button down at the press kept it open while another was still held). If
+-- the bind's button is not down but others are (a press the bind list doesn't know), those; none
+-- down (typed, or a keyboard key) = false, a toggle.
+function Peek.OpeningButton()
+	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
+	local down = state and state.buttons
+	if not down then
+		return false
+	end
+	if ns.Binds and ns.BIND_LAYERS and C_GamePad.ButtonBindingToIndex then
+		for _, layer in ipairs(ns.BIND_LAYERS) do
+			for spot, bind in pairs(ns.Binds()[layer] or {}) do
+				for _, which in ipairs(ns.WHICH or {}) do
+					local action = bind[which]
+					local entry = ns.SPOT[spot]
+					if action and action.kind == "special" and action.name == "PEEKMAP" and entry then
+						local index = C_GamePad.ButtonBindingToIndex(entry.key)
+						if index and down[index + 1] then
+							return { [index + 1] = true }
+						end
+					end
+				end
+			end
+		end
+	end
+	local list = false
+	for index, isDown in pairs(down) do
+		if isDown then
+			list = list or {}
+			list[index] = true
+		end
+	end
+	return list
+end
+
 -- Whether any of the buttons down at the press is still down.
 local function StillHeld()
 	if not held then
@@ -445,14 +494,7 @@ function Peek.Show()
 		return
 	end
 	Build()
-	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
-	held = false
-	for index, down in pairs(state and state.buttons or {}) do
-		if down then
-			held = held or {}
-			held[index] = true
-		end
-	end
+	held = Peek.OpeningButton()
 	shownMap = false
 	since = 0
 	frame:SetScript("OnUpdate", OnUpdate)
