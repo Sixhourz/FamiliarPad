@@ -9,11 +9,10 @@
 --     game's. FamiliarPad never binds a key for the bags, never opens, closes, hides or rewrites a
 --     part of them, and never calls the game's bag code: it only draws (its own textures, and the
 --     game's art faded with SetAlpha) and, out of a fight, sets where they sit and their size.
---  2. With FamiliarPad's Look on: the window's metal frame round the bag, its gold glow only while
---     the bag has the controller, and a title band "Bags · Free X of Y".
---  3. Every cell in the bar's square slot art, its edge in the item's quality colour (green and up),
---     the item level on gear; the game's own count, quest mark, junk coin, new-item glow and
---     cooldown stay as the game draws them. Every free slot is its own empty cell (the author, 3:13 PM).
+--  2. The game's own frame, title, count and portrait as the game draws them, Look on or off
+--     (16 Dec: FamiliarPad's frame round it looked worse than the game's).
+--  3. With FamiliarPad's Look on: the item level on gear; the cells, their quality edges, count,
+--     quest mark, junk coin, new-item glow and cooldown stay as the game draws them.
 --  4. The item the pointer is on glows in its quality colour (white on a plain item or an empty
 --     cell: the author, 11 Dec 3:14 PM).
 --  5. They open where Interface › Bags › Position says, at its Size, whole on the screen; in a
@@ -270,7 +269,7 @@ GameBags.HasPad = function() return HasPad(Bag()) end
 
 function GameBags.Focus(on)
 	if dress and dress.glow then
-		dress.glow:SetShown(on and GameBags.On() and true or false)
+		dress.glow:Hide() -- (the game's frame shows which window has the controller)
 	end
 end
 
@@ -377,10 +376,10 @@ end
 local function DrawCell(cell, on)
 	local parts = Parts(cell)
 	for _, region in ipairs(CellGameParts(cell)) do
-		region:SetAlpha(on and 0 or 1)
+		region:SetAlpha(1)
 	end
-	parts.shadow:SetShown(on)
-	parts.edge:SetShown(on)
+	parts.shadow:Hide()
+	parts.edge:Hide()
 	parts.level:SetShown(on)
 	if not on then
 		parts.point:Hide()
@@ -649,14 +648,13 @@ function GameBags.Refresh()
 		MakeDress(bag)
 	end
 	local on = GameBags.On()
+	-- (The game's own frame, title and count always: FamiliarPad's frame round the bag looked worse
+	-- than the game's, cutting into its portrait and running its title past the band. Only the item
+	-- level and the pointer's glow are added.)
 	for _, piece in ipairs(GameParts(bag)) do
-		piece:SetAlpha(on and 0 or 1)
+		piece:SetAlpha(1)
 	end
-	dress:SetShown(on)
-	if on then
-		dress.title:SetText(Title())
-		GameBags.Focus(HasPad(bag))
-	end
+	dress:Hide()
 	for _, cell in ipairs(Cells(bag)) do
 		DrawCell(cell, on)
 	end

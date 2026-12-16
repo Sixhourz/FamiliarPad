@@ -19,7 +19,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Bags",
 	title = "Bags",
-	sub = "The game's own bag in FamiliarPad's look, with FamiliarPad's item menu on {top}.",
+	sub = "The game's own bag, with item level and FamiliarPad's item menu on {top}.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
@@ -31,7 +31,7 @@ UI.AddPage({
 					{ label = "FamiliarPad's Look", kind = "toggle", default = true,
 						get = function() return ns.db.bags.look ~= false end,
 						set = function(value) UI.GameBags.SetLook(value) end,
-						about = "On: the game's bag in the window's frame, with free slots on top, item level on gear and the pointer in the item's color.\nOff: the game's bag as the game draws it.\nPresses: the game's either way." },
+						about = "On: the item level on gear and the pointer's cell glowing in the item's color.\nOff: the game's bag as the game draws it.\nThe bag's frame is the game's either way." },
 					{ label = "Item Menu", kind = "toggle", default = ns.defaults.bagItemMenu,
 						get = function() return ns.db.bagItemMenu ~= false end,
 						set = function(value)

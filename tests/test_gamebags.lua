@@ -1,4 +1,4 @@
--- Bags (promises at the top of UI/GameBags.lua): the game's own bag in FamiliarPad's look. Every press
+-- Bags (promises at the top of UI/GameBags.lua): the game's own bag and frame, with item level added. Every press
 -- stays the game's: FamiliarPad binds nothing and never opens, closes or hides the bag; it draws the
 -- window's frame round it (the glow only while the bag has the controller), the band "Bags · Free X
 -- of Y", the bar's slot art on every cell with the edge in the item's quality colour, the item
@@ -46,16 +46,16 @@ function Run(ns)
 	-- The game's bag key opens the game's bag, in FamiliarPad's frame.
 	ToggleAllBags()
 	check(bag:IsShown(), "the bag key opens the game's bag")
-	check(dress:IsShown(), "in FamiliarPad's frame")
-	equal(dress.title:GetText(), "Bags · Free 5 of 10", "the band: Bags · Free X of Y")
-	equal(bag.NineSlice:GetAlpha(), 0, "the game's own border is faded")
-	equal(bag.TitleContainer:GetAlpha(), 0, "and its title, under the band")
-	equal(bag.CountContainer:GetAlpha(), 0, "and its (5), the band says it")
-	check(bag.NineSlice:IsShown() and bag.TitleContainer:IsShown(), "faded, never hidden (hiding runs the game's code as FamiliarPad's)")
-	check(dress.glow and dress.glow:IsShown(), "the gold glow while the bag has the controller")
+	-- (16 Dec: FamiliarPad's frame round the bag looked worse than the game's; the game's frame stays.)
+	check(not dress:IsShown(), "in the game's own frame: none of FamiliarPad's round it")
+	equal(bag.NineSlice:GetAlpha(), 1, "the game's own border shows")
+	equal(bag.TitleContainer:GetAlpha(), 1, "and its title")
+	equal(bag.CountContainer:GetAlpha(), 1, "and its free count")
+	check(bag.NineSlice:IsShown() and bag.TitleContainer:IsShown(), "never hidden")
 	bag:UnfocusGamepad()
-	check(not dress.glow:IsShown(), "and gone when L2 / R2 take the controller to another window")
+	check(not (dress.glow and dress.glow:IsShown()), "no glow of FamiliarPad's when L2 / R2 move on")
 	bag:FocusGamepad()
+	check(not (dress.glow and dress.glow:IsShown()), "nor when the bag has the controller")
 	-- Item cooldowns are the game's own drawing (the author, 12 Dec 8:45 AM): the look never touches a cell's
 	-- Cooldown, and /fpad check and the recorder say what the game gives for it.
 	do
@@ -90,7 +90,6 @@ function Run(ns)
 		C_Container.GetContainerItemCooldown = was
 		if cooldown ~= nil then cooldown:Hide() end
 	end
-	check(dress.glow:IsShown(), "back when it comes back")
 
 	-- The cells.
 	local cells = G.Cells()
@@ -102,19 +101,15 @@ function Run(ns)
 	end
 	local sword, helm, bread = G.Parts(byItem[SWORD]), G.Parts(byItem[HELM]), G.Parts(byItem[BREAD])
 	local empty = G.Parts(byItem["empty10"])
-	check(sword and sword.edge:IsShown() and sword.edge.atlas == "gamepad-actionbar-squareslot-border-normal", "each cell wears the bar's square slot edge")
-	equal(sword.shadow.atlas, "gamepad-actionbar-squareslot-dropshadow", "and its shadow")
-	local r, g, b = sword.edge:GetVertexColor()
-	local q = ITEM_QUALITY_COLORS[3]
-	check(math.abs(r - q.r) < 0.01 and math.abs(g - q.g) < 0.01 and math.abs(b - q.b) < 0.01, "a rare item's edge is blue")
-	r, g, b = bread.edge:GetVertexColor()
-	check(r == 1 and g == 1 and b == 1, "a plain item's edge is the slot's own")
-	check(empty and empty.edge:GetAlpha() < 0.6, "an empty slot is the bar's socket, dim")
+	check(sword and not sword.edge:IsShown() and not sword.shadow:IsShown(), "the cells are the game's: no slot art of FamiliarPad's")
+	check(empty ~= nil, "an empty slot is a cell too")
+	local r, g, b
+	local q
 	equal(sword.level:GetText(), "42", "the item level on a weapon")
 	equal(helm.level:GetText(), "31", "and on armour")
 	equal(bread.level:GetText(), "", "never on food")
-	equal(byItem[SWORD].IconBorder:GetAlpha(), 0, "the game's quality border is faded (the edge carries the colour)")
-	equal(byItem[SWORD].NormalTexture:GetAlpha(), 0, "and its plain slot edge")
+	equal(byItem[SWORD].IconBorder:GetAlpha(), 1, "the game's quality border shows")
+	equal(byItem[SWORD].NormalTexture:GetAlpha(), 1, "and its slot edge")
 	-- The pointer: the game runs the cell's OnEnter as it lands.
 	MOCK.PointAt(byItem[HELM])
 	check(helm.point:IsShown(), "the pointer's cell glows")
@@ -131,7 +126,7 @@ function Run(ns)
 	-- A change in the bags draws again (the game's own Update).
 	MOCK.bagLinks[0][3] = MOCK.Link(PELT, "Ruined Pelt")
 	bag:Update()
-	equal(dress.title:GetText(), "Bags · Free 4 of 10", "one less free")
+	check(sword.level:IsShown(), "drawn again: the item level still there")
 
 	-- Look Off: the game's bag exactly as the game draws it.
 	G.SetLook(false)
@@ -143,7 +138,7 @@ function Run(ns)
 	check(not helm.point:IsShown(), "no glow of FamiliarPad's on the pointer")
 	MOCK.PointOff(byItem[HELM])
 	G.SetLook(true)
-	check(dress:IsShown() and bag.NineSlice:GetAlpha() == 0, "On again")
+	check(sword.level:IsShown() and bag.NineSlice:GetAlpha() == 1, "On again: item level, the game's frame")
 
 	-- Where they sit: the game's place at the game's size leaves the game's anchor alone.
 	local point, _, rel, x, y = bag:GetPoint(1)
