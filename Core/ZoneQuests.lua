@@ -146,6 +146,25 @@ end
 -- is read: at the top, the rest follow it there; at the bottom (as the retail code reads), the other
 -- zones' quests are moved after it instead. A list it couldn't put right is never tried again until it
 -- or the zone changes, so it can't go round.
+-- When not to watch quests again (Improved Forever's quest tracker found these, MIT, read for facts):
+-- while the world map is open, each change makes it build its quest list and pins again (it froze the
+-- game for seconds); while a tooltip shows, the change closes it; and while one of the game's windows
+-- has the pad (View Objectives among them), the rows would move under its pointer. Tried again after.
+function ZoneQuests.Busy()
+	local map = rawget(_G, "WorldMapFrame")
+	if map and map.IsShown and map:IsShown() then
+		return "the world map is open"
+	end
+	local tip = rawget(_G, "GameTooltip")
+	if tip and tip.IsShown and tip:IsShown() then
+		return "a tooltip shows"
+	end
+	if ns.Game.WindowUp and ns.Game.WindowUp() then
+		return "a window of the game's has the controller"
+	end
+	return nil
+end
+
 local triedAndFailed -- the watch list as FamiliarPad left it when the order still wasn't right
 ns.SafeSlot("zone quests", { kind = "draw" })
 function ZoneQuests.Order()
@@ -154,6 +173,10 @@ function ZoneQuests.Order()
 	end
 	if InCombatLockdown() then
 		ns.WhenSafe("zone quests", function() ZoneQuests.Order() end)
+		return 0
+	end
+	if ZoneQuests.Busy() then
+		ZoneQuests.Soon() -- (again in a moment, until it's clear)
 		return 0
 	end
 	local log = C_QuestLog

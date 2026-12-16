@@ -56,3 +56,8 @@
   empty, and the Rings page left empty rings of the game's out, so there was no card to bind. It is listed
   always now (its source's `look.always`), with the note's picture while empty.
   Twin: tests/test_questring.lua "an empty Quest Items ring is still listed under From the game"
+- **Read (Improved Forever's quest tracker 0.6.8, MIT, `Sort.lua`).** The same top-of-list watch, found there
+  too; and three times it never watches quests again: the world map open (each change rebuilds the map's
+  quest list and pins: the game froze for seconds), a tooltip shown (the change closes it), its tracker
+  holding the pad (rows move under the pointer). This Zone First waits for all three (`ZoneQuests.Busy`).
+  (Unseen in FamiliarPad's game.) Twin: tests/test_objectives.lua "not while a tooltip shows"

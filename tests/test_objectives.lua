@@ -140,6 +140,17 @@ function Run(ns)
 	MOCK.Advance(1)
 	equal(#MOCK.watchCalls, calls, "an order already right is left alone (its own changes don't start it again)")
 
+	-- Not while a tooltip shows (the change would close it) or the world map is open: once they go.
+	MOCK.watches = { TIGER, KODO }
+	MOCK.watchTypes = { [TIGER] = 1, [KODO] = 0 }
+	GameTooltip:Show()
+	MOCK.Fire("ZONE_CHANGED_NEW_AREA")
+	MOCK.Advance(2)
+	equal(Order(), TIGER .. " " .. KODO, "not while a tooltip shows")
+	GameTooltip:Hide()
+	MOCK.Advance(1)
+	equal(Order(), KODO .. " " .. TIGER, "and put right once it is gone")
+
 	-- The author's Loch Modan list (13 Dec): one quest of this zone, last, under many of other zones.
 	-- Watched again it goes to the top; the others keep their order, and it is done in one pass.
 	MOCK.watches = { PALADIN, TIGER, CENTAUR, KODO }
