@@ -159,7 +159,9 @@ function Run(ns)
 	equal(point, "CENTER", "Left: placed again after the game's own placing")
 	MOCK.ResolveLayout()
 	local w = G.Size()
-	near(bag:GetLeft(), 24, 1, "24 from the screen's left edge")
+	check(#G.SidePictures() > 0 and G.Dress().side:IsShown(), "the bags' column shows left of the bag (Bags On The Side)")
+	near(G.Dress().side:GetLeft(), 24, 1, "24 from the screen's left edge: the column, the bag right of it")
+	near(bag:GetLeft() - G.SideWidth(), 24, 1, "the bag the column's room further in")
 	-- In a fight the game's place stands until the fight ends.
 	G.SetPosition("right")
 	MOCK.EnterCombat()
@@ -234,7 +236,15 @@ function Run(ns)
 		local s = frame:GetEffectiveScale()
 		return x * s, y * s, frame:GetWidth() * s, frame:GetHeight() * s
 	end
+	-- (The box holds the bag and its column of bags: the sample's two frames together.)
+	check(sample.side and sample.side:IsShown(), "the sample has the bags' column too")
 	local sx, sy, sw, sh = Screen(sample)
+	local sampleX = sx
+	local cx, _, cw = Screen(sample.side)
+	local right = sx + sw / 2
+	local left = sx - sw / 2 - G.SideWidth() * sample:GetEffectiveScale()
+	near(cx - cw / 2, left, 2, "the column's frame at the box's left edge")
+	sx, sw = (left + right) / 2, right - left
 	local bx, by, bw2, bh2 = Screen(box)
 	check(math.abs(sx - bx) < 2 and math.abs(sy - by) < 2, ("on the box: sample %.0f,%.0f, box %.0f,%.0f"):format(sx, sy, bx, by))
 	check(math.abs(sw - bw2) < 2 and math.abs(sh - bh2) < 2, ("at the box's size: sample %.0f x %.0f, box %.0f x %.0f"):format(sw, sh, bw2, bh2))
@@ -262,7 +272,7 @@ function Run(ns)
 	EM.MoveBy(-200, 0)
 	MOCK.ResolveLayout()
 	local nx = Screen(sample)
-	check(math.abs((sx - nx) - 200 * box:GetEffectiveScale()) < 3, ("held and moved, the sample follows (%.0f to %.0f)"):format(sx, nx))
+	check(math.abs((sampleX - nx) - 200 * box:GetEffectiveScale()) < 3, ("held and moved, the sample follows (%.0f to %.0f)"):format(sampleX, nx))
 	MOCK.Pad("PAD1")
 	EM.Focus("bar")
 	check(G.SampleFrame() == nil, "picking another piece hides it")
@@ -338,7 +348,7 @@ function Run(ns)
 	ContainerFrameItemButton_CalculateItemTooltipAnchors(cell, tip)
 	equal(tip.anchorType, "ANCHOR_NONE", "the anchor type the game set is taken off, so the point holds")
 	local point = tip.points[#tip.points]
-	check(point and point[2] == bag, "the tooltip hangs from the bag itself, not the cell")
+	check(point and (point[2] == bag or point[2] == G.Dress().side), "the tooltip hangs from the bag (or its column on the left), not the cell")
 	check(point and (point[1] == "BOTTOMLEFT" and point[3] == "BOTTOMRIGHT" or point[1] == "BOTTOMRIGHT" and point[3] == "BOTTOMLEFT"),
 		"beside it, at its foot")
 	GameTooltip = realTip

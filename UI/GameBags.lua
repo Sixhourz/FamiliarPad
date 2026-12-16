@@ -69,8 +69,13 @@ local function GameScale()
 	return ok and type(scale) == "number" and scale > 0 and scale or 1
 end
 
--- Their size on the screen, in UIParent's units (Edit Mode's box).
-function GameBags.Size()
+-- The bag alone on the screen, in UIParent's units.
+local SideWidth
+-- (Bags On The Side, below: the column's room, also in Edit Mode's sample.)
+local SIDE_GAP = 6 -- between the bag's edge and the column's frame, in the bag's units
+local SIDE_PAD = 9 -- the column's frame round its pictures
+local SIDE_CELL = 37 -- a picture (the game's item size)
+function GameBags.BagSize()
 	local bag = Bag()
 	local width, height = bag and bag:GetWidth() or 0, bag and bag:GetHeight() or 0
 	if width <= 0 or height <= 0 then
@@ -78,6 +83,12 @@ function GameBags.Size()
 	end
 	local scale = GameScale() * (ns.db.bags.scale or 1)
 	return width * scale, height * scale
+end
+
+-- Their size on the screen with the bags' column on the left (Edit Mode's box, Position's room).
+function GameBags.Size()
+	local width, height = GameBags.BagSize()
+	return width + SideWidth() * GameScale() * (ns.db.bags.scale or 1), height
 end
 
 -- Their middle, from the middle of the screen in UIParent's units, as Edit Mode counts; always whole
@@ -146,6 +157,7 @@ function GameBags.Place()
 	end
 	bag:SetScale(scale)
 	local x, y = GameBags.Spot()
+	x = x + SideWidth() * scale / 2 -- (Spot is the middle of the bag and its column together)
 	local ratio = UIParent:GetEffectiveScale() / bag:GetEffectiveScale()
 	bag:ClearAllPoints()
 	bag:SetPoint("CENTER", UIParent, "CENTER", x * ratio, y * ratio)
@@ -270,6 +282,9 @@ GameBags.HasPad = function() return HasPad(Bag()) end
 function GameBags.Focus(on)
 	if dress and dress.glow then
 		dress.glow:Hide() -- (the game's frame shows which window has the controller)
+	end
+	if dress and dress.side and dress.side.glow then
+		dress.side.glow:SetShown(on and GameBags.On() and dress.side:IsShown() and true or false)
 	end
 end
 
@@ -539,9 +554,63 @@ local function SampleCell(index)
 	return cell
 end
 
+-- The sample's column, as the bag's (Bags On The Side): the backpack's picture (the game's own, as its
+-- portrait, containerframe.lua UpdateMiscellaneousFrames) and each worn bag's, bottom-aligned with the rows.
+local BACKPACK_ICON = "Interface\\Icons\\INV_Misc_Bag_08"
+local function SamplePictures()
+	local list = { BACKPACK_ICON }
+	local toSlot = C_Container and C_Container.ContainerIDToInventoryID
+	for _, bag in ipairs(ns.BagList()) do
+		if bag > 0 and toSlot then
+			local ok, slot = pcall(toSlot, bag)
+			local icon = ok and slot and GetInventoryItemTexture("player", slot)
+			if icon then
+				table.insert(list, icon)
+			end
+		end
+	end
+	return list
+end
+local SideFrame
+local function SampleSide()
+	if not sample.side then
+		sample.side = SideFrame(sample)
+		sample.side.cells = {}
+	end
+	local frame = sample.side
+	if not GameBags.SideWanted() then
+		frame:Hide()
+		return
+	end
+	local icons = SamplePictures()
+	local step = SAMPLE.cell + SAMPLE.gap
+	for index = 1, math.max(#icons, #frame.cells) do
+		local cell = frame.cells[index]
+		if not cell and icons[index] then
+			cell = CreateFrame("Frame", nil, frame)
+			cell:SetSize(SAMPLE.cell, SAMPLE.cell)
+			cell.icon = cell:CreateTexture(nil, "ARTWORK")
+			cell.icon:SetAllPoints()
+			frame.cells[index] = cell
+		end
+		if cell then
+			cell:SetShown(icons[index] and true or false)
+			if icons[index] then
+				cell.icon:SetTexture(icons[index])
+				cell:ClearAllPoints()
+				cell:SetPoint("BOTTOMRIGHT", sample, "BOTTOMLEFT", -SIDE_GAP - SIDE_PAD, SAMPLE.bottom + (#icons - index) * step)
+			end
+		end
+	end
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", frame.cells[1], "TOPLEFT", -SIDE_PAD, SIDE_PAD)
+	frame:SetPoint("BOTTOMRIGHT", frame.cells[#icons], "BOTTOMRIGHT", SIDE_PAD, -SIDE_PAD)
+	frame:Show()
+end
+
 local function DrawSample()
 	local scale = SampleScale()
-	local width, height = GameBags.Size()
+	local width, height = GameBags.BagSize()
 	width, height = width / scale, height / scale
 	sample:SetScale(scale)
 	sample:SetSize(width, height)
@@ -583,6 +652,7 @@ local function DrawSample()
 			cell:Show()
 		end
 	end
+	SampleSide()
 	local coins = rawget(_G, "GetCoinTextureString") or (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString)
 	local money = rawget(_G, "GetMoney")
 	sample.money:SetText(coins and money and coins(money()) or "")
@@ -592,6 +662,7 @@ end
 local function PlaceSample()
 	local scale = SampleScale()
 	local x, y = GameBags.Spot()
+	x = x + SideWidth() * scale / 2
 	sample:ClearAllPoints()
 	sample:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
 end
@@ -665,6 +736,356 @@ function GameBags.SetLook(on)
 	ns.db.bags.look = on and true or false
 	ns.Log("ui", "bags look = %s", tostring(on))
 	GameBags.Refresh()
+	GameBags.SideApply()
+end
+
+---------------------------------------------------------------------------
+-- The bags on the side (the author, 16 Dec: "Can this be moved to the left side like a side panel?";
+-- board BagSidePanel, picked 16 Dec 12:52 AM CT; spec doc "Bags: your bags in a column on the left").
+-- With the pad the game lays each worn bag's picture (Game.BagPicture) out in the grid, in front of
+-- that bag's slots (containerframe.lua 5613773, UpdateItemLayout l.1080: one list, AnchorUtil.GridLayout
+-- BottomRightToTopLeft, ten a row). Right after it, FamiliarPad puts the slots on the grid's squares in
+-- the same order with the pictures left out, and the pictures in a column of their own left of the bag,
+-- each on a grid row's height, bottom-aligned. The pictures stay the game's buttons: every press on them
+-- is the game's (Select, Collapse / Expand, Manage Bag, L1 / R1, the jump Up from the backpack).
+--
+-- Why bottom-aligned (smartnavigation.lua 6188143, GetButtonInDirectionGrid l.1399): the pointer's grid
+-- is one column per centre X, and with the bag's height compensation it lines columns up from the
+-- bottom; so a picture on the n-th row from the bottom is what Left from that row's first slot reaches.
+-- Why inside the game's layout: the pointer builds its grid from where the buttons are when the bag
+-- takes the pad, after the layout; moved later, its grid is stale (Controller Forever's Bag Skin moves
+-- them in the same hook for that reason, ControllerForever_Skins.lua "UpdateItemLayout").
+-- Moved only out of a fight (the cells are secure); the game's own points are kept to put back.
+ns.defaults.bags.side = true
+ns.SafeSlot("bag side", { kind = "secure" })
+local side = { game = {}, pictures = {}, moved = false }
+
+local function Inside(frame, bag)
+	while frame do
+		if frame == bag then
+			return true
+		end
+		frame = frame.GetParent and frame:GetParent() or nil
+	end
+	return false
+end
+
+local function Points(piece)
+	local list = {}
+	for index = 1, piece:GetNumPoints() do
+		list[index] = { piece:GetPoint(index) }
+	end
+	return list
+end
+
+-- The bags whose pictures the game may lay out: the key ring (when the game has one), the backpack and
+-- each bag (containerframe.lua l.1-17: STARTING_BAG_INDEX to ENDING_BAG_INDEX).
+local function PictureIds()
+	local ids = {}
+	local keyring = rawget(_G, "KEYRING_CONTAINER")
+	if type(keyring) == "number" then
+		table.insert(ids, keyring)
+	end
+	local last = rawget(_G, "NUM_TOTAL_BAG_FRAMES") or rawget(_G, "NUM_BAG_FRAMES") or 4
+	for id = 0, last do
+		table.insert(ids, id)
+	end
+	return ids
+end
+
+function GameBags.SideWanted()
+	return GameBags.On() and ns.db.bags.side ~= false and true or false
+end
+
+local function Round(value)
+	return math.floor(value * 100 + 0.5) / 100
+end
+
+-- The game's grid read back from its own points: every piece on one anchor, BottomRightToTopLeft.
+-- Gives { anchor, columns, dx, dy, x0, y0, order = pieces by their place in the grid } or nil, why.
+local function ReadGrid(bag)
+	local all = {}
+	for piece, points in pairs(side.game) do
+		if #points ~= 1 then
+			return nil, "a piece with " .. #points .. " anchors"
+		end
+		table.insert(all, { piece = piece, point = points[1] })
+	end
+	if #all == 0 then
+		return nil
+	end
+	local first = all[1].point
+	local xs, ys, seenX, seenY = {}, {}, {}, {}
+	for _, entry in ipairs(all) do
+		local p = entry.point
+		if p[1] ~= first[1] or p[2] ~= first[2] or p[3] ~= first[3] then
+			return nil, "pieces on different anchors"
+		end
+		local x, y = Round(p[4] or 0), Round(p[5] or 0)
+		if not seenX[x] then
+			seenX[x] = true
+			table.insert(xs, x)
+		end
+		if not seenY[y] then
+			seenY[y] = true
+			table.insert(ys, y)
+		end
+	end
+	table.sort(xs, function(a, b) return a > b end)
+	table.sort(ys)
+	local size = all[1].piece:GetWidth()
+	local dx = xs[2] and xs[1] - xs[2] or (size > 0 and size or 37) + 5
+	local dy = ys[2] and ys[2] - ys[1] or dx
+	local columns = #ys > 1 and #xs or 10
+	local grid = { anchor = first, columns = columns, dx = dx, dy = dy, x0 = xs[1], y0 = ys[1], order = {} }
+	for _, entry in ipairs(all) do
+		local column = Round((grid.x0 - (entry.point[4] or 0)) / dx)
+		local row = Round(((entry.point[5] or 0) - grid.y0) / dy)
+		if column ~= math.floor(column) or row ~= math.floor(row) then
+			return nil, "a piece off the game's grid"
+		end
+		entry.index = row * columns + column
+	end
+	table.sort(all, function(a, b) return a.index < b.index end)
+	for _, entry in ipairs(all) do
+		table.insert(grid.order, entry)
+	end
+	return grid
+end
+
+local function SetAt(piece, grid, x, y)
+	local a = grid.anchor
+	piece:ClearAllPoints()
+	piece:SetPoint(a[1], a[2], a[3], x, y)
+end
+
+-- The column's frame: the game's GenericMetal round the pictures (made at login with the dress).
+function SideFrame(bag)
+	local frame = CreateFrame("Frame", nil, bag)
+	UI.Name(frame, "gamebags.side", "overlay")
+	frame:SetFrameLevel(math.max((bag:GetFrameLevel() or 1) - 1, 0))
+	frame:EnableMouse(false)
+	frame.fill = UI.Fill(frame:CreateTexture(nil, "BACKGROUND", nil, -6), { C.window[1], C.window[2], C.window[3], 0.96 })
+	frame.fill:SetPoint("TOPLEFT", 2, -2)
+	frame.fill:SetPoint("BOTTOMRIGHT", -2, 2)
+	local util, layouts = rawget(_G, "NineSliceUtil"), rawget(_G, "NineSliceLayouts")
+	if util and util.ApplyLayoutByName and type(layouts) == "table" and layouts.GenericMetal then
+		local ok, problem = pcall(util.ApplyLayoutByName, frame, "GenericMetal")
+		frame.metal = ok
+		if not ok then
+			ns.Log("error", "the bags' column frame: %s", tostring(problem))
+		end
+	end
+	if not frame.metal then
+		frame.line = UI.Outline(frame, 2, C.edge)
+	end
+	if UI.HasArt("gamepad-uiframemetal-focus") then
+		frame.glow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+		frame.glow:SetAtlas("gamepad-uiframemetal-focus")
+		frame.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+		frame.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
+		frame.glow:Hide()
+	end
+	frame:Hide()
+	return frame
+end
+
+local function DrawSide()
+	local frame = dress and dress.side
+	if not frame then
+		return
+	end
+	local top, bottom = side.pictures[1], side.pictures[#side.pictures]
+	if not (side.moved and top) then
+		frame:Hide()
+		return
+	end
+	frame:ClearAllPoints()
+	frame:SetPoint("TOPLEFT", top, "TOPLEFT", -SIDE_PAD, SIDE_PAD)
+	frame:SetPoint("BOTTOMRIGHT", bottom, "BOTTOMRIGHT", SIDE_PAD, -SIDE_PAD)
+	frame:Show()
+	if frame.glow then
+		frame.glow:SetShown(dress.glow and dress.glow:IsShown() or false)
+	end
+end
+
+-- The room the column takes left of the bag, in the bag's units: 0 while the pictures are in the grid;
+-- before the bag is first laid out, the room it will take (Edit Mode's box and sample).
+function SideWidth()
+	if not GameBags.SideWanted() then
+		return 0
+	end
+	if side.moved then
+		return side.width or 0
+	end
+	if next(side.game) == nil then
+		return SIDE_CELL + 2 * SIDE_PAD + SIDE_GAP
+	end
+	return 0
+end
+GameBags.SideWidth = function() return SideWidth() end
+
+-- Every piece back on the game's own square, the bag at the game's height.
+local function PutBack(bag)
+	for piece, points in pairs(side.game) do
+		piece:ClearAllPoints()
+		for _, point in ipairs(points) do
+			piece:SetPoint(unpack(point))
+		end
+	end
+	if side.gameHeight and bag then
+		bag:SetHeight(side.gameHeight)
+		side.ourHeight = nil
+	end
+	side.moved = false
+	DrawSide()
+end
+
+-- The pictures to the column, or back into the grid, as the switch and the look say.
+function GameBags.SideApply()
+	local bag = Bag()
+	if not bag or not next(side.game) then
+		return
+	end
+	local want = GameBags.SideWanted()
+	if not want and not side.moved then
+		DrawSide()
+		return
+	end
+	if InCombatLockdown() then
+		ns.WhenSafe("bag side", function() GameBags.SideApply() end, { kind = "secure" })
+		return
+	end
+	if not want then
+		PutBack(bag)
+		ns.Log("ui", "bags: the bag pictures back in the grid")
+		if ns.db.bags.where and ns.db.bags.where ~= "bottomright" then
+			GameBags.Place()
+		end
+		return
+	end
+	if #side.pictures == 0 then
+		return
+	end
+	local grid, why = ReadGrid(bag)
+	if not grid then
+		if why and why ~= side.why then
+			side.why = why
+			ns.Log("ui", "bags: the bag pictures stay in the grid (%s)", why)
+		end
+		if side.moved then
+			PutBack(bag)
+		end
+		return
+	end
+	local isPicture = {}
+	for _, picture in ipairs(side.pictures) do
+		isPicture[picture] = true
+	end
+	-- The slots on the grid's squares from the bottom right, in the game's own order.
+	local k, pictures = 0, {}
+	for _, entry in ipairs(grid.order) do
+		if isPicture[entry.piece] then
+			table.insert(pictures, entry)
+		else
+			SetAt(entry.piece, grid, grid.x0 - (k % grid.columns) * grid.dx, grid.y0 + math.floor(k / grid.columns) * grid.dy)
+			k = k + 1
+		end
+	end
+	-- The pictures in the order they read in the grid (the backpack first), bottom-aligned.
+	side.pictures = {}
+	local size = pictures[1].piece:GetWidth()
+	size = size > 0 and size or SIDE_CELL
+	-- (right of the column's frame SIDE_GAP left of the bag's edge, which is side.inset left of the grid)
+	local x = grid.x0 - (grid.columns - 1) * grid.dx - size - (side.inset or 8) - SIDE_GAP - SIDE_PAD
+	for index = #pictures, 1, -1 do
+		local row = index - 1
+		SetAt(pictures[index].piece, grid, x, grid.y0 + row * grid.dy)
+		table.insert(side.pictures, pictures[index].piece)
+	end
+	side.width = size + 2 * SIDE_PAD + SIDE_GAP
+	-- The bag as tall as its slots need now (the game's height counts a square for every picture).
+	local shown = rawget(bag, "shownSlots")
+	local frames = rawget(_G, "NUM_CONTAINER_FRAMES")
+	if type(shown) == "number" and type(frames) == "number" and side.gameHeight then
+		local gameRows = math.ceil((shown + frames) / grid.columns)
+		local rows = math.max(1, math.ceil(k / grid.columns))
+		local shrink = math.max(0, gameRows - rows) * grid.dy
+		if shrink > 0 then
+			side.ourHeight = side.gameHeight - shrink
+			bag:SetHeight(side.ourHeight)
+		end
+	end
+	side.moved = true
+	side.why = nil
+	DrawSide()
+	if ns.db.bags.where and ns.db.bags.where ~= "bottomright" then
+		GameBags.Place()
+	end
+end
+
+-- The game has just laid the bag out (its UpdateItemLayout): its own points, read before anything moves.
+function GameBags.SideLaid()
+	local bag = Bag()
+	if not bag then
+		return
+	end
+	side.game, side.pictures, side.moved = {}, {}, false
+	local seen = {}
+	for _, id in ipairs(PictureIds()) do
+		local picture = ns.Game.BagPicture(id)
+		if picture and not seen[picture] and picture:GetNumPoints() > 0 and Inside(select(2, picture:GetPoint(1)), bag) then
+			seen[picture] = true
+			table.insert(side.pictures, picture)
+			side.game[picture] = Points(picture)
+		end
+	end
+	for _, cell in ipairs(Cells(bag)) do
+		if not seen[cell] and cell:GetNumPoints() > 0 and Inside(select(2, cell:GetPoint(1)), bag) then
+			seen[cell] = true
+			side.game[cell] = Points(cell)
+		end
+	end
+	-- (how far the grid's left column stands in from the bag's edge, as the game laid it)
+	local least
+	for piece in pairs(side.game) do
+		local left = piece:GetLeft()
+		if left and (not least or left < least) then
+			least = left
+		end
+	end
+	local bagLeft = bag:GetLeft()
+	side.inset = least and bagLeft and math.max(0, least - bagLeft) or nil
+	local height = bag:GetHeight()
+	if height and height > 0 and height ~= side.ourHeight then
+		side.gameHeight = height
+	end
+	GameBags.SideApply()
+end
+
+-- The game sized the bag again (its UpdateFrameSize): its height is the game's own now.
+function GameBags.SideSized()
+	local bag = Bag()
+	if not bag then
+		return
+	end
+	side.gameHeight, side.ourHeight = bag:GetHeight(), nil
+	if side.moved then
+		side.moved = false -- (the squares are still ours; only the height went back)
+		GameBags.SideApply()
+	end
+end
+
+-- The pictures in the column, top to bottom (empty while they are in the grid).
+function GameBags.SidePictures()
+	return side.moved and side.pictures or {}
+end
+
+-- Interface › Bags › Bags On The Side.
+function GameBags.SetSide(on)
+	ns.db.bags.side = on and true or false
+	ns.Log("ui", "bags side = %s", tostring(ns.db.bags.side))
+	GameBags.SideApply()
 end
 
 -- (After the game's functions, never in their place: a hook leaves the game's code its own.)
@@ -689,6 +1110,14 @@ ns.AfterLoad(function()
 		return
 	end
 	MakeDress(bag) -- (at login, before the bag is ever open: the pointer never sees a frame appear)
+	dress.side = SideFrame(bag)
+	-- (The column first, inside the game's layout call: before the pointer reads where the buttons are.)
+	if type(bag.UpdateItemLayout) == "function" then
+		part.Hook(bag, "UpdateItemLayout", function() GameBags.SideLaid() end)
+	end
+	if type(bag.UpdateFrameSize) == "function" then
+		part.Hook(bag, "UpdateFrameSize", function() GameBags.SideSized() end)
+	end
 	for _, name in ipairs({ "UpdateItems", "UpdateItemLayout", "Update" }) do
 		if type(bag[name]) == "function" then
 			part.Hook(bag, name, function() GameBags.Refresh() end)
@@ -732,9 +1161,13 @@ function GameBags.TipPlace(cell, tip)
 	if type(tip.SetAnchorType) == "function" then
 		tip:SetAnchorType("ANCHOR_NONE")
 	end
+	local column = dress and dress.side and dress.side:IsShown() and dress.side or nil
+	if column and column:GetLeft() then
+		left = column:GetLeft()
+	end
 	tip:ClearAllPoints()
 	if left and right and left > wide - right then
-		tip:SetPoint("BOTTOMRIGHT", bag, "BOTTOMLEFT", -TIP_GAP, 0)
+		tip:SetPoint("BOTTOMRIGHT", column or bag, "BOTTOMLEFT", -TIP_GAP, column and (bag:GetBottom() or 0) - (column:GetBottom() or 0) or 0)
 	else
 		tip:SetPoint("BOTTOMLEFT", bag, "BOTTOMRIGHT", TIP_GAP, 0)
 	end
@@ -748,6 +1181,7 @@ end
 -- (Off, and at a login with it off: the game's bag undressed, as the game has it. On: dressed and placed.)
 function part.Enable()
 	GameBags.Refresh()
+	GameBags.SideApply()
 	GameBags.Place()
 end
 part.Disable = part.Enable

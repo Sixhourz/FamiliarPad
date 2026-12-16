@@ -7,6 +7,7 @@ Plain words: what a player notices, not what the code does.
 
 ### Added
 - Objectives tracker: the top face button on a quest (in View Objectives) opens Quest Options beside it: Focus, Share in Chat, and how the tracked quests are sorted (This Zone First, Focused Quest First, Sort Quests, Completed Quests, Objective Done Sound). A choice sorts the tracker at once. Press the top face button again for the game's own Options (Details, Map, Untrack, Abandon). The same settings are on Interface › Game Tools › Objectives.
+- Bags On The Side (Interface › Bags, On): the pictures of your worn bags now stand in a column on the left of the bag instead of in front of each bag's slots, so the grid holds only items. Moving through the slots is the same; Left from a row's first slot goes to the bag on that row and Right comes back. Every press on a bag (pick it up, collapse it, Manage Bag, the shoulder buttons from bag to bag) works as before.
 
 ### Changed
 - The bags keep the game's own frame, title and item borders. FamiliarPad adds only the item level on gear and the glow on the item the pointer is on (Interface › Bags › FamiliarPad's Look). Its own frame cut into the bag's picture and its title ran past the band.

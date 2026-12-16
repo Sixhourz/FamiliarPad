@@ -23,6 +23,7 @@ Game.CONTRACT = {
 	{ "GamepadMainActionBarFrame.PageUnit", "table", "its four sets and override bars (Game.PageUnit)" },
 	{ "GamepadActionBarEditFrame", "table", "the spellbook's Bind and Edit Action Bar (Game.EditFrame)" },
 	{ "ContainerFrameCombinedBags", "table", "the game's bag (Game.Bags)" },
+	{ "GamepadBagBar", "nil-or-table", "the worn bags' pictures the bag lays out in its grid (Game.BagPicture, UI/GameBags.lua's column)" },
 	{ "ObjectiveTrackerFrame", "table", "the game's objectives tracker (Game.Tracker)" },
 	{ "QuestObjectiveTracker", "table", "its Quests part: heading and blocks (Game.QuestTracker, UI/GameTracker.lua)" },
 	{ "QuestObjectiveTracker.Header.Text", "table", "the Quests heading's words, faded under FamiliarPad's (UI/GameTracker.lua)" },
