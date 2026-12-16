@@ -61,6 +61,7 @@ local concealed, changing = false, false
 local dirty, enforce = false, false
 local placedX, placedY, placedScale
 local Apply, Discover, Reveal
+local DemoKeeps -- (the guide's Hide Chat page: the choice to put back; below, with the demo)
 
 local function CanChange(frame)
     return not (InCombatLockdown() and frame:IsProtected())
@@ -566,7 +567,7 @@ local function OnEvent(_, event, name, ...)
         elseif event == "PLAYER_LOGOUT" then
             -- (FamiliarPad: the guide's Hide Chat page held aside the player's own choice; that one is kept.)
             local override = model.override
-            if NS.demoKept then override = NS.demoKept.override end
+            if NS.demoKept then override = DemoKeeps() end
             db.session = model.group and {group=model.group, override=override} or nil
         elseif event == "ADDON_LOADED" then Discover()
         elseif event == "PLAYER_REGEN_ENABLED" then enforce = not Enforce()
@@ -675,12 +676,23 @@ end
 function NS.DemoSet(hidden)
     if not (model and NS.demoKept) or asleep then return end
     model.override = hidden and true or false
+    NS.demoKept.wrote = model.override
     Apply()
 end
 function NS.DemoRunning() return NS.demoKept ~= nil end
+-- (The choice to put back: the one held aside, unless something other than the demo changed the
+-- override meanwhile, a group joined or left or a Toggle Chat press; then that change stands.)
+function DemoKeeps()
+    local kept = NS.demoKept
+    if not model or model.override ~= kept.wrote then return model and model.override end
+    return kept.override
+end
 function NS.DemoStop()
     if not NS.demoKept then return end
-    if model then model.override = NS.demoKept.override end
+    if model then model.override = DemoKeeps() end
+    -- (Samples the demo asked for and chat never hid for are dropped, never shown in play later.)
+    if NS.Toast then NS.Toast.pending = nil end
+    if NS.Feed then NS.Feed.pending = nil end
     NS.demoKept, NS.demoFade = nil, nil
     if model and not asleep then Apply() end
 end

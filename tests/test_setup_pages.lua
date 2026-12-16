@@ -258,6 +258,8 @@ function Run(ns)
 	ChatFrame1EditBox:ClearFocus()
 	ChatFrame1EditBox:Hide()
 	equal(ns.char.chatHide.hidden, false, "the player's own Hide Chat choice is never written")
+	-- The samples are asked for only once chat is really hidden: none left waiting to show in play.
+	check(not CH.Toast.pending and not CH.Feed.pending, "a held hide leaves no sample waiting")
 	-- Skip in the middle of a fade: chat back as it was.
 	Tick(8)
 	Tick(0.5)
@@ -266,6 +268,22 @@ function Run(ns)
 	Tick(1)
 	equal(ChatState(), chatBefore, "Skip: chat back as it was")
 	equal(Settings(), before, "nothing changed: no setting, bind, ring or saved value")
+
+	-- Something other than the guide changes the choice while it runs (a group left, a Toggle Chat
+	-- press): that change stands at the end, the old choice is not put back over it.
+	Setup.Open()
+	MOCK.Pad("PAD1")
+	for _ = 1, 5 do MOCK.Pad("PAD1") end
+	Tick(0.1)
+	CH.Toast.pending, CH.Feed.pending = GetTime() + 60, GetTime() + 60
+	CH.DemoSet(true)
+	local model = CH.model
+	model.override = nil -- (as State:Group does when the group is left)
+	MOCK.Pad("PADFORWARD")
+	Tick(1)
+	equal(model.override, nil, "a change made while the guide ran stands at its end")
+	check(not CH.Toast.pending and not CH.Feed.pending, "and no sample is left waiting after it")
+	equal(ChatState(), chatBefore, "(chat as it was)")
 
 	-- Done on page 6.
 	Setup.Open()
@@ -352,6 +370,21 @@ function Run(ns)
 
 	-- 5. The layout, each page, every size.
 	local sizes = {}
+	-- The screen changes while a page shows something: it is shown again for the new screen.
+	MOCK.uiParentSize = { 1229, 768 }
+	Setup.Open()
+	MOCK.Pad("PAD1")
+	for _ = 1, 3 do MOCK.Pad("PAD1") end
+	equal(Pages.Shown(), "ring", "(page 4, a ring)")
+	local shownAgain = 0
+	local was = UI.RingDemo
+	UI.RingDemo = function(...) shownAgain = shownAgain + 1; return was(...) end
+	MOCK.uiParentSize = { 3440, 1440 }
+	UI.FitAgain()
+	UI.RingDemo = was
+	check(shownAgain > 0 and Pages.Shown() == "ring", "a new screen size: the ring is placed again")
+	Setup.Finish()
+	Tick(1)
 	for _, size in ipairs(MOCK.SCREENS) do table.insert(sizes, size) end
 	table.insert(sizes, { 1229, 768, "1920x1200 at UI scale 1 (Legion Go S)" })
 	for _, size in ipairs(sizes) do

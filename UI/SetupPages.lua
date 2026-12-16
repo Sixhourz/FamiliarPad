@@ -405,6 +405,14 @@ local function ChatTick(elapsed)
 		return
 	end
 	if chat.waiting then
+		-- (What comes while chat is hidden, the author 16 Dec: Hide Chat's own samples, a whisper's toast
+		-- and the Activity Feed's rows, asked for once chat is really hidden, so a guard that holds the
+		-- hide leaves none waiting; they go as chat comes back.)
+		if chat.waiting.hide and not chat.waiting.samples and engine.Hidden() then
+			chat.waiting.samples = true
+			if engine.Toast and engine.Toast.Test then engine.Toast.Test() end
+			if engine.Feed and engine.Feed.Test then engine.Feed.Test() end
+		end
 		-- (On its way: done when the engine says so and its fade is over. A guard that holds keeps it here.)
 		if engine.Hidden() == chat.waiting.hide and not engine.Fading() then
 			chat.hide, chat.hold, chat.waiting = not chat.waiting.hide, 0, nil
@@ -414,12 +422,6 @@ local function ChatTick(elapsed)
 	chat.hold = chat.hold + elapsed
 	if chat.hold >= Pages.CHAT_HOLD then
 		chat.waiting = { hide = chat.hide }
-		if chat.hide then
-			-- (What comes while chat is hidden, the author 16 Dec: Hide Chat's own samples, a whisper's
-			-- toast and the Activity Feed's rows, shown as soon as it is hidden; they go as chat comes back.)
-			if engine.Toast and engine.Toast.Test then engine.Toast.Test() end
-			if engine.Feed and engine.Feed.Test then engine.Feed.Test() end
-		end
 		engine.DemoSet(chat.hide)
 	end
 end
@@ -470,6 +472,11 @@ local function Place(height)
 		frame.fitWatched = true
 		UI.FitWatch(frame, function()
 			if at then
+				-- (What a page shows was placed for the old screen: shown again for the new one. The chat
+				-- loop is left running, it has no place on the screen.)
+				if shown and shown ~= "chat" then
+					StopShowing()
+				end
 				Pages.Show(at)
 			end
 		end)
