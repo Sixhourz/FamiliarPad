@@ -492,7 +492,7 @@ function Run(ns)
 	equal(mapPage.rows[1].label, "Zoom", "Zoom is the page's first row (the author, 13 Dec)")
 	local shownNames, switches = {}, {}
 	for _, row in ipairs(mapPage.rows) do
-		if row.kind == "toggle" and UI.RowShown(row) and row.label ~= "Add-on Buttons" then -- (its own group: test_addonbuttons.lua)
+		if row.kind == "toggle" and UI.RowShown(row) and row.label ~= "Add-on Buttons" and row.label ~= "Show Quests" then -- (their own groups: test_addonbuttons.lua, test_peekmap.lua)
 			table.insert(shownNames, row.label)
 			table.insert(switches, row)
 		end

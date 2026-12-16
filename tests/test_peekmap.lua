@@ -1,0 +1,189 @@
+-- Peek Map (UI/PeekMap.lua): a see-through map of the zone while its special action's button is held.
+--  1. Held, it shows on the press; let go, it is gone on the next look. A press with no button down is a toggle.
+--  2. It binds no key and takes no pad button.
+--  3. In Combat the same.
+--  4. Nothing is called on the game's world map.
+--  5. The arrow sits where the game's position puts it; the zone's tiles and explored parts are laid out
+--     as the game lays them.
+--  6. Hidden, nothing runs.
+--  7. Off with Gamepad mode off.
+--  8. The layout check at every screen, every size, with the longest names.
+-- Plus: tracked quests only, the followed one in gold, Show Quests Off; no map art: "No map here".
+
+local WATCHED, OTHER, FOLLOWED, DONE = 101, 102, 103, 104
+
+function BeforeLoad()
+	MOCK.geometry = true
+	MOCK.uiParentSize = { 1920, 1080 }
+end
+
+function Run(ns)
+	local UI = ns.UI
+	local Peek = UI.PeekMap
+	ns.db.welcomed = true
+	SlashCmdList.FAMILIARPAD("debug")
+
+	-- The game's answers the stand-in doesn't give by itself: quests on the map, the watch list, the
+	-- followed quest, an explored piece.
+	MOCK.questTitles[WATCHED] = "Wolves Across the Border"
+	MOCK.questTitles[OTHER] = "Not Watched"
+	MOCK.questTitles[FOLLOWED] = "The Fargodeep Mine"
+	MOCK.questTitles[DONE] = "Kobold Candles"
+	local onMap = {
+		{ questID = WATCHED, x = 0.4, y = 0.6 }, { questID = OTHER, x = 0.5, y = 0.5 },
+		{ questID = FOLLOWED, x = 0.3, y = 0.8 }, { questID = DONE, x = 0.6, y = 0.3 },
+	}
+	local watches = { WATCHED, FOLLOWED, DONE }
+	C_QuestLog.GetQuestsOnMap = function() return onMap end
+	C_QuestLog.GetNumQuestWatches = function() return #watches end
+	C_QuestLog.GetQuestIDForQuestWatchIndex = function(index) return watches[index] end
+	C_QuestLog.IsComplete = function(id) return id == DONE end
+	C_SuperTrack.GetSuperTrackedQuestID = function() return FOLLOWED end
+	C_MapExplorationInfo = { GetExploredMapTextures = function()
+		return { { textureWidth = 300, textureHeight = 100, offsetX = 200, offsetY = 50, isShownByMouseOver = false,
+			fileDataIDs = { 9001, 9002 } } }
+	end }
+	-- (Every call on the world map counted: promise 4.)
+	local mapCalls = 0
+	WorldMapFrame = setmetatable({}, { __index = function() mapCalls = mapCalls + 1; return function() end end })
+
+	MOCK.map = 1429 -- (Elwynn Forest's uiMapID)
+	MOCK.mapNames[1429] = "Elwynn Forest"
+	MOCK.position = { 0.5, 0.25 }
+	MOCK.facing = 1
+
+	local SQUARE = 3
+	MOCK.padState = MOCK.padState or {}
+	MOCK.padState.buttons = MOCK.padState.buttons or {}
+	local function Pad(down)
+		MOCK.padState.buttons[SQUARE] = down or false
+	end
+	local function Keys()
+		local list = {}
+		for _, key in ipairs({ "PAD1", "PAD2", "PAD3", "PAD4", "PADDUP", "PADDDOWN", "PADLSHOULDER", "PADRSHOULDER" }) do
+			list[key] = GetBindingAction(key)
+		end
+		return list
+	end
+
+	-- Pure parts.
+	local x, y = Peek.TileSpot(6, 4, 256, 256)
+	equal(x .. "," .. y, "256,256", "tile 6 of 4 a row: second row, second column")
+	local pieces = Peek.ExploredTiles({ textureWidth = 300, textureHeight = 100, offsetX = 200, offsetY = 50,
+		fileDataIDs = { 9001, 9002 } }, 256, 256)
+	equal(#pieces, 2, "an explored piece 300 wide: two tiles")
+	equal(pieces[2].x .. "," .. pieces[2].width .. "," .. pieces[2].right, "456,44,0.6875", "its last tile: 44 wide of a 64 file, as the game's")
+	equal(pieces[1].bottom, 100 / 128, "100 tall of a 128 file")
+	equal(Peek.ShortName("Wolves Across the Border"), "Wolves Across", "a long name cut at a word")
+	equal(Peek.ShortName("Kobold Candles"), "Kobold Candles", "a short one whole")
+
+	-- 1, 2. Held.
+	local before = Keys()
+	Pad(true)
+	SlashCmdList.FAMILIARPAD("peek")
+	local frame = Peek.Frame()
+	check(Peek.IsShown(), "held: it shows on the press")
+	equal(frame.title:GetText(), "Elwynn Forest", "the zone's name on top")
+	for key, action in pairs(Keys()) do
+		equal(action, before[key], "held: " .. key .. " keeps its bind")
+	end
+	-- 5. The art and the arrow.
+	local tiles = 0
+	for _, region in ipairs({ frame:GetChildren() }) do
+		for _, tex in ipairs({ region:GetRegions() }) do
+			if tex:IsShown() and tex.GetTexture and tex:GetTexture() == 1429 * 100 + 1 then
+				tiles = tiles + 1
+			end
+		end
+	end
+	equal(tiles, 1, "the zone's first tile drawn from the game's own art")
+	local width, height = frame:GetSize()
+	equal(math.floor(height + 0.5), 420, "Medium: 420 tall on the design screen")
+	equal(math.floor(width + 0.5), math.floor(420 * 1002 / 668 + 0.5), "as wide as the map's own shape")
+	check(frame.arrow:IsShown(), "your arrow shows")
+	local _, _, _, ax, ay = frame.arrow:GetPoint(1)
+	equal(math.floor(ax + 0.5) .. "," .. math.floor(ay + 0.5), math.floor(0.5 * width + 0.5) .. "," .. math.floor(-0.25 * height + 0.5), "the arrow where the game's position is")
+	-- Quests: the watched ones only, the followed one in gold.
+	equal(Peek.questsShown, 3, "the three tracked quests, not the one not watched")
+	Peek.Tick(nil, 0.2)
+	check(Peek.IsShown(), "still held: still shown")
+	Pad(false)
+	Peek.Tick(nil, 0.2)
+	check(not Peek.IsShown(), "let go: gone on the next look")
+
+	-- A toggle: no button down.
+	SlashCmdList.FAMILIARPAD("peek")
+	Peek.Tick(nil, 0.2)
+	check(Peek.IsShown(), "no button down at the press: it stays")
+	SlashCmdList.FAMILIARPAD("peek")
+	check(not Peek.IsShown(), "and the next press hides it")
+
+	-- 3. In Combat.
+	MOCK.EnterCombat()
+	Pad(true)
+	SlashCmdList.FAMILIARPAD("peek")
+	check(Peek.IsShown(), "In Combat: it shows")
+	Pad(false)
+	Peek.Tick(nil, 0.2)
+	check(not Peek.IsShown(), "In Combat: let go, gone")
+	MOCK.LeaveCombat()
+
+	-- Show Quests Off.
+	Peek.Settings().quests = false
+	Pad(true)
+	SlashCmdList.FAMILIARPAD("peek")
+	equal(Peek.questsShown, 0, "Show Quests Off: no quest marks")
+	Pad(false)
+	Peek.Tick(nil, 0.2)
+	Peek.Settings().quests = true
+
+	-- No map art here.
+	MOCK.noMapArt[1429] = true
+	Pad(true)
+	SlashCmdList.FAMILIARPAD("peek")
+	equal(frame.note:GetText(), "No map here", "no map art: says so")
+	Pad(false)
+	Peek.Tick(nil, 0.2)
+	MOCK.noMapArt[1429] = nil
+
+	-- 6. Hidden, nothing runs.
+	check(frame:GetScript("OnUpdate") == nil, "hidden: no OnUpdate")
+
+	-- 4.
+	equal(mapCalls, 0, "nothing called on the game's world map")
+
+	-- 8. Every screen, every size, the longest names.
+	MOCK.mapNames[1429] = "The Longest Zone Name The Game Could Have"
+	MOCK.questTitles[WATCHED] = "A Very Long Quest Title That Goes On And On"
+	for _, size in ipairs(Peek.SIZES) do
+		Peek.Settings().size = size[1]
+		for _, screen in ipairs(MOCK.SCREENS) do
+			MOCK.uiParentSize = { screen[1], screen[2] }
+			Pad(true)
+			SlashCmdList.FAMILIARPAD("peek")
+			MOCK.Flush()
+			MOCK.ResolveLayout()
+			for _, problem in ipairs(LayoutFailures(UI.CheckLayout(frame))) do
+				check(false, ("Peek Map %s at %dx%d: %s"):format(size[2], screen[1], screen[2], problem.text))
+			end
+			for _, problem in ipairs(UI.FitProblems(frame)) do
+				check(false, ("Peek Map %s at %dx%d: %s"):format(size[2], screen[1], screen[2], problem.text))
+			end
+			Pad(false)
+			Peek.Tick(nil, 0.2)
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	Peek.Settings().size = "medium"
+
+	-- 7. Gamepad mode off.
+	Pad(true)
+	SlashCmdList.FAMILIARPAD("peek")
+	MOCK.GamepadMode(false)
+	check(not Peek.IsShown(), "Gamepad mode off: gone")
+	SlashCmdList.FAMILIARPAD("peek")
+	check(not Peek.IsShown(), "and /fpad peek shows nothing while off")
+	MOCK.GamepadMode(true)
+	Pad(false)
+	C_MapExplorationInfo = nil -- (the stand-in has none: put back as it was)
+end

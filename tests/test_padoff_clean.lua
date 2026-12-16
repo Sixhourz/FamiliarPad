@@ -19,6 +19,7 @@ local KNOWN = {
 -- switch on (NOTHING_TO_SWITCH): a new part is added to one of them, so nothing escapes the test.
 local SCENE = {
 	"AddonButtons",
+	"PeekMap", -- (shown in the scene, as a toggle)
 	"TargetTooltip", -- (On at first; its switch is inside the part)
 	"Immersion", -- (no switch of its own: Immersion Mode set on in the scene)
 	"VendorAuto", -- (Sell Junk and Repair All set on in the scene)
@@ -499,8 +500,11 @@ function Run(ns)
 	ns.db.chatHide.chatFadeDuration = 0
 	ns.Immersion.Set(true)
 	ns.ChatHide.Command("hide")
+	MOCK.map = 1429 -- (a zone with map art, so Peek Map stays up)
+	UI.PeekMap.Show()
 	Wait(12)
 	check(ns.PadModeOn() and UI.Bar.root:IsShown(), "on: the bar shows")
+	check(UI.PeekMap.IsShown(), "on: Peek Map shows")
 	local listed = {}
 	for _, name in ipairs(SCENE) do
 		listed[name] = true

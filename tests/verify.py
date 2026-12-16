@@ -293,6 +293,11 @@ KNOWN_ATLASES = {
     # Chat Toggle 0.13.1's Sources/Quests.lua, seen by the author in play). Atlas tables at 1.60.1.71346 (UiTextureAtlasMember).
     "voicechat-icon-textchat-silenced", "questturnin", "questnormal",
     "socialqueuing-icon-eye",  # atlas tables at 1.60.1.71346 (UiTextureAtlasMember): Immersion Mode's slice
+    # Peek Map (UI/PeekMap.lua, 16 Dec): the world map's own pins. Atlas tables at 1.60.1.71427 (UiTextureAtlasMember):
+    # playerpartyblip 32x32 (atlas 647), Waypoint-MapPin-* 30x30 (1567), ui-questpoi-* 32x32 (2549); the Waypoint
+    # names in blizzard_sharedmapdataproviders WaypointLocationDataProvider, the quest numbers in QuestPOI.
+    "playerpartyblip", "Waypoint-MapPin-Untracked", "Waypoint-MapPin-Tracked",
+    "ui-questpoi-questnumber", "ui-questpoi-questnumber-supertracked",
     "gamepad-radial-menu-toptext",  # gamepadradial.xml: the banner over the game's wheel
     "gamepad-radial-menu-bottomtext",  # gamepadradial.xml: the D-pad strip under it
     "gamepad-radialgamemenu-cursorbg-neutral",  # gamepadradial.xml: its page dots, the page showing

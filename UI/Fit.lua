@@ -51,6 +51,8 @@ UI.FIT = {
 	["trackermenu"] = { "box", w = 0.4, h = 0.6 },
 	["addonbuttons"] = { "box", w = 0.4, h = 0.45 },
 	["bagmenu"] = { "box", w = 0.4, h = 0.45 },
+	-- (Peek Map: its Large is 810 x 540 on the design screen; held to most of the screen, never under its floor.)
+	["peekmap"] = { "box", w = 0.9, h = 0.75 },
 	-- Bands.
 	["edit.head"] = { "band", w = 1, h = 0.12, margin = 20 },
 	-- In play, at their starting size on the design screen (never shrunk by the rule).

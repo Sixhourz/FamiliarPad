@@ -123,6 +123,13 @@ ns.SPECIALS = {
 		icon = "Interface\\Icons\\INV_Misc_Map_01",
 		Macro = function() return "/fpad minimap point" end,
 	},
+	-- (the author, 16 Dec: a see-through map while held. UI/PeekMap.lua.)
+	PEEKMAP = {
+		text = "Peek Map",
+		atlas = "Waypoint-MapPin-Untracked",
+		icon = "Interface\\Icons\\INV_Misc_Map02",
+		Macro = function() return "/fpad peek" end,
+	},
 	-- (the author, 13 Dec: other add-ons' minimap buttons in one box. UI/AddonButtons.lua.)
 	ADDONBUTTONS = {
 		text = "Add-on Buttons",
@@ -414,6 +421,8 @@ ns.SPECIAL_ACTIONS = {
 	-- on its row; Help keeps the switch for that.)
 	{ action = { kind = "special", name = "MINIMAPPOINT" }, group = "Everyday", which = "idle",
 		about = "Point at Minimap: puts the pointer on the minimap; move it with {dpad} or {rstick} and the game names the dot under it, and it sticks there. {right} ends it. Out of a fight only." },
+	{ action = { kind = "special", name = "PEEKMAP" }, group = "Everyday", which = "combat",
+		about = "Peek Map: while you hold this button, a see-through map of your zone shows: your arrow, your party, your map pin and your tracked quests. You keep walking and turning; let go and it's gone. In Combat too. Minimap Settings › Peek Map." },
 	{ action = { kind = "special", name = "ADDONBUTTONS" }, group = "Everyday", which = "combat",
 		about = "Opens Add-on Buttons: other add-ons' minimap buttons in one box by the minimap, In Combat too. {dpad} moves, {bottom} clicks, {left} right-clicks, {right} closes. With Minimap Settings › Add-on Buttons On." },
 	{ action = { kind = "special", name = "OPENPADLINE" }, group = "Everyday", which = "idle",

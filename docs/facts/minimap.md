@@ -9,6 +9,14 @@ Minimap Settings, UI/MinimapMenu.lua). Research 12 Dec (board MinimapNodeNames o
   1.60.1.70862 the two ways add-ons used, `Minimap:UpdateMouseoverAtPoint(x, y)` and
   `C_TooltipInfo.GetMinimapMouseover()`, give no node names (WoWUIBugs issue 894, closed 7 Nov 2026; a
   maintainer: "Blizzard told us. Minimap is off limits", the call to be removed). So FamiliarPad never reads them.
+- **Outside (16 Dec).** Improved Forever (markgravity/ImprovedForever, MIT, commit 5a40f25 of 14 Dec) built its Minimap
+  Labels on those two calls: `Minimap:SetUsingSoftCursor(true)`, then `UpdateMouseoverAtPoint` over a grid every
+  6 minimap units, a little each frame, same names side by side merged into one dot (ImprovedForever_Minimap
+  NodeScan.lua). Its own Minimap 0.7.1 says Forever's November update stopped it: the minimap answers nothing,
+  wherever asked, so the labels are off until a test at the minimap's centre (which should name the player's own
+  arrow) answers again (NodeScan.lua `N.Answers`). Both calls are still in the API documentation at 1.60.1.71427
+  (`UpdateMouseoverAtPoint`: SecretArguments AllowedWhenUntainted), so their being there says nothing about
+  whether they answer. Unseen by FamiliarPad: the centre test on the author's client.
 - **File.** The game names the dots only for what is under the real mouse pointer: while the pointer is over
   the minimap, `Minimap_OnUpdate` calls `GameTooltip:SetOwner(UIParent, "ANCHOR_CURSOR")` and
   `GameTooltip:SetMinimapMouseover()` every frame (blizzard_minimap mainline minimap.lua, fdid 5612558, about
@@ -41,6 +49,17 @@ Minimap Settings, UI/MinimapMenu.lua). Research 12 Dec (board MinimapNodeNames o
   FamiliarPad placed on the minimap ("over minimap true", 2 presses and 79 stick moves, none refused), the
   game names the dot under it, as for a mouse. Twin: tests/test_minimapmenu.lua "the right stick moves the
   pointer while pointing".
+
+## The world map's art, read for Peek Map (UI/PeekMap.lua)
+
+- **File (1.60.1.71427).** A zone's map is one art layer (Elwynn Forest, UiMapArt 2153: 1002 x 668 in 256 tiles, 4 by 3,
+  UiMapArtTile) from `C_Map.GetMapArtLayers` / `GetMapArtLayerTextures`; the explored parts come from
+  `C_MapExplorationInfo.GetExploredMapTextures`, each cut into tiles, the last row and column a part of a power-of-two file
+  (blizzard_sharedmapdataproviders MapExplorationDataProvider.lua, about line 114). Peek Map lays them out the same way and
+  never touches `WorldMapFrame`, which in Gamepad mode takes the pad as it opens (Controller Forever 3.9.69 WalkMap.lua's notes).
+  Twin: tests/test_peekmap.lua "its last tile: 44 wide of a 64 file, as the game's"
+- **Unseen.** Whether `C_QuestLog.GetQuestsOnMap` gives Forever's tracked quests' marks, and whether
+  `C_Map.GetPlayerMapPosition` gives party members' spots there. Twin: tests/test_peekmap.lua "the three tracked quests, not the one not watched"
 
 ## The game's art
 

@@ -73,6 +73,7 @@ ns.GAME_ATLASES = {
 	-- (Hide Chat: its Main Menu slice, and the Activity Feed's quest rows: Core/ChatHide)
 	"voicechat-icon-textchat-silenced", "questturnin", "questnormal",
 	"socialqueuing-icon-eye", -- (Immersion Mode's slice)
+	"playerpartyblip", "Waypoint-MapPin-Untracked", "Waypoint-MapPin-Tracked", "ui-questpoi-questnumber", "ui-questpoi-questnumber-supertracked", -- (Peek Map)
 	"Crosshair_PVP_128", "gamepad-radial-menu-toptext", "gamepad-radial-menu-bottomtext",
 	"gamepad-radialgamemenu-cursorbg-neutral", "gamepad-radialgamemenu-cursorbg-inactive",
 	-- The button pictures in hints (Core/Devices.lua GLYPH_SETS)

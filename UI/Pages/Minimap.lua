@@ -165,6 +165,41 @@ UI.MinimapPage = UI.AddPage({
 						end,
 						about = "Where the Add-on Buttons button sits round the minimap." },
 				} },
+				{ "Peek Map", (function()
+					local Peek = UI.PeekMap
+					local function Choices(list)
+						local out = {}
+						for _, entry in ipairs(list) do
+							table.insert(out, { entry[1], entry[2] })
+						end
+						return out
+					end
+					local function Set(key)
+						return function(value)
+							Peek.Settings()[key] = value
+							ns.Log("ui", "peek map %s = %s", key, tostring(value))
+							Peek.Refresh()
+						end
+					end
+					local function Get(key)
+						return function() return Peek.Settings()[key] end
+					end
+					return {
+						{ label = "Peek Map Size", kind = "choice", default = ns.defaults.peekMap.size, width = 200,
+							choices = Choices(Peek.SIZES), get = Get("size"), set = Set("size"),
+							about = "How big Peek Map shows while its special action's button is held." },
+						{ label = "Peek Map Opacity", kind = "slider", min = 0.25, max = 1, step = 0.05,
+							format = function(value) return ("%d%%"):format(math.floor(value * 100 + 0.5)) end,
+							default = ns.defaults.peekMap.opacity, get = Get("opacity"), set = Set("opacity"),
+							about = "How much of the game shows through the map: 100% is solid. Its marks and names stay solid." },
+						{ label = "Peek Map Place", kind = "choice", default = ns.defaults.peekMap.place, width = 200,
+							choices = Choices(Peek.PLACES), get = Get("place"), set = Set("place"),
+							about = "Where on the screen Peek Map shows." },
+						{ label = "Show Quests", kind = "toggle", default = ns.defaults.peekMap.quests,
+							get = Get("quests"), set = Set("quests"),
+							about = "On: your tracked quests' marks on Peek Map, each with a short name; the one you follow in gold." },
+					}
+				end)() },
 			},
 			{
 				{ ns.GameText("TRACKING", "Tracking"), rows, game = true },
