@@ -138,6 +138,18 @@ KNOWN_ATLASES = {
     # drawn from FamiliarPad: /fpad check's Bar art line says whether the game has each.
     "UI-HUD-ActionBar-Gryphon-Left",
     "UI-HUD-ActionBar-Wyvern-Left",
+    # The keyboard bar's frame (art "frame", nine parts, and the divider; Gryphon Row, Classic, the plaque): the same atlas
+    # list, AtlasInfo.lua (corners 17x16 / 22x16 / 17x23 / 22x23, edges 16 high, the divider 12x16 tiled down).
+    "UI-HUD-ActionBar-Frame-Background-NineSlice-Center",
+    "UI-HUD-ActionBar-Frame-NineSlice-CornerTopLeft",
+    "UI-HUD-ActionBar-Frame-NineSlice-CornerTopRight",
+    "UI-HUD-ActionBar-Frame-NineSlice-CornerBottomLeft",
+    "UI-HUD-ActionBar-Frame-NineSlice-CornerBottomRight",
+    "_UI-HUD-ActionBar-Frame-NineSlice-EdgeTop",
+    "_UI-HUD-ActionBar-Frame-NineSlice-EdgeBottom",
+    "!UI-HUD-ActionBar-Frame-NineSlice-EdgeLeft",
+    "!UI-HUD-ActionBar-Frame-NineSlice-EdgeRight",
+    "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center",
     # Add-on Buttons (UI/AddonButtons.lua, 13 Dec): the game's own add-on mark on the minimap, as its add-on button draws it
     # (blizzard_minimap camelot addoncompartment.xml 8539476 and .lua 8539478, 1.60.1.71309; atlas tables in Ketho's forever
     # AtlasInfo, 23 by 22). Not yet seen drawn from FamiliarPad.

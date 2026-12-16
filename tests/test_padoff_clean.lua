@@ -30,6 +30,7 @@ local SCENE = {
 	"InteractWatch", -- (on with Gamepad mode; asleep in a fight)
 	"InteractPrompt", -- (set On in the scene, by its switch)
 	"QuestSound", -- (Objective Done Sound set On in the scene)
+	"BarButtons", -- (Classic picked in the scene: its Menu Buttons and Bag Buttons show)
 }
 local NOTHING_TO_SWITCH = {
 	"NameplateStart", -- (on with Gamepad mode: sets the nameplate start values once)
@@ -503,11 +504,15 @@ function Run(ns)
 	ns.db.chatHide.chatFadeDuration = 0
 	ns.Immersion.Set(true)
 	ns.ChatHide.Command("hide")
+	CreateFrame("Button", "MainMenuBarBackpackButton", UIParent) -- (a stand-in for the game's)
+	ns.BarLayouts.Pick("Classic")
 	MOCK.map = 1429 -- (a zone with map art, so Peek Map stays up)
 	UI.PeekMap.Show()
 	Wait(12)
 	check(ns.PadModeOn() and UI.Bar.root:IsShown(), "on: the bar shows")
 	check(UI.PeekMap.IsShown(), "on: Peek Map shows")
+	local bagButton = UI.BarButtons.made.bags[1]
+	check(bagButton:IsShown(), "on: Classic's backpack button shows")
 	local listed = {}
 	for _, name in ipairs(SCENE) do
 		listed[name] = true
@@ -550,6 +555,7 @@ function Run(ns)
 	Faded(found, ns)
 	Compare(found, "Gamepad mode off")
 	check(not ns.Layer:IsShown(), "off: the layer is hidden")
+	check(not bagButton:IsShown(), "off: the bar's bag buttons are hidden")
 	-- (The check itself: a frame a part left shown under the hidden layer is named.)
 	UI.Bar.root:Show()
 	check(Leaks(before)["left shown under the layer: UI/Bar.lua"], "a frame left shown under the hidden layer is named")
@@ -585,5 +591,6 @@ function Run(ns)
 	for _, name in ipairs(made) do
 		_G[name] = nil
 	end
+	_G.MainMenuBarBackpackButton = nil
 	Tag = nil
 end

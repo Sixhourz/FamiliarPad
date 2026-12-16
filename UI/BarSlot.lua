@@ -476,6 +476,10 @@ function Slot.Device(slot, deviceType)
 	if slot.spot and (SQUARE[slot.spot] or PS[slot.spot]) then
 		slot.art:SetAtlas(Slot.ArtAtlas(slot.spot, deviceType))
 		slot.prompt:Set(slot.spot, slot.promptState, deviceType)
+	elseif slot.spot then
+		-- (L1, R1, L3, R3 as slots: no empty-slot art in the game, so the prompt only; the bar writes the
+		-- button's name in an empty one.)
+		slot.prompt:Set(slot.spot, slot.promptState, deviceType)
 	end
 end
 

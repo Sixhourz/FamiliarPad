@@ -1,0 +1,251 @@
+-- The Bar Builder's part D (Core/BarLayouts.lua, UI/Bar.lua, UI/BarButtons.lua): Gryphon Row, Classic and
+-- Cross Hotbar drawn from their pieces. A group that follows a Double Tap set (Cross Hotbar), Steady, the
+-- buttons' pictures in the corner (Classic) or under (Gryphon Row), L1, R1, L3 and R3 as slots with their
+-- name when empty, the keyboard bar's frame in nine parts, a gryphon flipped from its own place in its file
+-- (docs/facts/look.md), the held buttons' plaque, the Menu Buttons and Bag Buttons that open the game's
+-- windows by clicking the game's own buttons, and the settings a bar layout holds (Double Tap, Experience
+-- Bar): turned on when picked, given back after, never forced again over the player's own change, and
+-- switched with a spec that has a bar layout of its own.
+
+function BeforeLoad()
+	MOCK.geometry = true
+	-- (The game's atlas table for the gryphon: interface/hud/uiactionbar, file 4613342, 178 by 167; Forever's
+	-- atlas list, AtlasInfo.lua.)
+	MOCK.atlasInfo["UI-HUD-ActionBar-Gryphon-Left"] = { file = 4613342, width = 178, height = 167,
+		leftTexCoord = 0.00390625, rightTexCoord = 0.69921875, topTexCoord = 0.1328125, bottomTexCoord = 0.2958984375 }
+	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
+end
+
+local function Settle()
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+end
+
+local function Centre(frame)
+	return frame:GetLeft() + frame:GetWidth() / 2, frame:GetBottom() + frame:GetHeight() / 2
+end
+
+local function Count(map)
+	local n = 0
+	for _ in pairs(map) do
+		n = n + 1
+	end
+	return n
+end
+
+function Run(ns)
+	local UI, Bar, M = ns.UI, ns.UI.Bar, ns.BarLayouts
+	MOCK.uiParentSize = { 1920, 1080 }
+	local function Use(name)
+		M.Pick(name)
+		Bar.Apply()
+		MOCK.Triggers(false, false)
+		Bar.Update(false)
+		Settle()
+	end
+
+	-- 1. Gryphon Row: one group that follows what is held, eight square buttons, Steady, pictures under.
+	Use("Gryphon Row")
+	equal((M.Current()), "Gryphon Row", "Gryphon Row picked")
+	equal(#Bar.faces, 4, "one group, a face for nothing held and each set it follows")
+	local face = Bar.bars[""]
+	equal(Count(face.slots), 8, "eight buttons")
+	for _, slot in pairs(face.slots) do
+		check(slot.square, "square: " .. slot.spot)
+		check(slot.under and slot.under:IsShown(), "its picture under it: " .. slot.spot)
+		check(not slot.prompt:IsShown(), "no corner picture as well: " .. slot.spot)
+	end
+	local restWide = face.slots.top:GetWidth()
+	MOCK.Triggers(true, false)
+	Bar.Update(false)
+	Settle()
+	check(Bar.bars.LT:IsShown() and not Bar.bars[""]:IsShown(), "{lt} held: the group shows {lt}")
+	equal(Bar.bars.LT.slots.top:GetWidth(), restWide, "Steady: the buttons keep their rest size while held")
+	equal(Bar.bars.LT.state, "rest", "and their rest places")
+	check(Bar.bars.LT.focus:IsShown(), "the held glow still shows")
+	local lit = {}
+	for _, glyph in ipairs(Bar.extras.plaque) do
+		lit[glyph.spot] = glyph.state
+	end
+	equal(lit.lt, "focus", "the plaque lights {lt} while it is held")
+	equal(lit.rt, "normal", "and not {rt}")
+	check(Bar.extras.plaqueHolder:IsShown(), "the plaque shows")
+	check(not Bar.extras.shouldersHolder:IsShown(), "the shoulders' pictures give way to it")
+	MOCK.Triggers(false, false)
+	Bar.Update(false)
+	-- The art: two frames in nine parts, a divider in front, a gryphon at each end, the right one flipped.
+	equal(#Bar.arts, 5, "five art pieces")
+	local frames, gryphons = 0, {}
+	for _, art in ipairs(Bar.arts) do
+		if art.piece.art == "frame" then
+			frames = frames + 1
+			equal(Count(art.parts or {}), 9, "a frame of nine parts")
+			check(not art.texture:IsShown(), "and no single picture")
+			check(art.parts.topLeft:IsShown() and art.parts.center:IsShown(), "corners and middle drawn")
+			equal(art.parts.topLeft:GetAtlas(), "UI-HUD-ActionBar-Frame-NineSlice-CornerTopLeft", "the game's corner")
+		elseif art.piece.art == "gryphon" then
+			gryphons[#gryphons + 1] = art
+		end
+	end
+	equal(frames, 2, "two frames")
+	equal(#gryphons, 2, "two gryphons")
+	local flipped = gryphons[1].piece.flip and gryphons[1] or gryphons[2]
+	local plain = flipped == gryphons[1] and gryphons[2] or gryphons[1]
+	check(flipped.piece.flip and not plain.piece.flip, "one flipped")
+	-- (Twin: SetTexCoord after SetAtlas cuts from the whole file; a flip is cut from the atlas's place.)
+	check(not flipped.texture.atlasCutLost, "the flipped gryphon keeps its cut of the file (not the whole sheet)")
+	local left, right = flipped.texture:GetTexCoord()
+	local info = C_Texture.GetAtlasInfo("UI-HUD-ActionBar-Gryphon-Left")
+	equal(left, info.rightTexCoord, "flipped: its left edge is the atlas's right")
+	equal(right, info.leftTexCoord, "and its right edge the atlas's left")
+	equal(plain.texture:GetAtlas(), "UI-HUD-ActionBar-Gryphon-Left", "the other is the atlas as it is")
+	local gx = Centre(flipped)
+	local px = Centre(plain)
+	check(gx > px, "the flipped one at the right end")
+
+	-- 2. Classic: three rows of twelve, the button's picture in each corner, the Experience Bar held.
+	equal(ns.db.progress.show, "padline", "before: FamiliarPad's own experience bar")
+	Use("Classic")
+	equal(ns.db.progress.show, "game", "Classic: Experience Bar › Show = The Game's Bars")
+	local heldKeys = M.Held()
+	check(#heldKeys == 1 and heldKeys[1] == "experienceBar", "and it says it holds that")
+	equal(#Bar.faces, 4, "three groups: nothing held (and {lt} + {rt}), {lt}, {rt}")
+	local bottom = Bar.bars[""]
+	equal(Count(bottom.slots), 12, "twelve buttons in a row")
+	for _, spot in ipairs({ "lb", "rb", "l3", "r3" }) do
+		local slot = bottom.slots[spot]
+		check(slot ~= nil, "a slot for " .. spot)
+		check(slot.prompt:IsShown(), "its picture in its corner at rest: " .. spot)
+	end
+	-- (Each shows what it does: a bound action, else the game's own (L3: Auto Run), else its name alone.)
+	check(bottom.slots.l3.action and bottom.slots.l3.action.kind == "game" and bottom.slots.l3.icon:IsShown(),
+		"L3 with nothing bound: the game's own Auto Run")
+	local named = 0
+	for _, spot in ipairs({ "lb", "rb", "l3", "r3" }) do
+		local slot = Bar.bars.LT.slots[spot]
+		if slot.action == nil then
+			named = named + 1
+			equal(slot.label:GetText(), ns.SpotName(spot), "with nothing on it, the button's name alone: " .. spot)
+		end
+	end
+	check(named > 0, "and one with nothing at all ({lt} row) shows its name")
+	ns.SetBind("", "r3", "combat", { kind = "spell", id = 20154 })
+	Bar.Refresh()
+	equal(bottom.slots.r3.label:GetText(), "", "a bound R3 slot shows its action, no name")
+	check(bottom.slots.r3.icon:IsShown(), "with its picture")
+	ns.SetBind("", "r3", "combat", nil)
+	Bar.Refresh()
+	-- Rows side by side and stacked.
+	local bx, by = Centre(Bar.bars[""])
+	local lx, ly = Centre(Bar.bars.LT)
+	local rx, ry = Centre(Bar.bars.RT)
+	check(ly > by and ry > by, "{lt} and {rt} rows above the bottom one")
+	check(rx > lx, "{rt} right of {lt}")
+	-- Menu Buttons and Bag Buttons: the game's own buttons, clicked.
+	local clicked = {}
+	local micro = CreateFrame("Button", "CollectionsMicroButton", UIParent)
+	micro:SetScript("OnClick", function() clicked.collections = (clicked.collections or 0) + 1 end)
+	local backpack = CreateFrame("Button", "MainMenuBarBackpackButton", UIParent)
+	backpack:SetScript("OnClick", function() clicked.backpack = (clicked.backpack or 0) + 1 end)
+	Bar.Place()
+	Settle()
+	local buttons = UI.BarButtons.made
+	check(#buttons.menu >= 8 and #buttons.bags == 5, "menu and bag buttons made")
+	local collections, bag
+	for _, button in ipairs(buttons.menu) do
+		if button.key == "collections" then
+			collections = button
+		end
+	end
+	bag = buttons.bags[1]
+	check(collections:IsShown(), "Collections shows: the game has its button")
+	check(bag:IsShown(), "the backpack shows")
+	check(not buttons.bags[2]:IsShown(), "a bag slot the game lacks stays hidden")
+	equal(collections:GetName(), nil, "no global name")
+	local holder = Bar.extras.menuHolder
+	local cx = Centre(collections)
+	check(cx >= holder:GetLeft() and cx <= holder:GetRight(), "Collections sits over the bar's menu place")
+	local bx2 = Centre(bag)
+	check(bx2 >= Bar.extras.bagsHolder:GetLeft() and bx2 <= Bar.extras.bagsHolder:GetRight(), "the backpack sits over the bags' place")
+	collections:Click("LeftButton")
+	equal(clicked.collections, 1, "a click opens Collections: the game's own button clicked")
+	bag:Click("LeftButton")
+	equal(clicked.backpack, 1, "a click on the backpack clicks the game's")
+	contains(bag.count:GetText(), "(", "the backpack shows its free slots")
+	-- In a fight: moved after it, never in it.
+	MOCK.EnterCombat()
+	M.Pick("Cross")
+	Bar.Apply()
+	check(collections:IsShown(), "Cross picked in a fight: the menu buttons wait for its end")
+	MOCK.LeaveCombat()
+	MOCK.Flush()
+	check(not collections:IsShown() and not bag:IsShown(), "after the fight: gone with Cross")
+	equal(ns.db.progress.show, "padline", "another pick: the Experience Bar given back")
+	_G.CollectionsMicroButton, _G.MainMenuBarBackpackButton = nil, nil -- (the stand-ins for the game's)
+
+	-- 3. Cross Hotbar: {lt} and {rt} each follow their Double Tap set, so Double Tap turns on.
+	ns.SetDoubleTap("LT", false)
+	ns.SetDoubleTap("RT", false)
+	MOCK.Flush()
+	Use("Cross Hotbar")
+	check(ns.DoubleTapOn("LT") and ns.DoubleTapOn("RT"), "Cross Hotbar turns Double Tap {lt} and {rt} on")
+	check(Bar.bars.LTLT ~= nil and Bar.bars.LTLT.group.id == 1, "the {lt} group has a face for {lt} {lt}")
+	check(Bar.bars[""]:IsShown(), "nothing held: the middle group shows")
+	equal(Bar.bars[""]:GetScale(), 0.8, "small")
+	check(not Bar.bars.LTRT:IsShown(), "{lt} + {rt} hidden while not held")
+	MOCK.Triggers(true, true)
+	Bar.Update(false)
+	check(Bar.bars.LTRT:IsShown() and not Bar.bars[""]:IsShown(), "{lt} + {rt} held: it takes the middle")
+	MOCK.Triggers(true, false)
+	Bar.DoubleTap("LTLT")
+	check(Bar.bars.LTLT:IsShown() and not Bar.bars.LT:IsShown(), "{lt} {lt} held: the {lt} group shows it")
+	check(Bar.bars.RT:IsShown(), "{rt} stays")
+	local trigger = Bar.bars.LTLT.triggers[1]
+	check(trigger and trigger.twin:IsShown(), "its trigger's picture twice")
+	equal(Bar.SlotOf("LTLT", "top"), Bar.bars.LTLT.slots.top, "Quick Bind finds {lt} {lt}'s own slot")
+	Bar.DoubleTap(nil)
+	MOCK.Triggers(false, false)
+	Bar.Update(false)
+	check(Bar.bars.LT:IsShown() and not Bar.bars.LTLT:IsShown(), "let go: {lt} again")
+	-- The player turns Double Tap {rt} off by hand: never forced on again while Cross Hotbar stays.
+	ns.SetDoubleTap("RT", false)
+	MOCK.Flush()
+	M.SpecChanged()
+	Bar.Apply()
+	check(not ns.DoubleTapOn("RT"), "the player's own change stands")
+	M.Pick("Cross")
+	check(not ns.DoubleTapOn("LT"), "another pick: Double Tap {lt} given back off")
+	check(not ns.DoubleTapOn("RT"), "and {rt} left as the player set it")
+
+	-- 4. A spec with its own bar layout: switching specs gives back the one's settings and turns on the other's.
+	M.Pick("Cross")
+	M.SetUsedBy("spec", 1)
+	M.Pick("Classic", 1)
+	equal(ns.db.progress.show, "game", "spec 1 uses Classic: The Game's Bars")
+	MOCK.talentGroup = 2
+	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
+	MOCK.Flush()
+	equal((M.Current()), "Cross", "spec 2: Cross")
+	equal(ns.db.progress.show, "padline", "switching to it gives the Experience Bar back")
+	MOCK.talentGroup = 1
+	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED", 1, 2)
+	MOCK.Flush()
+	equal(ns.db.progress.show, "game", "and back to spec 1: Classic's again")
+	M.SetUsedBy("all", 1)
+	M.Reset()
+	MOCK.Flush()
+	equal(ns.db.progress.show, "padline", "reset: Cross, nothing held")
+
+	-- 5. Every ready-made bar layout fits each screen (the layout rule), with every button in its box.
+	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
+		MOCK.uiParentSize = size
+		for _, name in ipairs(M.READY_ORDER) do
+			Use(name)
+			local left, right = Bar.root:GetLeft(), Bar.root:GetRight()
+			check(left >= -0.5 and right <= size[1] + 0.5, ("%s fits %dx%d"):format(name, size[1], size[2]))
+		end
+	end
+	MOCK.uiParentSize = { 1920, 1080 }
+	M.Reset()
+	Bar.Apply()
+end

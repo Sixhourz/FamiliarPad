@@ -169,6 +169,11 @@ MainMenu.PAGE_KEYS = {
 	{ "emote_wave", "emote_point", "emote_dance", "emote_cheer", "emote_angry", "emote_chicken", "emote_train", "emote_kneel" },
 }
 
+-- An entry by key (the bar's Menu Buttons, UI/BarButtons.lua, open the same windows the same way).
+function MainMenu.Entry(key)
+	return E[key]
+end
+
 -- The press for an entry: macro text, or nil when this client has nothing for it.
 function MainMenu.Macro(entry)
 	if entry.press then

@@ -793,27 +793,38 @@ function Run(ns)
 	Hold()
 	Close()
 
-	-- 17. A layout that shows one set at a time opens to all four while binding, and goes back
-	-- (the author, 9 Dec: the game's own Bind "opens up to the full gamepad, then reverts").
+	-- 17. Quick Bind keeps the bar layout in use (Bar Builder: Quick Bind in the picked layout): Compact stays
+	-- Compact, and the set held is the one its group shows; a set with no group of its own is lent to the group
+	-- that follows what is held, while binding only.
 	ns.db.bar.layout = "compact"
 	Bar.Place()
 	equal(Bar.Layout(), Bar.LAYOUTS.compact, "set up: the compact layout")
 	Quick.Enter()
-	equal(Bar.Layout(), Bar.LAYOUTS.cross, "Quick Bind open: the cross, every set")
+	equal(Bar.Layout(), Bar.LAYOUTS.compact, "Quick Bind open: still Compact")
 	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		check(Bar.bars[layer]:IsShown(), "every bar shows: " .. ns.LAYER_NAME[layer])
+		check(Bar.bars[layer] ~= nil, "Compact has a face for every set: " .. ns.LAYER_NAME[layer])
 	end
-	MOCK.Flush()
-	MOCK.ResolveLayout()
-	local seen = {}
-	for _, layer in ipairs(ns.LAYERS_ORDER) do
-		local bar = Bar.bars[layer]
-		local at = ("%d,%d"):format(bar:GetLeft() or -1, bar:GetTop() or -1)
-		check(not seen[at], "and each in its own place: " .. ns.LAYER_NAME[layer])
-		seen[at] = true
-	end
+	check(Bar.bars[""]:IsShown(), "nothing held: its face shows")
+	Bar.Quick("LT")
+	check(Bar.bars.LT:IsShown() and not Bar.bars[""]:IsShown(), "{lt} held in Quick Bind: the group shows {lt}")
+	equal(Bar.SlotOf("LT", "top"), Bar.bars.LT.slots.top, "and Quick Bind's slot for {lt} + {top} is on it")
+	Bar.Quick("")
 	Close()
-	equal(Bar.Layout(), Bar.LAYOUTS.compact, "closed: the layout is back")
+	equal(Bar.Layout(), Bar.LAYOUTS.compact, "closed: the layout is the same")
+	-- (A bar layout of the player's with no group for {lt} + {rt}: lent to its held group while binding.)
+	Bar.testing = { version = 1, pieces = {
+		{ kind = "group", id = 1, shows = "held", follows = { LT = true }, shown = "always", x = 0, y = 0 },
+		{ kind = "group", id = 2, shows = "RT", shown = "always", x = 200, y = 0 },
+	} }
+	Bar.Place()
+	equal(Bar.bars.LTRT, nil, "a bar layout without {lt} + {rt}: no face for it in play")
+	Quick.Enter()
+	check(Bar.bars.LTRT ~= nil and Bar.bars.LTRT.group.id == 1, "while binding, {lt} + {rt} is on the held group")
+	check(Bar.SlotOf("LTRT", "top") ~= nil, "so Quick Bind reaches its buttons")
+	check(Bar.bars.RT and Bar.bars.RT.group.id == 2, "{rt} keeps its own group")
+	Close()
+	equal(Bar.bars.LTRT, nil, "closed: gone again")
+	Bar.testing = nil
 	ns.db.bar.layout = "cross"
 	Bar.Place()
 

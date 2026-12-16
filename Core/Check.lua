@@ -80,6 +80,7 @@ ns.GAME_ATLASES = {
 	"socialqueuing-icon-eye", -- (Immersion Mode's slice)
 	-- (The bar layouts' art gallery, Core/BarLayouts.lua's M.ART: read from Forever's atlas list, not yet seen)
 	"UI-HUD-ActionBar-Gryphon-Left", "UI-HUD-ActionBar-Wyvern-Left",
+	"UI-HUD-ActionBar-Frame-Background-NineSlice-Center", "UI-HUD-ActionBar-Frame-NineSlice-CornerTopLeft", "UI-HUD-ActionBar-Frame-NineSlice-CornerTopRight", "UI-HUD-ActionBar-Frame-NineSlice-CornerBottomLeft", "UI-HUD-ActionBar-Frame-NineSlice-CornerBottomRight", "_UI-HUD-ActionBar-Frame-NineSlice-EdgeTop", "_UI-HUD-ActionBar-Frame-NineSlice-EdgeBottom", "!UI-HUD-ActionBar-Frame-NineSlice-EdgeLeft", "!UI-HUD-ActionBar-Frame-NineSlice-EdgeRight", "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center",
 	"playerpartyblip", "Waypoint-MapPin-Untracked", "Waypoint-MapPin-Tracked", "ui-questpoi-questnumber", "ui-questpoi-questnumber-supertracked", "Quest-In-Progress-Icon-yellow", "Quest-In-Progress-Icon-Brown", "UI-QuestIcon-TurnIn-Normal", -- (Peek Map)
 	"Crosshair_PVP_128", "gamepad-radial-menu-toptext", "gamepad-radial-menu-bottomtext",
 	"gamepad-radialgamemenu-cursorbg-neutral", "gamepad-radialgamemenu-cursorbg-inactive",
@@ -725,8 +726,16 @@ function ns.CheckGame()
 		local info = C_Texture and C_Texture.GetAtlasInfo
 		local have, lack = {}, {}
 		for _, entry in ipairs(ns.BarLayouts and ns.BarLayouts.ART or {}) do
-			local found = info and info(entry.atlas)
-			table.insert(found and have or lack, found and ("%s %dx%d"):format(entry.name, found.width or 0, found.height or 0) or entry.name)
+			-- (A frame of nine parts: every part there, the first one's size.)
+			local first, missing
+			for _, atlas in ipairs(ns.BarLayouts.ArtAtlases(entry)) do
+				local found = info and info(atlas)
+				first = first or found
+				missing = missing or (not found and atlas) or nil
+			end
+			local found = not missing and first
+			table.insert(found and have or lack, found and ("%s %dx%d"):format(entry.name, found.width or 0, found.height or 0)
+				or (entry.name .. (missing and entry.nine and (" (" .. missing .. ")") or "")))
 		end
 		Add(#lack == 0, "Bar art: has %s%s", #have > 0 and table.concat(have, ", ") or "none",
 			#lack > 0 and ("; lacks " .. table.concat(lack, ", ")) or "")

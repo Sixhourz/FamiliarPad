@@ -102,6 +102,7 @@ UI\Reset.lua
 UI\Keyboard.lua
 UI\BarSlot.lua
 UI\Bar.lua
+UI\BarButtons.lua
 UI\HoldTimer.lua
 UI\Healer.lua
 UI\WalkHint.lua

@@ -86,6 +86,10 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    with the controller interface on and Reveal While Typing off, the edit box's focus is left alone; a toast click
    only reveals, a feed click opens nothing with the controller interface on; the controller interface is only read.
    Change none of them, and don't "improve" it to alpha only. verify.py fails a call that breaks one.
+   A second written exception (the author, 16 Dec: "It should do their respective functions"): the bar's Menu
+   Buttons and Bag Buttons (`UI/BarButtons.lua`, Classic's) open the game's windows on the player's own click,
+   the Main Menu ring's way: unnamed secure buttons whose macro clicks the game's own micro menu or bag button.
+   Only on a click, never by FamiliarPad's code by itself; made out of a fight, moved and shown only out of one.
 
 12. The author's personal name is never written anywhere in the repo: code, comments, docs, tests,
    shipped text or commit author (the author, 12 Dec: the add-on goes public). Write "the author", or

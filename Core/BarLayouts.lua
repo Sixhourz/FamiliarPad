@@ -4,16 +4,20 @@
 -- THE CONTRACT. Other files (the Bar Layout list, Customize Bar, Share and Import, Profiles) use this and
 -- nothing else of the bar's: ns.BarLayouts, below as M. It changes only with a note to those files' owners.
 --
---   A bar layout    { version = 1, from = "cross", pieces = { piece, ... } }
+--   A bar layout    { version = 1, from = "cross", experience = "game" (optional: Experience Bar › Show while
+--                   it is used), pieces = { piece, ... } }
 --                   No spells and no character. The ready-made ones are built here and never saved or
 --                   altered: M.Get hands back the one table, so treat it as read-only; customize a copy.
 --   A piece         kind = "group" | "art" | "extra", and its own fields, all optional but kind and id:
---     group         id (a number), shows (a set: M.SETS, or "held" = whatever is held), follows ({ [set] = true },
---                   only with "held": the sets it changes for; others leave it on nothing held), shown
+--     group         id (a number), shows (a set: M.SETS, or "held" = whatever is held, resting on nothing held),
+--                   follows ({ [set] = true }: the sets it changes to while one is held, M.FOLLOWS; any other
+--                   leaves it on its own set: Cross Hotbar's {lt} group follows {lt} {lt}), shown
 --                   (M.SHOWN), x, y (from the bar's middle, the bar's design units), size (0.5 to 2), start
 --                   (an arrangement: M.ARRANGEMENTS), use (the arrangement's buttons it keeps, a list; nil: all),
 --                   shape (M.SHAPES), heldPicture (the held buttons' picture beside it; default on), name
---                   (words over it), hidden, buttons (a list of button changes, below)
+--                   (words over it), hidden, steady (its buttons keep their rest size and place while it is
+--                   held; the glow still shows), pictures ("corner": each button's picture always in its
+--                   corner; "under": in a row under the buttons), buttons (a list of button changes, below)
 --     a button      b (a button: M.BUTTONS), x, y (from the group's middle, at rest), size (0.5 to 2, on top of
 --                   the group's), shape, hide (keeps its place), shows (a set of its own: then it is an added
 --                   button, cluster style). An entry whose b is in the group's arrangement and has no shows
@@ -21,8 +25,9 @@
 --     art           id (a number), art (a key of M.ART, the gallery), x, y, size (0.25 to 3), w, h (stretch,
 --                   for art that stretches), flip, alpha (0.1 to 1), order ("behind" | "front"), shown
 --                   ("always" | "held" | "hidden"), shows (the set "held" means)
---     extra         id (a key of M.EXTRAS: what the game supplies, drawn in Forever's look), x, y, size, hidden.
---                   Never removed or duplicated: at most one of each.
+--     extra         id (a key of M.EXTRAS: drawn by the bar itself), x, y, size, hidden, w (Menu Buttons, Bag
+--                   Buttons: how wide). At most one of each; the builder never removes the shoulders or the class
+--                   actions, which the game supplies.
 --
 --   M.List()                      { { name, ready = true/false }, ... }: the ready-made ones in order, then the
 --                                 player's own by name
@@ -34,9 +39,13 @@
 --   M.Preview(name)               draws it in place of the pick, settings untouched (the list's pointer);
 --                                 M.Preview(nil) ends it. M.Shown() is what the bar draws: preview, else pick
 --   M.HOLDS                       the short list of settings a bar layout may hold (Experience Bar, Double
---                                 Tap: part D): { key, Wants(layout) -> value or nil, Get(), Set(value) }.
+--                                 Tap): { key, label, about, Wants(layout) -> value or nil, Get(), Set(value),
+--                                 Text(value), Open() }. A group naming a Double Tap set needs Double Tap.
 --                                 Use turns on what the layout wants and keeps what was there; another pick
---                                 puts it back, unless the player changed it meanwhile. M.Held() lists them
+--                                 puts it back, unless the player changed it meanwhile. M.Held() lists them.
+--                                 A hold's Set may be called as a fight starts: it waits itself if it must.
+--   M.SpecChanged()               a spec change is a switch when that spec uses another bar layout (UI/Bar.lua
+--                                 calls it on the game's talent group event and at login)
 --   M.UsedBy(spec) / M.SetUsedBy("all" | "spec", spec)   one bar layout for every spec, or this spec its own
 --   M.Copy(name, newName)         a player's own copy; newName nil: "<name> (Custom)", numbered if taken.
 --                                 Returns the new name, or nil and the reason
@@ -100,30 +109,87 @@ for _, entry in ipairs(ns.SPOTS) do
 end
 local IS_BUTTON = SLOT_BUTTONS
 
--- Where a group's buttons start (Forever's bar: GamepadActionBarStyleUtil, the left-squares-right-circles
--- style), at rest and while held. Every button can be moved from there.
+-- Where a group's buttons start, by key, with the name the builder shows (Arrangement). Every button can be
+-- moved from there. order: the buttons a group of it holds at first; rest / held: the places at rest and
+-- while its set is held, for those and for L1, R1, L3 and R3 when added. Forever's ("forever") is its bar's
+-- left-squares-right-circles style (GamepadActionBarStyleUtil); the others are at Forever's spacing, held
+-- grown as Forever's bar grows (M.HELD_GROW).
+-- (A place moved by hand grows with the group when it is held, as Forever's bar grows: 266 / 208 across,
+-- 86 / 68 up.)
+M.HELD_GROW = { 266 / 208, 86 / 68 }
+local function Grown(rest)
+	local held = {}
+	for b, place in pairs(rest) do
+		held[b] = { place[1] * M.HELD_GROW[1], place[2] * M.HELD_GROW[2] }
+	end
+	return held
+end
+local function Spaced(list, y, from, step)
+	local places = {}
+	for index, b in ipairs(list) do
+		places[b] = { from + (index - 1) * step, y }
+	end
+	return places
+end
+local function Join(...)
+	local out = {}
+	for _, part in ipairs({ ... }) do
+		for b, place in pairs(part) do
+			out[b] = place
+		end
+	end
+	return out
+end
+local EIGHT = { "dleft", "up", "dright", "down", "left", "top", "right", "bottom" }
 M.ARRANGEMENTS = {
 	forever = {
-		order = { "dleft", "up", "dright", "down", "left", "top", "right", "bottom" },
+		name = "Cross and Diamond", order = EIGHT,
 		rest = {
 			up = { -58, 17 }, down = { -58, -17 }, dleft = { -92, 0 }, dright = { -24, 0 },
 			top = { 55, 18 }, bottom = { 55, -18 }, left = { 25, 0 }, right = { 85, 0 },
+			lb = { -58, 48 }, rb = { 55, 48 }, l3 = { -58, -48 }, r3 = { 55, -48 },
 		},
 		held = {
 			up = { -75, 23 }, down = { -75, -23 }, dleft = { -119, 0 }, dright = { -31, 0 },
 			top = { 70, 23 }, bottom = { 70, -23 }, left = { 32, 0 }, right = { 108, 0 },
+			lb = { -75, 62 }, rb = { 70, 62 }, l3 = { -75, -62 }, r3 = { 70, -62 },
 		},
 	},
 }
--- (A place moved by hand grows with the group when it is held, as Forever's bar grows: 266 / 208 across,
--- 86 / 68 up.)
-M.HELD_GROW = { 266 / 208, 86 / 68 }
+-- Row: the eight in one line, D-pad four then face four, 34 apart; L1, R1, L3, R3 after them (Classic's order).
+local ROW = { "dleft", "up", "down", "dright", "left", "top", "bottom", "right", "lb", "rb", "l3", "r3" }
+local rowRest = Spaced(ROW, 0, -119, 34)
+M.ARRANGEMENTS.row = { name = "Row", order = { unpack(ROW, 1, 8) }, rest = rowRest, held = Grown(rowRest) }
+-- Two Diamonds: Forever's, the two halves 20 further apart.
+local diamonds = {}
+for b, place in pairs(M.ARRANGEMENTS.forever.rest) do
+	local left = b == "up" or b == "down" or b == "dleft" or b == "dright" or b == "lb" or b == "l3"
+	diamonds[b] = { place[1] + (left and -10 or 10), place[2] }
+end
+M.ARRANGEMENTS.diamonds = { name = "Two Diamonds", order = EIGHT, rest = diamonds, held = Grown(diamonds) }
+-- Grid: two rows of four, the D-pad on top and the face buttons under it; L1, L3 left of them, R1, R3 right.
+local grid = Join(Spaced({ "dleft", "up", "down", "dright" }, 17, -51, 34), Spaced({ "left", "top", "bottom", "right" }, -17, -51, 34),
+	{ lb = { -85, 17 }, l3 = { -85, -17 }, rb = { 85, 17 }, r3 = { 85, -17 } })
+M.ARRANGEMENTS.grid = { name = "Grid", order = { "dleft", "up", "down", "dright", "left", "top", "bottom", "right" }, rest = grid,
+	held = Grown(grid) }
+M.ARRANGEMENT_ORDER = { "forever", "row", "diamonds", "grid" }
 
 -- The gallery: the game's own art, by key. Read from Forever's atlas list, not yet seen in the game:
--- /fpad check says whether the game has each.
+-- /fpad check says whether the game has each. stretch: drawn to the piece's w and h; nine: a frame of nine
+-- parts (corners, edges, middle) stretched to any size, as the keyboard bar's frame is.
+local FRAME = "UI-HUD-ActionBar-Frame-"
+M.FRAME_PARTS = {
+	center = { FRAME .. "Background-NineSlice-Center", inset = 8, alpha = 0.85 },
+	topLeft = { FRAME .. "NineSlice-CornerTopLeft", 17, 16 }, topRight = { FRAME .. "NineSlice-CornerTopRight", 22, 16 },
+	bottomLeft = { FRAME .. "NineSlice-CornerBottomLeft", 17, 23 }, bottomRight = { FRAME .. "NineSlice-CornerBottomRight", 22, 23 },
+	top = { "_" .. FRAME .. "NineSlice-EdgeTop", nil, 16 }, bottom = { "_" .. FRAME .. "NineSlice-EdgeBottom", nil, 23 },
+	left = { "!" .. FRAME .. "NineSlice-EdgeLeft", 17 }, right = { "!" .. FRAME .. "NineSlice-EdgeRight", 22 },
+}
 M.ART = {
 	{ key = "gryphon", name = "Gryphon", atlas = "UI-HUD-ActionBar-Gryphon-Left", w = 150, h = 141 },
 	{ key = "wyvern", name = "Wyvern", atlas = "UI-HUD-ActionBar-Wyvern-Left", w = 150, h = 141 },
+	{ key = "frame", name = "Bar Frame", nine = M.FRAME_PARTS, w = 300, h = 56, stretch = true },
+	{ key = "divider", name = "Divider", atlas = "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center", w = 12, h = 50, stretch = true },
 	{ key = "padback", name = "Pad Bar Backing", atlas = "gamepad-actionbar-bg", w = 208, h = 68 },
 }
 local ART = {}
@@ -133,17 +199,32 @@ end
 M.ArtOf = function(key)
 	return ART[key]
 end
+-- Every atlas the gallery draws (for /fpad check).
+function M.ArtAtlases(entry)
+	if entry.nine then
+		local list = {}
+		for _, part in pairs(entry.nine) do
+			list[#list + 1] = part[1]
+		end
+		table.sort(list)
+		return list
+	end
+	return { entry.atlas }
+end
 
--- The bar's built-in extras: what the game supplies, as pieces (moved, sized, hidden; never removed).
-M.EXTRAS = { shoulders = "Shoulder Buttons", classActions = "Class Actions" }
+-- The bar's extras: pieces the bar draws itself. The shoulders and the class actions show what the game
+-- supplies (never removed); the plaque shows the held buttons; Menu Buttons and Bag Buttons are the game's
+-- micro menu and bags, for the mouse.
+M.EXTRAS = { shoulders = "Shoulder Buttons", classActions = "Class Actions", plaque = "Held Buttons Plaque",
+	menu = "Menu Buttons", bags = "Bag Buttons" }
 
 -- Ready-made bar layouts -----------------------------------------------------------------------------
 -- Forever's numbers: the four sets' places in the cross (actionbartemplates.xml), Row and Compact as built
 -- 8 Dec. size: the bar's box for Edit Mode, as before.
 
-local READY_ORDER = { "Cross", "Row", "Compact" }
-local READY_KEY = { Cross = "cross", Row = "row", Compact = "compact" }
-local KEY_NAME = { cross = "Cross", row = "Row", compact = "Compact" }
+local READY_ORDER = { "Cross", "Row", "Compact", "Gryphon Row", "Classic", "Cross Hotbar" }
+local KEY_NAME = { cross = "Cross", row = "Row", compact = "Compact", gryphon = "Gryphon Row", classic = "Classic",
+	hotbar = "Cross Hotbar" }
 
 local function Four(where, shown)
 	local pieces = {}
@@ -160,6 +241,80 @@ local WHERE = {
 	row = { [""] = { -420, 0 }, LT = { -140, 0 }, RT = { 140, 0 }, LTRT = { 420, 0 } },
 }
 M.WHERE = WHERE
+
+-- Gryphon Row (board 5): one tight row of eight square buttons at 150% that shows whatever is held, in the
+-- keyboard bar's frame with a divider between the D-pad four and the face four, the buttons' pictures in a
+-- strip under them, the held buttons' plaque on top and a gryphon at each end. The shoulders' pictures give
+-- way to the plaque; the class actions sit above the left end.
+local function GryphonRow()
+	local gap = 7
+	local buttons = {}
+	for index, b in ipairs({ "dleft", "up", "down", "dright", "left", "top", "bottom", "right" }) do
+		buttons[#buttons + 1] = { b = b, x = -119 + (index - 1) * 34 + (index <= 4 and -gap or gap), y = 0 }
+	end
+	local size = 1.5
+	local wide = (2 * (119 + gap) + 32) * size + 24
+	return { version = 1, from = "gryphon", pieces = {
+		{ kind = "art", id = 1, art = "frame", x = 0, y = 0, w = wide, h = 70 },
+		{ kind = "art", id = 2, art = "frame", x = 0, y = -58, w = wide - 16, h = 44 },
+		{ kind = "group", id = 3, shows = "held", follows = { LT = true, RT = true, LTRT = true }, shown = "always",
+			x = 0, y = 0, size = size, start = "row", shape = "square", steady = true, heldPicture = false, pictures = "under",
+			buttons = buttons },
+		{ kind = "art", id = 4, art = "divider", x = 0, y = 0, w = 10, h = 56, order = "front" },
+		{ kind = "art", id = 5, art = "gryphon", x = -(wide / 2 + 40), y = 14 },
+		{ kind = "art", id = 6, art = "gryphon", x = wide / 2 + 40, y = 14, flip = true },
+		{ kind = "extra", id = "plaque", x = 0, y = 58 },
+		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
+		{ kind = "extra", id = "classActions", x = -(wide / 2) + 138, y = 150 },
+	} }
+end
+
+-- Classic (board 5, pictures 6 to 8): the game's keyboard bars. Rows of twelve square buttons (D-pad four,
+-- face four, L1, R1, L3, R3) with the button's picture in each corner: the bottom row shows nothing held and
+-- follows {lt} + {rt}, top left is {lt}, top right {rt}. The menu buttons and the bag buttons end the bottom
+-- row in one frame. The game's own Experience Bar (Experience Bar › Show: The Game's Bars).
+local function Classic()
+	local twelve = { "dleft", "up", "down", "dright", "left", "top", "bottom", "right", "lb", "rb", "l3", "r3" }
+	local rowWide = 12 * 34
+	local wide = rowWide * 2 + 8
+	-- (Row's places run from -119 to 255: a row's buttons centre 68 right of its group's middle.)
+	local function Row(id, shows, centre, y, follows)
+		local extra = {}
+		for index = 9, 12 do
+			extra[#extra + 1] = { b = twelve[index] }
+		end
+		return { kind = "group", id = id, shows = shows, follows = follows, shown = "always", x = centre - 68, y = y, size = 1,
+			start = "row", shape = "square", steady = true, heldPicture = false, pictures = "corner", buttons = extra }
+	end
+	local left = -wide / 2 + rowWide / 2
+	local after = left + rowWide / 2 + 6
+	local bagsWide = 5 * 34
+	return { version = 1, from = "classic", experience = "game", pieces = {
+		{ kind = "art", id = 1, art = "frame", x = 0, y = 0, w = wide + 16, h = 48 },
+		Row(2, "held", left, 0, { LTRT = true }),
+		Row(3, "LT", left, 60),
+		Row(4, "RT", -left, 60),
+		{ kind = "extra", id = "menu", x = (after + wide / 2 - bagsWide - 4) / 2, y = 0, w = wide / 2 - bagsWide - 4 - after },
+		{ kind = "extra", id = "bags", x = wide / 2 - bagsWide / 2, y = 0, w = bagsWide },
+		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
+		{ kind = "extra", id = "classActions", x = left + 40, y = 180 },
+	} }
+end
+
+-- Cross Hotbar (board 6): FFXIV's line. The {lt} group on the left and the {rt} group on the right, each a
+-- cross and a diamond, following its Double Tap set (so the bar layout turns Double Tap on when used); the
+-- nothing-held group small in the middle while nothing is held; {lt} + {rt} takes the middle while held.
+local function CrossHotbar()
+	return { version = 1, from = "hotbar", pieces = {
+		{ kind = "group", id = 1, shows = "LT", follows = { LTLT = true }, shown = "always", x = -215, y = 0, size = 1, start = "forever" },
+		{ kind = "group", id = 2, shows = "RT", follows = { RTRT = true }, shown = "always", x = 215, y = 0, size = 1, start = "forever" },
+		{ kind = "group", id = 3, shows = "", shown = "nothing", x = 0, y = 0, size = 0.8, start = "forever" },
+		{ kind = "group", id = 4, shows = "LTRT", shown = "held", x = 0, y = 0, size = 1, start = "forever" },
+		{ kind = "extra", id = "shoulders", x = 0, y = 40 },
+		{ kind = "extra", id = "classActions", x = 0, y = -58 },
+	} }
+end
+
 local READY = {
 	Cross = { version = 1, from = "cross", size = { 680, 220 }, pieces = Four(WHERE.cross, "always") },
 	Row = { version = 1, from = "row", size = { 1140, 130 }, pieces = Four(WHERE.row, "always") },
@@ -169,6 +324,9 @@ local READY = {
 		{ kind = "extra", id = "shoulders", x = 0, y = 0 },
 		{ kind = "extra", id = "classActions", x = 0, y = 0 },
 	} },
+	["Gryphon Row"] = GryphonRow(),
+	Classic = Classic(),
+	["Cross Hotbar"] = CrossHotbar(),
 }
 M.READY_ORDER = READY_ORDER
 
@@ -185,6 +343,21 @@ M.HeldOnly = HeldOnly
 
 function M.Ready(name)
 	return READY[name] ~= nil
+end
+
+-- Whether a bar layout names a set: a group that shows it or follows it.
+function M.Names(layout, set)
+	for _, piece in ipairs(layout and layout.pieces or {}) do
+		if piece.kind == "group" and (piece.shows == set or (piece.follows and piece.follows[set])) then
+			return true
+		end
+		for _, button in ipairs(piece.buttons or {}) do
+			if button.shows == set then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- Kept ones ------------------------------------------------------------------------------------------
@@ -271,7 +444,39 @@ end
 
 -- Settings a bar layout holds (see the contract). Kept per character: FamiliarPadCharDB.barHolds[key] =
 -- { before = value, set = value } while held.
-M.HOLDS = {}
+-- Each: key, label (the setting's name as its page says it, buttons as tokens), about (why a bar layout holds
+-- it and where it lives), Wants(layout) -> value or nil, Get(), Set(value) (it waits for a fight's end
+-- itself if it must), Text(value), Open() (to its page; may be missing).
+local function DoubleTap(which, set)
+	local token = "{" .. which:lower() .. "}"
+	return {
+		key = "doubleTap" .. which, label = "Double Tap " .. token,
+		about = ("This bar layout has a group that shows %s %s, the set held after a tap of %s and a second press. It turned Double Tap %s on, on Keybindings › Config; picking another bar layout puts it back as you had it."):format(token, token, token, token),
+		Wants = function(layout) return M.Names(layout, set) and true or nil end,
+		Get = function() return ns.DoubleTapOn and ns.DoubleTapOn(which) or false end,
+		Set = function(value) if ns.SetDoubleTap then ns.SetDoubleTap(which, value) end end,
+		Text = function(value) return value and "On" or "Off" end,
+		Open = function() if ns.UI and ns.UI.Open then ns.UI.Open("Keybindings", "Config") end end,
+	}
+end
+M.HOLDS = {
+	DoubleTap("LT", "LTLT"),
+	DoubleTap("RT", "RTRT"),
+	{
+		key = "experienceBar", label = "Experience Bar › Show",
+		about = "This bar layout shows the game's own experience bar, as the keyboard bars do. It set Experience Bar › Show on Interface › Bar; picking another bar layout puts it back as you had it.",
+		Wants = function(layout) return layout and layout.experience or nil end,
+		Get = function() return ns.db and ns.db.progress and ns.db.progress.show or "padline" end,
+		Set = function(value)
+			ns.db.progress.show = value
+			if ns.UI and ns.UI.ProgressBars and ns.UI.ProgressBars.Apply then
+				ns.UI.ProgressBars.Apply()
+			end
+		end,
+		Text = function(value) return value == "game" and "The Game's Bars" or "FamiliarPad Bars" end,
+		Open = function() if ns.UI and ns.UI.Open then ns.UI.Open("Interface", "Bar") end end,
+	},
+}
 local function Holds()
 	local char = ns.char
 	if not char then
@@ -294,18 +499,44 @@ function M.ApplyHolds(layout)
 				hold.Set(entry.before)
 			end
 			held[hold.key] = nil
-		elseif want ~= nil then
+		elseif want ~= nil and not entry then
+			-- (Turned on, and what was there kept. Already held: left alone, so the player's own change
+			-- since stands until the next choice of a bar layout that doesn't want it.)
 			local now = hold.Get()
-			if not entry then
-				if now ~= want then
-					held[hold.key] = { before = now, set = want }
-					hold.Set(want)
-				end
-			elseif now ~= want then
-				entry.set = want
+			if now ~= want then
+				held[hold.key] = { before = now, set = want }
 				hold.Set(want)
 			end
 		end
+	end
+	if ns.char then
+		ns.char.barHoldsFor = layout and M.NameOf(layout) or nil
+	end
+end
+
+-- The name a bar layout table is kept under, or nil.
+function M.NameOf(layout)
+	for name, ready in pairs(READY) do
+		if ready == layout then
+			return name
+		end
+	end
+	for name, saved in pairs(Saved()) do
+		if saved == layout then
+			return name
+		end
+	end
+	return nil
+end
+
+-- A spec changed (or the game loaded): if the bar layout in use is another than the one whose settings
+-- are held, that is a switch, so the held ones are given back and the new one's turned on. The same one:
+-- nothing, so the player's own change stands.
+function M.SpecChanged()
+	local name, layout = M.Current()
+	if ns.char and ns.char.barHoldsFor ~= name then
+		M.ApplyHolds(layout)
+		ns.char.barHoldsFor = name
 	end
 end
 
@@ -319,19 +550,21 @@ function M.Held()
 	return list
 end
 
+-- (The preview is kept by name: a save under that name is drawn at once.)
 local preview
 function M.Preview(name)
-	local layout = name and M.Get(name)
-	if (preview and preview.name) == (layout and name) then
+	name = name and M.Get(name) and name or nil
+	if preview == name then
 		return
 	end
-	preview = layout and { name = name, layout = layout } or nil
-	Changed(layout and ("preview " .. name) or "preview ends")
+	preview = name
+	Changed(name and ("preview " .. name) or "preview ends")
 end
 
 function M.Shown()
-	if preview then
-		return preview.name, preview.layout
+	local layout = preview and M.Get(preview)
+	if layout then
+		return preview, layout
 	end
 	return M.Current()
 end
@@ -349,6 +582,9 @@ function M.Pick(name, spec)
 	end
 	preview = nil
 	M.ApplyHolds(M.Get(name))
+	if ns.char then
+		ns.char.barHoldsFor = name
+	end
 	Changed("picked " .. name)
 	return true
 end
@@ -378,6 +614,8 @@ function M.Reset()
 	if ns.db then
 		ns.db.barLayoutPick = nil
 	end
+	preview = nil
+	M.ApplyHolds(READY.Cross)
 	Changed("reset to Cross")
 	return true
 end
@@ -472,15 +710,16 @@ local function CleanGroup(piece, where)
 		return nil, ("%s shows %s, which is not a set"):format(where, tostring(piece.shows))
 	end
 	out.shows = piece.shows or ""
-	if out.shows == "held" then
+	if out.shows == "held" or piece.follows ~= nil then
 		out.follows = {}
-		if type(piece.follows) == "table" then
-			for set, on in pairs(piece.follows) do
-				if not CAN_FOLLOW[set] then
-					return nil, ("%s follows %s, which it can't"):format(where, tostring(set))
-				end
-				out.follows[set] = on == true or nil
+		if piece.follows ~= nil and type(piece.follows) ~= "table" then
+			return nil, where .. ": what it follows is not a list"
+		end
+		for set, on in pairs(piece.follows or {}) do
+			if not CAN_FOLLOW[set] then
+				return nil, ("%s follows %s, which it can't"):format(where, tostring(set))
 			end
+			out.follows[set] = on == true or nil
 		end
 	end
 	if piece.shown ~= nil and not IS_SHOWN[piece.shown] then
@@ -515,6 +754,11 @@ local function CleanGroup(piece, where)
 	end
 	out.name = Words(piece.name, M.LIMITS.label)
 	out.hidden = piece.hidden == true or nil
+	out.steady = piece.steady == true or nil
+	if piece.pictures ~= nil and piece.pictures ~= "corner" and piece.pictures ~= "under" then
+		return nil, ("%s: %s is not where button pictures go"):format(where, tostring(piece.pictures))
+	end
+	out.pictures = piece.pictures
 	if piece.buttons ~= nil then
 		if type(piece.buttons) ~= "table" then
 			return nil, where .. ": its buttons are not a list"
@@ -566,6 +810,7 @@ local function CleanExtra(piece, where)
 	local out = { kind = "extra", id = piece.id }
 	Place(piece, out)
 	out.size = Num(piece.size, 0.5, 2, 1)
+	if piece.w ~= nil then out.w = Num(piece.w, 40, 1200, 200) end
 	out.hidden = piece.hidden == true or nil
 	return out
 end
@@ -624,6 +869,12 @@ function M.Validate(layout)
 	local out = { version = 1, pieces = {} }
 	if type(layout.from) == "string" and KEY_NAME[layout.from] then
 		out.from = layout.from
+	end
+	if layout.experience ~= nil then
+		if layout.experience ~= "game" and layout.experience ~= "padline" then
+			return nil, ("its Experience Bar %s is not one there is"):format(tostring(layout.experience))
+		end
+		out.experience = layout.experience
 	end
 	local groups, buttons, arts, ids, extras, visible = 0, 0, 0, {}, {}, false
 	for index, piece in ipairs(layout.pieces) do

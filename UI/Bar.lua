@@ -122,12 +122,9 @@ Bar.LAYOUTS = {
 	compact = View(Layouts.Get("Compact")),
 }
 function Bar.Layout()
-	-- (While a button is being bound, Quick Bind or the spellbook's Bind, the bar opens to all
-	-- four sets in the cross, whatever the layout, and goes back after: as the game's own
-	-- Bind does. The author, 9 Dec.)
-	if Bar.binding then
-		return Bar.LAYOUTS.cross
-	end
+	-- (While a button is being bound, Quick Bind or the spellbook's Bind, the bar keeps the bar layout in
+	-- use: every group shows, and a set with no group of its own shows on the group that follows what is
+	-- held (Build). Until bar layouts it opened to all four sets in the cross, whatever the layout.)
 	if Bar.testing then
 		return View(Bar.testing)
 	end
@@ -336,6 +333,7 @@ function Bar.ShoulderHeld()
 end
 
 local FillInner
+local NAMED_SLOT = { lb = true, rb = true, l3 = true, r3 = true }
 -- (A button hidden in its group keeps its place and never shows.)
 local function FillSlot(slot, layer)
 	FillInner(slot, layer)
@@ -395,6 +393,15 @@ function FillInner(slot, layer)
 		text = SHORT[action.name] or (ns.ActionText(action):match("^%S+") or ""):sub(1, 5)
 	end
 	Slot.Fill(slot, action, text, ns.HoldAction(layer, slot.spot))
+	-- (L1, R1, L3, R3 as slots, Classic's: with nothing on them, the button's name alone, as the shoulder
+	-- pictures show it; the game has no empty-slot art for them.)
+	if NAMED_SLOT[slot.spot] then
+		local empty = action == nil
+		if empty then
+			slot.label:SetText(ns.SpotName(slot.spot, ns.DeviceType()))
+		end
+		slot.label:SetTextColor(empty and 0.72 or 1, empty and 0.72 or 1, empty and 0.72 or 1)
+	end
 	Slot.Alert(slot, LitUp(slot.spell))
 	slot:SetShown(action ~= nil or Set("empty") or binding)
 end
@@ -510,6 +517,14 @@ local function FaceTriggers(bar, set, on)
 			bar.triggerSet[info[1]] = trigger
 		end
 		trigger.key, trigger.lights = info[1], info[4]
+		-- (A face of its own for a Double Tap set: the trigger's picture twice, always.)
+		local double = DOUBLE_TAP_SIDE[set] ~= nil
+		trigger.double = double or nil
+		trigger.glyph:ClearAllPoints()
+		trigger.glyph:SetPoint("CENTER", trigger, "CENTER", double and -13 or 0, 0)
+		trigger.twin:ClearAllPoints()
+		trigger.twin:SetPoint("CENTER", trigger, "CENTER", 13, 0)
+		trigger.twin:SetShown(double)
 		trigger:Show()
 		table.insert(bar.triggers, trigger)
 		triggers[info[1]] = triggers[info[1]] or trigger
@@ -545,11 +560,27 @@ local function FaceSlots(bar, group)
 		slot.button = button
 		slot.hidden = button.hide or nil
 		bar.slots[button.key] = slot
+		-- (Pictures "under": the button's picture in a row under the buttons, Gryphon Row's strip.)
+		if group.pictures == "under" and not slot.under then
+			slot.under = UI.Glyph(slot.over, 16)
+			UI.Name(slot.under, "bar.under", "overhang")
+			slot.under:SetPoint("TOP", slot, "BOTTOM", 0, -14)
+		end
+		if slot.under then
+			slot.under:SetShown(group.pictures == "under")
+		end
 	end
+	-- (The held glow behind the face, as wide as its buttons reach: Forever's 512 for its eight.)
+	local reach = 0
+	for _, button in ipairs(Layouts.Buttons(group)) do
+		reach = math.max(reach, math.abs(button.x or 0))
+	end
+	bar.focus:SetSize(512 * math.max(1, (reach + 20) / 112), 160)
+	bar.keybind:SetSize(512 * math.max(1, (reach + 20) / 112), 160)
 end
 
 -- Builds the faces for a view: every group of its bar layout (but a hidden one), the art and the extras.
-local built, builtRevision
+local built, builtRevision, builtBinding
 local PlaceExtras, PlaceArt -- (below)
 local function Build(view)
 	for _, bar in ipairs(faces) do
@@ -560,21 +591,36 @@ local function Build(view)
 	wipe(faces)
 	wipe(bars)
 	wipe(triggers)
+	-- (While binding, every set is on the bar: one with no group of its own shows on the first group that
+	-- follows what is held, so Quick Bind reaches it in the bar layout in use.)
+	local owned, spare = {}, nil
 	for _, piece in ipairs(view.layout.pieces) do
 		if piece.kind == "group" and not piece.hidden and piece.shown ~= "hidden" then
-			local sets = { piece.shows }
-			if piece.shows == "held" then
-				sets = { "" }
-				for _, set in ipairs(Layouts.FOLLOWS) do
-					if piece.follows and piece.follows[set] then
-						table.insert(sets, set)
-					end
+			owned[piece.shows == "held" and "" or piece.shows] = true
+			for set in pairs(piece.follows or {}) do
+				owned[set] = true
+			end
+			spare = spare or (piece.shows == "held" and piece) or nil
+		end
+	end
+	for _, piece in ipairs(view.layout.pieces) do
+		if piece.kind == "group" and not piece.hidden and piece.shown ~= "hidden" then
+			-- (A group's faces: its own set (nothing held for a "held" group), then each set it follows.)
+			local base = piece.shows == "held" and "" or piece.shows
+			local sets, followSet = { base }, {}
+			for _, set in ipairs(Layouts.FOLLOWS) do
+				local follows = piece.follows and piece.follows[set]
+				local lent = binding and piece == spare and not owned[set]
+				if set ~= base and (follows or lent) then
+					table.insert(sets, set)
+					followSet[set] = true
 				end
 			end
 			local size = piece.size or 1
 			for _, set in ipairs(sets) do
 				local bar = table.remove(pool, 1) or MakeFace()
-				bar.group, bar.layer, bar.follows = piece, set, piece.shows == "held"
+				bar.group, bar.layer, bar.base, bar.followSet = piece, set, base, followSet
+				bar.follows = next(followSet) ~= nil
 				bar.state = nil
 				bar:SetScale(size)
 				bar:ClearAllPoints()
@@ -588,20 +634,21 @@ local function Build(view)
 	end
 	PlaceArt(view.layout)
 	PlaceExtras(view.layout)
-	built, builtRevision = view, Layouts.revision
+	built, builtRevision, builtBinding = view, Layouts.revision, binding
 	-- (What the slots show and how they look: drawn for the new faces.)
 	Bar.Glyphs()
 	Bar.Refresh()
 	ns.Log("bar", "drawn from %d pieces: %d faces", #view.layout.pieces, #faces)
 end
 
--- The set a face of a whatever-is-held group shows now: the one held, if it follows it, else nothing held.
+-- The set a group that follows shows now: the one held, if it follows it, else its own (nothing held for a
+-- whatever-is-held group).
 local function Current(bar, layer)
-	local follows = bar.group.follows or {}
+	local follows = bar.followSet
 	if doubleTap and follows[doubleTap] then
 		return doubleTap
 	end
-	return follows[layer] and layer or ""
+	return follows[layer] and layer or bar.base
 end
 
 -- Whether a face shows now, with layer held (Visible: always, while held, while not, while nothing is held).
@@ -616,7 +663,7 @@ local function FaceShown(bar, layer)
 			return true
 		end
 		local shown = bar.group.shown
-		local isHeld = now ~= "" or layer == ""
+		local isHeld = now ~= bar.base or layer == bar.base
 		return shown == "always" or (shown == "held" and isHeld) or (shown == "notheld" and not isHeld)
 			or (shown == "nothing" and layer == "")
 	end
@@ -634,7 +681,9 @@ Bar.FaceShown = FaceShown
 -- (held and binding are declared at the top: the slot fills above read binding.)
 
 local function ShowBar(bar, isHeld, animate, layer)
-	local state = isHeld and Set("expand") and "held" or "rest"
+	-- (Steady: the buttons keep their rest size and place while held; the glow still shows.)
+	local state = isHeld and Set("expand") and not bar.group.steady and "held" or "rest"
+	local pictures = bar.group.pictures
 	local size = Bar.SIZE[state]
 	bar.back:SetSize(size[1], size[2])
 	bar.state = state
@@ -644,7 +693,8 @@ local function ShowBar(bar, isHeld, animate, layer)
 	bar.keybind:SetShown(isHeld and binding)
 	for _, slot in pairs(bar.slots) do
 		PlaceSlot(bar, slot, state)
-		slot.prompt:SetShown(isHeld and (Set("prompts") or binding))
+		-- (Pictures "corner": each button's picture always in its corner, as Classic's keyboard keys.)
+		slot.prompt:SetShown(pictures == "corner" or (pictures ~= "under" and isHeld and (Set("prompts") or binding)))
 		if state == "held" then
 			if animate and highlight then
 				Fade(slot.focus, 1, Set("shadowTo"), Set("shadowTime"))
@@ -792,10 +842,16 @@ local function Glyphs()
 	for _, bar in ipairs(faces) do
 		for _, slot in pairs(bar.slots) do
 			Slot.Device(slot, device)
+			if slot.under then
+				slot.under:Set(slot.spot, "normal", device)
+			end
 		end
 		for _, trigger in ipairs(bar.triggers) do
 			trigger.top:SetAtlas(Bar.TriggerAtlas(trigger.side, device))
 			trigger.glyph:Set(trigger.spot, trigger.glyph.state, device)
+			if trigger.double then
+				trigger.twin:Set(trigger.spot, "focus", device)
+			end
 		end
 	end
 	for _, slot in ipairs(Bar.extras and Bar.extras.actions or {}) do
@@ -806,8 +862,75 @@ local function Glyphs()
 			shoulder.glyph:Set(shoulder.glyph.spot, "normal", device)
 		end
 	end
+	if Bar.extras then
+		Bar.Plaque(held or "", device)
+	end
 end
 Bar.Glyphs = Glyphs
+
+-- An atlas drawn, flipped left to right if asked. (SetTexCoord after SetAtlas counts from the whole file,
+-- docs/facts/look.md: a flip is cut from the atlas's own place in its file, C_Texture.GetAtlasInfo. Without
+-- that the picture is drawn unflipped, never as the whole file.)
+function Bar.ArtTexture(texture, atlas, flip)
+	local info = flip and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+	if info and info.file then
+		texture:SetTexture(info.file)
+		texture:SetTexCoord(info.rightTexCoord, info.leftTexCoord, info.topTexCoord, info.bottomTexCoord)
+	else
+		texture:SetAtlas(atlas)
+	end
+end
+
+-- A frame of nine parts (Core/BarLayouts.lua M.FRAME_PARTS: { atlas, w, h }): the corners at their own size,
+-- the edges stretched between them ("_" atlases tiled across, as the game's keyboard bar draws them), the
+-- middle inset under them. size: the piece's, so the edges grow with it.
+local NINE_POINTS = {
+	topLeft = { "TOPLEFT" }, topRight = { "TOPRIGHT" }, bottomLeft = { "BOTTOMLEFT" }, bottomRight = { "BOTTOMRIGHT" },
+	top = { "TOPLEFT", "topLeft", "TOPRIGHT", "TOPRIGHT", "topRight", "TOPLEFT" },
+	bottom = { "BOTTOMLEFT", "bottomLeft", "BOTTOMRIGHT", "BOTTOMRIGHT", "bottomRight", "BOTTOMLEFT" },
+	left = { "TOPLEFT", "topLeft", "BOTTOMLEFT", "BOTTOMLEFT", "bottomLeft", "TOPLEFT" },
+	right = { "TOPRIGHT", "topRight", "BOTTOMRIGHT", "BOTTOMRIGHT", "bottomRight", "TOPRIGHT" },
+}
+local NINE_ORDER = { "center", "topLeft", "topRight", "bottomLeft", "bottomRight", "top", "bottom", "left", "right" }
+function Bar.NineSlice(frame, nine, size)
+	size = size or 1
+	frame.parts = frame.parts or {}
+	local parts = frame.parts
+	for index, key in ipairs(NINE_ORDER) do -- (corners before the edges hung from them)
+		local info = nine[key]
+		local part = parts[key]
+		if not part then
+			part = frame:CreateTexture(nil, key == "center" and "BACKGROUND" or "BORDER", nil, index <= 5 and 1 or 0)
+			parts[key] = part
+		end
+		local atlas = info[1]
+		part:SetAtlas(atlas)
+		part:ClearAllPoints()
+		if key == "center" then
+			local inset = (info.inset or 0) * size
+			part:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
+			part:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
+			part:SetAlpha(info.alpha or 1)
+		else
+			local at = NINE_POINTS[key]
+			if #at == 1 then
+				part:SetSize(info[2] * size, info[3] * size)
+				part:SetPoint(at[1], frame, at[1])
+			else
+				part:SetPoint(at[1], parts[at[2]], at[3])
+				part:SetPoint(at[4], parts[at[5]], at[6])
+				if info[3] then
+					part:SetHeight(info[3] * size)
+				else
+					part:SetWidth(info[2] * size)
+				end
+			end
+			part:SetHorizTile(atlas:sub(1, 1) == "_")
+			part:SetVertTile(atlas:sub(1, 1) == "!")
+		end
+		part:Show()
+	end
+end
 
 -- Art pieces: the game's own pictures from the gallery, never taking a press or the mouse.
 function PlaceArt(layout)
@@ -833,8 +956,18 @@ function PlaceArt(layout)
 			art:ClearAllPoints()
 			art:SetPoint("CENTER", root, "CENTER", piece.x or 0, piece.y or 0)
 			art:SetFrameLevel(piece.order == "front" and level + 20 or level)
-			art.texture:SetAtlas(entry.atlas)
-			art.texture:SetTexCoord(piece.flip and 1 or 0, piece.flip and 0 or 1, 0, 1)
+			if entry.nine then
+				art.texture:Hide()
+				Bar.NineSlice(art, entry.nine, size)
+			else
+				if art.parts then
+					for _, part in pairs(art.parts) do
+						part:Hide()
+					end
+				end
+				art.texture:Show()
+				Bar.ArtTexture(art.texture, entry.atlas, piece.flip)
+			end
 			art:SetAlpha(piece.alpha or 1)
 			art:Show()
 			table.insert(arts, art)
@@ -858,7 +991,7 @@ function Bar.Place()
 	end
 	-- (The bar layout: its faces, art and extras are drawn again only when it changed.)
 	local view = Bar.Layout()
-	if view ~= built or builtRevision ~= Layouts.revision then
+	if view ~= built or builtRevision ~= Layouts.revision or builtBinding ~= binding then
 		Build(view)
 	end
 	root:SetSize(view.size[1], view.size[2])
@@ -880,6 +1013,10 @@ function Bar.Place()
 	end
 	root:SetScale(scale)
 	root:SetShown(Bar.Wanted())
+	-- (The menu and bag buttons over their places: UI/BarButtons.lua, after a fight if in one.)
+	if UI.BarButtons then
+		UI.BarButtons.Follow()
+	end
 end
 
 -- Whether the bar shows now: Edit Mode's Show (Always, In Combat, Out of Combat). There is no way
@@ -1002,6 +1139,7 @@ local SHOULDERS = {
 		lit = "gamepad-targeting-right-shoulder-pressed", icon = "gamepad-targeting-hostile" },
 }
 local SHOULDER_SLOT = 28 -- (inside the game's shoulder picture, 50 by 45)
+local PLAQUE = { "lb", "lt", "rt", "rb" }
 local CLASS_ACTIONS = {
 	{ key = "LeftClassAction", x = -138, keys = { "lb", "lt" } },
 	{ key = "RightClassAction", x = 138, keys = { "rb", "rt" } },
@@ -1087,6 +1225,47 @@ local function MakeExtras()
 		slot.holder = holder
 		table.insert(extras.actions, slot)
 	end
+	-- The held buttons' plaque (Gryphon Row's): L1, L2, R2, R1 in a frame of the game's keyboard bar, each
+	-- lit while it is held.
+	local plaque = Holder("bar.plaque")
+	extras.plaqueHolder = plaque
+	plaque:SetSize(4 * 26 + 3 * 4 + 24, 36)
+	Bar.NineSlice(plaque, Layouts.FRAME_PARTS, 0.7)
+	extras.plaque = {}
+	for index, spot in ipairs(PLAQUE) do
+		local glyph = UI.Glyph(plaque, 24)
+		glyph:SetPoint("CENTER", plaque, "CENTER", (index - 2.5) * 30, 0)
+		glyph.spot = spot
+		table.insert(extras.plaque, glyph)
+	end
+	-- Menu Buttons and Bag Buttons: their place on the bar, as wide as the piece says. The buttons are
+	-- UI/BarButtons.lua's, put over these holders after the bar is placed.
+	extras.menuHolder = Holder("bar.menu")
+	extras.menuHolder:SetHeight(40)
+	extras.bagsHolder = Holder("bar.bags")
+	extras.bagsHolder:SetHeight(32)
+end
+
+-- Which held buttons light the plaque: each while it is down (a trigger set held, or a shoulder).
+local PLAQUE_LIT = {
+	lt = { LT = true, LTRT = true, LTLT = true },
+	rt = { RT = true, LTRT = true, RTRT = true },
+}
+function Bar.Plaque(layer, device)
+	for _, glyph in ipairs(extras and extras.plaque or {}) do
+		local lit
+		if glyph.spot == "lb" or glyph.spot == "rb" then
+			lit = shoulderDown[glyph.spot] == true
+		else
+			lit = PLAQUE_LIT[glyph.spot][Shown(layer)] == true
+		end
+		local state = lit and "focus" or "normal"
+		if glyph.state ~= state or device then
+			glyph:Set(glyph.spot, state, device or ns.DeviceType())
+			glyph.state = state
+		end
+		glyph:SetAlpha(lit and 1 or 0.6)
+	end
 end
 
 -- Where the extras sit, from the bar layout's extra pieces (one that isn't there is hidden).
@@ -1100,12 +1279,16 @@ function PlaceExtras(layout)
 			place[piece.id] = piece
 		end
 	end
-	for id, holder in pairs({ shoulders = extras.shouldersHolder, classActions = extras.actionsHolder }) do
+	for id, holder in pairs({ shoulders = extras.shouldersHolder, classActions = extras.actionsHolder,
+		plaque = extras.plaqueHolder, menu = extras.menuHolder, bags = extras.bagsHolder }) do
 		local piece = place[id]
 		local size = piece and piece.size or 1
 		holder:SetScale(size)
 		holder:ClearAllPoints()
 		holder:SetPoint("CENTER", root, "CENTER", (piece and piece.x or 0) / size, (piece and piece.y or 0) / size)
+		if piece and piece.w and (id == "menu" or id == "bags") then
+			holder:SetWidth(piece.w)
+		end
 		holder:SetShown(piece ~= nil and not piece.hidden)
 	end
 	extras.place = place
@@ -1115,6 +1298,7 @@ function Bar.Extras()
 	if not extras then
 		return
 	end
+	Bar.Plaque(Bar.HeldLayer())
 	local unit = ns.Game.PageUnit()
 	for _, shoulder in ipairs(extras.shoulders) do
 		local key = shoulder.info.key
@@ -1209,6 +1393,7 @@ function Bar.Press(layer, spot, isDown)
 	if ns.SHOULDER_SPOT[layer or ""] then
 		layer = ""
 	end
+	local asked = layer -- (a Double Tap set: its own face's slots too, Cross Hotbar's)
 	layer = DOUBLE_TAP_SIDE[layer or ""] or layer
 	if (spot == "lb" or spot == "rb") and (shoulderDown[spot] or false) ~= isDown then
 		shoulderDown[spot] = isDown or nil
@@ -1240,7 +1425,8 @@ function Bar.Press(layer, spot, isDown)
 		local list = {}
 		for _, bar in ipairs(faces) do
 			for _, slot in pairs(bar.slots) do
-				if layer and slot.spot == spot and (slot.button and slot.button.shows or bar.layer) == layer then
+				local shows = slot.button and slot.button.shows or bar.layer
+				if layer and slot.spot == spot and (shows == layer or (shows == asked and asked ~= layer)) then
 					list[#list + 1] = { bar = bar, slot = slot }
 				end
 			end
@@ -1316,7 +1502,8 @@ function Bar.Quick(layer)
 end
 -- The slot a button has on the bar (a shoulder layer's are on the Button bar), or nil.
 function Bar.SlotOf(layer, spot)
-	local bar = bars[QUICK_TRIGGERS[layer] or ""]
+	-- (A set's own face first, a Double Tap set's own included; else its trigger's; else nothing held's.)
+	local bar = bars[layer or ""] or bars[QUICK_TRIGGERS[layer] or ""]
 	return bar and (bar.slots[spot] or nil) or nil
 end
 
@@ -1707,6 +1894,7 @@ end)
 life.On("PLAYER_REGEN_ENABLED", function()
 	fighting = false
 	if root and not binding then root:SetShown(Bar.Wanted()) end
+	if root and UI.BarButtons then UI.BarButtons.Follow() end
 end)
 -- What a slot holds may have changed: fill them all again.
 -- (Not ACTIONBAR_SLOT_CHANGED itself: the game sends it at every use of a slot. Core/Crossbar.lua
@@ -1775,6 +1963,12 @@ life.Listen("BINDS_DRAWN", function() Bar.Refresh() end) -- (keys waiting on a g
 life.Listen("DOUBLE_TAP", function(_, layer) Bar.DoubleTap(layer) end)
 -- A bar layout picked, previewed, saved, renamed or deleted (Core/BarLayouts.lua): drawn again.
 life.Listen("BAR_LAYOUT_CHANGED", function() Bar.Apply() end)
+-- A spec with a bar layout of its own is a switch: the settings bar layouts hold follow (Core/BarLayouts.lua).
+life.On("PLAYER_LOGIN", function() Layouts.SpecChanged() end)
+life.On("ACTIVE_TALENT_GROUP_CHANGED", function()
+	Layouts.SpecChanged()
+	Bar.Apply()
+end)
 
 -- /fpad bar test: the 96-button test bar (16 groups of 6, every set), for its cost in the game's profiler
 -- (/fpad check's step); again, or /reload, puts the picked one back. /fpad bar reset: Cross for every spec.

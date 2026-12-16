@@ -312,7 +312,7 @@ function Run(ns)
 		{ pieces = { { kind = "group", id = 1 }, { kind = "art", id = 2, art = "gryphon", order = "under" } } },
 		{ pieces = { { kind = "group", id = 1 }, { kind = "extra", id = "globes" } } },
 		{ pieces = { { kind = "group", id = 1 }, { kind = "extra", id = "shoulders" }, { kind = "extra", id = "shoulders" } } },
-		{ pieces = { { kind = "group", id = 1, use = { "lb" } } } },
+		{ pieces = { { kind = "group", id = 1, use = { "lt" } } } },
 	}
 	local many = { pieces = {} }
 	for index = 1, 17 do
