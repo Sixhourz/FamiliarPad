@@ -84,23 +84,43 @@ end
 -- or already holds the same; else under the next free name (never over another of the player's).
 local function UseBarLayout(entry, bar)
 	local M = ns.BarLayouts
-	local name = type(entry) == "table" and entry.name
-	if type(name) ~= "string" then
-		-- (A profile saved before bar layouts: its Layout as the ready-made one of that name.)
-		local old = type(bar) == "table" and ({ cross = "Cross", row = "Row", compact = "Compact" })[bar.layout]
-		if old then
-			M.Pick(old)
+	if type(entry) ~= "table" or type(entry.name) ~= "string" then
+		-- (A profile saved before bar layouts: its Layout as the ready-made one of that name; Cross or Row with
+		-- Show All Bars Off as the bar layout Upgrade step 6 makes of it, each group only while its set is held.)
+		local key = type(bar) == "table" and ({ cross = "cross", row = "row", compact = "compact" })[bar.layout]
+		if not key then
+			return
 		end
-		return
+		local ready = ({ cross = "Cross", row = "Row", compact = "Compact" })[key]
+		if bar.all ~= false or key == "compact" then
+			M.Pick(ready)
+			return
+		end
+		entry = { name = ready .. " (Custom)", layout = M.HeldOnly(key) }
 	end
+	local name = entry.name
 	if type(entry.layout) == "table" and not M.Ready(name) then
 		local clean = M.Validate(entry.layout)
 		if not clean then
 			ns.Log("bind", "profile: its bar layout %s broke a rule, not kept", name)
 			return
 		end
-		local mine = M.Get(name)
-		if not (mine and ns.EncodeText(M.Validate(mine)) == ns.EncodeText(clean)) then
+		-- (One of the player's own that is the same, under its name first, else under any: picked, never a
+		-- second copy. Else kept under its name, or the next free one.)
+		local wanted = ns.EncodeText(clean)
+		local function Same(other)
+			local layout = M.Get(other)
+			return layout and not M.Ready(other) and ns.EncodeText(M.Validate(layout) or {}) == wanted
+		end
+		local found = Same(name) and name or nil
+		for _, own in ipairs(found and {} or M.List()) do
+			if not own.ready and not found and Same(own.name) then
+				found = own.name
+			end
+		end
+		if found then
+			name = found
+		else
 			name = ns.BarKeep.FreeName(name)
 			if not (name and M.Save(name, clean)) then
 				return

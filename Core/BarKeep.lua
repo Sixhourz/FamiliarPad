@@ -6,10 +6,13 @@
 --                         before a change Undo should take back: "Customize Bar" (UI.BarBuilder, once a visit,
 --                         before its first change, with the name as it is then: "Cross" before its copy is
 --                         made), "Delete", "Import". The last one is what Undo takes back.
---   K.UndoLeft()          seconds left and its why, or nil: 10 minutes, on this character, until the game
---                         restarts (the clock starts again then, as Profiles' Undo)
+--   K.Made(name)          a bar layout that change made (Customize Bar's copy of a ready-made one, right after
+--                         BarLayouts.Copy; Import's own): Undo takes it away, and no other
+--   K.UndoLeft()          seconds left and its why, or nil: 10 minutes by the wall clock (time()), on this
+--                         character; a /reload or a new login keeps it, a clock gone back ends it
 --   K.Undo()              puts the picks back, the bar layout back under its name, and takes away the ones
---                         made since (the copy Customize Bar made, the one imported): true, or nil and why
+--                         that change made (K.Made). One made meanwhile by anything else stays: bar layouts are
+--                         the account's, Undo is the character's: true, or nil and why
 --   K.Code(name)          the bar layout as a code: "FamiliarPadBar1:" and its name and pieces. No character,
 --                         no spells, no actions: a bar layout holds none
 --   K.Read(code)          { name, layout } (checked: BarLayouts.Validate), or nil, why, the next step in words.
@@ -44,17 +47,6 @@ local function Copy(value)
 	return copy
 end
 
--- The player's own bar layouts' names, as a set.
-local function OwnNames()
-	local names = {}
-	for _, entry in ipairs(Layouts().List()) do
-		if not entry.ready then
-			names[entry.name] = true
-		end
-	end
-	return names
-end
-
 local function Taken(name)
 	for _, entry in ipairs(Layouts().List()) do
 		if entry.name:lower() == name:lower() then
@@ -73,9 +65,19 @@ function K.Before(why, name)
 	end
 	local M = Layouts()
 	local own = type(name) == "string" and not M.Ready(name) and M.Get(name)
-	char.barUndo = { at = GetTime(), why = why, name = own and name or nil, layout = own and Copy(own) or nil,
-		picks = Copy(type(char.barLayout) == "table" and char.barLayout or {}), names = OwnNames() }
+	-- (The wall clock, not GetTime: that is the computer's uptime, so after a restart an old Undo came back to
+	-- life once the uptime passed it again. docs/facts/other-features.md, "The game's clocks".)
+	char.barUndo = { at = time(), why = why, name = own and name or nil, layout = own and Copy(own) or nil,
+		picks = Copy(type(char.barLayout) == "table" and char.barLayout or {}), made = {} }
 	ns.Log("bar", "bar layouts: undo kept (%s%s)", tostring(why), name and (" " .. name) or "")
+end
+
+function K.Made(name)
+	local undo = K.UndoLeft() and ns.char.barUndo
+	if undo and type(name) == "string" then
+		undo.made = type(undo.made) == "table" and undo.made or {}
+		table.insert(undo.made, name)
+	end
 end
 
 function K.UndoLeft()
@@ -83,7 +85,7 @@ function K.UndoLeft()
 	if type(undo) ~= "table" or type(undo.at) ~= "number" then
 		return nil
 	end
-	local since = GetTime() - undo.at
+	local since = time() - undo.at
 	if since < 0 or since > UNDO_SECONDS then
 		return nil
 	end
@@ -96,9 +98,9 @@ function K.Undo()
 	end
 	local M, undo = Layouts(), ns.char.barUndo
 	ns.char.barUndo = nil
-	-- (The ones made since go: the copy of a ready-made one, an import.)
-	for name in pairs(OwnNames()) do
-		if not (type(undo.names) == "table" and undo.names[name]) and name ~= undo.name then
+	-- (What that change made goes: the copy of a ready-made one, an import. Nothing else.)
+	for _, name in ipairs(type(undo.made) == "table" and undo.made or {}) do
+		if type(name) == "string" and name ~= undo.name and M.Get(name) and not M.Ready(name) then
 			M.Delete(name)
 		end
 	end
@@ -206,6 +208,7 @@ function K.Import(code)
 		ns.char.barUndo = nil
 		return Refuse(problem)
 	end
+	K.Made(name)
 	M.Pick(name)
 	ns.Log("bar", "bar layouts: imported %s", name)
 	return name
