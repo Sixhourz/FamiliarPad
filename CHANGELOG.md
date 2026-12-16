@@ -3,18 +3,19 @@
 Each release has a section, newest first: Added, Changed, Fixed, Removed, Known issues.
 Plain words: what a player notices, not what the code does.
 
-## Unreleased
+## 1.0.0-beta.3
+A second patch: six pages after the first launch that show what FamiliarPad adds, one sizing rule for every screen, and the window tidied after a review of every screen.
 
 ### Changed
 - One sizing rule for every screen size: each FamiliarPad box may take only its share of the screen, shrinks to fit it (never under three quarters of its size; past that it shows less, such as a second row), and never grows past its own size on a big screen. On a 3440 x 1440 screen at UI scale 0.64 nothing changes. On a handheld (the Legion Go S or the Steam Deck at UI scale 1), Quick Bind's box, the first-launch plate and Edit Mode's Options are a little smaller, and Not on the Bar is about full size again, still never wider than a fifth of the screen and never over the bar.
 - A new resolution or UI scale while a FamiliarPad screen is open fits it again at once.
 - Pieces in play (the bar, rings, prompts, the Experience Bar) are untouched: their Size in Edit Mode decides, as for the game's own.
 - A What's New plate shows its time left: a gold line round its edge that shortens over its few seconds, then it fades. New Rank's plate shows its 60 seconds the same way.
-- The Bags plate says what {top} does on an item (Quick Bind, Split Stack, Inspect and more) instead of the bag's look. It shows only with Item Menu On and BagPad off.
+- The Bags plate says what the top face button does on an item (Quick Bind, Split Stack, Inspect and more) instead of the bag's look. It shows only with Item Menu On and BagPad off.
 - The window, tidied after a review of every screen:
   - One mark for the game's own settings everywhere: the blue Game tag (Your Buttons and Targeting Buttons too).
   - Rings look is now Rings › Look. Combat Tools is Game Tools. Game's Targeting is Targeting Options.
-  - Hold {l3} + {r3} to Open and Motion and Sound moved to Keybindings › Config, under FamiliarPad's Window.
+  - The setting to open FamiliarPad by holding both sticks in, and Motion and Sound moved to Keybindings › Config, under FamiliarPad's Window.
   - About text is shorter: a first line, then one fact a line (On, Off, In a fight).
   - A greyed row says why it is greyed, and a changed setting says so on its Default line.
   - Section and Tab left the prompt line: the rail and the tab strip show their buttons.
@@ -27,7 +28,10 @@ Plain words: what a player notices, not what the code does.
 
 ### Added
 - After the first launch's controller question, six short pages show what FamiliarPad adds: Change Any Button, Quick Bind, Rebind Targeting, Rings, Edit Mode for the Pad and Hide Chat. Each shows the thing beside it where it can (your bar's face buttons lit, your targeting, a ring open, chat hiding and showing slowly), says where to find it, and changes nothing. Next, Back, or Skip any time.
-- What's New: Bank and Mail. The first time the bank or Send Mail opens, a plate says what {left} does on an item there: To Bank, or Attach. Only with Quick Moves On and BagPad off.
+- What's New: Bank and Mail. The first time the bank or Send Mail opens, a plate says what the left face button does on an item there: To Bank, or Attach. Only with Quick Moves On and BagPad off.
+
+### Fixed
+- Home's What's New row, once you've seen all four, stays until you close the window, then it goes. It used to go at the next move of the D-pad, while you were still reading it.
 
 ## 1.0.0-beta.2
 A patch for the first beta: a shorter first launch, the Legion Go S, and better handheld screens.
@@ -35,7 +39,7 @@ A patch for the first beta: a shorter first launch, the Legion Go S, and better 
 ### Changed
 - First launch asks one thing: is this your controller? Yes, or the D-pad picks another (the picture follows, the Legion Go S too). Nothing else changes; Help › Run Setup Again shows it again.
 - Each new thing is said once, the first time you meet it: the bag in FamiliarPad's look, FamiliarPad's nameplates, the spellbook (any spell on any button), and Rings after FamiliarPad's window. A small plate, gone after a few seconds or your next press, never in a fight.
-- Home's row is What's New: what you've seen in the game, each opening its page. Once you've seen all four it stays until you close the window, then it goes. New to a Controller? (Sets, Interact, Target, Main Menu, one at a time while you play) starts from there or from Help, never by itself.
+- Home's row is What's New: what you've seen in the game, each opening its page. New to a Controller? (Sets, Interact, Target, Main Menu, one at a time while you play) starts from there or from Help, never by itself.
 - Help › What's New is now Changes in This Version.
 - Progress Bars is now called Experience Bar, everywhere you see it (Interface › Bar, FamiliarPad Edit Mode, /fpad check). Its Background starts at None: the bars with no plate behind them (Dark and Light are still there).
 - Quick Bind's Not on the Bar box is smaller on small screens and big UI scales (a handheld's 1920 x 1200 screen at scale 1 shows it at about two thirds), never wider than about a fifth of the screen, and back buttons go on a second row instead of making it long.

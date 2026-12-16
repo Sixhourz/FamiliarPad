@@ -8,7 +8,7 @@ Boards show the game's real elements (CLAUDE.md "Mockups always use the game's a
 elements"). This kit runs the add-on itself in the twin and draws what it made, so nothing is invented.
 
 **The kit** lives in the project's shared files, not in this repo:
-`/mnt/project-files/Padline/mockups/redraw-12dec/kit` (copy it to a scratch folder; the newest working
+`/mnt/project-files/Padline/mockups/redraw-12dec/kit` (copy it to a scratch folder; the newest working <!-- OLD_NAME_OK: the shared folder's real name -->
 example of a twin-aware `run.py` is `/mnt/project-files/FamiliarPad/mockups/bar-shoulder-sets/`).
 - `run.py scene.lua out.json`: loads `tests/verify.py`'s Lua stand-in, runs `capture.lua` +
   `common.lua` + the scene, dumps what was drawn.
