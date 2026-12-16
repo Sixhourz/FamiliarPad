@@ -100,7 +100,7 @@ function Run(ns)
 	check(UI.CurrentPage() == page and UI.window.docked == "left", "R3 again: the same live view")
 
 	-- Interface › Set change: the bar plays the change by itself.
-	page = OpenLive("Interface", "Set change")
+	page = OpenLive("Interface", "Set Change")
 	check(Live.Showing() == page, "Set change: live")
 	-- (Before and after, board LiveBeforeAfter: only the picked row's part moves; the {lt} set
 	-- stays held, so the part is seen against it.)
@@ -145,9 +145,9 @@ function Run(ns)
 	local TURNS = {
 		{ "Interface", "Bar", { ["Show Global Cooldown"] = true, ["Cast Effects"] = true, ["Spell Alerts"] = true,
 			["Show Numbers for Cooldowns"] = true, ["Motion"] = true } },
-		{ "Interface", "Rings look", { ["Tooltip Delay"] = true, ["Open Animation"] = true } },
+		{ "Rings", "Look", { ["Tooltip Delay"] = true, ["Open Animation"] = true } },
 		{ "Interface", "Crosshair", {} }, { "Interface", "Cast Bar", {} }, { "Interface", "Nameplates", {} },
-		{ "Interface", "Nameplate details", {} }, { "Targeting", "Interact", { ["Fade In"] = true, ["Fade Out"] = true } },
+		{ "Interface", "Nameplate Details", {} }, { "Targeting", "Interact", { ["Fade In"] = true, ["Fade Out"] = true } },
 	}
 	for _, where in ipairs(TURNS) do
 		UI.Open(where[1], where[2])
@@ -159,11 +159,11 @@ function Run(ns)
 			end
 		end
 	end
-	UI.Open("Interface", "Set change")
+	UI.Open("Interface", "Set Change")
 	check(UI.Live.TurnsOn(UI.CurrentPage(), UI.CurrentPage().rows[1]), "Set change: every row is part of the change as it plays")
 	ns.db.advanced = advanced
 	UI.window:Hide()
-	page = OpenLive("Interface", "Set change")
+	page = OpenLive("Interface", "Set Change")
 	-- A time under half a second plays four times slower, and says so.
 	local flash
 	for index, row in ipairs(page.rows) do
@@ -274,8 +274,8 @@ function Run(ns)
 	UI.CastBar.Apply()
 	check(cast:IsShown(), "back to FamiliarPad's: the test cast is back")
 
-	-- Interface › Rings look: a ring held open where rings open, at their size.
-	page = OpenLive("Interface", "Rings look")
+	-- Rings › Look: a ring held open where rings open, at their size.
+	page = OpenLive("Rings", "Look")
 	check(not cast:IsShown(), "leaving Cast Bar ends the test cast")
 	check(not ghost:IsShown(), "and the box for the game's cast bar is gone")
 	PlayerCastingBarFrame = nil
@@ -324,7 +324,7 @@ function Run(ns)
 	check(not cast:IsShown(), "no test cast")
 
 	-- Closing the window stops it too.
-	OpenLive("Interface", "Rings look")
+	OpenLive("Rings", "Look")
 	check(UI.RingDemoFrame() ~= nil, "Rings look again: the ring is open")
 	UI.window:Hide()
 	check(UI.RingDemoFrame() == nil, "closing the window closes it")

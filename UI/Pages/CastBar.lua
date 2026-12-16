@@ -152,7 +152,7 @@ UI.AddPage({
 			{
 				-- (the author, 12 Dec: the CastRing board, built as drawn; On at first, 11 Dec 10:53 PM.)
 				{ "On the Crosshair", {
-					Row("toggle", "Crosshair Cast Ring", "ring", "Every spell with a cast time or a channel shows as a ring round the crosshair, its picture in the middle: gold for a cast, green for a channel, steel when it can't be interrupted, red at the end for your latency and when it is interrupted. It shows with any cast bar, or alone with Show: None.", { ringPart = true }),
+					Row("toggle", "Crosshair Cast Ring", "ring", "A cast or channel shows as a ring round the crosshair, the spell's picture in the middle.\nGold: a cast. Green: a channel. Steel: can't be interrupted.\nRed: your latency at the end, or interrupted.\nShows with any cast bar, or alone with Show: None.", { ringPart = true }),
 					Row("choice", "Ring Size", "ringSize", "How big the cast ring on the crosshair is. Medium is bigger than the hold ring, so the spell's picture reads at a glance.", {
 						choices = UI.CastRing.SIZES, dim = RingOff, ringPart = true }),
 				} },
@@ -160,7 +160,7 @@ UI.AddPage({
 					Row("choice", "Show", "show", "FamiliarPad's cast bar, the game's own, or none. FamiliarPad's follows where you put it below.", {
 						choices = { { "padline", "FamiliarPad Cast Bar" }, { "game", "Game's Cast Bar" }, { "none", "None" } } }),
 					Row("choice", "Position", "where", "Above FamiliarPad's bar; where the game's Cast Bar is (the game's Edit Mode moves it there); below the middle of the screen; or Where Edit Mode puts it: the place you gave it in FamiliarPad Edit Mode (moving it there picks this)." .. ONLY, {
-						dim = NotOurs, ownBar = true, width = 160, choices = { { "bar", "Above the bar" }, { "game", "The Game's Place" }, { "centre", "Screen centre" }, { "edit", "Where Edit Mode puts it" } } }),
+						dim = NotOurs, ownBar = true, width = 160, choices = { { "bar", "Above the Bar" }, { "game", "The Game's Place" }, { "centre", "Screen Center" }, { "edit", "Where Edit Mode Puts It" } } }),
 					Row("slider", "Width", "width", "How wide FamiliarPad's cast bar is." .. ONLY, {
 						dim = NotOurs, ownBar = true,
 						min = 150, max = 600, step = 10, format = function(value) return value and ("%d px"):format(value) or "" end }),
@@ -176,9 +176,9 @@ UI.AddPage({
 			{
 				{ "Target Cast Bar", {
 					Row("choice", "Show", "target", "The game's own cast bar on the Target Frame, or none.", {
-						choices = { { "game", "On target frame" }, { "off", "Off" } }, targetBar = true }),
+						choices = { { "game", "On Target Frame" }, { "off", "Off" } }, targetBar = true }),
 					Row("choice", "Interruptible Spells", "interrupt", "An orange edge round the target's cast bar while its spell can be interrupted.", {
-						choices = { { "edge", "Orange edge" }, { "game", "Game's look" } }, targetBar = true }),
+						choices = { { "edge", "Orange Edge" }, { "game", "Game's Look" } }, targetBar = true }),
 				} },
 				{ "Advanced", {
 					Row("toggle", "Hide Game Cast Bar", "hideGame", "The game's own cast bar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight." .. ONLY, { dim = NotOurs }),

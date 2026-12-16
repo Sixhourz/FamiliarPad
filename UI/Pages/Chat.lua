@@ -86,9 +86,9 @@ UI.ChatPage = UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Chat", {
-					{ label = "Open Chat Keyboard", kind = "text", get = function() return "/fpad chat" end,
+					{ label = "Open Chat Keyboard", kind = "text", get = function() return "Open ›" end,
 						open = function() UI.window:Hide() UI.Chat.Open() end,
-						about = "Opens it now. Keybindings can put Chat Keyboard on a button (Special actions)." },
+						about = "Opens it now.\nOn a button: Keybindings, Special actions.\nTyped: /fpad chat" },
 					{ label = "Suggest Words", kind = "toggle", default = ns.defaults.chat.suggest,
 						get = function() return ns.db.chat.suggest end,
 						set = function(value) ns.db.chat.suggest = value end,
@@ -100,10 +100,10 @@ UI.ChatPage = UI.AddPage({
 					{ label = "Hide Chat", kind = "text", shown = Other, get = function() return "Off while it is on" end,
 						about = "Update Forever Chat Toggle to 0.14 (or turn it off in AddOns) and reload, and FamiliarPad's Hide Chat takes over with the settings on these tabs. Copy From Forever Chat Toggle first to keep yours." },
 					CopyRow(),
-					{ label = "Chat Manually Hidden", kind = "toggle", default = false, shown = Own,
+					{ label = "Keep Chat Hidden", kind = "toggle", default = false, shown = Own,
 						get = function() return CH.ManualHidden() end,
 						set = function(value) CH.SetManualHidden(value) end,
-						about = "On: chat stays hidden and no message, invite or group rule shows it; they glow the Chat Button instead. Typing and a clicked toast still show it. Off: the rules in Chat Rules show chat again. Toggle Chat and the Main Menu's Hide Chat turn it on and off." },
+						about = "On: chat stays hidden; messages, invites and group events glow the Chat Button instead. Typing and a clicked toast still show it.\nOff: Chat Rules decide when chat shows.\nAlso: Toggle Chat and the Main Menu's Hide Chat." },
 					Row("toggle", "Reveal While Typing", "reveal", "Shows chat while you type, the Chat Keyboard too, and for Show For after."),
 					Row("toggle", "Pause While Reading", "pauseReading", "Chat that is showing for a while stays while the pointer or the pad's focus is on it."),
 					Row("slider", "Show For", "delay", "How long chat stays after typing or a Reveal rule, unless a rule in Chat Rules has its own time.",
@@ -122,7 +122,7 @@ UI.ChatPage = UI.AddPage({
 						about = "While chat is hidden: loot, money, currencies, honor, experience, reputation, skill increases and quests as short rows where chat would be. Which show, and for how long." },
 				} },
 				{ "Chat Button", {
-					Row("choice", "Glow", "glowStyle", "How the Chat Button glows, in the message's chat colour, when something arrives that a rule says to show. A rule in Chat Rules can have its own.",
+					Row("choice", "Glow", "glowStyle", "How the Chat Button glows, in the message's chat color, when something arrives that a rule says to show. A rule in Chat Rules can have its own.",
 						{ choices = GlowChoices() }),
 					Row("slider", "Glow Strength", "glowIntensity", "How bright the glow is.",
 						{ min = 0.1, max = 1, step = 0.05, format = Percent, dim = function() return CH.Settings().glowStyle == "off" end }),

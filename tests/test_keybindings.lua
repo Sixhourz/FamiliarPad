@@ -39,7 +39,7 @@ function Run(ns)
 		rows[index] = row.label
 		at[row.label] = index
 	end
-	equal(table.concat(rows, ", "), "Hold Time, Hold Timer, Hold Timer Delay, Crosshair Hold Ring Size, Out of Combat Buttons, {menu} Opens FamiliarPad's Main Menu, {menu} Goes Back First, Spellbook Opens Quick Bind, Flyouts Open as Rings, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Copy From Another Spec, Reset Keybindings, Undo, Reset Config", "its thirteen settings, the Undo row, and Reset Config")
+	equal(table.concat(rows, ", "), "Hold Time, Hold Timer, Hold Timer Delay, Crosshair Hold Ring Size, Out of Combat Buttons, {menu} Opens FamiliarPad's Main Menu, {menu} Goes Back First, Spellbook Opens Quick Bind, Flyouts Open as Rings, Double Tap {lt}, Double Tap {rt}, Double Tap Speed, Hold {l3} + {r3} to Open, Motion and Sound, Copy From Another Spec, Reset Keybindings, Undo, Reset Config", "its fifteen settings, the Undo row, and Reset Config")
 	-- Double Tap (Core/DoubleTap.lua, tests/test_doubletap.lua): both Off, Fast.
 	equal(UI.RowValue(rows["Double Tap Speed"]), "Fast", "Double Tap Speed starts Fast")
 	check(not rows["Double Tap {lt}"].get() and not rows["Double Tap {rt}"].get(), "both Double Tap switches start Off")
@@ -142,7 +142,7 @@ function Run(ns)
 	check(not Labels("Camera and feel", "Your Controller")["Hold Time"], "Hold Time has left Your Controller")
 	local profiles = Labels("Profiles", "Profiles")
 	check(not profiles["Reset To Default"] and profiles["Undo"], "Reset To Default has left Profiles; Undo stays")
-	check(Labels("Targeting", "Game's Targeting")["Auto Loot"], "Auto Loot is under Targeting")
+	check(Labels("Targeting", "Targeting Options")["Auto Loot"], "Auto Loot is under Targeting")
 	local sections = {}
 	for _, section in ipairs(UI.SECTIONS) do
 		sections[section] = true

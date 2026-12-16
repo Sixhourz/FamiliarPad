@@ -222,7 +222,7 @@ function Run(ns)
 			table.insert(tabs, each.tab)
 		end
 	end
-	equal(table.concat(tabs, ","), "Game's Targeting,Target Tooltip,Interact,Targeting Buttons,Ground Spells,Healer {dpad}", "a tab after Targeting Buttons")
+	equal(table.concat(tabs, ","), "Targeting Options,Target Tooltip,Interact,Targeting Buttons,Ground Spells,Healer {dpad}", "a tab after Targeting Buttons")
 	equal(UI.RowShown(page.rows[2]), false, "Press Twice: With No Target hidden")
 	check(page.box:IsShown(), "the box names a ground spell")
 	equal(page.box.name:GetText(), "Rain of Fire", "Rain of Fire, on a button")

@@ -172,7 +172,7 @@ function Run(ns)
 
 	-- Nameplate details: the cast bar's parts, aggro, enemy players.
 	ns.db.advanced = true
-	local details = Open("Nameplate details")
+	local details = Open("Nameplate Details")
 	local spellName = Pick(details, "Spell Name")
 	spellName.set(true)
 	Samples.Update()

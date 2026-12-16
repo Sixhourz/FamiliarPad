@@ -182,7 +182,7 @@ function Run(ns)
 
 	-- The setting is on the Targeting page.
 	local UI = ns.UI
-	UI.Open("Targeting", "Game's Targeting")
+	UI.Open("Targeting", "Targeting Options")
 	local found
 	for _, row in ipairs(UI.CurrentPage().rows or {}) do
 		if row.label == "Target In Direction" then

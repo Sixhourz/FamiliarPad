@@ -1,4 +1,4 @@
--- Minimap Settings (from Interface › Combat Tools): the game's own Minimap Settings with the controller (the author, 12 Dec 8:58 AM:
+-- Minimap Settings (from Interface › Game Tools): the game's own Minimap Settings with the controller (the author, 12 Dec 8:58 AM:
 -- "There's like a minimap settings button WoW Forever has. Is there really no way we can just put
 -- that in ours?").
 --
@@ -14,7 +14,7 @@
 -- there (Minimap:SetZoom), Zoom first (the author, 13 Dec). The game's own two that sit in its Options too (trivial and account
 -- quests) are left to the game: its menu writes them into Settings as well.
 -- The Main Menu's Minimap Settings slice opens the menu by the minimap instead (UI/MinimapMenu.lua,
--- the author 12 Dec 4:44 PM CT: the game's menu one to one); this page stays on Interface › Combat Tools.
+-- the author 12 Dec 4:44 PM CT: the game's menu one to one); this page stays on Interface › Game Tools.
 
 local _, ns = ...
 -- (The lifecycle: on with Gamepad mode; /fpad minimap says the off line with it off.)
@@ -113,7 +113,7 @@ local function ZoomLevels()
 end
 
 -- (Interface has ten tabs and more overflow the tab row at 1280 wide, so this opens from a row on
--- Interface › Combat Tools, as Chat Rules opens from Chat, and from the Main Menu's slice.)
+-- Interface › Game Tools, as Chat Rules opens from Chat, and from the Main Menu's slice.)
 UI.MinimapPage = UI.AddPage({
 	section = "Interface",
 	tab = "Minimap Settings", hidden = true, settings = true, back = UI.CombatToolsPage,
@@ -148,7 +148,7 @@ UI.MinimapPage = UI.AddPage({
 							ns.db.addonButtons.on = value and true or false
 							UI.AddonButtons.Gather()
 						end,
-						about = "On: other add-ons' buttons round the minimap go into one box, and the minimap shows one button with how many there are. Click it, or open Add-on Buttons from Minimap Settings by the minimap, or bind the special action (In Combat too): {dpad} moves, {bottom} clicks, {left} right-clicks. The game's own buttons stay. Off: each goes back where its add-on put it." },
+						about = "On: other add-ons' minimap buttons go into one box, behind one button that shows how many.\nOpen it: click it, Minimap Settings, or the special action (In Combat too).\nIn it: {dpad} moves, {bottom} clicks, {left} right-clicks.\nOff: each goes back where its add-on put it." },
 					{ label = "Place", kind = "choice", default = ns.defaults.addonButtons.place, width = 200,
 						choices = (function()
 							local list = {}
@@ -181,7 +181,7 @@ UI.MinimapPage = UI.AddPage({
 })
 
 function UI.OpenMinimapPage()
-	UI.Open("Interface", "Combat Tools")
+	UI.Open("Interface", "Game Tools")
 	if ns.ScreenIsOpen("Window") then
 		UI.MinimapPage.back = UI.CombatToolsPage
 		UI.ShowPage(UI.MinimapPage)

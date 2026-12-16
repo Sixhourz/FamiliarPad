@@ -17,7 +17,7 @@ function Run(ns)
 			table.insert(tabs, each.tab)
 		end
 	end
-	equal(table.concat(tabs, ","), "Game's Targeting,Target Tooltip,Interact,Targeting Buttons,Ground Spells,Healer {dpad}", "after Game's Targeting and Interact")
+	equal(table.concat(tabs, ","), "Targeting Options,Target Tooltip,Interact,Targeting Buttons,Ground Spells,Healer {dpad}", "after Targeting Options and Interact")
 
 	local function Shown()
 		local lines = {}
@@ -47,10 +47,10 @@ function Run(ns)
 	end
 	equal(by["Tapped"].lines[1].name, "Target Nearest Friend", "L1 tapped: Target Nearest Friend")
 	equal(by["Tapped"].lines[2].name, "Target Nearest Enemy", "R1 tapped: Target Nearest Enemy")
-	equal(by["{lb} held"].lines[1].keys, "{bottom}", "L1 held: Cross first")
-	equal(by["{lb} held"].lines[1].name, "Target Self", "Target Self")
+	equal(by["{lb} Held"].lines[1].keys, "{bottom}", "L1 held: Cross first")
+	equal(by["{lb} Held"].lines[1].name, "Target Self", "Target Self")
 	local party = {}
-	for _, line in ipairs(by["{lb} held"].lines) do
+	for _, line in ipairs(by["{lb} Held"].lines) do
 		if line.name:find("Party Member") then
 			table.insert(party, line.keys)
 		end
@@ -60,16 +60,16 @@ function Run(ns)
 	for _, group in ipairs(groups) do
 		for _, line in ipairs(group.lines) do
 			check(not (line.keys:find("up") and not line.keys:find("{up}") and not line.keys:find("{rstick}")), "no direction in words: " .. line.keys)
-			if line.tag ~= "Game's" then
+			if line.tag ~= "Game" then
 				equal(line.tag, nil, "nothing marked at the start: " .. line.name)
 			end
 		end
 	end
-	-- (One heading for L1 + R1: the game's camera is in it, marked Game's. Overseer, 11 Dec: two
+	-- (One heading for L1 + R1: the game's camera is in it, marked Game. Overseer, 11 Dec: two
 	-- L1 + R1 headings read as two sets.)
 	local camera = {}
-	for _, line in ipairs(by["{lb} + {rb} held"].lines) do
-		if line.tag == "Game's" then
+	for _, line in ipairs(by["{lb} + {rb} Held"].lines) do
+		if line.tag == "Game" then
 			table.insert(camera, line.keys .. " " .. line.name)
 		end
 	end
@@ -87,7 +87,7 @@ function Run(ns)
 	ns.SetBind("RB", "up", "combat", { kind = "command", name = "TOGGLEWORLDMAP" })
 	page:Show()
 	local shown = Shown()
-	check(Groups():find("{rb} held", 1, true), "R1's set is a group: " .. Groups())
+	check(Groups():find("{rb} Held", 1, true), "R1's set is a group: " .. Groups())
 	-- Headings: the game's section bar, the picture in the rows' picture column, on one centre line.
 	local heading, row = page.list.headings[2], page.list.lines[3]
 	check(heading.bar:IsShown(), "a heading is the game's section bar")

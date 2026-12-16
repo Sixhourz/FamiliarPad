@@ -1,4 +1,4 @@
--- Interface › Combat Tools: the game's own Cooldown Manager, Swing Timer and Damage Meter
+-- Interface › Game Tools: the game's own Cooldown Manager, Swing Timer and Damage Meter
 -- switches; each row is the game's setting itself.
 
 function BeforeLoad()
@@ -8,9 +8,9 @@ end
 function Run(ns)
 	local UI = ns.UI
 	ns.db.welcomed = true
-	UI.Open("Interface", "Combat Tools")
+	UI.Open("Interface", "Game Tools")
 	local page = UI.CurrentPage()
-	equal(page.tab, "Combat Tools", "the page opens")
+	equal(page.tab, "Game Tools", "the page opens")
 	local byCvar = {}
 	for _, row in ipairs(page.rows) do
 		byCvar[row.label] = row

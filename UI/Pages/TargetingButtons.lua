@@ -52,7 +52,7 @@ function UI.TargetingGroups()
 	end
 	table.insert(groups, tapped)
 	local both
-	for _, set in ipairs({ { "LB", "{lb} held", 1 }, { "RB", "{rb} held", 1 }, { "LBRB", "{lb} + {rb} held", 2 } }) do
+	for _, set in ipairs({ { "LB", "{lb} Held", 1 }, { "RB", "{rb} Held", 1 }, { "LBRB", "{lb} + {rb} Held", 2 } }) do
 		local group = { title = set[2], lines = {}, column = set[3] }
 		for _, spot in ipairs(SPOTS) do
 			local action = ns.CombatAction(set[1], spot)
@@ -65,22 +65,22 @@ function UI.TargetingGroups()
 	end
 	-- (Walk Group Frames on its own hold, Core/GroupWalk.lua: only while it is on no button.)
 	if ns.GroupWalkPlace and select(3, ns.GroupWalkPlace()) then
-		table.insert(groups, { title = "{lt} + {lb} held", column = 2,
+		table.insert(groups, { title = "{lt} + {lb} Held", column = 2,
 			lines = { Line("{dpad}", { kind = "special", name = "GROUPWALK", default = true }) } })
 	end
 	-- (The game's own hold of both shoulders, done by Core/Zoom.lua, in the same set: one heading
-	-- for L1 + R1, Game's marks what is the camera's. A stick bound on L1 + R1 is yours instead.
+	-- for L1 + R1, Game marks what is the camera's. A stick bound on L1 + R1 is yours instead.
 	-- The stick's direction goes with the name, so every row's picture sits in one column.)
 	local function Special(name)
 		return { kind = "special", name = name, default = true }
 	end
-	local zoomIn, zoomOut = Line("{rstick}", Special("ZOOMIN"), "Game's"), Line("{rstick}", Special("ZOOMOUT"), "Game's")
+	local zoomIn, zoomOut = Line("{rstick}", Special("ZOOMIN"), "Game"), Line("{rstick}", Special("ZOOMOUT"), "Game")
 	zoomIn.name, zoomOut.name = zoomIn.name .. " (up)", zoomOut.name .. " (down)"
 	table.insert(both.lines, zoomIn)
 	table.insert(both.lines, zoomOut)
 	for _, each in ipairs({ { "l3", "CENTERCAMERA" }, { "r3", "FLIPCAMERA" } }) do
 		local mine = ns.CombatAction("LBRB", each[1])
-		table.insert(both.lines, mine and Line("{" .. each[1] .. "}", mine) or Line("{" .. each[1] .. "}", Special(each[2]), "Game's"))
+		table.insert(both.lines, mine and Line("{" .. each[1] .. "}", mine) or Line("{" .. each[1] .. "}", Special(each[2]), "Game"))
 	end
 	return groups
 end
@@ -99,7 +99,7 @@ function UI.TargetingButtons(parent, options)
 	list.empty:SetPoint("TOPLEFT")
 	list.empty:SetWidth(options.width)
 	list.empty:SetJustifyH("LEFT")
-	list.empty:SetText("Needs FamiliarPad's Targeting (Game's Targeting tab). Off, {lb} and {rb} are the game's own targeting bars.")
+	list.empty:SetText("Needs FamiliarPad's Targeting (Targeting Options tab). Off, {lb} and {rb} are the game's own targeting bars.")
 	-- A set's heading: the game's section bar (as Keybindings › Binds' sections), its pictures in the
 	-- rows' picture column and on one centre line with its words (the author, 11 Dec: "headers are
 	-- aligned bad").
@@ -144,6 +144,12 @@ function UI.TargetingButtons(parent, options)
 			line.tag = UI.Text(line, "GameFontHighlightSmall", C.muted)
 			line.tag:SetPoint("LEFT", line.name, "RIGHT", TAG_GAP, 0)
 			line.tag:SetJustifyH("LEFT")
+			-- (Game: the window's one mark for the game's own, the blue box of UI.GameTag.)
+			line.tagBox = CreateFrame("Frame", nil, line)
+			UI.Name(line.tagBox, "setting.game")
+			line.tagBox:SetPoint("TOPLEFT", line.tag, "TOPLEFT", -6, 3)
+			line.tagBox:SetPoint("BOTTOMRIGHT", line.tag, "BOTTOMRIGHT", 6, -3)
+			UI.Outline(line.tagBox, 1, C.blue)
 			list.lines[index] = line
 		end
 		return line
@@ -171,7 +177,11 @@ function UI.TargetingButtons(parent, options)
 					line.keys:SetText(each.keys)
 					line.tag:SetText(each.tag or "")
 					line.tag:SetShown(each.tag ~= nil)
-					local tag = each.tag and (line.tag:GetStringWidth() + TAG_GAP) or 0
+					local game = each.tag == "Game"
+					local tc = game and C.blue or C.muted
+					line.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
+					line.tagBox:SetShown(game)
+					local tag = each.tag and (line.tag:GetStringWidth() + TAG_GAP + (game and 6 or 0)) or 0
 					line.name:SetWidth(math.min(width - KEY_W - 4 - tag, 400))
 					line.name:SetText(each.name or "?")
 					line.name:SetWidth(math.min(line.name:GetStringWidth() + 2, width - KEY_W - 4 - tag))
@@ -222,7 +232,7 @@ function page:Build(frame)
 	about:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
 	about:SetWidth(asideW - 2 * S.pad)
 	about:SetJustifyH("LEFT")
-	about:SetText("Read from your binds each time it opens. Yours marks a button you changed; Game's, the game's own hold of both shoulders.\n\n{top} Quick Bind opens your bar, to change any of them.")
+	about:SetText("Read from your binds each time it opens. Yours: a button you changed.\nGame: the game's own hold of both shoulders.\n\n{top} Quick Bind opens your bar, to change any of them.")
 	self.about = about
 
 	local width = UI.WINDOW.width - 2 * UI.FRAME.side - asideW - 2 * S.pad

@@ -11,6 +11,19 @@ Plain words: what a player notices, not what the code does.
 - Pieces in play (the bar, rings, prompts, the Experience Bar) are untouched: their Size in Edit Mode decides, as for the game's own.
 - A What's New plate shows its time left: a gold line round its edge that shortens over its few seconds, then it fades. New Rank's plate shows its 60 seconds the same way.
 - The Bags plate says what {top} does on an item (Quick Bind, Split Stack, Inspect and more) instead of the bag's look. It shows only with Item Menu On and BagPad off.
+- The window, tidied after a review of every screen:
+  - One mark for the game's own settings everywhere: the blue Game tag (Your Buttons and Targeting Buttons too).
+  - Rings look is now Rings › Look. Combat Tools is Game Tools. Game's Targeting is Targeting Options.
+  - Hold {l3} + {r3} to Open and Motion and Sound moved to Keybindings › Config, under FamiliarPad's Window.
+  - About text is shorter: a first line, then one fact a line (On, Off, In a fight).
+  - A greyed row says why it is greyed, and a changed setting says so on its Default line.
+  - Section and Tab left the prompt line: the rail and the tab strip show their buttons.
+  - Tabs, headings and choices in Title Case; Color and Center as the game spells them.
+  - Rows that open something say Open ›, Run › or Show Text ›; slash commands are in the About line.
+  - Rings › Options: Clear All and Delete Ring sit last, under Start Over. A ring with no picture shows its first item's; the + card says New Ring.
+  - Edit Mode's list says Open › instead of numbers; the place is in the About line.
+  - Copy To Clipboard, Copy Log and Import say they need a keyboard.
+  - Home: Changes in this version and All Changes, so What's New means one thing.
 
 ### Added
 - After the first launch's controller question, six short pages show what FamiliarPad adds: Change Any Button, Quick Bind, Rebind Targeting, Rings, Edit Mode for the Pad and Hide Chat. Each shows the thing beside it where it can (your bar's face buttons lit, your targeting, a ring open, chat hiding and showing slowly), says where to find it, and changes nothing. Next, Back, or Skip any time.

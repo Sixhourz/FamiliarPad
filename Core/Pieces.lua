@@ -280,7 +280,7 @@ Own({
 
 -- The bags (the game's own, UI/GameBags.lua): Edit Mode draws a box their size where they open, and
 -- while it is picked a sample of the bag fades in under it (the game's bag is never opened: rule 11).
--- Moving them makes Interface › Bags › Position "Where Edit Mode puts it"; sizing is its Size.
+-- Moving them makes Interface › Bags › Position "Where Edit Mode Puts It"; sizing is its Size.
 Own({
 	id = "bags", name = "Bags",
 	Frame = function() return nil end,

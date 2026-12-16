@@ -22,7 +22,7 @@ until it's done (then move it to Done with its commit).
     the screen; Left / Right cross a raid's columns. The same in a fight.
   - {lt} first, then {lb}: what is on {lt} + {lb} happens (a class ring opens), and the D-pad still walks.
   - {lb} alone + D-pad: its own binds (party 1 to 4, or what you put there). {lt} alone + D-pad: its own.
-  - Targeting › Game's Targeting › Walk Group Frames Off: {lt} + {lb} + D-pad is {lt} + D-pad again.
+  - Targeting › Targeting Options › Walk Group Frames Off: {lt} + {lb} + D-pad is {lt} + D-pad again.
   - Under the party or raid frames a small row shows {lt} + {lb} (the game's own {lb} picture gone); held, it
     says {dpad} Select; with a game window open it is gone. Look at where it sits under the plain party frames.
   - `/fpad check`: the Walk Group Frames line says "on {lt} + {lb} (its own hold, on no button)".
@@ -260,7 +260,7 @@ Also:
 - Ring Stick Release: each stick direction on its own button, from the author's debug log (aae33d9).
 
 - Button rules, Advanced view (810ea08).
-- Interface › Rings look and the Start menu restyle (86bc14a).
+- Rings › Look and the Start menu restyle (86bc14a).
 - Interface › Cast Bar; Advanced rows on a page (7a4c135).
 - Search: View on any settings page (96f1adc).
 - Setup guide on first open; bags and chat close when a fight starts (a04d8a2).

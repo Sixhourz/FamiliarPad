@@ -3,4 +3,4 @@
 
 local L = Shared("live")
 BeforeLoad = L.BeforeLoad
-Run = L.PageFile("Interface", "Set change", true)
+Run = L.PageFile("Interface", "Set Change", true)

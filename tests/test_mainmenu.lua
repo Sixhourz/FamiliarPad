@@ -139,7 +139,7 @@ function Run(ns)
 	local display = ring.display
 	check(display.game, "drawn as the Main Menu, not as an ordinary ring")
 	equal(display.title:GetText(), "Main Menu", "the banner says Main Menu")
-	-- Slice Tooltips (Interface › Rings look): the Main Menu follows it, with the Target Tooltip set Off too
+	-- Slice Tooltips (Rings › Look): the Main Menu follows it, with the Target Tooltip set Off too
 	-- (they share its frame).
 	ns.db.targetTooltip = false
 	Point(3, 12)
@@ -488,7 +488,7 @@ function Run(ns)
 	check(UI.window and UI.window:IsShown(), "/fpad minimap page opens FamiliarPad's window")
 	local mapPage = UI.CurrentPage()
 	equal(mapPage, UI.MinimapPage, "on Minimap Settings")
-	equal(mapPage.back, UI.CombatToolsPage, "whose Back is Interface › Combat Tools, where its row is")
+	equal(mapPage.back, UI.CombatToolsPage, "whose Back is Interface › Game Tools, where its row is")
 	equal(mapPage.rows[1].label, "Zoom", "Zoom is the page's first row (the author, 13 Dec)")
 	local shownNames, switches = {}, {}
 	for _, row in ipairs(mapPage.rows) do

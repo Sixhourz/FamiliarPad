@@ -1116,7 +1116,17 @@ function Describe(page, row)
 		row = CellProxy(row) -- (a table row: the cell with focus)
 	end
 	-- (Never empty, promise 6: a row with nothing to say shows what the page is for.)
-	page.about:SetText(row and UI.RowAbout(row) or page.sub or "")
+	-- (A greyed row says why, the review of 15 Dec: its own dimWhy, else that a setting above
+	-- turns it on. Greyed is never the only sign.)
+	local about = row and UI.RowAbout(row) or page.sub or ""
+	if row and Dimmed(row) then
+		local why = row.dimWhy
+		if type(why) == "function" then
+			why = why()
+		end
+		about = about .. "\nGreyed out: " .. (why or "it does nothing now; a setting above it turns it on.")
+	end
+	page.about:SetText(about)
 	if page.docking and UI.Live then
 		UI.Live.Label(page, row and (row.label .. ": " .. ValueText(row)) or nil)
 		UI.Live.Row(page, row) -- (before and after, one row at a time: UI/Live.lua)
@@ -1138,7 +1148,9 @@ function Describe(page, row)
 		row.get = function() return row.default end
 		text = ValueText(row)
 		row.get = saved
-		page.default:SetText("Default: " .. text)
+		-- (The gold dot before a changed row's name, said in words: the review of 15 Dec.)
+		local changed = UI.RowChanged and UI.RowChanged(row)
+		page.default:SetText("Default: " .. text .. (changed and " · changed (the gold dot)" or ""))
 	else
 		page.default:SetText("")
 	end

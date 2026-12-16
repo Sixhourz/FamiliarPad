@@ -90,9 +90,9 @@ function Run(ns)
 	end
 	-- Nameplate details: the five the game has after Enemy NPC Buffs/Debuffs.
 	ns.db.advanced = true
-	UI.Open("Interface", "Nameplate details")
+	UI.Open("Interface", "Nameplate Details")
 	local details = UI.CurrentPage()
-	equal(details.tab, "Nameplate details", "Nameplate details opens")
+	equal(details.tab, "Nameplate Details", "Nameplate details opens")
 	for _, label in ipairs({ "Enemy Buffs", "Personal Debuffs", "Big Debuff", "Personal Buffs", "Enemy Debuffs",
 		"Minor", "Friendly NPCs" }) do
 		check(RowOf(details, label), "the game's " .. label .. " is on Nameplate details")

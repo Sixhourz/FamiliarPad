@@ -104,9 +104,9 @@ local CARDS = {
 			UI.EditMode.Enter()
 			return true
 		end },
-	{ key = "news", title = "See Everything New", aside = true,
+	{ key = "news", title = "All Changes", aside = true,
 		open = function(page)
-			UI.ShowText("What's new", ns.WHATS_NEW, "Changes in this version.")
+			UI.ShowText("Changes in " .. ns.Version(), ns.WHATS_NEW)
 			return true
 		end },
 }
@@ -172,7 +172,7 @@ function page:Build(frame)
 	self.more:SetWidth(inner + 12)
 	self.more.text = UI.Text(self.more, "GameFontNormalSmall", C.gold)
 	self.more.text:SetPoint("LEFT", 6, 0)
-	self.more.text:SetText("See Everything New ›")
+	self.more.text:SetText("All Changes ›")
 	self.checksHead = UI.Text(aside, "GameFontNormal", C.text)
 	self.checksHead:SetPoint("TOPLEFT", self.more, "BOTTOMLEFT", 6, -22)
 	self.checksHead:SetText("Checks")
@@ -481,7 +481,7 @@ function page:Show()
 
 	-- What's New (with New until Home has been seen at this version).
 	local version = ns.Version()
-	self.newsHead:SetText(("What's New in %s"):format(version))
+	self.newsHead:SetText(("Changes in %s"):format(version))
 	self.newTag:SetShown(ns.db.seenVersion ~= version)
 	ns.db.seenVersion = version
 	local lines = {}

@@ -98,7 +98,7 @@ local function MakeDrawing(parent, size)
 end
 
 -- Draws ring (its slices, a + spot when plus) with spot `at` lit; the middle names it. It looks
--- the way Interface › Rings look makes every ring look: the background's darkness and how the
+-- the way Rings › Look makes every ring look: the background's darkness and how the
 -- picked slice shows. (The middle always says what is being edited.)
 local function Draw(drawing, ring, plus, at)
 	local look = ns.db.ringLook or {}
@@ -316,12 +316,16 @@ local function MakeCard(parent)
 	-- (The + card: a dark round with a + in it.)
 	card.disc = card:CreateTexture(nil, "ARTWORK")
 	card.disc:SetSize(52, 52)
-	card.disc:SetPoint("CENTER")
+	card.disc:SetPoint("CENTER", 0, 9)
 	UI.Fill(card.disc, { 1, 1, 1, 0.05 })
 	card.discMask = UI.Round(card, card.disc)
 	card.plus = UI.Text(card, "GameFontNormalHuge", C.muted)
-	card.plus:SetPoint("CENTER", 0, 1)
+	card.plus:SetPoint("CENTER", card.disc, "CENTER", 0, 1)
 	card.plus:SetText("+")
+	-- (The + card says what it makes: an icon with a label, the review of 15 Dec.)
+	card.plusLabel = UI.Text(card, "GameFontHighlightSmall", C.muted)
+	card.plusLabel:SetPoint("TOP", card.disc, "BOTTOM", 0, -4)
+	card.plusLabel:SetText("New Ring")
 	return card
 end
 
@@ -486,8 +490,10 @@ function cardsPage:Show()
 				end
 				card.disc:SetShown(plus)
 				card.plus:SetShown(plus)
+				card.plusLabel:SetShown(plus)
 				local color = on and C.gold or C.muted
 				card.plus:SetTextColor(color[1], color[2], color[3], 1)
+				card.plusLabel:SetTextColor(color[1], color[2], color[3], 1)
 				if not plus then
 					local ring = ns.rings[entry.id]
 					card.name:SetText(ring.name)
@@ -497,7 +503,16 @@ function cardsPage:Show()
 					local tint = bind and C.text or C.muted
 					card.bind:SetTextColor(tint[1], tint[2], tint[3], 1)
 					card.pic:SetTexCoord(0, 1, 0, 1)
-					UI.ShowIcon(card.pic, { kind = "ring", name = entry.id })
+					card.pic:SetTexture(nil)
+					-- (A ring with no picture of its own shows its first item's, never an empty
+					-- circle: the review of 15 Dec.)
+					if not UI.ShowIcon(card.pic, { kind = "ring", name = entry.id }) then
+						for _, slice in ipairs(ring.slices) do
+							if type(slice) == "table" and UI.ShowIcon(card.pic, slice) then
+								break
+							end
+						end
+					end
 				end
 				UI.Mouse.Click(card, function()
 					self.row, self.col = r, c
@@ -568,9 +583,9 @@ function cardsPage:Describe(item)
 			self.ringKind:SetText("From the game · fills itself")
 		end
 		self.binding:SetText(ns.WhereBound({ kind = "ring", name = item.id }))
-		self.where:SetText(account and "Every character on this account has it. A change here changes it for all of them; its options go with it. Binds stay each character's own."
-			or ns.IsOwnRing(item.id) and ("Only %s has it. {left} More › Move to puts it in My Account, so every character has it."):format(me)
-			or "FamiliarPad fills it from what you know and carry. {left} More › Copy to makes one of your own from it.")
+		self.where:SetText(account and "Every character on this account has it; a change here changes it for all.\nBinds: each character's own."
+			or ns.IsOwnRing(item.id) and ("Only %s has it.\nEvery character: {left} More › Move to My Account."):format(me)
+			or "FamiliarPad fills it from what you know and carry.\nYour own copy: {left} More › Copy to My Account.")
 	end
 end
 
@@ -1102,7 +1117,7 @@ function optionsPage:Build(frame)
 		end,
 		about = "The button that opens this ring. Hold it, point the stick at a spot, let go to cast. {bottom}: press the button; {left}: take it off every button." }
 	local stickRow = { label = "Pick With", kind = "choice",
-		choices = { { "every", "Every Ring's" }, { "Right", "{rstick}" }, { "Left", "{lstick}" } },
+		choices = { { "every", "Same as All Rings" }, { "Right", "{rstick}" }, { "Left", "{lstick}" } },
 		get = function()
 			local options = ns.RingOwnOptions(edit.id)
 			return options and options.stick or "every"
@@ -1113,9 +1128,9 @@ function optionsPage:Build(frame)
 			end
 		end,
 		default = "every",
-		about = "The stick that points at a spot in this ring. Every Ring's follows Aim Stick on the right." }
+		about = "The stick that points at a spot in this ring.\nSame as All Rings: follows Aim Stick under All Rings." }
 	local rememberRow = { label = "Remember Last Pick", kind = "choice",
-		choices = { { "every", "Every Ring's" }, { "on", "On" }, { "off", "Off" } },
+		choices = { { "every", "Same as All Rings" }, { "on", "On" }, { "off", "Off" } },
 		get = function()
 			local options = ns.RingOwnOptions(edit.id)
 			return options and options.remember or "every"
@@ -1155,15 +1170,15 @@ function optionsPage:Build(frame)
 	local rememberGet, rememberSet = Global("remember")
 	local castGet, castSet = Global("castOn")
 	UI.StandardPage(self, frame, {
-		{ { "This ring", { ringRow, bindRow, stickRow, rememberRow, renameRow, clearRow, deleteRow } } },
-		{ { "Every ring", {
+		{ { "This Ring", { ringRow, bindRow, stickRow, rememberRow, renameRow } } },
+		{ { "All Rings", {
 			{ label = "Cast On", kind = "choice", get = castGet, default = ns.defaults.rings.castOn,
 				set = function(value)
 					castSet(value)
 					ns.ApplyStickButtons("Cast On")
 				end,
 				choices = { { "stick", "Stick Release" }, { "button", "Button Release" } },
-				about = "Stick Release: point at a spot and let the stick go back to the middle; it casts then, as the game's own rings do, and the button can stay held. Button Release: it casts when you let go of the button that opened the ring." },
+				about = "Stick Release: point, then let the stick go back to the middle; it casts then, as the game's rings do.\nButton Release: it casts when you let go of the ring's button." },
 			{ label = "Aim Stick", kind = "choice", get = stickGet, set = stickSet, default = ns.defaults.rings.stick,
 				choices = { { "Right", "{rstick}" }, { "Left", "{lstick}" } },
 				about = "The stick that points at a spot while a ring is open." },
@@ -1173,6 +1188,8 @@ function optionsPage:Build(frame)
 			{ label = "Remember Last Pick", kind = "toggle", get = rememberGet, set = rememberSet, default = ns.defaults.rings.remember,
 				about = "On: letting go in the middle casts the spot you picked last time in that ring. Off: it casts nothing." },
 		} } },
+		-- (What can't be undone goes last, under its own heading, as on Profiles: the review of 15 Dec.)
+		{ { "Start Over", { clearRow, deleteRow } } },
 	})
 end
 

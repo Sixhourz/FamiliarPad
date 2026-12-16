@@ -89,11 +89,11 @@ function UI.ButtonCallout(layer, spot)
 	local idle = bind and bind.idle and ns.db.idleButtons and bind.idle or nil
 	if action then
 		local game = action.kind == "game"
-		return { text = ns.ActionText(action) .. (game and " (the game's)" or ""), action = action, idle = idle, gameOwn = game }
+		return { text = ns.ActionText(action), action = action, idle = idle, gameOwn = game }
 	end
 	local game = ns.GameLayerAction(layer, spot)
 	if game then
-		return { text = game.text .. " (the game's)", game = game, idle = idle, gameOwn = true }
+		return { text = game.text, game = game, idle = idle, gameOwn = true }
 	end
 	if idle then
 		return { text = ns.ActionText(idle), action = idle, idle = idle }
@@ -188,6 +188,10 @@ local function MakeCallout(self, area, spot)
 	callout.name:SetJustifyH("LEFT")
 	callout.name:SetWordWrap(false)
 	callout.name.padlineMayCut = true -- (About has it whole)
+	-- (The game's own action: the window's one Game tag after the name, as on a group of the game's
+	-- settings; the review of 15 Dec, one mark for the game's everywhere.)
+	UI.GameTag(callout, callout.name)
+	callout.gameTag:Hide()
 	-- (A spell's rank under its name, gold when a newer one is known: UI.RankOf, board RankSwapPrompt.)
 	callout.rank = UI.Text(callout, "GameFontHighlightSmall", C.text)
 	callout.rank:SetPoint("TOPLEFT", callout.name, "BOTTOMLEFT", 0, -2)
@@ -622,8 +626,16 @@ function page:Show()
 					UI.ShowIcon(callout.corner, says.idle)
 				end
 				callout.name:SetText(says.text)
+				local full = CALLOUT_W - ICON_X - ICON - 10 - 8
+				if says.gameOwn then
+					local room = full - callout.gameTag:GetWidth() - 8
+					callout.name:SetWidth(math.max(1, math.min(room, callout.name:GetStringWidth() + 1)))
+				else
+					callout.name:SetWidth(full)
+				end
+				callout.gameTag:SetShown(says.gameOwn == true)
 				local on = self.focus ~= "sets" and spot == self.spot
-				local tint = on and C.gold or says.dim and C.muted or says.gameOwn and C.blue or C.text
+				local tint = on and C.gold or says.dim and C.muted or C.text
 				callout.name:SetTextColor(tint[1], tint[2], tint[3], 1)
 				local rank, older = UI.RankOf(not says.form and says.action or nil)
 				callout.rank:SetShown(rank ~= nil)
@@ -672,7 +684,7 @@ function page:Describe()
 			pictured = true
 		end
 		row.icon:SetShown(pictured and true or false)
-		local text = which == "combat" and says.text or action and ns.ActionText(action)
+		local text = which == "combat" and (says.gameOwn and says.text .. " (Game)" or says.text) or action and ns.ActionText(action)
 			or (which == "idle" and "Same as In Combat" or "Not set")
 		row.text:SetText(text)
 		local tint = (which == "combat" and says.dim or not action and which ~= "combat") and C.muted or C.text

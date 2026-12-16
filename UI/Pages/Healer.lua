@@ -130,7 +130,7 @@ function page:Build(frame)
 	list:SetSize(self.columnWidth, 30 + 4 * S.smallRow)
 	local title = UI.Text(list, "GameFontNormalSmall", C.muted)
 	title:SetPoint("TOPLEFT", 0, 0)
-	title:SetText("While it is on, in a party")
+	title:SetText("While On, in a Party")
 	local y = -24
 	local lines = {}
 	for _, move in ipairs(UI.HEALER_MOVES) do

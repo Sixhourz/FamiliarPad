@@ -134,7 +134,7 @@ function GameTracker.Refresh()
 	end
 end
 
--- Interface › Combat Tools › Objectives › FamiliarPad's Look.
+-- Interface › Game Tools › Objectives › FamiliarPad's Look.
 function GameTracker.SetLook(on)
 	ns.db.tracker.look = on and true or false
 	ns.Log("ui", "tracker look = %s", tostring(ns.db.tracker.look))

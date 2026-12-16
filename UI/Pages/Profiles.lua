@@ -99,7 +99,7 @@ UI.AddPage({
 		}
 		UI.StandardPage(page, frame, {
 			{
-				{ "This profile", {
+				{ "This Profile", {
 					{ label = "In Use", kind = "text", get = function() return ns.ProfileName() end,
 						about = "The profile in use: this character and spec. Each spec keeps its own binds, and FamiliarPad switches with the spec." },
 					{ label = "Save As Profile", kind = "text", get = function() return #Names() .. " saved" end,
@@ -120,7 +120,7 @@ UI.AddPage({
 						end,
 						about = "Puts back the profile as it was before the last Copy (Saved Profile), or the last Copy From Another Spec or Reset Keybindings under Keybindings › Config." },
 				} },
-				{ "Start over", {
+				{ "Start Over", {
 					-- (Spec part F: held, not pressed, since it changes everything; saved first as
 					-- Before Reset, so it can be brought back.)
 					{ label = "Reset Everything", kind = "text", get = function() return "Every setting, bind and ring \226\128\186" end,
@@ -144,12 +144,12 @@ UI.AddPage({
 			},
 			{
 				{ "Share", {
-					{ label = "Copy To Clipboard", kind = "text", get = function() return "Text" end,
+					{ label = "Copy To Clipboard", kind = "text", get = function() return "Show Text ›" end,
 						open = function()
 							UI.ShowText("Share: " .. ns.ProfileName(), ns.ProfileText(ns.Snapshot()))
 						end,
-						about = "The profile in use as text, to paste to a friend or keep somewhere safe." },
-					{ label = "Import", kind = "text", get = function() return "Paste" end,
+						about = "The profile in use as text, to paste to a friend or keep somewhere safe.\nNeeds a keyboard: Ctrl + C copies it. On a handheld, the saved file has it: WTF\\Account\\...\\SavedVariables\\FamiliarPad.lua." },
+					{ label = "Import", kind = "text", get = function() return "Paste Text ›" end,
 						open = function()
 							UI.AskText("Import a profile", "Paste a FamiliarPad profile's text, then {bottom} (or Enter).", function(text)
 								local snapshot, why = ns.ReadProfileText(text)
@@ -164,7 +164,7 @@ UI.AddPage({
 								UI.ShowResult(page, ("Imported as %s. Saved Profile, then Copy, puts it into the profile in use."):format(name))
 							end)
 						end,
-						about = "Reads a profile someone shared. It is kept as a saved profile; Saved Profile, then Copy, puts it into use. Only actions FamiliarPad knows are kept." },
+						about = "Reads a profile someone shared, kept as a saved profile; Saved Profile, then Copy, puts it into use.\nNeeds a keyboard: Ctrl + V pastes it." },
 				} },
 			},
 		})

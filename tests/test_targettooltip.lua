@@ -91,7 +91,7 @@ function Run(ns)
 
 	-- In the way: FamiliarPad's window, a ring, a vehicle, a cinematic.
 	MOCK.Target(WOLF)
-	UI.Open("Targeting", "Game's Targeting")
+	UI.Open("Targeting", "Targeting Options")
 	check(not tip:IsShown(), "FamiliarPad's window opens: hidden")
 	UI.window:Hide()
 	check(tip:IsShown(), "window closed within the time: back")

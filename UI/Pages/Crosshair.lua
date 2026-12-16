@@ -76,7 +76,7 @@ UI.AddPage({
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "Crosshair", {
+				{ "Look", {
 					Row("choice", "Crosshair", "look", "What the crosshair looks like. Game's Dot leaves the game's own dot exactly as it is.", {
 						choices = Choices(Cross.LOOKS, true),
 						icon = function() return Cross.Icon(Cross.Setting("look")) end,
@@ -86,12 +86,12 @@ UI.AddPage({
 							end
 							return Cross.Colour(Cross.Setting("colour"))
 						end }),
-					Row("choice", "Colour", "colour", "The crosshair's colour. Four that read on any ground. Game's Dot stays the game's white.", {
-						choices = Choices(Cross.COLOURS), dim = IsGame }),
+					Row("choice", "Color", "colour", "The crosshair's color. Four that read on any ground. Game's Dot stays the game's white.", {
+						choices = Choices(Cross.COLOURS), dim = IsGame, dimWhy = "Game's Dot leaves the game's own dot as it is. Pick another Crosshair to change this." }),
 					Row("choice", "Size", "size", "How big the crosshair is. Small is that look's own size.", {
-						choices = Choices(Cross.SIZES), dim = IsGame }),
+						choices = Choices(Cross.SIZES), dim = IsGame, dimWhy = "Game's Dot leaves the game's own dot as it is. Pick another Crosshair to change this." }),
 					Row("toggle", "Dark Edge", "edge", "A thin dark line round the crosshair, so it reads on snow, sand and lit walls.", {
-						dim = IsGame }),
+						dim = IsGame, dimWhy = "Game's Dot leaves the game's own dot as it is. Pick another Crosshair to change this." }),
 				} },
 			},
 		})

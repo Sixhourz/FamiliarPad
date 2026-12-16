@@ -59,7 +59,7 @@ function Run(ns)
 			tags[item.frame.text:GetText()] = item.frame.gameTag and item.frame.gameTag:IsShown() or false
 		end
 	end
-	equal(tags["Quest marks"], false, "Nameplates: FamiliarPad's quest marks have no Game tag")
+	equal(tags["Quest Marks"], false, "Nameplates: FamiliarPad's quest marks have no Game tag")
 	equal(tags["Nameplates"], true, "Nameplates: the game's group says Game on its heading")
 	UI.Open("Camera and feel", "Camera")
 	local page = UI.CurrentPage()

@@ -94,11 +94,14 @@ function Run(ns)
 	for _, row in ipairs(page.rows) do
 		rows[row.label] = row
 	end
-	check(rows.Crosshair and rows.Colour and rows.Size and rows["Dark Edge"], "its four rows")
-	check(not UI.RowDimmed(rows.Colour), "a look of FamiliarPad's: Colour can be changed")
+	check(rows.Crosshair and rows.Color and rows.Size and rows["Dark Edge"], "its four rows")
+	check(not UI.RowDimmed(rows.Color), "a look of FamiliarPad's: Colour can be changed")
 	ns.db.crosshair.look = "game"
-	check(UI.RowDimmed(rows.Colour) and UI.RowDimmed(rows.Size) and UI.RowDimmed(rows["Dark Edge"]),
+	check(UI.RowDimmed(rows.Color) and UI.RowDimmed(rows.Size) and UI.RowDimmed(rows["Dark Edge"]),
 		"Game's Dot: Colour, Size and Dark Edge are greyed")
+	-- (A greyed row says why, on its About line: the review of 15 Dec.)
+	UI.Select(page, rows.Color.index)
+	contains(page.about:GetText(), "Greyed out: Game's Dot leaves the game's own dot as it is", "and Color's About says why")
 	-- (the author's screenshot, 12 Dec: Dark Edge's switch drew see-through, and stayed greyed after the
 	-- look changed. A change greys and un-greys the rows with it at once; a greyed switch is solid.)
 	rows.Crosshair.set("game")
@@ -107,7 +110,7 @@ function Run(ns)
 	equal(edgeRow.frame.label:GetAlpha(), 0.5, "its words are greyed")
 	rows.Crosshair.set("circle")
 	equal(edgeRow.frame.label:GetAlpha(), 1, "a look picked: Dark Edge is back at once")
-	equal(rows.Colour.frame:GetAlpha(), 1, "and Colour")
+	equal(rows.Color.frame:GetAlpha(), 1, "and Colour")
 	for _, choice in ipairs(rows.Crosshair.choices) do
 		check(choice[3] ~= nil, choice[2] .. ": a picture in the list")
 	end

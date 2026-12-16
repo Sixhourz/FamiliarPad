@@ -1,4 +1,4 @@
--- Interface › Combat Tools: the game's own switches for its Cooldown Manager, Swing Timer and
+-- Interface › Game Tools: the game's own switches for its Cooldown Manager, Swing Timer and
 -- Damage Meter (the author, 8 Dec, from the game's Options › Advanced: "Were these ever added
 -- anywhere?"). Each of those rows is the game's setting itself, marked "Game": FamiliarPad keeps
 -- nothing of its own for them. The Objectives group's two rows are FamiliarPad's (13 Dec). Names are the game's (blizzard_settingsdefinitions_frame/advancedoptions.lua):
@@ -36,9 +36,9 @@ end
 
 UI.CombatToolsPage = UI.AddPage({
 	section = "Interface",
-	tab = "Combat Tools",
-	title = "Combat Tools",
-	sub = "The game's own Cooldown Manager, Swing Timer, Objectives and Damage Meter. Edit Mode places them.",
+	tab = "Game Tools",
+	title = "Game Tools",
+	sub = "The game's own Cooldown Manager, Swing Timer, Objectives, Damage Meter and Minimap. Edit Mode places them.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
@@ -56,11 +56,11 @@ UI.CombatToolsPage = UI.AddPage({
 					{ label = "This Zone First", kind = "toggle", default = ns.defaults.tracker.zoneFirst,
 						get = function() return ns.db.tracker.zoneFirst ~= false end,
 						set = function(value) ns.ZoneQuests.SetOn(value) end,
-						about = "On: the quests of the zone you are in come first under Quests, the rest after them in the order they had. Only tracked quests move; nothing is tracked or untracked for good. In a fight it waits until the fight ends. Off: the order the game gives them." },
+						about = "On: the tracked quests of the zone you are in come first; nothing is tracked or untracked.\nOff: the game's order.\nIn a fight: waits until it ends." },
 					{ label = "FamiliarPad's Look", kind = "toggle", default = ns.defaults.tracker.look,
 						get = function() return ns.db.tracker.look ~= false end,
 						set = function(value) UI.GameTracker.SetLook(value) end,
-						about = "On: the Quests heading names the zone and how many of its quests you track, and the other zones' quests are faded. Off: the game's tracker exactly as the game draws it. Every press is the game's either way, and View Objectives works as before." },
+						about = "On: the Quests heading names the zone and its tracked count; other zones' quests are faded.\nOff: the game's tracker as the game draws it.\nPresses and View Objectives: the game's either way." },
 				} },
 			},
 			{

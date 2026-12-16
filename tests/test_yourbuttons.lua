@@ -41,7 +41,9 @@ function Run(ns)
 		end
 	end
 	equal(shown, 16, "16 callouts on an Xbox pad")
-	equal(page.callouts.bottom.says.text, "Jump (the game's)", "the game's own Jump says so")
+	equal(page.callouts.bottom.says.text, "Jump", "the game's own Jump by its name")
+	check(page.callouts.bottom.gameTag:IsShown() and page.callouts.bottom.gameTag.text:GetText() == "Game", "and the one Game tag says it is the game's")
+	check(not page.callouts.up.gameTag:IsShown(), "no Game tag on a button that is not the game's")
 	equal(page.callouts.lt.says.text, "Holds the {lt} set", "LT holds its set")
 	equal(page.callouts.up.says.text, "Not Bound", "an empty button: Not Bound")
 

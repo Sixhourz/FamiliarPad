@@ -100,6 +100,10 @@ function Run(ns)
 
 	-- 3. A section with one tab has no tab row; one with more has one.
 	check(window.strip:IsShown(), "Targeting has two tabs: the tab row shows")
+	-- (The rail and the strip show their own buttons, so the prompt line leaves Section and Tab
+	-- out: the review of 15 Dec.)
+	local onLine = Raw()
+	check(not Has(onLine, "Section") and not Has(onLine, "Tab"), "no Section or Tab on the prompt line")
 	UI.Open("Profiles")
 	MOCK.Flush()
 	MOCK.ResolveLayout()

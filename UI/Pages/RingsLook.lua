@@ -1,4 +1,4 @@
--- Interface › Rings look: how every ring looks (UI/Ring.lua, UI/Wheel.lua) and where the game's
+-- Rings › Look: how every ring looks (UI/Ring.lua, UI/Wheel.lua) and where the game's
 -- Start menu opens (UI/StartMenu.lua). One look for every ring, so the thumb learns one
 -- distance. Size and Where Rings Open are the same settings as Edit Mode's Ring piece.
 
@@ -47,8 +47,8 @@ local function Percent(value)
 end
 
 page = UI.AddPage({
-	section = "Interface",
-	tab = "Rings look",
+	section = "Rings",
+	tab = "Look",
 	live = {
 		side = "left",
 		note = "Live: a ring is held open where rings open while this page shows. Push the stick to pick.",
@@ -85,24 +85,24 @@ page = UI.AddPage({
 			end
 		end,
 	},
-	title = "Rings look",
+	title = "Look",
 	sub = "How every ring looks, and where the game's Start menu opens.",
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "Every ring", {
+				{ "All Rings", {
 					{ label = "Size", kind = "slider", min = 0.6, max = 1.6, step = 0.05, format = Percent, default = 1,
 						get = function() return ns.db.layout.ringScale or 1 end,
 						set = function(value) ns.db.layout.ringScale = value Changed() end,
 						about = "How big every ring is. One size for all rings, so your thumb learns one distance. Edit Mode's Ring piece sets the same size." },
-					Row("choice", "Centre Text", "centre", "What the middle of a ring says: the ring's name until a slice is picked, then the slice's; only the slice's; or nothing.", {
-						choices = { { "both", "Ring, then pick" }, { "pick", "Only the pick" }, { "none", "Nothing" } } }),
+					Row("choice", "Center Text", "centre", "What the middle of a ring says: the ring's name until a slice is picked, then the slice's; only the slice's; or nothing.", {
+						choices = { { "both", "Ring, Then Pick" }, { "pick", "Only the Pick" }, { "none", "Nothing" } } }),
 					Row("slider", "Background", "back", "How dark the wheel behind a ring is. Its rim, hub and dividers always show.", {
 						min = 0, max = 1, step = 0.05, format = Percent }),
 				} },
 				{ "Picking", {
 					Row("choice", "Highlight", "highlight", "How the slice the stick points at shows: bigger and lit (a lit edge and a light behind it), lit only, or bigger only.", {
-						choices = { { "both", "Bigger and lit" }, { "lit", "Lit edge" }, { "grow", "Bigger" } } }),
+						choices = { { "both", "Bigger and Lit" }, { "lit", "Lit Edge" }, { "grow", "Bigger" } } }),
 					Row("choice", "Rumble on Pick", "rumble", "A short rumble each time the stick reaches a new slice.", {
 						choices = { { "off", "Off" }, { "light", "Light" }, { "strong", "Strong" } } }),
 					Row("toggle", "Sound on Cast", "sound", "A click when letting go casts a slice."),
@@ -119,7 +119,7 @@ page = UI.AddPage({
 				} },
 				{ "Advanced", {
 					{ label = "Where Rings Open", kind = "choice", default = "centre", width = 160,
-						choices = { { "centre", "Screen centre" }, { "edit", "Where Edit Mode puts it" } },
+						choices = { { "centre", "Screen Center" }, { "edit", "Where Edit Mode Puts It" } },
 						get = function() return ns.db.layout.ring and "edit" or "centre" end,
 						set = function(value)
 							local layout = ns.db.layout
@@ -136,9 +136,9 @@ page = UI.AddPage({
 				}, advanced = true },
 			},
 			{
-				{ "Game Start menu", {
+				{ "Game Start Menu", {
 					Row("choice", "Position", "startAt", "Where the game's Start menu opens: the game's place (right of the middle, at the game's size), the middle of the screen or where rings open (both at the rings' size, and over the bar). It keeps the game's own look, which FamiliarPad's rings follow.", {
-						width = 160, choices = { { "game", "The game's place" }, { "centre", "Screen centre" }, { "rings", "Where rings open" } } }),
+						width = 160, choices = { { "game", "The Game's Place" }, { "centre", "Screen Center" }, { "rings", "Where Rings Open" } } }),
 				} },
 			},
 		})

@@ -78,7 +78,7 @@ UI.AddPage({
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "How buttons behave", {
+				{ "How Buttons Behave", {
 					{ label = "Hold Time", kind = "choice", default = 3,
 						choices = { { 2, "0.4 s" }, { 3, "0.6 s" }, { 4, "0.8 s" }, { 5, "1.0 s" } },
 						get = function() return ns.db.holdTicks end,
@@ -91,7 +91,7 @@ UI.AddPage({
 							UI.HoldTimer.SetMode(value)
 							ns.SyncHoldClock()
 						end,
-						about = "While a button with a Hold is held, a ring fills round it on the bar; once it is full, letting go does the Hold, and the Hold's picture shows; let go before then and nothing happens. Bar and Crosshair: a small copy under the crosshair too, so your eyes can stay on the fight. Off: no ring." },
+						about = "A ring fills round a held button on the bar; full, letting go does the Hold.\nBar and Crosshair: a small copy under the crosshair too.\nOff: no ring." },
 					{ label = "Hold Timer Delay", kind = "choice", default = 2,
 						choices = UI.HoldTimer.DELAYS,
 						get = function() return UI.HoldTimer.Delay() end,
@@ -121,21 +121,21 @@ UI.AddPage({
 						get = function() return ns.MainMenu.BackFirst() end,
 						set = function(value) ns.MainMenu.SetBackFirst(value) end,
 						dim = function() return not ns.db.mainMenu.start end,
-						about = "On: {menu} backs out first. A window, a pop-up or a spell waiting for its target: the game closes it, in its own order, as Escape does. Your target: cleared, as {right} does. Once nothing is left, {menu} opens FamiliarPad's Main Menu. In a fight it clears the target, then opens the Main Menu (a window open in a fight closes with {right}). Off: {menu} opens the Main Menu at once. Needs {menu} Opens FamiliarPad's Main Menu." },
+						about = "On: {menu} closes what is open first (a window, a pop-up, a spell waiting for its target), then clears your target, then opens the Main Menu.\nIn a fight: clears the target, then the Main Menu.\nOff: {menu} opens the Main Menu at once.\nNeeds: {menu} Opens FamiliarPad's Main Menu." },
 					{ label = "Spellbook Opens Quick Bind", kind = "toggle", default = true,
 						get = function() return ns.db.spellbookQuickBind end,
 						set = function(value)
 							ns.db.spellbookQuickBind = value
 							if UI.GameBind then UI.GameBind.Refresh() end
 						end,
-						about = "On: in the spellbook, {left} (Bind) opens Quick Bind with that spell in hand, and {top} (Edit Action Bar) opens Quick Bind. Off: the game's own Bind and Edit Action Bar. A bag item's Quick Bind is on FamiliarPad's Item Menu ({top} in the bag) either way." },
+						about = "On: in the spellbook, {left} (Bind) opens Quick Bind with that spell; {top} (Edit Action Bar) opens Quick Bind.\nOff: the game's own Bind and Edit Action Bar.\nBag items: Quick Bind is on the Item Menu either way." },
 					{ label = "Flyouts Open as Rings", kind = "toggle", default = true,
 						get = function() return ns.db.flyoutRings end,
 						set = function(value)
 							ns.db.flyoutRings = value
 							ns.ApplyBinds("Flyouts Open as Rings " .. (value and "On" or "Off"))
 						end,
-						about = "On: a flyout of the spellbook (a paladin's Blessings, a mage's Portals) on a button opens as a FamiliarPad ring of its spells: hold the button, point the stick, let go. Quick Bind can then put a flyout on any button. Off: the game's own pop-up, only on {dpad} or a button with {lt} or {rt} held." },
+						about = "On: a spellbook flyout (Blessings, Portals) on a button opens as a ring: hold, point the stick, let go. Quick Bind can put one on any button.\nOff: the game's pop-up, only on {dpad} or with {lt} or {rt} held." },
 				} },
 			},
 			{
@@ -153,11 +153,26 @@ UI.AddPage({
 					{ label = "Double Tap Speed", kind = "choice", default = "fast", choices = ns.DOUBLE_TAP_SPEEDS,
 						get = function() return ns.DoubleTapSpeed() end,
 						set = function(value) ns.SetDoubleTapSpeed(value) end,
-						about = "How soon the second press must follow the tap. Fast: about 0.3 s. Normal: about 0.5 s. Slow: about 0.9 s. Fast is the default: a trigger used for its own set, let go and pressed again soon after, then never opens the Double Tap set by mistake." },
+						about = "How soon the second press must follow the tap.\nFast: about 0.3 s, so a trigger pressed again soon after never opens it by mistake.\nNormal: about 0.5 s.\nSlow: about 0.9 s." },
 				} },
 			},
 			{
-				{ "This spec's buttons", {
+				-- (How the window itself opens and moves: from Help and Your Controller, the review of
+				-- 15 Dec, so every setting of how FamiliarPad behaves is on one page.)
+				{ "FamiliarPad's Window", {
+					{ label = "Hold {l3} + {r3} to Open", kind = "toggle", default = ns.defaults.holdToOpen,
+						get = function() return ns.db.holdToOpen end,
+						set = function(value) ns.db.holdToOpen = value end,
+						about = "Hold both sticks in for a second: FamiliarPad opens or closes, from anywhere, in a fight too." },
+					-- (The look pass, 11 Dec: the one setting for its motion and sound. Off keeps the art.)
+					{ label = "Motion and Sound", kind = "toggle", default = true,
+						get = function() return ns.db.motion ~= false end,
+						set = function(value) ns.db.motion = value and true or false end,
+						about = "On: the focus glides, pages fade in, and the game's interface sounds play.\nOff: still and quiet.\nIn a fight: never." },
+				} },
+			},
+			{
+				{ "This Spec's Buttons", {
 					{ label = "Copy From Another Spec", kind = "choice", choicesFn = Choices, choices = Choices(),
 						get = function()
 							local list = Others()
@@ -191,7 +206,7 @@ UI.AddPage({
 								end
 							end, { changes = changes, after = "Nothing else changes. Undo puts them back, for 10 minutes.", yesFirst = true })
 						end,
-						about = "Each spec keeps its own buttons. {dpadlr} picks another spec; {bottom} lists the buttons that would change, from and to; {bottom} again puts its buttons on this one, in place of what is here. An Undo row shows under Reset Keybindings for 10 minutes. Only what FamiliarPad saved is copied: a spell put on a button there with the spellbook's own Bind isn't known here." },
+						about = "Each spec keeps its own buttons.\n{dpadlr}: pick another spec.\n{bottom}: list what would change; {bottom} again copies its buttons here.\nUndo: under Reset Keybindings, for 10 minutes.\nNot copied: spells bound there with the spellbook's own Bind." },
 					{ label = "Reset Keybindings", kind = "text", get = function() return "As FamiliarPad starts" end,
 						openLabel = "Reset",
 						open = function()
@@ -217,7 +232,7 @@ UI.AddPage({
 								UI.ShowResult(page, why == "reset" and "Your binds are back, as they were before the reset." or "This spec's own buttons are back.")
 							end
 						end,
-						about = "Puts back this spec's buttons, rings and bar as they were before the last Reset Keybindings or Copy From Another Spec (or a profile copied under Profiles). Anything bound since then goes. It works for 10 minutes, in this spec, until the game restarts; then this row goes." },
+						about = "Puts back this spec's buttons, rings and bar from before the last Reset Keybindings, Copy From Another Spec or profile copy. Anything bound since then goes.\nFor: 10 minutes, this spec, until the game restarts." },
 				} },
 			},
 		})

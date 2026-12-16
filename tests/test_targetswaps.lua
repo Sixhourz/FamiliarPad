@@ -1,4 +1,4 @@
--- The game's three Swap switches on Targeting › Game's Targeting show only while FamiliarPad's
+-- The game's three Swap switches on Targeting › Targeting Options show only while FamiliarPad's
 -- Targeting is Off (overseer, 11 Dec): with it On the shoulders are FamiliarPad's, so they would do
 -- nothing. Hidden only: the game's settings are never changed.
 
@@ -17,7 +17,7 @@ function Run(ns)
 	ns.db.welcomed = true
 	MOCK.uiParentSize = { 1920, 1080 }
 	SetCVar("GamepadSwapTargetModifiers", "1")
-	UI.Open("Targeting", "Game's Targeting")
+	UI.Open("Targeting", "Targeting Options")
 	local page = UI.CurrentPage()
 	local rows, own = {}, nil
 	for _, row in ipairs(page.rows) do
@@ -66,7 +66,7 @@ function Run(ns)
 	-- 4. Turned Off elsewhere: the page is right the next time it opens.
 	ns.SetOwnTargeting(false)
 	UI.Open("Keybindings", "Config")
-	UI.Open("Targeting", "Game's Targeting")
+	UI.Open("Targeting", "Targeting Options")
 	for label, row in pairs(rows) do
 		check(Seen(row), "opened with it Off: " .. label .. " shows")
 	end

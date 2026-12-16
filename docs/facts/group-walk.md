@@ -31,7 +31,7 @@
   is held at that moment, a trigger before a shoulder (`Core/Press.lua` `PRESS`: `lt`, `rt`, then `lb`,
   `rb`), with no order between them, and {lt} / {rt} are never buttons. So on no button the walk's held
   button is {lb} on {lt}'s set: {lt} + {lb} both held, the D-pad walks (`ns.GroupWalkHold`, the switch
-  Targeting › Game's Targeting › Walk Group Frames, On at first, with FamiliarPad's targeting only).
+  Targeting › Targeting Options › Walk Group Frames, On at first, with FamiliarPad's targeting only).
   {lb} pressed after {lt} still does what is bound on {lt} + {lb} (a class ring by default for
   some classes: it reads the stick, never the D-pad); {lt} pressed after {lb} fires nothing. The
   special action on a button moves the hold to that button.

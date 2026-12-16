@@ -9,13 +9,15 @@ local function Signed(value)
 	return value > 0 and ("+" .. value) or tostring(value)
 end
 
+-- (The row says what a press does, and Locked; the place in numbers is on the About line only:
+-- X and Y mean nothing on a glance, the review of 15 Dec.)
 local function Where(piece)
+	return ns.db.layout.locked[piece.id] and "Locked · Open ›" or "Open ›"
+end
+
+local function PlaceLine(piece)
 	local x, y = piece:Get()
-	local text = ("X %s, Y %s"):format(Signed(x), Signed(y))
-	if ns.db.layout.locked[piece.id] then
-		text = text .. ", Locked"
-	end
-	return text
+	return x and ("\nPlace: %s across, %s up from the middle"):format(Signed(x), Signed(y)) or ""
 end
 
 local function Open(piece)
@@ -34,8 +36,10 @@ local function PieceRows(game)
 				label = piece.name, kind = "text",
 				get = function() return Where(piece) end,
 				open = Open(piece),
-				about = game and "One of the game's own pieces. Edit Mode moves it, sizes it ({lt} {rt}, in the steps WoW's Edit Mode uses), and saves both in the game's own Edit Mode layout, so they stay with FamiliarPad off. Its other settings stay in the game's Edit Mode."
-					or "One of FamiliarPad's pieces. Edit Mode moves it, sizes it ({lt} {rt}), and can show it only in or out of combat, hide it or lock it.",
+				about = function()
+					return (game and "One of the game's own pieces. Edit Mode moves it and sizes it ({lt} {rt}), saved in the game's own Edit Mode layout. Its other settings stay in the game's Edit Mode."
+						or "One of FamiliarPad's pieces. Edit Mode moves it, sizes it ({lt} {rt}), and can show it only in or out of combat, hide it or lock it.") .. PlaceLine(piece)
+				end,
 			})
 		end
 	end
@@ -51,7 +55,7 @@ UI.AddPage({
 		local first = {
 			{ "Edit Mode", {
 				{ label = "Open Edit Mode", kind = "text", get = function() return #ns.PiecesInUse() .. " pieces" end, open = Open(nil),
-					about = "Every piece that can move gets a blue box and its name. {dpad} or {rstick} jumps to the nearest piece that way; {bottom} picks it up, {lstick} slides it, {dpad} nudges it, {lt} {rt} size it. {menu} or {right} leaves: with something changed, the game's box asks Save and Exit, Exit (puts everything back) or Cancel." },
+					about = "Every piece that can move gets a blue box and its name.\nNext piece: {dpad} or {rstick}.\nPick up: {bottom}. Slide: {lstick}. Nudge: {dpad}. Size: {lt} {rt}.\nLeave: {menu} or {right}; with a change, the game asks Save and Exit, Exit or Cancel." },
 				{ label = "Snap", kind = "toggle",
 					get = function() return ns.db.layout.snap end,
 					set = function(value) ns.db.layout.snap = value end,
@@ -82,12 +86,12 @@ UI.AddPage({
 					default = 1, format = function(value) return value and ("%d%%"):format(math.floor(value * 100 + 0.5)) or "" end,
 					about = "How big this window is. It never grows past the screen: on a small screen it stays as big as fits." },
 			} },
-			{ "FamiliarPad's pieces", PieceRows(false) },
+			{ "FamiliarPad's Pieces", PieceRows(false) },
 		}
 		local columns = { first }
 		local game = PieceRows(true)
 		if #game > 0 then
-			table.insert(columns, { { "The game's pieces", game } })
+			table.insert(columns, { { "The Game's Pieces", game } })
 		end
 		UI.StandardPage(page, frame, columns)
 	end,

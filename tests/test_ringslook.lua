@@ -119,9 +119,9 @@ function Run(ns)
 	-- The page: Size and Where Rings Open are Edit Mode's.
 	ns.db.welcomed = true
 	ns.db.advanced = true
-	UI.Open("Interface", "Rings look")
+	UI.Open("Rings", "Look")
 	local page = UI.CurrentPage()
-	equal(page.tab, "Rings look", "Interface › Rings look opens")
+	equal(page.tab, "Look", "Rings › Look opens")
 	local function RowNamed(label)
 		for _, row in ipairs(page.rows) do
 			if row.label == label then return row end

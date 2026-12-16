@@ -66,7 +66,7 @@
   wheel's slices are plain frames. Controller Forever 3.9.69 has nothing for it. Opening it from add-on code would run
   `GamepadMode.ActivateBindingGroup` (the controls stack) with the add-on's mark. So the Main Menu's slice opens
   FamiliarPad's own menu by the minimap, the game's one to one (UI/MinimapMenu.lua, the author 12 Dec 4:44 PM CT;
-  tests/test_minimapmenu.lua); the page of switches stays on Interface › Combat Tools. **Seen** working in the
+  tests/test_minimapmenu.lua); the page of switches stays on Interface › Game Tools. **Seen** working in the
   author's game (12 Dec 5:06 PM CT: "Map setting works great", main 62dc6ab).
 - The game's wheel has no entry that shows or hides the quest tracker. View Objectives is the LB + RB Shortcuts bar's
   D-pad Up (shortcutsactionbar.lua SetUpDpadTop, atlas gamepad-radial-icon-quests): button

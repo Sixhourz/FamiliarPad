@@ -23,15 +23,15 @@ UI.AddPage({
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "Bags", {
+				{ "In the Bag", {
 					{ label = "Tooltip Beside the Bag", kind = "toggle", default = ns.defaults.bags.tipBeside,
 						get = function() return ns.db.bags.tipBeside ~= false end,
 						set = function(value) UI.GameBags.SetTipBeside(value) end,
-						about = "On: an item's tooltip sits beside the bag, on the side with more room, so it never covers the bag. What it is compared with sits beside that. Off: over the bag, on the item's corner, where the game puts it. With BagPad on, the game's place." },
+						about = "Where an item's tooltip shows.\nOn: beside the bag, on the side with more room; what it is compared with beside that.\nOff: over the bag, where the game puts it.\nWith BagPad: the game's place." },
 					{ label = "FamiliarPad's Look", kind = "toggle", default = true,
 						get = function() return ns.db.bags.look ~= false end,
 						set = function(value) UI.GameBags.SetLook(value) end,
-						about = "On: the game's bag wears the window's frame and its glow while it has the controller, how many slots are free on top, the bar's slot art, the item level on gear, and the pointer in the item's colour. Off: the game's bag exactly as the game draws it. Every press is the game's either way." },
+						about = "On: the game's bag in the window's frame, with free slots on top, item level on gear and the pointer in the item's color.\nOff: the game's bag as the game draws it.\nPresses: the game's either way." },
 					{ label = "Item Menu", kind = "toggle", default = ns.defaults.bagItemMenu,
 						get = function() return ns.db.bagItemMenu ~= false end,
 						set = function(value)
@@ -41,7 +41,7 @@ UI.AddPage({
 								UI.GameBind.Refresh()
 							end
 						end,
-						about = "On: {top} on an item opens FamiliarPad's list beside it: Quick Bind, Inspect, Feed Pet, Split Stack, Share in Chat, Destroy Item, the ones that apply. {top} again is the game's own More Actions. Off: {top} is the game's More Actions at once. With BagPad on, its own item menu has {top}. In the character panel, {top} on a worn item with a Use opens it too: Quick Bind, Share in Chat." },
+						about = "On: {top} on an item opens FamiliarPad's list: Quick Bind, Inspect, Feed Pet, Split Stack, Share in Chat, Destroy Item.\n{top} again: the game's More Actions.\nOff: {top} is the game's More Actions at once.\nCharacter panel: {top} on a worn item with a Use opens it too.\nWith BagPad: BagPad's own menu." },
 					{ label = "Quick Moves", kind = "toggle", default = ns.defaults.bagQuickMoves,
 						get = function() return ns.db.bagQuickMoves ~= false end,
 						set = function(value)
@@ -54,18 +54,18 @@ UI.AddPage({
 								UI.BagMoves.Draw()
 							end
 						end,
-						about = "On: at the bank {left} sends the item To Bank or To Bags, at the mailbox's Send Mail it is Attach, and holding {top} on an item fills a ring, then the game's Clean Up Bags (with Item Menu On; a tap is still the menu). Off: {left} and {top} are the game's. Never in a fight, at a vendor or with BagPad on." },
+						about = "Bank: {left} sends the item To Bank or To Bags.\nSend Mail: {left} is Attach.\nHold {top}: the game's Clean Up Bags (with Item Menu On; a tap is still the menu).\nOff: {left} and {top} are the game's.\nNever: in a fight, at a vendor, with BagPad." },
 				} },
 			},
 			{
 				{ "Where They Open", {
 					{ label = "Position", kind = "choice", default = ns.defaults.bags.where, width = 240,
 						choices = { { "bottomright", "Where the Game Puts Them" }, { "left", "Left" }, { "middle", "Middle" }, { "right", "Right" },
-							{ "edit", "Where Edit Mode puts it" } },
+							{ "edit", "Where Edit Mode Puts It" } },
 						get = function() return ns.db.bags.where end,
 						set = function(value) UI.GameBags.SetPosition(value) end,
-						about = "Where the bags open. Where the Game Puts Them: the bottom right, as the game places them. Left, Middle and Right sit halfway down the screen. Where Edit Mode puts it: the place you gave the bags in Edit Mode. In a fight they open where the game puts them." },
-					{ label = "Move in Edit Mode", kind = "text", get = function() return "Edit Mode" end,
+						about = "Where the bags open.\nWhere the Game Puts Them: bottom right.\nLeft, Middle, Right: halfway down the screen.\nWhere Edit Mode Puts It: the place you gave them in Edit Mode.\nIn a fight: where the game puts them." },
+					{ label = "Move in Edit Mode", kind = "text", get = function() return "Open ›" end,
 						open = function()
 							if UI.EditMode.Enter() then
 								UI.EditMode.reopen = UI.EditMode.reopen and { "Interface", "Bags" } or nil

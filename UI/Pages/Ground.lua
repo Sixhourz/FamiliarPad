@@ -127,7 +127,7 @@ local ROWS = {
 }
 
 function page:Build(frame)
-	UI.StandardPage(self, frame, { { { "Ground Spells", ROWS } } })
+	UI.StandardPage(self, frame, { { { "How They Drop", ROWS } } })
 	-- The box under About: the spell's picture and name, then what one press does now.
 	local aside = self.default:GetParent()
 	local box = CreateFrame("Frame", nil, aside)

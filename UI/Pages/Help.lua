@@ -27,18 +27,18 @@ local helpPage = UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Help", {
-					{ label = "Every Bind", kind = "text", get = function() return "Keybindings" end,
+					{ label = "Every Bind", kind = "text", get = function() return "All Actions ›" end,
 						open = function() UI.Open("Keybindings", "All Actions") end,
 						about = "Everything you can bind, by the spellbook's tabs, each with the button it is on." },
-					{ label = "Targeting Buttons", kind = "text", get = function() return "Targeting" end,
+					{ label = "Targeting Buttons", kind = "text", get = function() return "Open ›" end,
 						open = function() UI.Open("Targeting", "Targeting Buttons") end,
 						about = "What each button does while you hold {lb} or {rb}, as your binds are now." },
-					{ label = "Speed Check", kind = "text", get = function() return "/fpad perf" end,
+					{ label = "Speed Check", kind = "text", get = function() return "Run ›" end,
 						open = function() UI.ShowText("Speed check", table.concat(ns.SpeedReport(), "\n")) end,
-						about = "What FamiliarPad costs each frame, from the game's own add-on profiler." },
-					{ label = "Run Setup Again", kind = "text", get = function() return "/fpad setup" end,
+						about = "What FamiliarPad costs each frame, from the game's own add-on profiler.\nTyped: /fpad perf" },
+					{ label = "Run Setup Again", kind = "text", get = function() return "Open ›" end,
 						open = function() UI.Setup.Open() end,
-						about = "The first-launch window: the controller FamiliarPad found, or pick another. Button pictures everywhere follow it." },
+						about = "The first-launch window: the controller FamiliarPad found, or pick another. Button pictures everywhere follow it.\nTyped: /fpad setup" },
 					{ label = "What's New", kind = "text", openLabel = "Show Me",
 						get = function() return ns.Hints.CountText() end,
 						open = function()
@@ -55,27 +55,21 @@ local helpPage = UI.AddPage({
 							end
 						end,
 						about = function() return ns.FirstSteps.About() end },
-					{ label = "Check In Game", kind = "text", get = function() return "/fpad check" end,
+					{ label = "Check In Game", kind = "text", get = function() return "Run ›" end,
 						open = function() UI.ShowLines("FamiliarPad check", ns.CheckReport(), "To send it: the saved file has it, in the debug log.", ns.CheckSwatches()) end,
-						about = "Checks what FamiliarPad needs from the game, and lists a few things to try with the pad." },
-					{ label = "Something Not Working", kind = "text", get = function() return "Debug" end,
+						about = "Checks what FamiliarPad needs from the game, and lists a few things to try with the pad.\nTyped: /fpad check" },
+					{ label = "Something Not Working", kind = "text", get = function() return "Debug ›" end,
 						open = function() UI.Open("Help", "Debug") end,
 						about = "Debug writes down everything FamiliarPad does. Turn it on, play until the bug happens, then copy the log." },
-					{ label = "Changes in This Version", kind = "text", get = function() return ns.Version() end,
-						open = function() UI.ShowText("What's new", ns.WHATS_NEW, "Changes in this version.") end,
+					{ label = "Changes in This Version", kind = "text", get = function() return "Read ›" end,
+						open = function() UI.ShowText("Changes in " .. ns.Version(), ns.WHATS_NEW) end,
 						about = "The changes in this version." },
 				} },
 			},
 			{
-				{ "Opening", {
-					{ label = "Hold {l3} + {r3} to Open", kind = "toggle", default = ns.defaults.holdToOpen,
-						get = function() return ns.db.holdToOpen end,
-						set = function(value) ns.db.holdToOpen = value end,
-						about = "Holding both sticks in for a second opens or closes FamiliarPad from anywhere, in a fight too." },
-				} },
 				{ "About", {
 					{ label = "Version", kind = "text", get = function() return ns.Version() end,
-						about = "FamiliarPad is a free addon under the GPL-3.0 licence. Most controller pictures are ConsolePort's, used with credit." },
+						about = "FamiliarPad is a free addon under the GPL-3.0 license. Most controller pictures are ConsolePort's, used with credit." },
 				} },
 			},
 		})
@@ -121,12 +115,12 @@ UI.AddPage({
 		end
 		local logRows
 		logRows = {
-			{ label = "Check Layout Now", kind = "text", get = function() return "Run" end,
+			{ label = "Check Layout Now", kind = "text", get = function() return "Run ›" end,
 				open = function() UI.DebugLayout() end,
 				about = "Checks everything FamiliarPad shows for overlaps, cut-off text and pieces off the screen, and shows the report." },
-			{ label = "Copy Log", kind = "text", get = function() return "Open Box" end,
+			{ label = "Copy Log", kind = "text", get = function() return "Show Text ›" end,
 				open = function() UI.ShowText("FamiliarPad debug log", ns.LogText()) end,
-				about = "Shows the log in a box, selected, to copy and send." },
+				about = "Shows the log in a box, selected, to copy and send.\nNeeds a keyboard: Ctrl + C copies it. Without one, send the saved file." },
 			{ label = "Clear Log", kind = "text", get = function() return #ns.db.debug.lines .. " lines" end,
 				-- (The log can't come back, so it asks first in FamiliarPad's one dialog; redesign group 6.
 				-- The prompt line shows only what works on each row: no fixed list here.)
@@ -143,11 +137,11 @@ UI.AddPage({
 		}
 		UI.StandardPage(page, frame, {
 			{
-				{ "Debug", {
+				{ "Recording", {
 					{ label = "Debug", kind = "toggle", default = false,
 						get = function() return ns.DebugOn() end,
 						set = function(value) ns.SetDebug(value) end,
-						about = "Turn it on, play until the bug happens, then reload and send the saved file (SavedVariables\\FamiliarPad.lua), or Copy Log. It records every button and stick of the pad and who had it, the target and Interact changing, casts, the game's red text, errors, and a full list of who holds each button. It survives a reload or crash. No chat text or names are kept." },
+						about = "Turn it on, play until the bug happens, reload, then send SavedVariables\\FamiliarPad.lua (or Copy Log).\nRecords: presses, target and Interact changes, casts, the game's red text, errors, who holds each button.\nKept through: a reload or crash.\nNever kept: chat text or names." },
 					{ label = "Lines Kept", kind = "choice", choices = lines, default = 3000,
 						get = function() return ns.db.debug.max end,
 						set = function(value) ns.db.debug.max = value end,
@@ -164,7 +158,7 @@ UI.AddPage({
 				{ "Log", logRows },
 			},
 			{
-				{ "What to record", what },
+				{ "What to Record", what },
 			},
 		})
 	end,

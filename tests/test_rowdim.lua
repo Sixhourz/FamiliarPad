@@ -1,6 +1,6 @@
 -- A row greyed by another row's value (the author, 12 Dec: "Show all bars does nothing on compact"):
 -- Interface › Bar's Show All Bars greys with Layout Compact, at once as Layout changes, and a
--- greyed row is left as it is. Interface › Rings look's Tooltip Delay greys with Slice Tooltips Off.
+-- greyed row is left as it is. Rings › Look's Tooltip Delay greys with Slice Tooltips Off.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -43,7 +43,7 @@ function Run(ns)
 	check(not UI.RowDimmed(all), "back to Cross: it can be changed again")
 	check(math.abs(all.frame.label:GetAlpha() - alpha) < 0.001, "and drawn as before")
 
-	UI.Open("Interface", "Rings look")
+	UI.Open("Rings", "Look")
 	page = UI.CurrentPage()
 	local tips, delay = Find(page, "Slice Tooltips"), Find(page, "Tooltip Delay")
 	check(tips ~= nil and delay ~= nil, "Rings look has Slice Tooltips and Tooltip Delay under it")

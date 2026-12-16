@@ -109,10 +109,10 @@ UI.ImmersionPage = UI.AddPage({
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "Immersion Mode", {
+				{ "Fade for Questing", {
 					{ label = "Immersion Mode", kind = "toggle", get = function() return Im.On() end,
 						set = function(value) Im.Set(value) end,
-						about = "Fades the parts set On below, and brings them back as they were when it is turned off. The Main Menu's Start Immersion and the special action Toggle Immersion Mode do the same. A fight changes nothing.",
+						about = "On: fades the parts set On below.\nOff: brings them back as they were.\nAlso: the Main Menu's Start Immersion, the special action Toggle Immersion Mode.\nIn a fight: nothing changes.",
 						noPreview = "the switch itself: Live Preview already shows what it fades." },
 				} },
 				{ "The Game's", GameRows() },

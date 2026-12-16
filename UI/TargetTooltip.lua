@@ -232,7 +232,7 @@ end
 -- Ring slice tooltips (the author, 11 Dec 8:55 AM CT: "rings on hover of the slice don't have tooltips"):
 -- the slice the stick lights shows its tooltip after a moment, beside the wheel on the slice's side,
 -- in this same frame (the target's tooltip is hidden whenever a ring is open, so the two never show
--- together). Its lines are Choose Action's (UI.FillActionTip). Interface › Rings look › Slice
+-- together). Its lines are Choose Action's (UI.FillActionTip). Rings › Look › Slice
 -- Tooltips, On by default; the Main Menu follows it. Tooltip Delay under it: how long the stick
 -- rests on a slice before its tooltip shows (the author, 12 Dec: 0.05 s at first, it was 0.25 s).
 Tip.SLICE_DELAYS = { { 0.05, "0.05 s" }, { 0.1, "0.1 s" }, { 0.25, "0.25 s" }, { 0.5, "0.5 s" } }

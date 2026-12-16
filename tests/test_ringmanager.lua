@@ -239,7 +239,7 @@ function Run(ns)
 	check(not ns.RingSpotOf(id, rings.list[1].action), "(a Retribution row, not in the ring)")
 	contains(rings.put:GetText(), "in place of Devotion Aura", "Cross would replace what is there, and says so")
 	contains(Legend(), "Replace", "Cross says Replace")
-	-- It looks the way Interface › Rings look makes rings look.
+	-- It looks the way Rings › Look makes rings look.
 	local lit = rings.drawing.slots[2]
 	check(lit:GetWidth() > rings.drawing.slots[1]:GetWidth(), "the picked spot is bigger")
 	ns.db.ringLook.back, ns.db.ringLook.highlight = 0.3, "lit"
@@ -319,7 +319,7 @@ function Run(ns)
 	equal(ns.char.ringOptions[id].stick, "Left", "Left Stick")
 	equal(ns.rings[id].button:GetAttribute("padline-stick"), 1, "the ring's button aims with stick 1")
 	MOCK.Pad("PAD4")
-	equal(ns.char.ringOptions[id], nil, "Y: back to Every Ring's")
+	equal(ns.char.ringOptions[id], nil, "Y: back to Same as All Rings")
 	local rememberIndex = RowOf(options, "Remember Last Pick")
 	UI.Select(options, rememberIndex)
 	MOCK.Pad("PADDRIGHT")

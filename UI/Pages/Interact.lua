@@ -102,8 +102,8 @@ local function PromptRows()
 			get = PromptOn,
 			set = function(value) ns.SetPrompt(value) end,
 			about = function()
-				return "Interact leaves the bar. " .. PromptKey() .. " does its own action; while the prompt shows, a press of it is Interact. "
-					.. "Attack never shows it. Off: Interact stays where the game has it."
+				return "On: Interact leaves the bar. " .. PromptKey() .. " does its own action; while the prompt shows, it is Interact.\n"
+					.. "Attack: never shows it.\nOff: Interact stays where the game has it."
 			end },
 		-- (Rez Prompt, Core/Rez.lua, board RezPrompt: shown with the prompt Off too, it works alone.)
 		{ label = "Rez Prompt", kind = "toggle", default = true, livePart = "rez",
@@ -348,7 +348,7 @@ function page:Build(frame)
 	self.body = body
 	local group = UI.Text(body, "GameFontNormalSmall", C.muted)
 	group:SetPoint("TOPLEFT", 2, -4)
-	group:SetText("Yours to change")
+	group:SetText("Yours to Change")
 	self.rows = {}
 	for index, row in ipairs(Rows()) do
 		row.page, row.index = self, index
@@ -357,7 +357,7 @@ function page:Build(frame)
 	end
 	-- The game's order: read-only, 14, muted (7 to 1 on the window), no focus.
 	self.tableTitle = UI.Text(body, "GameFontNormalSmall", C.muted)
-	self.tableTitle:SetText("What the game does first, top to bottom")
+	self.tableTitle:SetText("What the Game Does First")
 	self.tableLines = {}
 end
 
@@ -396,7 +396,7 @@ function page:Show()
 	self.tableTitle:ClearAllPoints()
 	self.tableTitle:SetPoint("TOPLEFT", self.body, "TOPLEFT", 2, -y - 4)
 	y = y + S.header
-	self.tableTitle:SetText(PromptOn() and ("When " .. PromptKey() .. " is Interact, top to bottom") or "What the game does first, top to bottom")
+	self.tableTitle:SetText(PromptOn() and ("When " .. PromptKey() .. " Is Interact") or "What the Game Does First")
 	self.table = PromptOn() and PromptLines() or Lines()
 	for index, entry in ipairs(self.table) do
 		local line = TableLine(self, index)
@@ -418,13 +418,13 @@ function page:Show()
 		local spot = ns.db.prompt.spot
 		local own = ns.ButtonAction("", spot)
 		local interact = promptNext == "p"
-		self.previewText:SetText(PromptKey() .. " now: " .. (interact and ns.GameText("INTERACT", "Interact") or ns.ActionText(own)))
+		self.previewText:SetText(PromptKey() .. ": " .. (interact and ns.GameText("INTERACT", "Interact") or ns.ActionText(own)))
 		self.previewIcon:SetTexture(interact and ns.GAME_FACE.left.texture or (own and UI.ActionIcon(own)) or nil)
 	elseif case then
-		self.previewText:SetText("{left} now: " .. ns.ActionText(case.action))
+		self.previewText:SetText("{left}: " .. ns.ActionText(case.action))
 		self.previewIcon:SetTexture(UI.ActionIcon(case.action))
 	else
-		self.previewText:SetText("{left} now: Game's Interact")
+		self.previewText:SetText("{left}: the game's Interact")
 		self.previewIcon:SetTexture(ns.GAME_FACE and ns.GAME_FACE.left.texture or nil)
 	end
 	UI.Select(self, self.selected or 1)

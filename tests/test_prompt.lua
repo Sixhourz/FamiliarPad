@@ -430,7 +430,7 @@ function Run(ns)
 	check(Row("Button").frame:IsShown() and Row("Show Name").frame:IsShown(), "Button and Show Name show")
 	check(not Row("On an Enemy").frame:IsShown() and not Row("Start Attack Too").frame:IsShown(), "the Attack line rows hide")
 	check(not Row("Fade In").frame:IsShown(), "Fade In is Advanced")
-	contains(page.tableTitle:GetText(), "is Interact", "the table: when the button is Interact")
+	contains(page.tableTitle:GetText(), "Is Interact", "the table: when the button is Interact")
 	equal(page.tableLines[3].does:GetText(), "Its own action", "a living enemy targeted: its own action")
 	ns.db.advanced = true
 	page:Show()

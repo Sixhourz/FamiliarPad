@@ -117,7 +117,7 @@ function Run(ns)
 	ChatFrame1EditBox:Show(); check(not ChatFrame1:IsShown(), 'unfocused Show does not open chat'); tick(.1)
 	check(not ChatFrame1EditBox:IsShown(), 'unfocused edit box stays concealed')
 	ChatFrame1EditBox:Hide()
-	-- Manual override toggle (Chat Manually Hidden).
+	-- Manual override toggle (Keep Chat Hidden).
 	cmd('show'); tick(.1)
 	CH.SetManualHidden(true); tick(.1)
 	check(not ChatFrame1:IsShown() and CH.ManualHidden(), 'manual hide from Settings')

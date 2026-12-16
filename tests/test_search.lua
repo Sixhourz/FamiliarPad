@@ -46,7 +46,7 @@ function Run(ns)
 	Type("r3")
 	check(#search.results >= 1, "Hold L3 + R3 to Open is found")
 	equal(search.results[1].row.label, "Hold {l3} + {r3} to Open", "first result is the setting")
-	equal(search.results[1].page.section, "Help", "from the Help page, never opened before")
+	equal(search.results[1].page.section, "Keybindings", "from Keybindings › Config")
 
 	-- Results: down from the last key row; D-pad changes it here; Y puts it back.
 	search.key = { #UI.KEYBOARD_KEYS, 1 }
@@ -121,7 +121,7 @@ function Run(ns)
 	search.zone, search.at = "results", 1
 	MOCK.Pad("PAD1")
 	local help = UI.CurrentPage()
-	equal(help.section, "Help", "A goes to the setting's page")
+	equal(help.section, "Keybindings", "A goes to the setting's page")
 	equal(help.rows[help.selected].label, "Hold {l3} + {r3} to Open", "with the setting selected")
 	UI.ShowPage(from)
 	MOCK.Pad("PADBACK")

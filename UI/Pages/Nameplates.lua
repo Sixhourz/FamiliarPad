@@ -281,7 +281,7 @@ UI.AddPage({
 				get = function() return ns.db.questMarks.show end,
 				set = function(value) ns.db.questMarks.show = value ns.RedrawQuestMarks() end,
 				default = true,
-				about = "On an enemy's nameplate: a skull and 5/12 for a kill your quest needs, a bag and 2/8 for an item it drops, a ! for anything else. Two at most; gone once that part of the quest is done." },
+				about = "On an enemy's nameplate:\nSkull and 5/12: a kill your quest needs.\nBag and 2/8: an item it drops.\n!: anything else.\nTwo at most; gone once that part is done." },
 			{ label = "Where", kind = "choice", choices = { { "left", "Left of Name" }, { "right", "Right of Name" } },
 				get = function() return ns.db.questMarks.side end,
 				set = function(value) ns.db.questMarks.side = value ns.RedrawQuestMarks() end,
@@ -384,7 +384,7 @@ UI.AddPage({
 				"OPTION_TOOLTIP_UNIT_NAME_ENEMY_MINIONS", "Show enemy pet, guardian, and totem names in the game world.")),
 		})
 		UI.StandardPage(page, frame, {
-			Groups({ { "Quest marks", marks }, { Label("NAMEPLATES_LABEL", "Nameplates"), which, game = true } }),
+			Groups({ { "Quest Marks", marks }, { Label("NAMEPLATES_LABEL", "Nameplates"), which, game = true } }),
 			Groups({ { "Look", look, game = true }, { Label("UNIT_NAMEPLATES_INFO_DISPLAY", "Nameplate Information"), info, game = true },
 				{ Label("NAMES_LABEL", "Names"), names, game = true } }),
 		})
@@ -393,11 +393,11 @@ UI.AddPage({
 
 UI.AddPage({
 	section = "Interface",
-	tab = "Nameplate details",
+	tab = "Nameplate Details",
 	live = Live(),
 	advanced = true,
-	title = "Nameplate details",
-	sub = "More of WoW Forever's own nameplate settings: aggro, cast bars, buffs and debuffs, simpler plates, class colours.",
+	title = "Nameplate Details",
+	sub = "More of WoW Forever's own nameplate settings: aggro, cast bars, buffs and debuffs, simpler plates, class colors.",
 	Build = function(page, frame)
 		local aggro = Rows({
 			Box("nameplateThreatDisplay", 1, "UNIT_NAMEPLATES_THREAT_DISPLAY_PROGRESSIVE", "Progressive", nil,
@@ -405,7 +405,7 @@ UI.AddPage({
 			Box("nameplateThreatDisplay", 2, "UNIT_NAMEPLATES_THREAT_DISPLAY_FLASH", "Flash", nil,
 				"Aggro Display: the nameplate flashes when aggro changes."),
 			Box("nameplateThreatDisplay", 3, "UNIT_NAMEPLATES_THREAT_DISPLAY_HEALTHBAR_COLOR", "Health Bar Color", nil,
-				"Aggro Display: the health bar's colour shows who has aggro."),
+				"Aggro Display: the health bar's color shows who has aggro."),
 		})
 		local cast = Rows({
 			Box("nameplateCastBarDisplay", 1, "UNIT_NAMEPLATES_CAST_BAR_DISPLAY_SPELL_NAME", "Spell Name",

@@ -37,7 +37,8 @@ function Run(ns)
 	local labels = {}
 	for _, row in ipairs(page.rows) do labels[row.label] = row end
 	check(labels["Player Frame"] and labels["Target Frame"] and labels["FamiliarPad Bar"], "the page lists the game's pieces and FamiliarPad's")
-	contains(labels["Target Frame"].get(), "X +300, Y +250", "and where each is")
+	equal(labels["Target Frame"].get(), "Open ›", "a row says what a press does")
+	contains(UI.RowAbout(labels["Target Frame"]), "+300 across, +250 up", "and its About says where it is")
 
 	UI.Select(page, 1)
 	MOCK.Pad("PAD1")

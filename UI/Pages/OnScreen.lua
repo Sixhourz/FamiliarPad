@@ -214,10 +214,10 @@ UI.AddPage({
 					Row("toggle", "Spell Alerts", "alerts", "A spell the game lights up glows on its slot.", { sample = "alert", turns = true }),
 				} },
 				-- (The game's own setting, in a group of its own so the group can say Game once.)
-				CooldownNumbers() and { "Cooldown numbers", { CooldownNumbers() }, game = true } or nil,
+				CooldownNumbers() and { "Cooldown Numbers", { CooldownNumbers() }, game = true } or nil,
 			},
 			{
-				{ "The game's bar", {
+				{ "The Game's Bar", {
 					Row("toggle", "Hide the Game's Bar", "hideGame",
 						"The game's own crossbar is made see-through while FamiliarPad's shows. It is never moved or hidden, so nothing is blocked in a fight.",
 						{ gameBar = true, noPreview = function()
@@ -266,8 +266,8 @@ UI.AddPage({
 
 UI.AddPage({
 	section = "Interface",
-	tab = "Set change",
-	title = "Set change",
+	tab = "Set Change",
+	title = "Set Change",
 	sub = "How the bar changes when {lt} or {rt} is held. The start values are Forever's own.",
 	live = {
 		side = "left",
@@ -291,7 +291,7 @@ UI.AddPage({
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "Held bar", {
+				{ "Held Bar", {
 					Row("toggle", "Grow", "expand", "The held bar grows from 208 x 68 to 266 x 86 and its slots from 32 to 40, as Forever's.", Part("held")),
 					Row("toggle", "Highlight", "highlight", "The glow behind the held bar and its trigger. Off: no glow, no fades.", Part("held")),
 					Row("slider", "Glow Behind the Bar", "focusAlpha", "How bright the glow behind the held bar is. Forever: 37.5%.", Part("held", ALPHA)),
@@ -300,7 +300,7 @@ UI.AddPage({
 				} },
 			},
 			{
-				{ "Trigger glow", {
+				{ "Trigger Glow", {
 					Row("slider", "Flash", "flashTime", "The trigger's glyph flashes and fades in this time. Forever: 0.3 s.", Part("flash", TIME)),
 					Row("slider", "Glow Start", "glowFrom", "The glow behind the trigger starts this bright. Forever: 70%.", Part("glow", ALPHA)),
 					Row("slider", "Glow While Held", "glowTo", "And settles this bright while held. Forever: 20%.", Part("glow", ALPHA)),

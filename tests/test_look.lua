@@ -11,7 +11,7 @@
 --     page fades in, Cross plays choose, a switch on / off, Circle back, open and close;
 --  5. motion: the focus glides on a single press, not held and not in a fight; the result line
 --     glows; the window rises in;
---  6. Motion and Sound Off (Camera and feel › Your Controller): no sound, no motion, the art stays;
+--  6. Motion and Sound Off (Keybindings › Config): no sound, no motion, the art stays;
 --  7. the cost: what each list row adds, made once.
 -- (The plain look where the game lacks a picture: tests/test_lookplain.lua.)
 
@@ -190,7 +190,7 @@ function Run(ns)
 	-- Every slider's value clears its right arrow, at the longest value ("0.33 s": the arrow sat on
 	-- its first digit, the author's screenshot, 11 Dec 5:16 PM). The value's room holds 50, the game's
 	-- "0.33 s" about 46.
-	for _, where in ipairs({ { "Interface", "Bags" }, { "Interface", "Set change" } }) do
+	for _, where in ipairs({ { "Interface", "Bags" }, { "Interface", "Set Change" } }) do
 		UI.Open(where[1], where[2])
 		MOCK.ResolveLayout()
 		for _, row in ipairs(UI.CurrentPage().rows) do
@@ -202,13 +202,13 @@ function Run(ns)
 		end
 	end
 	-- A switch: on and off.
-	UI.Open("Camera and feel", "Your Controller")
+	UI.Open("Keybindings", "Config")
 	local controller = UI.CurrentPage()
 	local motionRow
 	for index, row in ipairs(controller.rows) do
 		if row.label == "Motion and Sound" then motionRow = index end
 	end
-	check(motionRow ~= nil, "Camera and feel › Your Controller has Motion and Sound")
+	check(motionRow ~= nil, "Keybindings › Config has Motion and Sound")
 	equal(controller.rows[motionRow].default, true, "On by default")
 	UI.Select(controller, motionRow)
 	wipe(MOCK.sounds)

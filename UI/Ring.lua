@@ -2,7 +2,7 @@
 -- hub and dividers), its slices in the game's round crossbar slots, the one the stick points at
 -- bigger and lit, and its name in the hub. A plain frame over the ring's secure frame (Core/Rings.lua): it shows and hides
 -- with it and never touches anything protected. Its OnUpdate runs only while a ring is open.
--- Interface › Rings look sets how it looks (ns.db.ringLook): what the middle says, how dark the
+-- Rings › Look sets how it looks (ns.db.ringLook): what the middle says, how dark the
 -- background is, how the pick shows, a rumble on each new pick, a sound when a slice is cast,
 -- and a fade in as it opens. Its size and where it opens are Edit Mode's (ns.db.layout).
 
@@ -596,7 +596,7 @@ function UI.RingLayout(ring)
 end
 
 -- Live preview (UI/Live.lua, Edit Mode): a ring held open where it opens, at its size, while
--- Interface › Rings look or Edit Mode shows. which: "ring" (the default), the first ring with
+-- Rings › Look or Edit Mode shows. which: "ring" (the default), the first ring with
 -- slices; "mainmenu", the Main Menu, which has its own place and size. Drawn by the same code on
 -- a plain frame (a real ring opens only from its button, in secure code): the stick picks,
 -- nothing is cast. One preview for each.

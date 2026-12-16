@@ -17,7 +17,7 @@
 -- called. Without it the minimap's own children are still found.
 --
 -- Promises:
---  1. Interface › Combat Tools › Minimap Settings › Add-on Buttons On: out of a fight, every add-on
+--  1. Interface › Game Tools › Minimap Settings › Add-on Buttons On: out of a fight, every add-on
 --     button on the minimap's edge goes into the box, and the minimap shows one button in their place:
 --     the game's own add-on mark (ui-hud-minimap-addon-indicator, as the game's add-on button draws it)
 --     with how many are in the box. Off: each goes back where its add-on put it, as it was.
@@ -732,7 +732,7 @@ Box.screen = part.Screen({ name = "Add-on Buttons", Open = OpenNow, Close = func
 	Keep = function() return listed end,
 	Off = function()
 		if not ns.db.addonButtons.on then
-			ns.Print("Add-on Buttons is Off: Interface › Combat Tools › Minimap Settings.")
+			ns.Print("Add-on Buttons is Off: Interface › Game Tools › Minimap Settings.")
 		end
 	end })
 Box.Open = Box.screen.Open
@@ -977,4 +977,4 @@ function Box.Taken(f) return taken[f] ~= nil end
 
 part.Command("addons", function()
 	Box.Toggle()
-end, "opens Add-on Buttons: other add-ons' minimap buttons in one box (Interface › Combat Tools › Minimap Settings)")
+end, "opens Add-on Buttons: other add-ons' minimap buttons in one box (Interface › Game Tools › Minimap Settings)")

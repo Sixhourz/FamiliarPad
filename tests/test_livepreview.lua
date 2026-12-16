@@ -159,7 +159,7 @@ function Run(ns)
 	MOCK.Pad("PAD2")
 	UI.window:Hide()
 
-	EveryRow("Interface", "Set change")
+	EveryRow("Interface", "Set Change")
 
 	-- Interface › Cast Bar, with each Show and the ring On and Off.
 	for _, show in ipairs({ "padline", "game", "none" }) do
@@ -183,10 +183,10 @@ function Run(ns)
 	EveryRow("Interface", "Crosshair", "FamiliarPad's")
 	ns.db.crosshair.look = "game"
 
-	EveryRow("Interface", "Rings look")
+	EveryRow("Rings", "Look")
 	EveryRow("Interface", "Immersion")
 	EveryRow("Interface", "Nameplates")
-	EveryRow("Interface", "Nameplate details")
+	EveryRow("Interface", "Nameplate Details")
 	EveryRow("Camera and feel", "Camera")
 	EveryRow("Targeting", "Target Tooltip")
 	ns.db.targetTooltip = false
@@ -201,8 +201,8 @@ function Run(ns)
 	ns.SetPrompt(false)
 
 	-- Every page with a Live Preview is checked above (a new one must be added here).
-	local checked = { ["Bar"] = true, ["Set change"] = true, ["Cast Bar"] = true, ["Crosshair"] = true,
-		["Rings look"] = true, ["Nameplates"] = true, ["Nameplate details"] = true, ["Camera"] = true,
+	local checked = { ["Bar"] = true, ["Set Change"] = true, ["Cast Bar"] = true, ["Crosshair"] = true,
+		["Look"] = true, ["Nameplates"] = true, ["Nameplate Details"] = true, ["Camera"] = true,
 		["Target Tooltip"] = true, ["Interact"] = true, ["Immersion"] = true }
 	for _, page in ipairs(UI.pages) do
 		if page.live and not page.docking then

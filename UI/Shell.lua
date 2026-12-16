@@ -544,6 +544,15 @@ function UI.SetHints(list)
 		end
 		list = named
 	end
+	-- (Section and Tab are not on the prompt line: the rail and the tab strip show their {lb} {rb}
+	-- and {lt} {rt} pictures where they are. The review of 15 Dec: Your Buttons had 9 prompts.)
+	local shown = {}
+	for _, hint in ipairs(list) do
+		if hint[1] ~= "lbrb" and hint[1] ~= "ltrt" then
+			table.insert(shown, hint)
+		end
+	end
+	list = shown
 	local bar = window.hintBar
 	bar.rowHeight, bar.leftPad = S.prompt, 8
 	local rows = UI.DrawHints(bar, window.hintTexts, UI.OrderHints(list), true)

@@ -82,9 +82,9 @@ end
 
 UI.AddPage({
 	section = "Targeting",
-	tab = "Game's Targeting",
-	title = "Game's Targeting",
-	sub = "WoW Forever's own controller targeting settings, the same as in its Options.",
+	tab = "Targeting Options",
+	title = "Targeting Options",
+	sub = "FamiliarPad's targeting, then WoW Forever's own controller targeting settings (the same as in its Options).",
 	Show = function(page) Arrange(page) end,
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
@@ -99,7 +99,7 @@ UI.AddPage({
 							Arrange(page) -- (the game's Swap switches show only while Off)
 						end,
 						default = true,
-						about = "On: {lb} and {rb} are FamiliarPad's. Tapped, each does the bind on it (Target Nearest Friend and Target Nearest Enemy until you change them); held, each is a set of buttons, all listed under Targeting Buttons. Off: the game's own targeting bars, as without FamiliarPad. It waits for a fight to end.",
+						about = "On: {lb} and {rb} are FamiliarPad's.\nTapped: the bind on it (Target Nearest Friend, Target Nearest Enemy at first).\nHeld: a set of buttons, listed under Targeting Buttons.\nOff: the game's own targeting bars.\nIn a fight: waits until it ends.",
 					},
 					{
 						label = "Target In Direction",
@@ -116,7 +116,7 @@ UI.AddPage({
 						get = function() return ns.db.groupWalkHold ~= false end,
 						set = function(value) ns.SetGroupWalkHold(value) end,
 						default = true,
-						about = "On: with {lt} and {lb} both held, {dpad} steps over your party or raid frames as the screen shows them and targets each, in a fight too. {lb} held alone is still its own set. Put the special action Walk Group Frames on a button and that button holds the walk instead. It waits for a fight to end.",
+						about = "On: hold {lt} and {lb}, then {dpad} steps over your party or raid frames and targets each, in a fight too.\n{lb} alone: still its own set.\nOr: put the special action Walk Group Frames on a button.\nChanging it in a fight: waits until it ends.",
 					},
 					{
 						label = "Targeting Distance",
@@ -126,7 +126,7 @@ UI.AddPage({
 						get = function() return tonumber(GetCVar(DISTANCE)) end,
 						set = function(value) SetCVar(DISTANCE, tostring(value)) end,
 						default = ns.TargetDistanceDefault(),
-						about = "How far Target Nearest Enemy and Target Nearest Friend look, in yards: what {lb} and {rb} do when tapped. Nearer: a far enemy isn't picked by mistake. Farther: casters and hunters reach theirs. The game's own setting; its own is the game's default.",
+						about = "How far {lb} and {rb} look when tapped, in yards.\nNearer: a far enemy isn't picked by mistake.\nFarther: casters and hunters reach theirs.\nThe game's own setting.",
 					},
 				} },
 				{ Label("TARGETING_HEADER", "Targeting"), {
@@ -200,11 +200,11 @@ UI.AddPage({
 				end
 			end,
 			default = true,
-			about = "On: whatever you target shows its tooltip (name, level, quest lines) at the game's tooltip spot, for the time below, in a fight too. Never two for one: while the game's own tooltip shows your target, this one waits.",
+			about = "On: what you target shows its tooltip (name, level, quest lines) at the game's tooltip spot, in a fight too.\nWhile the game's own tooltip shows it: this one waits.",
 		}
 		UI.StandardPage(page, frame, {
 			{
-				{ "FamiliarPad", {
+				{ "Tooltip", {
 					onRow,
 					{
 						label = "Show For",
