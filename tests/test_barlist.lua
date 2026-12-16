@@ -148,6 +148,7 @@ function Run(ns)
 	-- 6. The player's own: first under Yours, then Ready-Made; Your Bar Layouts' four rows.
 	K.Before("Customize Bar", "Cross") -- (what Customize Bar does before its first change)
 	local copy = M.Copy("Cross")
+	K.Made(copy) -- (and what it tells Undo once the copy is made)
 	M.Pick(copy)
 	equal(copy, "Cross (Custom)", "Customize Bar's copy")
 	local undo = Find(page, "Undo")
@@ -174,14 +175,28 @@ function Run(ns)
 	check(shown:find("Rename, Share, Import, Delete", 1, true) ~= nil, "own picked: Rename, Share, Import, Delete (" .. shown .. ")")
 
 	-- 7. Undo: the copy goes, the pick is back.
+	-- (Meanwhile another bar layout comes in by another way: a profile, another character. Not Undo's.)
+	M.Save("From Elsewhere", M.Get("Compact"))
 	undo.open()
 	equal((M.Current()), "Cross", "Undo: Cross is back")
 	check(M.Get("Cross (Custom)") == nil, "the copy the visit made is gone")
+	check(M.Get("From Elsewhere") ~= nil, "one made meanwhile by something else stays")
+	M.Delete("From Elsewhere")
 	check(not UI.RowShown(undo), "nothing left to undo")
 	check(not UI.RowShown(Find(page, "Rename")), "a ready-made one picked: Import alone again")
 	K.Before("Customize Bar", "Cross")
 	MOCK.Advance(601)
 	check(K.UndoLeft() == nil, "after 10 minutes, no Undo")
+	-- (The clock: GetTime is the computer's uptime. After a restart days later, the uptime passes the one an old
+	-- Undo was kept at again; that Undo must stay over, so it is kept by the wall clock.)
+	local uptime = GetTime
+	local at = GetTime()
+	K.Before("Customize Bar", "Cross")
+	check(K.UndoLeft() ~= nil, "a fresh Undo")
+	MOCK.Advance(3 * 86400)
+	GetTime = function() return at + 5 end -- (the computer restarted; its uptime is where it was)
+	check(K.UndoLeft() == nil, "three days and a restart later, no Undo")
+	GetTime = uptime
 
 	-- 8. Rename, Share, Delete, Undo, Import: back the same.
 	M.Copy("Row", "My Healer")
@@ -310,6 +325,10 @@ function Run(ns)
 	equal(Text(ns.db.barLayouts), saved, "nothing changed")
 
 	-- 12. Profiles carry the bar layout's name, and the bar layout itself when it is the player's own.
+	-- (The imports above are the same as Healer Bar; gone, so the cases below are about a name.)
+	for _, other in ipairs({ "Healer Bar 2", "Cross 2", "Imported", ("x"):rep(32) }) do
+		M.Delete(other)
+	end
 	M.Pick("Healer Bar")
 	local snapshot = ns.Snapshot()
 	equal(snapshot.barLayout.name, "Healer Bar", "a profile keeps the bar layout's name")
@@ -327,8 +346,21 @@ function Run(ns)
 	equal(Text(M.Get("Healer Bar")), before, "the same bar layout")
 	M.Save("Healer Bar", M.Get("Compact"))
 	ns.ApplyProfile(ns.ReadProfileText(text), "test")
-	equal((M.Current()), "Healer Bar 3", "a different one of that name: kept under the next free name")
+	equal((M.Current()), "Healer Bar 2", "a different one of that name: kept under the next free name")
 	check(Text(M.Get("Healer Bar")) ~= before, "the player's own is left as it was")
+	local function Count()
+		local count = 0
+		for _, entry in ipairs(M.List()) do
+			count = count + (entry.ready and 0 or 1)
+		end
+		return count
+	end
+	local count = Count()
+	M.Pick("Cross")
+	ns.ApplyProfile(ns.ReadProfileText(text), "test")
+	ns.ApplyProfile(ns.ReadProfileText(text), "test")
+	equal(Count(), count, "the same profile again: no copy more")
+	equal((M.Current()), "Healer Bar 2", "it picks the one that is the same")
 	M.Pick("Row")
 	equal(ns.Snapshot().barLayout.layout, nil, "a ready-made one: the name alone")
 	M.Pick("Cross")
@@ -336,6 +368,19 @@ function Run(ns)
 	equal((M.Current()), "Compact", "a profile from before bar layouts: its Layout picked")
 	equal(ns.db.bar.layout, "cross", "and the old setting is not written")
 	equal(ns.db.bar.all, true, "nor Show All Bars")
+	ns.ApplyProfile({ bar = { layout = "cross", all = false } }, "old profile")
+	local name, layout = M.Current()
+	equal(name, "Cross (Custom)", "Cross with Show All Bars Off: the bar layout the upgrade makes of it")
+	local held = 0
+	for _, piece in ipairs(layout.pieces) do
+		held = held + ((piece.kind == "group" and piece.shown == "held") and 1 or 0)
+	end
+	equal(held, 4, "each group only while its set is held, as it looked")
+	count = Count()
+	M.Pick("Row")
+	ns.ApplyProfile({ bar = { layout = "cross", all = false } }, "old profile")
+	equal((M.Current()), "Cross (Custom)", "again: the same one")
+	equal(Count(), count, "and no copy more")
 
 	-- 13. Every screen, with the longest names (R18, promise 12): the player's own picked under a 32-letter
 	-- name, Undo and a held setting's row showing, each row picked, the list open; docked and not.

@@ -75,3 +75,13 @@
   `CastingBarMixin:ApplyAlpha(1.0)` l.430; also in Edit Mode l.304), so one `SetAlpha(0)` doesn't last (the author, 12 Dec: both
   bars showed). FamiliarPad post-hooks `ApplyAlpha` on `PlayerCastingBarFrame` and the target's spell bar and puts 0 back
   (not while `isInEditMode`). Its fade-out plays only from an alpha above 0 (l.765). **Unseen** in game.
+
+## The game's clocks
+
+- `GetTime()` is the computer's uptime in seconds, not the game's or the session's: it does not start again
+  when the game restarts, and it starts again from near 0 when the computer does. **File**: Forever's own
+  documentation (SystemTimeDocumentation.lua, 1.60.1.71427) lists `GetTime` and `GetServerTime` with no word on
+  what they count; warcraft.wiki.gg's API:GetTime says uptime. **Unseen** in game. So a time kept in the saved
+  file and compared with `GetTime` later can come back to life after a computer restart. Bar layouts' Undo
+  (Core/BarKeep.lua) keeps the wall clock, `time()`, which a /reload and a new login keep and a restart can't
+  bring back. Twin: tests/test_barlist.lua "three days and a restart later, no Undo"
