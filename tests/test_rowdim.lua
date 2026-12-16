@@ -1,6 +1,6 @@
--- A row greyed by another row's value (the author, 12 Dec: "Show all bars does nothing on compact"):
--- Interface › Bar's Show All Bars greys with Layout Compact, at once as Layout changes, and a
--- greyed row is left as it is. Rings › Look's Tooltip Delay greys with Slice Tooltips Off.
+-- A row greyed by another row's value (the author, 12 Dec: "Show all bars does nothing on compact"; that
+-- pair went with bar layouts): Interface › Bar's Experience Bar Style greys with Show The Game's Bars, at
+-- once as Show changes, and a greyed row is left as it is. Rings › Look's Tooltip Delay greys with Slice Tooltips Off.
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -20,28 +20,28 @@ function Run(ns)
 	MOCK.uiParentSize = { 1920, 1080 }
 	UI.Open("Interface", "Bar")
 	local page = UI.CurrentPage()
-	local layout, all = Find(page, "Layout"), Find(page, "Show All Bars")
-	check(layout ~= nil and all ~= nil, "Interface › Bar has Layout and Show All Bars")
-	ns.db.bar.layout = "cross"
-	UI.RefreshRow(all)
-	check(not UI.RowDimmed(all), "Layout Cross: Show All Bars can be changed")
-	local alpha = all.frame.label:GetAlpha()
+	local show, style = Find(page, "Show"), Find(page, "Style")
+	check(show ~= nil and style ~= nil, "Interface › Bar has Experience Bar's Show and Style")
+	ns.db.progress.show = "padline"
+	UI.RefreshRow(style)
+	check(not UI.RowDimmed(style), "FamiliarPad Bars: Style can be changed")
+	local alpha = style.frame:GetAlpha()
 	local at
-	for index, choice in ipairs(layout.choices) do
-		if choice[1] == "compact" then
+	for index, choice in ipairs(show.choices) do
+		if choice[1] == "game" then
 			at = index
 		end
 	end
-	UI.ChangeRow(layout, 0, at)
-	equal(ns.db.bar.layout, "compact", "Layout Compact")
-	check(UI.RowDimmed(all), "Layout Compact: Show All Bars is greyed")
-	check(all.frame.label:GetAlpha() < alpha, "and drawn greyed at once, not on the page's next visit")
-	local before = ns.db.bar.all
-	check(not UI.ChangeRow(all, 1), "a greyed row is left as it is")
-	equal(ns.db.bar.all, before, "Show All Bars unchanged")
-	UI.ChangeRow(layout, 0, 1)
-	check(not UI.RowDimmed(all), "back to Cross: it can be changed again")
-	check(math.abs(all.frame.label:GetAlpha() - alpha) < 0.001, "and drawn as before")
+	UI.ChangeRow(show, 0, at)
+	equal(ns.db.progress.show, "game", "Show: The Game's Bars")
+	check(UI.RowDimmed(style), "The Game's Bars: Style is greyed")
+	check(style.frame:GetAlpha() < alpha, "and drawn greyed at once, not on the page's next visit")
+	local before = UI.ProgressBars.Set("style")
+	check(not UI.ChangeRow(style, 1), "a greyed row is left as it is")
+	equal(UI.ProgressBars.Set("style"), before, "Style unchanged")
+	UI.ChangeRow(show, 0, 1)
+	check(not UI.RowDimmed(style), "back to FamiliarPad Bars: it can be changed again")
+	check(math.abs(style.frame:GetAlpha() - alpha) < 0.001, "and drawn as before")
 
 	UI.Open("Rings", "Look")
 	page = UI.CurrentPage()

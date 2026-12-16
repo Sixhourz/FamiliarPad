@@ -69,14 +69,62 @@ function ns.ProfileName(group)
 	return ("%s · %s · %s"):format(UnitName("player") or "?", className, ns.SpecName(group))
 end
 
+-- The bar layout in a profile (Bar Builder): its name, and the bar layout itself when it is the player's own,
+-- so a profile taken to another account brings it. The settings before bar layouts (bar.layout, Show All
+-- Bars) are no longer kept or written: Core/BarLayouts.lua reads them only while nothing is picked.
+local OLD_BAR = { layout = true, all = true }
+local function BarLayoutOf()
+	local M = ns.BarLayouts
+	local name, layout = M.Current()
+	local clean = not M.Ready(name) and M.Validate(layout) or nil
+	return { name = name, layout = clean or nil }
+end
+
+-- A profile's bar layout put in use. The player's own one it carries is kept under its name when that is free
+-- or already holds the same; else under the next free name (never over another of the player's).
+local function UseBarLayout(entry, bar)
+	local M = ns.BarLayouts
+	local name = type(entry) == "table" and entry.name
+	if type(name) ~= "string" then
+		-- (A profile saved before bar layouts: its Layout as the ready-made one of that name.)
+		local old = type(bar) == "table" and ({ cross = "Cross", row = "Row", compact = "Compact" })[bar.layout]
+		if old then
+			M.Pick(old)
+		end
+		return
+	end
+	if type(entry.layout) == "table" and not M.Ready(name) then
+		local clean = M.Validate(entry.layout)
+		if not clean then
+			ns.Log("bind", "profile: its bar layout %s broke a rule, not kept", name)
+			return
+		end
+		local mine = M.Get(name)
+		if not (mine and ns.EncodeText(M.Validate(mine)) == ns.EncodeText(clean)) then
+			name = ns.BarKeep.FreeName(name)
+			if not (name and M.Save(name, clean)) then
+				return
+			end
+		end
+	end
+	if M.Get(name) then
+		M.Pick(name)
+	end
+end
+
 -- What's in use now, as a profile.
 function ns.Snapshot()
+	local bar = Copy(ns.db.bar)
+	for key in pairs(OLD_BAR) do
+		bar[key] = nil
+	end
 	return {
 		version = 1,
 		binds = Copy(ns.Binds()),
 		rings = Copy(ns.char.rings),
 		ringOptions = Copy(ns.char.ringOptions),
-		bar = Copy(ns.db.bar),
+		bar = bar,
+		barLayout = BarLayoutOf(),
 		layout = { ring = Copy(ns.db.layout.ring), ringScale = ns.db.layout.ringScale, locked = Copy(ns.db.layout.locked),
 			mainMenu = Copy(ns.db.layout.mainMenu), mainMenuScale = ns.db.layout.mainMenuScale,
 			snap = ns.db.layout.snap, name = ns.db.layoutInUse },
@@ -143,11 +191,14 @@ function ns.ApplyProfile(snapshot, why)
 	end
 	if type(snapshot.bar) == "table" then
 		for key, value in pairs(snapshot.bar) do
-			if ns.defaults.bar[key] ~= nil or key == "at" then
+			if (ns.defaults.bar[key] ~= nil or key == "at") and not OLD_BAR[key] then
 				ns.db.bar[key] = Copy(value)
 			end
 		end
 		if ns.UI.Bar and ns.UI.Bar.Place then ns.UI.Bar.Place() end
+	end
+	if snapshot.barLayout ~= nil or type(snapshot.bar) == "table" then
+		UseBarLayout(snapshot.barLayout, snapshot.bar)
 	end
 	if type(snapshot.layout) == "table" then
 		ns.db.layout.ring = Copy(snapshot.layout.ring)
@@ -273,6 +324,13 @@ local function Encode(value, out)
 	end
 end
 
+-- (The one text form, also for a bar layout's code: Core/BarKeep.lua.)
+function ns.EncodeText(value)
+	local out = {}
+	Encode(value, out)
+	return table.concat(out)
+end
+
 function ns.ProfileText(snapshot)
 	local out = {}
 	Encode(snapshot, out)
@@ -310,6 +368,18 @@ local function Decode(text, at, depth)
 		return result, at + 1
 	end
 	error("bad text")
+end
+
+-- Read back from at, never run: the value, or nil and why not (damaged, or nested past 20).
+function ns.DecodeText(text, at)
+	local ok, value, stop = pcall(Decode, text, at or 1, 0)
+	if not ok then
+		return nil, "damaged"
+	end
+	if stop ~= #text + 1 then
+		return nil, "damaged" -- (letters after its end: cut from something else, or added to)
+	end
+	return value
 end
 
 -- A shared text can't carry code: a ring's chat slice runs its text as a macro, so from a

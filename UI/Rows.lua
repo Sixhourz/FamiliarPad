@@ -10,7 +10,11 @@
 --   min, max, step, format = fn(value) text, width = wide choice box (two small lines), about = "text", open = fn(), clear = fn(),
 --   icon = fn() texture (a picture before the value), iconColour = fn() r, g, b (its tint),
 --   a choice's third entry: its picture in the choice list, dim = fn() true while it does nothing (greyed,
---   and the pad leaves its value alone: Show For while the Target Tooltip is Off) }
+--   and the pad leaves its value alone: Show For while the Target Tooltip is Off),
+--   a choice with heading = true: a heading in the choice list, never a value (the Bar Layout list's Yours and
+--   Ready-Made), choicesFn = fn() choices: read again each time the list opens, preview = fn(value or nil): the
+--   choice list shows each choice through it as the pointer moves and sets only on Choose (nil: the preview
+--   ends), listOnly: Left / Right leave it alone, only the list changes it (a value with side effects) }
 
 local _, ns = ...
 -- (The lifecycle: on with Gamepad mode. A widget maker: the scripts it sets run on frames under ns.Layer.)
@@ -35,7 +39,7 @@ local function ValueText(row)
 		return value and "On" or "Off"
 	elseif row.kind == "choice" then
 		for _, choice in ipairs(row.choices) do
-			if choice[1] == value then
+			if choice[1] == value and not choice.heading then
 				return choice[2]
 			end
 		end
@@ -680,6 +684,10 @@ local function MakeRow(parent, row, index)
 		-- (Left and Right change it: a mark each side of the box says so, the author's screenshot, 10 Dec.)
 		frame.less = Arrow(frame, frame.box, "LEFT")
 		frame.more = Arrow(frame, frame.box, "RIGHT")
+		if row.listOnly then -- (Left and Right don't change it: no marks saying they do)
+			frame.less:Hide()
+			frame.more:Hide()
+		end
 		frame.box.padlineControl, frame.less.padlineControl = true, true
 		frame:HookScript("OnSizeChanged", FitChoice)
 		frame.value:ClearAllPoints()
@@ -1242,10 +1250,28 @@ end
 
 -- Where a choice row's value is in its list (1 when it is none of them).
 local function ChoiceAt(row)
-	local value, at = row.get(), 1
+	local value, at = row.get(), nil
 	for i, choice in ipairs(row.choices) do
-		if choice[1] == value then
+		if choice[1] == value and not choice.heading then
 			at = i
+		end
+	end
+	if not at then -- (none of them: the first that isn't a heading)
+		for i, choice in ipairs(row.choices) do
+			if not choice.heading then
+				return i
+			end
+		end
+	end
+	return at or 1
+end
+
+-- The next choice that isn't a heading, from at, step by step, wrapping.
+local function NextChoice(list, at, step)
+	for _ = 1, #list do
+		at = (at - 1 + step) % #list + 1
+		if not list[at].heading then
+			return at
 		end
 	end
 	return at
@@ -1261,7 +1287,11 @@ local function Change(row, delta, to)
 		UI.Sound(row.get() and "on" or "off")
 	elseif row.kind == "choice" then
 		local list = row.choices
-		row.set(to ~= nil and list[to][1] or list[(ChoiceAt(row) - 1 + delta) % #list + 1][1])
+		if to == nil and row.listOnly then
+			ns.Log("ui", "%s: only its list changes it", row.label)
+			return false
+		end
+		row.set(to ~= nil and list[to][1] or list[NextChoice(list, ChoiceAt(row), delta >= 0 and 1 or -1)][1])
 	elseif row.kind == "slider" then
 		-- (to: a value straight, from the mouse; else delta steps from where it is)
 		local value = to or ((row.get() or row.min) + delta * (row.step or 1))
@@ -1355,13 +1385,23 @@ local function ListMake(parent)
 		line.text:SetJustifyH("LEFT")
 		line.text:SetWordWrap(false)
 		line.text.padlineMayCut = true -- (About has the whole name)
+		local function Heading()
+			local choice = list.row and list.row.choices[list.top + index - 1]
+			return choice == nil or choice.heading
+		end
 		UI.Mouse.Click(line, function()
+			if Heading() then
+				return
+			end
 			list.at = list.top + index - 1
 			UI.ChoiceListPad("bottom")
 		end)
 		UI.Mouse.Hover(line, function()
-			if list:IsShown() and list.at ~= list.top + index - 1 then
+			if list:IsShown() and list.at ~= list.top + index - 1 and not Heading() then
 				list.at = list.top + index - 1
+				if list.row.preview then
+					list.row.preview(list.row.choices[list.at][1])
+				end
 				ListDraw()
 			end
 		end)
@@ -1398,8 +1438,10 @@ function ListDraw()
 		if choice then
 			line.pic:SetShown(choice[3] ~= nil)
 			line.pic:SetTexture(choice[3])
-			line.text:SetPoint("LEFT", pictures and 56 or 28, 0)
+			-- (A heading: gold words from the left edge, never ticked or picked.)
+			line.text:SetPoint("LEFT", choice.heading and 10 or (pictures and 56 or 28), 0)
 			line.text:SetText(choice[2])
+			line.text:SetTextColor(unpack(choice.heading and C.title or C.text))
 			line.tick:SetShown(at == list.ticked)
 			UI.ListRowOn(line, at == list.at)
 		end
@@ -1428,6 +1470,9 @@ local function ListClose(keep)
 	list.row = nil
 	if row.menu then
 		return -- (a menu of actions: its own page redraws; row.closed on Cancel)
+	end
+	if row.preview then
+		row.preview(nil) -- (the preview ends: chosen, the value is set; cancelled, it was never changed)
 	end
 	if not keep and row.page and row.page.live and row.get() ~= list.old then
 		row.set(list.old)
@@ -1459,6 +1504,9 @@ function UI.OpenChoiceList(row)
 	if not list then
 		ListMake(parent)
 	end
+	if row.choicesFn then
+		row.choices = row.choicesFn()
+	end
 	local frame, count = row.frame, #row.choices
 	if list:GetParent() ~= parent then
 		list:SetParent(parent)
@@ -1469,6 +1517,9 @@ function UI.OpenChoiceList(row)
 	list.at = ChoiceAt(row)
 	list.ticked = row.choices[list.at] and row.choices[list.at][1] == list.old and list.at or nil
 	list.top = list.at
+	if list.at > 1 and row.choices[list.at - 1].heading then
+		list.top = list.at - 1 -- (its heading in view with it)
+	end
 	-- (As wide as the longest name, from the box's width up to the row's.)
 	local longest = 0
 	local probe = list.lines[1].text
@@ -1483,7 +1534,8 @@ function UI.OpenChoiceList(row)
 	local most = math.max(least, (frame:GetWidth() or least) - 24 + (row.menu and 80 or 0))
 	local width = math.floor(math.min(most, math.max(least, longest + 28 + 8 + LIST_INSET * 2 + 4)))
 	local shown = math.min(count, LIST_ROWS)
-	local height = LIST_INSET * 2 + shown * S.smallRow + (count > LIST_ROWS and (S.smallRow - LIST_INSET) or 0)
+	-- (The count's own line under the rows, clear of the last: it sat 2 over it, the layout check, 16 Dec.)
+	local height = LIST_INSET * 2 + shown * S.smallRow + (count > LIST_ROWS and S.smallRow or 0)
 	list:SetSize(width, height)
 	list:ClearAllPoints()
 	-- (Under the box when the page has room below it, else above it.)
@@ -1507,10 +1559,16 @@ function UI.ChoiceListPad(spot)
 	if not UI.ChoiceListShown() then
 		return false
 	end
-	local row, count = list.row, #list.row.choices
+	local row = list.row
 	if spot == "up" or spot == "down" then
-		list.at = (list.at - 1 + (spot == "up" and -1 or 1)) % count + 1
-		if row.page and row.page.live then
+		list.at = NextChoice(row.choices, list.at, spot == "up" and -1 or 1)
+		if list.at < list.top + 1 and list.at > 1 and row.choices[list.at - 1].heading then
+			list.top = list.at - 1 -- (moving up onto the first under a heading: the heading shows too)
+		end
+		if row.preview then
+			row.preview(row.choices[list.at][1]) -- (shown, not set: Choose sets it)
+			UI.Sound("move")
+		elseif row.page and row.page.live then
 			Change(row, 0, list.at) -- (live: each choice shows as the focus reaches it)
 		else
 			UI.Sound("move")

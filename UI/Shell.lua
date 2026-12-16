@@ -593,7 +593,7 @@ function UI.RowHints(page, row)
 		table.insert(list, { "top", "Reset To Default" })
 		table.insert(list, { "bottom", "Change" })
 	elseif row then
-		if row.kind == "toggle" or row.kind == "choice" or row.kind == "slider" then
+		if (row.kind == "toggle" or row.kind == "choice" or row.kind == "slider") and not row.listOnly then
 			table.insert(list, { "dpad", "Change" })
 		end
 		if row.default ~= nil and row.set then

@@ -144,7 +144,7 @@ local function Swatches(list)
 end
 
 local function Hints(asking)
-	return asking and "{bottom} Import    {right} Back" or "{right} Back"
+	return asking and ("{bottom} " .. (type(asking) == "string" and asking or "Import") .. "    {right} Back") or "{right} Back"
 end
 
 function UI.ShowText(title, text, note, swatches)
@@ -307,7 +307,8 @@ function UI.ShowLines(title, text, note, swatches)
 	return box
 end
 
-function UI.AskText(title, note, done)
+-- (yes: the word for {bottom}, Import if nil: Rename's box says Save.)
+function UI.AskText(title, note, done, yes)
 	if not box then
 		Make()
 	end
@@ -320,7 +321,7 @@ function UI.AskText(title, note, done)
 	scroll:SetPoint("BOTTOMRIGHT", -40, 50)
 	box.title:SetText(title)
 	box.note:SetText(note or "")
-	box.hints:SetText(Hints(true))
+	box.hints:SetText(Hints(yes or true))
 	if box.list then box.list:Hide() end
 	scroll:Show()
 	box:Show()

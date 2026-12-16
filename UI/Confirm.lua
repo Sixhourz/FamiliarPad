@@ -13,6 +13,8 @@
 --   how.short: the prompt line's word for yes in hold mode ("Hold to Reset").
 --   how.hold: yes is done by holding Cross until the hold ring fills (HOLD_SECONDS), the ring of
 --     a Hold on the bar (UI.Slot.HoldTimer); letting go early does nothing (Reset Everything).
+--   how.one: one button, yes alone (named for what it is: "OK"), when there is nothing to choose
+--     between: a box that only tells (Not Imported, on Interface › Bar). Cross or Circle closes it.
 
 local _, ns = ...
 -- (The lifecycle: on with Gamepad mode; its frames hang from ns.Layer.)
@@ -204,7 +206,9 @@ function UI.Confirm(title, text, yes, onYes, how)
 	box.buttons[2]:SetWidth(how.hold and math.max(BUTTON_W, box.buttons[2].text:GetStringWidth() + RING + 40) or BUTTON_W)
 	box.holder:SetShown(how.hold and true or false)
 	box.hold = how.hold
-	box.onYes, box.at = onYes, how.yesFirst and 2 or 1
+	box.one = how.one and true or nil
+	box.buttons[1]:SetShown(not box.one)
+	box.onYes, box.at = onYes, (how.yesFirst or how.one) and 2 or 1
 	-- The changes listed: the first LIST_MOST, then how many more.
 	local changes = how.changes or {}
 	local shown = math.min(#changes, LIST_MOST)
@@ -234,10 +238,15 @@ function UI.Confirm(title, text, yes, onYes, how)
 		+ box.hints:GetStringHeight() + 24
 	box.panel:SetHeight(math.ceil(height))
 	local yesHint = how.hold and ("Hold to " .. (how.short or yes)) or "Choose"
-	box.hints:SetText(("{dpadlr} Move      {bottom} %s      {right} Cancel"):format(yesHint))
+	if box.one then
+		box.hints:SetText(("{bottom} %s"):format(yes))
+		UI.SetHints({ { "bottom", yes } })
+	else
+		box.hints:SetText(("{dpadlr} Move      {bottom} %s      {right} Cancel"):format(yesHint))
+		UI.SetHints({ { "dpad", "Move" }, { "bottom", yesHint }, { "right", "Cancel" } })
+	end
 	Draw()
 	box:Show()
-	UI.SetHints({ { "dpad", "Move" }, { "bottom", yesHint }, { "right", "Cancel" } })
 	ns.Log("ui", "confirm asks: %s%s", title, #changes > 0 and (" (" .. #changes .. " changes)") or "")
 	return box
 end
@@ -256,14 +265,14 @@ function UI.ConfirmPad(spot)
 		return false
 	end
 	if spot == "dleft" or spot == "dright" then
-		box.at = spot == "dleft" and 1 or 2
+		box.at = (spot == "dright" or box.one) and 2 or 1
 		Draw()
 	elseif spot == "bottom" and box.hold and box.at == 2 then
 		box.Hold() -- (yes only once the ring is full; Cancel still takes one press)
 	elseif spot == "bottom" then
 		box.Choose()
 	elseif spot == "right" then
-		box.at = 1
+		box.at = box.one and 2 or 1 -- (one button: Circle does what it does, it only closes)
 		box.Choose()
 	elseif spot == "menu" then
 		box.onYes = nil

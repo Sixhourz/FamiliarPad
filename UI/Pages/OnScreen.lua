@@ -123,6 +123,218 @@ local function Times(value)
 	return value and ("%.2fx"):format(value) or ""
 end
 
+-- Bar Layout and its rows (Bar Builder, board 1 and 4; Core/BarLayouts.lua's contract, Core/BarKeep.lua).
+-- The list: the player's own first under Yours, then Ready-Made. The pointer moving down it shows each one on
+-- the real bar (M.Preview: settings untouched); Choose uses it (M.Pick: the settings it holds go with it).
+local Layouts = ns.BarLayouts
+
+local function LayoutChoices()
+	local own, ready = {}, {}
+	for _, entry in ipairs(Layouts.List()) do
+		table.insert(entry.ready and ready or own, { entry.name, entry.name })
+	end
+	local list = {}
+	if #own > 0 then
+		table.insert(list, { "", "Yours", heading = true })
+		for _, choice in ipairs(own) do
+			table.insert(list, choice)
+		end
+		table.insert(list, { "", "Ready-Made", heading = true })
+	end
+	for _, choice in ipairs(ready) do
+		table.insert(list, choice)
+	end
+	return list
+end
+
+local function Mine()
+	local name = Layouts.Current()
+	return not Layouts.Ready(name), name
+end
+
+-- After a change on the page: every row reads again, and rows that come and go (Undo, Your Bar Layouts')
+-- are laid out again. The pick stays where it was, or goes to Bar Layout when its row went.
+local function Again(page)
+	local bar = page.layoutRow
+	if bar then
+		bar.choices = LayoutChoices()
+	end
+	for _, row in ipairs(page.rows) do
+		if row.frame then
+			UI.RefreshRow(row)
+		end
+	end
+	local selected = page.rows[page.selected or 1]
+	if selected and not UI.RowShown(selected) and bar then
+		for index, row in ipairs(page.rows) do
+			if row == bar then
+				page.selected = index
+			end
+		end
+	end
+	UI.Select(page, page.selected or 1)
+end
+
+-- A setting the bar layout in use switched on (M.HOLDS, part D): one row each, under Bar Layout, while held.
+local function HeldRows(page)
+	local rows = {}
+	for _, hold in ipairs(Layouts.HOLDS) do
+		local function Held()
+			for _, key in ipairs(Layouts.Held()) do
+				if key == hold.key then
+					return true
+				end
+			end
+			return false
+		end
+		table.insert(rows, { label = hold.label or hold.key, kind = "text", indent = true, shown = Held,
+			get = function()
+				local value = hold.Get()
+				local words = hold.Text and hold.Text(value) or (value == true and "On") or (value == false and "Off") or tostring(value)
+				return words .. " · Set by This Bar Layout"
+			end,
+			open = hold.Open, openLabel = hold.Open and "Go To Setting" or nil,
+			about = (hold.about and (hold.about .. "\n\n") or "")
+				.. "This bar layout turned it on. Another bar layout puts it back as you had it, unless you change it meanwhile." })
+	end
+	return rows
+end
+
+local function UndoText()
+	local left, why = ns.BarKeep.UndoLeft()
+	if not left then
+		return ""
+	end
+	return ("%s · %d min Left"):format(why or "Change", math.ceil(left / 60))
+end
+
+-- Not Imported: one button, the rule that broke and the next step (the UI/UX review, 16 Dec).
+local function NotImported(why, next)
+	local found, what, most = why:match("^(%d+) ([%a ]+): at most (%d+)$")
+	local rule
+	if found then
+		rule = ("Rule: at most %s %s.\nFound: %s %s."):format(most, what, found, what)
+	else
+		rule = "Why: " .. why .. "."
+	end
+	UI.Confirm("Not Imported", "This code breaks a rule, so nothing was changed.\n\n" .. rule .. "\n\n" .. next, "OK", nil, { one = true })
+end
+
+local function BarLayoutRows(page)
+	local bar = {
+		label = "Bar Layout", kind = "choice", width = 200, listOnly = true, default = "Cross",
+		choicesFn = LayoutChoices, choices = LayoutChoices(),
+		get = function() return (Layouts.Current()) end,
+		set = function(name)
+			Layouts.Pick(name)
+			ns.Log("ui", "bar layout: %s", tostring(name))
+			Again(page)
+		end,
+		preview = function(name) Layouts.Preview(name) end,
+		about = "Which bar is on your screen. The list shows each one on the bar as you move; {bottom} uses it.",
+	}
+	page.layoutRow = bar
+	local rows = { bar }
+	for _, row in ipairs(HeldRows(page)) do
+		table.insert(rows, row)
+	end
+	table.insert(rows, { label = "Customize Bar", kind = "text", get = function() return "Open \226\128\186" end,
+		open = function()
+			local builder = UI.BarBuilder
+			if not (builder and builder.Open) then
+				ns.Log("ui", "customize bar: not built yet")
+				UI.ShowResult(page, "Customize Bar isn't in this version yet.")
+				return
+			end
+			builder.Open()
+		end,
+		about = "Opens the bar on your screen to change it: groups, their buttons, art. A ready-made bar layout is copied first and never changed." })
+	table.insert(rows, { label = "Undo", kind = "text", indent = true, follows = true,
+		shown = function() return ns.BarKeep.UndoLeft() ~= nil end,
+		get = UndoText, openLabel = "Undo",
+		open = function()
+			local _, why = ns.BarKeep.UndoLeft()
+			if ns.BarKeep.Undo() then
+				Again(page)
+				UI.ShowResult(page, ("Undone: %s. The bar layout is as it was before."):format(why or "the change"))
+			end
+		end,
+		about = "Puts the bar layout back as it was before the last Customize Bar, Delete or Import. Here for 10 minutes, on this character." })
+	table.insert(rows, { label = "Quick Bind", kind = "text", get = function() return "Open \226\128\186" end,
+		open = function() UI.QuickBind.Enter({ back = page }) end,
+		about = "Changes what a slot does, on the bar as it is. The same Quick Bind as on Keybindings." })
+	table.insert(rows, { label = "Used By", kind = "choice", width = 200,
+		choices = { { "all", "Every Spec" }, { "spec", "This Spec Only" } },
+		get = function() return Layouts.UsedBy() end,
+		set = function(mode)
+			Layouts.SetUsedBy(mode)
+			Again(page)
+		end,
+		about = "Every Spec: one bar layout for all of this character's specs.\nThis Spec Only: this spec keeps its own; the others stay on the shared one." })
+	return rows
+end
+
+-- Your Bar Layouts: Import alone until the bar layout in use is the player's own; then Rename, Share, Import,
+-- Delete, in that order (the UI/UX review: with a ready-made one picked, Rename and Delete named another).
+local function YourRows(page)
+	local function Own()
+		return (Mine())
+	end
+	local function Name()
+		local _, name = Mine()
+		return name .. " \226\128\186"
+	end
+	return {
+		{ label = "Rename", kind = "text", shown = Own, get = Name,
+			open = function()
+				local _, old = Mine()
+				UI.AskText("Rename Bar Layout", "A name of yours for this bar layout, then {bottom} (or Enter).", function(text)
+					local ok, why = Layouts.Rename(old, text)
+					Again(page)
+					UI.ShowResult(page, ok and ("Renamed %s to %s."):format(old, (Layouts.Current())) or ("Not renamed: %s."):format(why))
+				end, "Save")
+				local box = UI.TextBox()
+				if box and box.edit then
+					box.edit:SetText(old)
+				end
+			end,
+			about = "Gives this bar layout a name of yours, up to 32 letters. Every spec using it keeps it." },
+		{ label = "Share", kind = "text", shown = Own, get = function() return "Show Code \226\128\186" end,
+			open = function()
+				local _, name = Mine()
+				UI.ShowText("Share: " .. name, ns.BarKeep.Code(name),
+					"The code is selected: copy it with Ctrl+C (on a Steam Deck, the Steam keyboard's copy). The game gives add-ons no clipboard, so the pad alone can't copy it.")
+			end,
+			about = "This bar layout as a code to copy: its name, pieces and their settings. No spells, no character." },
+		{ label = "Import", kind = "text", get = function() return "Paste Code \226\128\186" end,
+			open = function()
+				UI.AskText("Import a Bar Layout", "Paste a FamiliarPad bar layout's code, then {bottom} (or Enter). Ctrl+V pastes.", function(text)
+					local name, why, next = ns.BarKeep.Import(text)
+					Again(page)
+					if name then
+						UI.ShowResult(page, ("Imported as %s, and in use. Undo takes it back."):format(name))
+					else
+						NotImported(why, next)
+					end
+				end)
+			end,
+			about = "Reads a shared code and uses it, under its name or the next free one: yours are never replaced. A code that breaks a rule changes nothing." },
+		{ label = "Delete", kind = "text", shown = Own, get = Name,
+			open = function()
+				local _, name = Mine()
+				UI.Confirm("Delete Bar Layout", ("Delete %s? Every spec using it goes back to Cross. Undo brings it back for 10 minutes."):format(name),
+					"Delete", function()
+						ns.BarKeep.Before("Delete", name)
+						Layouts.Delete(name)
+						Layouts.Pick((Layouts.Current())) -- (the settings it held go back with it)
+						Again(page)
+						UI.ShowResult(page, ("Deleted %s. Undo brings it back."):format(name))
+					end)
+			end,
+			about = "Deletes this bar layout. Every spec using it goes back to Cross. Undo brings it back for 10 minutes." },
+	}
+end
+
 local TIME = { min = 0, max = 1, step = 0.01, format = Seconds, time = true } -- (time: Live may slow it, UI/Live.lua)
 local ALPHA = { min = 0, max = 1, step = 0.05, format = Share }
 
@@ -140,7 +352,12 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Bar",
 	title = "Bar",
-	sub = "FamiliarPad's bar: four bars of eight, one for each set, like Forever's.",
+	sub = "FamiliarPad's bar: pick a bar layout, or build your own from groups and art.",
+	Show = function(page)
+		if page.layoutRow then
+			Again(page) -- (a change made elsewhere, Customize Bar or a profile, read again)
+		end
+	end,
 	live = {
 		side = "left",
 		note = function()
@@ -194,13 +411,11 @@ UI.AddPage({
 	Build = function(page, frame)
 		UI.StandardPage(page, frame, {
 			{
-				{ "Bar", {
+				{ "Bar", BarLayoutRows(page) },
+				{ "Your Bar Layouts", YourRows(page) },
+				{ "Look", {
 					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times }),
-					Row("choice", "Layout", "layout", "How the four bars sit. Cross: as Forever's. Row: side by side. Compact: one bar, the set held.",
-						{ choices = { { "cross", "Cross" }, { "row", "Row" }, { "compact", "Compact" } } }),
-					Row("toggle", "Show All Bars", "all", "All four bars at once. Off: only the bar of the set held. Greyed with Layout Compact, which is one bar, the set held.",
-						{ dim = function() return ns.db.bar.layout == "compact" end }),
 					Row("toggle", "Show Empty Slots", "empty", "Slots with nothing bound still show, so you can see where things go."),
 					Row("toggle", "Button Prompts", "prompts", "Each button's picture on its slot, on the bar held."),
 				} },
