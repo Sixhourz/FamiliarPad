@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "hated-wow": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "hated-wow-mcp@0.6.1"],
+      "env": {
+        "WOW_DEFAULT_FLAVOR": "forever",
+        "WOW_ADDON_PATH": "C:\\Program Files (x86)\\World of Warcraft\\_forever_\\Interface\\AddOns"
+      }
+    },
+    "wow-api": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@nighthawk42/wow-api-mcp@0.2.29"],
+      "env": {
+        "WOW_API_MCP_FLAVOR": "forever"
+      }
+    }
+  }
+}

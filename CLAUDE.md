@@ -144,6 +144,9 @@ tests (it runs them when no pass is recorded). Never skip them with `--no-verify
 recurring jobs are in `.claude/skills/` (`review-build`, `draw-board`, `read-saved-file`).
 
 The hated-wow MCP is pinned at 0.6.1: never `@latest` or another version without the author's OK.
+wow-api-mcp (`.mcp.json`, Forever 1.60.1 API data) is pinned at 0.2.29, the version whose code was read
+(16 Dec): look up whether a call or event exists in Forever before building on it. Same rule: no other version
+without the author's OK.
 
 The game's stand-in (mock_wow, mock_secure, widget_api, the write guard) lives in ForeverTwin, not here. A fact
 about the game in general goes there with its test (its CLAUDE.md); then move the pin here once the full suite
