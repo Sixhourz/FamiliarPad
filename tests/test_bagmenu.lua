@@ -95,8 +95,17 @@ function Run(ns)
 	equal(On("PAD1"), "CLICK TestBagFooter_PAD1:LeftButton", "Cross stays the game's")
 
 	-- 2.
+	GameTooltip:SetOwner(UIParent)
+	GameTooltip:Show() -- (the item's tooltip, as the pointer landed)
 	Triangle()
 	check(Menu.IsOpen(), "{top} opens the list")
+	-- (The item tooltip drew over the list, the author's screenshot 16 Dec: it goes while the list is open,
+	-- also when the cell's own update shows it again with its comparison.)
+	check(not GameTooltip:IsShown(), "the item tooltip goes as the list opens")
+	GameTooltip:Show()
+	GameTooltip_ShowCompareItem(GameTooltip)
+	check(not GameTooltip:IsShown(), "and again when the cell's update shows it")
+	check(not GameTooltip.shoppingTooltips[1].shown, "its comparison too")
 	equal(Rows(), "quickbind inspect share destroy", "a sword: Quick Bind, Inspect, Share in Chat, Destroy Item")
 	equal(MOCK.footer and MOCK.footer.PAD4, nil, "the game's More Actions didn't open")
 	contains(ns.LogText(), "bag item menu: open on Venomstrike", "on the item pointed at")

@@ -412,6 +412,38 @@ local function Make()
 	screen.Keys(frame, keys, "bottom", Pad, { top = true })
 end
 
+-- The item tooltip goes while the list is open: it draws in the tooltip layer, over the list. The
+-- cell's own update shows it again every 0.2 s (containerframe.lua 5613773, UpdateTooltip:
+-- SetBagItem, then the comparison), so it is hidden again each time it shows. It comes back when the
+-- pointer next moves.
+local function QuietTip()
+	if not Menu.IsOpen() then
+		return
+	end
+	local tip = rawget(_G, "GameTooltip")
+	if tip and tip:IsShown() then
+		tip:Hide()
+	end
+	for _, shopping in ipairs(tip and type(tip.shoppingTooltips) == "table" and tip.shoppingTooltips or {}) do
+		if shopping.Hide then
+			shopping:Hide()
+		end
+	end
+end
+Menu.QuietTip = QuietTip
+local tipHooked = false
+local function HookTip()
+	local tip = rawget(_G, "GameTooltip")
+	if tipHooked or not (tip and tip.HookScript) then
+		return
+	end
+	tipHooked = true
+	part.HookScript(tip, "OnShow", QuietTip)
+	if rawget(_G, "GameTooltip_ShowCompareItem") then
+		part.Hook("GameTooltip_ShowCompareItem", QuietTip)
+	end
+end
+
 -- Opens the list for the item under the game's pointer (UI/GameBind.lua's {top}).
 local function OpenNow()
 	if not Menu.Wanted() then
@@ -438,6 +470,8 @@ local function OpenNow()
 	frame.name:SetTextColor(r, g, b)
 	Place(cell)
 	frame:Show()
+	HookTip()
+	QuietTip()
 	Draw()
 	ns.Log("ui", "bag item menu: open on %s (%d rows)", name, #rows)
 	if UI.GameBind then

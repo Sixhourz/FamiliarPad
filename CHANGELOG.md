@@ -12,6 +12,7 @@ Plain words: what a player notices, not what the code does.
 - `/fpad debug copy` (and Help › Debug › Copy Log) showed an empty box when the log was long. It now shows the newest lines a page at a time (the left shoulder button for older, the right for newer), each page headed with FamiliarPad's version, the game, the device and the other add-ons. With Debug off and nothing recorded, it shows the in-game check's results instead of nothing.
 - Moving through the bags with Immersion Mode on: FamiliarPad no longer looks over every other add-on's window every two seconds while the pointer is up (everything shows then anyway), so nothing of FamiliarPad's runs on a timer under the bag.
 - The item tooltip in the bags now sits beside the bag, as Interface › Bags › Tooltip Beside the Bag says, instead of over the bag's top corner.
+- The item tooltip no longer covers the bag's item menu (Triangle): it hides while the menu is open and comes back when the pointer moves.
 - `/fpad perf` now also names the add-ons that cost the most a frame just now, and with Debug on the log writes that list every 5 seconds while the bag or another game window has the controller, so a slow moment can be put on the add-on that made it.
 - Quick Bind: holding L1 or R1 to look at its set and letting go without pressing anything no longer picks L1 or R1. Only a quick tap (let go within Hold Time, Keybindings › Config) picks the shoulder itself.
 

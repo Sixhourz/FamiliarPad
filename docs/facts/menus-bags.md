@@ -75,3 +75,8 @@
   `ANCHOR_NONE` before their own points, as `GameTooltip_SetDefaultAnchor` does); FamiliarPad's "beside the bag"
   now sets `ANCHOR_NONE` first. Not seen in the game yet.
   Twin: tests/test_gamebags.lua "the anchor type the game set is taken off, so the point holds".
+- **The item tooltip over FamiliarPad's item menu (the author's screenshot, 16 Dec).** GameTooltip is in the
+  tooltip layer, over the item menu's FULLSCREEN_DIALOG frame, and the cell's `UpdateTooltip` shows it again
+  about every 0.2 s (`SetBagItem`, then `GameTooltip_ShowCompareItem`). While the menu is open FamiliarPad hides
+  it on each show and after each comparison (UI/BagMenu.lua `QuietTip`). Not seen in the game yet.
+  Twin: tests/test_bagmenu.lua "and again when the cell's update shows it".
