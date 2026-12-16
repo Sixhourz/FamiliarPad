@@ -17,6 +17,6 @@ jobs:
       - run: python -m pip install lupa
       # luacheck (verify.py runs it on FamiliarPad's files; required here, skipped with a line where it's missing)
       - run: sudo apt-get install -y -q lua5.1 liblua5.1-0-dev luarocks && sudo luarocks install luacheck
-      - run: python tests/verify.py
+      - run: python tests/verify.py --jobs 4
         env:
           FAMILIARPAD_LUACHECK: required

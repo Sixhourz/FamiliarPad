@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install lupa
-      - run: python tests/verify.py
+      - run: python tests/verify.py --jobs 4
       # Stops here, before anything is uploaded, if the tag isn't vX.Y.Z(-beta.N), the TOC's
       # X-Curse-Project-ID is still the placeholder 0, or the token secret is missing.
       - run: python tools/release_check.py "$GITHUB_REF_NAME" FamiliarPad.toc

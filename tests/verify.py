@@ -1,6 +1,6 @@
 """FamiliarPad tests: run the addon in a stand-in for the WoW Forever client and click through it.
 
-Usage:  python tests/verify.py [words]
+Usage:  python tests/verify.py [--jobs N] [words]
 (With words, only the test files whose names contain one: verify.py quests zones.)
 Needs the lupa Python package (python -m pip install lupa).
 
@@ -1563,32 +1563,58 @@ def run_python(test):
         return [f"{type(error).__name__}: {error}"], 0
 
 
+def run_one(test):
+    """One test file in this process: (failures, checks, skip reason, undecided write-guard catches)."""
+    SKIPS.clear()
+    UNDECIDED_HITS.clear()
+    failures, checks = run(test) if test.suffix == ".lua" else run_python(test)
+    return failures, checks, SKIPS.get(test.name), list(UNDECIDED_HITS)
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     # (A test_*.py is a test of a tool in tools/: its run() gives its failures and its checks.)
     tests = sorted(TESTS.glob("test_*.lua")) + sorted(TESTS.glob("test_*.py"))
+    # --jobs N: the test files N at a time, each in its own process (the full suite serially is over 30 min).
+    args = sys.argv[1:]
+    jobs = 1
+    if "--jobs" in args:
+        at = args.index("--jobs")
+        jobs = max(1, int(args[at + 1]))
+        del args[at:at + 2]
     # verify.py quests zones: only the test files with any of those words in their names.
-    if len(sys.argv) > 1:
-        tests = [test for test in tests if any(word in test.stem for word in sys.argv[1:])]
+    if args:
+        tests = [test for test in tests if any(word in test.stem for word in args)]
     failed = 0
     problems = source_problems() + luacheck_problems()
     for problem in problems:
         print("FAIL", problem)
     failed += 1 if problems else 0
-    for test in tests:
-        failures, checks = run(test) if test.suffix == ".lua" else run_python(test)
+    undecided = {}
+    if jobs > 1:
+        import multiprocessing
+        pool = multiprocessing.Pool(jobs, maxtasksperchild=1)
+        results = pool.imap(run_one, tests)
+    else:
+        results = map(run_one, tests)
+    for test, (failures, checks, skipped, hits) in zip(tests, results):
+        undecided.update(dict.fromkeys(hits, True))
         if failures:
             failed += 1
             print(f"FAIL {test.name}")
             for failure in failures:
                 print("   ", failure)
-        elif test.name in SKIPS:
-            print(f"skip {test.name}: {SKIPS[test.name]}")
+        elif skipped:
+            print(f"skip {test.name}: {skipped}")
         else:
             print(f"ok   {test.name} ({checks} checks)")
-    if UNDECIDED_HITS:
-        print(f"\nwrite guard: {len(UNDECIDED_HITS)} catches not yet ruled on passed (tests/guard_allow.lua): " + "; ".join(UNDECIDED_HITS))
+        sys.stdout.flush()
+    if jobs > 1:
+        pool.close()
+        pool.join()
+    if undecided:
+        print(f"\nwrite guard: {len(undecided)} catches not yet ruled on passed (tests/guard_allow.lua): " + "; ".join(undecided))
     print(f"\n{len(tests) - failed} of {len(tests)} test files passed")
     sys.exit(1 if failed else 0)
 

@@ -21,6 +21,16 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 - Nothing counts as working until it is seen in the game. Say exactly what was tested where.
 - An in-game failure is closed only when the twin shows it: a test that fails with the fix taken out, named
   on its fact in `docs/facts/` as `Twin: tests/<file> "<check message>"` (restructure plan, 12 Dec).
+- Don't stop after each piece for his OK (the author, 10 Dec): mock up, review, build, test, move on; he
+  tests everything in the game at the end of the day from one checklist. A product choice goes to him as
+  a decision card, and work goes on with the recommended option meanwhile.
+- The spec doc and the mockups are kept up to date with the build, and his comments on them are answered
+  (the author, 8 Dec).
+- Screens are checked against the UI/UX rules and their 24-question review
+  (https://claude.ai/artifact/SLZBygfmDGT9t1wTer9rXr). Speed is measured with the game's profiler
+  (`C_AddOnProfiler.GetAddOnMetric`), not guessed.
+- After a big build, run the `review-build` skill before telling him it's ready (a fresh read, so he is not
+  the first tester); not on every push.
 - When something doesn't work in the game, find out how Controller Forever does it before the
   next attempt, and do it that way (the author, 9 Dec). Check it first too when building something it
   already has. Rule 1 still holds: facts only, own code.
@@ -120,9 +130,20 @@ then the packager). Never push a `v*` tag without the author's go: it publishes 
 
 ```
 python -m pip install lupa
-python tests/verify.py      # the engine (Sixhourz/ForeverTwin) at $FOREVER_TWIN or ../ForeverTwin,
-                            # at the commit in tests/TWIN_VERSION
+python tests/verify.py --jobs 4   # the full suite, 4 files at a time (serially it is over 30 min);
+                                  # the engine (Sixhourz/ForeverTwin) at $FOREVER_TWIN or ../ForeverTwin,
+                                  # at the commit in tests/TWIN_VERSION
+python tests/verify.py words      # only the test files whose names hold one of the words
+python .githooks/guard.py test    # the full suite, and a record that this exact tree passed
 ```
+
+The git hooks in `.githooks/` (on in a clone with `git config core.hooksPath .githooks`; the cloud setup
+does it) stop a commit or push whose author isn't Sixhourz, that carries a personal name, that pushes a
+`v*` tag (only with the author's written go, then `ADDONS_RELEASE_OK=1`), or whose tree hasn't passed the
+tests (it runs them when no pass is recorded). Never skip them with `--no-verify`. Skills for this repo's
+recurring jobs are in `.claude/skills/` (`review-build`, `draw-board`, `read-saved-file`).
+
+The hated-wow MCP is pinned at 0.6.1: never `@latest` or another version without the author's OK.
 
 The game's stand-in (mock_wow, mock_secure, widget_api, the write guard) lives in ForeverTwin, not here. A fact
 about the game in general goes there with its test (its CLAUDE.md); then move the pin here once the full suite

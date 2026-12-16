@@ -10,3 +10,5 @@ ignore:
   - docs
   - CLAUDE.md
   - .github
+  - .githooks
+  - .claude

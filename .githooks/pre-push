@@ -1,0 +1,4 @@
+#!/bin/sh
+# Standing rules check: see guard.py. Never skip it with --no-verify.
+PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
+exec "$PY" "$(dirname "$0")/guard.py" pre-push "$@"

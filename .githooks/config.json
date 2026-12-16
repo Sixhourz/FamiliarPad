@@ -1,0 +1,5 @@
+{
+  "test": "python tests/verify.py --jobs 4",
+  "author": "Sixhourz <50267605+Sixhourz@users.noreply.github.com>",
+  "private_names": true
+}
