@@ -362,14 +362,19 @@ function E.AddButton(group, b)
 		return b
 	end
 	group.buttons = group.buttons or {}
-	-- (Beside the group's right end, after the buttons added before it.)
-	local extra = 0
-	for _, entry in ipairs(group.buttons) do
-		if not Has(order, entry.b) and not entry.shows then
-			extra = extra + 1
+	-- (Where its arrangement has a place for it, there; else one step past the right-most button as drawn.)
+	if M.ARRANGEMENTS[group.start or "forever"].rest[b] then
+		table.insert(group.buttons, { b = b })
+		return b
+	end
+	local right, half = nil, 0
+	for _, button in ipairs(M.Buttons(group)) do
+		local edge = button.x + 18 * (button.size or 1)
+		if not right or edge > right then
+			right, half = edge, 18 * (button.size or 1)
 		end
 	end
-	table.insert(group.buttons, { b = b, x = 125 + 36 * extra, y = 0 })
+	table.insert(group.buttons, { b = b, x = math.floor((right or 0) + 4 + 18 + 0.5), y = 0 })
 	return b
 end
 
