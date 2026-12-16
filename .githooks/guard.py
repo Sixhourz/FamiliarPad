@@ -7,6 +7,8 @@ The hooks (pre-commit, commit-msg, pre-push) call this file. A push is stopped w
   - a commit's author is not the one in .githooks/config.json,
   - a release tag (v*) is pushed without ADDONS_RELEASE_OK=1 (set it only after the author's written go),
   - the pushed tree has not passed the tests (it runs them if no pass is recorded for that tree),
+  - a commit message breaks the standard Git form (checked at commit: subject of 50 characters or fewer,
+    no full stop, a blank line, body wrapped at 72, what changed and why rather than who asked),
   - "private_names" is on and a name from `git config --get-all addons.privatename` shows in an added
     line, a commit message or an author. The names live in git config, never in a repo file.
 Never bypass with --no-verify. Turned on per clone by `git config core.hooksPath .githooks`.
@@ -41,6 +43,46 @@ def names():
         return []
     out = git("config", "--get-all", "addons.privatename", check=False)
     return [n.strip().lower() for n in out.splitlines() if n.strip()]
+
+
+SESSION_LINK = re.compile(r"^\s*Claude-Session:|claude\.ai/code/session_", re.I | re.M)
+
+
+def link_hits(text, where):
+    if SESSION_LINK.search(text):
+        return [f"{where} carries a Claude-Session line or claude.ai session link: take it out "
+                "(keep Co-Authored-By)"]
+    return []
+
+
+# Standard Git messages: an imperative subject of 50 characters or fewer, a blank line, then a body
+# wrapped at 72 that says what changed and why. Never the conversation that led to it.
+TALK = re.compile(r"\bthe author(?:'s)? (?:said|says|asked|wants|wanted|approved|OK'd|chose|picked)\b"
+                  r"|\bhe (?:said|asked|wants|wanted|approved)\b|\byou asked\b|\bas asked\b", re.I)
+TRAILER = re.compile(r"^[A-Za-z][\w-]*: \S")
+
+
+def style_hits(text):
+    lines = text.rstrip().splitlines()
+    if not lines or re.match(r"(Merge|Revert|fixup!|squash!|amend!)", lines[0]):
+        return []
+    subject, problems = lines[0], []
+    if len(subject) > 50:
+        problems.append(f"the subject is {len(subject)} characters: keep it to 50 or fewer, "
+                        "in the imperative (\"Add the API check\", not \"Added ...\")")
+    if subject.endswith("."):
+        problems.append("the subject ends with a full stop: take it out")
+    if len(lines) > 1 and lines[1].strip():
+        problems.append("the second line must be blank, between the subject and the body")
+    for number, line in enumerate(lines[2:], 3):
+        if len(line) > 72 and not TRAILER.match(line) and "://" not in line:
+            problems.append(f"line {number} is {len(line)} characters: wrap the body at 72")
+            break
+    people = git("config", "--get-all", "addons.privatename", check=False).split()
+    if TALK.search(text) or any(re.search(r"\b" + re.escape(n) + r"\b", text, re.I) for n in people):
+        problems.append("the message retells the conversation (who said or asked what): "
+                        "say what changed and why instead")
+    return problems
 
 
 def name_hits(text, where):
@@ -95,7 +137,10 @@ def pre_commit():
 
 
 def commit_msg(path):
-    problems = name_hits(open(path, encoding="utf-8", errors="replace").read(), "the commit message")
+    text = open(path, encoding="utf-8", errors="replace").read()
+    text = "\n".join(l for l in text.splitlines() if not l.startswith("#"))
+    problems = (link_hits(text, "the commit message") + name_hits(text, "the commit message")
+                + style_hits(text))
     if problems:
         stop(problems)
 
@@ -118,6 +163,7 @@ def pre_push():
         for c in git("rev-list", local_sha, *since).split():
             author = git("log", "-1", "--format=%an <%ae>", c).strip()
             problems += author_problem(author, f"commit {c[:10]}")
+            problems += link_hits(git("log", "-1", "--format=%B", c), f"commit {c[:10]}")
             if names():
                 problems += name_hits(git("log", "-1", "--format=%an%n%cn%n%B", c), f"commit {c[:10]}")
         if names() and remote_sha != ZERO:

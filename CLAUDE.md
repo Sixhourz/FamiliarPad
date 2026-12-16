@@ -61,6 +61,9 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    3440x1440, with the longest names.
 5. Every atlas is in `KNOWN_ATLASES` in `tests/verify.py` with where it was seen.
 6. Commits: author Sixhourz with the GitHub no-reply email (50267605+Sixhourz@users.noreply.github.com), plus a Co-Authored-By line for Claude.
+   Messages in Git's standard form: an imperative subject of 50 characters or fewer, a blank line, then a
+   body wrapped at 72 that says what changed and why, never the conversation (who asked or said what).
+   The commit-msg hook checks it.
    Work goes to `main` once tests pass. Commits made on the author's PC need his written go-ahead.
 7. Never ask for, print or write the CurseForge token; it lives only in GitHub secrets.
 8. A button is never spelled out in a text the player sees: name it as a token (`{lt}`, `{bottom}`,
