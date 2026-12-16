@@ -32,6 +32,7 @@ ns.defaults.spellbookQuickBind = true
 
 local SQUARE = rawget(_G, "GAMEPAD_FACE_LEFT") or "PAD3"
 local TRIANGLE = rawget(_G, "GAMEPAD_FACE_TOP") or "PAD4"
+local RSTICK = "PADRSTICK" -- (the tracker's Sort Quests, UI/TrackerMenu.lua)
 
 local owner -- FamiliarPad's button the two keys click: the button is its own binding owner
 local held = {} -- key -> true while FamiliarPad has it
@@ -94,6 +95,9 @@ end
 -- Whether the spellbook's {left} / {top} are FamiliarPad's now; {top} also in the game's bag, on
 -- an item: FamiliarPad's item menu (UI/BagMenu.lua).
 local function Wanted(key)
+	if key == RSTICK then
+		return UI.TrackerMenu and UI.TrackerMenu.Wanted() or false
+	end
 	if key == TRIANGLE and ((UI.BagMenu and UI.BagMenu.Wanted()) or (UI.BagMoves and (UI.BagMoves.Holding() or UI.BagMoves.CleanWanted()))) then
 		return true
 	end
@@ -118,7 +122,7 @@ function GameBind.Refresh()
 	if not owner or InCombatLockdown() then
 		return
 	end
-	for _, key in ipairs({ SQUARE, TRIANGLE }) do
+	for _, key in ipairs({ SQUARE, TRIANGLE, RSTICK }) do
 		local want = Wanted(key)
 		if want then
 			ns.KeyOwner.Click("spellbook keys", "gamewindow", owner, key, owner:GetName(), key)
@@ -142,6 +146,13 @@ end
 -- The press: {left} with the spell the pointer is on, {top} with nothing in hand.
 local function Pressed(key)
 	if InCombatLockdown() then
+		return
+	end
+	if key == RSTICK then
+		if UI.TrackerMenu and UI.TrackerMenu.Wanted() then
+			UI.TrackerMenu.Open()
+		end
+		GameBind.Refresh()
 		return
 	end
 	if key == TRIANGLE and UI.BagMenu and UI.BagMenu.Wanted() then
@@ -242,6 +253,9 @@ local function HookStack()
 		end
 		if UI.BagMoves then
 			UI.BagMoves.Draw()
+		end
+		if UI.TrackerMenu then
+			UI.TrackerMenu.StackChanged()
 		end
 	end
 	part.Hook(manager, "AddBindingSet", Changed)

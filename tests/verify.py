@@ -40,6 +40,7 @@ ADDON = TESTS.parent
 # FamiliarPadGroupWalk (Walk Group Frames: its special action targets where the walk stands).
 # FamiliarPadSpellbookKeys (the spellbook's Bind and Edit Action Bar keys while it is open, and the bag's
 # Triangle on an item: UI/GameBind.lua). FamiliarPadBagMenu (the bag item menu's keys and its Feed Pet: UI/BagMenu.lua). FamiliarPadMinimapMenu (Minimap Settings' keys: UI/MinimapMenu.lua).
+# FamiliarPadTrackerMenu (Sort Quests' keys, beside the tracker: UI/TrackerMenu.lua).
 # FamiliarPadAddonButtons and FamiliarPadAddonButtonsOpen (Add-on Buttons' keys and its opener in a fight: UI/AddonButtons.lua).
 # FamiliarPadNewRank (New Rank Prompt's bare Cross and Circle while its plate shows: Core/NewRank.lua).
 # Named tooltips, one by one (GameTooltipTemplate finds its lines by the tooltip's name): the
@@ -1539,7 +1540,7 @@ def run(test):
         if atlas not in KNOWN_ATLASES:
             g.FAILURES[len(g.FAILURES) + 1] = f"atlas {atlas!r} isn't known to exist in WoW Forever"
     leaks = set(g.GlobalNames()) - before - ALLOWED_GLOBALS - TOOLTIP_GLOBALS - {"BeforeLoad", "AfterFiles", "Run", "SKIPPED"}
-    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys", "FamiliarPadSpellbookKeys", "FamiliarPadBagMenu", "FamiliarPadMinimapMenu", "FamiliarPadAddonButtons", "FamiliarPadAddonButtonsOpen", "FamiliarPadNewRank")}
+    leaks = {name for name in leaks if not name.startswith("Test") and not name.startswith("FamiliarPadButton") and not name.startswith("FamiliarPadStick") and not name.startswith("FamiliarPadRing") and name not in ("FamiliarPadTrigger1", "FamiliarPadTrigger2", "FamiliarPadHealer", "FamiliarPadGroupWalk") and name not in ("FamiliarPadChatRun", "FamiliarPadGameMenu", "FamiliarPadGameMenuEditMode", "FamiliarPadProbe", "FamiliarPadMark", "FamiliarPadMenuKeys", "FamiliarPadSpellbookKeys", "FamiliarPadBagMenu", "FamiliarPadMinimapMenu", "FamiliarPadTrackerMenu", "FamiliarPadAddonButtons", "FamiliarPadAddonButtonsOpen", "FamiliarPadNewRank")}
     failures = list(g.FAILURES.values())
     if g.SKIPPED and not failures:
         SKIPS[test.name] = g.SKIPPED

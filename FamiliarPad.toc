@@ -54,6 +54,7 @@ Core\Nameplates.lua
 Core\QuestMarks.lua
 Core\QuestItems.lua
 Core\ZoneQuests.lua
+Core\QuestSound.lua
 Core\Profiles.lua
 Core\Bags.lua
 Core\Chat.lua
@@ -156,6 +157,7 @@ UI\GameTracker.lua
 UI\BagMenu.lua
 UI\MinimapPoint.lua
 UI\MinimapMenu.lua
+UI\TrackerMenu.lua
 UI\AddonButtons.lua
 UI\BagMoves.lua
 UI\Chat.lua

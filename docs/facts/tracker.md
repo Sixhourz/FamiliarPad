@@ -61,3 +61,13 @@
   quest list and pins: the game froze for seconds), a tooltip shown (the change closes it), its tracker
   holding the pad (rows move under the pointer). This Zone First waits for all three (`ZoneQuests.Busy`).
   (Unseen in FamiliarPad's game.) Twin: tests/test_objectives.lua "not while a tooltip shows"
+- **Read (Improved Forever's quest tracker, MIT, `Sort.lua`, `Tracker/Pad.lua`, `ObjectiveSound.lua`).** The game
+  lets go of the focused quest (`C_SuperTrack`) when its watch is taken off, so a reorder focuses it again after.
+  Its sorts: zone, level both ways, title, distance (`C_QuestLog.GetDistanceSqToQuest`, squared, with
+  `onContinent`; re-sorted on a 2 s ticker); finished = `IsComplete` or `ReadyForTurnIn`; its sort menu opens on
+  R3 while the game's tracker has the pad (the controls manager's `focusedFrame` is `ObjectiveTrackerFrame`); the
+  sound is `SOUNDKIT.UI_QUEST_ROLLING_FORWARD_01` when an objective turns finished. All of these calls and
+  `SUPER_TRACKING_CHANGED` are in Forever 1.60.1.71427's API (`tests/api_check.py`). FamiliarPad's Sort Quests
+  (`Core/ZoneQuests.lua`, `UI/TrackerMenu.lua`, `Core/QuestSound.lua`) reorders only the game's watch list and
+  binds {rstick} the bag's way while the tracker has the pad (unseen: what the game's {rstick} does there).
+  (Unseen in FamiliarPad's game.) Twin: tests/test_questsort.lua "and still focused after it was tracked again"

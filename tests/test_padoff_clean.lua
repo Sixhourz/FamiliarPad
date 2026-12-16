@@ -28,6 +28,7 @@ local SCENE = {
 	"PlayerOptions", -- (On at first)
 	"InteractWatch", -- (on with Gamepad mode; asleep in a fight)
 	"InteractPrompt", -- (set On in the scene, by its switch)
+	"QuestSound", -- (Objective Done Sound set On in the scene)
 }
 local NOTHING_TO_SWITCH = {
 	"NameplateStart", -- (on with Gamepad mode: sets the nameplate start values once)
@@ -45,6 +46,7 @@ local NOTHING_TO_SWITCH = {
 	-- (Screens of the second build: on with Gamepad mode, nothing open in the scene.)
 	"BagMenu",
 	"MinimapMenu",
+	"TrackerMenu",
 	"Chat",
 	"QuickBind",
 	"EditMode",
@@ -486,6 +488,7 @@ function Run(ns)
 	ns.db.welcomed = true
 	ns.SetBind("LT", "bottom", "idle", { kind = "spell", id = 20154 })
 	ns.db.addonButtons.on = true
+	ns.QuestSound.Set(true)
 	UI.AddonButtons.Gather()
 	ns.db.bags.autoSell, ns.db.bags.autoRepair = true, true
 	ns.SetPrompt(true)

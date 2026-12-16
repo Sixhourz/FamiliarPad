@@ -48,6 +48,7 @@ UI.FIT = {
 	["edit.unsaved"] = { "box", w = 0.4, h = 0.45 },
 	["moving.dials"] = { "box", w = 0.9, h = 0.42 }, -- (of the width the docked window leaves free)
 	["minimapmenu"] = { "box", w = 0.4, h = 0.45 },
+	["trackermenu"] = { "box", w = 0.4, h = 0.6 },
 	["addonbuttons"] = { "box", w = 0.4, h = 0.45 },
 	["bagmenu"] = { "box", w = 0.4, h = 0.45 },
 	-- Bands.
