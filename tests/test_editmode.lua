@@ -148,7 +148,7 @@ function Run(ns)
 	check(state.options and state.options.rows[1].label == "Size", "Square on a piece in hand opens its Settings, Size first")
 	local names = {}
 	for _, row in ipairs(state.options.rows) do table.insert(names, row.label) end
-	equal(table.concat(names, ", "), "Size, Position X, Position Y, Show, Lock in Place, All Settings", "the bar's Settings, then its page")
+	equal(table.concat(names, ", "), "Size, Position X, Position Y, Show, Lock in Place, Customize Bar, All Settings", "the bar's Settings, Customize Bar, then its page")
 	-- (the author, 11 Dec: the box was buried under the pieces' boxes and see-through.)
 	local panel = UI.EditMode.Overlay().options
 	local over = true

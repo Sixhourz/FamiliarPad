@@ -45,6 +45,7 @@ UI.FIT = {
 	["quick.flyout"] = { "box", w = 1, h = 1, least = 0.5 },
 	["firststeps.plate"] = { "box", w = 0.4, h = 0.12 },
 	["edit.options"] = { "box", w = 0.4, h = 0.4 },
+	["builder.panel"] = { "box", w = 0.4, h = 0.8 }, -- (Customize Bar's Settings and lists: UI/BarBuilder.lua)
 	["edit.unsaved"] = { "box", w = 0.4, h = 0.45 },
 	-- (Edit Mode's panel, down the left: every piece's tick, shrunk rather than scrolled.)
 	["edit.panel"] = { "side", w = 0.42, h = 0.86, least = 0.6 },

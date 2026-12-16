@@ -149,6 +149,17 @@ local function Box(piece, parent)
 	box.ghost.fill = UI.Fill(box.ghost:CreateTexture(nil, "BACKGROUND"), { 0.6, 0.6, 0.6, 0.25 })
 	box.ghost.fill:SetAllPoints()
 	box.ghost:Hide()
+	-- (The mouse, for a screen built on the overlay that asks for it: Customize Bar. Edit Mode itself stays
+	-- the pad's: EnterNow leaves its boxes deaf.)
+	box:SetScript("OnMouseDown", function(self, which)
+		EditMode.MouseOn(self.piece, "down", which)
+	end)
+	box:SetScript("OnMouseUp", function(self, which)
+		EditMode.MouseOn(self.piece, "up", which)
+	end)
+	box:SetScript("OnMouseWheel", function(self, delta)
+		EditMode.MouseOn(self.piece, "wheel", delta)
+	end)
 	return box
 end
 
@@ -212,14 +223,16 @@ local function Paint(box, st, parent)
 	if on then
 		UI.Fill(box.fill, { C.gold[1], C.gold[2], C.gold[3], st.held == piece and 0.35 or 0.22 })
 	else
-		UI.Fill(box.fill, { 0.30, 0.55, 1, 0.10 })
+		-- (A piece of Customize Bar's is an outline with a lighter wash, so the bar under it shows.)
+		UI.Fill(box.fill, { 0.30, 0.55, 1, piece.outline and 0.04 or 0.10 })
 	end
 	-- (A ring's box lies under the other pieces' until picked, so the pieces it covers keep their
 	-- names on top: the Player Frame under the Main Menu, the author's screenshot 11 Dec.)
 	box:SetFrameLevel(parent:GetFrameLevel() + (on and 20 or piece.Preview and 2 or 5))
 	box.name:ClearAllPoints()
 	box.tag:Hide()
-	if on and piece.Preview then
+	-- (Customize Bar's pointer piece carries its name on the same tag; the others show no name.)
+	if on and (piece.Preview or piece.tag) then
 		if box.room > 40 then
 			box.name:SetPoint("BOTTOM", box, "TOP", 0, 8)
 		else
@@ -237,7 +250,12 @@ local function Paint(box, st, parent)
 	if Locked(piece) then
 		name = name .. " · Locked"
 	end
+	if piece.faint and piece.faint() then
+		name = name .. " · Not Visible Now"
+	end
 	box.name:SetText(name)
+	box.name:SetShown(on or not piece.outline)
+	box:SetAlpha(piece.faint and piece.faint() and not on and 0.5 or 1)
 	local nameColor = st.at == piece and C.gold or C.text
 	box.name:SetTextColor(nameColor[1], nameColor[2], nameColor[3], 1)
 end
@@ -300,9 +318,22 @@ local function PaintAll()
 	PlaceHead()
 	local piece = state.held or state.at
 	local head = overlay.head
-	head.title:SetText(piece and ("Edit Mode · " .. (state.held and "Moving " or "") .. piece.name) or "Edit Mode")
-	head.whose:SetText(piece and (piece.own and "FamiliarPad's" or "The game's") or "")
-	head.line:SetText(("%s Snap: %s · Changes: %d"):format(Glyph("l3"), ns.db.layout.snap and "On" or "Off", state.changes))
+	local host = state.host
+	if host then
+		-- (Customize Bar: its own title, the bar layout and what it previews.)
+		head.whose:SetText(host.Whose and host.Whose(state) or "")
+		head.line:SetText(host.Line(state))
+		head.title:SetText(host.Title(state))
+		-- (Centred between the two: a long piece name gives way to the short title, the name is on its tag.)
+		local side = math.max(head.whose:GetStringWidth() or 0, head.line:GetStringWidth() or 0) + 18 + 16
+		if (head.title:GetStringWidth() or 0) > (head:GetWidth() or 0) - 2 * side then
+			head.title:SetText(host.Title(state, true))
+		end
+	else
+		head.title:SetText(piece and ("Edit Mode · " .. (state.held and "Moving " or "") .. piece.name) or "Edit Mode")
+		head.whose:SetText(piece and (piece.own and "FamiliarPad's" or "The game's") or "")
+		head.line:SetText(("%s Snap: %s · Changes: %d"):format(Glyph("l3"), ns.db.layout.snap and "On" or "Off", state.changes))
+	end
 	if state.held then
 		local x, y = state.places[state.held][1], state.places[state.held][2]
 		local text = ("X %s   Y %s"):format(Signed(x), Signed(y))
@@ -320,7 +351,10 @@ end
 
 local function Hints()
 	local list
-	if state.unsaved then
+	local hosted = state.host and not state.held and state.host.Hints(state)
+	if hosted then
+		list = hosted
+	elseif state.unsaved then
 		list = { { "dpad", "Move" }, { "bottom", "Choose" }, { "right", CANCEL or "Cancel" } }
 	elseif state.options then
 		local row = state.options.rows[state.options.at]
@@ -348,7 +382,7 @@ local function Hints()
 		table.insert(list, { "view", "Next Piece" })
 		table.insert(list, { "right", "Back" })
 	end
-	if not state.unsaved and not state.options then
+	if not state.unsaved and not state.options and not (hosted and state.host.Busy(state)) then
 		table.insert(list, { "lb", "Hide Prompts" })
 	end
 	-- (The head's tab: the game's hint row, in the game's order, Back last, as wide as the head.)
@@ -406,6 +440,8 @@ end
 local function Say(text)
 	overlay.say:SetText(text or "")
 end
+EditMode.Say = function(text) if overlay then Say(text) end end
+EditMode.Refresh = function() if state then PaintAll() Hints() end end
 
 ---------------------------------------------------------------------------
 -- Settings (Square while holding a piece).
@@ -443,6 +479,15 @@ local function OptionRows(piece)
 			ns.db.layout.locked[piece.id] = not Locked(piece) or nil
 			state.changes = state.changes + 1
 		end })
+	-- (The bar's pieces: Customize Bar, as Interface › Bar's row opens it. Leaving Edit Mode first asks
+	-- about its changes, as All Settings does.)
+	if piece.id == "bar" and UI.BarBuilder then
+		table.insert(rows, { label = "Customize Bar", get = function() return "Groups and Art ›" end, go = function()
+			PutDown(false)
+			state.goTo = { open = function() UI.BarBuilder.Open() end }
+			EditMode.Leave()
+		end, change = function() end })
+	end
 	-- (Its page in FamiliarPad's window, where it has one: A goes there, as Square did before 16 Dec.)
 	local where = SettingsOf(piece)
 	if where then
@@ -455,6 +500,7 @@ local function OptionRows(piece)
 end
 
 local OPTIONS_W, OPTIONS_PAD, OPTIONS_TOP = 340, 16, UI.FRAME.top + 10
+EditMode.PANEL = { pad = OPTIONS_PAD, top = OPTIONS_TOP }
 
 local function PaintOptions()
 	local panel = overlay.options
@@ -747,11 +793,16 @@ function PutDown(back)
 	overlay.snapY:Hide()
 	overlay.lined:SetText("")
 	ns.Log("ui", "edit: %s %s at %d, %d", back and "put back" or "put down", piece.id, state.places[piece][1], state.places[piece][2])
-	state.held, state.raw, state.options = nil, nil, nil
+	state.held, state.raw, state.options, state.drag = nil, nil, nil, nil
 	overlay.options:Hide()
+	if state.host and state.host.PutDown then
+		state.host.PutDown(piece, back)
+	end
 	PaintAll()
 	Hints()
 end
+EditMode.PickUp = function() if state and not state.held then PickUp() end end
+EditMode.PutDown = function(back) if state and state.held then PutDown(back) end end
 
 ---------------------------------------------------------------------------
 -- Opening, saving, leaving.
@@ -807,6 +858,36 @@ local function PutAllBack()
 	for id, locked in pairs(state.locked) do
 		ns.db.layout.locked[id] = locked or nil
 	end
+end
+
+-- A piece's Settings panel: the window's frame with the glow (it has the pad), its title on the band, a note
+-- for the help under the rows. Edit Mode's own Settings and Customize Bar's panels are this one frame.
+function EditMode.PanelFrame(name, width)
+	local options = CreateFrame("Frame", nil, overlay)
+	UI.Name(options, name)
+	options:SetWidth(width)
+	options:SetFrameLevel(overlay:GetFrameLevel() + 70)
+	UI.Background(options, { C.window[1], C.window[2], C.window[3], 1 })
+	UI.GameFrame(options)
+	if UI.HasArt("gamepad-uiframemetal-focus") then
+		options.glow = options:CreateTexture(nil, "BACKGROUND", nil, -8)
+		options.glow:SetAtlas("gamepad-uiframemetal-focus")
+		options.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
+		options.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
+	end
+	local band = CreateFrame("Frame", nil, options)
+	band:SetAllPoints()
+	band:SetFrameLevel(options:GetFrameLevel() + 25)
+	options.title = UI.BandTitle(UI.Text(band, "GameFontNormalLarge", C.title))
+	options.title:SetPoint("CENTER", options, "TOP", 0, -UI.FRAME.top / 2)
+	options.title:SetWidth(width - 40)
+	options.title:SetWordWrap(false)
+	options.note = UI.Text(options, "GameFontHighlightSmall", C.muted)
+	options.note:SetWidth(width - 2 * OPTIONS_PAD)
+	options.note:SetJustifyH("LEFT")
+	options.lines = {}
+	options:Hide()
+	return options
 end
 
 local function Make()
@@ -907,31 +988,8 @@ local function Make()
 	-- (Over every piece's box, solid, in the window's frame with the glow, since it has the pad;
 	-- rows a full row apart and the help under them: the author, 11 Dec, it was buried under the boxes
 	-- and see-through.)
-	local options = CreateFrame("Frame", nil, overlay)
-	UI.Name(options, "edit.options")
+	local options = EditMode.PanelFrame("edit.options", OPTIONS_W)
 	options:SetPoint("RIGHT", -40, 0)
-	options:SetWidth(OPTIONS_W)
-	options:SetFrameLevel(HEAD + 30)
-	UI.Background(options, { C.window[1], C.window[2], C.window[3], 1 })
-	UI.GameFrame(options)
-	if UI.HasArt("gamepad-uiframemetal-focus") then
-		options.glow = options:CreateTexture(nil, "BACKGROUND", nil, -8)
-		options.glow:SetAtlas("gamepad-uiframemetal-focus")
-		options.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
-		options.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
-	end
-	local band = CreateFrame("Frame", nil, options)
-	band:SetAllPoints()
-	band:SetFrameLevel(options:GetFrameLevel() + 25)
-	options.title = UI.BandTitle(UI.Text(band, "GameFontNormalLarge", C.title))
-	options.title:SetPoint("CENTER", options, "TOP", 0, -UI.FRAME.top / 2)
-	options.title:SetWidth(OPTIONS_W - 40)
-	options.title:SetWordWrap(false)
-	options.note = UI.Text(options, "GameFontHighlightSmall", C.muted)
-	options.note:SetWidth(OPTIONS_W - 2 * OPTIONS_PAD)
-	options.note:SetJustifyH("LEFT")
-	options.lines = {}
-	options:Hide()
 	overlay.options = options
 
 	overlay:SetScript("OnGamePadButtonDown", function(self, key)
@@ -966,7 +1024,12 @@ function EditMode.Enter()
 	end
 	return opened
 end
-local function EnterNow()
+-- host: a screen built on this overlay (Customize Bar, UI/BarBuilder.lua), or nil for Edit Mode itself. It
+-- brings its own pieces (Pieces()) and has the first say on every press (Pad(spot) -> true when it took it),
+-- the head (Title, Whose, Line), the prompts while nothing is in hand (Hints), whether its own panel has the
+-- pad (Busy), a piece put down (PutDown) and the close (Closed). Picking, moving, nudging, sizing, snapping,
+-- the grid and the boxes are Edit Mode's own, unchanged.
+local function EnterNow(host)
 	if state then
 		return false
 	end
@@ -974,8 +1037,8 @@ local function EnterNow()
 	if not overlay then
 		Make()
 	end
-	state = { pieces = ns.PiecesInUse(), boxes = {}, places = {}, before = {}, moved = {}, locked = {}, changes = 0,
-		stick = { 0, 0, 0 }, aim = { 0, 0, 0 }, wait = 0 }
+	state = { pieces = host and host.Pieces() or ns.PiecesInUse(), boxes = {}, places = {}, before = {}, moved = {},
+		locked = {}, changes = 0, stick = { 0, 0, 0 }, aim = { 0, 0, 0 }, wait = 0, host = host }
 	for id, locked in pairs(ns.db.layout.locked) do
 		state.locked[id] = locked
 	end
@@ -988,10 +1051,14 @@ local function EnterNow()
 		local box = overlay.boxList[index] or Box(piece)
 		overlay.boxList[index] = box
 		box.piece = piece
+		box:EnableMouse(host ~= nil and host.mouse == true)
+		box:EnableMouseWheel(host ~= nil and host.mouse == true)
 		box:Show()
 		state.boxes[piece] = box
 		state.places[piece] = { piece:Get() }
-		state.before[piece] = Remember(piece)
+		if not host then
+			state.before[piece] = Remember(piece)
+		end
 	end
 	state.at = state.pieces[1]
 	-- (Pieces that show only while held, the rings and the Main Menu, are held open under their
@@ -1019,8 +1086,12 @@ local function EnterNow()
 	Say("")
 	PaintAll()
 	Hints()
-	ns.Log("ui", "edit: open with %d pieces", #state.pieces)
+	ns.Log("ui", "edit: open with %d pieces%s", #state.pieces, host and (" for " .. host.name) or "")
 	return true
+end
+-- Edit Mode's overlay for another screen (its part.Screen's Open calls this): see EnterNow.
+function EditMode.Host(host)
+	return EnterNow(host)
 end
 
 -- The first launch's Edit Mode page (UI/SetupPages.lua; the author, 16 Dec, "show Edit Mode live"): every
@@ -1077,10 +1148,31 @@ function EditMode.LookPieces()
 end
 
 function EditMode.IsOpen()
-	return overlay and overlay:IsShown() or false
+	return overlay and overlay:IsShown() and not (state and state.host) or false
+end
+-- Whether a screen built on Edit Mode's overlay (Customize Bar) has it now: that screen's own IsOpen.
+function EditMode.Hosting(host)
+	return overlay and overlay:IsShown() and state and state.host == host or false
 end
 
 local function Close()
+	if state and state.host then
+		-- (Customize Bar keeps its changes as it goes: the overlay goes, the screen says what else.)
+		local host = state.host
+		for _, box in pairs(state.boxes) do
+			box.ghost:Hide()
+		end
+		overlay.options:Hide()
+		overlay.unsaved:Hide()
+		overlay.snapX:Hide()
+		overlay.snapY:Hide()
+		overlay:Hide()
+		state = nil
+		if host.Closed then
+			host.Closed()
+		end
+		return
+	end
 	if UI.EditPanel then
 		UI.EditPanel.Hide()
 	end
@@ -1102,6 +1194,9 @@ local function Close()
 	state = nil
 	if goTo then
 		EditMode.reopen = nil
+		if goTo.open then
+			return goTo.open()
+		end
 		return EditMode.OpenSettings(goTo)
 	end
 	if EditMode.reopen and UI.Open then
@@ -1166,6 +1261,13 @@ end
 -- force: leave without asking (a fight starting, or Exit chosen).
 function EditMode.Leave(force)
 	if not state then
+		return
+	end
+	if state.host then
+		if state.held then
+			PutDown(false) -- (a piece in hand stays where it is: Customize Bar keeps what was done)
+		end
+		Close()
 		return
 	end
 	if state.changes > 0 and not force then
@@ -1234,6 +1336,9 @@ function EditMode.Pad(spot)
 			PaintUnsaved()
 			Hints()
 		end
+		return
+	end
+	if state.host and state.host.Pad(spot, state) then
 		return
 	end
 	if state.options then
@@ -1329,12 +1434,81 @@ function EditMode.Stick(stick, x, y, len)
 	end
 end
 
+-- The pointer from the middle of the screen, in the overlay's units (the pieces' places are).
+function EditMode.Cursor()
+	local x, y = GetCursorPosition()
+	local scale = UIParent:GetEffectiveScale() or 1
+	return x / scale - UIParent:GetWidth() / 2, y / scale - UIParent:GetHeight() / 2
+end
+
+-- The mouse on a piece's box (a hosting screen that asks for it): a left press picks it up and it follows
+-- the pointer until let go (a click with no move just picks it); the wheel sizes it; a right click asks the
+-- host for its Settings, as Square does.
+function EditMode.MouseOn(piece, what, which)
+	local host = state and state.host
+	if not (host and host.mouse and piece) or host.Busy(state) then
+		return
+	end
+	if what == "down" and which == "LeftButton" then
+		if state.held and state.held ~= piece then
+			PutDown(false)
+		end
+		state.at = piece
+		if not state.held then
+			PickUp()
+		end
+		if state.held == piece then
+			local x, y = EditMode.Cursor()
+			state.drag = { cx = x, cy = y, lx = x, ly = y }
+		end
+		PaintAll()
+		Hints()
+	elseif what == "up" and which == "LeftButton" then
+		if state.drag and state.held then
+			state.drag = nil
+			PutDown(false)
+		end
+	elseif what == "up" and which == "RightButton" then
+		if state.held then
+			PutDown(false)
+		end
+		state.at = piece
+		PaintAll()
+		host.Pad("left", state)
+	elseif what == "wheel" and piece.scale then
+		local hand = state.held == piece
+		state.at = piece
+		if not hand then
+			if state.held then
+				PutDown(false)
+			end
+			PickUp()
+		end
+		local step = piece.scale.step or SCALE_STEP
+		EditMode.Resize((which or 0) > 0 and step or -step)
+		if not hand then
+			PutDown(false)
+		end
+	end
+end
+
 function EditMode.Update(elapsed)
 	if not state then
 		return
 	end
 	state.wait = math.max(0, state.wait - elapsed)
-	if state.panel then
+	if state.drag and state.held then
+		local x, y = EditMode.Cursor()
+		local drag = state.drag
+		if x ~= drag.cx or y ~= drag.cy then
+			drag.moved = true
+			drag.cx, drag.cy = x, y
+			EditMode.MoveBy(x - drag.lx, y - drag.ly)
+			drag.lx, drag.ly = x, y
+		end
+		return
+	end
+	if state.panel or (state.host and state.host.Busy(state)) then
 		return -- (the panel has the pad: the sticks move nothing behind it)
 	end
 	if state.held and not state.options then
@@ -1467,7 +1641,7 @@ function EditMode.RefreshPieces()
 	for _, piece in ipairs(state.pieces) do
 		keep[piece] = true
 	end
-	state.pieces = ns.PiecesInUse()
+	state.pieces = state.host and state.host.Pieces() or ns.PiecesInUse()
 	local shown = {}
 	for _, piece in ipairs(state.pieces) do
 		shown[piece] = true
@@ -1482,13 +1656,18 @@ function EditMode.RefreshPieces()
 			local box = overlay.boxList[index] or Box(piece)
 			overlay.boxList[index] = box
 			box.piece = piece
+			local mouse = state.host ~= nil and state.host.mouse == true
+			box:EnableMouse(mouse)
+			box:EnableMouseWheel(mouse)
 			state.boxes[piece] = box
 		end
 		state.boxes[piece]:Show()
 		if not state.places[piece] then
 			state.places[piece] = { piece:Get() }
 		end
-		state.before[piece] = state.before[piece] or Remember(piece)
+		if not state.host then
+			state.before[piece] = state.before[piece] or Remember(piece)
+		end
 	end
 	for piece in pairs(keep) do
 		if not shown[piece] then
@@ -1525,7 +1704,7 @@ function EditMode.Reread()
 	for _, piece in ipairs(state.pieces) do
 		if piece ~= state.held then
 			state.places[piece] = { piece:Get() }
-			if state.changes == 0 then
+			if state.changes == 0 and not state.host then
 				state.before[piece] = Remember(piece) -- (what Exit puts back: as it is now)
 			end
 		end

@@ -53,6 +53,7 @@ Core\Pieces.lua
 Core\PieceGroups.lua
 Core\Layouts.lua
 Core\BarLayouts.lua
+Core\BarEdit.lua
 Core\Nameplates.lua
 Core\QuestMarks.lua
 Core\QuestItems.lua
@@ -152,6 +153,7 @@ UI\Pages\Minimap.lua
 UI\UnitSamples.lua
 UI\EditMode.lua
 UI\EditPanel.lua
+UI\BarBuilder.lua
 UI\Pages\EditMode.lua
 UI\Pages\Rings.lua
 UI\Pages\RingsLook.lua
