@@ -43,13 +43,17 @@
 --                                 Text(value), Open() }. A group naming a Double Tap set needs Double Tap.
 --                                 Use turns on what the layout wants and keeps what was there; another pick
 --                                 puts it back, unless the player changed it meanwhile. M.Held() lists them.
+--                                 Account-wide settings, so each character's need is settled at its login:
+--                                 held while a character whose bar layout wants it plays, given back for one
+--                                 whose doesn't.
 --                                 A hold's Set may be called as a fight starts: it waits itself if it must.
 --   M.SpecChanged()               a spec change is a switch when that spec uses another bar layout (UI/Bar.lua
 --                                 calls it on the game's talent group event and at login)
 --   M.UsedBy(spec) / M.SetUsedBy("all" | "spec", spec)   one bar layout for every spec, or this spec its own
 --   M.Copy(name, newName)         a player's own copy; newName nil: "<name> (Custom)", numbered if taken.
 --                                 Returns the new name, or nil and the reason
---   M.Rename(old, new)            true, or nil and the reason. The ready-made ones can't be
+--   M.Rename(old, new)            true, or nil and the reason. The ready-made ones can't be. Every
+--                                 character's pick follows (FamiliarPadDB.barRenames, read at its login)
 --   M.Delete(name)                true, or nil and the reason. This character's picks of it go to Cross
 --   M.Save(name, layout)          checks it (M.Validate) and keeps a clean copy: true, or nil and the reason
 --   M.Validate(layout)            a clean copy (unknown fields dropped, places and sizes clamped), or nil and
@@ -421,10 +425,29 @@ local function Spec(spec)
 	return spec or (ns.TalentGroup and ns.TalentGroup()) or 1
 end
 
+-- A name as it is called now: one renamed (on any character) followed to its new name.
+local function Followed(name)
+	local renames = ns.db and type(ns.db.barRenames) == "table" and ns.db.barRenames or {}
+	for _ = 1, 20 do
+		if not name or M.Get(name) or not renames[name] then
+			return name
+		end
+		name = renames[name]
+	end
+	return name
+end
+M.Followed = Followed
+
 -- The pick for a spec: its own, the character's, the account's carried-over one (Upgrade step 6), or nil.
 local function PickOf(spec)
 	local picks = ns.char and type(ns.char.barLayout) == "table" and ns.char.barLayout or {}
-	return picks[Spec(spec)] or picks.all or (ns.db and ns.db.barLayoutPick)
+	local key = picks[Spec(spec)] and Spec(spec) or picks.all and "all" or nil
+	if key then
+		local now = Followed(picks[key])
+		picks[key] = now
+		return now
+	end
+	return Followed(ns.db and ns.db.barLayoutPick)
 end
 
 function M.Current(spec)
@@ -442,8 +465,8 @@ function M.Current(spec)
 	return KEY_NAME[key], READY[KEY_NAME[key]]
 end
 
--- Settings a bar layout holds (see the contract). Kept per character: FamiliarPadCharDB.barHolds[key] =
--- { before = value, set = value } while held.
+-- Settings a bar layout holds (see the contract). The record is account-wide, as the settings are (below,
+-- Holds()).
 -- Each: key, label (the setting's name as its page says it, buttons as tokens), about (why a bar layout holds
 -- it and where it lives), Wants(layout) -> value or nil, Get(), Set(value) (it waits for a fight's end
 -- itself if it must), Text(value), Open() (to its page; may be missing).
@@ -477,35 +500,61 @@ M.HOLDS = {
 		Open = function() if ns.UI and ns.UI.Open then ns.UI.Open("Interface", "Bar") end end,
 	},
 }
+-- The record of what is held lives where the settings do, account-wide: FamiliarPadDB.barHolds[key] =
+-- { before = the player's value, set = the held value, users = { [character] = true }, active = whether the
+-- held value is applied now }. Each character's need is settled at its login (M.SpecChanged): the setting is
+-- what this character's bar layout wants while it plays, and given back for a character whose doesn't.
 local function Holds()
-	local char = ns.char
-	if not char then
+	local db = ns.db
+	if not db then
 		return {}
 	end
-	if type(char.barHolds) ~= "table" then
-		char.barHolds = {}
+	if type(db.barHolds) ~= "table" then
+		db.barHolds = {}
 	end
-	return char.barHolds
+	return db.barHolds
+end
+local function Me()
+	return ns.CharacterKey and ns.CharacterKey() or "?"
 end
 
 function M.ApplyHolds(layout)
-	local held = Holds()
+	local held, me = Holds(), Me()
 	for _, hold in ipairs(M.HOLDS) do
 		local want = layout and hold.Wants(layout)
 		local entry = held[hold.key]
-		if entry and want == nil then
-			-- (Given back, unless the player changed it meanwhile.)
-			if hold.Get() == entry.set then
-				hold.Set(entry.before)
-			end
-			held[hold.key] = nil
-		elseif want ~= nil and not entry then
-			-- (Turned on, and what was there kept. Already held: left alone, so the player's own change
-			-- since stands until the next choice of a bar layout that doesn't want it.)
+		if want ~= nil then
 			local now = hold.Get()
-			if now ~= want then
-				held[hold.key] = { before = now, set = want }
-				hold.Set(want)
+			if not entry then
+				-- (Turned on, and what was there kept. Already as wanted: nothing to hold.)
+				if now ~= want then
+					held[hold.key] = { before = now, set = want, users = { [me] = true }, active = true }
+					hold.Set(want)
+				end
+			elseif not entry.active then
+				-- (Given back while another character played: on again for this one.)
+				entry.before, entry.set, entry.active = now, want, true
+				entry.users[me] = true
+				if now ~= want then
+					hold.Set(want)
+				end
+			else
+				-- (Already held: left alone, so the player's own change since stands.)
+				entry.users[me] = true
+			end
+		elseif entry then
+			entry.users[me] = nil
+			if entry.active then
+				-- (Given back, unless the player changed it meanwhile: then the player's value is the base.)
+				if hold.Get() == entry.set then
+					hold.Set(entry.before)
+					entry.active = false
+				else
+					held[hold.key] = nil
+				end
+			end
+			if held[hold.key] and next(entry.users) == nil then
+				held[hold.key] = nil
 			end
 		end
 	end
@@ -529,21 +578,23 @@ function M.NameOf(layout)
 	return nil
 end
 
--- A spec changed (or the game loaded): if the bar layout in use is another than the one whose settings
--- are held, that is a switch, so the held ones are given back and the new one's turned on. The same one:
--- nothing, so the player's own change stands.
+-- A spec changed, the game loaded, or the pick changed under the player (Used By, a delete): the settings
+-- become what the bar layout in use now wants (given back for what it doesn't). Safe to run again: a setting
+-- already held is left alone, so the player's own change stands.
 function M.SpecChanged()
 	local name, layout = M.Current()
-	if ns.char and ns.char.barHoldsFor ~= name then
-		M.ApplyHolds(layout)
+	M.ApplyHolds(layout)
+	if ns.char then
 		ns.char.barHoldsFor = name
 	end
 end
 
 function M.Held()
 	local list = {}
+	local me = Me()
 	for _, hold in ipairs(M.HOLDS) do
-		if Holds()[hold.key] then
+		local entry = Holds()[hold.key]
+		if entry and entry.active and entry.users[me] then
 			list[#list + 1] = hold.key
 		end
 	end
@@ -601,6 +652,7 @@ function M.SetUsedBy(mode, spec)
 	else
 		picks[spec] = nil
 	end
+	M.SpecChanged() -- (the layout in use may have changed: its settings with it)
 	Changed("used by " .. tostring(mode))
 	return true
 end
@@ -991,7 +1043,12 @@ function M.Copy(name, newName)
 			number = number + 1
 		end
 		if #newName > M.LIMITS.name then
-			newName = ("Custom %d"):format(number)
+			-- (Too long with the name in it: "Custom N", the first one free.)
+			number = 1
+			repeat
+				newName = ("Custom %d"):format(number)
+				number = number + 1
+			until not Taken(newName) and not READY[newName]
 		end
 	end
 	local copy = Copy(from)
@@ -1006,6 +1063,12 @@ function M.Copy(name, newName)
 end
 
 local function Repoint(old, new)
+	-- (Every character follows: a pick of a name renamed since is looked up through db.barRenames.)
+	if ns.db then
+		ns.db.barRenames = type(ns.db.barRenames) == "table" and ns.db.barRenames or {}
+		ns.db.barRenames[old] = new
+		ns.db.barRenames[new] = nil
+	end
 	local picks = Picks()
 	for key, name in pairs(picks) do
 		if name == old then
@@ -1060,6 +1123,7 @@ function M.Delete(name)
 	if ns.db and ns.db.barLayoutPick == name then
 		ns.db.barLayoutPick = nil
 	end
+	M.SpecChanged() -- (this character's pick may have gone to Cross: its settings with it)
 	Changed("deleted " .. name)
 	return true
 end

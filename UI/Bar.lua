@@ -651,7 +651,19 @@ local function Current(bar, layer)
 	return follows[layer] and layer or bar.base
 end
 
+-- A face's own set held: a trigger set (or its Double Tap set), or a shoulder set (LB, RB, LB + RB) while
+-- only that shoulder is down, as the Button bar shows it.
+local SHOULDER_SET = { LB = true, RB = true, LBRB = true }
+local function OwnHeld(mine, layer)
+	if mine == layer or (doubleTap ~= nil and mine == doubleTap) then
+		return true
+	end
+	return SHOULDER_SET[mine] ~= nil and layer == "" and Bar.ShoulderHeld() == mine
+end
+
 -- Whether a face shows now, with layer held (Visible: always, while held, while not, while nothing is held).
+-- While binding (Quick Bind, the spellbook's Bind) the same rule, with the set Quick Bind holds: so two groups
+-- in one place (Cross Hotbar's middle) never show together.
 local function FaceShown(bar, layer)
 	local mine = bar.layer
 	if bar.follows then
@@ -659,19 +671,13 @@ local function FaceShown(bar, layer)
 		if mine ~= now then
 			return false
 		end
-		if binding then
-			return true
-		end
 		local shown = bar.group.shown
 		local isHeld = now ~= bar.base or layer == bar.base
 		return shown == "always" or (shown == "held" and isHeld) or (shown == "notheld" and not isHeld)
 			or (shown == "nothing" and layer == "")
 	end
-	if binding then
-		return true
-	end
 	local shown = bar.group.shown
-	local isHeld = mine == layer or (doubleTap ~= nil and mine == doubleTap)
+	local isHeld = OwnHeld(mine, layer)
 	return shown == "always" or (shown == "held" and isHeld) or (shown == "notheld" and not isHeld)
 		or (shown == "nothing" and layer == "")
 end
@@ -793,14 +799,16 @@ function Bar.Update(animate)
 	held = layer
 	for _, bar in ipairs(faces) do
 		local mine = bar.layer
-		ShowBar(bar, mine == layer or (doubleTap ~= nil and mine == doubleTap), animate and changed, layer)
+		ShowBar(bar, OwnHeld(mine, layer), animate and changed, layer)
 		for _, trigger in ipairs(bar.triggers) do
 			TriggerHeld(trigger, trigger.lights[layer] == true, animate)
 		end
 	end
 	for _, art in ipairs(arts) do
 		local piece = art.piece
-		art:SetShown(piece.shown == "always" or (piece.shown == "held" and (piece.shows or "") == layer))
+		-- (No Visible given, as on the ready-made ones, which never go through Validate: always.)
+		local shown = piece.shown or "always"
+		art:SetShown(shown == "always" or (shown == "held" and (piece.shows or "") == layer))
 	end
 	if changed then
 		ns.Log("bar", "layer %s", ns.LAYER_NAME[layer])
@@ -1408,6 +1416,8 @@ function Bar.Press(layer, spot, isDown)
 					end
 				end
 			end
+			-- (A group of a shoulder set, While Held: it comes and goes with the shoulder.)
+			Bar.Update(true)
 		end
 	end
 	-- (A shoulder's own tap shows its press on its slot above the bar.)

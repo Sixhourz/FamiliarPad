@@ -77,6 +77,7 @@ function Run(ns)
 	equal(#Bar.arts, 5, "five art pieces")
 	local frames, gryphons = 0, {}
 	for _, art in ipairs(Bar.arts) do
+		check(art:IsShown(), "after the bar's update, the art still shows: " .. art.piece.art)
 		if art.piece.art == "frame" then
 			frames = frames + 1
 			equal(Count(art.parts or {}), 9, "a frame of nine parts")
@@ -262,6 +263,83 @@ function Run(ns)
 	M.Reset()
 	MOCK.Flush()
 	equal(ns.db.progress.show, "padline", "reset: Cross, nothing held")
+
+	-- 6. The build review's findings.
+	-- (Quick Bind on Cross Hotbar: the two groups in the middle never show together.)
+	Use("Cross Hotbar")
+	Bar.Quick("")
+	check(Bar.bars[""]:IsShown() and not Bar.bars.LTRT:IsShown(), "Quick Bind, nothing held: only the small middle group")
+	Bar.Quick("LTRT")
+	check(Bar.bars.LTRT:IsShown() and not Bar.bars[""]:IsShown(), "Quick Bind, {lt} + {rt}: only its group in the middle")
+	check(Bar.bars.LT:IsShown() and Bar.bars.RT:IsShown(), "{lt} and {rt} stay")
+	Bar.Quick(nil)
+	-- (Holds are account-wide, as the settings: each character's need settled at its login.)
+	local realKey, charA = ns.CharacterKey, ns.char
+	local charB = {} -- (another character: A's saved settings but its own bar layout pick)
+	for key, value in pairs(charA) do
+		charB[key] = value
+	end
+	charB.barLayout = { all = "Cross" }
+	local function As(key, char)
+		ns.CharacterKey = function() return key end
+		ns.char = char
+		M.SpecChanged() -- (as at that character's login)
+		MOCK.Flush()
+	end
+	check(ns.DoubleTapOn("LT"), "A on Cross Hotbar: Double Tap {lt} on")
+	As("B-Realm", charB)
+	check(not ns.DoubleTapOn("LT"), "B logs in on Cross: Double Tap {lt} given back for B")
+	equal(#M.Held(), 0, "and B's bar layout holds nothing")
+	As(realKey(), charA)
+	check(ns.DoubleTapOn("LT"), "A logs in again: on again for A")
+	equal(M.Held()[1], "doubleTapLT", "and A's row says so")
+	-- (Used By switching the layout in use: its settings switch with it.)
+	M.SetUsedBy("spec")
+	M.Pick("Cross Hotbar") -- (this spec's own)
+	charA.barLayout.all = "Cross" -- (every other spec's, as kept)
+	check(ns.DoubleTapOn("LT"), "this spec on Cross Hotbar: Double Tap {lt} on")
+	M.SetUsedBy("all")
+	MOCK.Flush()
+	equal((M.Current()), "Cross", "Used By back to every spec: Cross")
+	check(not ns.DoubleTapOn("LT"), "and Double Tap {lt} given back at once")
+	-- (A rename on another character: this one's pick follows at its login.)
+	M.Save("Mine", M.Get("Row"))
+	M.Pick("Mine")
+	As("B-Realm", charB)
+	equal((M.Rename("Mine", "Yours")), true, "B renames it")
+	As(realKey(), charA)
+	equal((M.Current()), "Yours", "A's pick follows the rename")
+	equal(charA.barLayout.all, "Yours", "and is kept under the new name")
+	M.Delete("Yours")
+	ns.CharacterKey = realKey
+	-- (Copy with a name too long for "(Custom)": "Custom N", the first one free; nothing replaced.)
+	local long = ("L"):rep(30)
+	M.Save(long, M.Get("Row"))
+	M.Save("Custom 1", M.Get("Compact"))
+	M.Save("Custom 2", M.Get("Compact"))
+	local copied = M.Copy(long)
+	equal(copied, "Custom 3", "a long name's copy: the first free Custom N")
+	equal(M.Get("Custom 2").from, "compact", "Custom 2 left as it was")
+	M.Delete(long)
+	M.Delete("Custom 1")
+	M.Delete("Custom 2")
+	M.Delete("Custom 3")
+	-- (A group of a shoulder set, While Held, shows while that shoulder is down.)
+	Bar.testing = { version = 1, pieces = {
+		{ kind = "group", id = 1, shows = "", shown = "always", x = 0, y = 0 },
+		{ kind = "group", id = 2, shows = "LB", shown = "held", x = 0, y = 80 },
+	} }
+	Bar.Place()
+	Bar.Update(false)
+	check(not Bar.bars.LB:IsShown(), "{lb} group While Held: hidden at rest")
+	Bar.Press("", "lb", true)
+	check(Bar.bars.LB:IsShown(), "{lb} down: it shows")
+	Bar.Press("", "lb", false)
+	MOCK.Advance(0.1)
+	check(not Bar.bars.LB:IsShown(), "{lb} up: gone")
+	Bar.testing = nil
+	M.Reset()
+	Bar.Apply()
 
 	-- 5. Every ready-made bar layout fits each screen (the layout rule), with every button in its box.
 	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do
