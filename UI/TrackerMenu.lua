@@ -37,7 +37,7 @@ local part = ns.Part("TrackerMenu")
 local screen
 UI.TrackerMenu = Menu
 
-local WIDTH, ROW_H, HEAD_H, PAD, HINTS_H = 260, UI.SIZES.smallRow, 20, 10, 26
+local WIDTH, ROW_H, HEAD_H, PAD, HINTS_H = 300, UI.SIZES.smallRow, 20, 10, 26
 local BOX, TICK, DOT = "common-dropdown-ticksquare", "common-dropdown-icon-checkmark-yellow",
 	"common-dropdown-icon-radialtick-yellow"
 local MAX_ROWS = 20
