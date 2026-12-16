@@ -90,6 +90,7 @@ local NOTHING_TO_SWITCH = {
 	"BarSlot",
 	"MovingDials",
 	"NameplateSamples",
+	"UnitSamples", -- (on with Gamepad mode: Edit Mode's sample Target Frame, shown only while Edit Mode asks)
 	"Rows",
 	"QuickMark",
 	"Mouse",

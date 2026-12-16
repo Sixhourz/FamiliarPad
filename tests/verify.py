@@ -137,6 +137,14 @@ KNOWN_ATLASES = {
     # (blizzard_minimap camelot addoncompartment.xml 8539476 and .lua 8539478, 1.60.1.71309; atlas tables in Ketho's forever
     # AtlasInfo, 23 by 22). Not yet seen drawn from FamiliarPad.
     "ui-hud-minimap-addon-indicator",
+    # Edit Mode's sample Target Frame and Target of Target (UI/UnitSamples.lua, 16 Dec): the game's camelot target
+    # frame art, blizzard_unitframe mainline targetframe.xml 7557112 with camelot/targetframe.lua 8124450 and
+    # camelot/targetframetemplates.xml 8124452 (the level circle); atlas tables in Ketho's forever AtlasInfo.
+    # Not yet seen drawn from FamiliarPad.
+    "UI-HUD-UnitFrame-Target-PortraitOn", "UI-HUD-UnitFrame-Target-PortraitOn-Type", "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health",
+    "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Mask", "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana", "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana-Mask",
+    "UI-HUD-UnitFrame-SmallCircle", "UI-HUD-UnitFrame-TargetofTarget-PortraitOn", "UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Health",
+    "UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana", "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Mask", "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Mana-Mask",
     # Sample nameplates in Live Preview (UI/NameplateSamples.lua, 12 Dec, board NameplateSamples): the game's
     # nameplate art, blizzard_nameplates.xml 1302855 (health bar, its background, the aggro flare) and
     # blizzard_nameplatecastingbar.xml 8037583 (important cast), the elite icon, the deselected overlay, the camelot
@@ -1167,6 +1175,7 @@ FIT_KEPT = {
     "UI/StartMenu.lua": (1, "the game's Start menu at Ring Size"),
     "UI/EditMode.lua": (1, "a piece's Size put back (Undo)"),
     "UI/CastBar.lua": (2, "the sample at the game's cast bar's scale"),
+    "UI/UnitSamples.lua": (1, "the sample Target Frame at the game's Target Frame's scale"),
     "UI/BagMoves.lua": (2, "rows at the game's bag's scale"),
     "UI/GameBags.lua": (3, "the game's bag at Bags › Size"),
     "UI/Ring.lua": (1, "a ring's preview at Ring Size"),

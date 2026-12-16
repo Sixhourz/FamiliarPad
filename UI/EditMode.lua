@@ -188,6 +188,9 @@ local function Paint(box, st, parent)
 	box:SetPoint("CENTER", parent, "CENTER", (left + right) / 2, (bottom + top) / 2)
 	box:SetSize(math.max(right - left, 40), math.max(top - bottom, 24))
 	box.cx, box.cy, box.top, box.room = (left + right) / 2, (bottom + top) / 2, top, halfH - top
+	if piece.Follow then
+		piece.Follow(x, y) -- (a sample in the game frame's place follows the box: the Target Frame)
+	end
 	-- (the author, 8 Dec: the box picked must stand out. Picked or held: a gold edge three times as
 	-- thick and a gold wash; the others: a thin blue edge and a faint fill.)
 	local on = st.held == piece or st.at == piece

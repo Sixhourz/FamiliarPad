@@ -48,6 +48,37 @@ function ns.MiddleOf(frame)
 	return x * ratio - cx, y * ratio - cy
 end
 
+-- A hidden frame's middle (the Target Frame with no target), worked out from its one anchor: the game
+-- doesn't lay a hidden frame out again (Controller Forever, its Edit Layout: "a box hung on it stays where it
+-- was"), so its own middle may be from before it was last moved. A shown frame's is ns.MiddleOf.
+local SIDE = { TOPLEFT = { -1, 1 }, TOP = { 0, 1 }, TOPRIGHT = { 1, 1 }, LEFT = { -1, 0 }, CENTER = { 0, 0 },
+	RIGHT = { 1, 0 }, BOTTOMLEFT = { -1, -1 }, BOTTOM = { 0, -1 }, BOTTOMRIGHT = { 1, -1 } }
+function ns.AnchoredMiddle(frame)
+	if frame:IsVisible() or frame:GetNumPoints() ~= 1 then
+		return ns.MiddleOf(frame)
+	end
+	local point, rel, relPoint, x, y = frame:GetPoint(1)
+	rel = rel or UIParent
+	local base = UIParent:GetEffectiveScale() or 1
+	local ratio = (frame:GetEffectiveScale() or 1) / base
+	local rx, ry, rw, rh
+	if rel == UIParent then
+		rx, ry, rw, rh = 0, 0, UIParent:GetWidth(), UIParent:GetHeight()
+	elseif rel.GetCenter and rel:GetCenter() then
+		local relRatio = (rel:GetEffectiveScale() or 1) / base
+		rx, ry = ns.MiddleOf(rel)
+		rw, rh = rel:GetWidth() * relRatio, rel:GetHeight() * relRatio
+	else
+		return ns.MiddleOf(frame)
+	end
+	local at, own = SIDE[relPoint or point], SIDE[point]
+	if not (at and own) then
+		return ns.MiddleOf(frame)
+	end
+	local w, h = frame:GetWidth() * ratio, frame:GetHeight() * ratio
+	return rx + at[1] * rw / 2 + (x or 0) * ratio - own[1] * w / 2, ry + at[2] * rh / 2 + (y or 0) * ratio - own[2] * h / 2
+end
+
 local function Round(value)
 	return math.floor(value + 0.5)
 end
@@ -311,6 +342,34 @@ Own({
 	},
 })
 
+-- The game's pieces that are hidden with nothing to show but are always Edit Mode pieces (the author, 16 Dec:
+-- the Target Frame and its Target of Target were missing): listed even while hidden, and while picked a
+-- sample of FamiliarPad's own shows in the game frame's place (UI/UnitSamples.lua). The game's own Edit Mode
+-- shows the Target Frame by targeting the player (its "Target and Focus" tick), which an add-on can't do.
+-- piece.sample names the kind ("target"), for Edit Mode's pickers; Preview and Follow are the hooks.
+local SAMPLED = { TargetFrame = "target" }
+
+local function Sampled(piece)
+	local frame = piece.Frame()
+	local named = frame and frame.GetName and frame:GetName()
+	local kind = named and SAMPLED[named]
+	if not kind then
+		return
+	end
+	piece.sample = kind
+	piece.Preview = function(on)
+		local f = piece:Frame()
+		local x, y = 0, 0
+		if f then
+			x, y = piece:Get()
+		end
+		return ns.UI.UnitSamples.Target(on, f, x, y)
+	end
+	piece.Follow = function(x, y)
+		ns.UI.UnitSamples.Follow(piece:Frame(), x, y)
+	end
+end
+
 -- The game's pieces, by the frame's name and the game's own name for it (HUD_EDIT_MODE_*).
 local GAME = {
 	{ "player", "PlayerFrame", "HUD_EDIT_MODE_PLAYER_FRAME_LABEL", "Player Frame" },
@@ -434,7 +493,7 @@ end
 local function GamePiece(id, name, Frame)
 	local piece = {
 		id = id, game = true, name = name, Frame = Frame,
-		Get = function(piece) return ns.MiddleOf(piece:Frame()) end,
+		Get = function(piece) return ns.AnchoredMiddle(piece:Frame()) end,
 		Set = function(piece, x, y)
 			local frame = piece:Frame()
 			local scale = frame:GetScale() or 1
@@ -442,6 +501,7 @@ local function GamePiece(id, name, Frame)
 			frame:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
 		end,
 	}
+	Sampled(piece)
 	local setting, info = SizeSetting(Frame())
 	if setting ~= nil then
 		local start -- { frame scale, percent } when this Edit Mode visit first touched the size
@@ -560,7 +620,7 @@ local function GamePieces()
 	for _, frame in ipairs(frames) do
 		local named = frame.GetName and frame:GetName()
 		local on = frame:IsShown() and (frame:GetAlpha() or 1) > 0
-		if frame ~= ns.Game.Bar() and (on or ALWAYS[named] or ShowTicked(frame)) then
+		if frame ~= ns.Game.Bar() and (on or ALWAYS[named] or SAMPLED[named] or ShowTicked(frame)) then
 			local name = frame.systemNameString
 			if type(name) == "string" and frame.addSystemIndexToName and frame.systemIndex then
 				name = name:format(frame.systemIndex)

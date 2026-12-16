@@ -17,6 +17,11 @@ end
 ns.GAME_ATLASES = {
 	-- (Add-on Buttons, UI/AddonButtons.lua: the game's own add-on mark on the minimap)
 	"ui-hud-minimap-addon-indicator",
+	-- (Edit Mode's sample Target Frame and Target of Target, UI/UnitSamples.lua: the game's unit frame art)
+	"UI-HUD-UnitFrame-Target-PortraitOn", "UI-HUD-UnitFrame-Target-PortraitOn-Type", "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health",
+	"UI-HUD-UnitFrame-Target-PortraitOn-Bar-Health-Mask", "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana", "UI-HUD-UnitFrame-Target-PortraitOn-Bar-Mana-Mask",
+	"UI-HUD-UnitFrame-SmallCircle", "UI-HUD-UnitFrame-TargetofTarget-PortraitOn", "UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Health",
+	"UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Bar-Mana", "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Mask", "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Mana-Mask",
 	-- (Sample nameplates in Live Preview, UI/NameplateSamples.lua: the game's nameplate art)
 	"UI-HUD-CoolDownManager-Bar", "UI-HUD-CoolDownManager-Bar-BG", "ui-hud-nameplates-importantcast",
 	"UI-HUD-Nameplates-Aggro-Flare", "nameplates-icon-elite-gold",

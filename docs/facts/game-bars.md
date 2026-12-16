@@ -57,3 +57,21 @@
   UNSEEN: its numbers with the pet window closed.
 - Full numbers while the pointer is up: SmartNavigation shown, IsGamePadCursorControlEnabled(), or CharacterFrame
   shown, read on post-hooked OnShow / OnHide (no polling). UNSEEN that SmartNavigation shows with View.
+
+## The Target Frame and Target of Target in Edit Mode (UI/UnitSamples.lua)
+
+- File: with no target the game hides its Target Frame (ShouldShowTargetFrame: UnitExists or UnitIsVisible;
+  blizzard_unitframe shared/targetframe.lua 7220436). The game's own Edit Mode shows it only through its
+  "Target and Focus" tick, which calls TargetUnit("player") and FocusUnit("player") and puts the old target
+  back by name on untick (EditModeAccountSettingsMixin:RefreshTargetAndFocus, editmodemanager.lua 7110239,
+  1.60.1.71346). TargetUnit is protected: an add-on can't do the same. Seen: FamiliarPad's Edit Mode left the
+  Target Frame out with no target (the author's screenshot, 16 Dec).
+- File: the Target of Target is no Edit Mode piece. It is TargetFrameToT, a child of the Target Frame made by
+  TargetFrameMixin:CreateTargetofTarget, at TOPRIGHT on the Target Frame's BOTTOMRIGHT 12, 10
+  (TargetofTargetFrameTemplate, targetframe.xml 7557112), shown by the showTargetOfTarget setting and never
+  while the target is the player (TargetOfTargetMixin:Update). It moves with the Target Frame.
+- CF: Controller Forever's Edit Layout lists every registered Edit Mode frame, hidden ones too, and draws
+  samples of its own into a plain frame for frames that are empty (party, raid), never the game's frame.
+- Unseen: a hidden frame is not laid out again by the game (CF's Edit Layout says a box hung on it "stays
+  where it was"), so FamiliarPad reads a hidden piece's place from its one anchor (ns.AnchoredMiddle).
+  Twin: tests/test_targetsample.lua "the hidden frame's place moves (x)"
