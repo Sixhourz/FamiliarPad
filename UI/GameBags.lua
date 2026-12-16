@@ -727,6 +727,13 @@ function GameBags.TipPlace(cell, tip)
 	end
 	local left, right = bag:GetLeft(), bag:GetRight()
 	local wide = (GetScreenWidth and GetScreenWidth() or 0) / (bag:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	-- (The game has just set the anchor type ANCHOR_LEFT or ANCHOR_RIGHT, which places the tooltip on the
+	-- cell again as it shows and grows, over any point set here: the author's screenshot, 16 Dec, the
+	-- tooltip on the bag's top corner. With ANCHOR_NONE the points below hold, as GameTooltip_SetDefaultAnchor
+	-- does it.)
+	if type(tip.SetAnchorType) == "function" then
+		tip:SetAnchorType("ANCHOR_NONE")
+	end
 	tip:ClearAllPoints()
 	if left and right and left > wide - right then
 		tip:SetPoint("BOTTOMRIGHT", bag, "BOTTOMLEFT", -TIP_GAP, 0)

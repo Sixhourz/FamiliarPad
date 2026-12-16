@@ -68,3 +68,10 @@
   bags)". Its {lb} / {rb} (Input/Shoulders.lua) turn its detail panel, they move no cell. A tab is a change on a
   press, between two of the game's passes, and nothing an add-on may call starts a pass. Left untried: a tab step
   that waits for the next real bag update, or tabs chosen only before the bag opens.
+- **The bag item tooltip's anchor (File: `containerframe.lua` 5613773 l.1624; the author's screenshot, 16 Dec).**
+  `ContainerFrameItemButton_CalculateItemTooltipAnchors` sets `SetAnchorType("ANCHOR_LEFT")` or `"ANCHOR_RIGHT"`
+  and then a point on the cell. A point set after it by an add-on did not hold in the game: the tooltip stayed on
+  the cell, over the bag. Taken as the anchor type placing the tooltip again as it shows (add-ons set
+  `ANCHOR_NONE` before their own points, as `GameTooltip_SetDefaultAnchor` does); FamiliarPad's "beside the bag"
+  now sets `ANCHOR_NONE` first. Not seen in the game yet.
+  Twin: tests/test_gamebags.lua "the anchor type the game set is taken off, so the point holds".

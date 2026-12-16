@@ -325,4 +325,27 @@ function Run(ns)
 	MOCK.Advance(0.1)
 	equal(#shown, 1, "but on the next frame")
 	geterrorhandler = nil
+
+	-- The item tooltip beside the bag, not on it (the author's screenshot, 16 Dec: it sat on the bag's top
+	-- corner). The game sets the anchor type ANCHOR_LEFT / RIGHT and its point on the cell
+	-- (containerframe.lua 5613773 l.1624); that type places the tooltip on the cell again as it shows, so
+	-- FamiliarPad sets ANCHOR_NONE before its own point.
+	if not bag:IsShown() then ToggleAllBags() end
+	local realTip = GameTooltip
+	local tip = { anchorType = "ANCHOR_NONE", points = {} }
+	function tip:SetAnchorType(kind) self.anchorType = kind end
+	function tip:ClearAllPoints() self.points = {} end
+	function tip:SetPoint(...) table.insert(self.points, { ... }) end
+	GameTooltip = tip
+	local cell = G.Cells()[1]
+	check(cell ~= nil, "a cell of the bag")
+	tip:SetAnchorType("ANCHOR_LEFT") -- (as the game does just before)
+	ContainerFrameItemButton_CalculateItemTooltipAnchors(cell, tip)
+	equal(tip.anchorType, "ANCHOR_NONE", "the anchor type the game set is taken off, so the point holds")
+	local point = tip.points[#tip.points]
+	check(point and point[2] == bag, "the tooltip hangs from the bag itself, not the cell")
+	check(point and (point[1] == "BOTTOMLEFT" and point[3] == "BOTTOMRIGHT" or point[1] == "BOTTOMRIGHT" and point[3] == "BOTTOMLEFT"),
+		"beside it, at its foot")
+	GameTooltip = realTip
+
 end
