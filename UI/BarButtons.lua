@@ -5,10 +5,12 @@
 -- fight too. That is CLAUDE.md rule 11's written exception for these buttons: the player's click, never
 -- FamiliarPad's code by itself.
 --
--- The buttons are unnamed (no global), made once out of a fight (life.Setup), on UIParent (a secure
--- button hung from the bar would make the bar itself fixed in a fight), and put over their place on the
--- bar after it is placed (UI/Bar.lua calls BarButtons.Follow), through ns.WhenSafe in a fight. Their
--- pictures are the game's own buttons' (copied when drawn), else the game's ring pictures.
+-- The buttons are unnamed (no global), made once out of a fight (life.Setup), in a secure holder on
+-- UIParent (a secure button hung from the bar would make the bar itself fixed in a fight), and put over
+-- their place on the bar after it is placed (UI/Bar.lua calls BarButtons.Follow), through ns.WhenSafe in a
+-- fight. The holder comes and goes with the bar in a fight too: a visibility state driver, set out of a
+-- fight from the bar's Show (Always, In Combat, Out of Combat), as the bar's root follows Bar.Wanted().
+-- Their pictures are the game's own buttons' (copied when drawn), else the game's ring pictures.
 
 local _, ns = ...
 local life = ns.Part("BarButtons")
@@ -69,8 +71,9 @@ local function TooltipGone()
 	end
 end
 
+local holder -- (the secure parent whose state driver shows and hides them all, made in life.Setup)
 local function Make(kind, key, label)
-	local button = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+	local button = CreateFrame("Button", nil, holder, "SecureActionButtonTemplate")
 	button:SetFrameStrata("MEDIUM")
 	button:SetFrameLevel(50) -- (over the bar's art and slots)
 	button:RegisterForClicks("AnyUp")
@@ -91,6 +94,10 @@ end
 -- Once, out of a fight: every button, hidden until a bar layout places it. (What each clicks is set when it
 -- is placed, out of a fight: a game button this client lacks leaves its button hidden.)
 function life.Setup()
+	holder = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+	holder:SetAllPoints(UIParent)
+	holder:SetFrameStrata("MEDIUM")
+	BarButtons.holder = holder
 	for _, key in ipairs(BarButtons.MENU) do
 		local entry = ns.MainMenu.Entry(key)
 		if entry then
@@ -113,7 +120,7 @@ local function Macro(button)
 	if button.kind == "menu" then
 		return ns.MainMenu.Macro(button.entry)
 	end
-	return _G[button.key] and ("/click " .. button.key) or nil
+	return ns.ClickMacro({ button.key }) -- (the ring's own helper: its Bags slice clicks the backpack the same way)
 end
 
 -- The pictures: the game's own buttons' as they are now, the backpack's free slots on it.
@@ -188,16 +195,35 @@ local function Lay(list, holder, shown)
 	end
 end
 
+-- The holder's visibility condition: hidden with FamiliarPad off or no menu or bag piece; else the bar's
+-- Show (Always, or a settings page showing the bar: always; In Combat; Out of Combat).
+function BarButtons.Visibility(any)
+	local bar = UI.Bar
+	if not any or not life.on or not bar then
+		return "hide"
+	end
+	local when = ns.db.bar.when or "always"
+	if when == "always" or bar.live then
+		return "show"
+	end
+	return when == "combat" and "[combat] show; hide" or "[combat] hide; show"
+end
+
 function BarButtons.Follow()
 	ns.WhenSafe("the bar: menu and bag buttons", function()
 		local bar = UI.Bar
 		local extras = bar and bar.extras
 		local place = extras and extras.place or {}
-		local on = life.on and bar.Wanted and bar.Wanted() or false
 		local menu, bags = place.menu, place.bags
-		Lay(made.menu, extras and extras.menuHolder, on and menu ~= nil and not menu.hidden)
-		Lay(made.bags, extras and extras.bagsHolder, on and bags ~= nil and not bags.hidden)
+		local showMenu = life.on and menu ~= nil and not menu.hidden
+		local showBags = life.on and bags ~= nil and not bags.hidden
+		Lay(made.menu, extras and extras.menuHolder, showMenu)
+		Lay(made.bags, extras and extras.bagsHolder, showBags)
 		BarButtons.Draw()
+		-- (With the bar in a fight: its Show as a state driver, so the buttons go and come as the bar does.)
+		if holder then
+			RegisterStateDriver(holder, "visibility", BarButtons.Visibility(showMenu or showBags))
+		end
 	end, { kind = "secure" })
 end
 

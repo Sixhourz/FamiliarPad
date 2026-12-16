@@ -172,6 +172,24 @@ function Run(ns)
 	bag:Click("LeftButton")
 	equal(clicked.backpack, 1, "a click on the backpack clicks the game's")
 	contains(bag.count:GetText(), "(", "the backpack shows its free slots")
+	-- Bar › Show other than Always: the buttons go and come with the bar in a fight too.
+	for _, when in ipairs({ "idle", "combat" }) do
+		ns.db.bar.when = when
+		Bar.Apply()
+		MOCK.Flush()
+		equal(collections:IsVisible(), Bar.root:IsShown(), when .. ": out of a fight, the menu buttons as the bar")
+		MOCK.EnterCombat()
+		MOCK.Flush()
+		check(Bar.root:IsShown() == (when == "combat"), when .. ": in a fight the bar " .. (when == "combat" and "shows" or "goes"))
+		equal(collections:IsVisible(), Bar.root:IsShown(), when .. ": in a fight, the menu buttons with it")
+		equal(bag:IsVisible(), Bar.root:IsShown(), when .. ": and the bag buttons")
+		MOCK.LeaveCombat()
+		MOCK.Flush()
+		equal(collections:IsVisible(), Bar.root:IsShown(), when .. ": after the fight, as the bar again")
+	end
+	ns.db.bar.when = "always"
+	Bar.Apply()
+	MOCK.Flush()
 	-- In a fight: moved after it, never in it.
 	MOCK.EnterCombat()
 	M.Pick("Cross")

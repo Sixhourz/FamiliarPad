@@ -75,3 +75,10 @@
 - Unseen: a hidden frame is not laid out again by the game (CF's Edit Layout says a box hung on it "stays
   where it was"), so FamiliarPad reads a hidden piece's place from its one anchor (ns.AnchoredMiddle).
   Twin: tests/test_targetsample.lua "the hidden frame's place moves (x)"
+
+## The bar's Menu Buttons and Bag Buttons (UI/BarButtons.lua)
+
+- **File.** A "visibility" state driver sets no state: "show" shows its frame and "hide" hides it, in a
+  fight too (`securestatedriver.lua` `resolveDriver`, file 7276841). The bar's Menu Buttons and Bag Buttons
+  hang from such a holder, set from the bar's Show, so in a fight they come and go with the bar (whose root
+  follows Show itself). Twin: tests/test_barpresets.lua "idle: in a fight, the menu buttons with it".
