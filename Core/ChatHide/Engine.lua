@@ -656,6 +656,26 @@ function NS.Why()
         end
     end
     for reason in pairs(model.leases) do table.insert(why, "shown for a while: " .. tostring(reason)) end
+    if next(model.leases) then
+        -- (What renews it each tick: Typing() and Reading(), each of their reads named.)
+        for edit in pairs(edits) do
+            if edit:IsShown() and edit:HasFocus() then table.insert(why, FrameName(edit) .. " typing (focus)") end
+            if edit:IsShown() and NS.Gamepad.Composing(edit) then table.insert(why, FrameName(edit) .. " typing (opened with the pad, not closed)") end
+        end
+        if Keyboard() then table.insert(why, "Chat Keyboard open") end
+        if not concealed and db.pauseReading then
+            for frame in pairs(chatFrames) do
+                if frame:IsVisible() then
+                    if frame:IsMouseOver() then table.insert(why, FrameName(frame) .. " reading (under the mouse)") end
+                    if NS.Gamepad.Focused(frame) then table.insert(why, FrameName(frame) .. " reading (the game's pointer on it)") end
+                    if frame.GetScrollOffset then
+                        local ok, offset = pcall(frame.GetScrollOffset, frame)
+                        if ok and type(offset) == "number" and offset > 0 then table.insert(why, FrameName(frame) .. " reading (scrolled up " .. offset .. ")") end
+                    end
+                end
+            end
+        end
+    end
     if model.held then table.insert(why, "held") end
     if #why == 0 then table.insert(why, "nothing") end
     return table.concat(why, ", ")
