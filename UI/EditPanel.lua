@@ -19,7 +19,7 @@ UI.EditPanel = EditPanel
 local part = ns.Part("EditPanel")
 local Layouts = ns.Layouts
 
-local W, PAD, LIST_ROW = 500, 18, 28
+local W, PAD, LIST_ROW, LIST_INSET = 500, 18, 28, 18
 local ROW, HEAD_ROW, LAYOUT_ROW = UI.SIZES.smallRow, UI.SIZES.smallRow, UI.SIZES.row -- (heights the layout check knows)
 local CELL_GAP = 6
 local GRID_MIN, GRID_MAX, GRID_STEP = 20, 100, 10 -- (Edit Mode page's Grid Size: UI/Pages/EditMode.lua)
@@ -250,7 +250,7 @@ local function Paint()
 		for _, line in ipairs(list.lines) do
 			line:Hide()
 		end
-		local ly = -10
+		local ly = -LIST_INSET -- (clear of the Dialog frame's thick border, top and bottom)
 		for index, entry in ipairs(st.list.entries) do
 			local line = list.lines[index]
 			if not line then
@@ -281,8 +281,8 @@ local function Paint()
 			line:ClearAllPoints()
 			local gap = entry.first and 6 or 0
 			ly = ly - gap
-			line:SetPoint("TOPLEFT", 10, ly)
-			line:SetPoint("TOPRIGHT", -10, ly)
+			line:SetPoint("TOPLEFT", LIST_INSET - 4, ly)
+			line:SetPoint("TOPRIGHT", -(LIST_INSET - 4), ly)
 			line.rule:SetShown(entry.first and true or false)
 			line.mark:SetShown(entry.inUse and true or false)
 			line.text:SetText(entry.words)
@@ -292,7 +292,7 @@ local function Paint()
 			line:Show()
 			ly = ly - LIST_ROW
 		end
-		list:SetHeight(-ly + 10)
+		list:SetHeight(-ly + LIST_INSET)
 		list:ClearAllPoints()
 		list:SetPoint("TOPLEFT", panel.lines[1], "BOTTOMLEFT", 90, -2)
 		list:Show()
