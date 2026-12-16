@@ -778,6 +778,8 @@ TRIANGLE = {
     "Space": "on a keyboard (Search, chat)",
     "Invite": "on a person (quick chat)",
     "Skip This Step": "on a New to a Controller? chip on Home (the author, 12 Dec: \"these card steps should be skippable\")",
+    "Add Piece": "in Customize Bar: a group or art (the Bar Builder's board 2, picture 8; build approved 16 Dec)",
+    "Add Button": "inside a group in Customize Bar (the Bar Builder's board 3, picture 3; build approved 16 Dec)",
     "Show All Spell Ranks": "on a spell tab of Choose Action: the game's own setting, On or Off after it (board RankSwapPrompt section 6, the author approved 14 Dec)",
     "Quick Bind": "on any row of Keybindings › Binds (the author's pick, 10 Dec); on the read-only Targeting › Targeting Buttons (11 Dec)",
 }
