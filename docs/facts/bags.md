@@ -90,3 +90,17 @@
   unproven, and whether the game does this with FamiliarPad off is unseen. The recorder's line now also says
   "walks <window>, grid n columns n buttons, this button in it / NOT in it" (`Game.PointerPanel`).
 
+- **What runs on each move of the bag's pointer (File: `promptedbindingfooter.lua` fdid 7419447,
+  `containerframe.lua` 5613773, `smartnavigation.lua` 6188143; the author's log, 16 Dec 5:41 AM UTC).**
+  `SelectButton` runs the old cell's `FocusExit` and the new one's `FocusEnter` (its OnEnter: the item tooltip,
+  `GameTooltip:SetBagItem`, the comparison tooltips, so every tooltip add-on's hook), then fires
+  `SelectedButtonUpdated`; the bag's footer listens and `Refresh`es, which takes its binding set off the stack and
+  puts a new one on (`RefreshBindingGroup`: the counter in `ContainerFrameCombinedBagsFooter_N` goes up by one a
+  move). The cell's `UpdateTooltip` (its OnUpdate) runs again about every 0.2 s while the pointer rests. The bag's
+  own `Update` does not run on a move. FamiliarPad's share of a move: the stack hook twice (UI/GameBind.lua's keys,
+  the item menu, the bank row; the recorder with Debug on), the pointer glow, the Target Tooltip's look on
+  GameTooltip's show and hide. Immersion's look for new windows (every child of UIParent) now waits while the
+  pointer is up. Whose time a slow move is: the recorder's "while ... has the pad: Most time now" line
+  (`C_AddOnProfiler.GetTopKAddOnsForMetric`). Not seen in the game yet.
+  Twin: tests/test_immersion.lua "pointer up for 6.5 s: UIParent's children are never walked",
+  tests/test_record.lua "a game window up 12 s: the ranking written every 5 s".

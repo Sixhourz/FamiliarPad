@@ -420,8 +420,40 @@ function ns.SpeedReport()
 			table.insert(lines, entry[2]:format(value))
 		end
 	end
+	local top = ns.SpeedTop()
+	if top then
+		table.insert(lines, top)
+	end
 	ns.Log("speed", table.concat(lines, " · "))
 	return lines
+end
+
+-- Which add-ons cost the most a frame just now, from the same profiler (GetTopKAddOnsForMetric): so a
+-- slow moment is put on the add-on that made it, not guessed (the author, 16 Dec: the bag felt late as
+-- the pointer moved, and every item tooltip add-on runs as the pointer lands on a cell). Nil if the game
+-- can't say.
+function ns.SpeedTop(count)
+	local profiler, metrics = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
+	if not (profiler and profiler.GetTopKAddOnsForMetric and metrics and metrics.RecentAverageTime) then
+		return nil
+	end
+	local ok, list = pcall(profiler.GetTopKAddOnsForMetric, metrics.RecentAverageTime, count or 5)
+	if not ok or type(list) ~= "table" or #list == 0 then
+		return nil
+	end
+	local parts = {}
+	for _, entry in ipairs(list) do
+		local value = type(entry) == "table" and tonumber(entry.metricValue)
+		if value then
+			table.insert(parts, ("%s %.2f"):format(tostring(entry.addOnName), value))
+		end
+	end
+	if #parts == 0 then
+		return nil
+	end
+	local okAll, all = pcall(profiler.GetOverallMetric or function() end, metrics.RecentAverageTime)
+	local whole = okAll and tonumber(all) and (" (all add-ons %.2f)"):format(all) or ""
+	return ("Most time now, ms a frame: %s%s"):format(table.concat(parts, ", "), whole)
 end
 
 ns.Command("perf", function()

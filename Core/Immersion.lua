@@ -436,7 +436,10 @@ local function OnUpdate(_, elapsed)
 	if up then
 		uncoveredUntil = now + AFTER_POINTER -- (it fades again this long after the pointer goes)
 	end
-	if up ~= uncovered or (not up and uncoveredUntil > 0 and now >= uncoveredUntil) or since >= 2 then
+	-- (The two-second look for new windows walks every child of UIParent, one call each, and only matters
+	-- while parts are faded: with the pointer or a game window up everything shows, so it waits. The author,
+	-- 16 Dec: moving through the bag felt late, and the walk ran every two seconds under it.)
+	if up ~= uncovered or (not up and uncoveredUntil > 0 and now >= uncoveredUntil) or (since >= 2 and not up and not uncovered) then
 		if up ~= uncovered then
 			ns.Log("game", "immersion: %s", up and "pointer or window up, parts show" or "pointer and windows gone, parts fade again")
 		end

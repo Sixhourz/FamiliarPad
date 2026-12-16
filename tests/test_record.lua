@@ -57,6 +57,50 @@ function Run(ns)
 	Frame()
 	contains(ns.LogText(), "stick 2 back", "and coming back")
 
+	-- While a game window has the pad, every 5 s: which add-ons cost the most a frame, from the game's
+	-- profiler (the author, 16 Dec: the bag felt late as the pointer moved, and the log had no time in it).
+	local realProfiler, realMetric = rawget(_G, "C_AddOnProfiler"), Enum.AddOnProfilerMetric
+	Enum.AddOnProfilerMetric = realMetric or { RecentAverageTime = 1, SessionAverageTime = 2, PeakTime = 3, CountTimeOver5Ms = 4 }
+	local asked
+	C_AddOnProfiler = {
+		GetAddOnMetric = function() return 0.1 end,
+		GetOverallMetric = function() return 3.4 end,
+		GetTopKAddOnsForMetric = function(metric, k)
+			asked = k
+			return { { addOnName = "TradeSkillMaster", metricValue = 2.25 }, { addOnName = "Questie", metricValue = 0.5 },
+				{ addOnName = "FamiliarPad", metricValue = 0.12 } }
+		end,
+	}
+	contains(table.concat(ns.SpeedReport(), "\n"), "Most time now, ms a frame: TradeSkillMaster 2.25, Questie 0.50, FamiliarPad 0.12 (all add-ons 3.40)",
+		"/fpad perf names the add-ons that cost the most just now")
+	local bag = MOCK.guard.Own(CreateFrame("Frame", "TestGameBag", UIParent))
+	bag:Show()
+	local fcm = MOCK.UseFocusManager()
+	fcm:FrameShown(bag)
+	local function Lines(word)
+		local n = 0
+		for _, line in ipairs(FamiliarPadDB.debug.lines) do
+			if line:find(word, 1, true) then n = n + 1 end
+		end
+		return n
+	end
+	local before = Lines("has the pad: Most time now")
+	for _ = 1, 12 do
+		MOCK.now = MOCK.now + 1
+		Frame()
+	end
+	equal(Lines("has the pad: Most time now") - before, 2, "a game window up 12 s: the ranking written every 5 s")
+	equal(asked, 4, "the top four")
+	fcm:FrameHidden(bag)
+	bag:Hide()
+	before = Lines("has the pad: Most time now")
+	for _ = 1, 12 do
+		MOCK.now = MOCK.now + 1
+		Frame()
+	end
+	equal(Lines("has the pad: Most time now"), before, "no game window: nothing more")
+	C_AddOnProfiler, Enum.AddOnProfilerMetric = realProfiler, realMetric
+
 	MOCK.units.target = MOCK.units.target or {}
 	MOCK.hostile.target = true
 	MOCK.Fire("PLAYER_TARGET_CHANGED")

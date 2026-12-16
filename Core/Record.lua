@@ -201,9 +201,37 @@ local function KeyOf(index)
 	return keyOfIndex[index] or ("button" .. index)
 end
 
+-- While a game window has the pad (the bag, the spellbook), every few seconds: which add-ons cost the
+-- most a frame, from the game's profiler (ns.SpeedTop). The author, 16 Dec: moving through the bag felt
+-- late and the log had no time in it; now a test in the bag says whose time it was.
+local SPEED_EVERY = 5
+local speedAt
+local function SpeedWhileWindow()
+	if not ns.Game.WindowUp() then
+		speedAt = nil
+		return
+	end
+	local now = GetTime()
+	if not speedAt then
+		speedAt = now -- (the first lines a moment after it opens: the profiler's recent average has caught up)
+		return
+	end
+	if now - speedAt < SPEED_EVERY then
+		return
+	end
+	speedAt = now
+	local top = ns.SpeedTop(4)
+	if top then
+		ns.Log("speed", "while %s has the pad: %s", ns.Game.NameOf(ns.Game.Focused()) or "a game window", top)
+	end
+end
+
 local down, out = {}, {}
 local STICK_OUT, STICK_BACK = 0.5, 0.3
 local function Poll()
+	if ns.Logging("speed") then
+		SpeedWhileWindow()
+	end
 	if not ns.Logging("input") then
 		return
 	end

@@ -113,6 +113,16 @@ function Run(ns)
 	SmartNavigation = { IsShown = function() return true end }
 	tick(0.3)
 	equal(Seen(DamageMeter), 0.8, "pointer up: the Damage Meter shows, at the alpha it had")
+	-- (The author, 16 Dec: moving through the bag felt late. With the pointer up everything shows, so the
+	-- two-second walk of UIParent's children for new windows waits until the pointer goes.)
+	local walks, realFrames = 0, Im.AddonFrames
+	Im.AddonFrames = function(...)
+		walks = walks + 1
+		return realFrames(...)
+	end
+	tick(6.5)
+	equal(walks, 0, "pointer up for 6.5 s: UIParent's children are never walked")
+	Im.AddonFrames = realFrames
 	SmartNavigation.IsShown = function() return false end
 	tick(0.15)
 	equal(Seen(DamageMeter), 0.8, "pointer gone: still showing for 0.3 s")
