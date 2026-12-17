@@ -1201,7 +1201,7 @@ FIT_KEPT = {
     "UI/CastBar.lua": (2, "the sample at the game's cast bar's scale"),
     "UI/UnitSamples.lua": (1, "the sample Target Frame at the game's Target Frame's scale"),
     "UI/BagMoves.lua": (2, "rows at the game's bag's scale"),
-    "UI/GameBags.lua": (3, "the game's bag at Bags › Size"),
+    "UI/GameBags.lua": (5, "the game's bag at Bags › Size; the bags column's metal shrunk to fit its corners (bag and sample)"),
     "UI/Ring.lua": (1, "a ring's preview at Ring Size"),
     "Core/Pieces.lua": (2, "a game piece's Size (Edit Mode) and Ring Size"),
     "Core/QuestMarks.lua": (1, "quest marks' Size"),

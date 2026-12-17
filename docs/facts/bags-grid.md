@@ -26,10 +26,19 @@
 - **Built 16 Dec (Unseen): Bags On The Side** (UI/GameBags.lua, Interface › Bags, On to start). In the same
   post-hook FamiliarPad puts the slots on the grid's squares in the game's order with the pictures left out,
   and the pictures in one column left of the bag, bottom-aligned with the grid's rows (so the height
-  compensation lines each picture up with its row), in the game's GenericMetal frame. Every picture stays the
+  compensation lines each picture up with its row), in a frame of the bag's own metal. Every picture stays the
   game's button. Off, Look Off or Gamepad mode off: every piece back on the game's own points. In a fight
   the game's layout stands until it ends (`ns.WhenSafe "bag side"`). Unseen in the game: the in-game check is
   the recorder's line "grid 11 columns" with the bag open.
   Twin: tests/test_bagside.lua "eleven columns: the bags' and the ten of slots",
   tests/test_bagside.lua "every slot and every bag reached from the backpack with the D-pad",
   tests/test_bagside.lua "laid out in a fight: the game's own grid, the pictures in it".
+- **A nine-slice narrower than its corners draws inside out** (seen in the game 17 Dec, screenshot: the
+  column's first frame, the game's `GenericMetal`, whose corner `UI-Frame-GenericMetal-Corner` is 166 x 166,
+  on a column 55 wide: its edges ran far out above and below the column). `NineSliceUtil` anchors each edge
+  between its two corners, so when the corners' parts inside the frame (atlas size plus the layout's x / y)
+  are wider or taller together than the frame, the edges get a negative size and are drawn stretched the
+  wrong way. Fix (17 Dec, unseen): the column uses the bag's own metal (`ButtonFrameTemplateNoPortrait`, the
+  bag's `HeldBagLayout` without its portrait corner) on a frame of its own anchored to the column on all
+  sides and scaled down until the corners fit (`GameBags.SideArtScale`, read from `C_Texture.GetAtlasInfo`).
+  Twin: tests/test_bagside.lua "the column's metal is shrunk until its corners fit its width".

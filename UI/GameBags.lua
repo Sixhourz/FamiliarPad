@@ -606,6 +606,7 @@ local function SampleSide()
 	frame:SetPoint("TOPLEFT", frame.cells[1], "TOPLEFT", -SIDE_PAD, SIDE_PAD)
 	frame:SetPoint("BOTTOMRIGHT", frame.cells[#icons], "BOTTOMRIGHT", SIDE_PAD, -SIDE_PAD)
 	frame:Show()
+	frame.art:SetScale(GameBags.SideArtScale(SAMPLE.cell + 2 * SIDE_PAD, (#icons - 1) * step + SAMPLE.cell + 2 * SIDE_PAD))
 end
 
 local function DrawSample()
@@ -859,7 +860,45 @@ local function SetAt(piece, grid, x, y)
 	piece:SetPoint(a[1], a[2], a[3], x, y)
 end
 
--- The column's frame: the game's GenericMetal round the pictures (made at login with the dress).
+-- The column's frame: the metal of the bag's own frame (the game's ButtonFrameTemplateNoPortrait, the bag's
+-- layout without its portrait corner), made at login with the dress. Its corners are as big as the bag's,
+-- wider together than the column, and a nine-slice narrower than its two corners draws its edges inside out
+-- (docs/facts/bags-grid.md): so the metal is drawn on a frame of its own, scaled down until they fit.
+local SIDE_LAYOUT = "ButtonFrameTemplateNoPortrait"
+
+-- How far the metal must shrink to fit a box w x h: its corners' parts inside the box, side by side, no wider
+-- than w and, one above the other, no taller than h (1 when they fit as they are).
+function GameBags.SideArtScale(w, h)
+	local layouts = rawget(_G, "NineSliceLayouts")
+	local layout = type(layouts) == "table" and layouts[SIDE_LAYOUT]
+	if type(layout) ~= "table" or not (w and h) or w <= 0 or h <= 0 then
+		return 1
+	end
+	local function Size(piece)
+		local info = piece and piece.atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(piece.atlas)
+		return info and info.width or 0, info and info.height or 0
+	end
+	local function Inside(piece, along, sign)
+		if not piece then
+			return 0
+		end
+		local width, height = Size(piece)
+		local size = along == "x" and width or height
+		return math.max(size + sign * (piece[along] or 0), 0)
+	end
+	local tl, tr, bl = layout.TopLeftCorner, layout.TopRightCorner, layout.BottomLeftCorner
+	local needW = Inside(tl, "x", 1) + Inside(tr, "x", -1)
+	local needH = Inside(tl, "y", -1) + Inside(bl, "y", 1)
+	local scale = 1
+	if needW > w then
+		scale = math.min(scale, w / needW)
+	end
+	if needH > h then
+		scale = math.min(scale, h / needH)
+	end
+	return scale
+end
+
 function SideFrame(bag)
 	local frame = CreateFrame("Frame", nil, bag)
 	UI.Name(frame, "gamebags.side", "overlay")
@@ -868,9 +907,15 @@ function SideFrame(bag)
 	frame.fill = UI.Fill(frame:CreateTexture(nil, "BACKGROUND", nil, -6), { C.window[1], C.window[2], C.window[3], 0.96 })
 	frame.fill:SetPoint("TOPLEFT", 2, -2)
 	frame.fill:SetPoint("BOTTOMRIGHT", -2, 2)
+	-- (Anchored to the column on all sides, a scaled frame is the column's size in its own, larger units.)
+	local art = CreateFrame("Frame", nil, frame)
+	art:SetFrameLevel(frame:GetFrameLevel())
+	art:SetAllPoints(frame)
+	art:EnableMouse(false)
+	frame.art = art
 	local util, layouts = rawget(_G, "NineSliceUtil"), rawget(_G, "NineSliceLayouts")
-	if util and util.ApplyLayoutByName and type(layouts) == "table" and layouts.GenericMetal then
-		local ok, problem = pcall(util.ApplyLayoutByName, frame, "GenericMetal")
+	if util and util.ApplyLayoutByName and type(layouts) == "table" and layouts[SIDE_LAYOUT] then
+		local ok, problem = pcall(util.ApplyLayoutByName, art, SIDE_LAYOUT)
 		frame.metal = ok
 		if not ok then
 			ns.Log("error", "the bags' column frame: %s", tostring(problem))
@@ -880,7 +925,7 @@ function SideFrame(bag)
 		frame.line = UI.Outline(frame, 2, C.edge)
 	end
 	if UI.HasArt("gamepad-uiframemetal-focus") then
-		frame.glow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+		frame.glow = art:CreateTexture(nil, "BACKGROUND", nil, -8)
 		frame.glow:SetAtlas("gamepad-uiframemetal-focus")
 		frame.glow:SetPoint("TOPLEFT", -UI.GLOW_OUT.x, UI.GLOW_OUT.y)
 		frame.glow:SetPoint("BOTTOMRIGHT", UI.GLOW_OUT.x, -UI.GLOW_OUT.y)
@@ -904,6 +949,8 @@ local function DrawSide()
 	frame:SetPoint("TOPLEFT", top, "TOPLEFT", -SIDE_PAD, SIDE_PAD)
 	frame:SetPoint("BOTTOMRIGHT", bottom, "BOTTOMRIGHT", SIDE_PAD, -SIDE_PAD)
 	frame:Show()
+	local w, h = (top:GetWidth() or 0) + 2 * SIDE_PAD, (top:GetTop() or 0) - (bottom:GetBottom() or 0) + 2 * SIDE_PAD
+	frame.art:SetScale(GameBags.SideArtScale(w, h))
 	if frame.glow then
 		frame.glow:SetShown(dress.glow and dress.glow:IsShown() or false)
 	end

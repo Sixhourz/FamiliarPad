@@ -8,6 +8,18 @@ function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.uiParentSize = { 1920, 1080 }
 	MOCK.bagSizes[0], MOCK.bagSizes[1], MOCK.bagSizes[2], MOCK.bagSizes[3], MOCK.bagSizes[4] = 16, 10, 10, 6, 0
+	-- The column's metal: the game's layout (NineSliceLayouts.ButtonFrameTemplateNoPortrait, 1.60.1) and its
+	-- corners' sizes (UiTextureAtlasMember ui-frame-metal-corner*-2x: 150 and 64 pixels, at half in the UI).
+	MOCK.metalLayout = { ButtonFrameTemplateNoPortrait = {
+		TopLeftCorner = { atlas = "UI-Frame-Metal-CornerTopLeft", x = -8, y = 16 },
+		TopRightCorner = { atlas = "UI-Frame-Metal-CornerTopRight", x = 4, y = 16 },
+		BottomLeftCorner = { atlas = "UI-Frame-Metal-CornerBottomLeft", x = -8, y = -3 },
+		BottomRightCorner = { atlas = "UI-Frame-Metal-CornerBottomRight", x = 4, y = -3 },
+	} }
+	MOCK.atlasInfo["UI-Frame-Metal-CornerTopLeft"] = { width = 75, height = 75 }
+	MOCK.atlasInfo["UI-Frame-Metal-CornerTopRight"] = { width = 75, height = 75 }
+	MOCK.atlasInfo["UI-Frame-Metal-CornerBottomLeft"] = { width = 32, height = 32 }
+	MOCK.atlasInfo["UI-Frame-Metal-CornerBottomRight"] = { width = 32, height = 32 }
 end
 
 local function Count(grid)
@@ -26,6 +38,7 @@ function Run(ns)
 	local G = ns.UI.GameBags
 	local bag = ContainerFrameCombinedBags
 	local bar = GamepadBagBar
+	NineSliceLayouts = MOCK.metalLayout -- (taken away again at the end: no global stays behind)
 	equal(ns.db.bags.side, true, "Bags On The Side is On to start")
 	ToggleAllBags()
 	MOCK.ResolveLayout()
@@ -38,6 +51,13 @@ function Run(ns)
 	end
 	check(pictures[1]:GetRight() < bag:GetLeft(), "the column stands left of the bag")
 	check(G.Dress().side:IsShown(), "in a frame of its own")
+	-- Its metal is the bag's, whose two top corners (67 and 71 inside the frame) are wider together than the
+	-- column (55): unscaled, the nine-slice draws its edges inside out, out past the column (in the game 16 Dec).
+	local side = G.Dress().side
+	local scale = side.art and side.art:GetScale() or 1
+	check((67 + 71) * scale <= side:GetWidth() + 0.01, "the column's metal is shrunk until its corners fit its width")
+	check(scale > 0.3, "but no smaller than it must be")
+	equal(G.SideArtScale(400, 400), 1, "a frame room enough for its corners keeps the metal's own size")
 
 	-- The pointer's grid: the column first, then the slots, every one of them still reachable.
 	local grid = MOCK.PadGrid(bag)
@@ -134,4 +154,5 @@ function Run(ns)
 	MOCK.ResolveLayout()
 	equal(#MOCK.PadGrid(bag), 11, "Look On: the column")
 	ToggleAllBags()
+	NineSliceLayouts = nil
 end
