@@ -289,7 +289,7 @@ local function GryphonRow()
 		{ kind = "art", id = 5, art = "gryphon", x = -gryphonX, y = gryphonY, size = 1, order = "front" },
 		{ kind = "art", id = 6, art = "gryphon", x = gryphonX, y = gryphonY, size = 1, flip = true, order = "front" },
 		-- (On the frame's top over the face four, as a tab.)
-		{ kind = "extra", id = "plaque", x = (buttons[5].x + buttons[8].x) / 2 * size, y = top + 12 },
+		{ kind = "extra", id = "plaque", x = (buttons[5].x + buttons[8].x) / 2 * size - 20, y = top + 12 },
 		{ kind = "extra", id = "experience", x = 0, y = bottom - 2 - EXPERIENCE_H / 2, w = 2 * gryphonX + 120 },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
 		{ kind = "extra", id = "classActions", x = -(wide / 2) + 138, y = 150 },
