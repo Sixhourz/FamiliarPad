@@ -8,7 +8,7 @@
 --             A Put Down · B Put Back · Square Settings
 --   Settings: D-pad up / down row, left / right change by 1 · LB / RB by 10 · A on All Settings opens
 --             the piece's page in the window · B back
--- Snapping lines a piece's middle up with the middle of the screen or another piece's middle.
+-- Snapping lines a piece's sides or middle up with another piece's, the screen's or the grid (Snap).
 -- Nothing is kept until Save and Exit. B, Menu (or Escape) with changes made asks first, in the game's
 -- own words for its Edit Mode: Save and Exit, Exit, Cancel (the author, 9 Dec: "it's easy to quit
 -- without saving"). It won't open in a fight, and a fight starting puts everything back and
@@ -30,7 +30,11 @@ local EditMode = {}
 UI.EditMode = EditMode
 local part = ns.Part("EditMode")
 
-local SNAP = 10 -- how close (screen units) a middle has to come to snap
+local SNAP = 10 -- how close (screen units) a side or a middle has to come to snap
+local NUDGE_SNAP = 0.5 -- a D-pad nudge (one unit) snaps only within half a step: it never jumps
+-- The guide line: the game's own Snap preview line, red and 1.5 pixels (MagnetismPreviewLineTemplate,
+-- editmodetemplates.xml 7110230 and .lua 7110231).
+local GUIDE, GUIDE_PIXELS = { 1, 0, 0, 1 }, 1.5
 local SLIDE = { slow = 220, normal = 420, fast = 760 } -- screen units a second at full stick (Move Speed)
 local STICK_DEAD = 0.25
 local JUMP_STICK, JUMP_WAIT = 0.6, 0.3
@@ -182,24 +186,30 @@ local function Locked(piece)
 	return ns.db.layout.locked[piece.id]
 end
 
+-- A piece's box: its sides as distances from where it sits (left, right, bottom, top). At least 40 by
+-- 24, so a small piece is still a box to pick; a piece with parts past its frame, the bar's {lb} and
+-- {rb} buttons, takes them in above and to the sides, and where it sits is still its frame's middle.
+local function Extent(piece)
+	local width, height = Size(piece)
+	width, height = math.max(width, 40), math.max(height, 24)
+	local up, side = 0, 0
+	if piece.Reach then
+		up, side = piece.Reach()
+	end
+	return -width / 2 - side, width / 2 + side, -height / 2, height / 2 + up
+end
+
 -- (st: Edit Mode's state, or the read-only look's; parent: the frame the boxes hang from.)
 local function Paint(box, st, parent)
 	st, parent = st or state, parent or overlay
 	local piece = box.piece
 	local x, y = st.places[piece][1], st.places[piece][2]
-	local width, height = Size(piece)
 	-- (The box is the part of the piece on the screen: a piece that reaches past the edge, a big
 	-- bar on the Deck say, still has its whole box in view.)
-	width, height = math.max(width, 40), math.max(height, 24)
-	-- (A piece with parts past its frame, the bar's {lb} and {rb} buttons: the box takes them in,
-	-- above and to the sides; where the piece sits is still its frame's middle.)
-	local up, side = 0, 0
-	if piece.Reach then
-		up, side = piece.Reach()
-	end
+	local l, r, b, t = Extent(piece)
 	local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
-	local left, right = math.max(-halfW, x - width / 2 - side), math.min(halfW, x + width / 2 + side)
-	local bottom, top = math.max(-halfH, y - height / 2), math.min(halfH, y + height / 2 + up)
+	local left, right = math.max(-halfW, x + l), math.min(halfW, x + r)
+	local bottom, top = math.max(-halfH, y + b), math.min(halfH, y + t)
 	box:ClearAllPoints()
 	box:SetPoint("CENTER", parent, "CENTER", (left + right) / 2, (bottom + top) / 2)
 	box:SetSize(math.max(right - left, 40), math.max(top - bottom, 24))
@@ -210,7 +220,8 @@ local function Paint(box, st, parent)
 	-- (the author, 8 Dec: the box picked must stand out. Picked or held: a gold edge three times as
 	-- thick and a gold wash; the others: a thin blue edge and a faint fill.)
 	local on = st.held == piece or st.at == piece
-	local color = on and C.gold or C.blue
+	-- (The box a held piece lines up with takes the guide's colour: Snap.)
+	local color = on and C.gold or (st.lined and st.lined[piece]) and GUIDE or C.blue
 	for edge, line in pairs(box.edges) do
 		UI.Fill(line, color)
 		local thick = on and 4 or 1
@@ -593,56 +604,6 @@ end
 ---------------------------------------------------------------------------
 -- Moving.
 
--- Lines a held piece's middle up with the middle of the screen or another piece's middle.
-local function Snap(piece, x, y)
-	overlay.snapX:Hide()
-	overlay.snapY:Hide()
-	overlay.lined:SetText("")
-	if not ns.db.layout.snap then
-		return x, y
-	end
-	local bestX, bestY, nameX, nameY = nil, nil, nil, nil
-	local function Try(tx, ty, name)
-		if tx and math.abs(x - tx) <= SNAP and (not bestX or math.abs(x - tx) < math.abs(x - bestX)) then
-			bestX, nameX = tx, name
-		end
-		if ty and math.abs(y - ty) <= SNAP and (not bestY or math.abs(y - ty) < math.abs(y - bestY)) then
-			bestY, nameY = ty, name
-		end
-	end
-	Try(0, 0, "the middle of the screen")
-	-- (With the grid shown, its nearest line too.)
-	if ns.db.layout.grid then
-		local step = math.max(10, ns.db.layout.gridSize or 40)
-		local gx, gy = math.floor(x / step + 0.5) * step, math.floor(y / step + 0.5) * step
-		Try(gx, gy, "the grid")
-	end
-	for other, place in pairs(state.places) do
-		if other ~= piece then
-			Try(place[1], place[2], other.name)
-		end
-	end
-	if bestX then
-		x = bestX
-		overlay.snapX:ClearAllPoints()
-		overlay.snapX:SetPoint("TOP", overlay, "TOP", x, 0)
-		overlay.snapX:SetPoint("BOTTOM", overlay, "BOTTOM", x, 0)
-		overlay.snapX:Show()
-	end
-	if bestY then
-		y = bestY
-		overlay.snapY:ClearAllPoints()
-		overlay.snapY:SetPoint("LEFT", overlay, "LEFT", 0, y)
-		overlay.snapY:SetPoint("RIGHT", overlay, "RIGHT", 0, y)
-		overlay.snapY:Show()
-	end
-	local name = nameX or nameY
-	if name then
-		overlay.lined:SetText("lined up: " .. name)
-	end
-	return x, y
-end
-
 -- Keeps a piece's box on the screen.
 local function Clamp(piece, x, y)
 	local width, height = Size(piece)
@@ -651,10 +612,127 @@ local function Clamp(piece, x, y)
 	return math.max(-halfW, math.min(halfW, x)), math.max(-halfH, math.min(halfH, y))
 end
 
-local function Place(piece, x, y, exact)
+-- The guides go: their lines, the words and the box they lit.
+local function HideGuides()
+	overlay.snapX:Hide()
+	overlay.snapY:Hide()
+	overlay.lined:SetText("")
+	if state then
+		state.lined = nil
+	end
+end
+
+-- A guide's thickness in screen units: GUIDE_PIXELS of the screen's own pixels, as the game's.
+local function GuideThickness()
+	local _, height = GetPhysicalScreenSize()
+	local scale = overlay:GetEffectiveScale()
+	if not height or height <= 0 or not scale or scale <= 0 then
+		return GUIDE_PIXELS
+	end
+	return GUIDE_PIXELS * 768 / height / scale
+end
+
+-- Snap: a held piece's left side, middle or right side lines up with the left side, middle or right
+-- side of another piece's box, the screen's edges and middle, or (shown) the grid; the same for top,
+-- middle and bottom. Each way on its own: the nearest within range wins, a middle first when two are
+-- as near. A red line crosses the screen where it lined up, the box it lined up with turns red, and
+-- the words say which ("lined up: Minimap"). range: SNAP for a slide, NUDGE_SNAP for a D-pad nudge.
+local function Snap(piece, x, y, range)
+	HideGuides()
+	if not ns.db.layout.snap then
+		return x, y
+	end
+	local l, r, b, t = Extent(piece)
+	local mine = { { (l + r) / 2, l, r }, { (b + t) / 2, b, t } } -- middle first
+	local at = { x, y }
+	local best = {}
+	local function Try(axis, target, name, other)
+		for _, offset in ipairs(mine[axis]) do
+			local off = math.abs(at[axis] + offset - target)
+			local was = best[axis]
+			if off <= range and (not was or off < was.off) then
+				best[axis] = { off = off, place = target - offset, line = target, name = name, other = other }
+			end
+		end
+	end
+	local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
+	Try(1, 0, "the middle of the screen")
+	Try(2, 0, "the middle of the screen")
+	for _, piece2 in ipairs(state.pieces) do
+		local place, box = state.places[piece2], state.boxes[piece2]
+		if piece2 ~= piece and place and box and box:IsShown() then
+			local l2, r2, b2, t2 = Extent(piece2)
+			for _, side in ipairs({ (l2 + r2) / 2, l2, r2 }) do
+				Try(1, place[1] + side, piece2.name, piece2)
+			end
+			for _, side in ipairs({ (b2 + t2) / 2, b2, t2 }) do
+				Try(2, place[2] + side, piece2.name, piece2)
+			end
+		end
+	end
+	Try(1, -halfW, "the edge of the screen")
+	Try(1, halfW, "the edge of the screen")
+	Try(2, -halfH, "the edge of the screen")
+	Try(2, halfH, "the edge of the screen")
+	-- (With the grid shown, its nearest line to each side and the middle too, as the game's.)
+	if ns.db.layout.grid then
+		local step = math.max(10, ns.db.layout.gridSize or 40)
+		for axis = 1, 2 do
+			for _, offset in ipairs(mine[axis]) do
+				Try(axis, math.floor((at[axis] + offset) / step + 0.5) * step, "the grid")
+			end
+		end
+	end
+	-- (A snap that would push the piece off the screen is left out.)
+	local cx, cy = Clamp(piece, best[1] and best[1].place or x, best[2] and best[2].place or y)
+	if best[1] and math.abs(cx - best[1].place) > 0.001 then
+		best[1] = nil
+	end
+	if best[2] and math.abs(cy - best[2].place) > 0.001 then
+		best[2] = nil
+	end
+	local thick = GuideThickness()
+	local names = {}
+	for axis = 1, 2 do
+		local found = best[axis]
+		if found then
+			at[axis] = found.place
+			local line = axis == 1 and overlay.snapX or overlay.snapY
+			line:ClearAllPoints()
+			if axis == 1 then
+				line:SetPoint("TOP", overlay, "TOP", found.line, 0)
+				line:SetPoint("BOTTOM", overlay, "BOTTOM", found.line, 0)
+				line:SetWidth(thick)
+			else
+				line:SetPoint("LEFT", overlay, "LEFT", 0, found.line)
+				line:SetPoint("RIGHT", overlay, "RIGHT", 0, found.line)
+				line:SetHeight(thick)
+			end
+			line:Show()
+			if found.other then
+				state.lined = state.lined or {}
+				state.lined[found.other] = true
+			end
+			if names[1] ~= found.name then
+				names[#names + 1] = found.name
+			end
+		end
+	end
+	if #names > 0 then
+		overlay.lined:SetText("lined up: " .. table.concat(names, ", "))
+	end
+	return at[1], at[2]
+end
+
+-- exact: where it is put and nothing else (put back, a size); a nudge: snaps only within nudge.
+local function Place(piece, x, y, exact, nudge)
 	x, y = Clamp(piece, x, y)
 	if not exact then
-		x, y = Snap(piece, x, y)
+		x, y = Snap(piece, x, y, SNAP)
+	elseif nudge then
+		x, y = Snap(piece, x, y, nudge)
+	else
+		HideGuides()
 	end
 	state.places[piece] = { x, y }
 	piece:Set(x, y)
@@ -670,7 +748,7 @@ function EditMode.MoveBy(dx, dy, exact)
 	-- The exact place, kept apart from what snapping shows, so a slow slide can leave a snap.
 	state.raw = state.raw or { place[1], place[2] }
 	state.raw[1], state.raw[2] = state.raw[1] + dx, state.raw[2] + dy
-	Place(piece, state.raw[1], state.raw[2], exact)
+	Place(piece, state.raw[1], state.raw[2], exact, exact and NUDGE_SNAP)
 	if exact then
 		state.raw = { state.places[piece][1], state.places[piece][2] }
 	end
@@ -789,9 +867,7 @@ function PutDown(back)
 		state.changes = state.changes + 1
 	end
 	state.boxes[piece].ghost:Hide()
-	overlay.snapX:Hide()
-	overlay.snapY:Hide()
-	overlay.lined:SetText("")
+	HideGuides()
 	ns.Log("ui", "edit: %s %s at %d, %d", back and "put back" or "put down", piece.id, state.places[piece][1], state.places[piece][2])
 	state.held, state.raw, state.options, state.drag = nil, nil, nil, nil
 	overlay.options:Hide()
@@ -947,11 +1023,12 @@ local function Make()
 	overlay.numbers = UI.Text(lines, "GameFontHighlightLarge", C.text)
 	overlay.lined = UI.Text(lines, "GameFontHighlightSmall", C.blue)
 
-	overlay.snapX = UI.Fill(overlay:CreateTexture(nil, "ARTWORK"), C.blue)
-	overlay.snapX:SetWidth(1)
+	-- (The guides over the boxes, as the game's are over its frames.)
+	overlay.snapX = UI.Fill(lines:CreateTexture(nil, "OVERLAY"), GUIDE)
+	overlay.snapX:SetWidth(GUIDE_PIXELS)
 	overlay.snapX:Hide()
-	overlay.snapY = UI.Fill(overlay:CreateTexture(nil, "ARTWORK"), C.blue)
-	overlay.snapY:SetHeight(1)
+	overlay.snapY = UI.Fill(lines:CreateTexture(nil, "OVERLAY"), GUIDE)
+	overlay.snapY:SetHeight(GUIDE_PIXELS)
 	overlay.snapY:Hide()
 
 	overlay.headLow, overlay.headKey = nil, nil
@@ -1164,8 +1241,7 @@ local function Close()
 		end
 		overlay.options:Hide()
 		overlay.unsaved:Hide()
-		overlay.snapX:Hide()
-		overlay.snapY:Hide()
+		HideGuides()
 		overlay:Hide()
 		state = nil
 		if host.Closed then

@@ -433,6 +433,10 @@ function Run(ns)
 		MOCK.cursorX = (x + UIParent:GetWidth() / 2) * scale
 		MOCK.cursorY = (y + UIParent:GetHeight() / 2) * scale
 	end
+	-- (Snap off for the drag: with it on, a side may line up with another piece's on the way,
+	-- tests/test_editsnap.lua.)
+	local snapWas = ns.db.layout.snap
+	ns.db.layout.snap = false
 	Cursor(sx, sy)
 	tbox:GetScript("OnMouseDown")(tbox, "LeftButton")
 	equal(EM.State().held, target, "a press picks it up")
@@ -445,6 +449,7 @@ function Run(ns)
 	local placed = EM.State().places[target]
 	check(math.abs(placed[1] - (sx + 37)) <= 1 and math.abs(placed[2] - (sy + 23)) <= 1,
 		("the drag moved it with the pointer (%d, %d)"):format(placed[1] - sx, placed[2] - sy))
+	ns.db.layout.snap = snapWas
 	local before = E.Find(M.Get(name), "group", 1).size
 	tbox:GetScript("OnMouseWheel")(tbox, 1)
 	MOCK.Advance(0.1)

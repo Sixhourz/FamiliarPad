@@ -30,8 +30,20 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   are its own (`FamiliarPadDB.layout.ticks`), each seeded once from the game's. File.
   Twin: tests/test_editmode.lua "the game's tick, kept"
 
+- **The game's Snap (its code calls it magnetism) snaps a frame to the screen and the grid by its sides
+  or its middle, but to another frame only side against side** (one beside the other, or a corner),
+  never middle to middle: `EditModeMagnetismManager` in editmodeutil.lua 7110228 (`GetTopLevelParentCheckPoints`,
+  `GetMagneticFrameInfoOptions`). Its range is 8 pixels. Its guide is `MagnetismPreviewLineTemplate`: a red line
+  (1, 0, 0), 1.5 pixels thick, from one side of the screen to the other (editmodetemplates.xml 7110230,
+  editmodetemplates.lua 7110231). It runs on the game's own frames, so FamiliarPad can't use it: FamiliarPad
+  snaps sides and middles to every other box itself and draws the same red line. File.
+  Twin: tests/test_editsnap.lua "6 off: its left side lines up with the bar's left side"
+- **CF.** Controller Forever 3.9.73's Edit Layout has no snapping.
+
 Not known yet (Unseen; each is a line on the in-game list):
 
 - whether the game's open Edit Mode window keeps a stale copy of the layouts after FamiliarPad adds,
   renames or deletes one (FamiliarPad does it only with its own Edit Mode open, where the game's is shut);
-- whether a switch in a fight is refused by the game (FamiliarPad refuses it itself and waits).
+- whether a switch in a fight is refused by the game (FamiliarPad refuses it itself and waits);
+- whether the red guide reads clearly over the game's frames and the boxes, and whether 10 is an easy
+  range to stop in with the stick.

@@ -102,3 +102,34 @@ closes. Pick a layout from the list: the game's frames and FamiliarPad's bar mov
 places; switch back: they return. Copy Layout, Rename it, Delete it (asked first). Pick up the bar,
 Square: Settings with All Settings; All Settings opens Interface › Bar. `/reload`: the ticks are as left.
 The game's own Edit Mode shows the same layout in use and opens without an error.
+
+## Snap guides (17 Dec)
+
+**Scope.** Snap in FamiliarPad Edit Mode (and Customize Bar, which uses it) lines a held piece up with
+others on the same line across or up and down, sides or middles, with a guide showing where. Not in
+scope: the game's corner snap and its pieces anchored to each other (a snap only moves the piece; it
+stays where it is put, as before), sizing to another piece.
+
+**Promises.**
+1. With Snap on, a piece moved by the left stick or the mouse snaps when its left side, middle or right
+   side comes within 10 of the left side, middle or right side of another piece's box; the same for top,
+   middle and bottom. The screen's middle and edges count, and the grid's lines while it shows.
+2. Across and up and down are each their own: the nearest within 10 wins, a middle first when two are
+   as near. Both can hold at once.
+3. A guide in the game's own look (its Snap line: red, 1.5 pixels) crosses the screen where the piece
+   lined up; the box it lined up with turns red; the head's words say `lined up: <piece>`.
+4. Moving on more than 10 leaves the snap (the stick's exact place is kept apart from the snapped one).
+5. A D-pad nudge (and a Position row in Settings) snaps only within half a step, so it never jumps but
+   lands on the line, and the guide shows when it does; the next nudge moves one step on.
+6. A box not shown (unticked in the panel) is no target. A snap that would push a piece off the screen
+   doesn't happen.
+7. Putting the piece down, putting it back or leaving takes the guides away and the red off the box.
+8. Snap off: nothing snaps and no guide shows. Moving stays as fast as before (no new work on a frame
+   that isn't sliding a piece).
+
+**Done test (in the game).** Open Edit Mode, pick up the Target Frame. Slide it under the Player Frame:
+a red line runs up and down the screen when their left sides, middles or right sides line up, the Player
+Frame's box turns red, the head says `lined up: Player Frame`; it sits exactly in line. Slide on: it
+lets go. Slide it level with the Minimap: a red line across, both guides at once where both hold. Nudge
+with the D-pad toward a line: it lands on it without a jump. L3 Snap off: no lines. Put it down: the
+lines go. `/fpad perf` while sliding: no more than before.

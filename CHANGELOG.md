@@ -14,6 +14,7 @@ Plain words: what a player notices, not what the code does.
 - Edit Mode's panel, Pieces and Layout: press the left face button with nothing in hand. Tick which pieces get a box to move (the game's own, in its groups and words, and FamiliarPad's), even while they are hidden; Show Grid with its size, and Snap to Elements.
 - Layouts: switch between the game's Edit Mode layouts from the panel, and make a New, Copy, Rename or Delete one. FamiliarPad's own pieces (the bar, the rings and the rest) keep a place for each layout, also when you switch in the game's own Edit Mode.
 - A saved profile remembers its layout and switches to it when put in.
+- Edit Mode's Snap lines pieces up by their sides as well as their middles: a held piece's left side, middle or right side snaps to the same of any other piece, and its top, middle or bottom the same way, also to the screen's edges. A red line (the game's own Snap line) crosses the screen where it lined up, the piece it lined up with turns red, and the head says which. A D-pad nudge lands on the line without jumping.
 
 ### Changed
 - Edit Mode: a piece's Settings is now the left face button with the piece in hand (it was the top one). An All Settings line at its bottom goes to the piece's page in FamiliarPad's window.
