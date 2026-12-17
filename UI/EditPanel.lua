@@ -376,6 +376,14 @@ local function Say(text)
 	ns.Log("ui", "edit panel: %s", tostring(text))
 end
 
+-- The game's New Layout words: HUD_EDIT_MODE_NEW_LAYOUT is "%s |cnPURE_GREEN_COLOR:New Layout|r", its %s the
+-- plus picture (EditModeLayoutManagerUtil.GetNewLayoutText, file 7445295). Used raw, it read "%s New Layout".
+local NEW_LAYOUT_PLUS = "|A:editmode-new-layout-plus:0:0|a"
+function EditPanel.NewLayoutWords()
+	local text = ns.GameText("HUD_EDIT_MODE_NEW_LAYOUT", "%s New Layout")
+	return (text:gsub("%%s", NEW_LAYOUT_PLUS, 1))
+end
+
 local function ListEntries()
 	local list, active = Layouts.List()
 	local entries = {}
@@ -387,7 +395,7 @@ local function ListEntries()
 	local inUse = Layouts.InUse()
 	local saved = inUse and not inUse.preset
 	local actions = {
-		{ words = ns.GameText("HUD_EDIT_MODE_NEW_LAYOUT", "New Layout"), act = "new", first = true },
+		{ words = EditPanel.NewLayoutWords(), act = "new", first = true },
 		{ words = ns.GameText("HUD_EDIT_MODE_COPY_LAYOUT", "Copy Layout"), act = "copy" },
 		{ words = ns.GameText("HUD_EDIT_MODE_RENAME_LAYOUT", "Rename Layout"), act = "rename", off = not saved },
 		{ words = ns.GameText("HUD_EDIT_MODE_DELETE_LAYOUT", "Delete Layout"), act = "delete", off = not saved },
@@ -467,7 +475,8 @@ local function Act(entry)
 		end
 	elseif entry.act == "rename" then
 		local index = inUse.index
-		UI.AskText("Rename Layout", ("A new name for %s."):format(inUse.name), function(text)
+		-- (A one-line name box over the overlay, the old name selected: the game's own rename dialog, letters 30.)
+		UI.AskName("Rename Layout", ("A new name for %s."):format(inUse.name), inUse.name, function(text)
 			if not st then
 				return
 			end
@@ -478,7 +487,7 @@ local function Act(entry)
 			end
 			Done(name, why)
 			Paint()
-		end)
+		end, "Save", 30)
 	elseif entry.act == "delete" then
 		local index, name = inUse.index, inUse.name
 		local changes = UI.EditMode.Changes()

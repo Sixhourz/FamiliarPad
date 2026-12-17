@@ -252,8 +252,14 @@ function Layouts.New(copy)
 	end
 	Layouts.Keep(name) -- (FamiliarPad's places come along as they are now)
 	Write(saved, saved.activeLayout)
+	local index = #presets + at
 	if C_EditMode.OnLayoutAdded then
-		C_EditMode.OnLayoutAdded(#presets + at, true, false)
+		C_EditMode.OnLayoutAdded(index, true, false)
+	end
+	-- (And used: in the game, New Layout left the old one in use, seen 17 Dec, though the game's MakeNewLayout
+	-- asks OnLayoutAdded to activate it. SetActiveLayout is what the game's own SelectLayout calls.)
+	if C_EditMode.SetActiveLayout then
+		C_EditMode.SetActiveLayout(index)
 	end
 	ns.Log("ui", "layouts: new %s (%s)", name, copy and "copy" or "new")
 	Layouts.Follow()

@@ -12,6 +12,13 @@ function Run(ns)
 	local UI = ns.UI
 	local EM, Panel, Layouts = UI.EditMode, UI.EditPanel, ns.Layouts
 	MOCK.editModeLayouts = { activeLayout = 1, layouts = {} }
+	-- (The game's own words, globalstrings enUS 1.60.1: its %s is the plus picture.)
+	HUD_EDIT_MODE_NEW_LAYOUT = "%s |cnPURE_GREEN_COLOR:New Layout|r"
+
+	-- A row's words as read: no pictures, no colour codes.
+	local function Plain(words)
+		return (tostring(words):gsub("|A.-|a%s*", ""):gsub("|cn[^:]*:", ""):gsub("|r", ""))
+	end
 
 	local function Names()
 		local names = {}
@@ -44,7 +51,7 @@ function Run(ns)
 		check(st.list ~= nil, "set up: the Layout list for " .. words)
 		local at
 		for index, entry in ipairs(st.list and st.list.entries or {}) do
-			if entry.words == words then at = index end
+			if Plain(entry.words) == words then at = index end
 		end
 		check(at ~= nil, "the list has " .. words)
 		st.list.at = at or 1
@@ -119,12 +126,16 @@ function Run(ns)
 	check(st.list ~= nil, "Cross on Layout: the list")
 	local words, off = {}, {}
 	for _, entry in ipairs(st.list.entries) do
-		table.insert(words, entry.words)
-		if entry.off then table.insert(off, entry.words) end
+		table.insert(words, Plain(entry.words))
+		if entry.off then table.insert(off, Plain(entry.words)) end
 	end
 	equal(table.concat(words, ", "), "Modern, Classic, New Layout, Copy Layout, Rename Layout, Delete Layout",
 		"the game's layouts, then what to do")
 	equal(table.concat(off, ", "), "Rename Layout, Delete Layout", "a preset can't be renamed or deleted")
+	-- New Layout as the game words it (EditModeLayoutManagerUtil.GetNewLayoutText): the plus, never "%s".
+	local newWords = st.list.entries[3].words
+	check(not newWords:find("%s", 1, true), "New Layout: no %s left in it (" .. newWords .. ")")
+	contains(newWords, "|A:editmode-new-layout-plus:0:0|a", "New Layout: the game's plus picture")
 	MOCK.Pad("PAD2")
 	check(st.list == nil and Panel.Shown(), "B closes the list only")
 
@@ -138,8 +149,12 @@ function Run(ns)
 	end
 
 	-- New Layout: made, in use, and FamiliarPad's places for the one before are kept.
+	-- (In the game, OnLayoutAdded's activate left the old layout in use, seen 17 Dec: the stand-in does the same here.)
+	local added = C_EditMode.OnLayoutAdded
+	C_EditMode.OnLayoutAdded = function(index) return added(index, false) end
 	PlaceBar(11)
 	Choose("New Layout")
+	C_EditMode.OnLayoutAdded = added
 	equal(Names(), "Modern, Classic, Layout 1", "New Layout: Layout 1")
 	equal(InUse(), "Layout 1", "and in use")
 	equal(ns.db.layoutInUse, "Layout 1", "FamiliarPad follows it")
@@ -191,17 +206,33 @@ function Run(ns)
 	equal(EM.Changes(), 0, "the changes put back first")
 	Choose("Layout 1")
 
-	-- Rename: the text box; an empty or taken name is refused, in the game's words.
+	-- Rename: a name box; an empty or taken name is refused, in the game's words.
 	Choose("Rename Layout")
 	local box = UI.TextBox()
 	check(box:IsShown(), "Rename Layout: the text box")
+	-- (In front: it was drawn behind the panel, in the overlay's strata, seen 17 Dec. A frame takes its
+	-- nearest strata set.)
+	local RANK = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+	local function Rank(frame)
+		while frame do
+			if frame.strata then return RANK[frame.strata] end
+			frame = frame:GetParent()
+		end
+		return RANK.MEDIUM
+	end
+	check(Rank(box) > Rank(Panel.Frame()), "the name box is drawn over the panel and the overlay")
+	-- (One line, the old name in it and selected, as the game's rename dialog; not the big paste box, seen 17 Dec.)
+	check(box.name:IsShown() and not box.edit:GetParent():IsShown(), "one line to type in, not the big box")
+	equal(box.name:GetText(), "Layout 1", "starting on the old name")
+	check(box:GetWidth() <= 420 and box:GetHeight() <= 150, "a small box: " .. box:GetWidth() .. " x " .. box:GetHeight())
+	contains(box.hints:GetText(), "Save", "its {bottom} says Save")
 	MOCK.Pad("PAD3")
 	check(box:IsShown() and Panel.Shown(), "the panel leaves the pad to it")
-	box.edit:SetText("Modern")
+	box.name:SetText("Modern")
 	MOCK.Pad("PAD1")
 	check(st.said ~= nil and InUse() == "Layout 1", "a taken name is refused: " .. tostring(st.said))
 	Choose("Rename Layout")
-	box.edit:SetText("  Raid  ")
+	box.name:SetText("  Raid  ")
 	MOCK.Pad("PAD1")
 	MOCK.Flush()
 	equal(InUse(), "Raid", "renamed, spaces trimmed")
@@ -332,4 +363,5 @@ function Run(ns)
 		EM.Leave(true)
 	end
 	MOCK.uiParentSize = { 1920, 1080 }
+	rawset(_G, "HUD_EDIT_MODE_NEW_LAYOUT", nil)
 end

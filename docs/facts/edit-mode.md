@@ -14,6 +14,14 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   `MakeNewLayout` (lines 1575-1606) save with `activeLayout` as it was, then call `OnLayoutDeleted` or
   `OnLayoutAdded`; FamiliarPad does the same, in the same order. File.
   Twin: tests/test_editpanel.lua "deleted"
+- **But a new layout made by FamiliarPad was not put in use** by `OnLayoutAdded(index, true)`: the old one
+  stayed (the author's game, 17 Dec). Seen. FamiliarPad then calls `SetActiveLayout(index)` itself, the
+  game's own switch; the twin's test makes `OnLayoutAdded` leave the old one in use.
+  Twin: tests/test_editpanel.lua "and in use"
+- **The New Layout words are a format:** `HUD_EDIT_MODE_NEW_LAYOUT` is `"%s |cnPURE_GREEN_COLOR:New Layout|r"`,
+  its `%s` the plus picture, `CreateAtlasMarkup("editmode-new-layout-plus")`
+  (editmodelayoutmanagerutil.lua 7445295, `GetNewLayoutText`). Used raw it read "%s New Layout" (seen 17 Dec). File.
+  Twin: tests/test_editpanel.lua "New Layout: no %s left in it"
 - **The game moves its own frames on a switch,** in its handler of `EDIT_MODE_LAYOUTS_UPDATED`
   (`EditModeManagerFrame:UpdateLayoutInfo`). FamiliarPad never moves them itself: it keeps its own pieces'
   places per layout name and puts them back when that event says the layout changed, also after a switch
@@ -30,6 +38,10 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   are its own (`FamiliarPadDB.layout.ticks`), each seeded once from the game's. File.
   Twin: tests/test_editmode.lua "the game's tick, kept"
 
+- **FamiliarPad's text box opened from the panel was drawn behind it** while both were FULLSCREEN_DIALOG (the
+  overlay's children sit 40 to 120 levels up; `Raise` didn't lift it): the author's game, 17 Dec. Seen. The box
+  is TOOLTIP now, and a name is asked in a one-line box (`UI.AskName`), not the paste box.
+  Twin: tests/test_editpanel.lua "the name box is drawn over the panel and the overlay"
 - **The game's Snap (its code calls it magnetism) snaps a frame to the screen and the grid by its sides
   or its middle, but to another frame only side against side** (one beside the other, or a corner),
   never middle to middle: `EditModeMagnetismManager` in editmodeutil.lua 7110228 (`GetTopLevelParentCheckPoints`,

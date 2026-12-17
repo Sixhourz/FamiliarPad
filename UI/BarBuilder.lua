@@ -888,14 +888,14 @@ function OpenArrangement(data)
 end
 
 function AskName(data)
-	UI.AskText("Name", ("Words over the group, at most %d letters. Empty takes the name away."):format(M.LIMITS.label), function(text)
+	UI.AskName("Name", ("Words over the group, at most %d letters. Empty takes the name away."):format(M.LIMITS.label), data.name, function(text)
 		if not st then
 			return
 		end
 		text = (text or ""):gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", "")
 		data.name = text ~= "" and text:sub(1, M.LIMITS.label) or nil
 		Changed()
-	end)
+	end, "Save", M.LIMITS.label)
 end
 
 local function GroupOfPointer()

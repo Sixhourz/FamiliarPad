@@ -41,6 +41,8 @@ ns.GAME_ATLASES = {
 	"ui-hud-experiencebar-background-camelot", "ui-hud-experiencebar-frame-camelot", "ui-hud-experiencebar-fill-experience-camelot", "ui-hud-experiencebar-fill-rested-camelot",
 	"ui-hud-experiencebar-fill-prediction-camelot", "ui-hud-experiencebar-frame-pip-camelot", "ui-hud-experiencebar-fill-reputation-faction-red-camelot", "ui-hud-experiencebar-fill-reputation-faction-orange-camelot",
 	"ui-hud-experiencebar-fill-reputation-faction-yellow-camelot", "ui-hud-experiencebar-fill-reputation-faction-green-camelot", "ui-hud-experiencebar-fill-reputation-faction-blue-camelot",
+	-- (the Edit Mode panel's New Layout row, UI/EditPanel.lua: the game's plus)
+	"editmode-new-layout-plus",
 	-- (the look pass, UI/Look.lua: UI.LOOK_ATLASES)
 	"gamepad-uiframemetal-focus", "options_innerframe", "uiframe-activetab-left", "_uiframe-activetab-center",
 	"uiframe-activetab-right", "gamepad-smartnavcursor-panel-tab1-selected-glow",
