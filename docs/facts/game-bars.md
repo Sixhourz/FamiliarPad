@@ -97,3 +97,13 @@
   bar's box is round its middle, so one far piece doubled it, and the bar is fitted to the screen by it. Now
   the fit goes by what is drawn end to end, and it holds while Customize Bar is open. Twin:
   tests/test_barpresets.lua "in Customize Bar: moving a piece far out keeps the bar's size"
+- **File.** The game's keyboard bars in Forever 1.60.1 (its camelot files): buttons 45, 2 apart
+  (`actionbar.lua` 7430824, ActionBarButtonTemplate); the main bar's BOTTOMRIGHT 4.5 left of and 4 under the
+  micro menu's BOTTOMLEFT, the bags 7 right of and 4 under its BOTTOMRIGHT (`editmodepresetlayoutconstants.lua`
+  7658507); micro buttons 32 by 40, 5 over each other, 14 in Forever's order with Spellbook, Talent and Legacy
+  (`mainmenubarmicrobuttons.xml` 7465599, `micromenucontaineroverrides.lua` 7494336); bags 45, keyring 33, 2
+  apart, a reagent bag slot (`mainmenubarbagbuttons.xml` 7465620); each of the three in its own frame; the
+  experience bar 1192 by 17 from the main bar's left, 4 over it, bars 2 and 3 4 over that at 22 and 606
+  (`statustrackingbarconstants.lua` 7930357, `editmodemanager.lua` UpdateBottomActionBarPositions); end caps
+  154 by 95, 30 in, 5 up, in front (`editmodepresetlayouts.lua` 7406652, `mainmenubarendcaps.xml` 7406645).
+  Twin: tests/test_barpresets.lua "bars 2 and 3 where the game puts them"

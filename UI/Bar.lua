@@ -101,7 +101,7 @@ local function Box(layout)
 			-- stand outside the box, as on Forever's bar (the shoulders' reach is Bar.Reach). Counting their place
 			-- made Gryphon Row's box twice as tall as the bar, so it couldn't go near the screen's bottom.)
 			local EXTRA = { plaque = { 70, 18 }, menu = { (piece.w or 0) / 2, 20 }, bags = { (piece.w or 0) / 2, 20 },
-				experience = { (piece.w or 0) / 2, EXPERIENCE_H / 2 } }
+				experience = { (piece.w or 0) / 2, (piece.h or EXPERIENCE_H) / 2 } }
 			local size = EXTRA[piece.id]
 			counts = size ~= nil and not piece.hidden
 			w, h = size and size[1] * (piece.size or 1) or 0, size and size[2] * (piece.size or 1) or 0
@@ -1369,6 +1369,9 @@ function PlaceExtras(layout)
 		holder:SetPoint("CENTER", root, "CENTER", (piece and piece.x or 0) / size, (piece and piece.y or 0) / size)
 		if piece and piece.w and (id == "menu" or id == "bags" or id == "experience") then
 			holder:SetWidth(piece.w)
+		end
+		if id == "experience" then
+			holder:SetHeight(piece and piece.h or EXPERIENCE_H)
 		end
 		holder:SetShown(piece ~= nil and not piece.hidden)
 	end

@@ -58,6 +58,10 @@ local NOTCHES = 10 -- (STATUS_BAR_NUM_SEGMENTS_GAMEPAD)
 local SLIDE, GLOW, FLOAT, SWEEP, LEVEL, WORDS_AFTER = 0.3, 0.4, 2, 0.6, 2, 3
 local LABEL_H, ROW_GAP, PAD, MEDAL = 18, 4, 6, 40
 local LEFT_ROOM = 26 -- (the bars start right of the level plate's middle)
+-- Thin: on a bar layout's place shorter than the bars with their words (Classic's, 17 high as the game's):
+-- one bar, its own height, no words, no level plate.
+local FULL = { label = LABEL_H, pad = PAD, left = LEFT_ROOM }
+local thin = false
 local WIDTH_MIN, WIDTH_MAX = 300, 1200
 
 -- The game's Forever bar art (file 7734493, the camelot set; the -2x set is the same art bigger).
@@ -564,7 +568,19 @@ local function OnBar()
 end
 PB.OnBar = OnBar
 
+local function Thin()
+	local place = OnBar()
+	thin = place ~= nil and place:GetHeight() < FULL.label + FULL.pad * 2 + 8
+	LABEL_H, PAD, LEFT_ROOM = thin and 0 or FULL.label, thin and 0 or FULL.pad, thin and 0 or FULL.left
+	return thin, place
+end
+PB.Thin = function() return (Thin()) end
+
 function PB.Size()
+	local _, place = Thin()
+	if thin then
+		return place:GetWidth() * place:GetEffectiveScale() / root:GetEffectiveScale(), place:GetHeight()
+	end
 	local heights = Heights()
 	local total = PAD * 2
 	for _, kind in ipairs({ "xp", "rep", "pet" }) do
@@ -586,10 +602,27 @@ local function DrawBars()
 	local heights = Heights()
 	local inner = width - LEFT_ROOM - 10
 	local y = PAD
-	for _, kind in ipairs({ "xp", "rep", "pet" }) do
-		y = DrawRow(root.rows[kind], y, inner, heights[kind])
+	if thin then
+		-- (Thin: the first bar there is, the place's own height and width; the others and the words wait.)
+		inner = width
+		local first
+		for _, kind in ipairs({ "xp", "rep", "pet" }) do
+			if model[kind] and not first then
+				first = kind
+				DrawRow(root.rows[kind], 0, inner, height)
+				root.rows[kind].label:Hide()
+				root.rows[kind].value:Hide()
+			else
+				root.rows[kind]:Hide()
+			end
+		end
+		root.medal:Hide()
+	else
+		for _, kind in ipairs({ "xp", "rep", "pet" }) do
+			y = DrawRow(root.rows[kind], y, inner, heights[kind])
+		end
+		DrawMedal()
 	end
-	DrawMedal()
 	if fx.sweep then
 		root.sweep:ClearAllPoints()
 		root.sweep:SetSize(60, root.rows.xp.bar:GetHeight())

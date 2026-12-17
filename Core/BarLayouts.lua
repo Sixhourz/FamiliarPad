@@ -26,7 +26,8 @@
 --                   for art that stretches), flip, alpha (0.1 to 1), order ("behind" | "front"), shown
 --                   ("always" | "held" | "hidden"), shows (the set "held" means)
 --     extra         id (a key of M.EXTRAS: drawn by the bar itself), x, y, size, hidden, w (Menu Buttons, Bag
---                   Buttons: how wide). At most one of each; the builder never removes the shoulders or the class
+--                   Buttons, Experience Bar: how wide), h (Experience Bar: how tall; under 42 it is a thin bar
+--                   without its words, as the game's). At most one of each; the builder never removes the shoulders or the class
 --                   actions, which the game supplies.
 --
 --   M.List()                      { { name, ready = true/false }, ... }: the ready-made ones in order, then the
@@ -304,43 +305,67 @@ local function GryphonRow()
 	return layout
 end
 
--- Classic (board 5, pictures 6 to 8): the game's keyboard bars, at their spacing. Rows of twelve square
--- buttons (D-pad four, face four, L1, R1, L3, R3) with the button's picture in each corner: the bottom row
--- shows nothing held and follows {lt} + {rt}, top left is {lt}, top right {rt}. The bottom row, the menu
--- buttons and the bag buttons sit in one frame with a gryphon at each end; FamiliarPad's own experience bar
--- runs its full width between the rows (Experience Bar › Show: FamiliarPad Bars).
--- (The game's keyboard bar, measured in its button pitch P: a gap a fifth of a button; the bottom row 12 P,
--- the micro menu about 7 P, the bags about 7 P; each top row 12 P over its half. Here P = 38: buttons 32.)
+-- Classic (board 5, pictures 6 to 8): the game's keyboard bars, piece for piece at the game's own sizes and
+-- places. Rows of twelve square buttons (D-pad four, face four, L1, R1, L3, R3) with the button's picture in
+-- each corner: the bottom row shows nothing held and follows {lt} + {rt}, top left is {lt}, top right {rt}.
+-- The bottom row, the micro menu and the bags each in their own frame, a gryphon in front of each end,
+-- FamiliarPad's own experience bar between the rows (Experience Bar › Show: FamiliarPad Bars).
+-- (Forever 1.60.1's own numbers, its camelot files: buttons 45, 2 apart (ActionBarButtonTemplate,
+-- actionbar.lua minButtonPadding); the main bar's BOTTOMRIGHT 4.5 left of and 4 under the micro menu's
+-- BOTTOMLEFT, the bags' BOTTOMLEFT 7 right of and 4 under its BOTTOMRIGHT (editmodepresetlayoutconstants.lua
+-- 7658507); micro buttons 32 by 40, 5 over each other; bags 45, the keyring 33, 2 apart; the frames round the
+-- main bar -6 / +4, the micro menu 8, the bags -6 / +5 (mainactionbar.xml 7430819, mainmenubarmicromenu.xml
+-- 7467830, mainmenubarbagbuttons.xml 7465620); the experience bar 1192 by 17 from the main bar's left, 4 over it
+-- (statustrackingbarconstants.lua 7930357, BOTTOM_ACTION_BARS_SPACER_Y); bars 2 and 3 4 over that, 22 and 606
+-- from the main bar's left; the end caps 154 by 95, 30 in from the main bar's left and the bags' right, 5 up
+-- (editmodepresetlayouts.lua 7406652); the stance bar 30 in, over bar 2 (editmodemanager.lua).)
+local CLASSIC_BUTTON = 45
 local function Classic()
 	local twelve = { "dleft", "up", "down", "dright", "left", "top", "bottom", "right", "lb", "rb", "l3", "r3" }
-	local pitch = 38
-	local rowWide = 12 * pitch
-	local menuWide, bagsWide = 270, 266
-	local wide = rowWide + 8 + menuWide + 8 + bagsWide -- 1008
-	local function Row(id, shows, centre, y, follows)
+	local size = CLASSIC_BUTTON / 32 -- (a square slot is 32 at size 1)
+	local pitch = CLASSIC_BUTTON + 2
+	local rowWide = 12 * CLASSIC_BUTTON + 11 * 2 -- 562
+	local menuWide = 32 + 10 * 27 -- (eleven micro buttons, as Forever shows them)
+	local bagsWide = 6 * CLASSIC_BUTTON + 33 + 6 * 2
+	-- (Places from the main bar's bottom left; then moved so the whole sits round the bar's middle.)
+	local microLeft = rowWide + 4.5
+	local bagsLeft = microLeft + menuWide + 7
+	local xpY = CLASSIC_BUTTON + 4
+	local topY = xpY + 17 + 4
+	local wide, tall = 1192, topY + CLASSIC_BUTTON
+	local function X(x) return x - wide / 2 end
+	local function Y(y) return y - tall / 2 end
+	local function Row(id, shows, left, bottom, follows)
 		local buttons = {}
 		for index, b in ipairs(twelve) do
-			buttons[index] = { b = b, x = (index - 6.5) * pitch, y = 0 }
+			buttons[index] = { b = b, x = (index - 6.5) * pitch / size, y = 0 }
 		end
-		return { kind = "group", id = id, shows = shows, follows = follows, shown = "always", x = centre, y = y, size = 1,
-			start = "row", shape = "square", steady = true, heldPicture = false, pictures = "corner", buttons = buttons }
+		return { kind = "group", id = id, shows = shows, follows = follows, shown = "always", x = X(left + rowWide / 2),
+			y = Y(bottom + CLASSIC_BUTTON / 2), size = size, start = "row", shape = "square", steady = true, heldPicture = false,
+			pictures = "corner", buttons = buttons }
 	end
-	local left = -wide / 2 + rowWide / 2
-	local menuAt = left + rowWide / 2 + 8 + menuWide / 2
-	local top = 24 + 2 + EXPERIENCE_H + 22 -- (over the frame, the experience bar, then the top rows)
+	local function Frame(id, left, right, bottom, top)
+		return { kind = "art", id = id, art = "frame", x = X((left + right) / 2), y = Y((bottom + top) / 2), w = right - left,
+			h = top - bottom }
+	end
+	local capH = 95
+	local capY = Y(CLASSIC_BUTTON / 2 + 5)
 	return { version = 1, from = "classic", experience = "padline", pieces = {
-		{ kind = "art", id = 1, art = "frame", x = 0, y = 0, w = wide + 16, h = 48 },
-		-- (A gryphon at each end of the bottom row, its feet on the row's bottom, its body on the frame's end.)
-		{ kind = "art", id = 7, art = "gryphon", x = -(wide / 2 + 41), y = 18, size = 0.6 },
-		{ kind = "art", id = 8, art = "gryphon", x = wide / 2 + 41, y = 18, size = 0.6, flip = true },
-		Row(2, "held", left, 0, { LTRT = true }),
-		Row(3, "LT", -(rowWide / 2 + 15), top),
-		Row(4, "RT", rowWide / 2 + 15, top),
-		{ kind = "extra", id = "menu", x = menuAt, y = 0, w = menuWide },
-		{ kind = "extra", id = "bags", x = wide / 2 - bagsWide / 2, y = 0, w = bagsWide },
-		{ kind = "extra", id = "experience", x = 0, y = 24 + 2 + EXPERIENCE_H / 2, w = wide },
+		Frame(1, -6, rowWide + 4, -5, CLASSIC_BUTTON + 6),
+		Frame(9, microLeft - 8, microLeft + menuWide + 8, 4 - 8, 4 + 40 + 8),
+		Frame(10, bagsLeft - 6, bagsLeft + bagsWide + 5, -5, CLASSIC_BUTTON + 6),
+		Row(2, "held", 0, 0, { LTRT = true }),
+		Row(3, "LT", 22, topY),
+		Row(4, "RT", 606, topY),
+		{ kind = "extra", id = "menu", x = X(microLeft + menuWide / 2), y = Y(4 + 20), w = menuWide },
+		{ kind = "extra", id = "bags", x = X(bagsLeft + bagsWide / 2), y = Y(CLASSIC_BUTTON / 2), w = bagsWide },
+		{ kind = "extra", id = "experience", x = X(wide / 2), y = Y(xpY + 17 / 2), w = wide, h = 17 },
+		-- (The end caps in front: 154 by 95 in the game; the gryphon keeps its own shape at that height.)
+		{ kind = "art", id = 7, art = "gryphon", x = X(30 - 154 / 2), y = capY, size = capH / 140, order = "front" },
+		{ kind = "art", id = 8, art = "gryphon", x = X(bagsLeft + bagsWide - 30 + 154 / 2), y = capY, size = capH / 140, flip = true,
+			order = "front" },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
-		{ kind = "extra", id = "classActions", x = left + 40, y = top + 120 },
+		{ kind = "extra", id = "classActions", x = X(30 + 50), y = Y(topY + CLASSIC_BUTTON + 4 + 15) },
 	} }
 end
 
@@ -933,6 +958,7 @@ local function CleanExtra(piece, where)
 	Place(piece, out)
 	out.size = Num(piece.size, 0.5, 2, 1)
 	if piece.w ~= nil then out.w = Num(piece.w, 40, 1200, 200) end
+	if piece.h ~= nil and piece.id == "experience" then out.h = Num(piece.h, 8, EXPERIENCE_H, EXPERIENCE_H) end
 	out.hidden = piece.hidden == true or nil
 	return out
 end
