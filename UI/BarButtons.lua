@@ -19,21 +19,23 @@ local UI = ns.UI
 local BarButtons = {}
 UI.BarButtons = BarButtons
 
--- The micro menu: the game's own buttons, in the game's order (MicroMenuMixin:GenerateButtonInfos,
--- micromenucontaineroverrides.lua 7465600), those this client has. One the Main Menu ring opens is pressed the
--- ring's way (MainMenu.EntryFor); any other is clicked.
-BarButtons.MENU = { "CharacterMicroButton", "ProfessionMicroButton", "PlayerSpellsMicroButton", "AchievementMicroButton",
-	"QuestLogMicroButton", "HousingMicroButton", "GuildMicroButton", "LFDMicroButton", "CollectionsMicroButton",
-	"EJMicroButton", "HelpMicroButton", "StoreMicroButton", "MainMenuMicroButton" }
--- The bags as the game's bag bar has them, left to right: the keyring, the four bag slots from the last, and
--- the backpack at the end, bigger (bagsbar.lua 7465587).
+-- The micro menu: the game's own buttons, in Forever's order (MicroMenuMixin:GenerateButtonInfos, camelot's
+-- micromenucontaineroverrides.lua 7494336), those this client has and shows. One the Main Menu ring opens is
+-- pressed the ring's way (MainMenu.EntryFor); any other is clicked.
+BarButtons.MENU = { "CharacterMicroButton", "ProfessionMicroButton", "SpellbookMicroButton", "TalentMicroButton",
+	"LegacyMicroButton", "QuestLogMicroButton", "HousingMicroButton", "GuildMicroButton", "LFDMicroButton",
+	"CollectionsMicroButton", "EJMicroButton", "HelpMicroButton", "StoreMicroButton", "MainMenuMicroButton" }
+-- The bags as the game's bag bar has them, left to right: the keyring, the reagent bag, the four bag slots
+-- from the last, and the backpack at the end (bagsbar.lua 7465587; the keyring anchored left of the reagent
+-- bag, camelot's mainmenubarbagbuttons.xml 7465620).
 BarButtons.BACKPACK = "MainMenuBarBackpackButton"
-BarButtons.BAGS = { "KeyRingButton", "CharacterBag3Slot", "CharacterBag2Slot", "CharacterBag1Slot", "CharacterBag0Slot",
-	BarButtons.BACKPACK }
-local GAP = 2
--- Sizes before they are fitted to their place: a micro button as tall as the bar's slot and as wide as the game's
--- is for that height; a bag 28, the backpack 34.
-local MENU_TALL, MENU_WIDE, BAG, BACKPACK = 32, 24, 28, 34
+BarButtons.BAGS = { "KeyRingButton", "CharacterReagentBag0Slot", "CharacterBag3Slot", "CharacterBag2Slot",
+	"CharacterBag1Slot", "CharacterBag0Slot", BarButtons.BACKPACK }
+-- The game's sizes (in the bar's units, which are the game's at size 1): a micro button 32 by 40, each over
+-- the last by 5 (MainMenuBarMicroButton, mainmenubarmicrobuttons.xml 7465599; MicroMenuTemplate childXPadding
+-- -5); a bag and the backpack 45, the keyring 33 wide, 2 apart (mainmenubarbagbuttons.xml, BagsBar bagPadding).
+local GAP = { menu = -5, bags = 2 }
+local MENU_W, MENU_H, BAG, KEYRING = 32, 40, 45, 33
 
 local made = { menu = {}, bags = {} }
 BarButtons.made = made
@@ -120,7 +122,13 @@ end
 -- The macro a button runs: the ring's for a menu entry, a click of the game's bag button; nil if this client
 -- has no such button.
 local function Macro(button)
-	if not _G[button.key] then
+	local game = _G[button.key]
+	if not game then
+		return nil
+	end
+	-- (A micro button the game hides by its own rules (GenerateButtonGameRuleInfo: Housing, Store and the like)
+	-- is left out, as the game's micro menu leaves it out. Its own shown flag: its parent may be hidden.)
+	if button.kind == "menu" and type(game) == "table" and game.IsShown and not game:IsShown() then
 		return nil
 	end
 	if button.kind == "menu" and button.entry then
@@ -203,15 +211,12 @@ local function Lay(list, holder, shown)
 	for index, button in ipairs(list) do
 		local w, h
 		if button.kind == "menu" then
-			local game = _G[button.key]
-			local gw, gh = game and game:GetWidth() or 0, game and game:GetHeight() or 0
-			w, h = gh > 0 and gw > 0 and MENU_TALL * gw / gh or MENU_WIDE, MENU_TALL
+			w, h = MENU_W, MENU_H
 		else
-			w = button.key == BarButtons.BACKPACK and BACKPACK or BAG
-			h = w
+			w, h = button.key == "KeyRingButton" and KEYRING or BAG, BAG
 		end
 		sizes[index] = { w, h }
-		total = total + w + (index > 1 and GAP or 0)
+		total = total + w + (index > 1 and GAP[button.kind == "menu" and "menu" or "bags"] or 0)
 	end
 	local wide = holder:GetWidth()
 	local fit = math.min(1, wide / total) * scale
@@ -221,7 +226,7 @@ local function Lay(list, holder, shown)
 		button:ClearAllPoints()
 		button:SetSize(w, h)
 		button:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at + w / 2, y)
-		at = at + w + GAP * fit
+		at = at + w + GAP[button.kind == "menu" and "menu" or "bags"] * fit
 		button:Show()
 	end
 end

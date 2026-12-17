@@ -239,19 +239,29 @@ function Run(ns)
 	local rx, ry = Centre(Bar.bars.RT)
 	check(ly > by and ry > by, "{lt} and {rt} rows above the bottom one")
 	check(rx > lx, "{rt} right of {lt}")
-	-- (In game, 17 Dec: Classic must keep the game's keyboard bar's spacing. A gap a fifth of a button, the
-	-- same every slot; the two top rows over the bottom one's width.)
-	local xs = {}
+	-- (In game, 17 Dec: Classic must copy the game's keyboard bars piece for piece. Forever's own numbers
+	-- (camelot files): buttons 45, 2 apart; bars 2 and 3 22 and 606 from the main bar's left, 70 over its
+	-- bottom; the experience bar 1192 by 17, 49 over it.)
+	local function At(f)
+		local k = f:GetEffectiveScale() / Bar.root:GetEffectiveScale()
+		return f:GetLeft() * k, f:GetRight() * k, f:GetTop() * k, f:GetBottom() * k
+	end
+	local xs, bl, bb = {}, nil, nil
 	for _, spot in ipairs({ "dleft", "up", "down", "dright", "left", "top", "bottom", "right", "lb", "rb", "l3", "r3" }) do
-		xs[#xs + 1] = (Centre(bottom.slots[spot]))
+		local l, r, _, b = At(bottom.slots[spot])
+		xs[#xs + 1] = l
+		bl, bb = bl or l, b
+		check(math.abs(r - l - 45) < 0.5, "a button 45 wide, as the game's: " .. spot)
 	end
 	local even = true
 	for index = 2, #xs do
-		even = even and math.abs(xs[index] - xs[index - 1] - 38) < 0.5
+		even = even and math.abs(xs[index] - xs[index - 1] - 47) < 0.5
 	end
-	check(even, "Classic: a button every 38 along the row, in the game's order")
-	local size = bottom.slots.up:GetWidth()
-	check(math.abs((38 - size) / size - 0.2) < 0.05, ("a gap a fifth of a button (%.0f)"):format(38 - size))
+	check(even, "Classic: a button every 47 along the row (2 apart), in the game's order")
+	local l2, _, _, b2 = At(Bar.bars.LT.slots.dleft)
+	local l3 = At(Bar.bars.RT.slots.dleft)
+	check(math.abs(l2 - bl - 22) < 0.5 and math.abs(l3 - bl - 606) < 0.5 and math.abs(b2 - bb - 70) < 0.5,
+		("bars 2 and 3 where the game puts them: %.0f, %.0f in, %.0f up"):format(l2 - bl, l3 - bl, b2 - bb))
 	-- (In game, 17 Dec: empty slots looked transparent beside others. Every slot the keyboard bar's own slot,
 	-- shown empty too.)
 	local same = true
@@ -265,29 +275,23 @@ function Run(ns)
 	local PB = ns.UI.ProgressBars
 	PB.Apply()
 	local xp = PB.Frame()
-	local frameW = 0
+	-- The end caps: 95 high as the game's, in front, 30 in from the main bar's left and the bags' right.
 	for _, art in ipairs(Bar.arts) do
-		if art.piece.art == "frame" then
-			frameW = math.max(frameW, art:GetWidth())
+		if art.piece.art == "gryphon" then
+			local gl, gr, gt, gb = At(art)
+			check(math.abs(gt - gb - 95) < 0.5 and art:GetFrameLevel() > Bar.bars[""]:GetFrameLevel(), "an end cap 95 high, in front")
+			if not art.piece.flip then
+				check(math.abs(gl + 154 / 2 + (gr - gl) / 2 - 30 - bl - 154 / 2) < 0.5 or math.abs((gl + gr) / 2 - (bl + 30 - 77)) < 0.5,
+					"the left cap's middle where the game's is: 30 in from the main bar's left, 154 wide")
+			end
 		end
 	end
-	check(PB.OnBar() ~= nil, "Classic: the experience bar has its place on the bar")
-	check(math.abs(xp:GetWidth() - (frameW - 16)) < 1, ("as wide as the bottom row's frame (%.0f of %.0f)"):format(xp:GetWidth(), frameW - 16))
-	local xpx = Centre(xp)
-	local rootX = Centre(Bar.root)
-	check(math.abs(xpx - rootX) < 1, "centred on the bar")
-	local lowestTop = math.huge
-	for _, slot in pairs(Bar.bars.LT.slots) do
-		lowestTop = math.min(lowestTop, slot:GetBottom())
-	end
-	local frameTop = -math.huge
-	for _, art in ipairs(Bar.arts) do
-		if art.piece.art == "frame" then
-			frameTop = math.max(frameTop, art:GetTop())
-		end
-	end
-	check(xp:GetBottom() >= frameTop and xp:GetTop() <= lowestTop,
-		("between the rows: %.0f to %.0f, the frame's top %.0f, the top row's bottom %.0f"):format(xp:GetBottom(), xp:GetTop(), frameTop, lowestTop))
+	check(PB.OnBar() ~= nil and PB.Thin(), "Classic: the experience bar on its place, thin as the game's")
+	local xl, xr, xt, xb = At(xp)
+	check(math.abs(xl - bl) < 0.5 and math.abs(xr - xl - 1192) < 0.5 and math.abs(xt - xb - 17) < 0.5
+		and math.abs(xb - bb - 49) < 0.5, ("the game's 1192 by 17, from the main bar's left, 49 up (%.0f, %.0f by %.0f, %.0f up)"):format(
+		xl - bl, xr - xl, xt - xb, xb - bb))
+	check(not xp.medal:IsShown(), "thin: no level plate")
 	-- Menu Buttons and Bag Buttons: the game's own buttons, clicked.
 	local clicked = {}
 	local micro = CreateFrame("Button", "CollectionsMicroButton", UIParent)
@@ -298,9 +302,9 @@ function Run(ns)
 	Bar.Place()
 	Settle()
 	local buttons = UI.BarButtons.made
-	equal(#buttons.menu, 13, "a menu button for each of the game's micro buttons")
-	equal(#buttons.bags, 6, "the keyring, four bags and the backpack")
-	equal(buttons.bags[6].key, "MainMenuBarBackpackButton", "the backpack at the end, as the game's bag bar")
+	equal(#buttons.menu, 14, "a menu button for each of Forever's micro buttons")
+	equal(#buttons.bags, 7, "the keyring, the reagent bag, four bags and the backpack")
+	equal(buttons.bags[7].key, "MainMenuBarBackpackButton", "the backpack at the end, as the game's bag bar")
 	local collections, bag
 	for _, button in ipairs(buttons.menu) do
 		if button.key == "CollectionsMicroButton" then
@@ -570,7 +574,8 @@ function Run(ns)
 		MOCK.uiParentSize = size
 		for _, name in ipairs(M.READY_ORDER) do
 			Use(name)
-			local left, right = Bar.root:GetLeft(), Bar.root:GetRight()
+			local k = Bar.root:GetEffectiveScale() / UIParent:GetEffectiveScale()
+			local left, right = Bar.root:GetLeft() * k, Bar.root:GetRight() * k
 			check(left >= -0.5 and right <= size[1] + 0.5, ("%s fits %dx%d"):format(name, size[1], size[2]))
 		end
 	end
