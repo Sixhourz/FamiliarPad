@@ -68,16 +68,22 @@ function Run(ns)
 	check(Find(page, "Layout") == nil and Find(page, "Show All Bars") == nil, "Layout and Show All Bars are gone")
 	equal(UI.RowValue(bar), "Cross", "Bar Layout: Cross at first")
 	local shown = Shown(page)
-	check(shown:find("Bar Layout, Customize Bar, Quick Bind, Used By, Import, Size", 1, true) ~= nil,
-		"in order: Bar Layout, Customize Bar, Quick Bind, Used By; Your Bar Layouts holds Import alone (" .. shown .. ")")
+	check(shown:find("Bar Layout, Customize Bar, Quick Bind, Used By, Duplicate, Import, Size", 1, true) ~= nil,
+		"in order: Bar Layout, Customize Bar, Quick Bind, Used By; Your Bar Layouts holds Duplicate and Import (" .. shown .. ")")
 	check(not shown:find("Undo", 1, true), "no Undo row while there is nothing to undo")
 	check(page.sub:find("bar layout", 1, true) ~= nil, "the page says what it is for now")
 
 	-- 2. Left / Right leave it alone; only the list changes it.
 	UI.Select(page, barAt)
 	UI.RowPad(page, "dright")
-	equal((M.Current()), "Cross", "Right does not change the bar layout")
-	check(not bar.frame.less:IsShown() and not bar.frame.more:IsShown(), "and no marks say it would")
+	equal((M.Current()), "Row", "Right uses the next bar layout")
+	UI.RowPad(page, "dleft")
+	equal((M.Current()), "Cross", "Left the one before")
+	UI.RowPad(page, "dleft")
+	equal((M.Current()), M.READY_ORDER[#M.READY_ORDER], "and wraps round")
+	UI.RowPad(page, "dright")
+	equal((M.Current()), "Cross", "Right again: Cross")
+	check(bar.frame.less:IsShown() and bar.frame.more:IsShown(), "the marks say Left and Right change it")
 
 	-- 3. The list, previewing: the real bar shows each one, the pick stays, no setting changes.
 	local setting = "Off"
@@ -172,7 +178,7 @@ function Run(ns)
 	check(not list.lines[1].bg:IsShown(), "a heading never has the focus")
 	MOCK.Pad("PAD2")
 	shown = Shown(page)
-	check(shown:find("Rename, Share, Import, Delete", 1, true) ~= nil, "own picked: Rename, Share, Import, Delete (" .. shown .. ")")
+	check(shown:find("Duplicate, Rename, Share, Import, Delete", 1, true) ~= nil, "own picked: Duplicate, Rename, Share, Import, Delete (" .. shown .. ")")
 
 	-- 7. Undo: the copy goes, the pick is back.
 	-- (Meanwhile another bar layout comes in by another way: a profile, another character. Not Undo's.)
@@ -229,6 +235,19 @@ function Run(ns)
 	box.done(code)
 	equal((M.Current()), "Healer Bar", "imported under its own name, and in use")
 	equal(Text(M.Get("Healer Bar")), before, "the same as it was shared")
+
+	-- 8b. Duplicate: any bar layout in use, ready-made or own, copied, kept and used; Undo takes the copy away.
+	M.Pick("Compact")
+	Find(page, "Duplicate").open()
+	equal((M.Current()), "Compact (Custom)", "Duplicate on a ready-made one: its copy, in use")
+	check(M.Ready("Compact") and M.Get("Compact").from == "compact", "Compact itself is as it was")
+	Find(page, "Duplicate").open()
+	equal((M.Current()), "Compact (Custom) 2", "Duplicate on one's own: another copy")
+	Find(page, "Undo").open()
+	check(M.Get("Compact (Custom) 2") == nil, "Undo takes the last copy away")
+	equal((M.Current()), "Compact (Custom)", "and the one before is in use again")
+	M.Delete("Compact (Custom)")
+	M.Pick("Healer Bar")
 
 	-- 9. An import never replaces one of the player's, nor takes a ready-made one's name.
 	equal(K.Import(code), "Healer Bar 2", "a name that is taken: the next free one")

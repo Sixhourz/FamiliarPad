@@ -222,7 +222,7 @@ end
 
 local function BarLayoutRows(page)
 	local bar = {
-		label = "Bar Layout", kind = "choice", width = 200, listOnly = true, default = "Cross",
+		label = "Bar Layout", kind = "choice", width = 200, default = "Cross",
 		choicesFn = LayoutChoices, choices = LayoutChoices(),
 		get = function() return (Layouts.Current()) end,
 		set = function(name)
@@ -231,7 +231,7 @@ local function BarLayoutRows(page)
 			Again(page)
 		end,
 		preview = function(name) Layouts.Preview(name) end,
-		about = "Which bar is on your screen. The list shows each one on the bar as you move; {bottom} uses it.",
+		about = "Which bar is on your screen. {dpadlr}: the next one. {bottom}: the list, shown as you move.",
 	}
 	page.layoutRow = bar
 	local rows = { bar }
@@ -274,8 +274,8 @@ local function BarLayoutRows(page)
 	return rows
 end
 
--- Your Bar Layouts: Import alone until the bar layout in use is the player's own; then Rename, Share, Import,
--- Delete, in that order (the UI/UX review: with a ready-made one picked, Rename and Delete named another).
+-- Your Bar Layouts: Duplicate and Import until the bar layout in use is the player's own; then Duplicate, Rename,
+-- Share, Import, Delete (the UI/UX review: with a ready-made one picked, Rename and Delete named another).
 local function YourRows(page)
 	local function Own()
 		return (Mine())
@@ -285,6 +285,23 @@ local function YourRows(page)
 		return name .. " \226\128\186"
 	end
 	return {
+		{ label = "Duplicate", kind = "text", get = Name,
+			open = function()
+				local _, from = Mine()
+				ns.BarKeep.Before("Duplicate", from)
+				-- (A ready-made one: "<name> (Custom)"; one of yours: "<name> 2".)
+				local copy, why = Layouts.Copy(from, not Layouts.Ready(from) and ns.BarKeep.FreeName(from) or nil)
+				if not copy then
+					ns.char.barUndo = nil
+					UI.ShowResult(page, ("Not duplicated: %s."):format(why))
+					return
+				end
+				ns.BarKeep.Made(copy)
+				Layouts.Pick(copy)
+				Again(page)
+				UI.ShowResult(page, ("Duplicated %s as %s, now in use. Rename gives it your own name."):format(from, copy))
+			end,
+			about = "A copy of the bar layout in use, kept as yours and used at once. Rename it, change it with Customize Bar; the one it came from stays as it is." },
 		{ label = "Rename", kind = "text", shown = Own, get = Name,
 			open = function()
 				local _, old = Mine()
