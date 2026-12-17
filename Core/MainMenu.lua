@@ -174,6 +174,22 @@ function MainMenu.Entry(key)
 	return E[key]
 end
 
+-- The entry whose press clicks this game button (nil: none does).
+function MainMenu.EntryFor(buttonName)
+	if buttonName == MainMenu.GAME_MENU_BUTTON then
+		return E.gamemenu
+	end
+	for _, entry in pairs(E) do
+		local names = entry.click or (entry.command and ns.COMMAND_CLICK[entry.command])
+		for _, name in ipairs(names or {}) do
+			if name == buttonName then
+				return entry
+			end
+		end
+	end
+	return nil
+end
+
 -- The press for an entry: macro text, or nil when this client has nothing for it.
 function MainMenu.Macro(entry)
 	if entry.press then

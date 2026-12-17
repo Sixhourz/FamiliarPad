@@ -87,15 +87,25 @@ local function Box(layout)
 	end
 	local wide, tall = 150, 65
 	for _, piece in ipairs(layout.pieces) do
-		local w, h = 0, 0
+		local w, h, counts = 0, 0, true
 		if piece.kind == "group" then
 			w, h = 140 * (piece.size or 1), 50 * (piece.size or 1)
 		elseif piece.kind == "art" then
 			local art = Layouts.ArtOf(piece.art) or {}
 			w, h = (piece.w or art.w or 0) * (piece.size or 1) / 2, (piece.h or art.h or 0) * (piece.size or 1) / 2
+		else
+			-- (Extras by what they draw: the plaque, the menu and bag buttons. The shoulders and the class actions
+			-- stand outside the box, as on Forever's bar (the shoulders' reach is Bar.Reach). Counting their place
+			-- made Gryphon Row's box twice as tall as the bar, so it couldn't go near the screen's bottom.)
+			local EXTRA = { plaque = { 70, 18 }, menu = { (piece.w or 0) / 2, 20 }, bags = { (piece.w or 0) / 2, 20 } }
+			local size = EXTRA[piece.id]
+			counts = size ~= nil and not piece.hidden
+			w, h = size and size[1] * (piece.size or 1) or 0, size and size[2] * (piece.size or 1) or 0
 		end
-		wide = math.max(wide, math.abs(piece.x or 0) + w)
-		tall = math.max(tall, math.abs(piece.y or 0) + h)
+		if counts then
+			wide = math.max(wide, math.abs(piece.x or 0) + w)
+			tall = math.max(tall, math.abs(piece.y or 0) + h)
+		end
 	end
 	return { wide * 2, tall * 2 }
 end
@@ -620,6 +630,8 @@ local function Build(view)
 			for _, set in ipairs(sets) do
 				local bar = table.remove(pool, 1) or MakeFace()
 				bar.group, bar.layer, bar.base, bar.followSet = piece, set, base, followSet
+				-- (A later piece draws over an earlier one: Cross Hotbar's {lt} + {rt} over its neighbours.)
+				bar:SetFrameLevel((root:GetFrameLevel() or 1) + 2 + math.min(#faces, 16))
 				bar.follows = next(followSet) ~= nil
 				bar.state = nil
 				bar:SetScale(size)
@@ -960,7 +972,15 @@ function PlaceArt(layout)
 			end
 			local size = piece.size or 1
 			art.piece = piece
-			art:SetSize((piece.w or entry.w) * size, (piece.h or entry.h) * size)
+			local w, h = piece.w or entry.w, piece.h or entry.h
+			-- (A picture that doesn't stretch keeps the game's own shape: its height, and the width the atlas has
+			-- for it.)
+			local info = not entry.stretch and entry.atlas and C_Texture and C_Texture.GetAtlasInfo
+				and C_Texture.GetAtlasInfo(entry.atlas)
+			if info and (info.width or 0) > 0 and (info.height or 0) > 0 then
+				w = h * info.width / info.height
+			end
+			art:SetSize(w * size, h * size)
 			art:ClearAllPoints()
 			art:SetPoint("CENTER", root, "CENTER", piece.x or 0, piece.y or 0)
 			art:SetFrameLevel(piece.order == "front" and level + 20 or level)

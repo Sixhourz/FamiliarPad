@@ -512,7 +512,7 @@ function Run(ns)
 	Wait(12)
 	check(ns.PadModeOn() and UI.Bar.root:IsShown(), "on: the bar shows")
 	check(UI.PeekMap.IsShown(), "on: Peek Map shows")
-	local bagButton = UI.BarButtons.made.bags[1]
+	local bagButton = UI.BarButtons.Backpack()
 	check(bagButton:IsShown(), "on: Classic's backpack button shows")
 	local listed = {}
 	for _, name in ipairs(SCENE) do

@@ -19,23 +19,28 @@ local UI = ns.UI
 local BarButtons = {}
 UI.BarButtons = BarButtons
 
--- The micro menu, in the game's order (MicroMenuMixin:GenerateButtonInfos, micromenucontaineroverrides):
--- the Main Menu ring's entries, so each opens as its slice does.
-BarButtons.MENU = { "character", "spellbook", "talents", "professions", "quests", "communities", "groupfinder",
-	"collections", "shop", "gamemenu" }
--- The bags: the backpack, then the four bag slots (the game's bag bar's buttons, bagsbar.lua).
-BarButtons.BAGS = { "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
-	"CharacterBag3Slot" }
+-- The micro menu: the game's own buttons, in the game's order (MicroMenuMixin:GenerateButtonInfos,
+-- micromenucontaineroverrides.lua 7465600), those this client has. One the Main Menu ring opens is pressed the
+-- ring's way (MainMenu.EntryFor); any other is clicked.
+BarButtons.MENU = { "CharacterMicroButton", "ProfessionMicroButton", "PlayerSpellsMicroButton", "AchievementMicroButton",
+	"QuestLogMicroButton", "HousingMicroButton", "GuildMicroButton", "LFDMicroButton", "CollectionsMicroButton",
+	"EJMicroButton", "HelpMicroButton", "StoreMicroButton", "MainMenuMicroButton" }
+-- The bags as the game's bag bar has them, left to right: the keyring, the four bag slots from the last, and
+-- the backpack at the end, bigger (bagsbar.lua 7465587).
+BarButtons.BACKPACK = "MainMenuBarBackpackButton"
+BarButtons.BAGS = { "KeyRingButton", "CharacterBag3Slot", "CharacterBag2Slot", "CharacterBag1Slot", "CharacterBag0Slot",
+	BarButtons.BACKPACK }
 local GAP = 2
-local MOST = 30 -- (a button's size at most: the bar's square slot is 32)
+-- Sizes before they are fitted to their place: a micro button as tall as the bar's slot and as wide as the game's
+-- is for that height; a bag 28, the backpack 34.
+local MENU_TALL, MENU_WIDE, BAG, BACKPACK = 32, 24, 28, 34
 
 local made = { menu = {}, bags = {} }
 BarButtons.made = made
 
--- The game's button a menu entry clicks, for its picture (nil: the ring's picture).
-local function GameButton(key, entry)
-	local target = ns.MainMenu.Target(entry)
-	return target and _G[target] or nil
+-- The game's button a menu button stands for.
+local function GameButton(key)
+	return _G[key]
 end
 
 -- A picture copied from one of the game's buttons: its atlas, else its file and the part of it shown.
@@ -99,12 +104,10 @@ function life.Setup()
 	holder:SetFrameStrata("MEDIUM")
 	BarButtons.holder = holder
 	for _, key in ipairs(BarButtons.MENU) do
-		local entry = ns.MainMenu.Entry(key)
-		if entry then
-			local button = Make("menu", key, ns.MainMenu.Label(entry))
-			button.entry = entry
-			table.insert(made.menu, button)
-		end
+		local entry = ns.MainMenu.EntryFor(key)
+		local button = Make("menu", key, entry and ns.MainMenu.Label(entry) or nil)
+		button.entry = entry
+		table.insert(made.menu, button)
 	end
 	for _, name in ipairs(BarButtons.BAGS) do
 		local button = Make("bags", name, nil)
@@ -117,7 +120,10 @@ end
 -- The macro a button runs: the ring's for a menu entry, a click of the game's bag button; nil if this client
 -- has no such button.
 local function Macro(button)
-	if button.kind == "menu" then
+	if not _G[button.key] then
+		return nil
+	end
+	if button.kind == "menu" and button.entry then
 		return ns.MainMenu.Macro(button.entry)
 	end
 	return ns.ClickMacro({ button.key }) -- (the ring's own helper: its Bags slice clicks the backpack the same way)
@@ -126,14 +132,15 @@ end
 -- The pictures: the game's own buttons' as they are now, the backpack's free slots on it.
 function BarButtons.Draw()
 	for _, button in ipairs(made.menu) do
-		local game = GameButton(button.key, button.entry)
+		local game = GameButton(button.key)
 		local normal = game and game.GetNormalTexture and game:GetNormalTexture()
-		if not Copy(button.icon, normal) then
+		if not Copy(button.icon, normal) and button.entry then
 			button.icon:SetTexCoord(0, 1, 0, 1)
 			button.icon:SetAtlas(button.entry.icon)
 		end
+		button.label = button.label or (game and game.tooltipText) or nil
 	end
-	for index, button in ipairs(made.bags) do
+	for _, button in ipairs(made.bags) do
 		local game = _G[button.key]
 		button.count:SetText("")
 		local icon = game and (game.icon or game.Icon or _G[button.key .. "IconTexture"])
@@ -141,15 +148,22 @@ function BarButtons.Draw()
 			button.icon:SetTexCoord(0, 1, 0, 1)
 			button.icon:SetAtlas(ns.MainMenu.Entry("bags").icon)
 		end
-		local bag = index - 1
-		button.label = game and game.tooltipText or (bag == 0 and "Backpack") or ("Bag " .. bag)
-		if index == 1 then
+		button.label = game and game.tooltipText or (button.key == BarButtons.BACKPACK and "Backpack") or nil
+		if button.key == BarButtons.BACKPACK then
 			button.count:SetText(("(%d)"):format(BarButtons.Free()))
 		end
 	end
 end
 
 -- Free slots in every bag, as the game's backpack shows them.
+function BarButtons.Backpack()
+	for _, button in ipairs(made.bags) do
+		if button.key == BarButtons.BACKPACK then
+			return button
+		end
+	end
+end
+
 function BarButtons.Free()
 	local free = 0
 	if C_Container and C_Container.GetContainerNumFreeSlots then
@@ -184,13 +198,30 @@ local function Lay(list, holder, shown)
 		return
 	end
 	x, y = x * scale, y * scale
-	local wide = holder:GetWidth() * scale
-	local step = wide / #list
-	local size = math.min(step - GAP * scale, MOST * scale)
+	-- (Each at its own size, in a line, all shrunk alike if the place is narrower; the line centred on it.)
+	local sizes, total = {}, 0
 	for index, button in ipairs(list) do
+		local w, h
+		if button.kind == "menu" then
+			local game = _G[button.key]
+			local gw, gh = game and game:GetWidth() or 0, game and game:GetHeight() or 0
+			w, h = gh > 0 and gw > 0 and MENU_TALL * gw / gh or MENU_WIDE, MENU_TALL
+		else
+			w = button.key == BarButtons.BACKPACK and BACKPACK or BAG
+			h = w
+		end
+		sizes[index] = { w, h }
+		total = total + w + (index > 1 and GAP or 0)
+	end
+	local wide = holder:GetWidth()
+	local fit = math.min(1, wide / total) * scale
+	local at = x - total * fit / 2
+	for index, button in ipairs(list) do
+		local w, h = sizes[index][1] * fit, sizes[index][2] * fit
 		button:ClearAllPoints()
-		button:SetSize(size, size * (button.kind == "menu" and 1.3 or 1))
-		button:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x - wide / 2 + step * (index - 0.5), y)
+		button:SetSize(w, h)
+		button:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at + w / 2, y)
+		at = at + w + GAP * fit
 		button:Show()
 	end
 end
@@ -228,7 +259,7 @@ function BarButtons.Follow()
 end
 
 life.On("BAG_UPDATE_DELAYED", function()
-	local backpack = made.bags[1]
+	local backpack = BarButtons.Backpack()
 	if backpack and backpack.count then
 		backpack.count:SetText(("(%d)"):format(BarButtons.Free()))
 	end

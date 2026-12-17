@@ -190,8 +190,10 @@ M.FRAME_PARTS = {
 	left = { "!" .. FRAME .. "NineSlice-EdgeLeft", 17 }, right = { "!" .. FRAME .. "NineSlice-EdgeRight", 22 },
 }
 M.ART = {
-	{ key = "gryphon", name = "Gryphon", atlas = "UI-HUD-ActionBar-Gryphon-Left", w = 150, h = 141 },
-	{ key = "wyvern", name = "Wyvern", atlas = "UI-HUD-ActionBar-Wyvern-Left", w = 150, h = 141 },
+	-- (Forever's own end caps are 240 by 140, interface/hud/uiactionbarc60, file 7948328: drawn 150 by 141
+	-- they came out squashed. The bar also keeps the game's shape when it draws, C_Texture.GetAtlasInfo.)
+	{ key = "gryphon", name = "Gryphon", atlas = "UI-HUD-ActionBar-Gryphon-Left", w = 240, h = 140 },
+	{ key = "wyvern", name = "Wyvern", atlas = "UI-HUD-ActionBar-Wyvern-Left", w = 240, h = 140 },
 	{ key = "frame", name = "Bar Frame", nine = M.FRAME_PARTS, w = 300, h = 56, stretch = true },
 	{ key = "divider", name = "Divider", atlas = "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center", w = 12, h = 50, stretch = true },
 	{ key = "padback", name = "Pad Bar Backing", atlas = "gamepad-actionbar-bg", w = 208, h = 68 },
@@ -265,8 +267,9 @@ local function GryphonRow()
 			x = 0, y = 0, size = size, start = "row", shape = "square", steady = true, heldPicture = false, pictures = "under",
 			buttons = buttons },
 		{ kind = "art", id = 4, art = "divider", x = 0, y = 0, w = 10, h = 56, order = "front" },
-		{ kind = "art", id = 5, art = "gryphon", x = -(wide / 2 + 40), y = 14 },
-		{ kind = "art", id = 6, art = "gryphon", x = wide / 2 + 40, y = 14, flip = true },
+		-- (Each gryphon outside its end of the frame, its feet on the strip's bottom, as the game's keyboard bar.)
+		{ kind = "art", id = 5, art = "gryphon", x = -(wide / 2 + 96), y = -21, size = 0.84 },
+		{ kind = "art", id = 6, art = "gryphon", x = wide / 2 + 96, y = -21, size = 0.84, flip = true },
 		{ kind = "extra", id = "plaque", x = 0, y = 58 },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
 		{ kind = "extra", id = "classActions", x = -(wide / 2) + 138, y = 150 },
@@ -292,9 +295,12 @@ local function Classic()
 	end
 	local left = -wide / 2 + rowWide / 2
 	local after = left + rowWide / 2 + 6
-	local bagsWide = 5 * 34
+	local bagsWide = 216 -- (the keyring, four bags and the bigger backpack, as the game's bag bar)
 	return { version = 1, from = "classic", experience = "game", pieces = {
 		{ kind = "art", id = 1, art = "frame", x = 0, y = 0, w = wide + 16, h = 48 },
+		-- (The game's keyboard bar has a gryphon at each end of the bottom row, its feet on the row's bottom.)
+		{ kind = "art", id = 7, art = "gryphon", x = -(wide / 2 + 76), y = 18, size = 0.6 },
+		{ kind = "art", id = 8, art = "gryphon", x = wide / 2 + 76, y = 18, size = 0.6, flip = true },
 		Row(2, "held", left, 0, { LTRT = true }),
 		Row(3, "LT", left, 60),
 		Row(4, "RT", -left, 60),
@@ -310,8 +316,9 @@ end
 -- nothing-held group small in the middle while nothing is held; {lt} + {rt} takes the middle while held.
 local function CrossHotbar()
 	return { version = 1, from = "hotbar", pieces = {
-		{ kind = "group", id = 1, shows = "LT", follows = { LTLT = true }, shown = "always", x = -215, y = 0, size = 1, start = "forever" },
-		{ kind = "group", id = 2, shows = "RT", follows = { RTRT = true }, shown = "always", x = 215, y = 0, size = 1, start = "forever" },
+		-- (Far enough out that {lt} + {rt}, held at full size in the middle, never covers or sits under them.)
+		{ kind = "group", id = 1, shows = "LT", follows = { LTLT = true }, shown = "always", x = -300, y = 0, size = 1, start = "forever" },
+		{ kind = "group", id = 2, shows = "RT", follows = { RTRT = true }, shown = "always", x = 300, y = 0, size = 1, start = "forever" },
 		{ kind = "group", id = 3, shows = "", shown = "nothing", x = 0, y = 0, size = 0.8, start = "forever" },
 		{ kind = "group", id = 4, shows = "LTRT", shown = "held", x = 0, y = 0, size = 1, start = "forever" },
 		{ kind = "extra", id = "shoulders", x = 0, y = 40 },

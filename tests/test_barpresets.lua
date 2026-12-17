@@ -9,10 +9,10 @@
 
 function BeforeLoad()
 	MOCK.geometry = true
-	-- (The game's atlas table for the gryphon: interface/hud/uiactionbar, file 4613342, 178 by 167; Forever's
-	-- atlas list, AtlasInfo.lua.)
-	MOCK.atlasInfo["UI-HUD-ActionBar-Gryphon-Left"] = { file = 4613342, width = 178, height = 167,
-		leftTexCoord = 0.00390625, rightTexCoord = 0.69921875, topTexCoord = 0.1328125, bottomTexCoord = 0.2958984375 }
+	-- (The game's atlas table for the gryphon, Forever's atlas list, AtlasInfo.lua.)
+	-- (Forever's own: interface/hud/uiactionbarc60, file 7948328, 240 by 140.)
+	MOCK.atlasInfo["UI-HUD-ActionBar-Gryphon-Left"] = { file = 7948328, width = 240, height = 140,
+		leftTexCoord = 0.001953125, rightTexCoord = 0.470703125, topTexCoord = 0.001953125, bottomTexCoord = 0.275390625 }
 	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }
 end
 
@@ -103,6 +103,16 @@ function Run(ns)
 	local gx = Centre(flipped)
 	local px = Centre(plain)
 	check(gx > px, "the flipped one at the right end")
+	-- (The in-game test, 17 Dec: the gryphons looked squashed, and the bar's box was twice its height.)
+	local ratio = plain:GetWidth() / plain:GetHeight()
+	check(math.abs(ratio - 240 / 140) < 0.02, ("a gryphon keeps Forever's 240 by 140 shape (%.2f)"):format(ratio))
+	local top, bottom = -math.huge, math.huge
+	for _, art in ipairs(Bar.arts) do
+		top, bottom = math.max(top, art:GetTop()), math.min(bottom, art:GetBottom())
+	end
+	top = math.max(top, Bar.extras.plaqueHolder:GetTop())
+	check(Bar.root:GetTop() - top < 30 and bottom - Bar.root:GetBottom() < 30,
+		("the box hugs what it draws: %.0f over, %.0f under"):format(Bar.root:GetTop() - top, bottom - Bar.root:GetBottom()))
 
 	-- 2. Classic: three rows of twelve, the button's picture in each corner, the Experience Bar held.
 	equal(ns.db.progress.show, "padline", "before: FamiliarPad's own experience bar")
@@ -111,6 +121,11 @@ function Run(ns)
 	local heldKeys = M.Held()
 	check(#heldKeys == 1 and heldKeys[1] == "experienceBar", "and it says it holds that")
 	equal(#Bar.faces, 4, "three groups: nothing held (and {lt} + {rt}), {lt}, {rt}")
+	local caps = 0
+	for _, art in ipairs(Bar.arts) do
+		caps = caps + (art.piece.art == "gryphon" and art:IsShown() and 1 or 0)
+	end
+	equal(caps, 2, "a gryphon at each end, as the game's keyboard bar")
 	local bottom = Bar.bars[""]
 	equal(Count(bottom.slots), 12, "twelve buttons in a row")
 	for _, spot in ipairs({ "lb", "rb", "l3", "r3" }) do
@@ -145,20 +160,23 @@ function Run(ns)
 	-- Menu Buttons and Bag Buttons: the game's own buttons, clicked.
 	local clicked = {}
 	local micro = CreateFrame("Button", "CollectionsMicroButton", UIParent)
+	micro:SetSize(24, 34)
 	micro:SetScript("OnClick", function() clicked.collections = (clicked.collections or 0) + 1 end)
 	local backpack = CreateFrame("Button", "MainMenuBarBackpackButton", UIParent)
 	backpack:SetScript("OnClick", function() clicked.backpack = (clicked.backpack or 0) + 1 end)
 	Bar.Place()
 	Settle()
 	local buttons = UI.BarButtons.made
-	check(#buttons.menu >= 8 and #buttons.bags == 5, "menu and bag buttons made")
+	equal(#buttons.menu, 13, "a menu button for each of the game's micro buttons")
+	equal(#buttons.bags, 6, "the keyring, four bags and the backpack")
+	equal(buttons.bags[6].key, "MainMenuBarBackpackButton", "the backpack at the end, as the game's bag bar")
 	local collections, bag
 	for _, button in ipairs(buttons.menu) do
-		if button.key == "collections" then
+		if button.key == "CollectionsMicroButton" then
 			collections = button
 		end
 	end
-	bag = buttons.bags[1]
+	bag = UI.BarButtons.Backpack()
 	check(collections:IsShown(), "Collections shows: the game has its button")
 	check(bag:IsShown(), "the backpack shows")
 	check(not buttons.bags[2]:IsShown(), "a bag slot the game lacks stays hidden")
@@ -224,6 +242,19 @@ function Run(ns)
 	MOCK.Triggers(true, true)
 	Bar.Update(false)
 	check(Bar.bars.LTRT:IsShown() and not Bar.bars[""]:IsShown(), "{lt} + {rt} held: it takes the middle")
+	Settle()
+	local function Edges(face)
+		local l, r = math.huge, -math.huge
+		for _, slot in pairs(face.slots) do
+			l, r = math.min(l, slot:GetLeft()), math.max(r, slot:GetRight())
+		end
+		return l, r
+	end
+	local _, ltRight = Edges(Bar.bars.LT)
+	local midLeft, midRight = Edges(Bar.bars.LTRT)
+	local rtLeft = Edges(Bar.bars.RT)
+	check(ltRight < midLeft and midRight < rtLeft, "{lt} + {rt} held in the middle overlaps neither side")
+	check(Bar.bars.LTRT:GetFrameLevel() > Bar.bars.LT:GetFrameLevel(), "and draws over them")
 	MOCK.Triggers(true, false)
 	Bar.DoubleTap("LTLT")
 	check(Bar.bars.LTLT:IsShown() and not Bar.bars.LT:IsShown(), "{lt} {lt} held: the {lt} group shows it")
