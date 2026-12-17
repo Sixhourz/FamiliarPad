@@ -342,8 +342,6 @@ function Run(ns)
 			UI.Open(page.section, page.tab)
 			local open = UI.CurrentPage()
 			for index, row in ipairs(open.rows) do
-				-- (A row only its list changes, Bar Layout, is left out: Right is meant to do nothing there, and
-				-- tests/test_barlist.lua holds its list.)
 				if (row.kind == "toggle" or row.kind == "choice" or row.kind == "slider") and row.get and row.set
 					and UI.RowShown(row) and not UI.RowDimmed(row) and not row.listOnly then
 					local before = row.get()
