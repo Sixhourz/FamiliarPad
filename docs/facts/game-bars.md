@@ -107,3 +107,7 @@
   (`statustrackingbarconstants.lua` 7930357, `editmodemanager.lua` UpdateBottomActionBarPositions); end caps
   154 by 95, 30 in, 5 up, in front (`editmodepresetlayouts.lua` 7406652, `mainmenubarendcaps.xml` 7406645).
   Twin: tests/test_barpresets.lua "bars 2 and 3 where the game puts them"
+- **File.** Forever's keyboard experience bar has its own art: `UI-HUD-ExperienceBar-Background-Camelot`,
+  `-Frame-Camelot` (the segments), `-Fill-Experience-Camelot`, `-Fill-Rested-Camelot`,
+  `-Fill-Reputation-Camelot`, 1020 by 13 (AtlasInfo.lua). FamiliarPad's experience bar draws them when thin
+  (Classic). Twin: tests/test_barpresets.lua "thin: the game's keyboard experience bar"
