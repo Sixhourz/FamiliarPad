@@ -306,7 +306,7 @@ local function GryphonRow()
 end
 
 -- Classic (board 5, pictures 6 to 8): the game's keyboard bars, piece for piece at the game's own sizes and
--- places. Rows of twelve square buttons (D-pad four, face four, L1, R1, L3, R3) with the button's picture in
+-- places. Rows of twelve square buttons (face four, D-pad four, L1, R1, L3, R3) with the button's picture in
 -- each corner: the bottom row shows nothing held and follows {lt} + {rt}, top left is {lt}, top right {rt}.
 -- The bottom row, the micro menu and the bags each in their own frame, a gryphon in front of each end,
 -- FamiliarPad's own experience bar between the rows (Experience Bar › Show: FamiliarPad Bars).
@@ -321,7 +321,8 @@ end
 -- (editmodepresetlayouts.lua 7406652); the stance bar 30 in, over bar 2 (editmodemanager.lua).)
 local CLASSIC_BUTTON = 45
 local function Classic()
-	local twelve = { "dleft", "up", "down", "dright", "left", "top", "bottom", "right", "lb", "rb", "l3", "r3" }
+	-- (The face four first, then the D-pad four: the buttons under the right thumb lead the row.)
+	local twelve = { "left", "top", "bottom", "right", "dleft", "up", "down", "dright", "lb", "rb", "l3", "r3" }
 	local size = CLASSIC_BUTTON / 32 -- (a square slot is 32 at size 1)
 	local pitch = CLASSIC_BUTTON + 2
 	local rowWide = 12 * CLASSIC_BUTTON + 11 * 2 -- 562
