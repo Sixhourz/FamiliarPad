@@ -16,6 +16,12 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- Peek Map's Live Preview and the followed quest's area, built 17 Dec (tests only, unseen in the game).
+  Interface › Game Tools › Minimap Settings, {r3}: walk onto Peek Map Size, Opacity, Place, Show Quests;
+  Peek Map shows at its place and size and each change shows at once; Back takes it away; the other rows
+  ring the minimap. Then follow a quest that has a blue area on the world map and hold Peek Map: the same
+  blue area shows under its mark, and no other quest's. Unknown until seen: whether the game draws an
+  add-on's blob frame at all, and whether Forever's own zones have areas.
 - Walk Group Frames on {lt} + {lb} held, built 13 Dec (tests only, unseen in the game). Try in a party, then a
   raid, with FamiliarPad's Targeting On and the special action on no button:
   - Hold {lb}, then {lt}, press Down three times: each member targeted in turn, as the frames sit on

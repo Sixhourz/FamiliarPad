@@ -200,10 +200,56 @@ function Run(ns)
 	EveryRow("Targeting", "Interact", "prompt On")
 	ns.SetPrompt(false)
 
+	-- Interface › Minimap Settings: Peek Map's rows show Peek Map, the rest ring the minimap.
+	UI.Open("Interface", "Game Tools")
+	UI.ShowPage(UI.MinimapPage)
+	MOCK.Pad("PADRSTICK")
+	local view = UI.CurrentPage()
+	check(view and view.docking, "Minimap Settings: R3 opens its live view")
+	MOCK.Pad("PAD2")
+	UI.window:Hide()
+	EveryRow("Interface", "Minimap Settings")
+	check(not UI.PeekMap.IsShown(), "Minimap Settings: left, Peek Map's preview is gone")
+	-- On a Peek Map row the window keeps clear of it, or, in the Middle with no room above it, keeps
+	-- its full height over its edge (live.overlap).
+	MOCK.map = 1429 -- (a zone with map art: Peek Map at its full size)
+	local function PeekRow(place)
+		UI.PeekMap.Settings().place = place
+		UI.Open("Interface", "Game Tools")
+		UI.ShowPage(UI.MinimapPage)
+		MOCK.Pad("PADRSTICK")
+		local live = UI.CurrentPage()
+		for index, row in ipairs(live.rows) do
+			if row.peek then
+				UI.Select(live, index)
+				break
+			end
+		end
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		return live
+	end
+	PeekRow("TOPLEFT")
+	check(UI.PeekMap.Previewing(), "a Peek Map row picked: Peek Map shows")
+	equal(UI.window.dockedAt, "right", "Peek Map at the top left: the window docks right, clear of it")
+	MOCK.Pad("PAD2")
+	UI.window:Hide()
+	MOCK.uiParentSize = { 1280, 800 } -- (Large in the Middle covers both sides here)
+	UI.PeekMap.Settings().size = "large"
+	PeekRow("CENTER")
+	check(UI.PeekMap.Previewing(), "in the Middle: Peek Map shows")
+	check(not UI.window.dockShort, "Large in the Middle: the window keeps its full height over its edge")
+	MOCK.Pad("PAD2")
+	check(not UI.PeekMap.IsShown(), "Back: the preview is gone")
+	UI.window:Hide()
+	UI.PeekMap.Settings().size = "medium"
+	MOCK.uiParentSize = { 1920, 1080 }
+	UI.PeekMap.Settings().place = "CENTER"
+
 	-- Every page with a Live Preview is checked above (a new one must be added here).
 	local checked = { ["Bar"] = true, ["Set Change"] = true, ["Cast Bar"] = true, ["Crosshair"] = true,
 		["Look"] = true, ["Nameplates"] = true, ["Nameplate Details"] = true, ["Camera"] = true,
-		["Target Tooltip"] = true, ["Interact"] = true, ["Immersion"] = true }
+		["Target Tooltip"] = true, ["Interact"] = true, ["Immersion"] = true, ["Minimap Settings"] = true }
 	for _, page in ipairs(UI.pages) do
 		if page.live and not page.docking then
 			check(checked[page.tab or page.title], ("%s › %s has a Live Preview: add it to this test"):format(page.section,

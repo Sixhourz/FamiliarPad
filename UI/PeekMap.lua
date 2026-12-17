@@ -18,6 +18,13 @@
 --   tracked quests         C_QuestLog.GetQuestsOnMap, the watched ones only, with the game's own quest
 --                          mark (dots in progress, "?" complete) and the name; the one you follow
 --                          (C_SuperTrack) on the followed mark, in gold. Show Quests: Off leaves them out.
+--   the followed quest's   the world map's own blob frame (CreateFrame("QuestPOIFrame"), FrameAPIBlob), set as
+--   area                   its QuestBlobPinMixin sets it (blizzard_sharedmapdataproviders QuestBlobDataProvider,
+--                          1.60.1.71427): the blue area where the quest's objectives are, the followed quest
+--                          only, and only with the game's own Quest Objectives setting (questPOI) on.
+--
+-- Live Preview (Minimap Settings' Peek Map rows, R3): Peek.Preview(true) shows it as it will look, at its
+-- place, size and opacity, until the row is left; nothing is held then and no button closes it.
 --
 -- How it is held: the press runs "/fpad peek" (In Combat too: a plain frame of FamiliarPad's, nothing
 -- protected). The Peek Map bind's own button is watched; the map goes when it is up (the pad's own state,
@@ -70,10 +77,15 @@ Peek.QUEST_DONE = "UI-QuestIcon-TurnIn-Normal"
 Peek.QUEST_DOTS = "Quest-In-Progress-Icon-yellow"
 Peek.QUEST_DOTS_FOLLOWED = "Quest-In-Progress-Icon-Brown"
 local QUEST_SIZE = 24
+-- The world map's quest area look (QuestBlobPinMixin:OnLoad, 1.60.1.71427).
+Peek.BLOB_FILL = "Interface\\WorldMap\\UI-QuestBlob-Inside"
+Peek.BLOB_BORDER = "Interface\\WorldMap\\UI-QuestBlob-Outside"
 
 local frame, art, marks
 local shownMap -- (the map whose art is drawn)
 local held -- (the pad's buttons down at the press, or false for a toggle)
+local previewing -- (shown by Live Preview: no button holds it)
+local blobKey -- (what the quest area was drawn for: map, quest)
 local since = 0
 local pool = { tiles = {}, explored = {}, party = {}, quests = {} }
 
@@ -136,6 +148,21 @@ local function Build()
 	frame:Hide()
 	art = CreateFrame("Frame", nil, frame)
 	art:SetAllPoints(frame)
+	-- (The followed quest's area, over the art and under the marks; it fades with the art.)
+	-- (Unseen in the game whether an add-on may make one: if the game refuses, Peek Map goes on without it.)
+	local ok, blob = pcall(CreateFrame, "QuestPOIFrame", nil, art)
+	if ok and blob and blob.DrawBlob then
+		blob:SetAllPoints(art)
+		blob:SetFillTexture(Peek.BLOB_FILL)
+		blob:SetBorderTexture(Peek.BLOB_BORDER)
+		blob:SetFillAlpha(128)
+		blob:SetBorderAlpha(192)
+		blob:SetBorderScalar(1.0)
+		blob:EnableMouse(false)
+		frame.blob = blob
+	else
+		ns.Log("error", "peek map: no quest area frame (%s)", tostring(blob))
+	end
 	marks = CreateFrame("Frame", nil, frame)
 	marks:SetAllPoints(frame)
 	marks:SetFrameLevel(art:GetFrameLevel() + 5)
@@ -271,7 +298,35 @@ local function Place(texture, x, y)
 	texture:SetPoint("CENTER", marks, "TOPLEFT", Spot(x, y))
 end
 
+-- The followed quest's area, as the world map's blob draws it: drawn again only when the map, the quest
+-- or a setting changed (a blob is a costly draw). Nothing where the game has no area for it.
+local function DrawBlob(mapID)
+	local followed = C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and C_SuperTrack.GetSuperTrackedQuestID()
+	local on = mapID and mapID > 0 and Settings().quests and followed and followed > 0
+		and GetCVarBool and GetCVarBool("questPOI")
+	local key = on and (mapID .. ":" .. followed .. ":" .. Settings().size) or "none"
+	if key == blobKey then
+		return
+	end
+	blobKey = key
+	local blob = frame.blob
+	if not blob then
+		return
+	end
+	blob:DrawNone()
+	if not on then
+		blob:Hide()
+		Peek.blobQuest = nil
+		return
+	end
+	blob:Show()
+	blob:SetMapID(mapID)
+	blob:DrawBlob(followed, true)
+	Peek.blobQuest = followed
+end
+
 local function DrawQuests(mapID)
+	DrawBlob(mapID)
 	local count = 0
 	local list = Settings().quests and C_QuestLog and C_QuestLog.GetQuestsOnMap and C_QuestLog.GetQuestsOnMap(mapID) or {}
 	local watched = {}
@@ -451,7 +506,7 @@ end
 
 -- Whether any of the buttons down at the press is still down.
 local function StillHeld()
-	if not held then
+	if previewing or not held then
 		return true
 	end
 	local state = C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.GetDeviceMappedState()
@@ -478,7 +533,7 @@ local function OnUpdate(_, elapsed)
 		Peek.Hide("let go")
 		return
 	end
-	if not Peek.hasArt and Peek.noMapAt and GetTime() - Peek.noMapAt >= NO_MAP_TIME then
+	if not previewing and not Peek.hasArt and Peek.noMapAt and GetTime() - Peek.noMapAt >= NO_MAP_TIME then
 		Peek.Hide("no map")
 		return
 	end
@@ -496,6 +551,7 @@ function Peek.Show()
 	Build()
 	held = Peek.OpeningButton()
 	shownMap = false
+	blobKey = nil
 	since = 0
 	frame:SetScript("OnUpdate", OnUpdate)
 	frame:Show()
@@ -510,11 +566,15 @@ function Peek.Hide(why)
 	frame:SetScript("OnUpdate", nil)
 	frame:Hide()
 	held = nil
+	previewing = nil
 	ns.Log("ui", "peek map: hidden (%s)", why or "?")
 end
 
 -- The press: shows it; a toggle's second press hides it.
 function Peek.Press()
+	if previewing then
+		return
+	end
 	if Peek.IsShown() and held == false then
 		Peek.Hide("pressed again")
 	elseif not Peek.IsShown() then
@@ -522,9 +582,36 @@ function Peek.Press()
 	end
 end
 
+-- Live Preview (Minimap Settings' Peek Map rows): on, it shows as the press would and stays, held by
+-- nothing, until the preview ends; off, it goes. A real press meanwhile can't come (the window has the pad).
+function Peek.Preview(on)
+	if on then
+		if not part.on then
+			return nil
+		end
+		if not previewing then
+			Peek.Hide("preview")
+			Peek.Show()
+			held = false
+			previewing = true
+			ns.Log("ui", "peek map: preview")
+		end
+		return frame
+	end
+	if previewing then
+		Peek.Hide("preview done")
+	end
+	return nil
+end
+
+function Peek.Previewing()
+	return previewing == true and Peek.IsShown()
+end
+
 -- After a setting changed: drawn again on the next look.
 function Peek.Refresh()
 	shownMap = false
+	blobKey = nil
 	if Peek.IsShown() then
 		Look()
 	end
