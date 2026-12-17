@@ -269,6 +269,25 @@ end
 
 Prompt.Covered = Covered -- (First Steps' plate hides under the same things)
 
+-- What covers the screen now, in words, or nil (the diagnostics' Why).
+local function CoveredBy()
+	if ns.ScreenIsOpen("Window") then
+		return "FamiliarPad's window"
+	end
+	if ns.RingOpen and ns.RingOpen() then
+		return "a ring"
+	end
+	for _, name in ipairs({ "Quick Bind", "Edit Mode", "Customize Bar" }) do
+		if ns.ScreenIsOpen(name) then
+			return name
+		end
+	end
+	if Covered() then
+		return "a vehicle or a cinematic"
+	end
+	return nil
+end
+
 -- What the plate would show with nothing ranked above it: ns.PromptNow, unless covered or off.
 function Prompt.Raw()
 	if not ns.PromptOn() or not part.on or Covered() then
@@ -364,6 +383,55 @@ local function Record(now)
 	said = text
 	local fight = InCombatLockdown() or Ask("UnitAffectingCombat", "player")
 	ns.Log("press", "prompt %s · fight %s", text, fight and "y" or "n")
+end
+
+-- Why the plate shows or not, in one line, for /fpad check and the recorder: each thing it waits on,
+-- the first that holds it back named (the plate missing after Gamepad mode came on, 17 Dec).
+function Prompt.Why()
+	if not ns.PromptOn() then
+		return "switch Off"
+	end
+	local words = {}
+	local watch = ns.PartNamed and ns.PartNamed("InteractPrompt")
+	table.insert(words, ("parts: watch %s, plate %s"):format(watch and (watch.on and "on" or "off") or "?",
+		part.on and "on" or "off"))
+	local ticking, ago = false, nil
+	if ns.PromptTicking then
+		ticking, ago = ns.PromptTicking()
+	end
+	-- (The ticker runs each 0.1 s: a last tick over a second ago means it stopped. No number, so the
+	-- recorder's line only changes when something does.)
+	table.insert(words, not ticking and "ticker OFF" or ((ago or 99) > 1 and "ticker STALE" or "ticker on"))
+	local by = CoveredBy()
+	if by then
+		table.insert(words, "covered by " .. by)
+	end
+	local now = ns.PromptNow()
+	if not now then
+		table.insert(words, ("nothing to show (next press %s, game line %s)"):format(tostring(ns.PromptNext()),
+			tostring(ns.GameInteractLine())))
+	elseif UI.PromptPlate and not ns.PromptShows("interact", UI.PromptPlate.Wanting()) then
+		local behind = {}
+		for kind, wants in pairs(UI.PromptPlate.Wanting()) do
+			if wants and kind ~= "interact" then
+				table.insert(behind, kind)
+			end
+		end
+		table.sort(behind)
+		table.insert(words, "behind " .. table.concat(behind, ", "))
+	else
+		table.insert(words, "says " .. Prompt.Line(now))
+	end
+	if frame then
+		table.insert(words, ("plate %s, seen %s, alpha %.2f, layer %s"):format(frame:IsShown() and "shown" or "hidden",
+			frame:IsVisible() and "y" or "n", frame:GetAlpha() or 0, ns.Layer:IsShown() and "shown" or "HIDDEN"))
+	else
+		table.insert(words, "plate not made")
+	end
+	if Sample() then
+		table.insert(words, "a sample shows")
+	end
+	return table.concat(words, " · ")
 end
 
 -- Reads the game again (each tick of Core/Interact.lua's watch, and on the events it hears).

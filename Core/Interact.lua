@@ -505,7 +505,13 @@ end
 -- Out of a fight Lua keeps the mark on the button; at a fight's start it goes back to "o" (the
 -- macro options decide there; Controller Forever clears its mark the same way).
 local promptTicker
+local lastTick
+-- Whether the prompt's ticker runs, and how long since it last ran (Prompt.Why).
+function ns.PromptTicking()
+	return promptTicker ~= nil, lastTick and (GetTime() - lastTick) or nil
+end
 local function PromptWatch()
+	lastTick = GetTime()
 	if ns.PromptMarked and not InCombatLockdown() then
 		ns.PromptMarked((ns.PromptMark()))
 	end
