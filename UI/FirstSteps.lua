@@ -329,7 +329,7 @@ end
 -- The driver: a frame of its own that is always shown, so the plate can come back by itself.
 driver = CreateFrame("Frame", nil, ns.Layer)
 UI.Name(driver, "firststeps.driver")
-driver:SetScript("OnUpdate", function(_, elapsed) Plate.Update(elapsed) end)
+driver:SetScript("OnUpdate", ns.Metered("FirstStepsPlate", function(_, elapsed) Plate.Update(elapsed) end))
 function part.Enable()
 	driver:Show()
 end

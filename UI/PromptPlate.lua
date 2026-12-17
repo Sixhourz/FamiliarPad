@@ -242,7 +242,7 @@ function Plate.New(spec)
 		if spec.Left then
 			frame.timer = Plate.Timer(frame, HEIGHT)
 		end
-		frame:SetScript("OnUpdate", function(_, elapsed) Tick(elapsed) end)
+		frame:SetScript("OnUpdate", ns.Metered("PromptPlate", function(_, elapsed) Tick(elapsed) end))
 		UI.AddRoot(frame, true)
 	end
 

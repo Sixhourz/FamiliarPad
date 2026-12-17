@@ -188,7 +188,7 @@ local function Start(spot, layer, ticks, need)
 		end
 	end
 	Draw()
-	driver:SetScript("OnUpdate", Draw)
+	driver:SetScript("OnUpdate", ns.Metered("HoldTimer", Draw))
 end
 
 -- From Core/Press.lua: a button's press clock changed. pending: the press is kept for its Hold.

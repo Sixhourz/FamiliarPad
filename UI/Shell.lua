@@ -881,7 +881,7 @@ function UI.StartRepeat(spot, key)
 		repeater:Hide()
 	end
 end
-repeater:SetScript("OnUpdate", function(_, elapsed) UI.RepeatTick(elapsed) end)
+repeater:SetScript("OnUpdate", ns.Metered("Window", function(_, elapsed) UI.RepeatTick(elapsed) end))
 
 -- The pad, in the window: the shell's own buttons first, then the page's rows. (The look pass:
 -- each press plays the game's sound for it, once: a move, a section or tab, Back, or Choose

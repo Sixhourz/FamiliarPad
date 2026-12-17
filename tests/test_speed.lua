@@ -3,7 +3,9 @@
 --  1. a re-bind writes only the attributes that change: a second one with nothing new writes almost
 --     none (it cleared some 18,000, nil over nil, each an OnAttributeChanged);
 --  2. the spellbook is read once and again only after the game says it changed;
---  3. with Debug on, a slow step (2 ms or more) is written down with its time, "speed" lines.
+--  3. with Debug on, a slow step (2 ms or more) is written down with its time, "speed" lines;
+--  4. and /fpad perf says which of FamiliarPad's parts took its time (the game's profiler names only the
+--     add-on: the author's 17 Dec perf had FamiliarPad 1.14 ms a frame, every other add-on 0.05 or less).
 
 function BeforeLoad()
 	MOCK.geometry = true
@@ -73,5 +75,34 @@ function Run(ns)
 	contains(ns.LogText(), "speed   page Keybindings › Config", "and a page's")
 	UI.Toggle()
 	ns.SLOW_MS = 2
+
+	-- 4.
+	check(ns.Logging("speed"), "the speed layer is on with Debug")
+	ns.MeterFrame(1.5) -- (the layer looked at)
+	ns.SpeedParts() -- (a clean count)
+	local slow = ns.Part("MeterProbe")
+	slow.Listen("METER_PROBE", function()
+		local start = debugprofilestop()
+		while debugprofilestop() - start < 3 do end
+	end)
+	for _ = 1, 3 do
+		ns.MeterFrame(0.016)
+		ns.Send("METER_PROBE")
+	end
+	local line = ns.SpeedParts()
+	check(line ~= nil and line:find("^FamiliarPad's parts over %d+ s, ms a frame: MeterProbe [%d.]+") ~= nil,
+		"the part that took the time is named first: " .. tostring(line))
+	check(line:find("longest once: MeterProbe [%d.]+ ms") ~= nil, "with its longest single run")
+	equal(ns.SpeedParts(), nil, "and the count starts again")
+	ns.MeterFrame(0.016)
+	ns.SpeedParts()
+	local report = table.concat(ns.SpeedReport(), "\n")
+	contains(report, "FamiliarPad's parts", "/fpad perf says it")
 	SlashCmdList.FAMILIARPAD("debug")
+	check(not ns.Logging("speed"), "Debug off")
+	local stopped = 0
+	local plain = ns.Metered("Off", function() stopped = stopped + 1 end)
+	plain()
+	equal(stopped, 1, "with Debug off a metered handler still runs")
+	contains(table.concat(ns.SpeedReport(), "\n"), "turn on Debug's speed layer", "and /fpad perf says how to get the parts")
 end

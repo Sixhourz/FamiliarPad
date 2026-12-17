@@ -1669,7 +1669,7 @@ function Wake()
 	end
 	polled = Polled()
 	if Needed() and not root:GetScript("OnUpdate") then
-		root:SetScript("OnUpdate", OnUpdate)
+		root:SetScript("OnUpdate", ns.Metered("Bar", OnUpdate))
 	end
 end
 

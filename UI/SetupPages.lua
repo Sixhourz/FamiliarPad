@@ -180,7 +180,7 @@ local function Make()
 			UI.Setup.Finish()
 		end
 	end)
-	frame:SetScript("OnUpdate", function(_, elapsed) Pages.Tick(elapsed) end)
+	frame:SetScript("OnUpdate", ns.Metered("SetupPages", function(_, elapsed) Pages.Tick(elapsed) end))
 end
 
 ---------------------------------------------------------------------------
