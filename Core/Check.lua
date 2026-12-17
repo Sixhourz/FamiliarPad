@@ -362,6 +362,9 @@ function ns.CheckGame()
 					object and "an object" or (UnitExists("softinteract") and "a unit" or "nothing"),
 					tostring(UnitName("softinteract")), tostring(inReach),
 					now and (" · the prompt says " .. now.label .. (now.name and (": " .. now.name) or "")) or " · no prompt now")
+				if ns.PromptOn() and ns.UI.InteractPrompt and ns.UI.InteractPrompt.Why then
+					Add(nil, "Interact Prompt plate: %s", ns.UI.InteractPrompt.Why())
+				end
 				-- (The badge: whether the game gave the thing's own picture, or the cog.)
 				if now and ns.UI.InteractPrompt and ns.UI.InteractPrompt.badgeFrom then
 					local from = ns.UI.InteractPrompt.badgeFrom

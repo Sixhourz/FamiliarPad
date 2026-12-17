@@ -100,6 +100,10 @@ function ns.InteractState()
 		table.insert(parts, "FamiliarPad's Attack=" .. (ns.InteractActive() and ("set, next press " .. ns.InteractNext()) or "the game's")
 			.. " · game line=" .. ns.GameInteractLine())
 	end
+	-- (Interact Prompt On: why its plate shows or not.)
+	if ns.PromptOn and ns.PromptOn() and ns.UI.InteractPrompt and ns.UI.InteractPrompt.Why then
+		table.insert(parts, "prompt plate: " .. ns.UI.InteractPrompt.Why())
+	end
 	return table.concat(parts, " · ")
 end
 

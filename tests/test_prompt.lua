@@ -108,6 +108,8 @@ function Run(ns)
 	local now = plate.Now()
 	equal(now and now.label, "Interact", "the plate says Interact")
 	equal(now and now.name, "Tithris", "with the name")
+	contains(plate.Why(), "says", "/fpad check says why the plate shows: what it says")
+	contains(plate.Why(), "ticker on", "and that its ticker runs")
 
 	reach.softinteract = false
 	Press("PAD3")
