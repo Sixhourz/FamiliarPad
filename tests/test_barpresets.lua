@@ -93,8 +93,8 @@ function Run(ns)
 	check(not Bar.extras.shouldersHolder:IsShown(), "the shoulders' pictures give way to it")
 	MOCK.Triggers(false, false)
 	Bar.Update(false)
-	-- The art: two frames in nine parts, a divider in front, a gryphon at each end, the right one flipped.
-	equal(#Bar.arts, 5, "five art pieces")
+	-- The art: one frame in nine parts, a divider in front, a gryphon at each end, the right one flipped.
+	equal(#Bar.arts, 4, "four art pieces")
 	local frames, gryphons = 0, {}
 	for _, art in ipairs(Bar.arts) do
 		check(art:IsShown(), "after the bar's update, the art still shows: " .. art.piece.art)
@@ -108,7 +108,7 @@ function Run(ns)
 			gryphons[#gryphons + 1] = art
 		end
 	end
-	equal(frames, 2, "two frames")
+	equal(frames, 1, "one frame round the buttons and their pictures")
 	equal(#gryphons, 2, "two gryphons")
 	local flipped = gryphons[1].piece.flip and gryphons[1] or gryphons[2]
 	local plain = flipped == gryphons[1] and gryphons[2] or gryphons[1]
@@ -138,10 +138,55 @@ function Run(ns)
 	end
 	local body = plain:GetRight() - 0.23 * plain:GetWidth()
 	check(body >= frameLeft and body <= frameLeft + 15, ("the gryphon's body meets the frame's end (%.0f past it)"):format(body - frameLeft))
+	-- (The author's picture, 17 Dec: the gryphons went under the spells. Each in front of the frame's end, its
+	-- head over the frame's top, never over a button; the pictures under the buttons inside the frame; the
+	-- plaque a tab on the frame's top over the face four; the divider with its caps; the experience bar along
+	-- the bottom.)
+	local frameArt, divider
+	for _, art in ipairs(Bar.arts) do
+		frameArt = art.piece.art == "frame" and art or frameArt
+		divider = art.piece.art == "divider" and art or divider
+	end
+	local face = Bar.faces[1] and Bar.bars[""] or nil
+	local slotsTop, slotsLeft, slotsRight = -math.huge, math.huge, -math.huge
+	-- (Edges on the screen: a frame's own are in its own scale.)
+	local function Edges(f)
+		local k = f:GetEffectiveScale() / Bar.root:GetEffectiveScale()
+		return f:GetLeft() * k, f:GetRight() * k, f:GetTop() * k, f:GetBottom() * k
+	end
+	local _, _, _, frameBottom = Edges(frameArt)
+	for _, slot in pairs(Bar.bars[""].slots) do
+		local l, r, t, b = Edges(slot)
+		slotsTop = math.max(slotsTop, t)
+		slotsLeft, slotsRight = math.min(slotsLeft, l), math.max(slotsRight, r)
+		local _, _, ut, ub = Edges(slot.under)
+		check(ub > frameBottom and ut < b,
+			("a button's picture under it, inside the frame: %s (%.0f..%.0f, slot bottom %.0f, frame bottom %.0f)"):format(slot.spot, ub, ut, b, frameBottom))
+	end
+	for _, g in ipairs(gryphons) do
+		check(g:GetFrameLevel() > Bar.bars[""]:GetFrameLevel(), "a gryphon in front of the buttons")
+		local head = g:GetTop() - 40 / 140 * g:GetHeight() -- (the head's lowest row, file 7948328)
+		local inner = g.piece.flip and g:GetLeft() or g:GetRight()
+		local over = g.piece.flip and inner < slotsRight or not g.piece.flip and inner > slotsLeft
+		check(not over or head >= slotsTop, ("a gryphon's head clears the buttons (%.0f over their top)"):format(head - slotsTop))
+		check(math.abs(g:GetBottom() - frameArt:GetBottom()) < 2, "its feet on the frame's bottom")
+	end
+	local plaque = Bar.extras.plaqueHolder
+	local px2 = Centre(plaque)
+	check(px2 > Centre(frameArt) + 60, "the plaque over the face four")
+	check(plaque:GetBottom() < frameArt:GetTop() and plaque:GetTop() > frameArt:GetTop(), "on the frame's top, a tab")
+	check(divider.caps and divider.caps.top:GetAtlas() == "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop"
+		and divider.caps.bottom:GetAtlas() == "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom", "the divider with the game's caps")
+	equal(ns.db.progress.show, "padline", "Gryphon Row: FamiliarPad's experience bar")
+	local PB0 = ns.UI.ProgressBars
+	PB0.Apply()
+	check(PB0.OnBar() ~= nil and PB0.Frame():GetTop() <= frameArt:GetBottom() + 1, "along the bar's bottom")
+	check(PB0.Frame():GetWidth() > frameArt:GetWidth(), "as wide as the gryphons reach")
 	local top, bottom = -math.huge, math.huge
 	for _, art in ipairs(Bar.arts) do
 		top, bottom = math.max(top, art:GetTop()), math.min(bottom, art:GetBottom())
 	end
+	bottom = math.min(bottom, Bar.extras.experienceHolder:GetBottom())
 	top = math.max(top, Bar.extras.plaqueHolder:GetTop())
 	check(Bar.root:GetTop() - top < 30 and bottom - Bar.root:GetBottom() < 30,
 		("the box hugs what it draws: %.0f over, %.0f under"):format(Bar.root:GetTop() - top, bottom - Bar.root:GetBottom()))
@@ -400,6 +445,27 @@ function Run(ns)
 	MOCK.Flush()
 	equal(ns.db.progress.show, "game", "reset: Cross, nothing held, the player's own back")
 	ns.db.progress.show = "padline"
+
+	-- 5b. (In game, 17 Dec: in Customize Bar the whole bar shrank as one piece was moved far out.) The fit
+	-- goes by what is drawn, end to end, not by a box round the middle; and it holds still while the builder
+	-- is open.
+	local far = M.Copy("Cross", "Far Piece")
+	local copy = M.Get(far)
+	local one = { version = 1, from = "cross", pieces = { copy.pieces[1] } }
+	one.pieces[1].x, one.pieces[1].y = 0, 0
+	local up = { version = 1, from = "cross", pieces = { copy.pieces[1], { kind = "art", id = 9, art = "frame", x = 0, y = 300, w = 300, h = 20 } } }
+	local tall = Bar.View(up).size
+	check(tall.span[2] < tall[2] * 0.65, ("a piece moved far up counts once (%.0f drawn, %.0f round the middle)"):format(tall.span[2], tall[2]))
+	local realOpen = ns.ScreenIsOpen
+	local open = true
+	ns.ScreenIsOpen = function(name) return name == "Customize Bar" and open or realOpen(name) end
+	local before = Bar.ScreenFit(Bar.View(one), 1)
+	local higher = { version = 1, from = "cross", pieces = { copy.pieces[1], { kind = "art", id = 9, art = "frame", x = 0, y = 900, w = 300, h = 20 } } }
+	equal(Bar.ScreenFit(Bar.View(higher), 1), before, "in Customize Bar: moving a piece far out keeps the bar's size")
+	open = false
+	check(Bar.ScreenFit(Bar.View(higher), 1) < before, "once it closes, a bar taller than the screen is fitted")
+	ns.ScreenIsOpen = realOpen
+	M.Delete(far)
 
 	-- 6. The build review's findings.
 	-- (Quick Bind on Cross Hotbar: the two groups in the middle never show together.)

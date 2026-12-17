@@ -82,3 +82,18 @@
   fight too (`securestatedriver.lua` `resolveDriver`, file 7276841). The bar's Menu Buttons and Bag Buttons
   hang from such a holder, set from the bar's Show, so in a fight they come and go with the bar (whose root
   follows Show itself). Twin: tests/test_barpresets.lua "idle: in a fight, the menu buttons with it".
+
+## The bar's art and its fit (UI/Bar.lua, Gryphon Row)
+
+- **Seen.** In the game (17 Dec): Gryphon Row's gryphons went under the spells. The game's gryphon
+  (`UI-HUD-ActionBar-Gryphon-Left`, uiactionbarc60, file 7948328, 240 by 140) has its head in rows 20 to 40
+  reaching almost to its inner side: placed low it lies over the first and last button. Now each gryphon is
+  drawn in front, its feet on the frame's bottom and its head over the frame's top. Twin:
+  tests/test_barpresets.lua "a gryphon's head clears the buttons"
+- **File.** The keyboard bar's divider is three parts in the same file: `!...-Divider-ThreeSlice-Center`
+  tiled down, `...-Divider-ThreeSlice-EdgeTop` and `-EdgeBottom` (12 by 15) as caps (Forever's atlas list,
+  AtlasInfo.lua). Unseen in the game: the caps drawn by FamiliarPad.
+- **Seen.** In the game (17 Dec): in Customize Bar the whole bar shrank as one piece was moved far out. The
+  bar's box is round its middle, so one far piece doubled it, and the bar is fitted to the screen by it. Now
+  the fit goes by what is drawn end to end, and it holds while Customize Bar is open. Twin:
+  tests/test_barpresets.lua "in Customize Bar: moving a piece far out keeps the bar's size"

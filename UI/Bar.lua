@@ -88,6 +88,7 @@ local function Box(layout)
 		return { layout.size[1], layout.size[2] }
 	end
 	local wide, tall = 150, 65
+	local span = { left = -150, right = 150, top = 65, bottom = -65 }
 	for _, piece in ipairs(layout.pieces) do
 		local w, h, counts = 0, 0, true
 		if piece.kind == "group" then
@@ -106,11 +107,16 @@ local function Box(layout)
 			w, h = size and size[1] * (piece.size or 1) or 0, size and size[2] * (piece.size or 1) or 0
 		end
 		if counts then
-			wide = math.max(wide, math.abs(piece.x or 0) + w)
-			tall = math.max(tall, math.abs(piece.y or 0) + h)
+			local x, y = piece.x or 0, piece.y or 0
+			wide = math.max(wide, math.abs(x) + w)
+			tall = math.max(tall, math.abs(y) + h)
+			span.left, span.right = math.min(span.left, x - w), math.max(span.right, x + w)
+			span.bottom, span.top = math.min(span.bottom, y - h), math.max(span.top, y + h)
 		end
 	end
-	return { wide * 2, tall * 2 }
+	-- (span: how far what it draws reaches, one end to the other. The box is round the middle, so one piece
+	-- moved far out doubles it; the bar is shrunk to fit by what it draws, never by that empty other half.)
+	return { wide * 2, tall * 2, span = { span.right - span.left, span.top - span.bottom } }
 end
 local function View(layout)
 	local view = views[layout]
@@ -585,7 +591,7 @@ local function FaceSlots(bar, group)
 		if group.pictures == "under" and not slot.under then
 			slot.under = UI.Glyph(slot.over, 16)
 			UI.Name(slot.under, "bar.under", "overhang")
-			slot.under:SetPoint("TOP", slot, "BOTTOM", 0, -14)
+			slot.under:SetPoint("TOP", slot, "BOTTOM", 0, -6) -- (right under it, as the keyboard bar's keys)
 		end
 		if slot.under then
 			slot.under:SetShown(group.pictures == "under")
@@ -1015,6 +1021,18 @@ function PlaceArt(layout)
 				end
 				art.texture:Show()
 				Bar.ArtTexture(art.texture, entry.atlas, piece.flip, entry.stretch)
+				-- (A three-part picture, the divider: a cap past each end of its middle, as wide as it.)
+				if entry.caps then
+					if not art.caps then
+						art.caps = { top = art:CreateTexture(nil, "ARTWORK", nil, 1), bottom = art:CreateTexture(nil, "ARTWORK", nil, 1) }
+						art.caps.top:SetPoint("BOTTOM", art, "TOP")
+						art.caps.bottom:SetPoint("TOP", art, "BOTTOM")
+					end
+					for side, cap in pairs(art.caps) do
+						cap:SetAtlas(entry.caps[side])
+						cap:SetSize(w * size, entry.caps.h * size * w / entry.caps.w)
+					end
+				end
 			end
 			art:SetAlpha(piece.alpha or 1)
 			art:Show()
@@ -1027,8 +1045,18 @@ Bar.arts = arts
 -- The bar's box on the screen: its view's, and how much it is shrunk to fit a smaller screen. A bar layout
 -- wider or taller than the screen is shrunk as one, never cut off (the design doc's "A bar layout on another
 -- screen"); on a screen it fits it is as the player sized it.
+-- While Customize Bar is open the fit is held where it was when it opened: moving a piece far out never
+-- shrinks the bar under the pointer (in game, 17 Dec); the new fit comes once it closes.
+local heldFit
 function Bar.ScreenFit(view, scale)
-	return (UI.FitScale("bar.screen", view.size[1] * scale, view.size[2] * scale))
+	local span = view.size.span or view.size
+	local fit = (UI.FitScale("bar.screen", span[1] * scale, span[2] * scale))
+	if ns.ScreenIsOpen and ns.ScreenIsOpen("Customize Bar") then
+		heldFit = heldFit or fit
+		return heldFit
+	end
+	heldFit = nil
+	return fit
 end
 
 -- Where the bar sits and how big: bottom middle by default; once Edit Mode moves it, its

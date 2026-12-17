@@ -195,7 +195,10 @@ M.ART = {
 	{ key = "gryphon", name = "Gryphon", atlas = "UI-HUD-ActionBar-Gryphon-Left", w = 240, h = 140 },
 	{ key = "wyvern", name = "Wyvern", atlas = "UI-HUD-ActionBar-Wyvern-Left", w = 240, h = 140 },
 	{ key = "frame", name = "Bar Frame", nine = M.FRAME_PARTS, w = 300, h = 56, stretch = true },
-	{ key = "divider", name = "Divider", atlas = "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center", w = 12, h = 50, stretch = true },
+	-- (The divider in three parts, as the game's keyboard bar draws it: its middle tiled down, a cap at each
+	-- end, interface/hud/uiactionbarc60, file 7948328: EdgeTop and EdgeBottom 12 by 15.)
+	{ key = "divider", name = "Divider", atlas = "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center", w = 12, h = 50, stretch = true,
+		caps = { top = "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop", bottom = "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom", w = 12, h = 15 } },
 	{ key = "padback", name = "Pad Bar Backing", atlas = "gamepad-actionbar-bg", w = 208, h = 68 },
 }
 local ART = {}
@@ -215,7 +218,11 @@ function M.ArtAtlases(entry)
 		table.sort(list)
 		return list
 	end
-	return { entry.atlas }
+	local list = { entry.atlas }
+	if entry.caps then
+		list[2], list[3] = entry.caps.top, entry.caps.bottom
+	end
+	return list
 end
 
 -- The bar's extras: pieces the bar draws itself. The shoulders and the class actions show what the game
@@ -251,10 +258,12 @@ local WHERE = {
 }
 M.WHERE = WHERE
 
--- Gryphon Row (board 5): one tight row of eight square buttons at 150% that shows whatever is held, in the
--- keyboard bar's frame with a divider between the D-pad four and the face four, the buttons' pictures in a
--- strip under them, the held buttons' plaque on top and a gryphon at each end. The shoulders' pictures give
--- way to the plaque; the class actions sit above the left end.
+-- Gryphon Row (board 5, and the author's picture of 17 Dec): one tight row of eight square buttons at 150%
+-- that shows whatever is held, the buttons' pictures right under them, all in one frame of the keyboard bar
+-- with the divider between the D-pad four and the face four. The held buttons' plaque sits on the frame's
+-- top over the face four; a gryphon stands in front of each end, its feet on the frame's bottom and its head
+-- over the frame's top, never over a button; FamiliarPad's experience bar runs along the bottom. The
+-- shoulders' pictures give way to the plaque; the class actions sit above the left end.
 local function GryphonRow()
 	local gap = 7
 	local buttons = {}
@@ -263,22 +272,36 @@ local function GryphonRow()
 	end
 	local size = 1.5
 	local wide = (2 * (119 + gap) + 32) * size + 24
-	return { version = 1, from = "gryphon", pieces = {
-		{ kind = "art", id = 1, art = "frame", x = 0, y = 0, w = wide, h = 70 },
-		{ kind = "art", id = 2, art = "frame", x = 0, y = -58, w = wide - 16, h = 44 },
+	-- (The frame: 10 over the buttons' top (24), down past their pictures to -64.)
+	local top, bottom = 34, -64
+	-- (Each gryphon 140 high: feet on the frame's bottom. The picture's body ends 23% short of its inner side
+	-- (file 7948328), so it overlaps the frame's end by a few units; its head, rows 20 to 40 of 140, clears
+	-- the frame's top.)
+	local gryphonX = wide / 2 + 0.77 * 240 - 120 - 5
+	local gryphonY = bottom + 70
+	local layout = { version = 1, from = "gryphon", experience = "padline", pieces = {
+		{ kind = "art", id = 1, art = "frame", x = 0, y = (top + bottom) / 2, w = wide, h = top - bottom },
 		{ kind = "group", id = 3, shows = "held", follows = { LT = true, RT = true, LTRT = true }, shown = "always",
 			x = 0, y = 0, size = size, start = "row", shape = "square", steady = true, heldPicture = false, pictures = "under",
 			buttons = buttons },
-		{ kind = "art", id = 4, art = "divider", x = 0, y = 0, w = 10, h = 56, order = "front" },
-		-- (Each gryphon at its end of the frame, its feet on the strip's bottom, as the game's keyboard bar. The
-		-- picture's inner side is empty under the head for 23% of its width (file 7948328): the body overlaps
-		-- the frame's end by a few units, the head over it.)
-		{ kind = "art", id = 5, art = "gryphon", x = -(wide / 2 + 47), y = -21, size = 0.84 },
-		{ kind = "art", id = 6, art = "gryphon", x = wide / 2 + 47, y = -21, size = 0.84, flip = true },
-		{ kind = "extra", id = "plaque", x = 0, y = 58 },
+		{ kind = "art", id = 4, art = "divider", x = 0, y = 0, w = 10, h = 30, order = "front" },
+		{ kind = "art", id = 5, art = "gryphon", x = -gryphonX, y = gryphonY, size = 1, order = "front" },
+		{ kind = "art", id = 6, art = "gryphon", x = gryphonX, y = gryphonY, size = 1, flip = true, order = "front" },
+		-- (On the frame's top over the face four, as a tab.)
+		{ kind = "extra", id = "plaque", x = (buttons[5].x + buttons[8].x) / 2 * size, y = top + 12 },
+		{ kind = "extra", id = "experience", x = 0, y = bottom - 2 - EXPERIENCE_H / 2, w = 2 * gryphonX + 120 },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
 		{ kind = "extra", id = "classActions", x = -(wide / 2) + 138, y = 150 },
 	} }
+	-- (All raised so what it draws, the gryphons' heads (76) to the experience bar's bottom, sits round the
+	-- bar's middle: the bar's box is round its middle, and goes no further than they do.)
+	local raise = ((bottom - 2 - EXPERIENCE_H) + (gryphonY + 70)) / -2
+	for _, piece in ipairs(layout.pieces) do
+		if piece.id ~= "classActions" then
+			piece.y = piece.y + raise
+		end
+	end
+	return layout
 end
 
 -- Classic (board 5, pictures 6 to 8): the game's keyboard bars, at their spacing. Rows of twelve square
