@@ -859,7 +859,7 @@ function NS.Begin()
 		if event == "PLAYER_ENTERING_WORLD" then worldHeard = true end
 		return OnEvent(self, event, ...)
 	end)
-	driver:SetScript("OnUpdate", OnUpdate)
+	driver:SetScript("OnUpdate", ns.Metered("HideChat", OnUpdate))
 	Apply(); Appearance()
 end
 
@@ -882,8 +882,9 @@ local SETTLE = 1 -- seconds of the engine's own steps after the reveal (its fade
 -- chat frame left for the fight's end.
 local function Settle()
 	local settled = 0
+	local Step = ns.Metered("HideChat", OnUpdate)
 	driver:SetScript("OnUpdate", function(self, elapsed)
-		OnUpdate(self, elapsed)
+		Step(self, elapsed)
 		settled = settled + elapsed
 		if settled >= SETTLE and not next(fader.active) and not enforce then
 			self:SetScript("OnUpdate", nil)
@@ -921,7 +922,7 @@ function NS.Wake()
 	db.session = nil -- (written at Sleep for a reload; awake in the same session, nothing to restore)
 	if button then button:Show() end
 	Listen()
-	driver:SetScript("OnUpdate", OnUpdate)
+	driver:SetScript("OnUpdate", ns.Metered("HideChat", OnUpdate))
 	OnEvent(driver, "PLAYER_ENTERING_WORLD") -- (the group and chat windows read again; then Apply)
 	ns.Log("ui", "chat hide: awake")
 end

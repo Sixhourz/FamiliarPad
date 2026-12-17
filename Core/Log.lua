@@ -171,6 +171,9 @@ function ns.SetDebug(on)
 		ns.Record(settings.on)
 		ns.LogState("Debug turned on")
 	end
+	if ns.MeterLook then
+		ns.MeterLook() -- (Debug off: the parts' handlers stop timing themselves at once)
+	end
 end
 
 function ns.ClearLog()
@@ -401,11 +404,102 @@ function ns.Timed(label, fn, ...)
 	return unpack(results, 2)
 end
 
+-- The parts' own share (/fpad perf): the game's profiler says what FamiliarPad costs a frame, not which
+-- part of it. With Debug's speed layer on, every handler a part runs through its doors (Core/Lifecycle.lua)
+-- and every OnUpdate a file sets itself (ns.Metered) is timed under its part's name; ns.SpeedParts says
+-- which parts took the time since it last looked. With the layer off a handler costs one test of a flag.
+local meterOn, meter, worst, meterFrames, meterSince = false, {}, {}, 0, nil
+local function Metering()
+	meterOn = debugprofilestop ~= nil and ns.Logging("speed")
+	if not meterOn then
+		meterFrames, meterSince = 0, nil
+		wipe(meter)
+		wipe(worst)
+	end
+	return meterOn
+end
+ns.MeterLook = Metering
+local function Spent(name, start, ...)
+	local took = debugprofilestop() - start
+	meter[name] = (meter[name] or 0) + took
+	if took > (worst[name] or 0) then
+		worst[name] = took
+	end
+	return ...
+end
+function ns.Metered(name, fn)
+	return function(...)
+		if not meterOn then
+			return fn(...)
+		end
+		return Spent(name, debugprofilestop(), fn(...))
+	end
+end
+-- Each frame while Debug is on (the recorder's OnUpdate calls it, Core/Record.lua): the frames counted, so a
+-- share is ms a frame as the game's profiler says it; the speed layer looked at once a second; and every
+-- PARTS_EVERY seconds the shares logged, so a test needs no /fpad perf at the right moment.
+local PARTS_EVERY = 30
+local lookIn = 0
+function ns.MeterFrame(elapsed)
+	lookIn = lookIn - (elapsed or 0)
+	if lookIn <= 0 then
+		lookIn = 1
+		if Metering() and meterSince and GetTime() - meterSince >= PARTS_EVERY then
+			ns.Log("speed", "%s", ns.SpeedParts())
+		end
+	end
+	if meterOn then
+		meterFrames = meterFrames + 1
+		meterSince = meterSince or GetTime()
+	end
+end
+
+-- "FamiliarPad's parts over 12 s, ms a frame: Bar 0.40, HideChat 0.21, ... (all parts 0.70) · longest
+-- once: Window 14.2 ms, ..." (the most first; the second list is the slowest single run of each, what makes
+-- a frame over 5 ms), then the count starts again. Nil while the speed layer is off or nothing ran yet.
+function ns.SpeedParts(count)
+	if not Metering() or meterFrames == 0 then
+		return nil
+	end
+	local list = {}
+	for name, ms in pairs(meter) do
+		table.insert(list, { name = name, ms = ms / meterFrames })
+	end
+	table.sort(list, function(a, b) return a.ms > b.ms end)
+	local parts, total = {}, 0
+	for index, entry in ipairs(list) do
+		total = total + entry.ms
+		if index <= (count or 6) then
+			table.insert(parts, ("%s %.2f"):format(entry.name, entry.ms))
+		end
+	end
+	local slow = {}
+	for name, ms in pairs(worst) do
+		if ms >= 1 then
+			table.insert(slow, { name = name, ms = ms })
+		end
+	end
+	table.sort(slow, function(a, b) return a.ms > b.ms end)
+	local longest = {}
+	for index = 1, math.min(#slow, count or 6) do
+		table.insert(longest, ("%s %.1f ms"):format(slow[index].name, slow[index].ms))
+	end
+	local line = ("FamiliarPad's parts over %.0f s, ms a frame: %s (all parts %.2f) · longest once: %s"):format(
+		GetTime() - (meterSince or GetTime()), #parts > 0 and table.concat(parts, ", ") or "none ran", total,
+		#longest > 0 and table.concat(longest, ", ") or "none over 1 ms")
+	meterFrames, meterSince = 0, nil
+	wipe(meter)
+	wipe(worst)
+	return line
+end
+
 -- /fpad perf: what FamiliarPad costs, from the game's own add-on profiler (C_AddOnProfiler).
 function ns.SpeedReport()
 	local profiler, metrics = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
+	local own = ns.SpeedParts()
+	own = own or "FamiliarPad's parts: turn on Debug's speed layer, play a minute, then /fpad perf again"
 	if not (profiler and profiler.GetAddOnMetric and metrics) then
-		return { "The game's add-on profiler isn't available." }
+		return { "The game's add-on profiler isn't available.", own }
 	end
 	local function Metric(name)
 		local ok, value = pcall(profiler.GetAddOnMetric, ns.name, metrics[name])
@@ -424,6 +518,7 @@ function ns.SpeedReport()
 	if top then
 		table.insert(lines, top)
 	end
+	table.insert(lines, own)
 	ns.Log("speed", table.concat(lines, " · "))
 	return lines
 end

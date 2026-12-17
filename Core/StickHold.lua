@@ -127,9 +127,9 @@ local function Make()
 	catch:SetFrameStrata("TOOLTIP")
 	watch:SetPropagateKeyboardInput(true)
 	catch:SetPropagateKeyboardInput(false)
-	watch:SetScript("OnGamePadStick", Watched)
-	catch:SetScript("OnGamePadStick", Caught)
-	watch:SetScript("OnUpdate", FrameEnd)
+	watch:SetScript("OnGamePadStick", ns.Metered("StickHold", Watched))
+	catch:SetScript("OnGamePadStick", ns.Metered("StickHold", Caught))
+	watch:SetScript("OnUpdate", ns.Metered("StickHold", FrameEnd))
 	ready = true
 	return ready
 end

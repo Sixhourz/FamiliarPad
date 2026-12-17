@@ -234,6 +234,7 @@ local function NewPart(name, opts)
 		life = 1, sleeps = opts.fight == "sleep", asleep = false, screens = {} }
 
 	function part.On(event, fn)
+		fn = ns.Metered(name, fn) -- (its time under the part's name: /fpad perf, Core/Log.lua)
 		-- (A login handler added after the login would never run, nor be replayed.)
 		assert(not (looked and event == "PLAYER_LOGIN"), "part.On: PLAYER_LOGIN after the login")
 		local handler = { fn = fn }
@@ -262,6 +263,7 @@ local function NewPart(name, opts)
 	end
 
 	function part.Listen(message, fn)
+		fn = ns.Metered(name, fn)
 		ns.Listen(message, function(...)
 			if part.on then
 				return fn(...)
@@ -270,6 +272,7 @@ local function NewPart(name, opts)
 	end
 
 	local function Gate(fn)
+		fn = ns.Metered(name, fn)
 		return function(...)
 			if part.on then
 				return fn(...)
@@ -297,6 +300,7 @@ local function NewPart(name, opts)
 	end
 
 	function part.After(seconds, fn)
+		fn = ns.Metered(name, fn)
 		local life = part.life
 		C_Timer.After(seconds, function()
 			if part.on and part.life == life then
@@ -306,6 +310,7 @@ local function NewPart(name, opts)
 	end
 
 	function part.Ticker(seconds, fn)
+		fn = ns.Metered(name, fn)
 		local ticker = { seconds = seconds, fn = fn }
 		table.insert(part.tickers, ticker)
 		-- (Before the login look, the login's Enable pass starts it.)

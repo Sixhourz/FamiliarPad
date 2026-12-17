@@ -453,7 +453,7 @@ local function OnUpdate(_, elapsed)
 end
 Wake = function()
 	if not driver:GetScript("OnUpdate") then
-		driver:SetScript("OnUpdate", OnUpdate)
+		driver:SetScript("OnUpdate", ns.Metered("Immersion", OnUpdate))
 	end
 end
 Wake()

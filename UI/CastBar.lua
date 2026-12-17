@@ -481,7 +481,7 @@ local function Show(read)
 	Latency()
 	Draw(GetTime())
 	frame:Show()
-	frame:SetScript("OnUpdate", OnUpdate)
+	frame:SetScript("OnUpdate", ns.Metered("CastBar", OnUpdate))
 end
 
 -- A cast starts or changes (pushback, or whether it can be interrupted): read it from the game.
@@ -551,7 +551,7 @@ function CastBar.Stop(kind, word)
 		frame.name:SetText(word or _G.INTERRUPTED or "Interrupted")
 		frame.name:SetTextColor(unpack(FAILED))
 	end
-	frame:SetScript("OnUpdate", OnUpdate)
+	frame:SetScript("OnUpdate", ns.Metered("CastBar", OnUpdate))
 	if not frame:IsShown() then
 		Gone()
 	end
@@ -626,7 +626,7 @@ local function Sample(key)
 		UI.Fill(UI.Line(sample.edge, edge), ORANGE)
 	end
 	sample.at = 0
-	sample:SetScript("OnUpdate", SampleTick)
+	sample:SetScript("OnUpdate", ns.Metered("CastBar", SampleTick))
 	sample:Hide()
 	UI.AddRoot(sample, true)
 	samples[key] = sample

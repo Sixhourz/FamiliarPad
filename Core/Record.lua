@@ -228,7 +228,8 @@ end
 
 local down, out = {}, {}
 local STICK_OUT, STICK_BACK = 0.5, 0.3
-local function Poll()
+local function Poll(_, elapsed)
+	ns.MeterFrame(elapsed)
 	if ns.Logging("speed") then
 		SpeedWhileWindow()
 	end
@@ -384,7 +385,7 @@ local HANDLERS = {
 	PLAYER_ENTERING_WORLD = function() ns.LogState("entering the world") end,
 }
 
-frame:SetScript("OnEvent", function(_, event, ...)
+frame:SetScript("OnEvent", ns.Metered("Recorder", function(_, event, ...)
 	local handler = HANDLERS[event]
 	if handler and running then
 		local ok, err = pcall(handler, event, ...)
@@ -392,7 +393,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
 			ns.Log("error", "recorder %s: %s", event, tostring(err))
 		end
 	end
-end)
+end))
 
 -- The game's own Interact picture, each time the game works it out again.
 local hooked = false
@@ -563,7 +564,7 @@ function ns.Record(on)
 			pcall(frame.RegisterEvent, frame, event)
 		end
 		down, out = {}, {}
-		frame:SetScript("OnUpdate", Poll)
+		frame:SetScript("OnUpdate", ns.Metered("Recorder", Poll))
 		HookGame()
 		HookStack()
 		HookErrors()
