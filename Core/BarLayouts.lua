@@ -267,9 +267,11 @@ local function GryphonRow()
 			x = 0, y = 0, size = size, start = "row", shape = "square", steady = true, heldPicture = false, pictures = "under",
 			buttons = buttons },
 		{ kind = "art", id = 4, art = "divider", x = 0, y = 0, w = 10, h = 56, order = "front" },
-		-- (Each gryphon outside its end of the frame, its feet on the strip's bottom, as the game's keyboard bar.)
-		{ kind = "art", id = 5, art = "gryphon", x = -(wide / 2 + 96), y = -21, size = 0.84 },
-		{ kind = "art", id = 6, art = "gryphon", x = wide / 2 + 96, y = -21, size = 0.84, flip = true },
+		-- (Each gryphon at its end of the frame, its feet on the strip's bottom, as the game's keyboard bar. The
+		-- picture's inner side is empty under the head for 23% of its width (file 7948328): the body overlaps
+		-- the frame's end by a few units, the head over it.)
+		{ kind = "art", id = 5, art = "gryphon", x = -(wide / 2 + 47), y = -21, size = 0.84 },
+		{ kind = "art", id = 6, art = "gryphon", x = wide / 2 + 47, y = -21, size = 0.84, flip = true },
 		{ kind = "extra", id = "plaque", x = 0, y = 58 },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
 		{ kind = "extra", id = "classActions", x = -(wide / 2) + 138, y = 150 },
@@ -299,8 +301,8 @@ local function Classic()
 	return { version = 1, from = "classic", experience = "game", pieces = {
 		{ kind = "art", id = 1, art = "frame", x = 0, y = 0, w = wide + 16, h = 48 },
 		-- (The game's keyboard bar has a gryphon at each end of the bottom row, its feet on the row's bottom.)
-		{ kind = "art", id = 7, art = "gryphon", x = -(wide / 2 + 76), y = 18, size = 0.6 },
-		{ kind = "art", id = 8, art = "gryphon", x = wide / 2 + 76, y = 18, size = 0.6, flip = true },
+		{ kind = "art", id = 7, art = "gryphon", x = -(wide / 2 + 41), y = 18, size = 0.6 },
+		{ kind = "art", id = 8, art = "gryphon", x = wide / 2 + 41, y = 18, size = 0.6, flip = true },
 		Row(2, "held", left, 0, { LTRT = true }),
 		Row(3, "LT", left, 60),
 		Row(4, "RT", -left, 60),

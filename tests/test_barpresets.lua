@@ -106,6 +106,16 @@ function Run(ns)
 	-- (The in-game test, 17 Dec: the gryphons looked squashed, and the bar's box was twice its height.)
 	local ratio = plain:GetWidth() / plain:GetHeight()
 	check(math.abs(ratio - 240 / 140) < 0.02, ("a gryphon keeps Forever's 240 by 140 shape (%.2f)"):format(ratio))
+	-- (In game, 17 Dec: a gap between each gryphon and the frame. The picture's body ends 23% short of its
+	-- inner side, file 7948328: the body must meet the frame's end, overlapping it a little.)
+	local frameLeft = math.huge
+	for _, art in ipairs(Bar.arts) do
+		if art.piece.art == "frame" then
+			frameLeft = math.min(frameLeft, art:GetLeft())
+		end
+	end
+	local body = plain:GetRight() - 0.23 * plain:GetWidth()
+	check(body >= frameLeft and body <= frameLeft + 15, ("the gryphon's body meets the frame's end (%.0f past it)"):format(body - frameLeft))
 	local top, bottom = -math.huge, math.huge
 	for _, art in ipairs(Bar.arts) do
 		top, bottom = math.max(top, art:GetTop()), math.min(bottom, art:GetBottom())
