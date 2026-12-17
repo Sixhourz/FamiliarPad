@@ -104,6 +104,7 @@ local function TypeRow(position)
 			ns.Log("ui", "minimap tracking: %s %s", tostring(info.name), value and "on" or "off")
 		end,
 		about = "The game's own minimap tracking, as its Minimap Settings has it: what the minimap marks. The game keeps it.",
+		watchWords = "the minimap's marks",
 	}
 end
 
@@ -119,6 +120,46 @@ UI.MinimapPage = UI.AddPage({
 	tab = "Minimap Settings", hidden = true, settings = true, back = UI.CombatToolsPage,
 	title = "Minimap Settings",
 	sub = "The game's own minimap tracking and zoom.",
+	-- Live Preview ({r3}): the Peek Map rows show Peek Map itself, at its place, size and opacity, while
+	-- one is picked; the other rows ring the minimap they change.
+	live = {
+		side = "left",
+		overlap = true, -- (Peek Map in the Middle leaves no room above it: UI/Shell.lua)
+		note = "Live: the minimap shows its tracking and zoom as you change them; on a Peek Map row, Peek Map shows as it will when its button is held.",
+		Target = function(row)
+			local Peek = UI.PeekMap
+			if row == nil then
+				return Peek.Previewing() and Peek.Frame() or rawget(_G, "Minimap")
+			end
+			if row.peek then
+				return Peek.Preview(true)
+			end
+			Peek.Preview(false)
+			return rawget(_G, "Minimap")
+		end,
+		Stop = function() UI.PeekMap.Preview(false) end,
+		Watch = function(row)
+			if not row then
+				return nil
+			end
+			if row.peek then
+				local frame = UI.PeekMap.Previewing() and UI.PeekMap.Frame()
+				return frame or nil, row.watchWords or "Peek Map"
+			end
+			local map = rawget(_G, "Minimap")
+			return map and map:IsShown() and map or nil, row.watchWords or "the minimap"
+		end,
+		noPreview = function(row)
+			if row and row.peek and not UI.PeekMap.Previewing() then
+				return "Peek Map can't show now."
+			end
+			local map = rawget(_G, "Minimap")
+			if row and not row.peek and not (map and map:IsShown()) then
+				return "the minimap is hidden."
+			end
+			return nil
+		end,
+	},
 	Build = function(page, frame)
 		local rows = {}
 		for index = 1, MAX_TYPES do
@@ -127,7 +168,7 @@ UI.MinimapPage = UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ ns.GameText("MINIMAP_LABEL", "Minimap"), {
-					{ label = ns.GameText("ZOOM", "Zoom"), kind = "slider", min = 0, max = ZoomLevels() - 1, step = 1,
+					{ label = ns.GameText("ZOOM", "Zoom"), watchWords = "the minimap's zoom", kind = "slider", min = 0, max = ZoomLevels() - 1, step = 1,
 						get = function()
 							local map = rawget(_G, "Minimap")
 							return map and map.GetZoom and map:GetZoom() or 0
@@ -142,14 +183,14 @@ UI.MinimapPage = UI.AddPage({
 						about = "How close the minimap is, as its own + and - or {rstick} in the game's Minimap Settings. 0 is farthest out." },
 				}, game = true },
 				{ "Add-on Buttons", {
-					{ label = "Add-on Buttons", kind = "toggle", default = ns.defaults.addonButtons.on,
+					{ label = "Add-on Buttons", kind = "toggle", watchWords = "the Add-on Buttons button by the minimap", default = ns.defaults.addonButtons.on,
 						get = function() return ns.db.addonButtons.on end,
 						set = function(value)
 							ns.db.addonButtons.on = value and true or false
 							UI.AddonButtons.Gather()
 						end,
 						about = "On: other add-ons' minimap buttons go into one box, behind one button that shows how many.\nOpen it: click it, Minimap Settings, or the special action (In Combat too).\nIn it: {dpad} moves, {bottom} clicks, {left} right-clicks.\nOff: each goes back where its add-on put it." },
-					{ label = "Place", kind = "choice", default = ns.defaults.addonButtons.place, width = 200,
+					{ label = "Place", kind = "choice", watchWords = "the Add-on Buttons button by the minimap", default = ns.defaults.addonButtons.place, width = 200,
 						choices = (function()
 							local list = {}
 							for _, entry in ipairs(UI.AddonButtons.PLACES) do
@@ -185,19 +226,19 @@ UI.MinimapPage = UI.AddPage({
 						return function() return Peek.Settings()[key] end
 					end
 					return {
-						{ label = "Peek Map Size", kind = "choice", default = ns.defaults.peekMap.size, width = 200,
+						{ label = "Peek Map Size", peek = true, watchWords = "Peek Map's size", kind = "choice", default = ns.defaults.peekMap.size, width = 200,
 							choices = Choices(Peek.SIZES), get = Get("size"), set = Set("size"),
 							about = "How big Peek Map shows while its special action's button is held." },
-						{ label = "Peek Map Opacity", kind = "slider", min = 0.25, max = 1, step = 0.05,
+						{ label = "Peek Map Opacity", peek = true, watchWords = "Peek Map's see-through", kind = "slider", min = 0.25, max = 1, step = 0.05,
 							format = function(value) return ("%d%%"):format(math.floor(value * 100 + 0.5)) end,
 							default = ns.defaults.peekMap.opacity, get = Get("opacity"), set = Set("opacity"),
 							about = "How much of the game shows through the map: 100% is solid. Its marks and names stay solid." },
-						{ label = "Peek Map Place", kind = "choice", default = ns.defaults.peekMap.place, width = 200,
+						{ label = "Peek Map Place", peek = true, watchWords = "where Peek Map shows", kind = "choice", default = ns.defaults.peekMap.place, width = 200,
 							choices = Choices(Peek.PLACES), get = Get("place"), set = Set("place"),
 							about = "Where on the screen Peek Map shows." },
-						{ label = "Show Quests", kind = "toggle", default = ns.defaults.peekMap.quests,
+						{ label = "Show Quests", peek = true, watchWords = "Peek Map's quests", kind = "toggle", default = ns.defaults.peekMap.quests,
 							get = Get("quests"), set = Set("quests"),
-							about = "On: your tracked quests' marks on Peek Map, each with a short name; the one you follow in gold." },
+							about = "On: your tracked quests' marks on Peek Map, each with a short name; the one you follow in gold, with its area (the world map's blue) where the game has one." },
 					}
 				end)() },
 			},

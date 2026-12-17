@@ -119,6 +119,10 @@ function Run(ns)
 	equal(atlases["Quest-In-Progress-Icon-yellow"], 1, "the one in progress shows the game's dots")
 	equal(atlases["Quest-In-Progress-Icon-Brown"], 1, "the followed one shows the game's brown dots")
 	equal(atlases["UI-QuestIcon-TurnIn-Normal"], 1, "the complete one shows the game's turn-in mark")
+	-- The followed quest's area: the world map's own blob frame, its look, the followed quest only.
+	check(frame.blob and frame.blob.kind == "QuestPOIFrame", "the area is the game's own blob frame")
+	equal(frame.blob.look.SetFillTexture, Peek.BLOB_FILL, "drawn with the world map's blob fill")
+	check(not Peek.blobQuest, "the game's Quest Objectives setting off: no area, as on the world map")
 	-- The arrow follows every frame, not only on the 0.1 s look.
 	MOCK.position = { 0.6, 0.25 }
 	MOCK.facing = 2
@@ -152,6 +156,38 @@ function Run(ns)
 	check(Peek.IsShown(), "no button down at the press: it stays")
 	SlashCmdList.FAMILIARPAD("peek")
 	check(not Peek.IsShown(), "and the next press hides it")
+
+	-- The followed quest's area, with the game's setting on (the author, 17 Dec: "the blue splotches
+	-- only for the focused quest").
+	MOCK.cvars.questPOI = true
+	MOCK.questBlobs[FOLLOWED], MOCK.questBlobs[WATCHED] = true, true
+	Pad(true)
+	SlashCmdList.FAMILIARPAD("peek")
+	equal(Peek.blobQuest, FOLLOWED, "the followed quest's area is drawn")
+	check(frame.blob.drawn[FOLLOWED] and not frame.blob.drawn[WATCHED], "its area only, not another tracked quest's")
+	equal(frame.blob.mapID, 1429, "on the zone's map")
+	check(frame.blob:IsShown(), "and shown")
+	Pad(false)
+	Peek.Tick(nil, 0.2)
+	Peek.Settings().quests = false
+	Pad(true)
+	SlashCmdList.FAMILIARPAD("peek")
+	check(not Peek.blobQuest and not frame.blob:IsShown(), "Show Quests Off: no area either")
+	Pad(false)
+	Peek.Tick(nil, 0.2)
+	Peek.Settings().quests = true
+	MOCK.cvars.questPOI = nil
+
+	-- Live Preview: shown with no button held, it stays until the preview ends; a press meanwhile does nothing.
+	check(Peek.Preview(true) == frame and Peek.Previewing(), "the preview shows it")
+	Peek.Tick(nil, 0.2)
+	Peek.Tick(nil, 0.2)
+	check(Peek.IsShown(), "the preview: no button holds it, it stays")
+	SlashCmdList.FAMILIARPAD("peek")
+	check(Peek.IsShown(), "a press during the preview doesn't hide it")
+	Peek.Preview(false)
+	check(not Peek.IsShown(), "the preview done: gone")
+	check(frame:GetScript("OnUpdate") == nil, "and nothing runs")
 
 	-- 3. In Combat.
 	MOCK.EnterCombat()

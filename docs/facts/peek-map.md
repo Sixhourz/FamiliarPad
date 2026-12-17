@@ -1,6 +1,6 @@
 # Peek Map: the world map's art drawn on a frame of FamiliarPad's
 
-Read before changing Peek Map (UI/PeekMap.lua) or drawing a map of the zone anywhere else. Split from minimap.md (16 Dec).
+Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a map of the zone or a quest's area anywhere else. Split from minimap.md (16 Dec).
 
 ## The world map's art
 
@@ -20,3 +20,23 @@ Read before changing Peek Map (UI/PeekMap.lua) or drawing a map of the zone anyw
   is that back with `Quest-In-Progress-Icon-yellow` on top (`-Brown` and the `-SuperTracked` back when followed) and
   `UI-QuestIcon-TurnIn-Normal` when complete (Blizzard_POIButton/POIButton.lua 1.60.1.71427, GetInProgressDisplay,
   POIButton_GetQuestCompleteAtlas). Twin: tests/test_peekmap.lua "the one in progress shows the game's dots"
+
+## The followed quest's area (17 Dec, file; unseen in the game)
+
+- **File (1.60.1.71427).** The world map's blue quest area is a blob frame, `CreateFrame("QuestPOIFrame")`, whose
+  methods are FrameAPIBlob (Blizzard_APIDocumentationGenerated/FrameAPIBlobDocumentation.lua: `SetMapID`,
+  `DrawBlob(questID, draw)`, `DrawNone`, `SetFillTexture`, `SetBorderTexture`, `SetFillAlpha`, `SetBorderAlpha`,
+  `SetBorderScalar`). The world map's pin (Blizzard_SharedMapDataProviders QuestBlobDataProvider.lua/.xml) sizes it to
+  the whole map, sets `Interface\WorldMap\UI-QuestBlob-Inside` / `-Outside`, fill 128, border 192, scalar 1, and draws
+  the followed quest (`C_SuperTrack.GetSuperTrackedQuestID`) only while the `questPOI` setting is on. Peek Map does
+  the same on its own frame, the followed quest only, with Show Quests.
+  Twin: tests/test_peekmap.lua "its area only, not another tracked quest's"
+- **Unseen.** Whether a blob frame made by an add-on draws on Forever (Blizzard's own is made from XML), and whether
+  Forever's zones (Riverglades) have quest areas for it.
+
+## Live Preview (17 Dec, unseen in the game)
+
+- Minimap Settings' Peek Map rows show Peek Map itself on the live view (R3), held by nothing until the row is
+  left. Large in the Middle covers both sides of a small screen, so that page's window keeps its full height over the
+  map's edge (`live.overlap`) instead of shrinking above it.
+  Twin: tests/test_livepreview.lua "Large in the Middle: the window keeps its full height over its edge"
