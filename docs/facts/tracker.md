@@ -91,3 +91,7 @@
   twice, until another window took the pad (chat). The game's own View (`TOGGLEUIFOCUS`) gives the pad back to
   the tracker. The Main Menu's View Objectives is greyed then and says so (`Game.TrackerHeld`).
   Twin: tests/test_questsort.lua "the tracker on the game's list, the pad on the world: held"
+- **Seen (the author's log, 17 Dec).** Focus in Quest Options closed the list, and the next {bottom} reached the
+  game's own Focus on the quest's picture (its footer, 959083 FocusQuestFromTracker clicks the POI button), which
+  turned the focus off again. Focus now keeps the list open and its row reads Stop Focus.
+  Twin: tests/test_questsort.lua "and the list stays open (closed, the next press turned the focus off again)"
