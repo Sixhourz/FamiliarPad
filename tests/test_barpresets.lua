@@ -362,6 +362,25 @@ function Run(ns)
 	check(not ns.DoubleTapOn("LT"), "another pick: Double Tap {lt} given back off")
 	check(not ns.DoubleTapOn("RT"), "and {rt} left as the player set it")
 
+	-- (Review, 17 Dec: a hold an older build recorded, when Classic wanted the game's bars, must not keep
+	-- FamiliarPad's experience bar away from Classic: the hold follows what the layout wants now.)
+	M.Pick("Classic")
+	ns.db.barHolds.experienceBar = { before = "padline", set = "game", users = {}, active = true }
+	ns.db.progress.show = "game"
+	M.SpecChanged()
+	MOCK.Flush()
+	equal(ns.db.progress.show, "padline", "an older build's hold: Classic's experience bar at login")
+	check(ns.db.barHolds.experienceBar == nil, "and nothing left to hold, as it was before")
+	ns.db.barHolds.experienceBar = { before = "padline", set = "game", users = {}, active = true }
+	ns.db.progress.show = "padline"
+	M.SpecChanged()
+	MOCK.Flush()
+	equal(ns.db.progress.show, "padline", "the player's own value since stands")
+	ns.db.barHolds.experienceBar = nil
+	M.Pick("Cross")
+	ns.db.progress.show = "game"
+	M.Pick("Cross")
+
 	-- 4. A spec with its own bar layout: switching specs gives back the one's settings and turns on the other's.
 	M.Pick("Cross")
 	M.SetUsedBy("spec", 1)

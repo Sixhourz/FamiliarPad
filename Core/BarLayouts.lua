@@ -559,8 +559,18 @@ function M.ApplyHolds(layout)
 					hold.Set(want)
 				end
 			else
-				-- (Already held: left alone, so the player's own change since stands.)
+				-- (Already held: left alone, so the player's own change since stands. A layout that now wants
+				-- another value (an older build's, an edit, an import) moves the hold with it while the player
+				-- hasn't changed it; back to what was before, there is nothing left to hold.)
 				entry.users[me] = true
+				if entry.set ~= want and now == entry.set then
+					hold.Set(want)
+					if want == entry.before then
+						held[hold.key] = nil
+					else
+						entry.set = want
+					end
+				end
 			end
 		elseif entry then
 			entry.users[me] = nil
