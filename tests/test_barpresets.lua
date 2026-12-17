@@ -175,6 +175,10 @@ function Run(ns)
 	local px2 = Centre(plaque)
 	check(px2 > Centre(frameArt) + 60, "the plaque over the face four")
 	check(plaque:GetBottom() < frameArt:GetTop() and plaque:GetTop() > frameArt:GetTop(), "on the frame's top, a tab")
+	-- (The right gryphon's head reaches in over the frame's top: the tab stays clear of it.)
+	local right = gryphons[1].piece.flip and gryphons[1] or gryphons[2]
+	local headIn = right:GetLeft() + (1 - 0.97) * right:GetWidth()
+	check(plaque:GetRight() < headIn, ("the tab clear of the right gryphon's head (%.0f apart)"):format(headIn - plaque:GetRight()))
 	check(divider.caps and divider.caps.top:GetAtlas() == "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop"
 		and divider.caps.bottom:GetAtlas() == "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom", "the divider with the game's caps")
 	equal(ns.db.progress.show, "padline", "Gryphon Row: FamiliarPad's experience bar")
