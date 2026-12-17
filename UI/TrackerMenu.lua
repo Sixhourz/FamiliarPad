@@ -15,7 +15,7 @@
 --
 -- Promises:
 --  1. {top} on a quest in the tracker opens it beside that quest, out of a fight; titled with the quest.
---  2. Rows: Focus (or Stop Focus), Share in Chat; then All Quests: This Zone First, Focused Quest First
+--  2. Rows: Focus (or Stop Focus: the list stays open), Share in Chat; then All Quests: This Zone First, Focused Quest First
 --     (tick boxes), Sort Quests (one of six), Completed Quests (one of three), Objective Done Sound (tick
 --     box). {bottom} runs or sets one at once, a setting saved as the settings page's; the D-pad moves and
 --     wraps; {right} closes it; a fight closes it.
@@ -173,8 +173,11 @@ local function Run()
 		local on = track.GetSuperTrackedQuestID and track.GetSuperTrackedQuestID() == questID
 		track.SetSuperTrackedQuestID(on and 0 or questID)
 		ns.Log("ui", "quest options: %s %s", on and "Stop Focus" or "Focus", tostring(questID))
+		-- (The list stays open, its row now the other way round: closed, the next {bottom} reached the
+		-- game's own Focus on the quest's picture and turned the focus off again, the author's log 17 Dec.)
+		row.text = on and Word("SUPER_TRACK_QUEST", "Focus") or Word("STOP_SUPER_TRACK_QUEST", "Stop Focus")
 		UI.Sound("tab")
-		Menu.Close(on and "Stop Focus" or "Focus")
+		Draw()
 		return
 	elseif row.kind == "share" then
 		Menu.Close("Share in Chat")
