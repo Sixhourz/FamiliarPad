@@ -148,6 +148,8 @@ KNOWN_ATLASES = {
     "_UI-HUD-ActionBar-Frame-NineSlice-EdgeTop",
     "_UI-HUD-ActionBar-Frame-NineSlice-EdgeBottom",
     "!UI-HUD-ActionBar-Frame-NineSlice-EdgeLeft",
+    # The keyboard bar's empty slot (Classic's slots, UI/BarSlot.lua Slot.KEYBOARD_SLOT): the same atlas list, AtlasInfo.lua.
+    "UI-HUD-ActionBar-IconFrame-Slot",
     "!UI-HUD-ActionBar-Frame-NineSlice-EdgeRight",
     "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center",
     # Add-on Buttons (UI/AddonButtons.lua, 13 Dec): the game's own add-on mark on the minimap, as its add-on button draws it

@@ -31,6 +31,12 @@
   to right (Gryphon Row's right gryphon) is drawn the same way: the atlas's file, its own place in it, left and
   right swapped (`UI.Bar.ArtTexture`). Twin: tests/test_barpresets.lua "the flipped gryphon keeps its cut of
   the file (not the whole sheet)"
+- **Seen.** In the game (17 Dec): switching Gryphon Row to Classic broke the left gryphon. The art frames were
+  pooled for any picture, so the unflipped gryphon was given `SetAtlas` on a texture that had held a flipped
+  `SetTexture` + `SetTexCoord` cut; `SetAtlas` has a `resetTexCoords` argument (widget API), so the old corners
+  can stay. Now a frame keeps one picture, and every picture that keeps its shape is drawn as its file and its
+  own corners, flipped or not (`SetAtlas` only for stretched art). Twin: tests/test_barpresets.lua "Gryphon
+  Row, then Classic: the left gryphon whole"
 
 ## The Interact Prompt's badge (UI/InteractPrompt.lua)
 

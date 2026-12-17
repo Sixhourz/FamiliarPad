@@ -81,6 +81,8 @@ Bar.WHERE = Layouts.WHERE.cross
 -- What the bar draws: a bar layout (Core/BarLayouts.lua), seen through a view that adds its box for Edit
 -- Mode and where each set sits. One view per bar layout table, so the same layout is the same view.
 local views = setmetatable({}, { __mode = "k" })
+-- The experience bar's place on the bar (Classic): FamiliarPad's experience bar, the xp row and its words.
+local EXPERIENCE_H = Layouts.EXPERIENCE_H
 local function Box(layout)
 	if layout.size then
 		return { layout.size[1], layout.size[2] }
@@ -97,7 +99,8 @@ local function Box(layout)
 			-- (Extras by what they draw: the plaque, the menu and bag buttons. The shoulders and the class actions
 			-- stand outside the box, as on Forever's bar (the shoulders' reach is Bar.Reach). Counting their place
 			-- made Gryphon Row's box twice as tall as the bar, so it couldn't go near the screen's bottom.)
-			local EXTRA = { plaque = { 70, 18 }, menu = { (piece.w or 0) / 2, 20 }, bags = { (piece.w or 0) / 2, 20 } }
+			local EXTRA = { plaque = { 70, 18 }, menu = { (piece.w or 0) / 2, 20 }, bags = { (piece.w or 0) / 2, 20 },
+				experience = { (piece.w or 0) / 2, EXPERIENCE_H / 2 } }
 			local size = EXTRA[piece.id]
 			counts = size ~= nil and not piece.hidden
 			w, h = size and size[1] * (piece.size or 1) or 0, size and size[2] * (piece.size or 1) or 0
@@ -413,7 +416,7 @@ function FillInner(slot, layer)
 		slot.label:SetTextColor(empty and 0.72 or 1, empty and 0.72 or 1, empty and 0.72 or 1)
 	end
 	Slot.Alert(slot, LitUp(slot.spell))
-	slot:SetShown(action ~= nil or Set("empty") or binding)
+	slot:SetShown(action ~= nil or Set("empty") or binding or slot.keyboard == true)
 end
 
 -- Groups --------------------------------------------------------------------------------------
@@ -428,7 +431,7 @@ local bars = {} -- set -> the first face showing it (Quick Bind, the samples, th
 Bar.bars = bars
 Bar.faces = faces
 local pool = {}
-local arts, artPool = {}, {}
+local arts, artPool = {}, {} -- artPool: spare art frames by picture (Layouts.ArtOf key)
 
 -- Double Tap (Core/DoubleTap.lua): while a Double Tap set is held, its trigger's own bar (left for
 -- LT, right for RT) shows that set, lit as a held bar is, with the trigger's picture twice. Not
@@ -570,6 +573,14 @@ local function FaceSlots(bar, group)
 		slot.button = button
 		slot.hidden = button.hide or nil
 		bar.slots[button.key] = slot
+		-- (Pictures "corner", Classic's keyboard keys: every slot the keyboard bar's own empty slot, shown
+		-- empty too, the button only in its corner; never the pad's slot art, which only the D-pad and the face
+		-- buttons have.)
+		local keyboard = group.pictures == "corner" or nil
+		if slot.keyboard ~= keyboard then
+			slot.keyboard = keyboard
+			Slot.Device(slot, slot.device or ns.DeviceType())
+		end
 		-- (Pictures "under": the button's picture in a row under the buttons, Gryphon Row's strip.)
 		if group.pictures == "under" and not slot.under then
 			slot.under = UI.Glyph(slot.over, 16)
@@ -889,14 +900,21 @@ end
 Bar.Glyphs = Glyphs
 
 -- An atlas drawn, flipped left to right if asked. (SetTexCoord after SetAtlas counts from the whole file,
--- docs/facts/look.md: a flip is cut from the atlas's own place in its file, C_Texture.GetAtlasInfo. Without
--- that the picture is drawn unflipped, never as the whole file.)
-function Bar.ArtTexture(texture, atlas, flip)
-	local info = flip and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+-- docs/facts/look.md: a flip is cut from the atlas's own place in its file, C_Texture.GetAtlasInfo.) A picture
+-- that keeps its shape is always drawn the same way, its file and its own corners, flipped or not: a texture
+-- that once held a flipped cut and is then given SetAtlas can keep the old corners (seen in the game, 17 Dec:
+-- the left gryphon broke after a switch of bar layout). stretch: a picture tiled or stretched, drawn by name.
+function Bar.ArtTexture(texture, atlas, flip, stretch)
+	local info = not stretch and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
 	if info and info.file then
 		texture:SetTexture(info.file)
-		texture:SetTexCoord(info.rightTexCoord, info.leftTexCoord, info.topTexCoord, info.bottomTexCoord)
+		if flip then
+			texture:SetTexCoord(info.rightTexCoord, info.leftTexCoord, info.topTexCoord, info.bottomTexCoord)
+		else
+			texture:SetTexCoord(info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord)
+		end
 	else
+		texture:SetTexCoord(0, 1, 0, 1)
 		texture:SetAtlas(atlas)
 	end
 end
@@ -956,14 +974,16 @@ end
 function PlaceArt(layout)
 	for _, art in ipairs(arts) do
 		art:Hide()
-		table.insert(artPool, art)
+		artPool[art.key] = artPool[art.key] or {}
+		table.insert(artPool[art.key], art)
 	end
 	wipe(arts)
 	local level = root:GetFrameLevel() or 1
 	for _, piece in ipairs(layout.pieces) do
 		local entry = piece.kind == "art" and Layouts.ArtOf(piece.art)
 		if entry and piece.shown ~= "hidden" then
-			local art = table.remove(artPool, 1)
+			-- (One picture to a frame: a frame is never handed from one picture to another.)
+			local art = artPool[piece.art] and table.remove(artPool[piece.art], 1)
 			if not art then
 				art = CreateFrame("Frame", nil, root)
 				UI.Name(art, "bar.art", "overhang")
@@ -971,7 +991,7 @@ function PlaceArt(layout)
 				art.texture:SetAllPoints()
 			end
 			local size = piece.size or 1
-			art.piece = piece
+			art.key, art.piece = piece.art, piece
 			local w, h = piece.w or entry.w, piece.h or entry.h
 			-- (A picture that doesn't stretch keeps the game's own shape: its height, and the width the atlas has
 			-- for it.)
@@ -994,7 +1014,7 @@ function PlaceArt(layout)
 					end
 				end
 				art.texture:Show()
-				Bar.ArtTexture(art.texture, entry.atlas, piece.flip)
+				Bar.ArtTexture(art.texture, entry.atlas, piece.flip, entry.stretch)
 			end
 			art:SetAlpha(piece.alpha or 1)
 			art:Show()
@@ -1272,6 +1292,10 @@ local function MakeExtras()
 	extras.menuHolder:SetHeight(40)
 	extras.bagsHolder = Holder("bar.bags")
 	extras.bagsHolder:SetHeight(32)
+	-- The Experience Bar: FamiliarPad's own experience bar (UI/ProgressBars.lua) sits on this, as wide as the
+	-- piece, its bar at the bottom.
+	extras.experienceHolder = Holder("bar.experience")
+	extras.experienceHolder:SetHeight(EXPERIENCE_H)
 end
 
 -- Which held buttons light the plaque: each while it is down (a trigger set held, or a shoulder).
@@ -1308,18 +1332,30 @@ function PlaceExtras(layout)
 		end
 	end
 	for id, holder in pairs({ shoulders = extras.shouldersHolder, classActions = extras.actionsHolder,
-		plaque = extras.plaqueHolder, menu = extras.menuHolder, bags = extras.bagsHolder }) do
+		plaque = extras.plaqueHolder, menu = extras.menuHolder, bags = extras.bagsHolder,
+		experience = extras.experienceHolder }) do
 		local piece = place[id]
 		local size = piece and piece.size or 1
 		holder:SetScale(size)
 		holder:ClearAllPoints()
 		holder:SetPoint("CENTER", root, "CENTER", (piece and piece.x or 0) / size, (piece and piece.y or 0) / size)
-		if piece and piece.w and (id == "menu" or id == "bags") then
+		if piece and piece.w and (id == "menu" or id == "bags" or id == "experience") then
 			holder:SetWidth(piece.w)
 		end
 		holder:SetShown(piece ~= nil and not piece.hidden)
 	end
 	extras.place = place
+	if UI.ProgressBars and UI.ProgressBars.Place then
+		UI.ProgressBars.Place() -- (the experience bar follows its place on the bar, or leaves it)
+	end
+end
+
+-- The experience bar's place on the bar while the bar layout in use has one shown (nil otherwise).
+function Bar.ExperiencePlace()
+	local holder = extras and extras.experienceHolder
+	if holder and holder:IsShown() then
+		return holder
+	end
 end
 
 function Bar.Extras()

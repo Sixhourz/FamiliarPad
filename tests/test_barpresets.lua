@@ -25,6 +25,26 @@ local function Centre(frame)
 	return frame:GetLeft() + frame:GetWidth() / 2, frame:GetBottom() + frame:GetHeight() / 2
 end
 
+-- (In game, 17 Dec: switching Gryphon Row to Classic broke the left gryphon, its frame handed on from another
+-- picture. Each gryphon: its own frame, its file and its own corners, unflipped on the left.)
+local function GryphonsWhole(Bar, when)
+	local info = C_Texture.GetAtlasInfo("UI-HUD-ActionBar-Gryphon-Left")
+	local seen = 0
+	for _, art in ipairs(Bar.arts) do
+		if art.piece.art == "gryphon" and art:IsShown() then
+			seen = seen + 1
+			local l, r, t, b = art.texture:GetTexCoord()
+			local wantL, wantR = info.leftTexCoord, info.rightTexCoord
+			if art.piece.flip then wantL, wantR = wantR, wantL end
+			check(art.key == "gryphon" and art.texture:GetTexture() == info.file and l == wantL and r == wantR
+				and t == info.topTexCoord and b == info.bottomTexCoord and not art.texture.atlasCutLost
+				and art.texture:IsShown() and not (art.parts and next(art.parts)),
+				("%s: the %s gryphon whole"):format(when, art.piece.flip and "right" or "left"))
+		end
+	end
+	equal(seen, 2, when .. ": two gryphons")
+end
+
 local function Count(map)
 	local n = 0
 	for _ in pairs(map) do
@@ -99,7 +119,9 @@ function Run(ns)
 	local info = C_Texture.GetAtlasInfo("UI-HUD-ActionBar-Gryphon-Left")
 	equal(left, info.rightTexCoord, "flipped: its left edge is the atlas's right")
 	equal(right, info.leftTexCoord, "and its right edge the atlas's left")
-	equal(plain.texture:GetAtlas(), "UI-HUD-ActionBar-Gryphon-Left", "the other is the atlas as it is")
+	local l2, r2, t2, b2 = plain.texture:GetTexCoord()
+	check(plain.texture:GetTexture() == info.file and l2 == info.leftTexCoord and r2 == info.rightTexCoord
+		and t2 == info.topTexCoord and b2 == info.bottomTexCoord, "the other is its own cut of the file, unflipped")
 	local gx = Centre(flipped)
 	local px = Centre(plain)
 	check(gx > px, "the flipped one at the right end")
@@ -125,9 +147,10 @@ function Run(ns)
 		("the box hugs what it draws: %.0f over, %.0f under"):format(Bar.root:GetTop() - top, bottom - Bar.root:GetBottom()))
 
 	-- 2. Classic: three rows of twelve, the button's picture in each corner, the Experience Bar held.
-	equal(ns.db.progress.show, "padline", "before: FamiliarPad's own experience bar")
+	-- (A player who had the game's own experience bar: Classic puts FamiliarPad's between its rows.)
+	ns.db.progress.show = "game"
 	Use("Classic")
-	equal(ns.db.progress.show, "game", "Classic: Experience Bar › Show = The Game's Bars")
+	equal(ns.db.progress.show, "padline", "Classic: Experience Bar › Show = FamiliarPad Bars")
 	local heldKeys = M.Held()
 	check(#heldKeys == 1 and heldKeys[1] == "experienceBar", "and it says it holds that")
 	equal(#Bar.faces, 4, "three groups: nothing held (and {lt} + {rt}), {lt}, {rt}")
@@ -136,6 +159,10 @@ function Run(ns)
 		caps = caps + (art.piece.art == "gryphon" and art:IsShown() and 1 or 0)
 	end
 	equal(caps, 2, "a gryphon at each end, as the game's keyboard bar")
+	GryphonsWhole(Bar, "Gryphon Row, then Classic")
+	Use("Gryphon Row")
+	GryphonsWhole(Bar, "and back to Gryphon Row")
+	Use("Classic")
 	local bottom = Bar.bars[""]
 	equal(Count(bottom.slots), 12, "twelve buttons in a row")
 	for _, spot in ipairs({ "lb", "rb", "l3", "r3" }) do
@@ -167,6 +194,55 @@ function Run(ns)
 	local rx, ry = Centre(Bar.bars.RT)
 	check(ly > by and ry > by, "{lt} and {rt} rows above the bottom one")
 	check(rx > lx, "{rt} right of {lt}")
+	-- (In game, 17 Dec: Classic must keep the game's keyboard bar's spacing. A gap a fifth of a button, the
+	-- same every slot; the two top rows over the bottom one's width.)
+	local xs = {}
+	for _, spot in ipairs({ "dleft", "up", "down", "dright", "left", "top", "bottom", "right", "lb", "rb", "l3", "r3" }) do
+		xs[#xs + 1] = (Centre(bottom.slots[spot]))
+	end
+	local even = true
+	for index = 2, #xs do
+		even = even and math.abs(xs[index] - xs[index - 1] - 38) < 0.5
+	end
+	check(even, "Classic: a button every 38 along the row, in the game's order")
+	local size = bottom.slots.up:GetWidth()
+	check(math.abs((38 - size) / size - 0.2) < 0.05, ("a gap a fifth of a button (%.0f)"):format(38 - size))
+	-- (In game, 17 Dec: empty slots looked transparent beside others. Every slot the keyboard bar's own slot,
+	-- shown empty too.)
+	local same = true
+	for _, bar in ipairs({ Bar.bars[""], Bar.bars.LT, Bar.bars.RT }) do
+		for _, slot in pairs(bar.slots) do
+			same = same and slot.art:GetAtlas() == "UI-HUD-ActionBar-IconFrame-Slot" and slot:IsShown()
+		end
+	end
+	check(same, "every Classic slot: the keyboard bar's own empty slot, shown")
+	-- FamiliarPad's experience bar full width between the rows (the author's pick, 17 Dec).
+	local PB = ns.UI.ProgressBars
+	PB.Apply()
+	local xp = PB.Frame()
+	local frameW = 0
+	for _, art in ipairs(Bar.arts) do
+		if art.piece.art == "frame" then
+			frameW = math.max(frameW, art:GetWidth())
+		end
+	end
+	check(PB.OnBar() ~= nil, "Classic: the experience bar has its place on the bar")
+	check(math.abs(xp:GetWidth() - (frameW - 16)) < 1, ("as wide as the bottom row's frame (%.0f of %.0f)"):format(xp:GetWidth(), frameW - 16))
+	local xpx = Centre(xp)
+	local rootX = Centre(Bar.root)
+	check(math.abs(xpx - rootX) < 1, "centred on the bar")
+	local lowestTop = math.huge
+	for _, slot in pairs(Bar.bars.LT.slots) do
+		lowestTop = math.min(lowestTop, slot:GetBottom())
+	end
+	local frameTop = -math.huge
+	for _, art in ipairs(Bar.arts) do
+		if art.piece.art == "frame" then
+			frameTop = math.max(frameTop, art:GetTop())
+		end
+	end
+	check(xp:GetBottom() >= frameTop and xp:GetTop() <= lowestTop,
+		("between the rows: %.0f to %.0f, the frame's top %.0f, the top row's bottom %.0f"):format(xp:GetBottom(), xp:GetTop(), frameTop, lowestTop))
 	-- Menu Buttons and Bag Buttons: the game's own buttons, clicked.
 	local clicked = {}
 	local micro = CreateFrame("Button", "CollectionsMicroButton", UIParent)
@@ -227,7 +303,7 @@ function Run(ns)
 	MOCK.LeaveCombat()
 	MOCK.Flush()
 	check(not collections:IsShown() and not bag:IsShown(), "after the fight: gone with Cross")
-	equal(ns.db.progress.show, "padline", "another pick: the Experience Bar given back")
+	equal(ns.db.progress.show, "game", "another pick: the Experience Bar given back")
 	_G.CollectionsMicroButton, _G.MainMenuBarBackpackButton = nil, nil -- (the stand-ins for the game's)
 
 	-- 3. Cross Hotbar: {lt} and {rt} each follow their Double Tap set, so Double Tap turns on.
@@ -290,20 +366,21 @@ function Run(ns)
 	M.Pick("Cross")
 	M.SetUsedBy("spec", 1)
 	M.Pick("Classic", 1)
-	equal(ns.db.progress.show, "game", "spec 1 uses Classic: The Game's Bars")
+	equal(ns.db.progress.show, "padline", "spec 1 uses Classic: FamiliarPad Bars")
 	MOCK.talentGroup = 2
 	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
 	MOCK.Flush()
 	equal((M.Current()), "Cross", "spec 2: Cross")
-	equal(ns.db.progress.show, "padline", "switching to it gives the Experience Bar back")
+	equal(ns.db.progress.show, "game", "switching to it gives the Experience Bar back")
 	MOCK.talentGroup = 1
 	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED", 1, 2)
 	MOCK.Flush()
-	equal(ns.db.progress.show, "game", "and back to spec 1: Classic's again")
+	equal(ns.db.progress.show, "padline", "and back to spec 1: Classic's again")
 	M.SetUsedBy("all", 1)
 	M.Reset()
 	MOCK.Flush()
-	equal(ns.db.progress.show, "padline", "reset: Cross, nothing held")
+	equal(ns.db.progress.show, "game", "reset: Cross, nothing held, the player's own back")
+	ns.db.progress.show = "padline"
 
 	-- 6. The build review's findings.
 	-- (Quick Bind on Cross Hotbar: the two groups in the middle never show together.)

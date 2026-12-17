@@ -65,6 +65,10 @@ end
 local LETTER = { A = "a", B = "b", X = "x", Y = "y" }
 local PS = { bottom = "cross", right = "circle", left = "square", top = "triangle" }
 local DPAD = { up = "dpadup", down = "dpaddown", dleft = "dpadleft", dright = "dpadright" }
+-- The keyboard action bar's empty slot (Forever's atlas list, AtlasInfo.lua, file 7948328's sheet): every
+-- slot of a group with its button's picture in the corner (Classic), the same for every button.
+Slot.KEYBOARD_SLOT = "UI-HUD-ActionBar-IconFrame-Slot"
+
 function Slot.ArtAtlas(spot, deviceType)
 	deviceType = deviceType or ns.DeviceType()
 	if SQUARE[spot] then
@@ -473,12 +477,19 @@ end
 -- The controller's pictures on a slot.
 function Slot.Device(slot, deviceType)
 	slot.device = deviceType
-	if slot.spot and (SQUARE[slot.spot] or PS[slot.spot]) then
+	if slot.keyboard then
+		slot.art:SetAtlas(Slot.KEYBOARD_SLOT)
+		slot.art:Show()
+		if slot.spot then
+			slot.prompt:Set(slot.spot, slot.promptState, deviceType)
+		end
+	elseif slot.spot and (SQUARE[slot.spot] or PS[slot.spot]) then
 		slot.art:SetAtlas(Slot.ArtAtlas(slot.spot, deviceType))
 		slot.prompt:Set(slot.spot, slot.promptState, deviceType)
 	elseif slot.spot then
 		-- (L1, R1, L3, R3 as slots: no empty-slot art in the game, so the prompt only; the bar writes the
 		-- button's name in an empty one.)
+		slot.art:SetTexture(nil)
 		slot.prompt:Set(slot.spot, slot.promptState, deviceType)
 	end
 end

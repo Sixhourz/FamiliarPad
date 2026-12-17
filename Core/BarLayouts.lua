@@ -222,7 +222,10 @@ end
 -- supplies (never removed); the plaque shows the held buttons; Menu Buttons and Bag Buttons are the game's
 -- micro menu and bags, for the mouse.
 M.EXTRAS = { shoulders = "Shoulder Buttons", classActions = "Class Actions", plaque = "Held Buttons Plaque",
-	menu = "Menu Buttons", bags = "Bag Buttons" }
+	menu = "Menu Buttons", bags = "Bag Buttons", experience = "Experience Bar" }
+-- The Experience Bar piece's height: FamiliarPad's experience bar with its words (UI/ProgressBars.lua).
+local EXPERIENCE_H = 42
+M.EXPERIENCE_H = EXPERIENCE_H
 
 -- Ready-made bar layouts -----------------------------------------------------------------------------
 -- Forever's numbers: the four sets' places in the cross (actionbartemplates.xml), Row and Compact as built
@@ -278,38 +281,43 @@ local function GryphonRow()
 	} }
 end
 
--- Classic (board 5, pictures 6 to 8): the game's keyboard bars. Rows of twelve square buttons (D-pad four,
--- face four, L1, R1, L3, R3) with the button's picture in each corner: the bottom row shows nothing held and
--- follows {lt} + {rt}, top left is {lt}, top right {rt}. The menu buttons and the bag buttons end the bottom
--- row in one frame. The game's own Experience Bar (Experience Bar › Show: The Game's Bars).
+-- Classic (board 5, pictures 6 to 8): the game's keyboard bars, at their spacing. Rows of twelve square
+-- buttons (D-pad four, face four, L1, R1, L3, R3) with the button's picture in each corner: the bottom row
+-- shows nothing held and follows {lt} + {rt}, top left is {lt}, top right {rt}. The bottom row, the menu
+-- buttons and the bag buttons sit in one frame with a gryphon at each end; FamiliarPad's own experience bar
+-- runs its full width between the rows (Experience Bar › Show: FamiliarPad Bars).
+-- (The game's keyboard bar, measured in its button pitch P: a gap a fifth of a button; the bottom row 12 P,
+-- the micro menu about 7 P, the bags about 7 P; each top row 12 P over its half. Here P = 38: buttons 32.)
 local function Classic()
 	local twelve = { "dleft", "up", "down", "dright", "left", "top", "bottom", "right", "lb", "rb", "l3", "r3" }
-	local rowWide = 12 * 34
-	local wide = rowWide * 2 + 8
-	-- (Row's places run from -119 to 255: a row's buttons centre 68 right of its group's middle.)
+	local pitch = 38
+	local rowWide = 12 * pitch
+	local menuWide, bagsWide = 270, 266
+	local wide = rowWide + 8 + menuWide + 8 + bagsWide -- 1008
 	local function Row(id, shows, centre, y, follows)
-		local extra = {}
-		for index = 9, 12 do
-			extra[#extra + 1] = { b = twelve[index] }
+		local buttons = {}
+		for index, b in ipairs(twelve) do
+			buttons[index] = { b = b, x = (index - 6.5) * pitch, y = 0 }
 		end
-		return { kind = "group", id = id, shows = shows, follows = follows, shown = "always", x = centre - 68, y = y, size = 1,
-			start = "row", shape = "square", steady = true, heldPicture = false, pictures = "corner", buttons = extra }
+		return { kind = "group", id = id, shows = shows, follows = follows, shown = "always", x = centre, y = y, size = 1,
+			start = "row", shape = "square", steady = true, heldPicture = false, pictures = "corner", buttons = buttons }
 	end
 	local left = -wide / 2 + rowWide / 2
-	local after = left + rowWide / 2 + 6
-	local bagsWide = 216 -- (the keyring, four bags and the bigger backpack, as the game's bag bar)
-	return { version = 1, from = "classic", experience = "game", pieces = {
+	local menuAt = left + rowWide / 2 + 8 + menuWide / 2
+	local top = 24 + 2 + EXPERIENCE_H + 22 -- (over the frame, the experience bar, then the top rows)
+	return { version = 1, from = "classic", experience = "padline", pieces = {
 		{ kind = "art", id = 1, art = "frame", x = 0, y = 0, w = wide + 16, h = 48 },
-		-- (The game's keyboard bar has a gryphon at each end of the bottom row, its feet on the row's bottom.)
+		-- (A gryphon at each end of the bottom row, its feet on the row's bottom, its body on the frame's end.)
 		{ kind = "art", id = 7, art = "gryphon", x = -(wide / 2 + 41), y = 18, size = 0.6 },
 		{ kind = "art", id = 8, art = "gryphon", x = wide / 2 + 41, y = 18, size = 0.6, flip = true },
 		Row(2, "held", left, 0, { LTRT = true }),
-		Row(3, "LT", left, 60),
-		Row(4, "RT", -left, 60),
-		{ kind = "extra", id = "menu", x = (after + wide / 2 - bagsWide - 4) / 2, y = 0, w = wide / 2 - bagsWide - 4 - after },
+		Row(3, "LT", -(rowWide / 2 + 15), top),
+		Row(4, "RT", rowWide / 2 + 15, top),
+		{ kind = "extra", id = "menu", x = menuAt, y = 0, w = menuWide },
 		{ kind = "extra", id = "bags", x = wide / 2 - bagsWide / 2, y = 0, w = bagsWide },
+		{ kind = "extra", id = "experience", x = 0, y = 24 + 2 + EXPERIENCE_H / 2, w = wide },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
-		{ kind = "extra", id = "classActions", x = left + 40, y = 180 },
+		{ kind = "extra", id = "classActions", x = left + 40, y = top + 120 },
 	} }
 end
 
@@ -496,7 +504,7 @@ M.HOLDS = {
 	DoubleTap("RT", "RTRT"),
 	{
 		key = "experienceBar", label = "Experience Bar › Show",
-		about = "This bar layout shows the game's own experience bar, as the keyboard bars do. It set Experience Bar › Show on Interface › Bar; picking another bar layout puts it back as you had it.",
+		about = "This bar layout picks which experience bar shows (Classic: FamiliarPad's, full width between its rows). It set Experience Bar › Show on Interface › Bar; picking another bar layout puts it back as you had it.",
 		Wants = function(layout) return layout and layout.experience or nil end,
 		Get = function() return ns.db and ns.db.progress and ns.db.progress.show or "padline" end,
 		Set = function(value)

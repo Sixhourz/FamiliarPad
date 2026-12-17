@@ -554,6 +554,16 @@ local function DrawMedal()
 	medal.lit:SetAlpha(fx.level and (fx.level.lit or 0) or 0)
 end
 
+-- The bar layout's place for the experience bar (Classic's, between its rows), while the bars are shown as
+-- bars: the bar sits on it, as wide as it, in place of Edit Mode's place and width.
+local function OnBar()
+	if Set("style") ~= "bars" or not PB.Shows() then
+		return nil
+	end
+	return UI.Bar and UI.Bar.ExperiencePlace and UI.Bar.ExperiencePlace()
+end
+PB.OnBar = OnBar
+
 function PB.Size()
 	local heights = Heights()
 	local total = PAD * 2
@@ -562,7 +572,12 @@ function PB.Size()
 			total = total + LABEL_H + heights[kind] + ROW_GAP
 		end
 	end
-	return Set("width") or 596, math.max(total - ROW_GAP, LABEL_H + PAD * 2)
+	local width = Set("width") or 596
+	local place = OnBar()
+	if place and root then
+		width = place:GetWidth() * place:GetEffectiveScale() / root:GetEffectiveScale()
+	end
+	return width, math.max(total - ROW_GAP, LABEL_H + PAD * 2)
 end
 
 local function DrawBars()
@@ -680,7 +695,13 @@ function PB.Place()
 	root:ClearAllPoints()
 	local at = Set("at")
 	local game = rawget(_G, PB.HOLDERS[1])
-	if at then
+	local place = OnBar()
+	if place then
+		root:SetPoint("BOTTOM", place, "BOTTOM", 0, 0)
+		if root:IsShown() then
+			DrawBars()
+		end
+	elseif at then
 		root:SetPoint("CENTER", UIParent, "CENTER", at.x or 0, at.y or 0)
 	elseif type(game) == "table" and game.GetCenter and game:GetCenter() then
 		-- (Until Edit Mode moves it: where the game's gamepad layout puts its own, the bottom middle.)
