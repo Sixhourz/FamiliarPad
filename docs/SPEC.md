@@ -167,3 +167,38 @@ right half, put it down, Save and Exit. Open the map (M, or its Start menu entry
 Open the Talents or Spellbook beside it: the map stays put. Go to the full map and back: still there. Pull a
 mob and open the map: still there, no error. Edit Mode, World Map, Triangle, Save and Exit: the map opens
 where the game puts it. Gamepad mode off: the game's place.
+
+## Starter Set for new characters (approved 18 Dec, card "My starter set")
+
+**Scope.** Settings are the account's already; binds and the Button Layout picked are each character's. A
+Starter Set gives a new character the player's usual buttons without carrying one class's spells to
+another (Controller Forever's Default Keybinds work the same way: class abilities left out, new characters
+start with them). Profiles › New Characters › Starter Set saves it from the spec in use; a character's
+first login with FamiliarPad gets it. Not in scope: putting it on characters that already have a saved
+file, rings' contents, per-character settings (Hide Chat, Immersion, Interact's Attack line).
+
+**Promises.**
+1. Starter Set › Save keeps, for the whole account, the spec in use's Button Layout and its binds that aren't
+   spells, after a box that says how many binds go in and how many are left out. Kept: game commands,
+   special actions, items, quick chat phrases, account macros (not character macros), and rings every
+   character has (My Account rings, Quick Chat, Food and Drink, Potions and Bandages, Quest Items, Raid
+   Target Icons). Left out: spells, character macros, class and pet rings, the character's own rings.
+   Button rules keep only their actions that are kept. A default taken off a button stays off; a game
+   face action that only left for a spell comes back.
+2. A character's first login with FamiliarPad (no saved file for it) gets the Starter Set in the spec in
+   use: its Button Layout picked and its binds put in, as Saved Profile › Copy puts a profile in. One chat line
+   says so. Undo on Profiles takes it off for 10 minutes. Its other spec gets it the first time it is used,
+   if nothing is bound there yet.
+3. Buttons the Starter Set leaves empty keep what the game put there (the new character's own spells on
+   the game's bar).
+4. A character that already had a saved file never gets it, and a spec with any bind never does.
+5. In a fight it waits for the fight's end; with Gamepad mode off it waits until the mode is on (rule 14).
+6. Starter Set › Clear (Square, after asking) removes it: new characters start as before, on Cross with no
+   binds.
+
+**Done test (in the game).** On the paladin: Profiles › New Characters › Starter Set, Cross, read the box
+(how many binds go in, how many are left out), Save. The row names the paladin's spec. Make a new
+character of another class and log in with Gamepad mode on: the chat line says Starter Set is on, the bar
+is the paladin's Button Layout, Mount / Interact / menu buttons are where the paladin had them, no paladin
+spell is on any button, and the game's own starting spells are on the buttons the set left empty.
+Profiles › Undo: the binds go. Log in the paladin: nothing changed there.

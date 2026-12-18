@@ -46,7 +46,7 @@ button you change; turning it off gives the game's binds back.
 - **Immersion Mode**: one press fades chat, damage meters and the parts you pick for questing;
   one more brings them back.
 - **Edit Mode for the pad**: move the game's pieces and FamiliarPad's with the sticks.
-- **Profiles** per character and spec, which you can copy as text to share.
+- **Profiles** per character and spec, which you can copy as text to share, and a Starter Set that new characters start with (your bar and every bind that isn't a spell).
 
 Everything is in **one window** (`/fpad`, or hold L3 + R3), driven with the pad, with the same
 buttons on every page. Button names and pictures follow your controller: Xbox, PlayStation,
