@@ -150,7 +150,8 @@ function Run(ns)
 	bind = ns.GetBind("", "rb")
 	check(bind and bind.idle and bind.idle.name == "MOUNT", "RB let go with nothing else pressed: Mount on RB itself")
 	check(not Quick.IsOpen(), "and the wait is over")
-	equal(ns.GetBind("LB", "bottom"), nil, "it moved: it is off LB + A")
+	check(ns.GetBind("LB", "bottom") ~= nil, "and it stays on LB + A too: an action from the list sits on several buttons")
+	ns.SetBind("LB", "bottom", "idle", nil)
 	ns.SetBind("", "rb", "idle", nil)
 
 	-- 3. The other shoulder while one is held: no bind.

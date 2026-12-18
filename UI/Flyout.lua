@@ -16,11 +16,12 @@
 --     selected border and focus shadow (Quick Bind's mark) and its name turns gold.
 --  5. Under it all, one line: the picked action's picture, name and where it is now. Beside the
 --     flyout, the game's own tooltip for it.
--- A puts it on the button; if the player had it on another button, it moves (it comes off
--- there). X takes this action off the button. B closes the flyout, the button still selected.
+-- A puts it on the button; another button of the player's that has it keeps it too, as the game
+-- lets a spell sit in several slots (ns.PlacedOn). FamiliarPad's default and the game's own face
+-- button for it give it up. X takes this action off the button. B closes the flyout, the button still selected.
 -- The Replace notice (spec part E; the author, 11 Dec 4:59 PM: "noticeable but not in your face"):
--- when the pick would replace what the button does in that tab, or take the action off another
--- button, the first A binds nothing. The line under the grid turns amber: the old picture to the
+-- when the pick would replace what the button does in that tab, or take the action off a default
+-- or the game's own button, the first A binds nothing. The line under the grid turns amber: the old picture to the
 -- new, "Replace <old> on <button>?" and, when it leaves another button, "<new> also leaves
 -- <buttons>." A again replaces; B keeps (the notice goes, the flyout stays); moving to another
 -- action, tab or chip clears it. Each action in the grid wears a small badge of where it sits
@@ -95,12 +96,13 @@ local function Whichs()
 	return list
 end
 
--- Where an action sits now, other than here: its places (FamiliarPad's binds and defaults), then
--- the game's own face button while that still has it. map: ns.BoundMap().
+-- Where an action comes off when chosen here: FamiliarPad's defaults that have it, then the game's
+-- own face button while that still has it. The player's own buttons keep it (ns.PlacedOn).
+-- map: ns.BoundMap().
 local function Elsewhere(fly, entry, map)
 	local list = {}
 	for _, place in ipairs(ns.Places(entry.action, map) or {}) do
-		if not (place.layer == fly.layer and place.spot == fly.spot and place.which == fly.which) then
+		if not place.own and not (place.layer == fly.layer and place.spot == fly.spot and place.which == fly.which) then
 			table.insert(list, ns.BindKeys(place.layer, place.spot))
 		end
 	end
@@ -630,7 +632,7 @@ function Fly:Show()
 		elseif here then
 			where = ("%s on this button now."):format(said)
 		elseif other then
-			where = ("Now on %s. Choosing it here moves it."):format(ns.BindKeys(other.layer, other.spot))
+			where = ("Also on %s. It stays there too."):format(ns.BindKeys(other.layer, other.spot))
 		elseif fixed then
 			where = ("Also on %s, FamiliarPad's own."):format(ns.BindKeys(fixed.layer, fixed.spot))
 		elseif entry.game and not ns.CombatAction("", entry.game) then
@@ -722,18 +724,12 @@ function Fly:Choose()
 		end
 		return
 	end
-	local from
-	for _, place in ipairs(ns.Places(entry.action) or {}) do
-		if place.own and not (place.layer == self.layer and place.spot == self.spot and place.which == self.which) then
-			from = from or place
-		end
-	end
 	local here = { layer = self.layer, spot = self.spot, which = self.which }
 	ns.BindsTogether(function()
 		ns.SetBind(self.layer, self.spot, self.which, entry.action)
-		ns.UnbindAction(entry.action, here)
+		ns.PlacedOn(entry.action, here)
 	end)
-	self.host:Chosen(self.which, entry.action, entry.text, from)
+	self.host:Chosen(self.which, entry.action, entry.text, nil)
 end
 
 function Fly:Move(spot)
