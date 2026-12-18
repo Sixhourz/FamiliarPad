@@ -1,6 +1,6 @@
 """Draws FamiliarPad's own pictures of the controllers ConsolePort has none for (the 2026 Steam
-Controller and the Legion Go S) into Media/Controllers as 512 x 512 TGA files, and prints each
-button's place in pixels of a 1024 x 1024 picture for ns.PICTURES in Core/Devices.lua.
+Controller) into Media/Controllers as 512 x 512 TGA files (the Legion Go S's is made by
+tools/legion_picture.py), and prints each button's place in pixels of a 1024 x 1024 picture for ns.PICTURES in Core/Devices.lua.
 
     python tools/draw_controllers.py
 """
@@ -103,34 +103,9 @@ def steam_controller():
     return shadowed(image), spots
 
 
-def legion_go_s():
-    image = canvas()
-    d = ImageDraw.Draw(image)
-    d.rounded_rectangle((70, 300, 954, 720), 90, fill=BODY, outline=EDGE, width=4)
-    d.rounded_rectangle((100, 280, 260, 330), 22, fill=(46, 48, 53), outline=RIM, width=3)
-    d.rounded_rectangle((764, 280, 924, 330), 22, fill=(46, 48, 53), outline=RIM, width=3)
-    # The screen.
-    d.rounded_rectangle((262, 330, 762, 690), 20, fill=(14, 15, 18), outline=(60, 62, 68), width=4)
-    d.rounded_rectangle((280, 348, 744, 672), 10, fill=(22, 26, 34))
-    stick(d, 170, 420, 46)
-    dpad(d, 170, 580, 26, 22)
-    face(d, 856, 420, 42, 21)
-    stick(d, 856, 590, 46)
-    pill(d, 170, 670, 40, 18)
-    pill(d, 856, 680, 40, 18)
-    spots = {
-        "lt": (150, 286), "rt": (874, 286), "lb": (210, 312), "rb": (814, 312), "view": (170, 670), "menu": (856, 680),
-        "l3": (170, 420), "r3": (856, 590), "up": (170, 532), "down": (170, 628), "dleft": (122, 580), "dright": (218, 580),
-        "top": (856, 378), "left": (814, 420), "right": (898, 420), "bottom": (856, 462),
-        # Its two back buttons; the Deck's other two (L5, R5) get a place below them.
-        "p1": (110, 520), "p2": (914, 520), "p3": (110, 600), "p4": (914, 600),
-    }
-    return shadowed(image), spots
-
-
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, draw in (("SteamController", steam_controller), ("LegionGoS", legion_go_s)):
+    for name, draw in (("SteamController", steam_controller),):
         image, spots = draw()
         image.resize((512, 512), Image.LANCZOS).save(OUT / f"{name}.tga")
         places = ", ".join(f"{spot} = {{ {x}, {y} }}" for spot, (x, y) in spots.items())
