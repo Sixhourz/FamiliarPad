@@ -575,7 +575,7 @@ function Run(ns)
 	equal((M.Rename("Mine", "Yours")), true, "B renames it")
 	As(realKey(), charA)
 	equal((M.Current()), "Yours", "A's pick follows the rename")
-	equal(charA.barLayout.all, "Yours", "and is kept under the new name")
+	equal(charA.barLayout.all or ns.db.barLayoutPick, "Yours", "and is kept under the new name (the account's pick, as A shares: Core/Shared.lua)")
 	M.Delete("Yours")
 	ns.CharacterKey = realKey
 	-- (Copy with a name too long for "(Custom)": "Custom N", the first one free; nothing replaced.)

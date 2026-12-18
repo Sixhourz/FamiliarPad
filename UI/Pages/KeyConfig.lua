@@ -172,6 +172,26 @@ UI.AddPage({
 				} },
 			},
 			{
+				-- (Shared binds, Core/Shared.lua; docs/SPEC.md "Shared binds", promise 5. The game's own words.)
+				{ "Every Character", {
+					{ label = ns.GameText("CHARACTER_SPECIFIC_KEYBINDINGS", "Character Specific Keybindings"), kind = "toggle", default = false,
+						get = function() return ns.char.ownBinds end,
+						set = function(value)
+							if value then
+								ns.SetOwnBinds(true)
+								RefreshAll(page)
+								UI.ShowResult(page, "This character keeps its binds as its own now. Nothing it binds goes to other characters.")
+								return
+							end
+							UI.Confirm("Share Binds Again?", "This character's own binds that aren't spells go, and every character's shared binds and Button Layout come in. Spells stay.", "Share", function()
+								ns.SetOwnBinds(false)
+								RefreshAll(page)
+								UI.ShowResult(page, "This character shares binds with every character again.")
+							end, { yesFirst = true })
+							RefreshAll(page)
+						end,
+						about = "Off: binds that aren't spells (Mount, menus, targeting, items, quick chat) and the Button Layout are the same on every character, as the game's key bindings are; spells are each character's own, as its action bars are.\nOn: this character keeps its own binds, and nothing it binds reaches other characters." },
+				} },
 				{ "This Spec's Buttons", {
 					{ label = "Copy From Another Spec", kind = "choice", choicesFn = Choices, choices = Choices(),
 						get = function()
@@ -204,7 +224,7 @@ UI.AddPage({
 									RefreshAll(page)
 									UI.ShowResult(page, ("This spec has the buttons of %s now. Undo is under Reset Keybindings, for 10 minutes."):format(ns.SpecName(from)))
 								end
-							end, { changes = changes, after = "Nothing else changes. Undo puts them back, for 10 minutes.", yesFirst = true })
+							end, { changes = changes, after = ns.SharedBindsOn() and "Shared binds (not spells) change for every character too. Undo puts them back, for 10 minutes." or "Nothing else changes. Undo puts them back, for 10 minutes.", yesFirst = true })
 						end,
 						about = "Each spec keeps its own buttons.\n{dpadlr}: pick another spec.\n{bottom}: list what would change; {bottom} again copies its buttons here.\nUndo: under Reset Keybindings, for 10 minutes.\nNot copied: spells bound there with the spellbook's own Bind." },
 					{ label = "Reset Keybindings", kind = "text", get = function() return "As FamiliarPad starts" end,
@@ -215,7 +235,7 @@ UI.AddPage({
 								UI.ShowResult(page, RESET_SAID)
 							end
 						end,
-						about = "Takes every bind off this spec. " .. RESET_SAID .. " It happens at once, with no question: an Undo row shows under this one for 10 minutes." },
+						about = "Takes every bind off this spec, and shared binds (not spells) off every character unless Character Specific Keybindings is On. " .. RESET_SAID .. " It happens at once, with no question: an Undo row shows under this one for 10 minutes." },
 					{ label = "Undo", kind = "text",
 						follows = true, -- (in view with Reset Keybindings: Undo is one Down away)
 						shown = function() return ns.CanUndo() end,

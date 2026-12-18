@@ -239,7 +239,9 @@ function Run(ns)
 	ns.SetGameFaceOff("right", false)
 	equal(MOCK.BindingOf("PAD2"), nil, "B given back to the game")
 
-	-- The other talent group has its own binds.
+	-- The other talent group has its own binds. (With Character Specific Keybindings On: shared binds, the
+	-- targeting on A's Out of Combat here, are every spec's otherwise, tests/test_shared.lua.)
+	ns.SetOwnBinds(true)
 	MOCK.talentGroup = 2
 	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED")
 	equal(MOCK.BindingOf("PAD1"), nil, "talent group 2: A is the game's")

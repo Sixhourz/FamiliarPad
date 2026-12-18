@@ -71,7 +71,8 @@ function K.Before(why, name)
 	-- (The wall clock, not GetTime: that is the computer's uptime, so after a restart an old Undo came back to
 	-- life once the uptime passed it again. docs/facts/other-features.md, "The game's clocks".)
 	char.barUndo = { at = time(), why = why, name = own and name or nil, layout = own and Copy(own) or nil,
-		picks = Copy(type(char.barLayout) == "table" and char.barLayout or {}), made = {} }
+		picks = Copy(type(char.barLayout) == "table" and char.barLayout or {}), made = {},
+		account = ns.db and ns.db.barLayoutPick or nil } -- (the account's pick: Core/Shared.lua, promise 7)
 	ns.Log("bar", "bar layouts: undo kept (%s%s)", tostring(why), name and (" " .. name) or "")
 end
 
@@ -121,8 +122,11 @@ function K.Undo()
 		M.Save(undo.name, undo.layout)
 	end
 	ns.char.barLayout = Copy(type(undo.picks) == "table" and undo.picks or {})
+	if ns.db then
+		ns.db.barLayoutPick = type(undo.account) == "string" and undo.account or nil
+	end
 	-- (Picked again, so the settings it holds are as it wants and the bar is drawn again.)
-	M.Pick((M.Current()))
+	M.Pick((M.Current()), nil, true)
 	ns.Log("bar", "bar layouts: undone (%s)", tostring(undo.why))
 	return true
 end
