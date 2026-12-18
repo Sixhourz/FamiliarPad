@@ -5,6 +5,9 @@ Plain words: what a player notices, not what the code does.
 
 ## Next beta (not released yet)
 
+## 1.0.0-beta.4
+A bigger patch: build your own bar (Bar Layout and Customize Bar, with Gryphon Row, Classic and Cross Hotbar ready-made), Peek Map, Edit Mode's Pieces and Layout panel with the game's layouts, Bags On The Side, and Quest Options in the objectives tracker.
+
 ### Added
 - `/fpad perf` now also says which part of FamiliarPad took its time (the bar, Hide Chat, the recorder and so on), in ms a frame, and each part's slowest single run. It needs Debug's speed layer on; with it on, the same line is also written to the log every 30 seconds.
 - Bar Layout on Interface › Bar takes the place of Layout and Show All Bars. Left and Right on the D-pad step to the next bar layout; its list shows each one on the real bar as you move down it, and the bottom face button uses it. Your own come first under Yours, then the ready-made ones. Under it: Customize Bar, an Undo row for 10 minutes after a Customize Bar, Delete or Import, Quick Bind, and Used By (Every Spec or This Spec Only). A setting a bar layout turns on shows in a row under Bar Layout while it is in use.
@@ -17,6 +20,7 @@ Plain words: what a player notices, not what the code does.
 - A saved profile remembers its layout and switches to it when put in.
 - Edit Mode's Snap lines pieces up by their sides as well as their middles: a held piece's left side, middle or right side snaps to the same of any other piece, and its top, middle or bottom the same way, also to the screen's edges. A red line (the game's own Snap line) crosses the screen where it lined up, the piece it lined up with turns red, and the head says which. A D-pad nudge lands on the line without jumping.
 - Peek Map: hold a button for a see-through map of your zone, drawn from the game's own map art and the parts you have explored, with your arrow, your party, the map pin and your tracked quests in the game's own marks. Let go and it is gone. It works in a fight and opens no game window. Put Peek Map (Special actions) on a button; size, opacity, place and Show Quests are on Interface › Minimap Settings.
+- Peek Map shows the area of the quest you follow in blue, as the world map does (only with Show Quests and the game's quest areas on). Interface › Minimap Settings has Live Preview: on a Peek Map row, Peek Map shows at its place, size and opacity until you leave the row; the other rows ring the minimap.
 - Three more ready-made bar layouts: Gryphon Row (one frame round the buttons, the gryphons at its ends, the experience bar along its bottom), Classic (the game's own keyboard bars, piece for piece at the game's sizes, with the menu and bag buttons, and FamiliarPad's experience bar between the rows) and Cross Hotbar (the four sets with L2 and R2 at the sides, showing their Double Tap set).
 
 
@@ -42,11 +46,12 @@ Plain words: what a player notices, not what the code does.
 - The bar's menu and bag buttons come and go with the bar when its Show is In Combat or Out of Combat. They used to stay put during a fight.
 - A setting a bar layout turns on that you turned off by hand stays off on that character, even after another character's login.
 - Bags On The Side: the column's metal frame fits its width (its corners were drawn far past the column).
+- Edit Mode's Layouts: New Layout shows its name properly and is put in use at once, and Rename opens a small one-line box over the panel with the old name in it (no longer the big paste box behind the panel). Rename Bar Layout and a group's name use the same box.
 - Customize Bar: moving one piece far out no longer shrinks the whole bar, and backing out of Add Art leaves nothing behind. Add Button puts the new button where its group has room, never on another button.
 
 ### Known issues
 - Classic and Gryphon Row draw the experience bar thin when there is little room: one bar, no words.
-- Peek Map: the followed quest's blue area is new and unseen in the game; if the game refuses it, Peek Map shows without it.
+- Peek Map: if the game refuses the followed quest's blue area, Peek Map shows without it.
 
 ## 1.0.0-beta.3
 A second patch: six pages after the first launch that show what FamiliarPad adds, one sizing rule for every screen, and the window tidied after a review of every screen.
