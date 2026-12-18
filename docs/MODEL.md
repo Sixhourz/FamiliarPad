@@ -84,6 +84,9 @@ First minute
 - Turned off (the game's Gamepad mode off, or the add-on disabled), the game is as it was: its own binds
   and settings are held through the ledger and put back, never overwritten (rule 14).
 - The game's windows are never opened, closed or hidden by FamiliarPad (rule 11 and its written exceptions).
+- FamiliarPad's own Lua errors never go to the game's error window: its log, /fpad check and one chat line
+  a session (the author, 18 Dec, card; Controller Forever's way since 3.9.44). One there left the game's
+  controller keys tainted until a /reload (`ns.ReportError`, docs/facts/taint.md).
 
 Changing what is saved
 - A change of saved place ships with its move of existing data in `Core/Upgrade.lua` (a numbered step,

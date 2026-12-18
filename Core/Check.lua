@@ -301,6 +301,14 @@ function ns.CheckGame()
 			Add(false, "%s: could not be checked (%s)", what, tostring(problem))
 		end
 	end
+	-- (FamiliarPad's own errors are kept out of the game's error window: Core/Init.lua ns.ReportError.)
+	Try("errors", function()
+		local trouble = ns.Trouble()
+		Add(trouble.errors == 0, "FamiliarPad's Lua errors since login or /reload: %d", trouble.errors)
+		if trouble.last then
+			Add(nil, "The last one: %s", trouble.last)
+		end
+	end)
 	Try("the game and the controller", function()
 		local version, build, _, interface = GetBuildInfo()
 		Add(nil, "Game %s (%s), interface %s, FamiliarPad %s", tostring(version), tostring(build), tostring(interface), ns.Version())

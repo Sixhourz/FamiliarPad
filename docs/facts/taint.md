@@ -75,7 +75,10 @@
   value, while execution tainted by 'FamiliarPad')". Before the error, none. The same path as
   Goldwright's and GatherMate2's (window-list.md): an add-on's error is handed to the error window in
   that add-on's execution, and the window's control sets go on the game's stack from there. So one
-  FamiliarPad error spoils the whole session until a /reload; no error is the only cure.
+  FamiliarPad error spoiled the whole session until a /reload. Controller Forever 3.9.44 (10 Nov, its
+  CHANGELOG) stopped handing its own errors to the game's window for the same dead keys. FamiliarPad's
+  errors now go only to its log, /fpad check and one chat line (`ns.ReportError`, Core/Init.lua).
+  Twin: tests/test_gamebags.lua "nor later: FamiliarPad's errors never reach the game's error window".
 - **File.** Cooldown numbers, counts and range can be secret; they may go straight into
   `SetCooldown`. `isActive` on a cooldown is never secret.
 

@@ -40,8 +40,7 @@ end
 
 local function Failed(name)
 	return function(err)
-		ns.Log("error", "after the fight, %s: %s", name, tostring(err))
-		ns.Log("error", ((debugstack and debugstack(2, 6, 0) or ""):gsub("\n", " | ")))
+		ns.ReportError("after the fight, " .. name, err)
 		return err
 	end
 end
@@ -66,10 +65,7 @@ local function Ordered()
 end
 
 local function Call(name, fn)
-	local ok, err = xpcall(fn, Failed(name))
-	if not ok and geterrorhandler then
-		part.After(0, function() geterrorhandler()(err) end)
-	end
+	xpcall(fn, Failed(name))
 end
 
 local watching

@@ -150,18 +150,32 @@ ns.charDefaults = ns.charDefaults or {}
 -- Events: ns.On(event, fn) calls fn(event, ...) each time; several files may listen to one.
 local listeners = {}
 local events = CreateFrame("Frame")
--- (An error in one listener is written to the debug log with where it was, handed to the game
--- as any error is, and the other listeners still run.)
+-- FamiliarPad's own Lua error: counted, kept (the last one with Debug off too: /fpad check names it),
+-- written to the debug log with its stack, and said once a session in chat. It is never handed to the
+-- game's error window: one opened from FamiliarPad's code left the game's controller keys and its
+-- BuffFrame tainted by FamiliarPad until a /reload (docs/facts/taint.md; Controller Forever stopped
+-- doing it in 3.9.44 for the same reason). stack false: the error holds its stack already.
+local said = false
+function ns.ReportError(where, err, stack)
+	if ns.CountError then
+		ns.CountError(where, err)
+	end
+	if ns.Log then
+		ns.Log("error", "%s: %s", where, tostring(err))
+		if stack ~= false then
+			ns.Log("error", ((debugstack and debugstack(3, 6, 0) or ""):gsub("\n", " | ")))
+		end
+	end
+	if not said then
+		said = true
+		ns.Print("a Lua error was kept out of the game's error window, so the game's controller keys keep working. /fpad check names it.")
+	end
+end
+
+-- (An error in one listener is reported, and the other listeners still run.)
 local function Failed(what)
 	return function(err)
-		if ns.CountError then
-			ns.CountError()
-		end
-		if ns.Log then
-			ns.Log("error", "%s: %s", what, tostring(err))
-			ns.Log("error", ((debugstack and debugstack(2, 6, 0) or ""):gsub("\n", " | ")))
-		end
-		geterrorhandler()(err)
+		ns.ReportError(what, err)
 		return err
 	end
 end

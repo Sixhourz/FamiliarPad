@@ -328,7 +328,27 @@ function Run(ns)
 	check(game.after and game.steps == 1, "to its end")
 	equal(#shown, 0, "the error is not shown inside the game's call")
 	MOCK.Advance(0.1)
-	equal(#shown, 1, "but on the next frame")
+	-- (the author's log, 18 Dec: an error of FamiliarPad's in the game's error window left the game's
+	-- controller keys and BuffFrame tainted by FamiliarPad until a /reload.)
+	equal(#shown, 0, "nor later: FamiliarPad's errors never reach the game's error window")
+	check(ns.Trouble().last and ns.Trouble().last:find("broken hook", 1, true) ~= nil, "it is kept for /fpad check")
+	contains(MOCK.Printed(), "a Lua error was kept out of the game's error window", "and said in chat")
+	-- An event handler's error too: kept, the other listeners still run; chat has had its one line.
+	MOCK.ClearPrinted()
+	local after = 0
+	ns.On("FAMILIARPAD_TEST_EVENT", function() error("broken listener") end)
+	ns.On("FAMILIARPAD_TEST_EVENT", function() after = after + 1 end)
+	MOCK.Fire("FAMILIARPAD_TEST_EVENT")
+	MOCK.Fire("FAMILIARPAD_TEST_EVENT")
+	MOCK.Advance(0.1)
+	equal(#shown, 0, "a listener's error never reaches the game's error window")
+	equal(after, 2, "the other listener still runs")
+	local lines = {}
+	for _, line in ipairs(ns.CheckGame()) do
+		table.insert(lines, line.text)
+	end
+	contains(table.concat(lines, "\n"), "The last one: FAMILIARPAD_TEST_EVENT:", "/fpad check names the last error")
+	lacks(MOCK.Printed(), "a Lua error was kept", "said in chat once a session, not each time")
 	geterrorhandler = nil
 
 	-- The item tooltip beside the bag, not on it (the author's screenshot, 16 Dec: it sat on the bag's top
