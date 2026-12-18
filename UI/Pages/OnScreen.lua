@@ -305,15 +305,11 @@ local function YourRows(page)
 		{ label = "Rename", kind = "text", shown = Own, get = Name,
 			open = function()
 				local _, old = Mine()
-				UI.AskText("Rename Bar Layout", "A name of yours for this bar layout, then {bottom} (or Enter).", function(text)
+				UI.AskName("Rename Bar Layout", "A name of yours for this bar layout, then {bottom} (or Enter).", old, function(text)
 					local ok, why = Layouts.Rename(old, text)
 					Again(page)
 					UI.ShowResult(page, ok and ("Renamed %s to %s."):format(old, (Layouts.Current())) or ("Not renamed: %s."):format(why))
-				end, "Save")
-				local box = UI.TextBox()
-				if box and box.edit then
-					box.edit:SetText(old)
-				end
+				end, "Save", Layouts.LIMITS.name)
 			end,
 			about = "Gives this bar layout a name of yours, up to 32 letters. Every spec using it keeps it." },
 		{ label = "Share", kind = "text", shown = Own, get = function() return "Show Code \226\128\186" end,

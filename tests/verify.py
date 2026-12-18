@@ -666,6 +666,9 @@ KNOWN_ATLASES = {
     "gamepad-hud-actionbar-channel-fill",  # blizzard_gamepadactionbars/actionbarbutton.lua
     "gamepad-hud-actionbar-casting-complete-glow",  # blizzard_gamepadactionbars/actionbarbutton.lua
     "gamepad-hud-actionbar-channel-complete-glow",  # blizzard_gamepadactionbars/actionbarbutton.lua
+    # The Edit Mode panel's New Layout row (UI/EditPanel.lua): the plus the game puts in HUD_EDIT_MODE_NEW_LAYOUT's %s
+    # (blizzard_editmode/shared/editmodelayoutmanagerutil.lua, file 7445295, GetNewLayoutText); in Forever's atlas list.
+    "editmode-new-layout-plus",
 }
 def atlas_list_problems():
     """Core/Check.lua's GAME_ATLASES (what /fpad check looks for) and KNOWN_ATLASES agree."""

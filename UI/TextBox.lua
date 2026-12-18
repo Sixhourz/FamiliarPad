@@ -11,15 +11,18 @@ local C = UI.COLOR
 
 local box
 local DrawLines -- (below: the read-only lines)
+local NAME_W, NAME_H = 420, 150 -- (UI.AskName's size: a title, a note, one line to type in, the hints)
 
 local function Make()
 	box = CreateFrame("Frame", nil, UIParent)
 	UI.Name(box, "textbox")
 	box:SetSize(720, 460)
+	box.fitW, box.fitH = 720, 460
 	box:SetPoint("CENTER")
-	UI.FitWatch(box, function() UI.Fit(box, "textbox", 720, 460) end) -- (a new resolution or UI scale)
-	-- (Above FamiliarPad's window, which is DIALOG: the box was drawn behind it, the author 11 Dec.)
-	box:SetFrameStrata("FULLSCREEN_DIALOG")
+	UI.FitWatch(box, function() UI.Fit(box, "textbox", box.fitW, box.fitH) end) -- (a new resolution or UI scale)
+	-- (Above everything of FamiliarPad's: the window is DIALOG, and Edit Mode's overlay FULLSCREEN_DIALOG with
+	-- its panel 80 levels up, so a box in that strata was drawn behind the panel, seen 17 Dec. Raise didn't help.)
+	box:SetFrameStrata("TOOLTIP")
 	box:EnableMouse(true)
 	box:EnableGamePadButton(true)
 	UI.Background(box, C.window)
@@ -51,17 +54,31 @@ local function Make()
 	box.hints = UI.Text(box, "GameFontHighlight", C.text)
 	box.hints:SetPoint("BOTTOMRIGHT", -20, 16)
 
+	-- A name: one line in the game's text box (InputBoxTemplate, as the game's Edit Mode dialogs), only for
+	-- UI.AskName. The game's rename box is 260 x 32, 30 letters.
+	local name = CreateFrame("EditBox", nil, box, "InputBoxTemplate")
+	UI.Name(name, "textbox.name")
+	name:SetSize(NAME_W - 48, 32)
+	name:SetPoint("TOPLEFT", 26, -66)
+	name:SetAutoFocus(false)
+	name:SetFontObject("ChatFontNormal")
+	name:Hide()
+	box.name = name
+
 	local function Done()
 		local done = box.done
+		local from = name:IsShown() and name or edit
 		box:Hide()
 		if done then
-			done(edit:GetText() or "")
+			done(from:GetText() or "")
 		end
 	end
-	edit:SetScript("OnEscapePressed", function() box:Hide() end)
-	edit:SetScript("OnEnterPressed", function()
-		if box.done then Done() end
-	end)
+	for _, field in ipairs({ edit, name }) do
+		field:SetScript("OnEscapePressed", function() box:Hide() end)
+		field:SetScript("OnEnterPressed", function()
+			if box.done then Done() end
+		end)
+	end
 	local function Pad(self, key)
 		if not InCombatLockdown() then -- blocked in combat
 			self:SetPropagateKeyboardInput(false)
@@ -87,9 +104,11 @@ local function Make()
 	box:SetScript("OnGamePadButtonDown", Pad)
 	-- (The text has the focus while the box shows, so the pad's presses can come to it and not
 	-- to the box: it answers them the same way, or B couldn't close the box.)
-	if edit.EnableGamePadButton then
-		edit:EnableGamePadButton(true)
-		edit:SetScript("OnGamePadButtonDown", Pad)
+	for _, field in ipairs({ edit, name }) do
+		if field.EnableGamePadButton then
+			field:EnableGamePadButton(true)
+			field:SetScript("OnGamePadButtonDown", Pad)
+		end
 	end
 	box.Done = Done
 	UI.AddRoot(box)
@@ -147,10 +166,28 @@ local function Hints(asking)
 	return asking and ("{bottom} " .. (type(asking) == "string" and asking or "Import") .. "    {right} Back") or "{right} Back"
 end
 
+-- The big box (text to copy or paste, lines) or the small one (a name): its size, and which field shows.
+local function Mode(naming)
+	local width, height = 720, 460
+	if naming then
+		width, height = NAME_W, NAME_H
+	end
+	box.fitW, box.fitH = width, height
+	box:SetSize(width, height)
+	box.name:SetShown(naming)
+	if naming then
+		box.edit:GetParent():Hide()
+		if box.list then box.list:Hide() end
+		if box.swatches then box.swatches:Hide() end
+	end
+	box.note:SetWidth(width - 40)
+end
+
 function UI.ShowText(title, text, note, swatches)
 	if not box then
 		Make()
 	end
+	Mode(false)
 	box.done = nil
 	box.pages = nil
 	-- (the text sits under the swatch strip while it shows)
@@ -170,7 +207,7 @@ function UI.ShowText(title, text, note, swatches)
 	-- seen 8 Dec. Hitlist's copy box, which works in the game, does it in this order.)
 	if box.list then box.list:Hide() end
 	scroll:Show()
-	UI.Fit(box, "textbox", 720, 460) -- (UI/Fit.lua: the one sizing rule)
+	UI.Fit(box, "textbox", box.fitW, box.fitH) -- (UI/Fit.lua: the one sizing rule)
 	box:Show()
 	box.edit:SetText(text or "")
 	box.edit:HighlightText()
@@ -259,6 +296,7 @@ function UI.ShowLines(title, text, note, swatches)
 	if not box then
 		Make()
 	end
+	Mode(false)
 	box.done = nil
 	box.pages = nil
 	local scroll = box.edit:GetParent()
@@ -278,7 +316,7 @@ function UI.ShowLines(title, text, note, swatches)
 	list:ClearAllPoints()
 	list:SetPoint("TOPLEFT", 20, swatches and -132 or -64)
 	list:SetPoint("BOTTOMRIGHT", -20, 50)
-	local count = math.floor((box:GetHeight() - (swatches and 132 or 64) - 50) / LINE_H)
+	local count = math.floor((box.fitH - (swatches and 132 or 64) - 50) / LINE_H)
 	for index = 1, count do
 		local row = list.rows[index]
 		if not row then
@@ -301,7 +339,7 @@ function UI.ShowLines(title, text, note, swatches)
 	box.title:SetText(title)
 	box.note:SetText(note or "")
 	list:Show()
-	UI.Fit(box, "textbox", 720, 460)
+	UI.Fit(box, "textbox", box.fitW, box.fitH)
 	box:Show()
 	DrawLines()
 	return box
@@ -312,6 +350,7 @@ function UI.AskText(title, note, done, yes)
 	if not box then
 		Make()
 	end
+	Mode(false)
 	box.done = done
 	box.pages = nil
 	if box.swatches then box.swatches:Hide() end
@@ -328,6 +367,27 @@ function UI.AskText(title, note, done, yes)
 	box:Raise()
 	box.edit:SetText("")
 	box.edit:SetFocus()
+	return box
+end
+
+-- A name to type (Rename Layout, Rename Bar Layout, a group's name): the small box, one line, the old name
+-- in it and selected, as the game's rename dialog. done(text) on {bottom} or Enter; at most letters letters.
+function UI.AskName(title, note, old, done, yes, letters)
+	if not box then
+		Make()
+	end
+	Mode(true)
+	box.done = done
+	box.pages = nil
+	box.title:SetText(title)
+	box.note:SetText(note or "")
+	box.hints:SetText(Hints(yes or "Save"))
+	box.name:SetMaxLetters(letters or 30)
+	UI.Fit(box, "textbox", box.fitW, box.fitH)
+	box:Show()
+	box.name:SetText(old or "")
+	box.name:HighlightText()
+	box.name:SetFocus()
 	return box
 end
 
