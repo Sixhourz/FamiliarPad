@@ -14,7 +14,7 @@
 --                   leaves it on its own set: Cross Hotbar's {lt} group follows {lt} {lt}), shown
 --                   (M.SHOWN), x, y (from the bar's middle, the bar's design units), size (0.5 to 2), start
 --                   (an arrangement: M.ARRANGEMENTS), use (the arrangement's buttons it keeps, a list; nil: all),
---                   shape (M.SHAPES), heldPicture (the held buttons' picture beside it; default on), name
+--                   shape (M.SHAPES), heldPicture (the held buttons' picture beside it; default on; "above": centred over it), name
 --                   (words over it), hidden, steady (its buttons keep their rest size and place while it is
 --                   held; the glow still shows), pictures ("corner": each button's picture always in its
 --                   corner; "under": in a row under the buttons), buttons (a list of button changes, below)
@@ -341,8 +341,10 @@ local function Classic()
 		for index, b in ipairs(twelve) do
 			buttons[index] = { b = b, x = (index - 6.5) * pitch / size, y = 0 }
 		end
+		-- (The top rows: their held button's picture centred over them.)
 		return { kind = "group", id = id, shows = shows, follows = follows, shown = "always", x = X(left + rowWide / 2),
-			y = Y(bottom + CLASSIC_BUTTON / 2), size = size, start = "row", shape = "square", steady = true, heldPicture = false,
+			y = Y(bottom + CLASSIC_BUTTON / 2), size = size, start = "row", shape = "square", steady = true,
+			heldPicture = shows ~= "held" and "above" or false,
 			pictures = "corner", buttons = buttons }
 	end
 	local function Frame(id, left, right, bottom, top)
@@ -898,7 +900,8 @@ local function CleanGroup(piece, where)
 	end
 	out.shape = piece.shape
 	if piece.heldPicture ~= nil then
-		out.heldPicture = piece.heldPicture == true
+		-- ("above": the held button's picture centred over the group, as Classic's top rows.)
+		out.heldPicture = piece.heldPicture == "above" and "above" or piece.heldPicture == true
 	end
 	out.name = Words(piece.name, M.LIMITS.label)
 	out.hidden = piece.hidden == true or nil
