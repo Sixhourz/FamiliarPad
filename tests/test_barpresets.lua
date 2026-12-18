@@ -155,13 +155,19 @@ function Run(ns)
 		return f:GetLeft() * k, f:GetRight() * k, f:GetTop() * k, f:GetBottom() * k
 	end
 	local _, _, _, frameBottom = Edges(frameArt)
+	local picturesBottom = math.huge
 	for _, slot in pairs(Bar.bars[""].slots) do
 		local l, r, t, b = Edges(slot)
 		slotsTop = math.max(slotsTop, t)
 		slotsLeft, slotsRight = math.min(slotsLeft, l), math.max(slotsRight, r)
 		local _, _, ut, ub = Edges(slot.under)
-		check(ub > frameBottom and ut < b,
-			("a button's picture under it, inside the frame: %s (%.0f..%.0f, slot bottom %.0f, frame bottom %.0f)"):format(slot.spot, ub, ut, b, frameBottom))
+		picturesBottom = math.min(picturesBottom, ub)
+		-- (18 Dec, the author's picture: the frame round the buttons alone, each in the keyboard bar's slot; a
+		-- frame round the pictures too cut them off.)
+		check(ut < frameBottom - 2 and ut < b,
+			("a button's picture under the frame, clear of it: %s (%.0f..%.0f, slot bottom %.0f, frame bottom %.0f)"):format(slot.spot, ub, ut, b, frameBottom))
+		equal(slot.art:GetAtlas(), "UI-HUD-ActionBar-IconFrame-Slot", "each button in the keyboard bar's slot: " .. slot.spot)
+		check(b > frameBottom and t < select(3, Edges(frameArt)), "each button inside the frame: " .. slot.spot)
 	end
 	for _, g in ipairs(gryphons) do
 		check(g:GetFrameLevel() > Bar.bars[""]:GetFrameLevel(), "a gryphon in front of the buttons")
@@ -169,7 +175,8 @@ function Run(ns)
 		local inner = g.piece.flip and g:GetLeft() or g:GetRight()
 		local over = g.piece.flip and inner < slotsRight or not g.piece.flip and inner > slotsLeft
 		check(not over or head >= slotsTop, ("a gryphon's head clears the buttons (%.0f over their top)"):format(head - slotsTop))
-		check(math.abs(g:GetBottom() - frameArt:GetBottom()) < 2, "its feet on the frame's bottom")
+		check(math.abs(g:GetBottom() * g:GetEffectiveScale() / Bar.root:GetEffectiveScale() - picturesBottom) < 4,
+			("its feet level with the pictures' bottom (%.0f, %.0f)"):format(g:GetBottom(), picturesBottom))
 	end
 	local plaque = Bar.extras.plaqueHolder
 	local px2 = Centre(plaque)
