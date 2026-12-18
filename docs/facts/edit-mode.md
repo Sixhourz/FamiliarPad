@@ -27,6 +27,15 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   places per layout name and puts them back when that event says the layout changed, also after a switch
   made in the game's own Edit Mode. File.
   Twin: tests/test_editpanel.lua "the game's own switch is followed"
+- **A sixth account layout is never kept, and nothing says so.** With five account layouts saved and a
+  preset in use, Edit Mode's Save sent a "FamiliarPad" copy as a sixth: the game's
+  `WTF\Account\<account>\edit-mode-cache-account.txt` still held the five and no FamiliarPad, and at the
+  next login the preset was in use again (the author's game, 18 Dec: the bar went back after a `/reload`,
+  log "layouts: Gamepad in use (was FamiliarPad), FamiliarPad's places put back"). Seen. The copy is now
+  this character's when the account ones are full (the limit is per kind), and refused in the game's
+  words when both are; and FamiliarPad keeps its saved places for the layout the game really has in use.
+  Twin: tests/test_editreload.lua "after a /reload the bar is where it was put"
+  Twin: tests/test_editreload.lua "the switch didn't land: the bar stays where it was put"
 - **At most 5 layouts of a kind** (`Constants.EditModeConsts.EditModeMaxLayoutsPerType`); the game's words
   for the limit and for names are `HUD_EDIT_MODE_ERROR_MAX_ACCOUNT_LAYOUTS`, `HUD_EDIT_MODE_ERROR_ENTER_NAME`
   and `HUD_EDIT_MODE_ERROR_DUPLICATE_NAME`; `IsValidLayoutName` refuses an empty name. File.

@@ -371,6 +371,18 @@ function Plate.State()
 		local frame = plate.Frame()
 		local look = frame and ("%s, seen %s, alpha %.2f"):format(frame:IsShown() and "shown" or "hidden",
 			frame:IsVisible() and "y" or "n", frame:GetAlpha() or 0) or "not made"
+		-- (Where it is and what it says: the author's log, 18 Dec, had the options plate shown, seen and at
+		-- alpha 1 while none was on his screen.)
+		if frame and frame:IsShown() then
+			local left, bottom = frame:GetLeft(), frame:GetBottom()
+			local width, height = frame:GetWidth(), frame:GetHeight()
+			local text = frame.text and frame.text:GetText()
+			look = look .. (", on screen alpha %.2f, at %s, size %s, scale %.2f, text %s"):format(
+				frame.GetEffectiveAlpha and frame:GetEffectiveAlpha() or 0,
+				left and ("%.0f,%.0f"):format(left, bottom) or "nowhere",
+				width and ("%.0fx%.0f"):format(width, height) or "none", frame:GetEffectiveScale() or 0,
+				(type(text) == "string" and not ns.Secret(text) and text ~= "") and ("\"" .. text .. "\"") or "none")
+		end
 		table.insert(words, ("%s %s (%s)"):format(kind, now and "shows" or (wants and "held back" or "nothing"), look))
 	end
 	return table.concat(words, " · ")
