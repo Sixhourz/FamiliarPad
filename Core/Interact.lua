@@ -165,21 +165,7 @@ end
 
 -- Asks the game, as its own list does. nil if it won't say (a call an addon may not make, or a
 -- secret value in a fight).
-local function Ask(name, ...)
-	local fn = _G[name]
-	local space, key = name:match("^([%w_]+)%.([%w_]+)$")
-	if space then
-		fn = type(_G[space]) == "table" and _G[space][key] or nil
-	end
-	if type(fn) ~= "function" then
-		return nil
-	end
-	local ok, value = pcall(fn, ...)
-	if not ok or (_G.issecretvalue and _G.issecretvalue(value)) then
-		return nil
-	end
-	return value
-end
+local Ask = ns.Ask -- (the game's answer, a secret one as nil: Core/Init.lua)
 
 -- The line of the game's list that fits right now (the keys at the top of this file).
 function ns.GameInteractLine()

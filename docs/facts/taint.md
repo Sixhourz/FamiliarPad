@@ -57,6 +57,12 @@
   the last one (`guid == last`) failed, "attempt to compare local 'guid' (a secret string value)". A GUID
   is asked with `ns.Secret` first; a secret one is never compared, split or kept.
   Twin: tests/test_questitems.lua "a secret GUID is never compared: no line, as the unit can't be told new".
+- **Seen** (the author's log, 18 Dec 11:42 AM CT, in a dungeon; ingame-2026-12-18 FamiliarPad-1743Z-questmarks.lua).
+  An enemy nameplate's tooltip (`C_TooltipInfo.GetUnit`) gave a QuestObjective line whose `completed` was a
+  secret boolean out of a fight; testing it (`not line.completed`) was an error. So every read about a unit
+  other than the player goes through one door, `ns.Ask` / `ns.UnitTipLines` (Core/Init.lua: a secret answer
+  or field reads nil), and verify.py's `unit_ask_problems` fails a direct call (`UNIT_ASKS`).
+  Twin: tests/test_nameplates.lua "a secret field on a quest line is never tested: its count still decides, secret words are passed by".
 - **Seen** (same file, 3.8 s after a /reload). A self-test line made from a secret value was secret, and
   naming its buttons (`ns.KeyNames`, a gsub) failed. Text made from game values goes through
   `ns.Unsecret` (Core/Init.lua), which writes each secret value as "(secret)"; `ns.Log` does too.

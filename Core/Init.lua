@@ -77,6 +77,57 @@ ns.API = {
 function ns.Secret(value)
 	return issecretvalue ~= nil and issecretvalue(value) or false
 end
+-- Asks the game: ns.Ask("UnitGUID", "target"), ns.Ask("C_TooltipInfo.GetUnit", unit), or a function.
+-- Every value it answers, each one it keeps secret as nil; nothing (nil) if there is no such function or
+-- the call fails. The one door for anything about a unit other than the player, which the game can keep
+-- secret, in a fight and in a dungeon out of one too (docs/facts/taint.md): verify.py fails a direct call.
+function ns.Ask(name, ...)
+	local fn = name
+	if type(name) == "string" then
+		fn = _G[name]
+		local space, key = name:match("^([%w_]+)%.([%w_]+)$")
+		if space then
+			fn = type(_G[space]) == "table" and _G[space][key] or nil
+		end
+	end
+	if type(fn) ~= "function" then
+		return nil
+	end
+	local result = { pcall(fn, ...) }
+	if not result[1] then
+		return nil
+	end
+	local count = table.maxn(result)
+	for index = 2, count do
+		if ns.Secret(result[index]) then
+			result[index] = nil
+		end
+	end
+	return unpack(result, 2, count)
+end
+
+-- A unit's tooltip lines (C_TooltipInfo.GetUnit), each a copy without the fields the game keeps secret
+-- (in a dungeon an enemy's QuestObjective "completed" and its words can be: the author's log, 18 Dec).
+function ns.UnitTipLines(unit)
+	local data = ns.Ask("C_TooltipInfo.GetUnit", unit)
+	local out = {}
+	if type(data) ~= "table" or type(data.lines) ~= "table" or ns.Secret(data.lines) then
+		return out
+	end
+	for _, line in ipairs(data.lines) do
+		if type(line) == "table" then
+			local copy = {}
+			for key, value in pairs(line) do
+				if not ns.Secret(value) then
+					copy[key] = value
+				end
+			end
+			table.insert(out, copy)
+		end
+	end
+	return out
+end
+
 -- The same values with each secret one as "(secret)", for text made from them: a line built from a
 -- secret value is itself secret, and reading it back (a match, a gsub, a compare) is an error (the
 -- author's logs, 18 Dec: the minimap pointer's tooltip "Iron Deposit" in the log, and a self-test

@@ -164,7 +164,7 @@ local function MarkSync()
 	if not markButton or InCombatLockdown() then
 		return
 	end
-	local at = UnitExists and UnitExists("target") and GetRaidTargetIndex and GetRaidTargetIndex("target") or 0
+	local at = UnitExists and UnitExists("target") and ns.Ask("GetRaidTargetIndex", "target") or 0
 	if markButton:GetAttribute("pl-at") ~= at then
 		markButton:SetAttribute("pl-at", at)
 	end

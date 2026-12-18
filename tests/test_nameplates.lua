@@ -165,6 +165,15 @@ function Run(ns)
 	check(not ns.QuestMarksHolder(friend), "a friendly unit gets no marks")
 	MOCK.Fire("QUEST_LOG_UPDATE")
 	check(holder:IsShown(), "back when an objective isn't done")
+	-- (the author's log, 18 Dec: in a dungeon an enemy's QuestObjective "completed" came secret, and testing it
+	-- was an error. A secret field reads as unknown; a line whose words are secret is passed by.)
+	local tips = MOCK.unitTips.nameplate1
+	local wasDone, wasWords, wasLast = tips[4].completed, tips[5].leftText, tips[6].completed
+	tips[4].completed, tips[5].leftText, tips[6].completed = MOCK.SECRET, MOCK.SECRET, true
+	local ok, marks = pcall(ns.QuestMarks, "nameplate1")
+	check(ok and #marks == 1 and marks[1][1] == "kill" and marks[1][2] == "5/12",
+		"a secret field on a quest line is never tested: its count still decides, secret words are passed by")
+	tips[4].completed, tips[5].leftText, tips[6].completed = wasDone, wasWords, wasLast
 	ns.db.questMarks.show = false
 	ns.RedrawQuestMarks()
 	check(not holder:IsShown(), "Show Quest Marks off hides them")

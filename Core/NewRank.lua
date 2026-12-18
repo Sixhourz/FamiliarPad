@@ -57,18 +57,7 @@ local SETTLE = 1 -- (the spellbook settles a moment after learning: Controller F
 
 local pending -- the list the plate offers: { { name, to, toText, from = { [rank] = true }, binds = { action, ... }, slots = { n, ... } }, ... }
 
-local function Ask(name, ...)
-	local fn = _G[name]
-	if type(fn) ~= "function" then
-		return nil
-	end
-	-- (Every value it gives: GetActionInfo's kind and id.)
-	local result = { pcall(fn, ...) }
-	if not result[1] then
-		return nil
-	end
-	return unpack(result, 2, table.maxn(result))
-end
+local Ask = ns.Ask -- (the game's answer, a secret one as nil: Core/Init.lua)
 
 function ns.NewRankOn()
 	return ns.db ~= nil and type(ns.db.newRank) == "table" and ns.db.newRank.on ~= false

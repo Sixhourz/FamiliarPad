@@ -52,14 +52,15 @@ end
 
 -- The marks for a unit: { { kind, text }, ... }, at most two, only objectives not done.
 function ns.QuestMarks(unit)
-	local data = C_TooltipInfo and C_TooltipInfo.GetUnit and C_TooltipInfo.GetUnit(unit)
 	local marks = {}
 	local questID
 	local titleType, objectiveType = LineType("QuestTitle", LINE.title), LineType("QuestObjective", LINE.objective)
-	for _, line in ipairs(data and data.lines or {}) do
+	-- (Its lines without the fields the game keeps secret: in a dungeon an enemy's "completed" can be,
+	-- the author's log, 18 Dec. A line whose words are secret is passed by.)
+	for _, line in ipairs(ns.UnitTipLines(unit)) do
 		if line.type == titleType then
 			questID = line.id
-		elseif line.type == objectiveType and not line.completed then
+		elseif line.type == objectiveType and not line.completed and line.leftText then
 			local text = Clean(line.leftText)
 			local have, need = text:match("(%d+)%s*/%s*(%d+)")
 			if not (have and need and tonumber(have) >= tonumber(need)) then

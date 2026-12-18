@@ -68,25 +68,11 @@ function ns.PromptShows(kind, wanting)
 end
 
 local function Class(unit)
-	local ok, _, class = pcall(UnitClass, unit)
-	return ok and type(class) == "string" and class or nil
+	local _, class = ns.Ask("UnitClass", unit)
+	return type(class) == "string" and class or nil
 end
 
-local function Ask(name, ...)
-	local fn = _G[name]
-	local space, key = name:match("^([%w_]+)%.([%w_]+)$")
-	if space then
-		fn = type(_G[space]) == "table" and _G[space][key] or nil
-	end
-	if type(fn) ~= "function" then
-		return nil
-	end
-	local ok, value = pcall(fn, ...)
-	if not ok or (ns.Secret and ns.Secret(value)) then
-		return nil
-	end
-	return value
-end
+local Ask = ns.Ask -- (the game's answer, a secret one as nil: Core/Init.lua)
 
 function ns.RezOn()
 	return ns.db ~= nil and type(ns.db.rez) == "table" and ns.db.rez.on ~= false

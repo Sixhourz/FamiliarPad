@@ -988,6 +988,53 @@ def game_door_problems():
     return problems
 
 
+# THE door for what the game may keep secret about a unit (the author's logs, 18 Dec: in a dungeon an enemy's
+# GUID and its tooltip's quest lines came secret out of a fight, and comparing or testing one is an error):
+# ns.Ask / ns.UnitTipLines (Core/Init.lua), which answer nil for a secret value. A direct call of one of these
+# on any unit but "player" fails. (UnitCastingInfo / UnitChannelInfo stay direct: CastBar hands their secret
+# flag on untested, docs/facts/taint.md.) Hide Chat's engine keeps its own guards (rule 11).
+UNIT_ASKS = ["UnitGUID", "UnitName", "UnitCanAttack", "UnitCanAssist", "UnitIsDead", "UnitIsDeadOrGhost",
+             "UnitIsFriend", "UnitIsEnemy", "UnitIsPlayer", "UnitIsUnit", "UnitAffectingCombat", "UnitIsConnected",
+             "UnitInRange", "UnitLevel", "UnitClass", "UnitClassification", "UnitReaction", "UnitSelectionColor",
+             "UnitHealth", "UnitHealthMax", "UnitPower", "UnitPowerMax", "UnitCreatureType", "UnitIsTapDenied",
+             "GetRaidTargetIndex", "CheckInteractDistance", "IsItemInRange", "GetUnit"]
+
+
+def unit_ask_problems():
+    problems = []
+    for name in toc_files():
+        rel = name.replace("\\", "/")
+        if rel == "Core/Init.lua" or rel.startswith("Core/ChatHide/"):
+            continue
+        secure = False  # (inside a [[ ]] snippet: secure code, where the game answers for itself)
+        for number, line in enumerate((ADDON / rel).read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("--", 1)[0]
+            was = secure
+            if code.count("[[") > code.count("]]"):
+                secure = True
+            elif code.count("]]") > code.count("[["):
+                secure = False
+            if was or secure:
+                continue
+            for match in re.finditer(r'(?<![\w.:"\'])((?:C_TooltipInfo|C_Item)\.)?(' + "|".join(UNIT_ASKS) + r')\b', code):
+                fn = match.group(2)
+                if fn == "GetUnit" and match.group(1) != "C_TooltipInfo.":
+                    continue
+                if fn == "IsItemInRange" and match.group(1) not in (None, "C_Item."):
+                    continue
+                rest = code[match.end():].lstrip()
+                if rest.startswith("("):
+                    args = rest[1:].lstrip()
+                elif rest.startswith(","):
+                    args = rest[1:].lstrip()  # pcall(UnitClass, unit)
+                else:
+                    continue  # named, not called (a check that it exists)
+                if args.startswith('"player"') or args.startswith("'player'"):
+                    continue
+                problems.append(f"{rel}:{number}: {fn} on a unit the game may keep secret: ask through ns.Ask (Core/Init.lua)")
+    return problems
+
+
 # THE queue for "once the fight is over" (the restructure, step B2): ns.WhenSafe (Core/Safe.lua). A file
 # that catches up on PLAYER_REGEN_ENABLED by itself is on REGEN_WAITING, with how many lines of it name the
 # event; that list only shrinks. Listening to react to the fight's end itself (the bar's look, a log line,
@@ -1676,7 +1723,7 @@ def main():
     if args:
         tests = [test for test in tests if any(word in test.stem for word in args)]
     failed = 0
-    problems = source_problems() + luacheck_problems()
+    problems = source_problems() + luacheck_problems() + unit_ask_problems()
     for problem in problems:
         print("FAIL", problem)
     failed += 1 if problems else 0

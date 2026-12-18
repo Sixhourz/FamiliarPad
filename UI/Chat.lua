@@ -99,7 +99,7 @@ local function QuickLists()
 		table.insert(people, person)
 	end
 	for index = 1, 4 do
-		local name = UnitName("party" .. index)
+		local name = ns.Ask("UnitName", "party" .. index)
 		if name and not seen[name] then
 			table.insert(people, { name = name, how = CHAT_MSG_PARTY or "Party" })
 		end

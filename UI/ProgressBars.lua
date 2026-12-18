@@ -180,7 +180,7 @@ function PB.ReadPet()
 	if not max or max <= 0 then
 		return nil
 	end
-	return { now = now or 0, max = max, level = UnitLevel("pet") or 0 }
+	return { now = now or 0, max = max, level = ns.Ask("UnitLevel", "pet") or 0 }
 end
 
 -- What shows and what is drawn ----------------------------------------------------------------

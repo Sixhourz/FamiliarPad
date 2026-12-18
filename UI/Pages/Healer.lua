@@ -30,12 +30,12 @@ UI.HEALER_MOVES = {
 
 -- A unit's name, grey with what keeps a spell off them (dead, offline, out of range).
 function UI.HealerName(unit)
-	local name = unit and UnitName(unit)
+	local name = unit and ns.Ask("UnitName", unit)
 	if not name then
 		return nil
 	end
-	local why = (UnitIsDead and UnitIsDead(unit) and "Dead") or (UnitIsConnected and not UnitIsConnected(unit) and "Offline")
-		or (unit ~= "player" and UnitInRange and not UnitInRange(unit) and "Out of Range") or nil
+	local why = (ns.Ask("UnitIsDead", unit) and "Dead") or (ns.Ask("UnitIsConnected", unit) == false and "Offline")
+		or (unit ~= "player" and ns.Ask("UnitInRange", unit) == false and "Out of Range") or nil
 	if why then
 		return ("|cff9aa3ad%s · %s|r"):format(name, why), true
 	end

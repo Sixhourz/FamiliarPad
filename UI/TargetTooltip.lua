@@ -98,8 +98,7 @@ local function GameShowsTarget()
 	if not ok or unit == nil or ns.Secret(unit) then
 		return false
 	end
-	local same, answer = pcall(UnitIsUnit, unit, "target")
-	return same and not ns.Secret(answer) and answer == true
+	return ns.Ask("UnitIsUnit", unit, "target") == true
 end
 
 local function Blocked()

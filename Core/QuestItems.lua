@@ -27,7 +27,7 @@ local function Call(fn, ...)
 	if not ok then
 		return "error"
 	end
-	return tostring(a)
+	return ns.Secret(a) and "secret" or tostring(a)
 end
 
 local function ItemID(link)
@@ -75,9 +75,8 @@ end
 -- The quest ids the unit's tooltip names (its QuestTitle lines).
 local function TipQuests(unit)
 	local ids = {}
-	local data = C_TooltipInfo and C_TooltipInfo.GetUnit and C_TooltipInfo.GetUnit(unit)
 	local title = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.QuestTitle or 17
-	for _, line in ipairs(data and data.lines or {}) do
+	for _, line in ipairs(ns.UnitTipLines(unit)) do
 		if line.type == title and line.id then
 			ids[line.id] = true
 		end
@@ -86,8 +85,8 @@ local function TipQuests(unit)
 end
 
 local function CreatureID(unit)
-	local guid = UnitGUID(unit)
-	if not guid or ns.Secret(guid) then
+	local guid = ns.Ask("UnitGUID", unit)
+	if not guid then
 		return "?"
 	end
 	local kind, _, _, _, _, id = strsplit("-", guid)
@@ -120,9 +119,9 @@ function ns.QuestItemProbe(unit, items)
 			location and Call(use, location, unit, true) or "no location", location and Call(use, location, unit, false) or "no location",
 			item.questID and (tip[item.questID] and "yes" or "no") or "no quest",
 			item.logIndex and Call(IsQuestLogSpecialItemInRange, item.logIndex) or "no log item",
-			Call(C_Item and C_Item.IsItemInRange, item.itemID, unit)))
+			tostring(ns.Ask("C_Item.IsItemInRange", item.itemID, unit))))
 	end
-	return ("%s (%s, %s; tooltip quests %s): %s"):format(unit, tostring(ns.Unsecret(UnitName(unit))), CreatureID(unit),
+	return ("%s (%s, %s; tooltip quests %s): %s"):format(unit, tostring(ns.Ask("UnitName", unit)), CreatureID(unit),
 		#tipList > 0 and table.concat(tipList, " ") or "none", #parts > 0 and table.concat(parts, " · ") or "no quest items")
 end
 
@@ -155,10 +154,10 @@ local function Changed(unit)
 	if InCombatLockdown() or not ns.Logging("game") then
 		return
 	end
-	local guid = UnitExists(unit) and UnitGUID(unit) or nil
-	-- (A GUID can be secret, out of a fight too: the author's log, 18 Dec, a target's. It can't be
-	-- compared, so whether the unit is new can't be told: no line, and the next readable one is new.)
-	if ns.Secret(guid) then
+	-- (A GUID can be secret, out of a fight too: the author's log, 18 Dec, an enemy's in a dungeon. It
+	-- can't be compared, so whether the unit is new can't be told: no line, and the next readable one is new.)
+	local guid = UnitExists(unit) and ns.Ask("UnitGUID", unit) or nil
+	if UnitExists(unit) and not guid then
 		last[unit] = nil
 		return
 	end

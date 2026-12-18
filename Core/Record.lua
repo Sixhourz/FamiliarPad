@@ -29,12 +29,9 @@ ns.recorder = frame
 local running = false
 
 -- A yes/no the game may refuse or hide: "y", "n" or "?".
-local function Ask(fn, ...)
-	if type(fn) ~= "function" then
-		return "?"
-	end
-	local ok, value = pcall(fn, ...)
-	if not ok or ns.Secret(value) then
+local function Ask(name, ...)
+	local value = ns.Ask(name, ...)
+	if value == nil then
 		return "?"
 	end
 	return value and "y" or "n"
@@ -42,19 +39,19 @@ end
 
 -- What a unit is, without its name: "none", or words such as "enemy npc dead".
 local function Kind(unit)
-	if Ask(UnitExists, unit) ~= "y" then
-		return Ask(UnitIsGameObject, unit) == "y" and "object" or "none"
+	if Ask("UnitExists", unit) ~= "y" then
+		return Ask("UnitIsGameObject", unit) == "y" and "object" or "none"
 	end
 	local words = {}
-	if Ask(UnitCanAttack, "player", unit) == "y" then
+	if Ask("UnitCanAttack", "player", unit) == "y" then
 		table.insert(words, "enemy")
-	elseif Ask(UnitIsFriend, "player", unit) == "y" then
+	elseif Ask("UnitIsFriend", "player", unit) == "y" then
 		table.insert(words, "friend")
 	else
 		table.insert(words, "neutral")
 	end
-	table.insert(words, Ask(UnitIsPlayer, unit) == "y" and "player" or "npc")
-	if Ask(UnitIsDead, unit) == "y" then
+	table.insert(words, Ask("UnitIsPlayer", unit) == "y" and "player" or "npc")
+	if Ask("UnitIsDead", unit) == "y" then
 		table.insert(words, "dead")
 	end
 	return table.concat(words, " ")
@@ -79,11 +76,11 @@ function ns.InteractState()
 	local button, texture = GameInteract()
 	local parts = {
 		"target=" .. Kind("target"),
-		"interactable=" .. Ask(UnitIsInteractable, "target"),
-		"target loot=" .. Ask(UnitHasLootInteraction, "target"),
+		"interactable=" .. Ask("UnitIsInteractable", "target"),
+		"target loot=" .. Ask("UnitHasLootInteraction", "target"),
 		"soft interact=" .. Kind("softinteract"),
-		"in range=" .. Ask(UnitIsInInteractRange, "softinteract"),
-		"loot=" .. Ask(UnitHasLootInteraction, "softinteract"),
+		"in range=" .. Ask("UnitIsInInteractRange", "softinteract"),
+		"loot=" .. Ask("UnitHasLootInteraction", "softinteract"),
 		"soft enemy=" .. Kind("softenemy"),
 		"soft friend=" .. Kind("softfriend"),
 		"mouseover=" .. Kind("mouseover"),
@@ -342,8 +339,7 @@ local HANDLERS = {
 			return
 		end
 		local named = type(target) == "string" and not ns.Secret(target) and target ~= "" and target or nil
-		local ok, targetName = pcall(UnitName, "target")
-		targetName = ok and not ns.Secret(targetName) and targetName or nil
+		local targetName = ns.Ask("UnitName", "target")
 		local on = not named and "nobody" or (named == targetName and "the target" or "someone else")
 		ns.Log("game", "cast sent %s · on %s · target=%s", tostring(spell), on, Kind("target"))
 	end,

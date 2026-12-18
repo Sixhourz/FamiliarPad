@@ -19,17 +19,7 @@ local _, ns = ...
 
 ns.defaults.playerOptions = { on = true }
 
-local function Ask(name, ...)
-	local fn = _G[name]
-	if type(fn) ~= "function" then
-		return nil
-	end
-	local ok, value = pcall(fn, ...)
-	if not ok or (ns.Secret and ns.Secret(value)) then
-		return nil
-	end
-	return value
-end
+local Ask = ns.Ask -- (the game's answer, a secret one as nil: Core/Init.lua)
 
 -- Its part (Core/Lifecycle.lua): on while Gamepad mode is on and the switch is On, asleep in a fight.
 local part = ns.Part("PlayerOptions", { on = function() return ns.OptionsOn() end, fight = "sleep" })
