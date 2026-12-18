@@ -86,3 +86,10 @@
   Twin: tests/test_screenroom.lua "the World Map is a piece inside the bar"
   Twin: tests/test_screenroom.lua "A picks the Experience Bar up inside the bar"
   Twin: tests/test_screenroom.lua "Exit puts the Experience Bar back"
+
+## Gryphon Row's frame (18 Dec)
+
+- **Choice.** The frame goes round Gryphon Row's eight buttons alone, each in the keyboard bar's own slot
+  (group `slots = "keyboard"`) so the row reads as one solid box, and the buttons' pictures sit under the
+  frame, outside it: a frame round the pictures too cut them off in the game (the author's screenshot).
+  Twin: tests/test_barpresets.lua "a button's picture under the frame, clear of it"
