@@ -42,7 +42,7 @@ ADDON = TESTS.parent
 # Triangle on an item: UI/GameBind.lua). FamiliarPadBagMenu (the bag item menu's keys and its Feed Pet: UI/BagMenu.lua). FamiliarPadMinimapMenu (Minimap Settings' keys: UI/MinimapMenu.lua).
 # FamiliarPadTrackerMenu (Sort Quests' keys, beside the tracker: UI/TrackerMenu.lua).
 # FamiliarPadAddonButtons and FamiliarPadAddonButtonsOpen (Add-on Buttons' keys and its opener in a fight: UI/AddonButtons.lua).
-# FamiliarPadNewRank (New Rank Prompt's bare Cross and Circle while its plate shows: Core/NewRank.lua).
+# FamiliarPadNewRank (New Rank and New Spell Prompts' bare Cross and Circle while their plate shows: Core/NewRank.lua).
 # Named tooltips, one by one (GameTooltipTemplate finds its lines by the tooltip's name): the
 # Target Tooltip and the lines and health bar the template names after it.
 ALLOWED_GLOBALS = {"FamiliarPadDB", "FamiliarPadCharDB", "SLASH_FAMILIARPAD1", "SLASH_FAMILIARPAD2"}
