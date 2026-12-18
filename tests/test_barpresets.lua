@@ -184,7 +184,7 @@ function Run(ns)
 	equal(ns.db.progress.show, "padline", "Gryphon Row: FamiliarPad's experience bar")
 	local PB0 = ns.UI.ProgressBars
 	PB0.Apply()
-	check(PB0.OnBar() ~= nil and PB0.Frame():GetTop() <= frameArt:GetBottom() + 1, "along the bar's bottom")
+	check(PB0.OnBar() ~= nil and PB0.Thin() and PB0.Frame():GetTop() <= frameArt:GetBottom() + 1, "along the bar's bottom, the game's thin keyboard bar")
 	check(PB0.Frame():GetWidth() > frameArt:GetWidth(), "as wide as the gryphons reach")
 	local top, bottom = -math.huge, math.huge
 	for _, art in ipairs(Bar.arts) do
@@ -299,8 +299,7 @@ function Run(ns)
 	-- (In game, 17 Dec: "the experience bar isn't the classic one". Thin, it is the game's own keyboard bar's
 	-- look, Forever's "-Camelot" atlases.)
 	check(xp.classic and xp.classic:IsShown() and xp.classic.back:GetAtlas() == "UI-HUD-ExperienceBar-Background-Camelot"
-		and #xp.classic.marks == 19 and xp.classic.marks[1]:GetAtlas() == "UI-HUD-ExperienceBar-Divider" and not xp.classic.edge,
-		"thin: the game's keyboard experience bar, its 20 segments, no frame round it")
+		and xp.classic.edge:GetAtlas() == "UI-HUD-ExperienceBar-Frame-Camelot", "thin: the game's keyboard experience bar")
 	-- (The author, 18 Dec: L2 and R2 centred over their top rows.)
 	for set, spot in pairs({ LT = "lt", RT = "rt" }) do
 		local row = Bar.bars[set]

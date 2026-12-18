@@ -156,7 +156,7 @@ KNOWN_ATLASES = {
     # The game's keyboard experience bar, Forever's own (UI/ProgressBars.lua PB.CLASSIC, drawn thin on Classic):
     # the same atlas list, 1020x13 each.
     "UI-HUD-ExperienceBar-Background-Camelot",
-    "UI-HUD-ExperienceBar-Divider",
+    "UI-HUD-ExperienceBar-Frame-Camelot",
     "UI-HUD-ExperienceBar-Fill-Experience-Camelot",
     "UI-HUD-ExperienceBar-Fill-Rested-Camelot",
     "UI-HUD-ExperienceBar-Fill-Reputation-Camelot",

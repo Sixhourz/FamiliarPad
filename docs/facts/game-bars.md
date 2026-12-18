@@ -109,7 +109,6 @@
   Twin: tests/test_barpresets.lua "bars 2 and 3 where the game puts them"
 - **File.** Forever's keyboard experience bar has its own art: `UI-HUD-ExperienceBar-Background-Camelot`,
   `-Frame-Camelot` (a frame with the segments), `-Fill-Experience-Camelot`, `-Fill-Rested-Camelot`,
-  `-Fill-Reputation-Camelot`, 1020 by 13 (AtlasInfo.lua); 20 segments (STATUS_BAR_NUM_SEGMENTS), each mark
-  `UI-HUD-ExperienceBar-Divider` 3 wide (StatusBarDividerTemplate, statustrackingbartemplate.xml 7295560).
-  FamiliarPad's experience bar draws them when thin (Classic), the marks without the frame. Twin:
-  tests/test_barpresets.lua "thin: the game's keyboard experience bar, its 20 segments, no frame round it"
+  `-Fill-Reputation-Camelot`, 1020 by 13 (AtlasInfo.lua); its words centred 1 up in TextStatusBarText
+  (statustrackingbartemplate.xml 7295560). FamiliarPad's experience bar draws them when thin (Classic,
+  Gryphon Row). Twin: tests/test_barpresets.lua "thin: the game's keyboard experience bar"

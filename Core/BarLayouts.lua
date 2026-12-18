@@ -290,13 +290,14 @@ local function GryphonRow()
 		{ kind = "art", id = 6, art = "gryphon", x = gryphonX, y = gryphonY, size = 1, flip = true, order = "front" },
 		-- (On the frame's top over the face four, as a tab.)
 		{ kind = "extra", id = "plaque", x = (buttons[5].x + buttons[8].x) / 2 * size - 20, y = top + 12 },
-		{ kind = "extra", id = "experience", x = 0, y = bottom - 2 - EXPERIENCE_H / 2, w = 2 * gryphonX + 120 },
+		-- (The game's keyboard experience bar along the bottom, 17 high, thin.)
+		{ kind = "extra", id = "experience", x = 0, y = bottom - 2 - 17 / 2, w = 2 * gryphonX + 120, h = 17 },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
 		{ kind = "extra", id = "classActions", x = -(wide / 2) + 138, y = 150 },
 	} }
 	-- (All raised so what it draws, the gryphons' heads (76) to the experience bar's bottom, sits round the
 	-- bar's middle: the bar's box is round its middle, and goes no further than they do.)
-	local raise = ((bottom - 2 - EXPERIENCE_H) + (gryphonY + 70)) / -2
+	local raise = ((bottom - 2 - 17) + (gryphonY + 70)) / -2
 	for _, piece in ipairs(layout.pieces) do
 		if piece.id ~= "classActions" then
 			piece.y = piece.y + raise
