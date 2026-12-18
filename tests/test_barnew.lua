@@ -1,7 +1,7 @@
 -- A bar layout from nothing, more of the game's art, the Diamond Frame, the four whole bars, and the experience
 -- bar's own place (17 Dec; project files FamiliarPad/bar-builder/BRIEF-NEW-BAR.md, its promises):
 --   1  an empty bar layout saves, picks and draws nothing without an error, in play and in Customize Bar
---   2  New Bar Layout makes one under the typed name, never over a name in use; Undo takes exactly it away
+--   2  New Button Layout makes one under the typed name, never over a name in use; Undo takes exactly it away
 --   4  a starter under the pointer is never saved; chosen, it is saved once; leaving the list drops the trial
 --   5  More Buttons adds and takes away exactly its buttons, the others in place, each showing its action
 --   6  every new piece draws at its size and flips where Flip is offered
@@ -10,7 +10,7 @@
 --   10 Heavy Bronze, Battle Bar, Dragon and Stone Row: drawn without overlap at the three sizes, inside the
 --      screen, showing the held set's actions, duplicated and customized; no setting held
 --   11 moving the experience bar in Edit Mode on Classic keeps it there; the bar layout is untouched
---   12 Place back to Bar Layout's Spot: on the spot, its width, following the bar
+--   12 Place back to Button Layout's Spot: on the spot, its width, following the bar
 --   13 The Game's Bars on Classic sticks; no pick changes it back
 -- (3, the last group and the question on leaving, is in test_barbuilder.lua; 8 in test_padoff_clean.lua.)
 
@@ -114,23 +114,23 @@ function Run(ns)
 		end
 	end
 
-	-- 2 and 1. New Bar Layout, on Interface › Bar: a free name offered, an empty layout opened in Customize Bar.
+	-- 2 and 1. New Button Layout, on Interface › Bar: a free name offered, an empty layout opened in Customize Bar.
 	M.Pick("Row")
 	M.Copy("Row", "My Bar")
 	local myBar = Text(M.Get("My Bar"))
 	UI.Open("Interface", "Bar")
 	local page = UI.CurrentPage()
 	page:Show()
-	local new = Find(page, "New Bar Layout")
-	check(new ~= nil and UI.RowShown(new), "Your Bar Layouts has New Bar Layout")
-	local _, newAt = Find(page, "New Bar Layout")
+	local new = Find(page, "New Button Layout")
+	check(new ~= nil and UI.RowShown(new), "Your Button Layouts has New Button Layout")
+	local _, newAt = Find(page, "New Button Layout")
 	local _, dupAt = Find(page, "Duplicate")
-	check(newAt < dupAt, "first under Your Bar Layouts, before Duplicate")
+	check(newAt < dupAt, "first under Your Button Layouts, before Duplicate")
 	equal(new.get(), "Start Empty \226\128\186", "its value: Start Empty ›")
 	new.open()
 	local box = UI.TextBox()
 	check(box:IsShown() and box.name:IsShown(), "the one-line name box")
-	equal(box.title:GetText(), "New Bar Layout", "titled New Bar Layout")
+	equal(box.title:GetText(), "New Button Layout", "titled New Button Layout")
 	equal(box.name:GetText(), "My Bar 2", "a free name offered: My Bar is taken")
 	check(box.hints:GetText():find("Create", 1, true) ~= nil, "its button says Create")
 	box.name:SetText("My Bar")
@@ -146,7 +146,7 @@ function Run(ns)
 	check(Row("Experience Bar") == nil, "never the Experience Bar")
 	local _, menuRow = Row("Menu Buttons")
 	equal(menuRow.get(), "Add", "an extra not on the bar: Add")
-	equal(EM.State().pieces[1].name, "Empty Bar Layout", "one box on an empty bar layout, Empty Bar Layout")
+	equal(EM.State().pieces[1].name, "Empty Button Layout", "one box on an empty bar layout, Empty Button Layout")
 	check(EM.State().pieces[2] == nil or not B.Owns(EM.State().pieces[2]), "and no other of the bar's")
 	local drew = pcall(function()
 		Bar.Update(true)
@@ -175,11 +175,11 @@ function Run(ns)
 	check(B.Open(), "Customize Bar again on the empty bar layout")
 	Settle()
 	MOCK.Pad("PAD2")
-	contains(EM.Overlay().head.line:GetText() or "", "Nothing on this bar layout yet.", "the line: nothing on it yet")
+	contains(EM.Overlay().head.line:GetText() or "", "Nothing on this Button Layout yet.", "the line: nothing on it yet")
 	equal(Hint("top"), "Add Piece", "Triangle: Add Piece")
 	equal(Hint("right"), "Back", "Circle: Back")
 	local _, why = K.UndoLeft()
-	equal(why, "New Bar Layout", "Undo is kept for New Bar Layout")
+	equal(why, "New Button Layout", "Undo is kept for New Button Layout")
 
 	-- 4. Add Group: the starter under the pointer is drawn, never saved; B drops it; A saves it once.
 	MOCK.Pad("PAD4")
@@ -207,7 +207,7 @@ function Run(ns)
 	equal(E.MorePick(twelve), "all", "with {lb} {rb} {l3} {r3}")
 	equal(E.ButtonsPick(twelve), "both", "Buttons doesn't read Custom for them")
 	check(B.State().panel == nil, "the lists close")
-	equal(select(2, K.UndoLeft()), "New Bar Layout", "the change keeps New Bar Layout's Undo, which names it")
+	equal(select(2, K.UndoLeft()), "New Button Layout", "the change keeps New Button Layout's Undo, which names it")
 	-- A Copy: the group the pointer is on, under it, never over it.
 	MOCK.Pad("PAD4")
 	GoTo("Group")
@@ -227,7 +227,7 @@ function Run(ns)
 	page = UI.CurrentPage()
 	page:Show()
 	local undo = Find(page, "Undo")
-	contains(undo.get(), "New Bar Layout", "the Undo row names New Bar Layout")
+	contains(undo.get(), "New Button Layout", "the Undo row names New Button Layout")
 	undo.open()
 	check(M.Get("My Bar 2") == nil, "Undo: the new bar layout is gone")
 	equal(Text(M.Get("My Bar")), myBar, "My Bar stays as it was")
@@ -474,7 +474,7 @@ function Run(ns)
 	Settle()
 	check(PB.OnBar() ~= nil, "Classic: the experience bar on its spot")
 	check(xp.rows[1].shown(), "its Place row shows while the bar layout offers a spot")
-	equal(xp.rows[1].get(), "Bar Layout's Spot", "Place: Bar Layout's Spot")
+	equal(xp.rows[1].get(), "Button Layout's Spot", "Place: Button Layout's Spot")
 	local classic = Text(M.Get("Classic"))
 	local undoBefore = Text(ns.char.barUndo)
 	xp.Set(xp, 100, -200)
@@ -492,7 +492,7 @@ function Run(ns)
 	-- 12. Back on the spot: its width, following the bar.
 	xp.rows[1].change(1)
 	Settle()
-	check(PB.OnBar() ~= nil, "Place: Bar Layout's Spot again")
+	check(PB.OnBar() ~= nil, "Place: Button Layout's Spot again")
 	local spot = Bar.extras.experienceHolder
 	local sl, sr = Edges(spot)
 	local fl, fr = Edges(PB.Frame())
@@ -605,7 +605,7 @@ function Run(ns)
 	M.Pick("Row")
 	M.Delete("Lists")
 
-	-- New Bar Layout refused (a save the model turns down): the earlier Undo is left as it was.
+	-- New Button Layout refused (a save the model turns down): the earlier Undo is left as it was.
 	if EM.State() then EM.Leave(true) end
 	K.Before("Duplicate", "Row")
 	local undoWas = ns.char.barUndo
@@ -615,13 +615,13 @@ function Run(ns)
 	UI.Open("Interface", "Bar")
 	local page2 = UI.CurrentPage()
 	page2:Show()
-	Find(page2, "New Bar Layout").open()
+	Find(page2, "New Button Layout").open()
 	local box2 = UI.TextBox()
 	box2.name:SetText("Refused")
 	box2.name:GetScript("OnEnterPressed")(box2.name)
 	Settle()
 	M.Save = realSave
 	check(M.Get("Refused") == nil, "refused: nothing made")
-	check(ns.char.barUndo == undoWas, "a refused New Bar Layout leaves the earlier Undo as it was")
+	check(ns.char.barUndo == undoWas, "a refused New Button Layout leaves the earlier Undo as it was")
 	if UI.WindowScreen.IsOpen() then UI.Toggle() end
 end

@@ -1,4 +1,4 @@
--- The Bar Layout list and keeping bar layouts (Bar Builder lane B: Interface › Bar, Core/BarKeep.lua, the bar
+-- The Button Layout list and keeping bar layouts (Bar Builder lane B: Interface › Bar, Core/BarKeep.lua, the bar
 -- layout in Core/Profiles.lua). The done test's twin lines it holds: the list's pointer shows each bar layout
 -- on the real bar and changes no setting, Choose uses it (R2, the bundle rule); Used By (R13); Rename, Share,
 -- Import, Delete and Undo (R12, promise 6); twenty bad import codes each change nothing and name a rule and a
@@ -60,18 +60,18 @@ function Run(ns)
 	MOCK.Fire("PLAYER_ENTERING_WORLD", false, false)
 	MOCK.uiParentSize = { 1920, 1080 }
 
-	-- 1. Interface › Bar: Bar Layout and its rows; the old Layout and Show All Bars are gone.
+	-- 1. Interface › Bar: Button Layout and its rows; the old Layout and Show All Bars are gone.
 	UI.Open("Interface", "Bar")
 	local page = UI.CurrentPage()
-	local bar, barAt = Find(page, "Bar Layout")
-	check(bar ~= nil, "Interface › Bar has Bar Layout")
+	local bar, barAt = Find(page, "Button Layout")
+	check(bar ~= nil, "Interface › Bar has Button Layout")
 	check(Find(page, "Layout") == nil and Find(page, "Show All Bars") == nil, "Layout and Show All Bars are gone")
-	equal(UI.RowValue(bar), "Cross", "Bar Layout: Cross at first")
+	equal(UI.RowValue(bar), "Cross", "Button Layout: Cross at first")
 	local shown = Shown(page)
-	check(shown:find("Bar Layout, Customize Bar, Quick Bind, Used By, New Bar Layout, Duplicate, Import, Size", 1, true) ~= nil,
-		"in order: Bar Layout, Customize Bar, Quick Bind, Used By; Your Bar Layouts holds New Bar Layout, Duplicate and Import (" .. shown .. ")")
+	check(shown:find("Button Layout, Customize Bar, Quick Bind, Used By, New Button Layout, Duplicate, Import, Size", 1, true) ~= nil,
+		"in order: Button Layout, Customize Bar, Quick Bind, Used By; Your Button Layouts holds New Button Layout, Duplicate and Import (" .. shown .. ")")
 	check(not shown:find("Undo", 1, true), "no Undo row while there is nothing to undo")
-	check(page.sub:find("bar layout", 1, true) ~= nil, "the page says what it is for now")
+	check(page.sub:find("Button Layout", 1, true) ~= nil, "the page says what it is for now")
 
 	-- 2. Left / Right leave it alone; only the list changes it.
 	UI.Select(page, barAt)
@@ -95,7 +95,7 @@ function Run(ns)
 	page.frame = nil
 	UI.Open("Interface", "Bar")
 	page = UI.CurrentPage()
-	bar, barAt = Find(page, "Bar Layout")
+	bar, barAt = Find(page, "Button Layout")
 	UI.Select(page, barAt)
 	MOCK.Pad("PAD1")
 	check(UI.ChoiceListShown(), "Cross opens the list")
@@ -118,9 +118,9 @@ function Run(ns)
 	equal((M.Shown()), "Row", "no preview left behind")
 	equal(setting, "On", "the setting it holds goes with it")
 	local held, heldAt = Find(page, "Double Tap {lt} / {rt}")
-	check(held ~= nil and UI.RowShown(held), "a row under Bar Layout names the setting it turned on")
-	check(heldAt > barAt and heldAt < select(2, Find(page, "Customize Bar")), "under Bar Layout, with the other settings held")
-	equal(UI.RowValue(held), "On · Set by This Bar Layout", "with its value and why")
+	check(held ~= nil and UI.RowShown(held), "a row under Button Layout names the setting it turned on")
+	check(heldAt > barAt and heldAt < select(2, Find(page, "Customize Bar")), "under Button Layout, with the other settings held")
+	equal(UI.RowValue(held), "On · Set by This Button Layout", "with its value and why")
 	MOCK.Pad("PAD1")
 	MOCK.Pad("PADDUP")
 	MOCK.Pad("PAD1")
@@ -151,7 +151,7 @@ function Run(ns)
 	UI.Open("Interface", "Bar")
 	page = UI.CurrentPage()
 
-	-- 6. The player's own: first under Yours, then Ready-Made; Your Bar Layouts' four rows.
+	-- 6. The player's own: first under Yours, then Ready-Made; Your Button Layouts' four rows.
 	K.Before("Customize Bar", "Cross") -- (what Customize Bar does before its first change)
 	local copy = M.Copy("Cross")
 	K.Made(copy) -- (and what it tells Undo once the copy is made)
@@ -178,7 +178,7 @@ function Run(ns)
 	check(not list.lines[1].bg:IsShown(), "a heading never has the focus")
 	MOCK.Pad("PAD2")
 	shown = Shown(page)
-	check(shown:find("New Bar Layout, Duplicate, Rename, Share, Import, Delete", 1, true) ~= nil, "own picked: New Bar Layout, Duplicate, Rename, Share, Import, Delete (" .. shown .. ")")
+	check(shown:find("New Button Layout, Duplicate, Rename, Share, Import, Delete", 1, true) ~= nil, "own picked: New Button Layout, Duplicate, Rename, Share, Import, Delete (" .. shown .. ")")
 
 	-- 7. Undo: the copy goes, the pick is back.
 	-- (Meanwhile another bar layout comes in by another way: a profile, another character. Not Undo's.)
@@ -423,7 +423,7 @@ function Run(ns)
 			page = UI.CurrentPage()
 			local where = ("%dx%d%s"):format(size[1], size[2], docked and ", docked" or "")
 			check(UI.RowShown(Find(page, "Undo")) and UI.RowShown(Find(page, "Double Tap {lt} / {rt}"))
-				and UI.RowShown(Find(page, "Rename")), where .. ": every row of Bar Layout shows")
+				and UI.RowShown(Find(page, "Rename")), where .. ": every row of Button Layout shows")
 			for index = 1, #page.rows do
 				if UI.RowShown(page.rows[index]) then
 					UI.Select(page, index)
@@ -434,7 +434,7 @@ function Run(ns)
 					end
 				end
 			end
-			UI.Select(page, (select(2, Find(page, "Bar Layout"))))
+			UI.Select(page, (select(2, Find(page, "Button Layout"))))
 			UI.RowPad(page, "bottom")
 			MOCK.Flush()
 			MOCK.ResolveLayout()

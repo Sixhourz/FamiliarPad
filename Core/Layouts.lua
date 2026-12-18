@@ -75,12 +75,18 @@ function Layouts.Keep(name)
 		places[piece.id] = ns.CopyTable(piece.Remember())
 	end
 	ns.db.layoutPlaces[name] = places
+	ns.ScreenLayouts.Keep(name) -- (and its Button Layout and look: a Screen Layout, Core/ScreenLayouts.lua)
 end
 
 local function PutBack(name)
 	local places = name and ns.db.layoutPlaces[name]
-	if not places or InCombatLockdown() then
+	if InCombatLockdown() then
 		return false
+	end
+	-- (Its look and Button Layout first: a Button Layout's spot is where a piece's place may say to sit.)
+	local screen = ns.ScreenLayouts.PutBack(name)
+	if not places then
+		return screen
 	end
 	for _, piece in ipairs(OwnPieces()) do
 		if places[piece.id] ~= nil then
@@ -277,6 +283,61 @@ function Layouts.New(copy)
 	return name
 end
 
+-- An imported Screen Layout (Core/ScreenLayouts.lua): a new account layout named name, the first preset with
+-- the given pieces in place of its own, kept after the last account one. Not switched to. True, or nil and why.
+function Layouts.Add(name, systems)
+	if InCombatLockdown() then
+		return nil, "in combat"
+	end
+	if not (C_EditMode and C_EditMode.GetLayouts and C_EditMode.SaveLayouts) then
+		return nil, "no C_EditMode"
+	end
+	local room, full = Layouts.Room()
+	if not room then
+		return nil, full
+	end
+	local problem = Layouts.NameProblem(name)
+	if problem then
+		return nil, problem
+	end
+	local saved = C_EditMode.GetLayouts()
+	local presets = Presets()
+	local layout = ns.CopyTable(presets[1] or { systems = {} })
+	layout.systems = layout.systems or {}
+	for _, system in ipairs(systems or {}) do
+		local found = false
+		for index, own in ipairs(layout.systems) do
+			if own.system == system.system and own.systemIndex == system.systemIndex then
+				layout.systems[index], found = ns.CopyTable(system), true
+			end
+		end
+		if not found then
+			table.insert(layout.systems, ns.CopyTable(system))
+		end
+	end
+	layout.layoutType = Enum.EditModeLayoutType.Account
+	layout.layoutName = name
+	local at = 1
+	saved.layouts = saved.layouts or {}
+	for index, other in ipairs(saved.layouts) do
+		if other.layoutType == Enum.EditModeLayoutType.Account then
+			at = index + 1
+		end
+	end
+	table.insert(saved.layouts, at, layout)
+	-- (The one in use keeps its index: it moves down one if it was a saved one after this.)
+	local active = saved.activeLayout
+	if active and active >= #presets + at then
+		active = active + 1
+	end
+	Write(saved, active)
+	if C_EditMode.OnLayoutAdded then
+		C_EditMode.OnLayoutAdded(#presets + at, false, false)
+	end
+	ns.Log("ui", "layouts: added %s", name)
+	return true
+end
+
 local function Saved(index)
 	local saved = C_EditMode.GetLayouts()
 	local layout = saved.layouts and saved.layouts[index - #Presets()]
@@ -302,6 +363,7 @@ function Layouts.Rename(index, name)
 	layout.layoutName = name
 	Write(saved, saved.activeLayout)
 	ns.db.layoutPlaces[name], ns.db.layoutPlaces[old] = ns.db.layoutPlaces[old], nil
+	ns.ScreenLayouts.Renamed(old, name)
 	if ns.db.layoutInUse == old then
 		ns.db.layoutInUse = name
 	end
@@ -323,6 +385,7 @@ function Layouts.Delete(index)
 		C_EditMode.OnLayoutDeleted(index)
 	end
 	ns.db.layoutPlaces[layout.layoutName] = nil
+	ns.ScreenLayouts.Deleted(layout.layoutName)
 	if ns.db.layoutInUse == layout.layoutName then
 		ns.db.layoutInUse = nil -- (gone: the next one in use keeps the places as they are)
 	end

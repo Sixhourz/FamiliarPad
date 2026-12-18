@@ -395,13 +395,16 @@ local function Hints()
 		if piece then
 			table.insert(list, { "top", piece.own and "Reset To Default" or "Undo" })
 		end
-		if piece and piece.id == "bar" and UI.BarBuilder then
-			table.insert(list, { "rb", "Customize" }) -- (inside the bar: its groups and art, the rest still movable)
-		end
 		-- (Menu still leaves as Back does; the tab names Back alone, so its prompts fit one row: the author,
 		-- 12 Dec, "it won't be this big and annoying will it?")
 		-- ({r3} still shows the grid; its prompt gave its room to the panel's, which has Show Grid.)
-		table.insert(list, { "view", "Next Piece" })
+		if piece and piece.id == "bar" and UI.BarBuilder then
+			-- (Inside the bar: its groups and art, the rest still movable. On the bar it takes Next Piece's room,
+			-- which View still does, so the row stays one at 1280 x 800.)
+			table.insert(list, { "rb", "Customize" })
+		else
+			table.insert(list, { "view", "Next Piece" })
+		end
 		table.insert(list, { "right", "Back" })
 	end
 	if not state.unsaved and not state.options and not (hosted and state.host.Busy(state)) then
@@ -1273,6 +1276,7 @@ local function GoOut()
 	if not state then
 		return
 	end
+	Say("") -- (Customize Bar's last words stay inside the bar)
 	for piece in pairs(own) do
 		state.moved[piece], state.places[piece] = nil, nil
 	end

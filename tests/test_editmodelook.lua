@@ -181,7 +181,7 @@ function Run(ns)
 		local tall = overlay.head:GetHeight() + overlay.tab:GetHeight()
 		check(tall <= 2 * UI.HintRow.ICON + UI.HintRow.ROW_GAP + 2 * UI.HintRow.PAD + UI.FRAME.top + 8,
 			("slim at %dx%d: %d tall"):format(size[1], size[2], tall))
-		if size[1] >= 1900 then
+		if size[1] >= 1900 or (size[1] == 1280 and size[2] == 800) then
 			check(overlay.tab:GetHeight() <= UI.HintRow.ICON + 2 * UI.HintRow.PAD + 1,
 				("one row of prompts at %dx%d (%d tall)"):format(size[1], size[2], overlay.tab:GetHeight()))
 		end

@@ -200,11 +200,12 @@ local function Paint()
 			line.head:SetText(row.words)
 		elseif row.kind == "layout" then
 			Cell(a, "box")
-			a.text:SetText("Layout:")
+			-- (A Screen Layout: the game's layout and what FamiliarPad keeps with it, Core/ScreenLayouts.lua.)
+			a.text:SetText("Screen Layout:")
 			a.text:SetTextColor(C.title[1], C.title[2], C.title[3], 1)
 			a.box:ClearAllPoints()
-			a.box:SetPoint("LEFT", 96, 0)
-			a.box:SetWidth(220)
+			a.box:SetPoint("LEFT", 124, 0)
+			a.box:SetWidth(192)
 			a.value:SetText(inUse and inUse.name or "?")
 		elseif row.kind == "grid" then
 			Cell(a, "check")
@@ -399,6 +400,9 @@ local function ListEntries()
 		{ words = ns.GameText("HUD_EDIT_MODE_COPY_LAYOUT", "Copy Layout"), act = "copy" },
 		{ words = ns.GameText("HUD_EDIT_MODE_RENAME_LAYOUT", "Rename Layout"), act = "rename", off = not saved },
 		{ words = ns.GameText("HUD_EDIT_MODE_DELETE_LAYOUT", "Delete Layout"), act = "delete", off = not saved },
+		-- (The whole screen as one code: Core/ScreenLayouts.lua.)
+		{ words = "Share Layout", act = "share" },
+		{ words = "Import Layout", act = "import" },
 	}
 	for _, action in ipairs(actions) do
 		table.insert(entries, action)
@@ -432,7 +436,7 @@ local function SwitchTo(entry)
 		UI.EditMode.PutBackAll()
 		local ok, why = Layouts.Use(entry.index)
 		if ok then
-			Say(("Layout: %s."):format(entry.name))
+			Say(("Screen Layout: %s."):format(entry.name))
 		end
 		Done(ok, why)
 	end
@@ -463,7 +467,7 @@ local function Act(entry)
 			UI.EditMode.PutBackAll()
 			local name, why = Layouts.New(entry.act == "copy")
 			if name then
-				Say(("Layout: %s."):format(name))
+				Say(("Screen Layout: %s."):format(name))
 			end
 			Done(name, why)
 		end
@@ -483,11 +487,31 @@ local function Act(entry)
 			text = (text or ""):gsub("^%s+", ""):gsub("%s+$", "")
 			local name, why = Layouts.Rename(index, text)
 			if name then
-				Say(("Layout: %s."):format(name))
+				Say(("Screen Layout: %s."):format(name))
 			end
 			Done(name, why)
 			Paint()
 		end, "Save", 30)
+	elseif entry.act == "share" then
+		local code = ns.ScreenLayouts.Code(inUse.name)
+		UI.ShowText("Share: " .. inUse.name, code or "",
+			"The whole screen: where every piece sits, the look and the Button Layout, not your binds or rings. The text is selected: copy it with Ctrl+C (on a Steam Deck, the Steam keyboard's copy).")
+	elseif entry.act == "import" then
+		UI.AskText("Import a Screen Layout",
+			"Paste a FamiliarPad screen layout's code, then {bottom} (or Enter). Ctrl+V pastes. It is added as a new layout, never over one of yours, and fitted to your screen.",
+			function(text)
+				if not st then
+					return
+				end
+				local name, why, next = ns.ScreenLayouts.Import(text)
+				if name then
+					Say(("Imported as %s. Pick it in this list to use it."):format(name))
+				else
+					Say(("Not imported: %s. %s"):format(tostring(why), next or ""))
+				end
+				Rebuild()
+				Paint()
+			end, "Import")
 	elseif entry.act == "delete" then
 		local index, name = inUse.index, inUse.name
 		local changes = UI.EditMode.Changes()

@@ -159,17 +159,17 @@ function K.Read(code)
 		return Refuse("there is no code", "Paste the whole code, starting at " .. PREFIX)
 	end
 	if #code > MOST_LETTERS then
-		return Refuse("the code is too long to be a bar layout", "Copy the whole code again: it may have been added to.")
+		return Refuse("the code is too long to be a Button Layout", "Copy the whole code again: it may have been added to.")
 	end
 	code = code:gsub("%s", "")
 	if code == "" then
 		return Refuse("there is no code", "Paste the whole code, starting at " .. PREFIX)
 	end
 	if code:sub(1, #PROFILE_PREFIX) == PROFILE_PREFIX then
-		return Refuse("it is a profile's code, not a bar layout's", "Import it on Profiles, under Share.")
+		return Refuse("it is a profile's code, not a Button Layout's", "Import it on Profiles, under Share.")
 	end
 	if code:sub(1, #PREFIX) ~= PREFIX then
-		return Refuse("it is not a FamiliarPad bar layout's code", "Copy the whole code, starting at " .. PREFIX)
+		return Refuse("it is not a FamiliarPad Button Layout's code", "Copy the whole code, starting at " .. PREFIX)
 	end
 	local value = ns.DecodeText(code, #PREFIX + 1)
 	if type(value) ~= "table" or type(value.layout) ~= "table" then

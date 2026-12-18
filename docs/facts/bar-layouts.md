@@ -67,7 +67,7 @@
 - **Choice.** No bar layout sets, holds or records which experience bar shows (Experience Bar › Show is the
   player's alone; picking Classic or Gryphon Row never switches it: the author's card, 17 Dec). A bar layout
   only offers a spot (its `experience` extra: Classic's between its rows, Gryphon Row's along the bottom);
-  the experience bar's own Place setting, "Bar Layout's Spot" or "Own Place", says whether it sits there.
+  the experience bar's own Place setting, "Button Layout's Spot" or "Own Place", says whether it sits there.
   Moving it in Edit Mode makes it Own Place and never touches the bar layout. An old hold in force was
   dropped at the upgrade with the setting left as it showed. This replaces the 16 Dec rule that Classic set
   FamiliarPad's experience bar.
