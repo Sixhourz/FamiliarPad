@@ -152,7 +152,7 @@ function ns.Snapshot()
 end
 
 -- Puts a profile into the spec in use. Out of a fight only; returns false if not.
-function ns.ApplyProfile(snapshot, why)
+local function Apply(snapshot, why)
 	if InCombatLockdown() then
 		ns.Print("Profiles change after the fight.")
 		return false
@@ -236,6 +236,7 @@ function ns.ApplyProfile(snapshot, why)
 		for group, binds in pairs(snapshot.allBinds) do
 			if group ~= current and type(binds) == "table" then
 				ns.char.binds[group] = Copy(binds)
+				ns.char.sharedIn[group] = nil -- (the merge marks the account's again: Core/Shared.lua)
 			end
 		end
 	end
@@ -244,6 +245,14 @@ function ns.ApplyProfile(snapshot, why)
 	end
 	ns.Log("bind", "profile: %s", why or "applied")
 	return true
+end
+-- (Its binds go in one by one through ns.SetBind; the account's shared ones are merged back once, at the
+-- end: Core/Shared.lua.)
+function ns.ApplyProfile(snapshot, why)
+	if ns.SharedHold then
+		return ns.SharedHold(Apply, snapshot, why)
+	end
+	return Apply(snapshot, why)
 end
 
 -- Reset Everything's own part (the settings are UI/Reset.lua's): this character's binds in every
@@ -254,6 +263,7 @@ function ns.ResetSetup()
 	for group in pairs(ns.char.binds) do
 		if group ~= current then
 			ns.char.binds[group] = nil
+			ns.char.sharedIn[group] = nil -- (Core/Shared.lua)
 		end
 	end
 	-- (This spec's binds, rings and layout the way a copied profile goes in: one way for both.)

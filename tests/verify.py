@@ -1057,6 +1057,7 @@ ALWAYS_PARTS = {
     "Check": "a diagnostic: /fpad check, in both modes",
     "Recorder": "a diagnostic: the recorder logs presses in both modes",
     "CopyBox": "a diagnostic: the copy box of /fpad debug and /fpad check, in both modes",
+    "Shared": "saved settings: a character from before shared binds is met at its login in both modes",
 }
 # (What a part's file calls through its doors instead: part.On, part.Listen, part.Hook, part.HookScript,
 # part.Command, part.After, part.Ticker, part.on. Work that must wait for a fight's end: ns.WhenSafe.)

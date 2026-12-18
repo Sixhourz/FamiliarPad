@@ -50,12 +50,17 @@ function ns.Binds(group)
 	if binds and whole[binds] and binds[""] then
 		return binds
 	end
+	local made = binds == nil
 	binds = binds or {}
 	all[group] = binds
 	for _, layer in ipairs(ns.BIND_LAYERS) do
 		binds[layer] = binds[layer] or {}
 	end
 	whole[binds] = true
+	-- (A spec's binds made now: the account's shared actions in, Core/Shared.lua.)
+	if made and ns.SharedMerge then
+		ns.SharedMerge(group)
+	end
 	return binds
 end
 
@@ -73,6 +78,11 @@ function ns.SetBind(layer, spot, which, action, group)
 	assert(action == nil or ns.ValidAction(action), "not an action")
 	local binds = ns.Binds(group)
 	local entry = binds[layer][spot] or {}
+	-- (Shared binds, Core/Shared.lua: whether this field came from the account, and whether the game's
+	-- slot held this button's In Combat action, read before the write.)
+	local before = ns.SharedAfterBind and { tagged = ns.SharedTagged(layer, spot, which, group),
+		slot = which == "combat" and ns.CrossbarAction and ns.CrossbarAction(layer, spot) ~= nil
+		and (group == nil or group == ns.TalentGroup()) }
 	-- The game's own face actions are actions like any other, one per button (the author, 11 Dec: "the
 	-- full gamepad should be rebindable"; Inspect came back on Y once the spell over it moved).
 	-- Something put on a bare face button takes the game's action off it, and it stays off when
@@ -101,6 +111,9 @@ function ns.SetBind(layer, spot, which, action, group)
 		ns.SetCrossbar(layer, spot, action)
 	end
 	ns.Log("bind", "%s %s: %s", ns.BindName(layer, spot), which, ns.ActionText(action))
+	if before then
+		ns.SharedAfterBind(layer, spot, which, group, before)
+	end
 	if ns.ApplyBinds then
 		ns.ApplyBinds("bind changed")
 	end

@@ -621,6 +621,10 @@ local function Rebind(from, to)
 			end
 		end
 	end
+	-- (Every character's shared binds of it too: Core/Shared.lua.)
+	if ns.SharedRebindRing then
+		ns.SharedRebindRing(from, to)
+	end
 end
 
 -- A ring copied into the other place (or `account` when given): its name, slices and options.

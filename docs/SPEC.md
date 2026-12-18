@@ -168,37 +168,51 @@ Open the Talents or Spellbook beside it: the map stays put. Go to the full map a
 mob and open the map: still there, no error. Edit Mode, World Map, Triangle, Save and Exit: the map opens
 where the game puts it. Gamepad mode off: the game's place.
 
-## Starter Set for new characters (approved 18 Dec, card "My starter set")
+## Shared binds, as the game shares key bindings (approved 18 Dec, card "Match the game")
 
-**Scope.** Settings are the account's already; binds and the Button Layout picked are each character's. A
-Starter Set gives a new character the player's usual buttons without carrying one class's spells to
-another (Controller Forever's Default Keybinds work the same way: class abilities left out, new characters
-start with them). Profiles › New Characters › Starter Set saves it from the spec in use; a character's
-first login with FamiliarPad gets it. Not in scope: putting it on characters that already have a saved
-file, rings' contents, per-character settings (Hide Chat, Immersion, Interact's Attack line).
+**Scope.** The game keeps key bindings for the whole account (Options › Keybindings, with a Character
+Specific Keybindings tick box for a character that wants its own) and action bars for each character.
+FamiliarPad does the same with its binds: an action every character can use is the account's, a spell is the
+character's. ConsolePort works this way too (its binds are the game's own binding sets). This replaces the
+Starter Set of earlier the same day. Not in scope: rings' contents, per-character settings (Hide Chat,
+Immersion, Interact's Attack line), the game's action slots (the crossbar).
+
+Words: a **shared** action is one every character can use: a game command, a special action, an item, a
+quick chat phrase, an account macro, or a ring every character has (My Account rings, Quick Chat, Food and
+Drink, Potions and Bandages, Quest Items, Raid Target Icons). Spells, character macros, class and pet rings
+and a character's own rings are the character's.
 
 **Promises.**
-1. Starter Set › Save keeps, for the whole account, the spec in use's Button Layout and its binds that aren't
-   spells, after a box that says how many binds go in and how many are left out. Kept: game commands,
-   special actions, items, quick chat phrases, account macros (not character macros), and rings every
-   character has (My Account rings, Quick Chat, Food and Drink, Potions and Bandages, Quest Items, Raid
-   Target Icons). Left out: spells, character macros, class and pet rings, the character's own rings.
-   Button rules keep only their actions that are kept. A default taken off a button stays off; a game
-   face action that only left for a spell comes back.
-2. A character's first login with FamiliarPad (no saved file for it) gets the Starter Set in the spec in
-   use: its Button Layout picked and its binds put in, as Saved Profile › Copy puts a profile in. One chat line
-   says so. Undo on Profiles takes it off for 10 minutes. Its other spec gets it the first time it is used,
-   if nothing is bound there yet.
-3. Buttons the Starter Set leaves empty keep what the game put there (the new character's own spells on
-   the game's bar).
-4. A character that already had a saved file never gets it, and a spec with any bind never does.
-5. In a fight it waits for the fight's end; with Gamepad mode off it waits until the mode is on (rule 14).
-6. Starter Set › Clear (Square, after asking) removes it: new characters start as before, on Cross with no
-   binds.
+1. A shared action put on a button (Quick Bind, Choose Action, All Actions, the spellbook's Bind for an
+   item) is the account's: every character, in every spec, has it on that button, at once on this one and
+   at the next login on the others. Taken off (Unbind), it goes from every character.
+2. A spell, and anything the game keeps in one of its action slots (an In Combat item or macro on a
+   button with a crossbar slot), is this character's alone, as the game's action bars are.
+3. Where a character has its own action on a button (a spell, or what its action slot holds), that
+   wins; the account's shows on the buttons the character leaves empty. Taking the character's own off
+   shows the account's again, if there is one.
+4. A new character starts with the account's shared binds and the account's Button Layout (the last one
+   picked on a character that shares), and the game's own starting spells where it leaves buttons empty.
+5. Keybindings › Config › Character Specific Keybindings (the game's words), Off at first. On: this
+   character keeps the binds it has now as its own, and from then on nothing it binds goes to the account
+   and nothing of the account's comes in; its Button Layout pick is its own too. Off again (after a box
+   that says so): its own shared actions go, and the account's come back.
+6. Changing everything at once follows the same line, as the game's Reset to Default does for the
+   account set: Reset Keybindings, Copy From Another Spec, Saved Profile › Copy and Undo change the
+   account's shared binds too, unless Character Specific Keybindings is On. Their boxes say so.
+7. Picking a Button Layout for all specs picks it for the account: characters that share follow it.
+   This Spec Only stays the character's.
+8. At the update a character's binds of every kind stay its own and still win; only its empty buttons
+   get the account's. The first character to load gives the account its shared actions; on every later
+   character the same action on the same button becomes shared, and a different one stays its own. Its
+   Button Layout for every spec the same way: the first character's becomes the account's; a later
+   character's that is the same follows the account, and a different one stays its own until a Button
+   Layout is picked on it.
+9. Rules on a button and Out of Combat Buttons Off stay each character's.
 
-**Done test (in the game).** On the paladin: Profiles › New Characters › Starter Set, Cross, read the box
-(how many binds go in, how many are left out), Save. The row names the paladin's spec. Make a new
-character of another class and log in with Gamepad mode on: the chat line says Starter Set is on, the bar
-is the paladin's Button Layout, Mount / Interact / menu buttons are where the paladin had them, no paladin
-spell is on any button, and the game's own starting spells are on the buttons the set left empty.
-Profiles › Undo: the binds go. Log in the paladin: nothing changed there.
+**Done test (in the game).** On the paladin: Quick Bind Mount (Special Actions) onto {lt} + {left}. Log in
+another character (or make one): Mount is on {lt} + {left}, no paladin spell is anywhere, and the
+game's starting spells are on the buttons it put them on; the bar is the paladin's Button Layout. On that
+character put a spell over Mount on {lt} + {left}: back on the paladin, Mount is still there. Unbind
+Mount on the paladin: the other character no longer has it on its next login. Tick Character Specific
+Keybindings on one character, bind Map somewhere: no other character gets it.

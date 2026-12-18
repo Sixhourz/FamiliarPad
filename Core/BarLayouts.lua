@@ -838,14 +838,21 @@ function M.Shown()
 	return M.Current()
 end
 
-function M.Pick(name, spec)
+function M.Pick(name, spec, kept)
 	if not M.Get(name) then
 		return nil, "no Button Layout is called that"
 	end
 	local picks = Picks()
 	spec = Spec(spec)
-	if picks[spec] then
+	if kept then
+		-- (The picks as they are, put back by Undo (Core/BarKeep.lua): only the settings and the drawing again.)
+	elseif picks[spec] then
 		picks[spec] = name
+	elseif ns.SharedBindsOn and ns.SharedBindsOn() and ns.db then
+		-- (For every spec, on a character that shares: the account's pick, which every character that
+		-- shares follows, as the game's key bindings: docs/SPEC.md "Shared binds", promise 7.)
+		picks.all = nil
+		ns.db.barLayoutPick = name
 	else
 		picks.all = name
 	end
@@ -887,14 +894,30 @@ function M.SetUsedBy(mode, spec)
 	return true
 end
 
+-- Character Specific Keybindings (Core/Shared.lua) On: the Button Layout shown now becomes this character's
+-- own pick; Off: its own pick for every spec goes, and it follows the account's.
+function M.OwnPick(on)
+	local picks = Picks()
+	if on then
+		-- (What the specs without their own pick show now: the account's.)
+		picks.all = picks.all or Followed(ns.db and ns.db.barLayoutPick)
+	else
+		picks.all = nil
+	end
+	Changed(on and "own pick" or "account's pick")
+end
+
 function M.Reset()
 	local picks = Picks()
 	for key in pairs(picks) do
 		picks[key] = nil
 	end
-	picks.all = "Cross"
-	if ns.db then
-		ns.db.barLayoutPick = nil
+	-- (A character that shares: Cross for the account, as every pick for all specs is; one with Character
+	-- Specific Keybindings On: its own. Core/Shared.lua.)
+	if ns.SharedBindsOn and ns.SharedBindsOn() and ns.db then
+		ns.db.barLayoutPick = "Cross"
+	else
+		picks.all = "Cross"
 	end
 	preview = nil
 	M.ApplyHolds(READY.Cross)

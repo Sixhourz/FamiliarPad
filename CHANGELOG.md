@@ -11,7 +11,7 @@ Plain words: what a player notices, not what the code does.
 - New Button Layout starts one from nothing. Add Piece adds groups (Both Diamonds, Face Buttons, the D-pad, Row of Eight, Row of Twelve, Grid, or a copy), art by kind, Menu Buttons, Bag Buttons and the Held Buttons Plaque. A group can show {lb} {rb} and {l3} {r3} too (More Buttons).
 - 22 more pictures for the bar, the Diamond Frame, and four more ready-made Button Layouts: Heavy Bronze, Battle Bar, Dragon and Stone Row.
 - The experience bar's Place: on the Button Layout's spot, or its own place. Moving it in Edit Mode chooses its own place.
-- Starter Set (Profiles › New Characters): save your usual setup once, and every new character starts with it at its first login: your Button Layout and every bind that isn't a spell (mount, menus, items, targeting, quick chat, account macros, rings every character has). The new character's own spells stay where the game puts them. Characters you already have keep their own, and Profiles › Undo takes it off.
+- Binds are shared by every character, as the game's key bindings are: Mount, menus, targeting, items, quick chat and account macros you put on a button show on every character, new ones included, and taking one off takes it off everywhere. Spells stay each character's own, as the game's action bars do, and a character's own action on a button wins. The Button Layout you pick for all specs is every character's too. Keybindings › Config › Character Specific Keybindings keeps one character's binds its own. Nothing changes on your characters at the update but their empty buttons getting the shared ones.
 
 ### Changed
 - Bar Layout is now called Button Layout, and Edit Mode's Layout is the Screen Layout.

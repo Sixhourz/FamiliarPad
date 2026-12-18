@@ -63,7 +63,7 @@ Core\QuestItems.lua
 Core\ZoneQuests.lua
 Core\QuestSound.lua
 Core\Profiles.lua
-Core\Starter.lua
+Core\Shared.lua
 Core\Bags.lua
 Core\Chat.lua
 Core\ChatHide\Rules.lua
