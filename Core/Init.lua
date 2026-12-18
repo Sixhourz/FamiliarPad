@@ -149,6 +149,7 @@ ns.On("ADDON_LOADED", function(_, name)
 	FamiliarPadDB = Fill(db, ns.defaults)
 	FamiliarPadCharDB = Fill(char, ns.charDefaults)
 	ns.db, ns.char = FamiliarPadDB, FamiliarPadCharDB
+	ns.freshChar = freshChar -- (this character's first load with FamiliarPad: Core/Starter.lua)
 	if ns.OnLoad then
 		for _, fn in ipairs(ns.OnLoad) do
 			fn()
