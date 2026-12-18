@@ -87,7 +87,7 @@ end
 
 local function CreatureID(unit)
 	local guid = UnitGUID(unit)
-	if not guid then
+	if not guid or ns.Secret(guid) then
 		return "?"
 	end
 	local kind, _, _, _, _, id = strsplit("-", guid)
@@ -122,7 +122,7 @@ function ns.QuestItemProbe(unit, items)
 			item.logIndex and Call(IsQuestLogSpecialItemInRange, item.logIndex) or "no log item",
 			Call(C_Item and C_Item.IsItemInRange, item.itemID, unit)))
 	end
-	return ("%s (%s, %s; tooltip quests %s): %s"):format(unit, tostring(UnitName(unit)), CreatureID(unit),
+	return ("%s (%s, %s; tooltip quests %s): %s"):format(unit, tostring(ns.Unsecret(UnitName(unit))), CreatureID(unit),
 		#tipList > 0 and table.concat(tipList, " ") or "none", #parts > 0 and table.concat(parts, " · ") or "no quest items")
 end
 
@@ -156,6 +156,12 @@ local function Changed(unit)
 		return
 	end
 	local guid = UnitExists(unit) and UnitGUID(unit) or nil
+	-- (A GUID can be secret, out of a fight too: the author's log, 18 Dec, a target's. It can't be
+	-- compared, so whether the unit is new can't be told: no line, and the next readable one is new.)
+	if ns.Secret(guid) then
+		last[unit] = nil
+		return
+	end
 	if guid == last[unit] then
 		return
 	end

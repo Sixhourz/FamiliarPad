@@ -49,7 +49,8 @@ function ns.Logging(layer)
 	return ALWAYS[layer] or settings.layers[layer] == true
 end
 
--- Adds a line: ns.Log("input", "%s down · %s", button, layer). Formats only when kept.
+-- Adds a line: ns.Log("input", "%s down · %s", button, layer). Formats only when kept; a secret value
+-- is written as "(secret)" (ns.Unsecret, Core/Init.lua), so the line stays readable.
 -- A repeat folds (the author's 12 Dec 6:39 PM file: GatherMate2's taint spam, 1,371 BLOCKED and 678 error-window
 -- lines, pushed his whole test past the 3,000 kept): a line of the game's, taint or error layers whose layer and
 -- text equal one of the last FOLD_BACK lines bumps a count on that line, " [x35, last 276.517]", instead of
@@ -68,28 +69,14 @@ function ns.LogCount(line)
 	return 1, line
 end
 
--- A value the game keeps secret is written as "(secret)": a line built from one is itself secret, and
--- reading it back (/fpad check, the copy box) is an error (the author's log, 18 Dec: the minimap
--- pointer's tooltip "Iron Deposit" made /fpad check's "the log" fail with "attempt to index a
--- secret string value").
-local function Unsecret(...)
-	local count = select("#", ...)
-	local values = { ... }
-	for index = 1, count do
-		if ns.Secret(values[index]) then
-			values[index] = "(secret)"
-		end
-	end
-	return unpack(values, 1, count)
-end
-
--- Adds a line: ns.Log("input", "%s down · %s", button, layer). Formats only when kept.
+-- Adds a line: ns.Log("input", "%s down · %s", button, layer). Formats only when kept; a secret value
+-- is written as "(secret)" (ns.Unsecret, Core/Init.lua), so the line stays readable.
 function ns.Log(layer, text, ...)
 	if not ns.Logging(layer) then
 		return
 	end
 	if select("#", ...) > 0 then
-		text = text:format(Unsecret(...))
+		text = text:format(ns.Unsecret(...))
 	end
 	local lines = Settings().lines
 	local now = GetTime() - start

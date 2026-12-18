@@ -55,7 +55,7 @@ function Run(ns)
 		local count = 0
 		for _, text in ipairs(ns.db.debug.lines) do
 			-- (A repeat of the same words folds into a count on its line, Core/Log.lua: each time counts.)
-			if tostring(text):find("quest item on target", 1, true) then count = count + ns.LogCount(text) end
+			if tostring(text):find("quest item on ", 1, true) then count = count + ns.LogCount(text) end
 		end
 		return count
 	end
@@ -74,6 +74,17 @@ function Run(ns)
 	MOCK.Fire("PLAYER_TARGET_CHANGED")
 	MOCK.Flush()
 	equal(Count(), 2, "out of it, the new kodo gets its line")
+	-- (the author's log, 18 Dec: a target's GUID came secret out of a fight, and comparing it with the last
+	-- one was an error, "attempt to compare local 'guid' (a secret string value)".)
+	MOCK.units.target = MOCK.SECRET
+	MOCK.Fire("PLAYER_TARGET_CHANGED")
+	MOCK.Flush()
+	equal(Count(), 2, "a secret GUID is never compared: no line, as the unit can't be told new")
+	MOCK.units.target = "Creature-0-1-2-3-4700-00002"
+	MOCK.Fire("PLAYER_TARGET_CHANGED")
+	MOCK.Flush()
+	equal(Count(), 3, "the next readable unit is new again")
+	MOCK.units.target = KODO
 
 	-- Without the game's function, the line still comes, saying so.
 	local saved = C_QuestItemUse
