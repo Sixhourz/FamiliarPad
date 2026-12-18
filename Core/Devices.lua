@@ -264,17 +264,18 @@ ns.PICTURES = {
 		l3 = { 362, 362 }, r3 = { 660, 362 }, up = { 188, 290 }, down = { 188, 382 }, dleft = { 142, 335 }, dright = { 234, 335 },
 		top = { 835, 285 }, left = { 782, 338 }, right = { 888, 338 }, bottom = { 835, 392 },
 		p1 = { 130, 700 }, p2 = { 894, 700 }, p3 = { 130, 780 }, p4 = { 894, 780 } } },
-	-- FamiliarPad's own drawings (tools/draw_controllers.py prints these places).
+	-- FamiliarPad's own drawing (tools/draw_controllers.py prints these places).
 	SteamController = { file = MEDIA .. "SteamController", spots = {
 		lt = { 200, 242 }, rt = { 824, 242 }, lb = { 290, 266 }, rb = { 734, 266 }, view = { 380, 318 }, menu = { 644, 318 },
 		l3 = { 410, 400 }, r3 = { 614, 400 }, up = { 230, 314 }, down = { 230, 406 }, dleft = { 184, 360 }, dright = { 276, 360 },
 		top = { 794, 314 }, left = { 748, 360 }, right = { 840, 360 }, bottom = { 794, 406 },
 		p1 = { 180, 690 }, p2 = { 844, 690 }, p3 = { 180, 750 }, p4 = { 844, 750 } } },
+	-- Made from Lenovo's Legion Go 2 photo (tools/legion_picture.py prints these places).
 	LegionGoS = { file = MEDIA .. "LegionGoS", spots = {
-		lt = { 150, 286 }, rt = { 874, 286 }, lb = { 210, 312 }, rb = { 814, 312 }, view = { 170, 670 }, menu = { 856, 680 },
-		l3 = { 170, 420 }, r3 = { 856, 590 }, up = { 170, 532 }, down = { 170, 628 }, dleft = { 122, 580 }, dright = { 218, 580 },
-		top = { 856, 378 }, left = { 814, 420 }, right = { 898, 420 }, bottom = { 856, 462 },
-		p1 = { 110, 520 }, p2 = { 914, 520 }, p3 = { 110, 600 }, p4 = { 914, 600 } } },
+		lt = { 170, 160 }, rt = { 854, 160 }, lb = { 260, 115 }, rb = { 764, 115 }, view = { 275, 705 }, menu = { 275, 625 },
+		l3 = { 213, 282 }, r3 = { 752, 462 }, up = { 272, 412 }, down = { 272, 512 }, dleft = { 222, 462 }, dright = { 322, 462 },
+		top = { 815, 228 }, left = { 760, 282 }, right = { 870, 282 }, bottom = { 815, 335 },
+		p1 = { 100, 560 }, p2 = { 924, 640 }, p3 = { 110, 680 }, p4 = { 914, 740 } } },
 }
 
 -- The picture for the controller in use, or nil for Other (a plain drawn body). PlayStation

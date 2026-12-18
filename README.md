@@ -105,4 +105,5 @@ The ring core and the layout check come from the author's own addons (MiniPie, H
 
 The controller pictures in `Media/Controllers` come from
 [ConsolePort](https://github.com/seblindfors/ConsolePort) by Sebastian Lindfors, under the
-Artistic License 2.0 (`Media/Controllers/LICENSE-ConsolePort.md`).
+Artistic License 2.0 (`Media/Controllers/LICENSE-ConsolePort.md`). The Legion Go S picture is made from
+Lenovo's photo of the Legion Go 2 (`Media/Controllers/README.md`).
