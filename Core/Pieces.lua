@@ -626,6 +626,29 @@ local function ShowTicked(frame)
 	return false
 end
 
+-- Whether a game frame is on the screen. The game's PartyFrame stays shown with no party: only its member
+-- frames hide (blizzard_unitframe/shared/partyframe.lua 7557038, InitializePartyMemberFrames, each
+-- MemberFrame1..4 SetShown(ShouldShow())). So it shows only while a member frame does; seen 17 Dec, its box
+-- came with Party Frames unticked and no party.
+local MEMBERS = { PartyFrame = { "MemberFrame1", "MemberFrame2", "MemberFrame3", "MemberFrame4" } }
+local function OnScreen(frame)
+	if not (frame:IsShown() and (frame:GetAlpha() or 1) > 0) then
+		return false
+	end
+	local members = MEMBERS[frame.GetName and frame:GetName() or ""]
+	if not members then
+		return true
+	end
+	for _, key in ipairs(members) do
+		local member = frame[key]
+		if type(member) == "table" and member.IsShown and member:IsShown() then
+			return true
+		end
+	end
+	return false
+end
+ns.GameFrameOnScreen = OnScreen
+
 local function GamePieces()
 	local manager = ns.Game.EditMode()
 	local frames = manager and manager.registeredSystemFrames
@@ -635,7 +658,7 @@ local function GamePieces()
 	local list = {}
 	for _, frame in ipairs(frames) do
 		local named = frame.GetName and frame:GetName()
-		local on = frame:IsShown() and (frame:GetAlpha() or 1) > 0
+		local on = OnScreen(frame)
 		-- (While it shows, as in the game; a piece in one of the Edit Mode panel's groups also while
 		-- hidden, when ticked there: Core/PieceGroups.lua. The Target Frame's tick starts on, as its
 		-- sample stands in for it: SAMPLED.)
@@ -693,7 +716,7 @@ function ns.PiecesInUse()
 	for _, piece in ipairs(GamePieces()) do
 		local frame = piece:Frame()
 		local item = frame and ns.PieceItemOfFrame and ns.PieceItemOfFrame(frame)
-		if frame and frame.system ~= nil and (not item or frame:IsShown() or ns.PieceTicked(item.key)) then
+		if frame and frame.system ~= nil and (not item or OnScreen(frame) or ns.PieceTicked(item.key)) then
 			table.insert(list, piece)
 		end
 	end

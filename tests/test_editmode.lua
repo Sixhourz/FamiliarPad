@@ -172,6 +172,24 @@ function Run(ns)
 	check(panel:GetHeight() >= -noteTop + panel.note:GetStringHeight(), "and inside the box")
 	MOCK.Pad("PADRSHOULDER")
 	near(ns.db.bar.scale, 1.15, 0.001, "RB changes a row by 10")
+	-- With Settings open the right stick slides the piece (the D-pad has the rows); the left doesn't.
+	local piece = state.held
+	local bx, by = piece:Get()
+	EM.Stick("Left", 1, 0, 1)
+	EM.Update(0.25)
+	EM.Stick("Left", 0, 0, 0)
+	local lx = piece:Get()
+	near(lx, bx, 0.01, "Settings open: the left stick doesn't move the piece")
+	EM.Stick("Right", 1, 0, 1)
+	EM.Update(0.25)
+	EM.Stick("Right", 0, 0, 0)
+	local rx, ry = piece:Get()
+	check(rx > bx + 20 and math.abs(ry - by) < 10, ("Settings open: the right stick slides the piece (%.1f,%.1f to %.1f,%.1f)"):format(bx, by, rx, ry))
+	check(state.options ~= nil, "and Settings stay open")
+	EM.Stick("Right", -1, 0, 1)
+	EM.Update(0.25)
+	EM.Stick("Right", 0, 0, 0)
+	EM.Update(0.1)
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
 	MOCK.Pad("PADDDOWN")
@@ -566,6 +584,28 @@ function Run(ns)
 	end
 	check(not names["Damage Meter"], "unticked in the panel: no Damage Meter")
 	ns.db.layout.ticks.DamageMeter = nil
+	-- Party Frames: the game's PartyFrame stays shown with no party, only its member frames hide
+	-- (partyframe.lua). Unticked, it has a box only while a member shows; seen 17 Dec with one anyway.
+	local party = System("PartyFrame", 0, "Party Frames", true)
+	party.systemIndex = 2
+	party.MemberFrame1 = CreateFrame("Frame", nil, party)
+	party.MemberFrame1:Hide()
+	EditModeManagerFrame.registeredSystemFrames = { PlayerFrame, party }
+	ns.SetPieceTicked("PartyFrames", false)
+	local function HasParty()
+		for _, piece in ipairs(ns.PiecesInUse()) do
+			if piece.name == "Party Frames" then return true end
+		end
+		return false
+	end
+	check(not HasParty(), "Party Frames unticked, no party: no box, though the game's PartyFrame is shown")
+	party.MemberFrame1:Show()
+	check(HasParty(), "in a party: the box, as the game shows what is on the screen")
+	party.MemberFrame1:Hide()
+	ns.SetPieceTicked("PartyFrames", true)
+	check(HasParty(), "ticked: the box with no party too")
+	ns.db.layout.ticks.PartyFrames = nil
+	_G.PartyFrame = nil
 	C_EditMode.GetAccountSettings = accountSettings
 	EditModeManagerFrame = nil
 	_G.MainStatusTrackingBarContainer, _G.DamageMeter, _G.TalkingHeadFrame = nil, nil, nil

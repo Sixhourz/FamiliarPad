@@ -38,6 +38,13 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   are its own (`FamiliarPadDB.layout.ticks`), each seeded once from the game's. File.
   Twin: tests/test_editmode.lua "the game's tick, kept"
 
+- **The game's PartyFrame stays shown with no party;** only its member frames (MemberFrame1..4) hide
+  (blizzard_unitframe/shared/partyframe.lua 7557038, InitializePartyMemberFrames). FamiliarPad counts it as on
+  the screen only while a member frame shows, so an unticked Party Frames has no box out of a party (its box
+  showed anyway, the author's game, 17 Dec). File and Seen.
+  Twin: tests/test_editmode.lua "Party Frames unticked, no party: no box, though the game's PartyFrame is shown"
+- **The game's Edit Mode has no world map piece:** `Enum.EditModeSystem` in Forever (BlizzardInterfaceResources,
+  forever branch, LuaEnum.lua) runs ActionBar 0 to GamepadMainActionBar 30 with no map. File.
 - **FamiliarPad's text box opened from the panel was drawn behind it** while both were FULLSCREEN_DIALOG (the
   overlay's children sit 40 to 120 levels up; `Raise` didn't lift it): the author's game, 17 Dec. Seen. The box
   is TOOLTIP now, and a name is asked in a one-line box (`UI.AskName`), not the paste box.
