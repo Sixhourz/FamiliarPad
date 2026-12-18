@@ -329,7 +329,22 @@ end
 -- The driver: a frame of its own that is always shown, so the plate can come back by itself.
 driver = CreateFrame("Frame", nil, ns.Layer)
 UI.Name(driver, "firststeps.driver")
-driver:SetScript("OnUpdate", ns.Metered("FirstStepsPlate", function(_, elapsed) Plate.Update(elapsed) end))
+-- With nothing on the plate it looks again only every IDLE_LOOK seconds (the author's /fpad perf, 18 Dec:
+-- 0.03 to 0.08 ms a frame with First Steps long done, asking for the next hint every frame).
+local IDLE_LOOK = 0.25
+local idle = 0
+function Plate.Drive(elapsed)
+	if not showing and not (frame and frame:IsShown()) then
+		idle = idle + elapsed
+		if idle < IDLE_LOOK then
+			return
+		end
+		elapsed = idle
+	end
+	idle = 0
+	Plate.Update(elapsed)
+end
+driver:SetScript("OnUpdate", ns.Metered("FirstStepsPlate", function(_, elapsed) Plate.Drive(elapsed) end))
 function part.Enable()
 	driver:Show()
 end

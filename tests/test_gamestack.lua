@@ -44,6 +44,17 @@ function Run(ns)
 	MOCK.Advance(0.1)
 	equal(On("PAD1"), A, "the frame after: Cross is FamiliarPad's again")
 	equal(On("PADDUP"), "FamiliarPadButton" .. ns.SPOT.up.index, "and the D-pad")
+	-- (the author's /fpad perf, 18 Dec: a full re-bind, 15 to 24 ms, each time a game window closed.)
+	local ApplyBinds, rebuilds = ns.ApplyBinds, 0
+	ns.ApplyBinds = function(...) rebuilds = rebuilds + 1 return ApplyBinds(...) end
+	manager:AddBindingSet(map)
+	MOCK.Advance(0.1)
+	manager:RemoveSet(map)
+	MOCK.Advance(0.1)
+	equal(rebuilds, 0, "nothing waiting to change: the keys are put back with no re-bind")
+	equal(On("PAD1"), A, "Cross is FamiliarPad's again")
+	equal(On("PADDUP"), "FamiliarPadButton" .. ns.SPOT.up.index, "and the D-pad")
+	ns.ApplyBinds = ApplyBinds
 	MOCK.Press("PAD1")
 	MOCK.Press("PAD1", true)
 

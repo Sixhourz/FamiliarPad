@@ -2275,6 +2275,23 @@ function ns.GameStackBusy()
 	end
 	return false
 end
+-- What only a full re-bind sets right after a game set lets go: a press kept for its Hold whose release
+-- went to the window, and a rule's macro edited in the game's macro window meanwhile.
+local function NeedsRebuild()
+	for _, button in pairs(buttons) do
+		if button:GetAttribute("padline-pending") then
+			return true
+		end
+	end
+	for name, body in pairs(ns.macroBodies) do
+		local index = GetMacroIndexByName and GetMacroIndexByName(name)
+		local now = index and index > 0 and select(3, GetMacroInfo(index)) or ""
+		if now ~= body then
+			return true
+		end
+	end
+	return false
+end
 local function StackLetGo(how)
 	stackQueued = nil
 	local manager = GameStack()
@@ -2284,6 +2301,21 @@ local function StackLetGo(how)
 	if ns.GameStackBusy() then
 		ns.WatchStuckSet()
 		return -- (a game window still has the pad: its set goes later, and this runs then)
+	end
+	-- (Nothing waiting to change: only the keys the set took are FamiliarPad's again, each claim written
+	-- once more, no rebuild. The author's /fpad perf, 18 Dec: each full re-bind here took 15 to 24 ms, more
+	-- than a frame, every time chat or a game window closed.)
+	if not stackWaiting and ns.KeyOwner.On() and not NeedsRebuild() then
+		local timing = ns.Logging("speed") and debugprofilestop
+		local started = timing and debugprofilestop()
+		local count = ns.KeyOwner.PutBack()
+		if count then
+			ns.Log("bind", "keys put back, the game's own controls let go: %s (%d keys)", how, count)
+			if timing then
+				ns.Log("speed", "keys put back (%s) %.1f ms", how, debugprofilestop() - started)
+			end
+			return
+		end
 	end
 	ns.ApplyBinds("the game's own controls let go: " .. how .. (stackWaiting and (" (and " .. stackWaiting .. ")") or ""))
 end

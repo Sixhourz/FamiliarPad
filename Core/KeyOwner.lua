@@ -269,8 +269,8 @@ local function Sleep()
 	asleep = true
 	ns.Log("bind", "key owner: asleep, every key the game's")
 end
-local function Wake()
-	asleep = false
+-- Every claim written again, lowest level and oldest first, so each key ends with its holder on top.
+local function WriteAll()
 	local list = {}
 	for owner, keys in pairs(claims) do
 		for key, claim in pairs(keys) do
@@ -300,7 +300,20 @@ local function Wake()
 			end
 		end
 	end
-	ns.Log("bind", "key owner: awake, %d keys written again", #list)
+	return #list
+end
+local function Wake()
+	asleep = false
+	ns.Log("bind", "key owner: awake, %d keys written again", WriteAll())
+end
+-- After one of the game's sets let go of the pad (RemoveSet binds the keys it held again, newest of
+-- all, Core/Press.lua's stack watcher): every claim written again as it stands, with nothing
+-- rebuilt. Asleep, or in a fight, it does nothing (the caller re-binds then). Returns the keys written.
+function K.PutBack()
+	if asleep or InCombatLockdown() then
+		return nil
+	end
+	return WriteAll()
 end
 local function Settle()
 	if part.on and asleep then

@@ -239,16 +239,18 @@ function ns.RezNow()
 	if not rez then
 		return nil
 	end
-	local layer, spot = ns.RezButton()
-	if not layer then
-		return nil
-	end
+	-- (The dead player first, the button only then: the walk of every button is the dear part, and
+	-- nearly always nobody is dead. The author's /fpad perf, 18 Dec: Rez Prompt 0.03 to 0.19 ms a frame.)
 	local seen = {}
 	for _, unit in ipairs(ns.RezUnits()) do
 		local guid = Ask("UnitGUID", unit) or unit
 		if not seen[guid] then
 			seen[guid] = true
 			if ns.RezFits(unit, rez) then
+				local layer, spot = ns.RezButton()
+				if not layer then
+					return nil
+				end
 				local name = Ask("UnitName", unit)
 				return { label = rez.name, name = type(name) == "string" and name ~= "" and name or nil, unit = unit,
 					layer = layer, spot = spot, icon = rez.icon, rez = true }
@@ -271,16 +273,26 @@ local function Aim(unit)
 	ns.Log("press", "rez aims at %s", unit or "nobody")
 end
 ns.RezAim = Aim
-local said
+-- The watch's last pick: the plate reads it (ns.RezShown) rather than ask again on every other plate's
+-- tick, and is told (REZ_TICK) only when it changes.
+local said, current, sent
+function ns.RezShown()
+	return current
+end
 local function Watch()
 	local now = ns.RezNow()
+	current = now
 	Aim(now and now.unit or nil)
 	local text = now and ("%s on %s"):format(now.name or "?", ns.BindName(now.layer, now.spot)) or nil
 	if text ~= said then
 		said = text
 		ns.Log("press", "rez plate %s", text or "gone")
 	end
-	ns.Send("REZ_TICK")
+	local key = text and (text .. "\0" .. tostring(now.unit)) or false
+	if key ~= sent then
+		sent = key
+		ns.Send("REZ_TICK")
+	end
 end
 ns.RezLook = Watch
 -- The ticker runs while the part is on and the class knows its rez. The part is off with Gamepad mode
@@ -296,6 +308,7 @@ local function Stop()
 		ns.Log("press", "rez watch: off in a fight, the aim left for the press to ignore")
 	end
 	Aim(nil)
+	current, sent = nil, nil
 	ns.Send("REZ_TICK")
 end
 local function Start()
