@@ -467,20 +467,35 @@ function Run(ns)
 		M.Delete("Cross (Custom)")
 	end
 
-	-- 11 to 13. The experience bar: the player's to switch and to move; a bar layout only offers a spot.
+	-- 11 to 13. The experience bar: the player's to switch and to move; no bar layout has a place for it.
 	local xp = Piece("progress")
-	M.Pick("Classic")
-	PB.Apply()
-	Settle()
-	check(PB.OnBar() ~= nil, "Classic: the experience bar on its spot")
-	check(xp.rows[1].shown(), "its Place row shows while the bar layout offers a spot")
-	equal(xp.rows[1].get(), "Button Layout's Spot", "Place: Button Layout's Spot")
+	for _, name in ipairs({ "Gryphon Row", "Classic" }) do
+		M.Pick(name)
+		PB.Apply()
+		Settle()
+		for _, piece in ipairs(M.Get(name).pieces) do
+			check(not (piece.kind == "extra" and piece.id == "experience"), name .. ": no place for the experience bar")
+		end
+		local bar = Piece("bar")
+		local bx, by = bar.Get(bar)
+		local ox, oy = ns.MiddleOf(PB.Frame())
+		bar.Set(bar, bx + 40, by + 60)
+		Settle()
+		local mx, my = ns.MiddleOf(PB.Frame())
+		check(math.abs(mx - ox) < 1 and math.abs(my - oy) < 1,
+			("%s moved: the experience bar stays put (%.0f, %.0f, was %.0f, %.0f)"):format(name, mx, my, ox, oy))
+		bar.Set(bar, bx, by)
+		Settle()
+	end
+	check(PB.OnBar == nil and Bar.ExperiencePlace == nil and Bar.extras.experienceHolder == nil, "no spot left in the code")
+	-- An old saved layout with the spot: read without it.
+	local old = M.Validate({ version = 1, pieces = { { kind = "extra", id = "experience", x = 0, y = -40, w = 600, h = 17 },
+		{ kind = "group", id = 1, shows = "held", x = 0, y = 0 } } })
+	check(old and #old.pieces == 1 and old.pieces[1].kind == "group", "an old layout's experience spot is dropped as it is read")
 	local classic = Text(M.Get("Classic"))
 	local undoBefore = Text(ns.char.barUndo)
 	xp.Set(xp, 100, -200)
 	Settle()
-	equal(ns.db.progress.place, "own", "moved in Edit Mode: Own Place")
-	check(PB.OnBar() == nil, "off the spot")
 	local x, y = ns.MiddleOf(PB.Frame())
 	check(math.abs(x - 100) < 2 and math.abs(y + 200) < 2, ("where it was put (%.0f, %.0f)"):format(x, y))
 	equal(Text(ns.db.progress.at), Text({ x = 100, y = -200 }), "kept in the saved settings, over a reload")
@@ -488,68 +503,26 @@ function Run(ns)
 	equal(Text(M.Get("Classic")), classic, "and its data")
 	check(M.Get("Classic (Custom)") == nil, "no copy made")
 	equal(Text(ns.char.barUndo), undoBefore, "no Undo started")
-	equal(xp.rows[1].get(), "Own Place", "Place: Own Place")
-	-- 12. Back on the spot: its width, following the bar.
-	xp.rows[1].change(1)
+	check(xp.rows == nil, "no Place row in its Edit Mode Settings")
+	-- 12. Height › Keyboard: the game's thin keyboard bar, at its own place and width.
+	ns.db.progress.height = PB.KEYBOARD
+	PB.Apply()
 	Settle()
-	check(PB.OnBar() ~= nil, "Place: Button Layout's Spot again")
-	local spot = Bar.extras.experienceHolder
-	local sl, sr = Edges(spot)
-	local fl, fr = Edges(PB.Frame())
-	check(math.abs(sl - fl) < 2 and math.abs(sr - fr) < 2, ("at the spot's width at 1280x800 (%.0f..%.0f, spot %.0f..%.0f)"):format(fl, fr, sl, sr))
-	check(fl >= -1 and fr <= 1281, "inside the screen with the bar's fit")
-	local barPiece = Piece("bar")
-	local bx, by = barPiece.Get(barPiece)
-	barPiece.Set(barPiece, bx, by + 60)
-	Settle()
-	local _, ny = ns.MiddleOf(PB.Frame())
-	local _, sy = ns.MiddleOf(spot)
-	check(math.abs(ny - sy) < 2, "the bar moved: the experience bar with it")
-	barPiece.Set(barPiece, bx, by)
-	Settle()
-	-- In Edit Mode: a move then Put Back leaves Place as it was; the Place row moves the box with the bar.
-	check(EM.Enter(), "Edit Mode opens on Classic")
-	EM.Focus("progress")
-	MOCK.Pad("PAD1")
-	EM.MoveBy(0, 80, true)
-	equal(ns.db.progress.place, "own", "moved off the spot: Own Place")
-	MOCK.Pad("PAD2")
-	Settle()
-	check(ns.db.progress.place == nil and PB.OnBar() ~= nil, "Put Back: on the bar layout's spot again, following the bar")
-	MOCK.Pad("PAD1")
-	MOCK.Pad("PAD3")
-	local function OptionRow(label)
-		for index, row in ipairs(EM.State().options.rows) do
-			if row.label == label then return index end
-		end
-	end
-	check(OptionRow("Width") == nil and OptionRow("Height") == nil, "on the spot: no Width or Height, the spot's size")
-	EM.State().options.at = OptionRow("Place")
-	MOCK.Pad("PADDRIGHT")
-	Settle()
-	equal(ns.db.progress.place, "own", "the Place row: Own Place")
-	local px, py = ns.MiddleOf(PB.Frame())
-	local held = EM.State().held
-	check(math.abs(EM.State().places[held][1] - px) < 1 and math.abs(EM.State().places[held][2] - py) < 1,
-		("the box goes where the Place row put it (%.0f, %.0f)"):format(px, py))
-	check(OptionRow("Width") ~= nil, "Own Place: Width again")
-	equal(EM.State().options.rows[EM.State().options.at].label, "Place", "the pointer stays on Place")
-	EM.Leave(true)
-	Settle()
-	check(ns.db.progress.place == nil and PB.OnBar() ~= nil, "Exit: on the spot, as before")
-	-- On Interface › Bar: Place beside the experience bar's rows, only while a spot is offered.
-	UI.Open("Interface", "Bar")
-	page = UI.CurrentPage()
-	page:Show()
-	local place = Find(page, "Place")
-	check(place and UI.RowShown(place), "Interface › Bar: Place, on Classic")
-	M.Pick("Cross")
-	page:Show()
-	check(not UI.RowShown(place), "not on Cross, which offers no spot")
+	local kw, kh = PB.Frame():GetWidth(), PB.Frame():GetHeight()
+	check(PB.Thin() and math.abs(kh - PB.KEYBOARD) < 0.5 and math.abs(kw - (ns.db.progress.width or 596)) < 1,
+		("Height › Keyboard: thin as the game's, its own width (%.0f x %.0f)"):format(kw, kh))
+	ns.db.progress.height = nil
+	PB.Apply()
 	Settle()
 	local ow, oh = PB.Frame():GetWidth(), PB.Frame():GetHeight()
 	check(math.abs(ow - (ns.db.progress.width or 596)) < 1 and oh > 30 and not PB.Thin(),
-		("Classic then Cross: its own width and full height again (%.0f x %.0f)"):format(ow, oh))
+		("Normal again: full height (%.0f x %.0f)"):format(ow, oh))
+	xp.Reset(xp)
+	Settle()
+	UI.Open("Interface", "Bar")
+	page = UI.CurrentPage()
+	page:Show()
+	check(Find(page, "Place") == nil, "Interface › Bar: no Place row")
 	-- 13. The Game's Bars on Classic sticks.
 	M.Pick("Classic")
 	Find(page, "Show").set("game")

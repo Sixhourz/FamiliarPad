@@ -81,8 +81,6 @@ Bar.WHERE = Layouts.WHERE.cross
 -- What the bar draws: a bar layout (Core/BarLayouts.lua), seen through a view that adds its box for Edit
 -- Mode and where each set sits. One view per bar layout table, so the same layout is the same view.
 local views = setmetatable({}, { __mode = "k" })
--- The experience bar's place on the bar (Classic): FamiliarPad's experience bar, the xp row and its words.
-local EXPERIENCE_H = Layouts.EXPERIENCE_H
 -- (How far under a group's middle its held buttons' picture reaches: 35 down, the picture 24 with the room
 -- round it the game's newer pictures have, 34.)
 local TRIGGER_DROP = 35 + 34 / 2
@@ -101,8 +99,8 @@ local function Box(layout)
 				reachX, reachY = math.max(reachX, math.abs(button.x or 0)), math.max(reachY, math.abs(button.y or 0))
 			end
 			w, h = (reachX + 20) * (piece.size or 1), (reachY + 20) * (piece.size or 1)
-			-- (Its buttons' pictures in a row under them: 10 under a slot of 32, the picture 23, FaceSlots.)
-			drop = piece.pictures == "under" and (reachY + 16 + 10 + 23) * (piece.size or 1) or h
+			-- (Its buttons' pictures in a row under them: 10 under a slot of 32, the picture 16, FaceSlots.)
+			drop = piece.pictures == "under" and (reachY + 16 + 10 + 16) * (piece.size or 1) or h
 			if piece.heldPicture ~= false and piece.heldPicture ~= "above" and piece.shows ~= "" then
 				drop = math.max(drop, TRIGGER_DROP * (piece.size or 1))
 			end
@@ -113,19 +111,14 @@ local function Box(layout)
 			-- (Extras by what they draw: the plaque, the menu and bag buttons. The shoulders and the class actions
 			-- stand outside the box, as on Forever's bar (the shoulders' reach is Bar.Reach). Counting their place
 			-- made Gryphon Row's box twice as tall as the bar, so it couldn't go near the screen's bottom.)
-			local EXTRA = { plaque = { 70, 18 }, menu = { (piece.w or 0) / 2, 20 }, bags = { (piece.w or 0) / 2, 20 },
-				experience = { (piece.w or 0) / 2, (piece.h or EXPERIENCE_H) / 2 } }
+			local EXTRA = { plaque = { 70, 18 }, menu = { (piece.w or 0) / 2, 20 }, bags = { (piece.w or 0) / 2, 20 } }
 			local size = EXTRA[piece.id]
 			counts = size ~= nil and not piece.hidden
 			w, h = size and size[1] * (piece.size or 1) or 0, size and size[2] * (piece.size or 1) or 0
 		end
 		if counts then
 			local x, y = piece.x or 0, piece.y or 0
-			-- (The experience bar's spot is only a place offered, drawn on by the experience bar when it sits
-			-- there: the bar's own bottom edge is what its buttons and art reach.)
-			if piece.id ~= "experience" then
-				lowest = math.min(lowest or 0, y - (drop or h))
-			end
+			lowest = math.min(lowest or 0, y - (drop or h))
 			wide = math.max(wide, math.abs(x) + w)
 			tall = math.max(tall, math.abs(y) + h)
 			span.left, span.right = math.min(span.left, x - w), math.max(span.right, x + w)
@@ -1170,8 +1163,8 @@ function Bar.Place()
 	end
 	root:SetScale(scale)
 	root:SetShown(Bar.Wanted())
-	-- (The experience bar on its place again once the bar's size and fit are set: laid only from the extras'
-	-- places it kept the size before the fit, on a screen narrower than the bar.)
+	-- (The experience bar laid again too: its own place, never the bar's, but the screen's size may have
+	-- changed with the bar's fit.)
 	if UI.ProgressBars and UI.ProgressBars.Place then
 		UI.ProgressBars.Place()
 	end
@@ -1406,10 +1399,6 @@ local function MakeExtras()
 	extras.menuHolder:SetHeight(40)
 	extras.bagsHolder = Holder("bar.bags")
 	extras.bagsHolder:SetHeight(32)
-	-- The Experience Bar: FamiliarPad's own experience bar (UI/ProgressBars.lua) sits on this, as wide as the
-	-- piece, its bar at the bottom.
-	extras.experienceHolder = Holder("bar.experience")
-	extras.experienceHolder:SetHeight(EXPERIENCE_H)
 end
 
 -- Which held buttons light the plaque: each while it is down (a trigger set held, or a shoulder).
@@ -1446,34 +1435,18 @@ function PlaceExtras(layout)
 		end
 	end
 	for id, holder in pairs({ shoulders = extras.shouldersHolder, classActions = extras.actionsHolder,
-		plaque = extras.plaqueHolder, menu = extras.menuHolder, bags = extras.bagsHolder,
-		experience = extras.experienceHolder }) do
+		plaque = extras.plaqueHolder, menu = extras.menuHolder, bags = extras.bagsHolder }) do
 		local piece = place[id]
 		local size = piece and piece.size or 1
 		holder:SetScale(size)
 		holder:ClearAllPoints()
 		holder:SetPoint("CENTER", root, "CENTER", (piece and piece.x or 0) / size, (piece and piece.y or 0) / size)
-		if piece and piece.w and (id == "menu" or id == "bags" or id == "experience") then
+		if piece and piece.w and (id == "menu" or id == "bags") then
 			holder:SetWidth(piece.w)
-		end
-		if id == "experience" then
-			holder:SetHeight(piece and piece.h or EXPERIENCE_H)
 		end
 		holder:SetShown(piece ~= nil and not piece.hidden)
 	end
 	extras.place = place
-	if UI.ProgressBars and UI.ProgressBars.Place then
-		UI.ProgressBars.Place() -- (the experience bar follows its place on the bar, or leaves it)
-	end
-end
-
--- The spot the bar layout in use offers the experience bar, while it has one (nil otherwise). Whether the
--- experience bar sits on it is its own Place setting (UI/ProgressBars.lua), never the bar layout's.
-function Bar.ExperiencePlace()
-	local holder = extras and extras.experienceHolder
-	if holder and holder:IsShown() then
-		return holder
-	end
 end
 
 function Bar.Extras()
