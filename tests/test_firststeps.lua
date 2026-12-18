@@ -48,6 +48,14 @@ function Run(ns)
 
 	-- 6. Nothing starts by itself.
 	check(not FS.Current(), "no step before they start")
+	-- (the author's /fpad perf, 18 Dec: 0.03 to 0.08 ms a frame with nothing on the plate.)
+	local Next, looks = ns.Hints.Next, 0
+	ns.Hints.Next = function(...) looks = looks + 1 return Next(...) end
+	for _ = 1, 15 do Plate.Drive(0.016) end
+	equal(looks, 0, "nothing on the plate: the frames in a quarter second don't look for a hint")
+	Plate.Drive(0.016)
+	equal(looks, 1, "then it looks once")
+	ns.Hints.Next = Next
 	MOCK.Advance(400)
 	check(not Plated(), "no plate before they start")
 	check(not FS.Running(), "no row on Home before they start")

@@ -30,3 +30,10 @@ How a rez finds its target with a controller, and what Controller Forever does. 
   snippet reading `UnitIsDead(unit)` (restrictedenvironment.lua, file 7276832, lists it). Its plate log lines
   (`rez plate ... on <bind>`, `rez aims at partyN`) tell in the game.
   Twin: tests/test_rez.lua "on Thrallina (3)"
+- **Seen (the author's /fpad perf, 18 Dec).** Each plate's tick made every other plate ask again, and the
+  rez's and Player Options' asks walk every button: Rez Prompt 0.03 to 0.19 ms a frame with nobody dead,
+  1.38 ms for the plates with a player targeted. Now the rez's watch and Player Options' look keep their
+  pick for the plate (`ns.RezShown`, `ns.OptionsShown`), the rez looks for a dead player before the
+  button, and REZ_TICK goes only on a change; unseen in the game.
+  Twin: tests/test_rez.lua "nobody dead: the buttons aren't walked, by the watch or by another plate's tick";
+  tests/test_options.lua "the other plates' ticks don't walk the buttons again".
