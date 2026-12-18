@@ -515,6 +515,10 @@ function Run(ns)
 	M.Pick("Cross")
 	page:Show()
 	check(not UI.RowShown(place), "not on Cross, which offers no spot")
+	Settle()
+	local ow, oh = PB.Frame():GetWidth(), PB.Frame():GetHeight()
+	check(math.abs(ow - (ns.db.progress.width or 596)) < 1 and oh > 30 and not PB.Thin(),
+		("Classic then Cross: its own width and full height again (%.0f x %.0f)"):format(ow, oh))
 	-- 13. The Game's Bars on Classic sticks.
 	M.Pick("Classic")
 	Find(page, "Show").set("game")
