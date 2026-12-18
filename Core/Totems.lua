@@ -1,4 +1,4 @@
--- Totems, for a shaman (spec "Totems"): the Totems ring and Drop Next Totem.
+-- Totems, for a shaman (spec "Totems"): the Totems ring, a ring for each element, and Drop Next Totem.
 --
 -- A shaman picks one totem for each element: Earth, Fire, Water and Air, the game's totem bar's order
 -- (MultiCastActionBarFrame). The Totems ring holds the four picks and, last, Drop Next Totem: point
@@ -171,6 +171,24 @@ ns.AddRingSource("totems", "Totems", function()
 	return slices
 end, "Your totem for each element, and Drop Next Totem. {bottom} on a totem in the ring editor makes it its element's.",
 	{ classes = { SHAMAN = true }, totems = true })
+
+-- A ring for each element: every totem of it the shaman knows, in DEFAULTS order (the author, 18 Dec:
+-- a low-level shaman's totems are all Earth, so the one Earth spot hid the rest).
+for _, element in ipairs(ns.TOTEM_ELEMENTS) do
+	ns.AddRingSource("totems" .. element.key:lower(), element.name .. " Totems", function()
+		local slices = {}
+		if not IsShaman() then
+			return slices
+		end
+		local known = ns.KnownSpells()
+		for _, name in ipairs(element.totems) do
+			if known[name] then
+				table.insert(slices, { kind = "spell", id = known[name], name = name })
+			end
+		end
+		return slices
+	end, "Every " .. element.name .. " totem you know.", { classes = { SHAMAN = true } })
+end
 
 -- A totem learnt: the defaults may have changed, and with them the drop.
 part.On("SPELLS_CHANGED", function()

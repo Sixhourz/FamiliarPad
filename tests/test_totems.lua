@@ -1,6 +1,6 @@
 -- Totems, for a shaman (spec "Totems", Core/Totems.lua): the Totems ring holds one totem for each
--- element, Earth, Fire, Water, Air, then Drop Next Totem; the picks start at the defaults the shaman
--- knows; Drop Next Totem is one /castsequence of the picks, reset after a fight or 15 seconds, and
+-- element, Earth, Fire, Water, Air, then Drop Next Totem; each element has a ring of every totem
+-- of it known; the picks start at the defaults the shaman knows; Drop Next Totem is one /castsequence of the picks, reset after a fight or 15 seconds, and
 -- only a shaman sees it. In the ring editor {bottom} on a totem makes it its element's pick, wherever
 -- the stick points; a spell that isn't a totem says so and changes nothing; {left} leaves an element
 -- out and a totem of it brings it back. A pick in a fight reaches the buttons after it. The editor
@@ -43,6 +43,21 @@ function Run(ns)
 	equal(ns.TotemDropMacro(), "/castsequence reset=combat/15 Strength of Earth Totem, Searing Totem, Mana Spring Totem, Windfury Totem",
 		"Drop Next Totem: one totem a press, in the ring's order, again after a fight or 15 seconds")
 	equal(ns.SliceAttributes(DROP).macrotext, ns.TotemDropMacro(), "in the ring, Drop Next Totem runs the same text")
+
+	-- A ring for each element: every totem of it known, listed for a shaman.
+	local function Names(id)
+		local list = {}
+		for _, slice in ipairs(ns.rings[id].slices) do
+			table.insert(list, ns.ActionText(slice))
+		end
+		return table.concat(list, ", ")
+	end
+	equal(Names("totemsearth"), "Strength of Earth Totem, Stoneskin Totem, Earthbind Totem", "Earth Totems: every Earth totem known")
+	equal(Names("totemsfire"), "Searing Totem", "Fire Totems")
+	equal(Names("totemswater"), "Mana Spring Totem, Healing Stream Totem", "Water Totems")
+	equal(Names("totemsair"), "Windfury Totem", "Air Totems")
+	equal(ns.rings.totemsearth.name, "Earth Totems", "named for its element")
+	check(ns.RingListed("totemsair"), "listed for a shaman")
 
 	-- Drop Next Totem is a shaman's special action only.
 	local function Offered()
