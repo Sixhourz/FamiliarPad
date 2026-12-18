@@ -5,6 +5,9 @@ Plain words: what a player notices, not what the code does.
 
 ## Next beta (not released yet)
 
+## 1.0.0-beta.5
+Screen Layouts (each Edit Mode layout keeps its Button Layout and looks), New Button Layout from nothing with 22 more pictures, binds shared by every character, a Totems ring for Shamans, every action picker's tabs in one row on top, and FamiliarPad fully off from the first moment of a login with Gamepad mode off.
+
 ### Added
 - Shamans: a Totems ring with one totem for each element (Earth, Fire, Water, Air) and Drop Next Totem. Point and let go to drop one. Drop Next Totem, in the ring or on a button of its own (Special actions), drops your four totems one press at a time; after a fight, or 15 seconds without a press, it starts again at Earth. Pick each element's totem under Rings › Totems: A on a totem makes it that element's, X leaves an element out. Earth Totems, Fire Totems, Water Totems and Air Totems are rings of every totem you know of that element.
 - Screen Layouts: each of Edit Mode's layouts now also keeps the Button Layout in use and the look of the experience bar, the cast bar, the crosshair and the bar's empty slots and pictures, so picking a layout changes the whole screen, and picking the old one brings it all back. Share Layout gives the whole screen as one code; Import Layout adds it as a new layout, fitted to your screen, never over one of yours. Binds, rings and how buttons behave are never in it.
