@@ -68,7 +68,7 @@ function Run(ns)
 	for _, tab in ipairs(pick.tabList) do table.insert(names, tab.name) end
 	equal(table.concat(names, ","), "General,Holy,Retribution,Items,Macros,Special actions", "then Items, Macros, Special actions")
 	-- Seven tabs with the longest spec names all show at 1280x800, side by side across the top of
-	-- the list, the same width each, nothing cut off (a cut tab reads as his tabs dropped again).
+	-- the list, the gaps between them the same, nothing cut off (a cut tab reads as his tabs dropped again).
 	MOCK.uiParentSize = { 1280, 800 }
 	UI.FitToScreen()
 	local seven = {}
@@ -84,8 +84,12 @@ function Run(ns)
 		check(not button.label:IsTruncated(), "seven long tabs: " .. seven[index].name .. " whole")
 		if index > 1 then
 			local before = pick.strip.buttons[index - 1]
-			check(button:GetLeft() > before:GetLeft(), "seven long tabs: " .. seven[index].name .. " right of the one before")
-			check(math.abs(button:GetWidth() - before:GetWidth()) < 1, "seven long tabs: the same width each")
+			check(button:GetLeft() > before:GetRight(), "seven long tabs: " .. seven[index].name .. " right of the one before")
+			if index > 2 then
+				local gap = button:GetLeft() - before:GetRight()
+				local last = before:GetLeft() - pick.strip.buttons[index - 2]:GetRight()
+				check(math.abs(gap - last) <= 1, ("seven long tabs: the same gap between them (%d, %d)"):format(gap, last))
+			end
 		end
 	end
 	check(pick.strip.frame:GetBottom() >= pick.lines[1]:GetTop(), "the row over the list")
@@ -195,12 +199,12 @@ function Run(ns)
 	end
 	Quick.Leave()
 
-	-- Nine tabs (All Actions' count) in a row as narrow as Add To Ring's: every one in view, the same
-	-- width, in order, none past the row's ends.
-	local strip = UI.ActionRow(UI.window, 600, "test.strip")
+	-- Nine tabs (a warlock's Add To Ring: three long spec names, Mounts and Toys) in Add To Ring's row:
+	-- every one in view, in order, none past the row's ends, no word cut.
+	local strip = UI.ActionRow(UI.window, 700, "test.strip")
 	strip.frame:SetPoint("TOPLEFT", 10, -10)
 	local nine = {}
-	for _, name in ipairs({ "Not on a Button", "General", "Beast Mastery", "Marksmanship", "Survival", "Items", "Macros", "Special actions", "Rings" }) do
+	for _, name in ipairs({ "General", "Affliction", "Demonology", "Destruction", "Items", "Mounts", "Macros", "Special actions", "Toys" }) do
 		table.insert(nine, { name = name, icon = 1 })
 	end
 	strip:Set(nine, 9)
@@ -210,6 +214,14 @@ function Run(ns)
 		local button = strip.buttons[index]
 		check(button:IsShown(), "nine tabs: " .. nine[index].name .. " in view")
 		check(button:GetLeft() >= strip.frame:GetLeft() and button:GetRight() <= strip.frame:GetRight(), "nine tabs: " .. nine[index].name .. " inside the row")
+		check(not button.label:IsTruncated(), "nine tabs: " .. nine[index].name .. " whole")
+		-- (The twin wraps anywhere; the game wraps between words only, so each word must fit the tab.)
+		for word in nine[index].name:gmatch("%S+") do
+			local probe = UI.Text(UI.window, "GameFontHighlightSmall", UI.COLOR.text)
+			probe:SetText(word)
+			check(probe:GetStringWidth() <= button.label:GetWidth(), ("nine tabs: %s fits its tab (%d of %d)"):format(word, probe:GetStringWidth(), button.label:GetWidth()))
+			probe:Hide()
+		end
 	end
 	check(strip.buttons[9].on and strip.buttons[9].label:GetTextColor() == UI.COLOR.gold[1], "the last one showing, its name gold")
 	strip.frame:Hide()

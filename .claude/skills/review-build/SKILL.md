@@ -13,7 +13,7 @@ costs a few minutes and tokens.
    target only, not your own view of the work, so its read stays independent.
 3. **This repo's rules**, checked by hand on the same diff (CLAUDE.md has the full text):
    - Blizzard's exact strings in Title Case; a button is a token (`{lt}`), never a written name (rule 8).
-   - Every picker of actions: one column of tabs down the left on L2 / R2, D-pad reaches it (rule 10).
+   - Every picker of actions: one row of tabs on top on L2 / R2, all in view, D-pad Up reaches it (rule 10).
    - A game-interaction change read how the game and Controller Forever do it: evidence, not the
      answer; facts only, own code.
    - The game's windows are never opened, closed or hidden by FamiliarPad (rule 11).

@@ -752,9 +752,10 @@ end
 -- Bind, then back here). {right}: Back to Rings. A ring from the game shows on the right and the
 -- left says how to make one you can change: no list.
 ---------------------------------------------------------------------------------------------
--- (The list half keeps its width (the old tab column of 199, 12 and two items of 184 with the scroll
--- lane); the tab row on top takes a row's height, so six rows of three where there were seven of two.)
-local LIST_W = 199 + 12 + 2 * 184 + UI.ACTION_ITEM.compact.xpad + UI.SCROLL_LANE
+-- (The list half is as wide as its tab row needs: nine tabs (three specs, Items, Mounts, Macros, Special
+-- actions, Toys) with each one's longest word whole, a warlock's Demonology and Destruction the widest.
+-- The tab row on top takes a row's height, so six rows of three.)
+local LIST_W = 700
 local ITEM_COLUMNS, ITEM_ROWS = 3, 6
 local ITEM_W = math.floor((LIST_W - UI.SCROLL_LANE - (ITEM_COLUMNS - 1) * UI.ACTION_ITEM.compact.xpad) / ITEM_COLUMNS)
 
@@ -796,25 +797,26 @@ function ringsPage:Build(frame)
 	UI.Name(right, "rings.middle")
 	right:SetPoint("TOPLEFT", S.pad + LIST_W + 32, -8)
 	right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -S.pad, S.pad)
+	-- (The words span the ring half, whatever its width.)
 	self.ringName = UI.Text(right, "GameFontNormalHuge", C.text)
-	self.ringName:SetPoint("TOP", 0, -6)
-	self.ringName:SetWidth(520)
+	self.ringName:SetPoint("TOPLEFT", 0, -6)
+	self.ringName:SetPoint("TOPRIGHT", 0, -6)
 	self.ringName:SetWordWrap(false)
 	self.ringKind = UI.Text(right, "GameFontHighlightSmall", C.muted)
-	self.ringKind:SetPoint("TOP", self.ringName, "BOTTOM", 0, -6)
-	self.ringKind:SetWidth(560)
+	self.ringKind:SetPoint("TOPLEFT", self.ringName, "BOTTOMLEFT", 0, -6)
+	self.ringKind:SetPoint("TOPRIGHT", self.ringName, "BOTTOMRIGHT", 0, -6)
 	self.ringKind:SetWordWrap(false)
 	self.drawing = MakeDrawing(right, SLOT)
 	self.drawing.frame:SetPoint("CENTER", 0, 4)
 	self.aim = UI.Text(right, "GameFontHighlightSmall", C.muted)
-	self.aim:SetPoint("BOTTOM", 0, 42)
-	self.aim:SetWidth(520)
+	self.aim:SetPoint("BOTTOMLEFT", 0, 42)
+	self.aim:SetPoint("BOTTOMRIGHT", 0, 42)
 	self.put = UI.Text(right, "GameFontHighlight", C.text)
-	self.put:SetPoint("BOTTOM", 0, 6)
-	self.put:SetWidth(540)
+	self.put:SetPoint("BOTTOMLEFT", 0, 6)
+	self.put:SetPoint("BOTTOMRIGHT", 0, 6)
 	self.put:SetWordWrap(false)
 	-- (What a press did shows where the {bottom} line is, for two seconds, as on the other pages.)
-	self.result = UI.ResultLine(right, 540)
+	self.result = UI.ResultLine(right, 460)
 	self.result:SetPoint("BOTTOM", 0, 2)
 
 	self:CatchStick(frame)

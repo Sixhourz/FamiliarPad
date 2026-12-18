@@ -378,8 +378,8 @@ end
 
 -- The tab row of every action picker (Choose Action, All Actions, the rule picker, Add To Ring): one row
 -- across the top of the actions, {lt} at its left end and {rt} at its right, as at the ends of the
--- window's own tab rows. Every tab is in view and the same width, its picture over its name (a long
--- name takes two lines); the one showing has the game's list highlight (options_list_active) and its
+-- window's own tab rows. Every tab is in view, the gaps between them the same, its picture over its
+-- name (a name of two words takes two lines); the one showing has the game's list highlight (options_list_active) and its
 -- name gold, the one under the pointer Options_List_Hover (blizzard_categorylist.lua, fdid 5614145).
 -- The author, 18 Dec (board ChooseActionTopTabs, card "Every action picker"): the tabs in a row on
 -- top, all in view and evenly spaced, so the actions take the picker's whole width. (On 11 Dec a
@@ -468,20 +468,49 @@ local function RowTab(strip)
 	return button
 end
 
--- onPick(index) runs when a tab is clicked. Every tab the same width, between {lt} and {rt}.
+-- The widest word of a name, in the label's font: a tab is never narrower, so no word is cut; a name of
+-- several words wraps between them (two lines at most).
+local function WordsWidth(label, name)
+	local widest = 0
+	for word in tostring(name):gmatch("%S+") do
+		label:SetText(word)
+		widest = math.max(widest, label:GetStringWidth() or 0)
+	end
+	return math.ceil(widest)
+end
+
+-- onPick(index) runs when a tab is clicked. Each tab as wide as its widest word (its picture at
+-- least), the gaps between them all the same, between {lt} and {rt} (the author, 18 Dec: "spaced evenly
+-- in between"). Only when even that doesn't fit do they share the width evenly, and a long word is cut.
 function Strip:Set(tabs, index, onPick)
 	self.onPick = onPick
 	local ends = self.head and 0 or ROW_KEY
 	local top = self.head and ROW_HEAD or 0
-	local cell = (self.width - 2 * ends) / math.max(1, #tabs)
+	local room = self.width - 2 * ends
+	local widths, total = {}, 0
 	for i, tab in ipairs(tabs) do
 		local button = self.buttons[i] or RowTab(self)
 		self.buttons[i] = button
+		button.label:SetWidth(0)
+		widths[i] = math.max(ROW_ICON + 8, WordsWidth(button.label, tab.name) + 4)
+		total = total + widths[i]
+	end
+	local gap = (room - total) / math.max(1, #tabs)
+	if gap < ROW_GAP then
+		for i in ipairs(widths) do
+			widths[i] = room / #tabs - ROW_GAP
+		end
+		gap = ROW_GAP
+	end
+	local x = ends + gap / 2
+	for i, tab in ipairs(tabs) do
+		local button = self.buttons[i]
 		button.index = i
 		button:ClearAllPoints()
-		button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(ends + (i - 1) * cell + ROW_GAP / 2), -top)
-		button:SetSize(math.floor(cell) - ROW_GAP, UI.ACTION_ROW)
-		button.label:SetWidth(math.floor(cell) - ROW_GAP)
+		button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(x), -top)
+		button:SetSize(math.floor(widths[i]), UI.ACTION_ROW)
+		button.label:SetWidth(math.floor(widths[i]))
+		x = x + widths[i] + gap
 		local on = i == index
 		UI.Picture(button.icon, tab.icon or 134400, ROW_ICON) -- (Rings: FamiliarPad's own ring, whole)
 		button.icon:Show()
