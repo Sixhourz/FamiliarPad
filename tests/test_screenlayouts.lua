@@ -62,7 +62,6 @@ function Run(ns)
 	M.Pick("Gryphon Row")
 	ns.db.crosshair.look = "cross"
 	ns.db.progress.words = "full"
-	ns.db.progress.place = "own"
 	XP().Set(XP(), 500, -300)
 	Settle()
 	local b = Layouts.New(true)

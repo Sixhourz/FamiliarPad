@@ -10,10 +10,12 @@ Plain words: what a player notices, not what the code does.
 - Customize Bar inside Edit Mode: RB on the bar goes inside it, and the map, the experience bar and every other piece stay on screen and can still be moved. B goes back out.
 - New Button Layout starts one from nothing. Add Piece adds groups (Both Diamonds, Face Buttons, the D-pad, Row of Eight, Row of Twelve, Grid, or a copy), art by kind, Menu Buttons, Bag Buttons and the Held Buttons Plaque. A group can show {lb} {rb} and {l3} {r3} too (More Buttons).
 - 22 more pictures for the bar, the Diamond Frame, and four more ready-made Button Layouts: Heavy Bronze, Battle Bar, Dragon and Stone Row.
-- The experience bar's Place: on the Button Layout's spot, or its own place. Moving it in Edit Mode chooses its own place.
+- Experience Bar › Height › Keyboard: one thin bar in the game's keyboard experience bar look.
 - Starter Set (Profiles › New Characters): save your usual setup once, and every new character starts with it at its first login: your Button Layout and every bind that isn't a spell (mount, menus, items, targeting, quick chat, account macros, rings every character has). The new character's own spells stay where the game puts them. Characters you already have keep their own, and Profiles › Undo takes it off.
 
 ### Changed
+
+- The experience bar is no longer part of any Button Layout: it stays where you put it in Edit Mode when the bar moves, and Classic's two rows sit together with no gap for it.
 - Bar Layout is now called Button Layout, and Edit Mode's Layout is the Screen Layout.
 - Gryphon Row: the frame goes round the buttons only, each in the keyboard bar's slot, with the button pictures under it.
 - The Diamond Frame replaces the old Bar Frame everywhere; a Button Layout of yours that used it gets the Diamond Frame.

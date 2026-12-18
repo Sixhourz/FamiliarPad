@@ -32,8 +32,8 @@
 - **File.** Forever's keyboard experience bar has its own art: `UI-HUD-ExperienceBar-Background-Camelot`,
   `-Frame-Camelot` (a frame with the segments), `-Fill-Experience-Camelot`, `-Fill-Rested-Camelot`,
   `-Fill-Reputation-Camelot`, 1020 by 13 (AtlasInfo.lua); its words centred 1 up in TextStatusBarText
-  (statustrackingbartemplate.xml 7295560). FamiliarPad's experience bar draws them when thin (Classic,
-  Gryphon Row). Twin: tests/test_barpresets.lua "thin: the game's keyboard experience bar"
+  (statustrackingbartemplate.xml 7295560). FamiliarPad's experience bar draws them at Height › Keyboard.
+  Twin: tests/test_barpresets.lua "thin: the game's keyboard experience bar"
 
 ## Bar layouts from nothing, the 17 Dec gallery and the Diamond Frame (Core/BarLayouts.lua)
 
@@ -65,12 +65,11 @@
 ## The experience bar and bar layouts (17 Dec; replaces the 16 Dec decision)
 
 - **Choice.** No bar layout sets, holds or records which experience bar shows (Experience Bar › Show is the
-  player's alone; picking Classic or Gryphon Row never switches it: the author's card, 17 Dec). A bar layout
-  only offers a spot (its `experience` extra: Classic's between its rows, Gryphon Row's along the bottom);
-  the experience bar's own Place setting, "Button Layout's Spot" or "Own Place", says whether it sits there.
-  Moving it in Edit Mode makes it Own Place and never touches the bar layout. An old hold in force was
-  dropped at the upgrade with the setting left as it showed. This replaces the 16 Dec rule that Classic set
-  FamiliarPad's experience bar.
+  player's alone; picking Classic or Gryphon Row never switches it: the author's card, 17 Dec). Nor does a
+  bar layout have a place for it (18 Dec, seen in game: Gryphon Row's spot dragged it along when the bar
+  moved): no `experience` extra (an old one is dropped as read), no Place setting; it is its own Edit Mode
+  piece. Classic's top rows sit 4 over the bottom one. Height › Keyboard gives the game's thin look.
+  Twin: tests/test_barnew.lua "an old layout's experience spot is dropped as it is read"
   Twin: tests/test_barnew.lua "the bar layout's pick is unchanged"
   Twin: tests/test_barnew.lua "The Game's Bars on Classic: no pick or login changes it back"
   Twin: tests/test_barlayouts_upgrade7.lua "no experience bar hold left"

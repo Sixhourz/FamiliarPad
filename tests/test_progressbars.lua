@@ -348,7 +348,7 @@ function Run(ns)
 	for _, row in ipairs(page.rows) do
 		if row.progress then table.insert(labels, row.label) end
 	end
-	equal(table.concat(labels, ","), "Show,Place,Style,Words,Background,Pet Experience,Height,Motion", "its rows")
+	equal(table.concat(labels, ","), "Show,Style,Words,Background,Pet Experience,Height,Motion", "its rows")
 
 	-- Promise 8 (layout): fits at three sizes with the longest faction name, the name never over the value.
 	MOCK.factions[999] = { "Wildhammer Clan of the Aerie Peak Gryphon Riders", 5, 3720, 3000, 9000 }
