@@ -777,11 +777,6 @@ function PB.Place()
 	local place = OnBar()
 	if place then
 		root:SetPoint("BOTTOM", place, "BOTTOM", 0, 0)
-		-- (Sized to the place at once, shown or not: the bar's fit may have changed since.)
-		root:SetSize(PB.Size())
-		if root:IsShown() then
-			DrawBars()
-		end
 	elseif at then
 		root:SetPoint("CENTER", UIParent, "CENTER", at.x or 0, at.y or 0)
 	elseif type(game) == "table" and game.GetCenter and game:GetCenter() then
@@ -790,6 +785,12 @@ function PB.Place()
 		root:SetPoint("CENTER", UIParent, "CENTER", x, y)
 	else
 		root:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 6)
+	end
+	-- (Sized and drawn at once, shown or not, on a spot or off one: the bar's fit may have changed, and a bar
+	-- layout left behind must not leave its spot's thin look and width.)
+	root:SetSize(PB.Size())
+	if root:IsShown() then
+		DrawBars()
 	end
 end
 
@@ -1220,12 +1221,12 @@ ns.OwnPiece({
 	dims = {
 		step = 4,
 		Forget = function() end, -- (its size is FamiliarPad's own: nothing read from the game's layout to forget)
-		{ label = "Width", get = function() return Set("width") end,
+		{ label = "Width", shown = function() return OnBar() == nil end, get = function() return Set("width") end,
 			set = function(value)
 				ns.db.progress.width = math.max(WIDTH_MIN, math.min(WIDTH_MAX, math.floor(value + 0.5)))
 				PB.Draw()
 			end },
-		{ label = "Height", get = function() return Set("height") end,
+		{ label = "Height", shown = function() return OnBar() == nil end, get = function() return Set("height") end,
 			set = function(value)
 				ns.db.progress.height = SnapHeight(value)
 				PB.Draw()

@@ -17,7 +17,9 @@
 --                   shape (M.SHAPES), heldPicture (the held buttons' picture beside it; default on; "above": centred over it), name
 --                   (words over it), hidden, steady (its buttons keep their rest size and place while it is
 --                   held; the glow still shows), pictures ("corner": each button's picture always in its
---                   corner; "under": in a row under the buttons), buttons (a list of button changes, below)
+--                   corner; "under": in a row under the buttons), slots ("keyboard": every button in the
+--                   keyboard bar's own slot, shown empty too, as "corner" always is), buttons (a list of button
+--                   changes, below)
 --     a button      b (a button: M.BUTTONS), x, y (from the group's middle, at rest), size (0.5 to 2, on top of
 --                   the group's), shape, hide (keeps its place), shows (a set of its own: then it is an added
 --                   button, cluster style). An entry whose b is in the group's arrangement and has no shows
@@ -322,9 +324,10 @@ local WHERE = {
 }
 M.WHERE = WHERE
 
--- Gryphon Row (board 5, and the author's picture of 17 Dec): one tight row of eight square buttons at 150%
--- that shows whatever is held, the buttons' pictures right under them, all in one frame of the keyboard bar
--- with the divider between the D-pad four and the face four. The held buttons' plaque sits on the frame's
+-- Gryphon Row (board 5, and the author's pictures of 17 and 18 Dec): one tight row of eight square buttons at
+-- 150% that shows whatever is held, each in the keyboard bar's own slot so the eight read as one solid row,
+-- the frame round the buttons alone (18 Dec: a frame round the pictures too cut them off), the buttons'
+-- pictures under it, outside, with the divider between the D-pad four and the face four. The held buttons' plaque sits on the frame's
 -- top over the face four; a gryphon stands in front of each end, its feet on the frame's bottom and its head
 -- over the frame's top, never over a button; a spot for the experience bar runs along the bottom. The
 -- shoulders' pictures give way to the plaque; the class actions sit above the left end.
@@ -336,18 +339,20 @@ local function GryphonRow()
 	end
 	local size = 1.5
 	local wide = (2 * (119 + gap) + 32) * size + 24
-	-- (The frame: 10 over the buttons' top (24), down past their pictures to -64.)
-	local top, bottom = 34, -64
+	-- (The frame: 8 round the buttons (24 each way); their pictures under it, to -64, where the gryphons
+	-- stand.)
+	local top, bottom = 32, -64
+	local frameBottom = -32
 	-- (Each gryphon 140 high: feet on the frame's bottom. The picture's body ends 23% short of its inner side
 	-- (file 7948328), so it overlaps the frame's end by a few units; its head, rows 20 to 40 of 140, clears
 	-- the frame's top.)
 	local gryphonX = wide / 2 + 0.77 * 240 - 120 - 5
 	local gryphonY = bottom + 70
 	local layout = { version = 1, from = "gryphon", pieces = {
-		{ kind = "art", id = 1, art = "diamondframe", x = 0, y = (top + bottom) / 2, w = wide, h = top - bottom },
+		{ kind = "art", id = 1, art = "diamondframe", x = 0, y = (top + frameBottom) / 2, w = wide, h = top - frameBottom },
 		{ kind = "group", id = 3, shows = "held", follows = { LT = true, RT = true, LTRT = true }, shown = "always",
 			x = 0, y = 0, size = size, start = "row", shape = "square", steady = true, heldPicture = false, pictures = "under",
-			buttons = buttons },
+			slots = "keyboard", buttons = buttons },
 		{ kind = "art", id = 4, art = "divider", x = 0, y = 0, w = 10, h = 30, order = "front" },
 		{ kind = "art", id = 5, art = "gryphon", x = -gryphonX, y = gryphonY, size = 1, order = "front" },
 		{ kind = "art", id = 6, art = "gryphon", x = gryphonX, y = gryphonY, size = 1, flip = true, order = "front" },
@@ -1048,6 +1053,7 @@ local function CleanGroup(piece, where)
 		return nil, ("%s: %s is not where button pictures go"):format(where, tostring(piece.pictures))
 	end
 	out.pictures = piece.pictures
+	out.slots = piece.slots == "keyboard" and "keyboard" or nil
 	if piece.buttons ~= nil then
 		if type(piece.buttons) ~= "table" then
 			return nil, where .. ": its buttons are not a list"

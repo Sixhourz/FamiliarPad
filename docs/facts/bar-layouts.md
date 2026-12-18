@@ -74,3 +74,22 @@
   Twin: tests/test_barnew.lua "the bar layout's pick is unchanged"
   Twin: tests/test_barnew.lua "The Game's Bars on Classic: no pick or login changes it back"
   Twin: tests/test_barlayouts_upgrade7.lua "no experience bar hold left"
+
+## One room: inside the bar from Edit Mode (18 Dec, Screen Layout step 1)
+
+- **Choice.** Customize Bar is a room of Edit Mode, never a screen of its own: RB on the bar (or Customize Bar
+  in its Settings, or Interface › Bar's row, which opens Edit Mode first) goes in, B comes back out to Edit
+  Mode. Inside, the bar's own box gives way to its groups, art and extras, and every other piece of the screen
+  stays there, dimmed and unnamed off the pointer, and can be picked up, moved and set as in Edit Mode. The
+  bar's changes are kept as made (Customize Bar's Undo); the screen's still wait for Save and Exit, and
+  Exit or a fight puts them back.
+  Twin: tests/test_screenroom.lua "the World Map is a piece inside the bar"
+  Twin: tests/test_screenroom.lua "A picks the Experience Bar up inside the bar"
+  Twin: tests/test_screenroom.lua "Exit puts the Experience Bar back"
+
+## Gryphon Row's frame (18 Dec)
+
+- **Choice.** The frame goes round Gryphon Row's eight buttons alone, each in the keyboard bar's own slot
+  (group `slots = "keyboard"`) so the row reads as one solid box, and the buttons' pictures sit under the
+  frame, outside it: a frame round the pictures too cut them off in the game (the author's screenshot).
+  Twin: tests/test_barpresets.lua "a button's picture under the frame, clear of it"
