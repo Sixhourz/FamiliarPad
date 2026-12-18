@@ -61,8 +61,10 @@
   An enemy nameplate's tooltip (`C_TooltipInfo.GetUnit`) gave a QuestObjective line whose `completed` was a
   secret boolean out of a fight; testing it (`not line.completed`) was an error. So every read about a unit
   other than the player goes through one door, `ns.Ask` / `ns.UnitTipLines` (Core/Init.lua: a secret answer
-  or field reads nil), and verify.py's `unit_ask_problems` fails a direct call (`UNIT_ASKS`).
+  or field reads nil). The game's API documentation marks which functions may answer a secret value and
+  when (338 in 71542); ForeverTwin's api check fails a call of one that skips the helper (`api_secret.txt`).
   Twin: tests/test_nameplates.lua "a secret field on a quest line is never tested: its count still decides, secret words are passed by".
+  Twin: tests/test_dungeon.lua "a dungeon pull: no FamiliarPad error" (MOCK.Dungeon hides what the marks say).
 - **Seen** (same file, 3.8 s after a /reload). A self-test line made from a secret value was secret, and
   naming its buttons (`ns.KeyNames`, a gsub) failed. Text made from game values goes through
   `ns.Unsecret` (Core/Init.lua), which writes each secret value as "(secret)"; `ns.Log` does too.

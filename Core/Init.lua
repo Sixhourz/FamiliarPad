@@ -80,7 +80,8 @@ end
 -- Asks the game: ns.Ask("UnitGUID", "target"), ns.Ask("C_TooltipInfo.GetUnit", unit), or a function.
 -- Every value it answers, each one it keeps secret as nil; nothing (nil) if there is no such function or
 -- the call fails. The one door for anything about a unit other than the player, which the game can keep
--- secret, in a fight and in a dungeon out of one too (docs/facts/taint.md): verify.py fails a direct call.
+-- secret, in a fight and in a dungeon out of one too (docs/facts/taint.md): the api check fails a direct
+-- call of a function the game's API documentation marks (api_secret.txt).
 function ns.Ask(name, ...)
 	local fn = name
 	if type(name) == "string" then
