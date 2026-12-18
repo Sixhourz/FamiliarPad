@@ -47,6 +47,7 @@ Core\StickHold.lua
 Core\Rings.lua
 Core\Aim.lua
 Core\Zoom.lua
+Core\InputLegend.lua
 Core\RingSources.lua
 Core\MainMenu.lua
 Core\Pieces.lua

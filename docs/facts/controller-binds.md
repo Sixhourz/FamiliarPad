@@ -46,6 +46,29 @@
   tab of fixed actions). Its Edit Layout takes the sticks with a full-screen frame and
   `EnableGamePadStick`. FamiliarPad's Quick Bind (`UI/QuickBind.lua`) takes the pad that way.
 
+## The game's Input Legend
+
+- **File (71346).** The box at the screen's top left is `GamepadPersistentInputLegend`
+  (`blizzard_gamepad/ui/persistentinputlegend/gamepadpersistentinputlegend.lua` 6840487, `.xml`
+  6840486): a frame on `UIParent`, strata LOW, not protected. Its lines are made once at login in the
+  game's code, button by button: in the world L1 Friendly Targeting, R1 Enemy Targeting, R3 Ping, L3
+  Auto-Run; with a shoulder held the game's targeting actions; with both the game's shortcut actions;
+  with a game window open Focus/Unfocus Interface, L2 / R2 Previous / Next Frame. It never reads the
+  binds, so the lines can't name what FamiliarPad has put on those buttons. Which list shows follows
+  `GamepadMode`'s own modifier states and the key stack; all hide with the ring, the game menu or Edit
+  Action Bars open.
+- **File.** Its switch is the game's Options › Gamepad › Show Input Legend ("Always show the gamepad action
+  list on screen"), the CVar `GamepadShowPersistentInputLegend` (gamepad settings 6225885): on at first,
+  kept for the character, not secure (Ketho's CVars list, branch forever). The legend hears it through
+  `CVarCallbackRegistry` and hides every group, so a `SetCVar` hides it with the game's own code and no
+  frame of the game's is touched.
+- **CF (3.9.75, 18 Dec).** Controller Forever doesn't touch the legend or its setting.
+- **Unseen.** FamiliarPad holds the setting at 0 through the ledger the first time it is on for a
+  character (`Core/InputLegend.lua`); Gamepad mode off gives the game's value back, and a tick in the
+  game's Options while on is kept. Not yet seen in the game; whether the write from FamiliarPad leaves
+  a blocked line is not known (the same kind of write as Immersion Mode's settings).
+  Twin: tests/test_inputlegend.lua "FamiliarPad on: the game's Input Legend is held off".
+
 ## Which controller is in use (Core/Devices.lua)
 
 - **Seen.** Under SteamOS (the author's Legion Go S, 14 Dec, first run there) the game named the pad with a

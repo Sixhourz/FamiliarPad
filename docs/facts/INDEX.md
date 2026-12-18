@@ -14,7 +14,7 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [player-menu.md](player-menu.md): A player's menu: the game's Inspect on the top face button, the Player Options Prompt
 - [spell-ranks.md](spell-ranks.md): Spell ranks: binds hold an exact rank, the learn event, Show All Spell Ranks, Controller Forever's RankUp, the New Rank Prompt
 - [rezzing.md](rezzing.md): Rezzing a dead friend with a controller: no soft friend, TargetAutoFriend, the hand cursor, Controller Forever's Rez Radar
-- [controller-binds.md](controller-binds.md): The game's controller mode: the spellbook's Bind and Edit Action Bars, the bag's Bind, binding lists, which controller is in use (Steam Input, Legion Go S)
+- [controller-binds.md](controller-binds.md): The game's controller mode: the spellbook's Bind and Edit Action Bars, the bag's Bind, binding lists, the game's Input Legend, which controller is in use (Steam Input, Legion Go S)
 - [controller-wheel.md](controller-wheel.md): The game's controller mode: shoulder targeting, the Start wheel, View Buffs, sticks reaching frames
 - [controller-sticks.md](controller-sticks.md): The game's controller mode: windows taking the pad's keys, the camera and sticks, atlases by element, the Game Menu button, the ring's pick, Inspect, compare tooltips
 - [look.md](look.md): Drawing in the game's look: the bar, the spellbook item, the Interact badge, cast bars, sizes on a real screen, screen sizes and UI scale (the one sizing rule)
