@@ -1505,6 +1505,30 @@ local function WatchShoulders()
 	end
 end
 
+-- Any other button's release can be lost the same way (in game 18 Dec: Gryphon Row's D-pad Left stayed
+-- pressed, its slot smaller and lower, after a cast): while a slot is shown pressed the pad is asked ten
+-- times a second, and a button that is up by then, past Press Time, is let go.
+local SPOT_KEY = {}
+for _, info in ipairs(ns.SPOTS) do
+	SPOT_KEY[info.spot] = info.key
+end
+local pressWatch
+local function WatchPresses()
+	for spot, entry in pairs(down) do
+		local key = SPOT_KEY[spot]
+		local held = (Set("pressTime") or 0) - (GetTime() - entry.at)
+		if key and not SHOULDER_KEY[spot] and held <= 0 and PadDown(key, true) == false then
+			ns.Log("bar", "%s is up on the pad, its release never came: let go", key)
+			Release(spot, entry)
+		end
+	end
+	if pressWatch and not next(down) then
+		pressWatch:Cancel()
+		pressWatch = nil
+	end
+end
+Bar.WatchPresses = WatchPresses
+
 function Bar.Press(layer, spot, isDown)
 	-- (A shoulder layer's buttons are on the Button bar. A shoulder of FamiliarPad's going down or
 	-- up changes what that bar shows.)
@@ -1556,6 +1580,9 @@ function Bar.Press(layer, spot, isDown)
 		end
 		entry = { list = list, at = GetTime() }
 		down[spot] = entry
+		if not pressWatch then
+			pressWatch = life.Ticker(0.1, WatchPresses)
+		end
 		for _, each in ipairs(list) do
 			Slot.Press(each.slot, true)
 			PlaceSlot(each.bar, each.slot, each.bar.state or "rest")
@@ -2055,6 +2082,7 @@ end
 -- (a dropped one left it set), then everything drawn. Off: presses let go, the spellbook's Bind copy and
 -- the game's bar as the game had them, the bar hidden.)
 function life.Enable()
+	pressWatch = nil -- (a ticker dropped at off)
 	fighting = InCombatLockdown() and true or false
 	again = false
 	Bar.Apply()

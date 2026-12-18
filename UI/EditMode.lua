@@ -6,8 +6,8 @@
 --             the layout (UI/EditPanel.lua) · B Back (Menu too: both leave)
 --   Holding:  left stick slides · D-pad nudges 1 · LT / RT size (FamiliarPad's) · L3 Snap ·
 --             A Put Down · B Put Back · Square Settings
---   Settings: D-pad up / down row, left / right change by 1 · LB / RB by 10 · A on All Settings opens
---             the piece's page in the window · B back
+--   Settings: D-pad up / down row, left / right change by 1 · LB / RB by 10 · right stick slides the
+--             piece · A on All Settings opens the piece's page in the window · B back
 -- Snapping lines a piece's sides or middle up with another piece's, the screen's or the grid (Snap).
 -- Nothing is kept until Save and Exit. B, Menu (or Escape) with changes made asks first, in the game's
 -- own words for its Edit Mode: Save and Exit, Exit, Cancel (the author, 9 Dec: "it's easy to quit
@@ -370,7 +370,7 @@ local function Hints()
 	elseif state.options then
 		local row = state.options.rows[state.options.at]
 		list = row and row.go and { { "bottom", "Open" }, { "dpad", "Move" }, { "right", "Back" } }
-			or { { "dpad", "Change" }, { "lbrb", "By 10" }, { "right", "Back" } }
+			or { { "dpad", "Change" }, { "lbrb", "By 10" }, { "rs", "Move" }, { "right", "Back" } }
 	elseif state.held then
 		list = { { "dpad", "Nudge" }, { "bottom", "Put Down" }, { "right", "Put Back" }, { "left", "Settings" },
 			{ "l3", "Snap" }, { "r3", "Grid" } }
@@ -1587,8 +1587,11 @@ function EditMode.Update(elapsed)
 	if state.panel or (state.host and state.host.Busy(state)) then
 		return -- (the panel has the pad: the sticks move nothing behind it)
 	end
-	if state.held and not state.options then
-		local x, y, len = state.stick[1], state.stick[2], state.stick[3]
+	if state.held then
+		-- (With its Settings open the D-pad has the rows, so the right stick slides the piece: the left
+		-- still does with Settings shut. The author, 18 Dec.)
+		local held = state.options and state.aim or state.stick
+		local x, y, len = held[1], held[2], held[3]
 		if len > STICK_DEAD then
 			local speed = (SLIDE[ns.db.layout.speed] or SLIDE.normal) * ((len - STICK_DEAD) / (1 - STICK_DEAD)) * elapsed / len
 			EditMode.MoveBy(x * speed, y * speed)
