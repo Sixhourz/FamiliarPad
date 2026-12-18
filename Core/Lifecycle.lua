@@ -31,6 +31,8 @@
 --                                                  the tickers wait behind it; a part never on never runs it
 --
 -- The order (the game's Setup, Init, Uninit):
+--   before login every part is off (but an always part) and hears nothing: the game sends some events before
+--                PLAYER_LOGIN (EDIT_MODE_LAYOUTS_UPDATED, seen), and the mode isn't known yet
 --   login, on    the owner looks first; every part's PLAYER_LOGIN handlers run; then Enable(), load order
 --   login, off   parts are off before their PLAYER_LOGIN handlers (kept, not lost); then Disable() in
 --                reverse order, so a setting held from the last session goes back (safe on a part that
@@ -89,7 +91,7 @@ local screens = {} -- every part's screens, in the order made
 local QUIET_CLOSE = { fight = true, padoff = true, off = true, quiet = true }
 local openedCount = 0
 local byName = {}
-local padOn = true -- the game's Gamepad mode, as last looked (on until the login look, as before)
+local padOn = false -- the game's Gamepad mode, as last looked (off until the login look: nothing of FamiliarPad runs before it)
 local looked = false -- the login look is done: parts' own switches may be asked
 local firstOnOwed = false -- the login was with the mode off, and no turn-on has run since
 local holding = false -- that first on came in a fight and waits for its end (below, LookAgain)
@@ -230,8 +232,13 @@ end
 
 local function NewPart(name, opts)
 	assert(opts.fight == nil or opts.fight == "sleep", "ns.Part: fight is \"sleep\" or nil")
-	local part = { name = name, on = true, always = opts.always, switch = opts.on, login = {}, world = {}, tickers = {},
+	-- (Off until the login look, but a part that runs in both modes: the game sends events before
+	-- PLAYER_LOGIN, EDIT_MODE_LAYOUTS_UPDATED among them, and a part must not hear one before the mode is known.)
+	local part = { name = name, on = opts.always ~= nil, always = opts.always, switch = opts.on, login = {}, world = {}, tickers = {},
 		life = 1, sleeps = opts.fight == "sleep", asleep = false, screens = {} }
+	if looked then
+		part.on = Wanted(part) -- (one made after the login: as the mode is now)
+	end
 
 	function part.On(event, fn)
 		fn = ns.Metered(name, fn) -- (its time under the part's name: /fpad perf, Core/Log.lua)

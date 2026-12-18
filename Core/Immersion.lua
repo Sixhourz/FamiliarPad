@@ -201,6 +201,16 @@ local function Fade(frame, out, piece)
 		return
 	end
 	if not out and not (fade and fade.group:IsPlaying()) then
+		-- (A fade out not drawn yet, let go in the same moment: nothing is on the game's frame, so it is
+		-- dropped. Left running, it would fade the frame out with nothing left to bring it back.)
+		if fade and fade.out then
+			fade.start, fade.out = nil, false
+		end
+		if waiting[frame] == true then
+			-- (The same for one waiting for a fight's end: its queued fade out gives way to a let-go.)
+			waiting[frame] = false
+			ns.WhenSafe("immersion fade " .. tostring(frame), function() Fade(frame, false) end, { kind = "secure" })
+		end
 		return
 	end
 	if InCombatLockdown() and frame.IsProtected and frame:IsProtected() then

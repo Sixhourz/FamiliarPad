@@ -1616,7 +1616,11 @@ def run(test):
     if g.AfterFiles:
         call(g.AfterFiles, ns)
     mock = g.MOCK
-    for event, *args in (("ADDON_LOADED", "FamiliarPad"), ("PLAYER_LOGIN",), ("PLAYER_ENTERING_WORLD", True, False)):
+    # (The game's order: its Edit Mode sends the layouts before PLAYER_LOGIN, seen in every login's log on
+    # 18 Dec, docs/facts/gamepad-mode.md.)
+    call(mock.Fire, "ADDON_LOADED", "FamiliarPad")
+    call(mock.Fire, "EDIT_MODE_LAYOUTS_UPDATED", g.C_EditMode.GetLayouts(), False)
+    for event, *args in (("PLAYER_LOGIN",), ("PLAYER_ENTERING_WORLD", True, False)):
         call(mock.Fire, event, *args)
     call(mock.Advance, 2)
     if not g.Run:

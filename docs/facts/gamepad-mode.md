@@ -23,6 +23,18 @@ doors), `Core/Layer.lua`, `Core/Ledger.lua` and `Core/KeyOwner.lua`'s sleep; the
   setting the game holds this way is the game's to put back: FamiliarPad's ledger never uses `SetTempCVar`
   and holds only its own (`ns.Hold`, `ns.Release`). File, read at 1.60.1.71309.
 
+- **The game sends events before `PLAYER_LOGIN`, so FamiliarPad is off until its login look.** Its Edit Mode
+  sends `EDIT_MODE_LAYOUTS_UPDATED` between `ADDON_LOADED` and `PLAYER_LOGIN` (Seen in every login's log on
+  18 Dec, before the "login: the game's Gamepad mode is" line). Parts were born on, so with the mode off the
+  Layouts part followed it, put a Button Layout back, and Progress Bars held the game's experience and
+  reputation bars see-through; the let-go a moment later was lost (below), and the game's bars stayed at
+  alpha 0. Every part but an always one is now born off, and the twin sends that event before the login.
+  Twin: tests/test_padoff_prelogin.lua "the game's layouts sent before the login: no part heard them"
+- **A fade let go before it draws is dropped.** Immersion's fades start on the driver's next frame; a hold
+  let go in the same moment (a login's look, a quick on and off) must cancel the fade, or it runs on to 0 with
+  nothing left to bring the game's frame back.
+  Twin: tests/test_padoff_prelogin.lua "a hold let go before its fade drew: the frame shows"
+
 Not known yet (Unseen; each is a line on the in-game list):
 
 - whether Gamepad mode can change in a fight (the code allows it: Disable does at once what a fight allows

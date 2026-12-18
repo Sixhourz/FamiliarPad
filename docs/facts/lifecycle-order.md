@@ -14,6 +14,10 @@ rule is CLAUDE.md rule 14; the mode itself is [gamepad-mode.md](gamepad-mode.md)
   (`ns.SafeSlot`, kind secure), once, if still wanted; Gamepad mode off turns parts off in the same reverse
   order.
   Twin: tests/test_parts_fight.lua "the fight's end: on again, once, in load order"
+- **Before the login every part is off** (but an always part): the game sends events before `PLAYER_LOGIN`
+  (`EDIT_MODE_LAYOUTS_UPDATED`, seen 18 Dec), and none may reach a part before the mode is known
+  ([gamepad-mode.md](gamepad-mode.md)). A login with the mode on is then the same as off to on.
+  Twin: tests/test_padoff_prelogin.lua "the game's layouts sent before the login: no part heard them"
 - **Off to on is the login's order:** parts on, each missed `PLAYER_LOGIN` handler (once ever), each missed
   `PLAYER_ENTERING_WORLD` handler (with the last arguments), then Setup (once, out of a fight) and Enable, in
   load order. No other event is replayed: a part with a cache refreshes it in Enable.

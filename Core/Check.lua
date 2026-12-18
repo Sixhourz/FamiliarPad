@@ -370,7 +370,7 @@ function ns.CheckGame()
 				local now = ns.PromptOn() and ns.PromptNow()
 				Add(nil, "Interact Prompt: %s; soft interact is %s, name %s, in reach %s%s", ns.PromptOn() and "On" or "Off",
 					object and "an object" or (UnitExists("softinteract") and "a unit" or "nothing"),
-					tostring(ns.Ask("UnitName", "softinteract")), tostring(inReach),
+					tostring((ns.Ask("UnitName", "softinteract"))), tostring(inReach),
 					now and (" · the prompt says " .. now.label .. (now.name and (": " .. now.name) or "")) or " · no prompt now")
 				if ns.UI.PromptPlate and ns.UI.PromptPlate.State then
 					Add(nil, "Other plates: %s", ns.UI.PromptPlate.State())

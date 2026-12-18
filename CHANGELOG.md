@@ -32,6 +32,7 @@ Plain words: what a player notices, not what the code does.
 
 ### Fixed
 
+- With Gamepad mode off, FamiliarPad is now off from the first moment of a login: the game's experience and reputation bars no longer stay invisible, and your Edit Mode layout's Button Layout is no longer changed.
 - Ending Immersion Mode after joining and leaving a group brings chat back; before, chat could stay hidden.
 - The game's AddOns list shows FamiliarPad's own logo beside its name, not the game's gear.
 - A new character, or a first login, no longer draws the bar over the experience bar. The bar keeps the bottom edge you placed it at whatever Button Layout a character uses (a taller one grows upward), and it always sits just above the experience bar when that is under it.
