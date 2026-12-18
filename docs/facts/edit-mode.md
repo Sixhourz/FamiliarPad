@@ -31,10 +31,10 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   places per layout name and puts them back when that event says the layout changed, also after a switch
   made in the game's own Edit Mode. File.
   Twin: tests/test_editpanel.lua "the game's own switch is followed"
-- **At most 5 layouts of a kind** (`Constants.EditModeConsts.EditModeMaxLayoutsPerType`); the game's words
+- **At most 5 layouts of a kind** (account and character each) (`Constants.EditModeConsts.EditModeMaxLayoutsPerType`); the game's words
   for the limit and for names are `HUD_EDIT_MODE_ERROR_MAX_ACCOUNT_LAYOUTS`, `HUD_EDIT_MODE_ERROR_ENTER_NAME`
   and `HUD_EDIT_MODE_ERROR_DUPLICATE_NAME`; `IsValidLayoutName` refuses an empty name. File.
-  Twin: tests/test_editpanel.lua "no sixth"
+  Twin: tests/test_editpanel.lua "five of each kind: no eleventh"
 - **The game's ticks are account settings** (`C_EditMode.GetAccountSettings`, `SetAccountSetting`;
   `Enum.EditModeAccountSetting` ShowGrid 0 ... ShowSwingTimer 37). Ticking one in the game's window runs its
   mixin, and "Target and Focus" there calls `TargetUnit("player")` and `FocusUnit("player")`, which an
