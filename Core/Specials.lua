@@ -186,6 +186,7 @@ local function Uses(special)
 	end
 	return false
 end
+ns.SpecialUsed = Uses
 
 local lastFood
 local function FoodLook()
@@ -499,6 +500,9 @@ ns.SPECIAL_ACTIONS = {
 		about = "The same ping, as On My Way." },
 	{ action = { kind = "special", name = "PINGASSIST" }, group = "Party and Combat", which = "combat",
 		about = "The same ping, as Assist." },
+	-- (A shaman's: Core/Totems.lua.)
+	{ action = { kind = "special", name = "DROPTOTEMS" }, group = "Party and Combat", which = "combat", class = "SHAMAN",
+		about = "Drops your next totem, one a press: Earth, Fire, Water, then Air, each the one the Totems ring holds. After a fight, or 15 seconds without a press, it starts again at Earth. Pick the totems under Rings › Totems." },
 	{ action = { kind = "special", name = "SHOOT" }, group = "Party and Combat", which = "combat",
 		about = "Shoots with the ranged weapon you hold: a hunter's Auto Shot, a wand's Shoot, a bow, a gun or a thrown weapon." },
 	{ action = { kind = "special", name = "SHEATHE" }, group = "Party and Combat", which = "idle",
@@ -538,8 +542,11 @@ end
 -- or one of the game's own face buttons).
 function ns.SpecialActions()
 	local list = {}
+	local _, class = UnitClass("player")
 	for _, entry in ipairs(ns.SPECIAL_ACTIONS) do
-		if entry.action.kind ~= "command" or ns.CanFireCommand(entry.action.name) then
+		-- (A class's own, Drop Next Totem: for that class alone.)
+		if (entry.action.kind ~= "command" or ns.CanFireCommand(entry.action.name))
+			and (not entry.class or entry.class == class) then
 			table.insert(list, entry)
 		end
 	end

@@ -49,6 +49,7 @@ Core\Aim.lua
 Core\Zoom.lua
 Core\InputLegend.lua
 Core\RingSources.lua
+Core\Totems.lua
 Core\MainMenu.lua
 Core\Pieces.lua
 Core\PieceGroups.lua

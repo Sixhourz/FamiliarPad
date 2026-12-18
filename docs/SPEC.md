@@ -35,6 +35,9 @@ Steps 2 to 8 are built (8 Dec 2026), tested outside the game only.
     the screen still movable (step 1); each Edit Mode layout keeps its Button Layout and the look settings
     with FamiliarPad's places, Share Layout and Import Layout carry the whole screen as one code (step 2,
     `Core/ScreenLayouts.lua`); Bar Layout is called Button Layout, Edit Mode's Layout the Screen Layout.
+12. Totems for a shaman (built 18 Dec 2026, tested outside the game only; spec "Totems" in the spec doc):
+    the Totems ring (one totem for each element, picked in the ring editor, then Drop Next Totem) and Drop
+    Next Totem as a special action (`Core/Totems.lua`, `tests/test_totems.lua`, docs/facts/totems.md).
 
 Answered from the game files: snippets get `PlayerInCombat` and `GetGamePadState`
 (`blizzard_restrictedaddonenvironment/restrictedenvironment.lua`, 1.60.1).
