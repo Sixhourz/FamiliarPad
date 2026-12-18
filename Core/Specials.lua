@@ -322,8 +322,8 @@ end
 -- {right}...: ns.SetGameFaceOff) while it still has it, so an action put on another button moves
 -- there (the author, 11 Dec: Back stayed on Circle). gameSpot: that face button (found from the special
 -- actions list when not given). Returns how many it came off. but: { layer, spot, which } to
--- leave alone (the button it was just put on).
-function ns.UnbindAction(action, but, gameSpot)
+-- leave alone (the button it was just put on). keepOwn: leave the player's own places too (ns.PlacedOn).
+function ns.UnbindAction(action, but, gameSpot, keepOwn)
 	if not gameSpot then
 		for _, entry in ipairs(ns.SPECIAL_ACTIONS or {}) do
 			if entry.game and ns.SameAction(entry.action, action) then
@@ -337,8 +337,10 @@ function ns.UnbindAction(action, but, gameSpot)
 		for _, place in ipairs(ns.AllPlaces(action) or {}) do
 			local kept = but and place.layer == but.layer and place.spot == but.spot and place.which == but.which
 			if place.own and not kept then
-				ns.SetBind(place.layer, place.spot, place.which, nil)
-				count = count + 1
+				if not keepOwn then
+					ns.SetBind(place.layer, place.spot, place.which, nil)
+					count = count + 1
+				end
 			elseif not kept and ns.DefaultOff then
 				ns.DefaultOff(place.layer, place.spot, true)
 				count = count + 1
@@ -350,6 +352,16 @@ function ns.UnbindAction(action, but, gameSpot)
 		end
 	end)
 	return count
+end
+
+-- What putting an action on a button from a list (the spellbook's Bind, Choose Action, All Actions)
+-- does to its other places. As in the game, where a spell can sit in any number of action bar slots,
+-- the player's own other buttons keep it: it is copied, not moved (the author, 18 Dec, "You can bind
+-- the same spell anywhere"). FamiliarPad's default targeting buttons and the game's own face button
+-- for it still give it up (the author, 9 and 11 Dec: the defaults stayed; Back stayed on Circle).
+-- here: { layer, spot, which }, the button it went on. Returns how many it came off.
+function ns.PlacedOn(action, here, gameSpot)
+	return ns.UnbindAction(action, here, gameSpot, true)
 end
 
 -- Takes an action off one place only (Keybindings › All Actions, Unbind on an action on several
