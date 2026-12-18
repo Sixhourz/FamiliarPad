@@ -10,6 +10,8 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 - `docs/facts/INDEX.md`: what is known to be true of the game for a controller addon, one file per
   subject, each fact with its proof, and where to look things up. Read the subject's file before building
   or fixing; add what a fix taught to it in the same commit (each file under 10 KB: split it past that).
+- `docs/MODEL.md`: who owns what and where it is saved (account or character), and the author's design
+  decisions a new design must keep. Read it before designing; add a new decision's line with its build.
 - `README.md`: what it is and how to test.
 
 ## Working with the author
