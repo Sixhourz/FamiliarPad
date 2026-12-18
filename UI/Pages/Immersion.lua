@@ -77,6 +77,32 @@ local function AddonRows()
 	return rows
 end
 
+-- In a group: Hide Chat's four event rules, Immersion's own (Core/Immersion.lua, Im.GROUP_RULES).
+local GROUP_CHOICES = { { "off", "Ignore" }, { "temporary", "Reveal" }, { "keep", "Keep Shown" } }
+local LEAVE_CHOICES = { { "off", "Ignore" }, { "temporary", "Reveal" }, { "keep", "Keep Shown" }, { "restore", "Restore Solo" } }
+local GROUP_ABOUT = {
+	invite = "When a group invite comes.\nReveal: everything shows for 3 s, then fades again.\nKeep Shown: shows until the invite is answered.\nIgnore: stays faded.",
+	party = "When you join a party.\nKeep Shown: shows while you are in it; a press of Start Immersion inside it fades again until you leave.\nReveal: shows for 3 s.\nIgnore: stays faded.",
+	raid = "When you join a raid.\nKeep Shown: shows while you are in it; a press of Start Immersion inside it fades again until you leave.\nReveal: shows for 3 s.\nIgnore: stays faded.",
+	leave = "When you leave a group.\nRestore Solo: back to the way it was before the group.\nKeep Shown: shows until the next press.\nReveal: shows for 3 s.\nIgnore: as it was in the group.",
+}
+local function GroupRows()
+	local rows = {}
+	for _, rule in ipairs(Im.GROUP_RULES) do
+		local key = rule.key
+		table.insert(rows, { label = rule.label, kind = "choice", width = 200,
+			choices = key == "leave" and LEAVE_CHOICES or GROUP_CHOICES, default = ns.defaults.immersion.groups[key],
+			get = function() return Settings().groups[key] end,
+			set = function(value)
+				Settings().groups[key] = value
+				Im.GroupRulesChanged()
+			end,
+			about = GROUP_ABOUT[key],
+			noPreview = "it changes what happens when a group starts or ends." })
+	end
+	return rows
+end
+
 UI.ImmersionPage = UI.AddPage({
 	section = "Interface",
 	tab = "Immersion",
@@ -125,6 +151,7 @@ UI.ImmersionPage = UI.AddPage({
 						"Turns off friendly players' names while Immersion Mode is on, and puts them back when it ends.",
 						{ noPreview = NOT_LIVE }),
 				} },
+				{ "In a Group", GroupRows() },
 				{ "When", {
 					Switch("Pause in Dungeons and Raids", function() return Settings().pause end, function(value) Settings().pause = value end, true,
 						"Inside a dungeon or raid nothing is faded; leaving it fades again while the switch is on.",

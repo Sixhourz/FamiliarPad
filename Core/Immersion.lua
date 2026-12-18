@@ -12,6 +12,10 @@
 -- Chat goes through Hide Chat's engine (its own written exception), so whispers still glow and toast.
 -- The author's calls, 12 Dec 9:06-9:08 AM CT: a fight changes nothing (faded parts stay faded); the slice is
 -- on the Main Menu's Right page after Hide Chat; at first only chat and damage meters fade.
+-- In a group it follows Forever Chat Toggle's flow (the author, 18 Dec: "immersion mode kind of needs to
+-- follow that"), by Hide Chat's own rule logic (Core/ChatHide/State.lua's State, a second instance, not a
+-- copy) with four rules of its own: an invite shows everything for a few seconds, joining a party or raid
+-- keeps it shown, leaving puts back the solo choice; a press inside a group wins until the group is left.
 -- With the game's Gamepad mode off it counts as paused (the lifecycle, the author 14 Dec "Everything off"):
 -- every part comes back and its game settings go back, by the same path as a dungeon's pause; its switch is
 -- kept, so Gamepad mode on again fades again.
@@ -30,7 +34,11 @@ ns.defaults.immersion = {
 	combatText = false, -- Floating Combat Text (a game setting, put back on leaving)
 	friendlyNames = false, -- Friendly Player Names (the same)
 	pause = true, -- Pause in Dungeons and Raids
+	-- In a group (Hide Chat's four event rules and defaults): "off" Ignore, "temporary" Reveal,
+	-- "keep" Keep Shown, "restore" Restore Solo (leaving only).
+	groups = { invite = "temporary", party = "keep", raid = "keep", leave = "restore" },
 }
+-- on: the solo choice (the switch); session: a press inside a group, kept over a reload in the same group.
 ns.charDefaults.immersion = { on = false, hidChat = false }
 
 local FADE_OUT, FADE_IN, AFTER_POINTER = 0.3, 0.2, 0.3
@@ -297,34 +305,91 @@ function Im.Paused()
 	return inside and (kind == "party" or kind == "raid") or false
 end
 
+-- The group flow: Hide Chat's State, its db a view of Immersion's own settings. Its hidden choice is
+-- the switch (Char().on); its rules are the four group rows, never glowing (Immersion has no button).
+Im.GROUP_RULES = {
+	{ key = "invite", label = "Invite Received" },
+	{ key = "party", label = "Join Party" },
+	{ key = "raid", label = "Join Raid" },
+	{ key = "leave", label = "Leave Group" },
+}
+local REVEAL_FOR = 3 -- seconds an invite's Reveal lasts (Hide Chat's default)
+local model
+local function GroupDB()
+	local rules = {}
+	for key, action in pairs(Settings().groups) do
+		rules[key] = { action = action, glow = "off", refresh = false }
+	end
+	return setmetatable({ rules = rules, delay = REVEAL_FOR }, {
+		__index = function(_, key)
+			if key == "hidden" then return Char().on == true end
+			local mode = key:match("^(%a+)Mode$")
+			if mode then return Settings().groups[mode] end
+		end,
+		__newindex = function(_, key, value)
+			if key == "hidden" then Char().on = value and true or false end
+		end,
+	})
+end
+local function Model()
+	if not model then
+		model = ns.ChatHide.State.New(GroupDB())
+	end
+	return model
+end
+Im.Model = Model
+-- A group row changed: its rule read again (the state kept: group, invite, a press in the group).
+function Im.GroupRulesChanged()
+	if model then
+		model.db = GroupDB()
+		model.leases, model.held = {}, false
+	end
+	Im.Apply()
+end
+
+-- In effect now: the switch, or a press inside the group, or the group's rule (dungeons and the pointer aside).
 function Im.On()
-	return Char().on == true
+	return Model():Hidden() == true
 end
 -- On, and not paused: what it fades should be faded (unless uncovered for a moment).
 function Im.Active()
 	return Im.On() and not Im.Paused()
 end
 
+local lastChatWant -- (what chat was last set to follow; nil at load, so the first look acts)
 -- Chat, through Hide Chat's engine only (or Forever Chat Toggle's own toggle when it is the one on).
 local function SyncChat()
 	local CH = ns.ChatHide
 	if not CH or (CH.Asleep and CH.Asleep()) then
 		return -- (asleep with the game's Gamepad mode off: looked at again once it wakes)
 	end
-	local want = Im.Active() and Settings().chat
+	local want = (Im.Active() and Settings().chat) and true or false
+	-- (Only when that changes: a Toggle Chat press meanwhile is never undone here.)
+	if want == lastChatWant then
+		return
+	end
+	lastChatWant = want
 	local char = Char()
-	if want and not char.hidChat then
+	local grouped = IsInGroup and IsInGroup()
+	if Im.groupChange then
+		return -- (A group joined or left, an invite: Hide Chat's own rules move chat the same way.)
+	end
+	if want then
 		-- (A hide by hand, as Toggle Chat does: rules glow instead of showing chat. Only if chat shows now.)
 		if CH.NextPress() == "hide" and (CH.Running() or CH.StandsDown()) then
 			if CH.Running() then CH.SetHidden(true) else CH.Toggle() end
 			char.hidChat = true
+		elseif not grouped then
+			char.hidChat = false -- (solo, chat already hidden: by the player, not by Immersion)
 		end
-	elseif not want and char.hidChat then
+	elseif char.hidChat then
 		-- (Chat shows again only if Immersion hid it and it is still hidden: hidden before, it stays hidden.)
 		if CH.NextPress() == "show" then
 			if CH.Running() then CH.SetHidden(false) else CH.Toggle() end
 		end
-		char.hidChat = false
+		-- (In a group a show is for the group only: Hide Chat's solo choice keeps Immersion's hide, put back on
+		-- leaving, so it is still Immersion's to show.)
+		char.hidChat = grouped and true or false
 	end
 end
 
@@ -427,6 +492,15 @@ local function OnUpdate(_, elapsed)
 		end
 		return
 	end
+	if model and next(model.leases) then
+		model:Tick(now, false, false)
+		if not next(model.leases) then
+			ns.Log("game", "immersion: the group's reveal is over")
+			Im.groupChange = true
+			Im.Apply()
+			Im.groupChange = nil
+		end
+	end
 	if not (Im.On() or Im.preview) then
 		return
 	end
@@ -458,8 +532,30 @@ Wake = function()
 end
 Wake()
 
+-- The group, as Hide Chat reads it.
+local function GroupKind()
+	if IsInRaid and IsInRaid() then return "raid" end
+	if IsInGroup and IsInGroup() then return "party" end
+end
+local function Changed(why)
+	ns.Log("game", "immersion: %s, %s", why, Im.On() and "faded" or "shown")
+	Wake()
+	Im.groupChange = true
+	Im.Apply()
+	Im.groupChange = nil
+	ns.Send("IMMERSION_CHANGED", Im.On())
+end
+local function SyncGroup()
+	local m, kind = Model(), GroupKind()
+	if kind ~= m.group then
+		m:Group(kind, GetTime())
+		Changed(kind and ("joined a " .. kind) or "left the group")
+	end
+end
+
 function part.Enable()
 	Wake()
+	SyncGroup() -- (a group joined or left while off is read afresh, as at a new zone)
 	Im.Apply()
 end
 function part.Disable()
@@ -468,7 +564,7 @@ end
 
 -- The switch.
 function Im.Set(on)
-	Char().on = on and true or false
+	Model():Manual(on and true or false) -- (in a group: a press that wins until it is left; solo: the switch)
 	uncoveredUntil = 0
 	ns.Log("game", "immersion %s", on and "on" or "off")
 	Im.Apply()
@@ -482,9 +578,37 @@ function Im.NextPress()
 	return Im.On() and "end" or "start"
 end
 
-for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
-	part.On(event, function() Im.Apply() end)
+part.On("PLAYER_ENTERING_WORLD", function()
+	local char, m = Char(), Model()
+	SyncGroup()
+	-- (A press inside the group survives a reload in the same kind of group, as Hide Chat's does.)
+	local session = char.session
+	if session and session.group == m.group and m.group and type(session.override) == "boolean" then
+		m.override, m.suppressed = session.override, session.override
+	end
+	char.session = nil
+	Im.Apply()
+end)
+part.On("ZONE_CHANGED_NEW_AREA", function() Im.Apply() end)
+part.On("GROUP_ROSTER_UPDATE", SyncGroup)
+part.On("PARTY_INVITE_REQUEST", function()
+	Model():Invite(GetTime())
+	Changed("an invite")
+end)
+part.On("PARTY_INVITE_CANCEL", function()
+	Model():CancelInvite(GetTime())
+	Changed("the invite went")
+end)
+if type(DeclineGroup) == "function" then
+	part.Hook("DeclineGroup", function()
+		Model():CancelInvite(GetTime())
+		Changed("the invite declined")
+	end, "immersion: DeclineGroup")
 end
+part.On("PLAYER_LOGOUT", function()
+	local m = model
+	Char().session = m and m.group and type(m.override) == "boolean" and { group = m.group, override = m.override } or nil
+end)
 -- (The parts held in the fight fade by ns.WhenSafe first; then the whole is looked at again.)
 part.On("PLAYER_REGEN_ENABLED", function()
 	Im.Apply()
@@ -517,7 +641,10 @@ function Im.CheckLines()
 		table.insert(parts, ("%s %s"):format(part.name, Im.Faded(part.frame) and "faded" or (settings.parts[part.key] and "On, shown" or "Off")))
 	end
 	local up, why = Im.Uncovered()
-	table.insert(lines, ("Immersion Mode: %s%s; chat %s; the game's parts: %s"):format(Im.On() and "On" or "Off",
+	local m = Model()
+	local group = m.group and (" (in a " .. m.group .. (m.override ~= nil and ", pressed in it" or "") .. ")")
+		or (m.invite and " (an invite)") or ""
+	table.insert(lines, ("Immersion Mode: %s%s%s; chat %s; the game's parts: %s"):format(Im.On() and "On" or "Off", group,
 		Im.On() and Im.Paused() and " (paused in a dungeon or raid)" or (Im.On() and up and (" (showing: " .. why .. ")") or ""),
 		Char().hidChat and "hidden by it" or "not hidden by it", #parts > 0 and table.concat(parts, ", ") or "none"))
 	local by, order = Im.AddonFrames()

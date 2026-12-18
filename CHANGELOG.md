@@ -16,6 +16,7 @@ Plain words: what a player notices, not what the code does.
 
 ### Changed
 
+- Immersion Mode in a group works like Hide Chat: an invite shows everything for 3 seconds, joining a party or raid shows everything while you're in it, and leaving puts Immersion Mode back as it was. Start Immersion inside a group fades again until you leave. Change each under Interface › Immersion › In a Group.
 - Choose Action, All Actions, Add To Ring and a button's Rules show their tabs in one row across the top, every tab in view, and the actions under them use the whole width: Choose Action shows four a row, up to seven rows. {up} from the first row goes onto the tabs, {dleft} / {dright} move along them, {down} goes back.
 - The experience bar is no longer part of any Button Layout: it stays where you put it in Edit Mode when the bar moves, and Classic's two rows sit together with no gap for it.
 - Bar Layout is now called Button Layout, and Edit Mode's Layout is the Screen Layout.
@@ -30,6 +31,8 @@ Plain words: what a player notices, not what the code does.
 - Choose Action (Quick Bind and Keybindings › Your Buttons) is up to twice as tall: up to eleven rows of actions instead of four. Where the screen has less room it shows fewer rows and scrolls, never fewer than four, so nothing is drawn smaller.
 
 ### Fixed
+
+- Ending Immersion Mode after joining and leaving a group brings chat back; before, chat could stay hidden.
 - The game's AddOns list shows FamiliarPad's own logo beside its name, not the game's gear.
 - A new character, or a first login, no longer draws the bar over the experience bar. The bar keeps the bottom edge you placed it at whatever Button Layout a character uses (a taller one grows upward), and it always sits just above the experience bar when that is under it.
 

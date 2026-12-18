@@ -230,6 +230,94 @@ function Run(ns)
 	tick(0.3)
 	settings.parts.ProtectedPart = nil
 
+	-- In a group: Forever Chat Toggle's flow, by Hide Chat's rule logic (the author, 18 Dec: joining a group
+	-- didn't end Immersion Mode). Defaults: invite Reveal, party and raid Keep Shown, leaving Restore Solo.
+	local groups = settings.groups
+	CH.SetHidden(false) -- (chat shown, by the player's choice too)
+	tick(0.2)
+	check(groups.invite == "temporary" and groups.party == "keep" and groups.raid == "keep" and groups.leave == "restore",
+		"the group rules start as Hide Chat's")
+	Im.Set(true)
+	tick(0.4)
+	equal(Seen(DamageMeter), 0, "(on, solo: faded)")
+	-- An invite shows everything for 3 s.
+	MOCK.Fire("PARTY_INVITE_REQUEST", "Friend")
+	tick(0.3)
+	equal(Seen(DamageMeter), 0.8, "an invite: the Damage Meter shows")
+	equal(Im.NextPress(), "start", "and the next press would fade it again")
+	tick(3.4)
+	equal(Seen(DamageMeter), 0, "3 s later it fades again")
+	-- Joining a party keeps everything shown; chat too, by Hide Chat's own rule.
+	MOCK.group = "party"
+	MOCK.Fire("GROUP_ROSTER_UPDATE")
+	tick(0.3)
+	equal(Seen(DamageMeter), 0.8, "joined a party: the Damage Meter shows")
+	equal(Seen(DetailsBaseFrame1), 1, "Details! too")
+	check(ChatFrame1:IsShown(), "chat shows (Hide Chat's Join Party rule)")
+	equal(Im.NextPress(), "start", "the slice reads Start Immersion in the party")
+	contains(Im.CheckLines()[1], "(in a party)", "the check line says why")
+	tick(5)
+	equal(Seen(DamageMeter), 0.8, "it stays shown while in the party")
+	-- A press inside the party fades again, until it is left.
+	Im.Set(true)
+	tick(0.4)
+	equal(Seen(DamageMeter), 0, "a press in the party fades again")
+	tick(0.1)
+	check(not ChatFrame1:IsShown(), "chat too")
+	Im.Set(false)
+	tick(0.3)
+	equal(Seen(DamageMeter), 0.8, "and the next brings it back")
+	check(ChatFrame1:IsShown(), "chat back")
+	-- Leaving puts back the solo choice: faded, chat hidden.
+	MOCK.group = nil
+	MOCK.Fire("GROUP_ROSTER_UPDATE")
+	tick(0.4)
+	equal(Seen(DamageMeter), 0, "left the party: faded again (Restore Solo)")
+	check(Im.On(), "Immersion Mode on again")
+	check(not ChatFrame1:IsShown(), "chat hidden again")
+	-- The bug it shared: chat shown by the party and hidden again by leaving was forgotten, so ending
+	-- Immersion afterwards left chat hidden.
+	Im.Set(false)
+	tick(0.3)
+	check(ChatFrame1:IsShown(), "End Immersion after a party: chat shows")
+	check(not ns.char.immersion.hidChat and not CH.ManualHidden(), "nothing of Immersion's left on chat")
+	-- Off, a party joined and left changes nothing.
+	MOCK.group = "raid"
+	MOCK.Fire("GROUP_ROSTER_UPDATE")
+	tick(0.3)
+	equal(Seen(DamageMeter), 0.8, "off: a raid shows what was showing")
+	-- A press in a raid survives a reload in it.
+	Im.Set(true)
+	tick(0.4)
+	equal(Seen(DamageMeter), 0, "a press in the raid fades")
+	MOCK.Fire("PLAYER_LOGOUT")
+	equal(ns.char.immersion.session and ns.char.immersion.session.group, "raid", "the press is kept for a reload")
+	Im.Model().group, Im.Model().override, Im.Model().suppressed = nil, nil, false -- (a fresh load)
+	MOCK.Fire("PLAYER_ENTERING_WORLD")
+	tick(0.4)
+	equal(Seen(DamageMeter), 0, "after the reload, still faded in the raid")
+	MOCK.group = nil
+	MOCK.Fire("GROUP_ROSTER_UPDATE")
+	tick(0.4)
+	equal(Seen(DamageMeter), 0.8, "left the raid: the solo choice (off)")
+	-- A rule set to Ignore: joining changes nothing.
+	Im.Set(true)
+	tick(0.4)
+	groups.party = "off"
+	Im.GroupRulesChanged()
+	MOCK.group = "party"
+	MOCK.Fire("GROUP_ROSTER_UPDATE")
+	tick(0.4)
+	equal(Seen(DamageMeter), 0, "Join Party Ignore: stays faded")
+	MOCK.group = nil
+	MOCK.Fire("GROUP_ROSTER_UPDATE")
+	groups.party = "keep"
+	Im.GroupRulesChanged()
+	Im.Set(false)
+	tick(0.4)
+	CH.SetManualHidden(false)
+	tick(0.3)
+
 	-- The page: Interface › Immersion, its rows, layout at the three sizes.
 	ns.db.welcomed = true
 	UI.Open("Interface", "Immersion")
@@ -238,7 +326,7 @@ function Run(ns)
 	local rows = {}
 	for _, row in ipairs(page.rows) do rows[row.label] = row end
 	for _, label in ipairs({ "Immersion Mode", "Chat", "Damage Meters", "Floating Combat Text", "Friendly Player Names",
-		"Pause in Dungeons and Raids", "Show While the Pointer Is Up" }) do
+		"Pause in Dungeons and Raids", "Show While the Pointer Is Up", "Invite Received", "Join Party", "Join Raid", "Leave Group" }) do
 		check(rows[label] ~= nil, label .. " is a row")
 	end
 	check(rows.WeakAuras ~= nil and rows.Details == nil, "WeakAuras has its own row; Details! is under Damage Meters")

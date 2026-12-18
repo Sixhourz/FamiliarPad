@@ -71,6 +71,13 @@ Screen
 - First login of any character, at any screen size: laid out cleanly, nothing overlapping (rule 4's
   three sizes), with no nudge for one case (18 Dec).
 
+Hiding and fading
+- Immersion Mode follows Hide Chat's (Forever Chat Toggle's) group flow by the same rule logic
+  (`Core/ChatHide/State.lua`), with four rules of its own on Interface › Immersion: Invite Received
+  (Reveal), Join Party and Join Raid (Keep Shown), Leave Group (Restore Solo). A press inside a group
+  wins until it is left. Chat stays Hide Chat's: Immersion never moves chat for a group (18 Dec, card
+  "Chat's 4 rules, own rows").
+
 First minute
 - Skipping everything still gives a working pad. The first launch asks one question and offers a tour
   that changes nothing; Skip ends it at any page. Never a wizard that must be finished (15 Dec).
