@@ -238,7 +238,7 @@ UI.MinimapPage = UI.AddPage({
 							about = "Where on the screen Peek Map shows." },
 						{ label = "Show Quests", peek = true, watchWords = "Peek Map's quests", kind = "toggle", default = ns.defaults.peekMap.quests,
 							get = Get("quests"), set = Set("quests"),
-							about = "On: your tracked quests' marks on Peek Map, each with a short name; the one you follow in gold, with its area (the world map's blue) where the game has one." },
+							about = "On: the quests the world map shows, tracked or not, each with a short name; the one you follow in gold, with its area (the world map's blue) where the game has one." },
 					}
 				end)() },
 			},

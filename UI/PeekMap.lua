@@ -15,7 +15,8 @@
 --   your arrow             C_Map.GetPlayerMapPosition + GetPlayerFacing, the minimap's arrow atlas
 --   your party             C_Map.GetPlayerMapPosition("partyN"), the game's party blip
 --   your map pin           C_Map.GetUserWaypoint, the game's Waypoint-MapPin atlases
---   tracked quests         C_QuestLog.GetQuestsOnMap, the watched ones only, with the game's own quest
+--   quests                 the world map's own set (Peek.QuestsShown: C_QuestLog.GetQuestsOnMap, tracked or not,
+--                          and the followed quest's next waypoint), with the game's own quest
 --                          mark (dots in progress, "?" complete) and the name; the one you follow
 --                          (C_SuperTrack) on the followed mark, in gold. Show Quests: Off leaves them out.
 --   the followed quest's   the world map's own blob frame (CreateFrame("QuestPOIFrame"), FrameAPIBlob), set as
@@ -325,50 +326,76 @@ local function DrawBlob(mapID)
 	Peek.blobQuest = followed
 end
 
+-- (Tested.) The quests the world map shows on this map, the same rule (the author, 18 Dec, card "Which
+-- quests should Peek Map show?": "Same as the world map"; Blizzard_SharedMapDataProviders
+-- QuestDataProvider.lua, 1.60.1.71427, RefreshAllData and ShouldShowQuest): every quest the game lists for
+-- the map, tracked or not, but a map indicator, a bonus objective (a task that isn't a world quest) or one
+-- the game has no data for yet; then the followed quest's next waypoint on this map when its objective is
+-- elsewhere. Each { questID, x, y }. Show Quests Off: none.
+function Peek.QuestsShown(mapID, followed)
+	local out, seen = {}, {}
+	local log = C_QuestLog
+	if not (Settings().quests and log and mapID and mapID > 0) then
+		return out
+	end
+	local haveData = rawget(_G, "HaveQuestData")
+	local function Add(questID, x, y)
+		if not (questID and x and y) or seen[questID] then
+			return
+		end
+		if log.IsQuestTask and log.IsQuestTask(questID) and not (log.IsWorldQuest and log.IsWorldQuest(questID)) then
+			return
+		end
+		if haveData and not haveData(questID) then
+			return
+		end
+		seen[questID] = true
+		table.insert(out, { questID = questID, x = x, y = y })
+	end
+	for _, quest in ipairs(log.GetQuestsOnMap and log.GetQuestsOnMap(mapID) or {}) do
+		if not quest.isMapIndicatorQuest then
+			Add(quest.questID, quest.x, quest.y)
+		end
+	end
+	if followed and followed > 0 and not seen[followed] and log.GetNextWaypointForMap then
+		local x, y = log.GetNextWaypointForMap(followed, mapID)
+		Add(followed, x, y)
+	end
+	return out
+end
+
 local function DrawQuests(mapID)
 	DrawBlob(mapID)
 	local count = 0
-	local list = Settings().quests and C_QuestLog and C_QuestLog.GetQuestsOnMap and C_QuestLog.GetQuestsOnMap(mapID) or {}
-	local watched = {}
-	if C_QuestLog and C_QuestLog.GetNumQuestWatches then
-		for index = 1, C_QuestLog.GetNumQuestWatches() do
-			local id = C_QuestLog.GetQuestIDForQuestWatchIndex(index)
-			if id then
-				watched[id] = true
-			end
-		end
-	end
 	local followed = C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and C_SuperTrack.GetSuperTrackedQuestID()
-	for _, quest in ipairs(list) do
-		if quest.questID and watched[quest.questID] and quest.x and quest.y then
-			count = count + 1
-			local mark = Pooled(pool.quests, count, function()
-				local m = marks:CreateTexture(nil, "OVERLAY", nil, 3)
-				m:SetSize(QUEST_SIZE, QUEST_SIZE)
-				m.icon = marks:CreateTexture(nil, "OVERLAY", nil, 4)
-				m.icon:SetSize(QUEST_SIZE, QUEST_SIZE)
-				m.icon:SetPoint("CENTER", m, "CENTER")
-				m.name = UI.Text(marks, "GameFontNormalSmall")
-				m.name:SetShadowColor(0, 0, 0, 1)
-				m.name:SetShadowOffset(1, -1)
-				return m
-			end)
-			local done = C_QuestLog.IsComplete and C_QuestLog.IsComplete(quest.questID)
-			local isFollowed = quest.questID == followed
-			mark:SetAtlas(isFollowed and Peek.QUEST_FOLLOWED or Peek.QUEST)
-			mark.icon:SetAtlas(done and Peek.QUEST_DONE or isFollowed and Peek.QUEST_DOTS_FOLLOWED or Peek.QUEST_DOTS)
-			mark.icon:Show()
-			Place(mark, quest.x, quest.y)
-			mark.name:Show()
-			mark.name:SetText(Peek.ShortName(C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(quest.questID)))
-			if quest.questID == followed then
-				mark.name:SetTextColor(1, 0.82, 0)
-			else
-				mark.name:SetTextColor(0.95, 0.9, 0.78)
-			end
-			mark.name:ClearAllPoints()
-			mark.name:SetPoint("LEFT", mark, "RIGHT", 2, 0)
+	for _, quest in ipairs(Peek.QuestsShown(mapID, followed)) do
+		count = count + 1
+		local mark = Pooled(pool.quests, count, function()
+			local m = marks:CreateTexture(nil, "OVERLAY", nil, 3)
+			m:SetSize(QUEST_SIZE, QUEST_SIZE)
+			m.icon = marks:CreateTexture(nil, "OVERLAY", nil, 4)
+			m.icon:SetSize(QUEST_SIZE, QUEST_SIZE)
+			m.icon:SetPoint("CENTER", m, "CENTER")
+			m.name = UI.Text(marks, "GameFontNormalSmall")
+			m.name:SetShadowColor(0, 0, 0, 1)
+			m.name:SetShadowOffset(1, -1)
+			return m
+		end)
+		local done = C_QuestLog.IsComplete and C_QuestLog.IsComplete(quest.questID)
+		local isFollowed = quest.questID == followed
+		mark:SetAtlas(isFollowed and Peek.QUEST_FOLLOWED or Peek.QUEST)
+		mark.icon:SetAtlas(done and Peek.QUEST_DONE or isFollowed and Peek.QUEST_DOTS_FOLLOWED or Peek.QUEST_DOTS)
+		mark.icon:Show()
+		Place(mark, quest.x, quest.y)
+		mark.name:Show()
+		mark.name:SetText(Peek.ShortName(C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(quest.questID)))
+		if quest.questID == followed then
+			mark.name:SetTextColor(1, 0.82, 0)
+		else
+			mark.name:SetTextColor(0.95, 0.9, 0.78)
 		end
+		mark.name:ClearAllPoints()
+		mark.name:SetPoint("LEFT", mark, "RIGHT", 2, 0)
 	end
 	for index = count + 1, #pool.quests do
 		pool.quests[index]:Hide()

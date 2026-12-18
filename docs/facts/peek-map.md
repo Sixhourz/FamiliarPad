@@ -11,7 +11,7 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   never touches `WorldMapFrame`, which in Gamepad mode takes the pad as it opens (Controller Forever 3.9.69 WalkMap.lua's notes).
   Twin: tests/test_peekmap.lua "its last tile: 44 wide of a 64 file, as the game's"
 - **Unseen.** Whether `C_QuestLog.GetQuestsOnMap` gives Forever's tracked quests' marks, and whether
-  `C_Map.GetPlayerMapPosition` gives party members' spots there. Twin: tests/test_peekmap.lua "the three tracked quests, not the one not watched"
+  `C_Map.GetPlayerMapPosition` gives party members' spots there. Twin: tests/test_peekmap.lua "every quest the world map shows, tracked or not (an untracked turn-in seen missing in the game, 18 Dec)"
 - **Seen (16 Dec, the author in play).** The arrow drawn on the 0.1 s look stepped behind the character; drawn every
   frame it follows. Twin: tests/test_peekmap.lua "the arrow moves on the next frame, before the 0.1 s look"
 - **Seen (16 Dec).** Keeping every pad button down at the press held the map open until all were up; only the Peek Map
@@ -40,3 +40,14 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   left. Large in the Middle covers both sides of a small screen, so that page's window keeps its full height over the
   map's edge (`live.overlap`) instead of shrinking above it.
   Twin: tests/test_livepreview.lua "Large in the Middle: the window keeps its full height over its edge"
+
+## Which quests (18 Dec)
+
+- **Seen (18 Dec, the author in play).** A turn-in the world map showed was missing from Peek Map until it was followed:
+  Peek Map kept only tracked quests. The world map (QuestDataProvider.lua RefreshAllData / ShouldShowQuest,
+  1.60.1.71427) shows every quest `C_QuestLog.GetQuestsOnMap` lists, tracked or not, but map indicators, bonus objectives
+  (a task that isn't a world quest) and quests without data, plus the followed quest's `GetNextWaypointForMap` spot.
+  Peek Map uses the same rule (`Peek.QuestsShown`).
+  Twin: tests/test_peekmap.lua "the world map's set: no map indicator, bonus objective or quest without data; the followed one's waypoint added"
+- **Seen (18 Dec).** The followed quest (Riverglades, Unsavory Plant Food) showed no blue area on Peek Map; whether the
+  world map shows one for it is asked.
