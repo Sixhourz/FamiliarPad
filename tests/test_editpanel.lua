@@ -248,6 +248,20 @@ function Run(ns)
 	-- At most 5 of the add-on's own: the game's limit, in its words, said before anything is put back.
 	for _ = 1, 3 do Choose("New Layout") end
 	equal(#C_EditMode.GetLayouts().layouts, 5, "five saved layouts")
+	-- (The game drops a sixth account layout without a word: New Layout did nothing in the author's game,
+	-- 18 Dec, with five. The limit is per kind, so the sixth is this character's, as the game's own New
+	-- Layout dialog can make.)
+	local before = MOCK.editModeLayouts.activeLayout
+	Choose("New Layout")
+	local saved = C_EditMode.GetLayouts().layouts
+	equal(#saved, 6, "with five account layouts, New Layout still makes one")
+	equal(saved[6].layoutType, Enum.EditModeLayoutType.Character, "this character's, as the account's are full")
+	equal(InUse(), saved[6].layoutName, "and in use")
+	for n = 2, 5 do
+		table.insert(MOCK.editModeLayouts.layouts, { layoutName = "Mine " .. n, layoutType = Enum.EditModeLayoutType.Character, systems = {} })
+	end
+	C_EditMode.SetActiveLayout(before)
+	MOCK.Flush()
 	Panel.Hide()
 	EM.Focus("bags")
 	MOCK.Pad("PAD1")
@@ -258,9 +272,15 @@ function Run(ns)
 	local made = EM.Changes()
 	check(made > 0, "set up: a change")
 	Choose("New Layout")
-	equal(#C_EditMode.GetLayouts().layouts, 5, "no sixth")
+	equal(#C_EditMode.GetLayouts().layouts, 10, "five of each kind: no eleventh")
 	check(st.ask == nil and st.said ~= nil, "saying why, with no question: " .. tostring(st.said))
+	local note = Panel.Frame().note
+	local r, g = note:GetTextColor()
+	check(note:GetText() == st.said and r > 0.9 and g > 0.7, "in yellow, so it reads as an answer")
 	equal(EM.Changes(), made, "and the changes are kept")
+	for _ = 1, 5 do
+		table.remove(MOCK.editModeLayouts.layouts)
+	end
 
 	-- Delete with changes made says they are put back; a click elsewhere is never its yes.
 	Choose("Delete Layout")

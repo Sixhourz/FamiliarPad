@@ -236,8 +236,8 @@ local function Paint()
 	end
 	panel.note:ClearAllPoints()
 	panel.note:SetPoint("TOPLEFT", PAD, y - 6)
-	if st.ask then
-		panel.note:SetText(st.ask.text)
+	if st.ask or (st.said and st.refused) then
+		panel.note:SetText(st.ask and st.ask.text or st.said)
 		panel.note:SetTextColor(C.yellow[1], C.yellow[2], C.yellow[3], 1)
 	else
 		panel.note:SetText(st.said or "Ticked: shown to move, even while hidden. Player Frame, Minimap, Action Bars and Chat always show.")
@@ -372,8 +372,10 @@ end
 ---------------------------------------------------------------------------
 -- The layouts.
 
-local function Say(text)
-	st.said = text
+-- (refused: in the yellow of a question, not the grey of help: "You can only have 5 account layouts." in grey
+-- read as nothing happening, the author's game, 18 Dec.)
+local function Say(text, refused)
+	st.said, st.refused = text, refused or nil
 	ns.Log("ui", "edit panel: %s", tostring(text))
 end
 
@@ -425,7 +427,7 @@ end
 
 local function Done(ok, why)
 	if not ok then
-		Say(why == "in combat" and "Not in a fight." or tostring(why))
+		Say(why == "in combat" and "Not in a fight." or tostring(why), true)
 	end
 	Rebuild()
 	UI.EditMode.Reread()
@@ -456,11 +458,11 @@ local function Act(entry)
 			SwitchTo(entry.layout)
 		end
 	elseif entry.off then
-		Say("Presets can't be renamed or deleted.")
+		Say("Presets can't be renamed or deleted.", true)
 	elseif entry.act == "new" or entry.act == "copy" then
 		local room, full = Layouts.Room()
 		if not room then
-			Say(full) -- (said before anything is put back)
+			Say(full, true) -- (said before anything is put back)
 			return
 		end
 		local function Go()
@@ -600,7 +602,7 @@ function EditPanel.Pad(spot)
 		return
 	end
 	local row = st.rows[st.at]
-	st.said = nil
+	st.said, st.refused = nil, nil
 	if spot == "up" or spot == "down" then
 		Step(spot == "down" and 1 or -1)
 	elseif spot == "dleft" or spot == "dright" then

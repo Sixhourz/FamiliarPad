@@ -187,18 +187,34 @@ local function Most()
 	return Constants and Constants.EditModeConsts and Constants.EditModeConsts.EditModeMaxLayoutsPerType or 5
 end
 
--- Whether a new account layout fits (the game's limit): true, or nil and why not, in its words.
-function Layouts.Room()
-	local saved = C_EditMode and C_EditMode.GetLayouts and C_EditMode.GetLayouts() or {}
-	local count = 0
-	for _, layout in ipairs(saved.layouts or {}) do
-		if layout.layoutType == Enum.EditModeLayoutType.Account then
-			count = count + 1
+-- Where a new layout goes: the kind (account, else this character's once the account's are full: the limit is
+-- per kind) and its place in the saved list (the game keeps account layouts before character ones). Or nil and
+-- why not, in the game's words, when both are full. The game drops a sixth account layout without a word
+-- (the author's game, 18 Dec: New Layout did nothing with five), so a new one is never sent past the limit.
+function Layouts.Slot(saved)
+	saved = saved or (C_EditMode and C_EditMode.GetLayouts and C_EditMode.GetLayouts()) or {}
+	local account, character = Enum.EditModeLayoutType.Account, Enum.EditModeLayoutType.Character
+	local counts, at = { [account] = 0, [character] = 0 }, 1
+	for index, layout in ipairs(saved.layouts or {}) do
+		counts[layout.layoutType] = (counts[layout.layoutType] or 0) + 1
+		if layout.layoutType == account then
+			at = index + 1
 		end
 	end
-	if count >= Most() then
-		local text = Game("HUD_EDIT_MODE_ERROR_MAX_ACCOUNT_LAYOUTS", "You can only have %d account layouts.")
-		return nil, (text:gsub("%%d", tostring(Most()), 1))
+	if counts[account] < Most() then
+		return account, at
+	elseif character and counts[character] < Most() then
+		return character, #(saved.layouts or {}) + 1
+	end
+	local text = Game("HUD_EDIT_MODE_ERROR_MAX_ACCOUNT_LAYOUTS", "You can only have %d account layouts.")
+	return nil, (text:gsub("%%d", tostring(Most()), 1))
+end
+
+-- Whether a new layout fits: true, or nil and why not, in the game's words.
+function Layouts.Room()
+	local kind, full = Layouts.Slot()
+	if not kind then
+		return nil, full
 	end
 	return true
 end
@@ -215,7 +231,7 @@ function Layouts.Adopt(name)
 	Layouts.Keep(name)
 end
 
--- A new saved layout, account-wide: a copy of the one in use (copy), else of the first preset. Named
+-- A new saved layout, account-wide (this character's once the account's five are full): a copy of the one in use (copy), else of the first preset. Named
 -- "<name> Copy" or "Layout n", made unique. Switches to it. Returns its name, or nil and why not.
 function Layouts.New(copy)
 	if InCombatLockdown() then
@@ -226,16 +242,9 @@ function Layouts.New(copy)
 	end
 	local saved = C_EditMode.GetLayouts()
 	local presets = Presets()
-	local account = Enum.EditModeLayoutType.Account
-	local at = 1
-	for index, layout in ipairs(saved.layouts or {}) do
-		if layout.layoutType == account then
-			at = index + 1
-		end
-	end
-	local room, full = Layouts.Room()
-	if not room then
-		return nil, full
+	local kind, at = Layouts.Slot(saved)
+	if not kind then
+		return nil, at
 	end
 	local from = copy and Layouts.InUse() or { layout = presets[1], name = "Layout" }
 	if not (from and from.layout) then
@@ -257,7 +266,7 @@ function Layouts.New(copy)
 		end
 	end
 	local layout = ns.CopyTable(from.layout)
-	layout.layoutType = account
+	layout.layoutType = kind
 	layout.layoutName = name
 	saved.layouts = saved.layouts or {}
 	table.insert(saved.layouts, at, layout)
@@ -280,7 +289,7 @@ function Layouts.New(copy)
 	return name
 end
 
--- An imported Screen Layout (Core/ScreenLayouts.lua): a new account layout named name, the first preset with
+-- An imported Screen Layout (Core/ScreenLayouts.lua): a new layout named name (account, else this character's), the first preset with
 -- the given pieces in place of its own, kept after the last account one. Not switched to. True, or nil and why.
 function Layouts.Add(name, systems)
 	if InCombatLockdown() then
@@ -312,15 +321,10 @@ function Layouts.Add(name, systems)
 			table.insert(layout.systems, ns.CopyTable(system))
 		end
 	end
-	layout.layoutType = Enum.EditModeLayoutType.Account
+	local kind, at = Layouts.Slot(saved)
+	layout.layoutType = kind
 	layout.layoutName = name
-	local at = 1
 	saved.layouts = saved.layouts or {}
-	for index, other in ipairs(saved.layouts) do
-		if other.layoutType == Enum.EditModeLayoutType.Account then
-			at = index + 1
-		end
-	end
 	table.insert(saved.layouts, at, layout)
 	-- (The one in use keeps its index: it moves down one if it was a saved one after this.)
 	local active = saved.activeLayout

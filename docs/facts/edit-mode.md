@@ -18,6 +18,10 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   stayed (the author's game, 17 Dec). Seen. FamiliarPad then calls `SetActiveLayout(index)` itself, the
   game's own switch; the twin's test makes `OnLayoutAdded` leave the old one in use.
   Twin: tests/test_editpanel.lua "and in use"
+- **New Layout with five account layouts did nothing** (the author's game, 18 Dec): FamiliarPad refused it in a
+  grey line under the panel, which read as nothing. Seen. The limit is per kind, so the sixth is now this
+  character's (the game's own New Layout dialog offers Character too), and a refusal shows in yellow.
+  Twin: tests/test_editpanel.lua "with five account layouts, New Layout still makes one"
 - **The New Layout words are a format:** `HUD_EDIT_MODE_NEW_LAYOUT` is `"%s |cnPURE_GREEN_COLOR:New Layout|r"`,
   its `%s` the plus picture, `CreateAtlasMarkup("editmode-new-layout-plus")`
   (editmodelayoutmanagerutil.lua 7445295, `GetNewLayoutText`). Used raw it read "%s New Layout" (seen 17 Dec). File.
