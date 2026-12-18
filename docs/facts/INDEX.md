@@ -12,7 +12,7 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [other-features.md](other-features.md): Start Attack, the left stick in FamiliarPad's frames, quest items, targeting reach and the swing timer
 - [controller-interact.md](controller-interact.md): The game's controller mode: its core bindings, X and soft interact, the shoulders and the class button
 - [player-menu.md](player-menu.md): A player's menu: the game's Inspect on the top face button, the Player Options Prompt
-- [spell-ranks.md](spell-ranks.md): Spell ranks: binds hold an exact rank, the learn event, Show All Spell Ranks, Controller Forever's RankUp, the New Rank Prompt
+- [spell-ranks.md](spell-ranks.md): Spell ranks: binds hold an exact rank, the learn event, Show All Spell Ranks, Controller Forever's RankUp, the New Rank Prompt, the game placing a new spell and the New Spell Prompt
 - [rezzing.md](rezzing.md): Rezzing a dead friend with a controller: no soft friend, TargetAutoFriend, the hand cursor, Controller Forever's Rez Radar
 - [controller-binds.md](controller-binds.md): The game's controller mode: the spellbook's Bind and Edit Action Bars, the bag's Bind, binding lists, the game's Input Legend, which controller is in use (Steam Input, Legion Go S)
 - [controller-wheel.md](controller-wheel.md): The game's controller mode: shoulder targeting, the Start wheel, View Buffs, sticks reaching frames
