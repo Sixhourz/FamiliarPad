@@ -195,6 +195,24 @@ function Run(ns)
 	check(Bar.root:GetTop() - top < 30 and bottom - Bar.root:GetBottom() < 30,
 		("the box hugs what it draws: %.0f over, %.0f under"):format(Bar.root:GetTop() - top, bottom - Bar.root:GetBottom()))
 
+	-- (In game, 18 Dec: Gryphon Row's D-pad Left now and then stayed smaller: pressed, its release never
+	-- came, so the slot kept the pressed look. A button up on the pad, past Press Time, is let go.)
+	local realIndex = C_GamePad.ButtonBindingToIndex
+	C_GamePad.ButtonBindingToIndex = function(key) return key == "PADDLEFT" and 12 or realIndex(key) end
+	MOCK.padState = { buttons = {} }
+	MOCK.padState.buttons[13] = true
+	local dleft = Bar.bars[""].slots.dleft
+	local restW = dleft:GetWidth()
+	Bar.Press("", "dleft", true)
+	check(dleft.pressed, "D-pad Left pressed: the pressed look")
+	MOCK.Advance(0.5)
+	check(dleft.pressed, "held on the pad: still pressed")
+	MOCK.padState.buttons[13] = false -- (up on the pad; the release never comes)
+	MOCK.Advance(0.5)
+	check(not dleft.pressed and math.abs(dleft:GetWidth() - restW) < 0.5, "up on the pad, its release lost: let go, its size back")
+	C_GamePad.ButtonBindingToIndex = realIndex
+	MOCK.padState = nil
+
 	-- 2. Classic: three rows of twelve, the button's picture in each corner, the Experience Bar held.
 	-- (A player who had the game's own experience bar: Classic puts FamiliarPad's between its rows.)
 	ns.db.progress.show = "game"

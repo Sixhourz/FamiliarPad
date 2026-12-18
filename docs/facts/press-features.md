@@ -101,3 +101,11 @@
 - **Unseen.** All of it: the unit on FamiliarPad's buttons, `/cleartarget [help]` keeping an enemy, the
   driver, picking in a fight, the green edge on the game's party frames (and which of the three
   names Forever uses), the name over the D-pad. `/fpad check` has a Healer line and two steps.
+
+## A slot's pressed look (UI/Bar.lua Bar.Press)
+
+- **Seen.** In the game (18 Dec): Gryphon Row's D-pad Left now and then stayed smaller than its neighbours
+  after a cast, until a /reload. A slot is drawn smaller and lower while its button is down, and put back on
+  the release; a release that never reaches FamiliarPad (as the shoulders' can, 9 Dec) left it pressed. While
+  any slot is pressed the pad is now asked ten times a second, and a button up by then, past Press Time, is
+  let go. Twin: tests/test_barpresets.lua "up on the pad, its release lost: let go, its size back"
