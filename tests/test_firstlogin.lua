@@ -82,13 +82,13 @@ function Run(ns)
 	local function Clear(where)
 		local xp = PB.Frame()
 		check(xp and xp:IsVisible(), where .. ": the experience bar shows")
-		-- (On the bar layout's own spot, Gryphon Row's and Classic's, it is part of the bar.)
-		if not (xp and xp:IsVisible()) or PB.OnBar() then
+		if not (xp and xp:IsVisible()) then
 			return Drawn(Bar.root).bottom
 		end
 		local left, right, top = Edges(xp)
 		local box = Drawn(Bar.root)
-		local across = math.min(right, box.right) - math.max(left, box.left) > 1
+		-- (Under the bar: one put above it, out of the way, is no concern of the bar's.)
+		local across = math.min(right, box.right) - math.max(left, box.left) > 1 and top < select(3, Edges(Bar.root))
 		check(not across or box.bottom >= top - 0.5,
 			("%s: the bar clear of the experience bar (its lowest %.1f, the experience bar's top %.1f)"):format(where,
 				box.bottom, top))
@@ -117,8 +117,8 @@ function Run(ns)
 	MOCK.uiParentSize = { 1920, 1080 }
 	check(ns.db.bar.at == nil, "keeping clear saves no place")
 
-	-- 4 and 2. The author's: the experience bar at its own place near the screen's bottom, the bar put just over
-	-- it in Edit Mode on Gryphon Row (whose own spot holds the experience bar), then a new character on Cross.
+	-- 4 and 2. The author's: the bar put near the screen's bottom in Edit Mode on Gryphon Row (the experience
+	-- bar out of the way at the top: never part of a bar layout since 18 Dec), then a new character on Cross.
 	local piece
 	for _, each in ipairs(ns.PIECES) do
 		if each.id == "bar" then
@@ -126,7 +126,8 @@ function Run(ns)
 		end
 	end
 	local floor = -UIParent:GetHeight() / 2
-	ns.db.progress.at = { x = 0, y = floor + 21 }
+	ns.db.progress.at = { x = 0, y = -floor - 40 }
+	PB.Place()
 	M.Pick("Gryphon Row")
 	Settle()
 	local x, y = piece:Get()
@@ -151,7 +152,6 @@ function Run(ns)
 	Settle()
 	check(math.abs(Middle() - gryphonMiddle) < 0.5, "back on Gryphon Row: where it was put")
 	-- (Nothing below it: a bar layout keeps the bottom edge it was put with.)
-	ns.db.progress.place = "own"
 	ns.db.progress.at = { x = 0, y = -floor - 40 }
 	PB.Place()
 	M.Pick("Cross")

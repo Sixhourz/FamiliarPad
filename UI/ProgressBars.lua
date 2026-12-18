@@ -34,14 +34,11 @@ ns.defaults.progress = {
 	pet = true, -- Pet Experience
 	background = "none", -- Background: "dark" (the board's plate), "light" or "none" (the author picked the three 12 Dec
 	-- 1:36 PM CT; None by default since his first Legion Go S run, 14 Dec)
-	height = 12, -- Thin 8, Normal 12, Thick 16: the experience bar; reputation 2/3 of it, the pet's half
+	height = 12, -- Thin 8, Normal 12, Thick 16: the experience bar; reputation 2/3 of it, the pet's half.
+	-- Keyboard 17: one bar as the game's keyboard experience bar, no words over it, no level plate
 	motion = true,
 	width = 596, -- the game's gamepad bar width (STATUS_BAR_CONTAINER_WIDTH_GAMEPAD, 1192 / 2)
 	at = nil, -- { x, y }: its middle from the screen's middle, set in FamiliarPad Edit Mode
-	-- Place (17 Dec): "spot", on the spot the bar layout in use offers (Classic's between its rows, Gryphon
-	-- Row's along its bottom), or "own", where Edit Mode put it. Moving it in Edit Mode makes it "own". The
-	-- player's alone: no bar layout sets it, and with no spot offered it is at its own place.
-	place = "spot",
 	ringAt = nil, -- { xp = { x, y }, rep = { x, y } }: the rings' middles, set in FamiliarPad Edit Mode
 }
 
@@ -56,14 +53,15 @@ PB.BACKGROUNDS = {
 	light = { plate = 0.33, shadow = 0.17, edge = 0.5 },
 	none = { plate = 0, shadow = 0, edge = 0 },
 }
-PB.HEIGHTS = { { 8, "Thin" }, { 12, "Normal" }, { 16, "Thick" } }
+PB.HEIGHTS = { { 8, "Thin" }, { 12, "Normal" }, { 16, "Thick" }, { 17, "Keyboard" } }
+PB.KEYBOARD = 17
 PB.RING_SIZES = { [8] = 48, [12] = 56, [16] = 64 }
 local NOTCHES = 10 -- (STATUS_BAR_NUM_SEGMENTS_GAMEPAD)
 local SLIDE, GLOW, FLOAT, SWEEP, LEVEL, WORDS_AFTER = 0.3, 0.4, 2, 0.6, 2, 3
 local LABEL_H, ROW_GAP, PAD, MEDAL = 18, 4, 6, 40
 local LEFT_ROOM = 26 -- (the bars start right of the level plate's middle)
--- Thin: on a bar layout's place shorter than the bars with their words (Classic's, 17 high as the game's):
--- one bar, its own height, no words, no level plate.
+-- Thin: Height › Keyboard, the game's keyboard experience bar (17 high): one bar, no words above it, no
+-- level plate.
 local FULL = { label = LABEL_H, pad = PAD, left = LEFT_ROOM }
 local thin = false
 local WIDTH_MIN, WIDTH_MAX = 300, 1200
@@ -562,19 +560,8 @@ local function DrawMedal()
 	medal.lit:SetAlpha(fx.level and (fx.level.lit or 0) or 0)
 end
 
--- The spot the bar layout in use offers (Classic's, between its rows), while the bars are shown as bars and
--- Place is the bar layout's spot: the bar sits on it, as wide as it, in place of Edit Mode's place and width.
-local function Spot()
-	return UI.Bar and UI.Bar.ExperiencePlace and UI.Bar.ExperiencePlace()
-end
-PB.Spot = Spot
-local function OnBar()
-	if Set("style") ~= "bars" or not PB.Shows() or Set("place") == "own" then
-		return nil
-	end
-	return Spot()
-end
-PB.OnBar = OnBar
+-- (No bar layout has a place for the experience bar (18 Dec): it is its own Edit Mode piece alone, where
+-- the player puts it, and never moves with the bar.)
 
 -- The game's keyboard experience bar (Forever's own "-Camelot" atlases), drawn when the bars are thin.
 PB.CLASSIC = { back = "UI-HUD-ExperienceBar-Background-Camelot", frame = "UI-HUD-ExperienceBar-Frame-Camelot",
@@ -582,18 +569,16 @@ PB.CLASSIC = { back = "UI-HUD-ExperienceBar-Background-Camelot", frame = "UI-HUD
 	rep = "UI-HUD-ExperienceBar-Fill-Reputation-Camelot" }
 
 local function Thin()
-	local place = OnBar()
-	thin = place ~= nil and place:GetHeight() < FULL.label + FULL.pad * 2 + 8
+	thin = Set("style") == "bars" and Set("height") == PB.KEYBOARD
 	LABEL_H, PAD, LEFT_ROOM = thin and 0 or FULL.label, thin and 0 or FULL.pad, thin and 0 or FULL.left
-	return thin, place
+	return thin
 end
-PB.Thin = function() return (Thin()) end
+PB.Thin = Thin
 
 function PB.Size()
-	local _, place = Thin()
+	Thin()
 	if thin then
-		local k = place:GetEffectiveScale() / root:GetEffectiveScale()
-		return place:GetWidth() * k, place:GetHeight() * k
+		return Set("width") or 596, PB.KEYBOARD
 	end
 	local heights = Heights()
 	local total = PAD * 2
@@ -603,10 +588,6 @@ function PB.Size()
 		end
 	end
 	local width = Set("width") or 596
-	local place = OnBar()
-	if place and root then
-		width = place:GetWidth() * place:GetEffectiveScale() / root:GetEffectiveScale()
-	end
 	return width, math.max(total - ROW_GAP, LABEL_H + PAD * 2)
 end
 
@@ -774,10 +755,7 @@ function PB.Place()
 	root:ClearAllPoints()
 	local at = Set("at")
 	local game = rawget(_G, PB.HOLDERS[1])
-	local place = OnBar()
-	if place then
-		root:SetPoint("BOTTOM", place, "BOTTOM", 0, 0)
-	elseif at then
+	if at then
 		root:SetPoint("CENTER", UIParent, "CENTER", at.x or 0, at.y or 0)
 	elseif type(game) == "table" and game.GetCenter and game:GetCenter() then
 		-- (Until Edit Mode moves it: where the game's gamepad layout puts its own, the bottom middle.)
@@ -786,19 +764,18 @@ function PB.Place()
 	else
 		root:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 6)
 	end
-	-- (Sized and drawn at once, shown or not, on a spot or off one: the bar's fit may have changed, and a bar
-	-- layout left behind must not leave its spot's thin look and width.)
+	-- (Sized and drawn at once, shown or not.)
 	root:SetSize(PB.Size())
 	if root:IsShown() then
 		DrawBars()
 	end
 end
 
--- The bars' box at their own place (not on a bar layout's spot), from the screen's middle in UIParent's units:
--- x, y, w, h; nil while they don't show as bars or sit on the bar. FamiliarPad's bar keeps clear of it
+-- The bars' box at their place, from the screen's middle in UIParent's units:
+-- x, y, w, h; nil while they don't show as bars. FamiliarPad's bar keeps clear of it
 -- (UI/Bar.lua, Bar.Place), worked out from the settings, so it holds before the bars are laid out.
 function PB.OwnBox()
-	if not root or Set("style") ~= "bars" or not PB.Shows() or OnBar() or not (model.xp or model.rep or model.pet) then
+	if not root or Set("style") ~= "bars" or not PB.Shows() or not (model.xp or model.rep or model.pet) then
 		return nil
 	end
 	local w, h = PB.Size()
@@ -812,15 +789,6 @@ function PB.OwnBox()
 		return x, y, w, h
 	end
 	return 0, -UIParent:GetHeight() / 2 + 6 + h / 2, w, h
-end
-
--- Place: the bar layout's spot, or its own (Edit Mode's) place.
-PB.PLACE_WORDS = { spot = "Button Layout's Spot", own = "Own Place" }
-function PB.SetPlace(place)
-	ns.db.progress.place = place ~= "spot" and place or nil
-	ns.Log("ui", "progress place = %s", tostring(place))
-	PB.Place()
-	PB.Draw()
 end
 
 local Play
@@ -1212,46 +1180,32 @@ ns.OwnPiece({
 		PB.Place()
 		return ns.MiddleOf(root)
 	end,
-	-- (Moved off the bar layout's spot: its own place from where it is put, with its own width and height.
-	-- The bar layout is never touched: nothing copied, nothing marked changed.)
 	Set = function(_, x, y)
 		ns.db.progress.at = { x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
-		if OnBar() then
-			ns.db.progress.place = "own"
-			ns.Log("ui", "progress place = own (moved in Edit Mode)")
-			PB.Place()
-			PB.Draw()
-		else
-			PB.Place()
-		end
+		PB.Place()
 	end,
 	Reset = function()
-		ns.db.progress.at, ns.db.progress.width, ns.db.progress.place = nil, ns.defaults.progress.width, nil
+		ns.db.progress.at, ns.db.progress.width = nil, ns.defaults.progress.width
 		PB.Place()
 		PB.Draw()
 	end,
 	Remember = function()
-		return { at = ns.db.progress.at, width = ns.db.progress.width, height = ns.db.progress.height, place = ns.db.progress.place }
+		return { at = ns.db.progress.at, width = ns.db.progress.width, height = ns.db.progress.height }
 	end,
 	Restore = function(before)
 		ns.db.progress.at, ns.db.progress.width, ns.db.progress.height = before.at, before.width, before.height
-		ns.db.progress.place = before.place
 		PB.Place()
 		PB.Draw()
 	end,
-	-- (Its own rows in Edit Mode's Settings: Place, while the bar layout in use offers a spot.)
-	rows = { { label = "Place", shown = function() return Spot() ~= nil end,
-		get = function() return PB.PLACE_WORDS[Set("place")] or Set("place") end,
-		change = function() PB.SetPlace(Set("place") == "own" and "spot" or "own") end } },
 	dims = {
 		step = 4,
 		Forget = function() end, -- (its size is FamiliarPad's own: nothing read from the game's layout to forget)
-		{ label = "Width", shown = function() return OnBar() == nil end, get = function() return Set("width") end,
+		{ label = "Width", get = function() return Set("width") end,
 			set = function(value)
 				ns.db.progress.width = math.max(WIDTH_MIN, math.min(WIDTH_MAX, math.floor(value + 0.5)))
 				PB.Draw()
 			end },
-		{ label = "Height", shown = function() return OnBar() == nil end, get = function() return Set("height") end,
+		{ label = "Height", get = function() return Set("height") end,
 			set = function(value)
 				ns.db.progress.height = SnapHeight(value)
 				PB.Draw()

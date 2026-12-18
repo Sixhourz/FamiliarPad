@@ -42,5 +42,5 @@ function Run(ns)
 	equal(ns.db.progress.show, "padline", "a login changes nothing")
 	equal(#M.Held(), 0, "nothing held")
 	PB.Apply()
-	check(PB.OnBar() ~= nil, "the experience bar on the spot the layout offers")
+	check(PB.OnBar == nil, "no spot for the experience bar")
 end

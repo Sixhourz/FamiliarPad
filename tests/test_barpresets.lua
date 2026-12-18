@@ -189,15 +189,13 @@ function Run(ns)
 	check(divider.caps and divider.caps.top:GetAtlas() == "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop"
 		and divider.caps.bottom:GetAtlas() == "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom", "the divider with the game's caps")
 	equal(ns.db.progress.show, "padline", "FamiliarPad's experience bar, as the player has it")
-	local PB0 = ns.UI.ProgressBars
-	PB0.Apply()
-	check(PB0.OnBar() ~= nil and PB0.Thin() and PB0.Frame():GetTop() <= frameArt:GetBottom() + 1, "along the bar's bottom, the game's thin keyboard bar")
-	check(PB0.Frame():GetWidth() > frameArt:GetWidth(), "as wide as the gryphons reach")
+	for _, piece in ipairs(M.Get("Gryphon Row").pieces) do
+		check(piece.id ~= "experience", "Gryphon Row: no place for the experience bar")
+	end
 	local top, bottom = -math.huge, math.huge
 	for _, art in ipairs(Bar.arts) do
 		top, bottom = math.max(top, art:GetTop()), math.min(bottom, art:GetBottom())
 	end
-	bottom = math.min(bottom, Bar.extras.experienceHolder:GetBottom())
 	top = math.max(top, Bar.extras.plaqueHolder:GetTop())
 	check(Bar.root:GetTop() - top < 30 and bottom - Bar.root:GetBottom() < 30,
 		("the box hugs what it draws: %.0f over, %.0f under"):format(Bar.root:GetTop() - top, bottom - Bar.root:GetBottom()))
@@ -290,8 +288,8 @@ function Run(ns)
 	check(even, "Classic: a button every 47 along the row (2 apart), in the game's order")
 	local l2, _, _, b2 = At(Bar.bars.LT.slots.left)
 	local l3 = At(Bar.bars.RT.slots.left)
-	check(math.abs(l2 - bl - 22) < 0.5 and math.abs(l3 - bl - 606) < 0.5 and math.abs(b2 - bb - 70) < 0.5,
-		("bars 2 and 3 where the game puts them: %.0f, %.0f in, %.0f up"):format(l2 - bl, l3 - bl, b2 - bb))
+	check(math.abs(l2 - bl - 22) < 0.5 and math.abs(l3 - bl - 606) < 0.5 and math.abs(b2 - bb - 49) < 0.5,
+		("bars 2 and 3 where the game puts them, no experience bar between: %.0f, %.0f in, %.0f up"):format(l2 - bl, l3 - bl, b2 - bb))
 	-- (In game, 17 Dec: empty slots looked transparent beside others. Every slot the keyboard bar's own slot,
 	-- shown empty too.)
 	local same = true
@@ -316,16 +314,18 @@ function Run(ns)
 			end
 		end
 	end
-	check(PB.OnBar() ~= nil and PB.Thin(), "Classic: the experience bar on its place, thin as the game's")
-	local xl, xr, xt, xb = At(xp)
-	check(math.abs(xl - bl) < 0.5 and math.abs(xr - xl - 1192) < 0.5 and math.abs(xt - xb - 17) < 0.5
-		and math.abs(xb - bb - 49) < 0.5, ("the game's 1192 by 17, from the main bar's left, 49 up (%.0f, %.0f by %.0f, %.0f up)"):format(
-		xl - bl, xr - xl, xt - xb, xb - bb))
-	check(not xp.medal:IsShown(), "thin: no level plate")
-	-- (In game, 17 Dec: "the experience bar isn't the classic one". Thin, it is the game's own keyboard bar's
-	-- look, Forever's "-Camelot" atlases.)
+	-- (No experience bar between the rows, 18 Dec: the top rows 4 over the bottom one.)
+	local _, _, _, topRowBottom = At(Bar.bars.LT.slots.left)
+	local _, _, bottomRowTop = At(Bar.bars[""].slots.left)
+	check(math.abs(topRowBottom - bottomRowTop - 4) < 0.5, ("Classic: the top rows 4 over the bottom one (%.1f)"):format(topRowBottom - bottomRowTop))
+	-- (Height › Keyboard: the game's own keyboard bar's look, Forever's "-Camelot" atlases, at its own place.)
+	ns.db.progress.height = PB.KEYBOARD
+	PB.Apply()
+	check(PB.Thin() and not xp.medal:IsShown(), "Keyboard: thin, no level plate")
 	check(xp.classic and xp.classic:IsShown() and xp.classic.back:GetAtlas() == "UI-HUD-ExperienceBar-Background-Camelot"
 		and xp.classic.edge:GetAtlas() == "UI-HUD-ExperienceBar-Frame-Camelot", "thin: the game's keyboard experience bar")
+	ns.db.progress.height = nil
+	PB.Apply()
 	-- (The author, 18 Dec: L2 and R2 centred over their top rows.)
 	for set, spot in pairs({ LT = "lt", RT = "rt" }) do
 		local row = Bar.bars[set]
@@ -629,18 +629,6 @@ function Run(ns)
 			check(left >= -0.5 and right <= size[1] + 0.5, ("%s fits %dx%d"):format(name, size[1], size[2]))
 		end
 	end
-	-- (Review, 18 Dec: on a screen narrower than Classic the experience bar kept the size before the fit.)
-	MOCK.uiParentSize = { 1280, 800 }
-	Use("Classic")
-	Settle()
-	local place = Bar.extras.experienceHolder
-	local frame = ns.UI.ProgressBars.Frame()
-	local k = place:GetEffectiveScale() / UIParent:GetEffectiveScale()
-	local kf = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
-	check(Bar.root:GetScale() < 1 and math.abs(frame:GetLeft() * kf - place:GetLeft() * k) < 1
-		and math.abs(frame:GetRight() * kf - place:GetRight() * k) < 1 and math.abs(frame:GetHeight() * kf - place:GetHeight() * k) < 1,
-		("1280x800: the experience bar shrinks with Classic (%.0f..%.0f, its place %.0f..%.0f)"):format(frame:GetLeft() * kf,
-		frame:GetRight() * kf, place:GetLeft() * k, place:GetRight() * k))
 	MOCK.uiParentSize = { 1920, 1080 }
 	M.Reset()
 	Bar.Apply()
