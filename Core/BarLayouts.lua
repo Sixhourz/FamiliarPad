@@ -28,12 +28,10 @@
 --                   for art that stretches), flip, alpha (0.1 to 1), order ("behind" | "front"), shown
 --                   ("always" | "held" | "hidden"), shows (the set "held" means)
 --     extra         id (a key of M.EXTRAS: drawn by the bar itself), x, y, size, hidden, w (Menu Buttons, Bag
---                   Buttons, Experience Bar: how wide), h (Experience Bar: how tall; under 42 it is a thin bar
---                   without its words, as the game's). At most one of each; the builder never removes the shoulders or the class
---                   actions, which the game supplies. The Experience Bar extra is only a SPOT the bar layout offers
---                   (17 Dec, replacing the 16 Dec rule that a bar layout set the experience bar): which experience
---                   bar shows is the player's setting alone, and whether it sits on the spot is its own Place
---                   setting (UI/ProgressBars.lua). Customize Bar never adds, picks up or removes it.
+--                   Buttons: how wide). At most one of each; the builder never removes the shoulders or the class
+--                   actions, which the game supplies. The experience bar is never a bar layout's (18 Dec): no
+--                   spot, no setting; it is its own Edit Mode piece (UI/ProgressBars.lua). An old Experience
+--                   Bar extra is dropped as it is read.
 --
 --   M.List()                      { { name, ready = true/false }, ... }: the ready-made ones in order, then the
 --                                 player's own by name
@@ -294,10 +292,7 @@ end
 -- supplies (never removed); the plaque shows the held buttons; Menu Buttons and Bag Buttons are the game's
 -- micro menu and bags, for the mouse.
 M.EXTRAS = { shoulders = "Shoulder Buttons", classActions = "Class Actions", plaque = "Held Buttons Plaque",
-	menu = "Menu Buttons", bags = "Bag Buttons", experience = "Experience Bar" }
--- The Experience Bar piece's height: FamiliarPad's experience bar with its words (UI/ProgressBars.lua).
-local EXPERIENCE_H = 42
-M.EXPERIENCE_H = EXPERIENCE_H
+	menu = "Menu Buttons", bags = "Bag Buttons" }
 
 -- Ready-made bar layouts -----------------------------------------------------------------------------
 -- Forever's numbers: the four sets' places in the cross (actionbartemplates.xml), Row and Compact as built
@@ -329,7 +324,7 @@ M.WHERE = WHERE
 -- the frame round the buttons alone (18 Dec: a frame round the pictures too cut them off), the buttons'
 -- pictures under it, outside, with the divider between the D-pad four and the face four. The held buttons' plaque sits on the frame's
 -- top over the face four; a gryphon stands in front of each end, its feet on the frame's bottom and its head
--- over the frame's top, never over a button; a spot for the experience bar runs along the bottom. The
+-- over the frame's top, never over a button. The
 -- shoulders' pictures give way to the plaque; the class actions sit above the left end.
 local function GryphonRow()
 	local gap = 7
@@ -358,14 +353,12 @@ local function GryphonRow()
 		{ kind = "art", id = 6, art = "gryphon", x = gryphonX, y = gryphonY, size = 1, flip = true, order = "front" },
 		-- (On the frame's top over the face four, as a tab.)
 		{ kind = "extra", id = "plaque", x = (buttons[5].x + buttons[8].x) / 2 * size - 20, y = top + 12 },
-		-- (A spot for the experience bar along the bottom, 17 high: thin, as the game's keyboard one.)
-		{ kind = "extra", id = "experience", x = 0, y = bottom - 2 - 17 / 2, w = 2 * gryphonX + 120, h = 17 },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
 		{ kind = "extra", id = "classActions", x = -(wide / 2) + 138, y = 150 },
 	} }
-	-- (All raised so what it draws, the gryphons' heads (76) to the experience bar's bottom, sits round the
+	-- (All raised so what it draws, the gryphons' heads (76) to their feet under the pictures, sits round the
 	-- bar's middle: the bar's box is round its middle, and goes no further than they do.)
-	local raise = ((bottom - 2 - 17) + (gryphonY + 70)) / -2
+	local raise = (bottom + (gryphonY + 70)) / -2
 	for _, piece in ipairs(layout.pieces) do
 		if piece.id ~= "classActions" then
 			piece.y = piece.y + raise
@@ -378,7 +371,8 @@ end
 -- places. Rows of twelve square buttons (face four, D-pad four, L1, R1, L3, R3) with the button's picture in
 -- each corner: the bottom row shows nothing held and follows {lt} + {rt}, top left is {lt}, top right {rt}.
 -- The bottom row, the micro menu and the bags each in their own frame (the Diamond Frame since 17 Dec, no
--- longer the game's own), a gryphon in front of each end, a spot for the experience bar between the rows.
+-- longer the game's own), a gryphon in front of each end. No experience bar between the rows (18 Dec: it is
+-- never a bar layout's): the top rows sit 4 over the bottom one.
 -- (Forever 1.60.1's own numbers, its camelot files: buttons 45, 2 apart (ActionBarButtonTemplate,
 -- actionbar.lua minButtonPadding); the main bar's BOTTOMRIGHT 4.5 left of and 4 under the micro menu's
 -- BOTTOMLEFT, the bags' BOTTOMLEFT 7 right of and 4 under its BOTTOMRIGHT (editmodepresetlayoutconstants.lua
@@ -400,8 +394,7 @@ local function Classic()
 	-- (Places from the main bar's bottom left; then moved so the whole sits round the bar's middle.)
 	local microLeft = rowWide + 4.5
 	local bagsLeft = microLeft + menuWide + 7
-	local xpY = CLASSIC_BUTTON + 4
-	local topY = xpY + 17 + 4
+	local topY = CLASSIC_BUTTON + 4
 	local wide, tall = 1192, topY + CLASSIC_BUTTON
 	local function X(x) return x - wide / 2 end
 	local function Y(y) return y - tall / 2 end
@@ -431,7 +424,6 @@ local function Classic()
 		Row(4, "RT", 606, topY),
 		{ kind = "extra", id = "menu", x = X(microLeft + menuWide / 2), y = Y(4 + 20), w = menuWide },
 		{ kind = "extra", id = "bags", x = X(bagsLeft + bagsWide / 2), y = Y(CLASSIC_BUTTON / 2), w = bagsWide },
-		{ kind = "extra", id = "experience", x = X(wide / 2), y = Y(xpY + 17 / 2), w = wide, h = 17 },
 		-- (The end caps in front: 154 by 95 in the game; the gryphon keeps its own shape at that height.)
 		{ kind = "art", id = 7, art = "gryphon", x = X(30 - 154 / 2), y = capY, size = capH / 140, order = "front" },
 		{ kind = "art", id = 8, art = "gryphon", x = X(bagsLeft + bagsWide - 30 + 154 / 2), y = capY, size = capH / 140, flip = true,
@@ -1110,7 +1102,6 @@ local function CleanExtra(piece, where)
 	Place(piece, out)
 	out.size = Num(piece.size, 0.5, 2, 1)
 	if piece.w ~= nil then out.w = Num(piece.w, 40, 1200, 200) end
-	if piece.h ~= nil and piece.id == "experience" then out.h = Num(piece.h, 8, EXPERIENCE_H, EXPERIENCE_H) end
 	out.hidden = piece.hidden == true or nil
 	return out
 end
@@ -1171,9 +1162,16 @@ function M.Validate(layout)
 		out.from = layout.from
 	end
 	-- (An older build's layout.experience, which experience bar to show, is no longer a bar layout's to say:
-	-- dropped, as any unknown field.)
+	-- dropped, as any unknown field. So is its Experience Bar extra, the spot it once offered: no bar layout
+	-- has a place for the experience bar since 18 Dec.)
+	local pieces = {}
+	for _, piece in ipairs(layout.pieces) do
+		if type(piece) ~= "table" or piece.kind ~= "extra" or piece.id ~= "experience" then
+			pieces[#pieces + 1] = piece
+		end
+	end
 	local groups, buttons, arts, ids, extras = 0, 0, 0, {}, {}
-	for index, piece in ipairs(layout.pieces) do
+	for index, piece in ipairs(pieces) do
 		local where = "piece " .. index
 		if type(piece) ~= "table" then
 			return nil, where .. " is not a piece"

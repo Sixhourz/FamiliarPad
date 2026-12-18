@@ -794,15 +794,27 @@ function ns.SaveGameLayout(moves)
 			if not layout then
 				return nil, "no preset " .. tostring(active)
 			end
-			layout.layoutType = Enum.EditModeLayoutType.Account
-			layout.layoutName = LAYOUT_NAME
-			-- The game keeps account layouts before character ones: go after the last account one.
-			local at = 1
+			-- The game keeps at most 5 layouts of a kind and drops a sixth account one without a word
+			-- (the author's game, 18 Dec: five were saved, the copy never was, and the preset came back
+			-- at the next login). An account copy if there's room, else one for this character.
+			local most = Constants and Constants.EditModeConsts and Constants.EditModeConsts.EditModeMaxLayoutsPerType or 5
+			local account, character = Enum.EditModeLayoutType.Account, Enum.EditModeLayoutType.Character
+			local counts, at = { [account] = 0, [character] = 0 }, 1
 			for index, other in ipairs(saved.layouts) do
-				if other.layoutType == Enum.EditModeLayoutType.Account then
-					at = index + 1
+				counts[other.layoutType] = (counts[other.layoutType] or 0) + 1
+				if other.layoutType == account then
+					at = index + 1 -- (the game keeps account layouts before character ones)
 				end
 			end
+			if counts[account] < most then
+				layout.layoutType = account
+			elseif counts[character] < most then
+				layout.layoutType, at = character, #saved.layouts + 1
+			else
+				local text = ns.GameText("HUD_EDIT_MODE_ERROR_MAX_ACCOUNT_LAYOUTS", "You can only have %d account layouts.")
+				return nil, (text:gsub("%%d", tostring(most), 1))
+			end
+			layout.layoutName = LAYOUT_NAME
 			table.insert(saved.layouts, at, layout)
 			active = #presets + at
 			added = active
@@ -856,7 +868,10 @@ function ns.SaveGameLayout(moves)
 	C_EditMode.SaveLayouts(all)
 	if added and C_EditMode.OnLayoutAdded then
 		C_EditMode.OnLayoutAdded(added, true, false)
-	elseif saved.activeLayout ~= active and C_EditMode.SetActiveLayout then
+	end
+	-- (And used: OnLayoutAdded's activate left the old one in use in the game, 17 Dec; SetActiveLayout
+	-- is the game's own switch, as in Core/Layouts.lua New.)
+	if (added or saved.activeLayout ~= active) and C_EditMode.SetActiveLayout then
 		C_EditMode.SetActiveLayout(active)
 	end
 	ns.Log("ui", "edit: " .. "saved %d game piece(s) into layout %s", count, layout.layoutName or tostring(active))
