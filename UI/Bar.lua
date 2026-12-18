@@ -83,14 +83,16 @@ Bar.WHERE = Layouts.WHERE.cross
 local views = setmetatable({}, { __mode = "k" })
 -- The experience bar's place on the bar (Classic): FamiliarPad's experience bar, the xp row and its words.
 local EXPERIENCE_H = Layouts.EXPERIENCE_H
+-- (How far under a group's middle its held buttons' picture reaches: 35 down, the picture 24 with the room
+-- round it the game's newer pictures have, 34.)
+local TRIGGER_DROP = 35 + 34 / 2
 local function Box(layout)
-	if layout.size then
-		return { layout.size[1], layout.size[2] }
-	end
 	local wide, tall = 150, 65
 	local span = { left = -150, right = 150, top = 65, bottom = -65 }
+	-- (The lowest thing drawn: the held buttons' pictures under a group reach below its buttons, MakeTrigger.)
+	local lowest
 	for _, piece in ipairs(layout.pieces) do
-		local w, h, counts = 0, 0, true
+		local w, h, counts, drop = 0, 0, true, nil
 		if piece.kind == "group" then
 			-- (As far as its buttons reach, half a slot past the outermost: Classic's rows at 45 counted as
 			-- 70 high kept the bar off the screen's bottom, in game 17 Dec.)
@@ -99,6 +101,11 @@ local function Box(layout)
 				reachX, reachY = math.max(reachX, math.abs(button.x or 0)), math.max(reachY, math.abs(button.y or 0))
 			end
 			w, h = (reachX + 20) * (piece.size or 1), (reachY + 20) * (piece.size or 1)
+			-- (Its buttons' pictures in a row under them: 10 under a slot of 32, the picture 23, FaceSlots.)
+			drop = piece.pictures == "under" and (reachY + 16 + 10 + 23) * (piece.size or 1) or h
+			if piece.heldPicture ~= false and piece.heldPicture ~= "above" and piece.shows ~= "" then
+				drop = math.max(drop, TRIGGER_DROP * (piece.size or 1))
+			end
 		elseif piece.kind == "art" then
 			local art = Layouts.ArtOf(piece.art) or {}
 			w, h = (piece.w or art.w or 0) * (piece.size or 1) / 2, (piece.h or art.h or 0) * (piece.size or 1) / 2
@@ -114,6 +121,11 @@ local function Box(layout)
 		end
 		if counts then
 			local x, y = piece.x or 0, piece.y or 0
+			-- (The experience bar's spot is only a place offered, drawn on by the experience bar when it sits
+			-- there: the bar's own bottom edge is what its buttons and art reach.)
+			if piece.id ~= "experience" then
+				lowest = math.min(lowest or 0, y - (drop or h))
+			end
 			wide = math.max(wide, math.abs(x) + w)
 			tall = math.max(tall, math.abs(y) + h)
 			span.left, span.right = math.min(span.left, x - w), math.max(span.right, x + w)
@@ -121,8 +133,15 @@ local function Box(layout)
 		end
 	end
 	-- (span: how far what it draws reaches, one end to the other. The box is round the middle, so one piece
-	-- moved far out doubles it; the bar is shrunk to fit by what it draws, never by that empty other half.)
-	return { wide * 2, tall * 2, span = { span.right - span.left, span.top - span.bottom } }
+	-- moved far out doubles it; the bar is shrunk to fit by what it draws, never by that empty other half.
+	-- Its edges, from the bar's middle, too: the bar keeps its bottom edge from one bar layout to another,
+	-- Bar.Place.)
+	local edges = { left = span.left, right = span.right, top = span.top, bottom = lowest or span.bottom }
+	if layout.size then
+		-- (A ready-made box: Cross, Row and Compact keep theirs, as before bar layouts.)
+		return { layout.size[1], layout.size[2], edges = edges }
+	end
+	return { wide * 2, tall * 2, span = { span.right - span.left, span.top - span.bottom }, edges = edges }
 end
 local function View(layout)
 	local view = views[layout]
@@ -1088,6 +1107,9 @@ function Bar.ScreenFit(view, scale)
 	return fit
 end
 
+-- How far the bar keeps over the experience bar at its start place, in screen units.
+Bar.CLEAR = 6
+
 -- Where the bar sits and how big: bottom middle by default; once Edit Mode moves it, its
 -- middle is ns.db.bar.at, from the middle of the screen.
 function Bar.Place()
@@ -1104,12 +1126,42 @@ function Bar.Place()
 	local scale = Set("scale")
 	scale = scale * Bar.ScreenFit(view, scale)
 	local at = Set("at")
-	-- (Until Edit Mode moves it, it sits where the game's bar is: the same middle, so every part
-	-- lines up with the game's, flyouts too.)
-	local game = ns.Game.Bar()
-	if not at and game and game.GetNumPoints and game:GetNumPoints() > 0 and game:GetCenter() then
-		local x, y = ns.MiddleOf(game)
-		at = { x = x, y = y }
+	local edges = view.size.edges
+	if at then
+		-- (Its bottom edge stays where the player put it, whatever bar layout is drawn: the place is the
+		-- account's, the bar layout each character's own. at.low is the bottom edge of the bar layout it was
+		-- put with, from its middle, in the bar's own units; a place from before has it filled from the bar
+		-- layout drawn now.)
+		if type(at.low) ~= "number" then
+			at.low = edges.bottom
+		end
+		at = { x = at.x or 0, y = (at.y or 0) + (at.low - edges.bottom) * scale }
+	else
+		-- (Until Edit Mode moves it, it sits where the game's bar is: the same middle, so every part
+		-- lines up with the game's, flyouts too.)
+		local game = ns.Game.Bar()
+		if game and game.GetNumPoints and game:GetNumPoints() > 0 and game:GetCenter() then
+			local x, y = ns.MiddleOf(game)
+			at = { x = x, y = y }
+		end
+	end
+	-- (Never over the experience bar under it, at its own place: on a new character the account's places
+	-- met a taller bar layout than the one they were made with, and the bar reached down over it, in game
+	-- 18 Dec; a first login has nothing moved, and the bar layout may be taller than the game's bar.)
+	local px, py, pw, ph
+	if UI.ProgressBars and UI.ProgressBars.OwnBox then
+		px, py, pw, ph = UI.ProgressBars.OwnBox()
+	end
+	if px then
+		-- (With no game bar: its box's bottom Set("y") over the screen's, in the bar's own units.)
+		local x = at and at.x or (Set("x") or 0) * scale
+		local y = at and at.y or (-UIParent:GetHeight() / 2 + ((Set("y") or 0) + view.size[2] / 2) * scale)
+		local left, right = x + edges.left * scale, x + edges.right * scale
+		local clear = py + ph / 2 + Bar.CLEAR
+		local bottom = y + edges.bottom * scale
+		if py < y and left < px + pw / 2 and right > px - pw / 2 and bottom < clear then
+			at = { x = x, y = y + clear - bottom }
+		end
 	end
 	if at then
 		root:SetPoint("CENTER", UIParent, "CENTER", at.x / scale, at.y / scale)

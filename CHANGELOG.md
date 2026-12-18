@@ -25,6 +25,9 @@ Plain words: what a player notices, not what the code does.
 - A spell (or item, macro, ring or other action) can sit on several buttons, as on the game's own bars. Bind from the spellbook, Choose Action and Keybindings › All Actions put it on the button you press and leave it on the buttons that already had it. Picking up a button's action in Quick Bind and putting it elsewhere still moves it. FamiliarPad's default targeting and the game's own face button actions (Jump, Back...) still move off their default button.
 - Choose Action (Quick Bind and Keybindings › Your Buttons) is up to twice as tall: up to eleven rows of actions instead of four. Where the screen has less room it shows fewer rows and scrolls, never fewer than four, so nothing is drawn smaller.
 
+### Fixed
+- A new character, or a first login, no longer draws the bar over the experience bar. The bar keeps the bottom edge you placed it at whatever Button Layout a character uses (a taller one grows upward), and it always sits just above the experience bar when that is under it.
+
 ## 1.0.0-beta.4
 A bigger patch: build your own bar (Bar Layout and Customize Bar, with Gryphon Row, Classic and Cross Hotbar ready-made), Peek Map, Edit Mode's Pieces and Layout panel with the game's layouts, Bags On The Side, and Quest Options in the objectives tracker.
 
