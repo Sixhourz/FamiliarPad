@@ -4,7 +4,8 @@
 --     turns amber, old picture to new, "Replace <old> here?" (the title names the button); the prompt says Replace / Keep;
 --  2. B keeps: the notice goes, the flyout stays, nothing changed; A twice replaces;
 --  3. moving to another action clears it;
---  4. an action on another button: the notice says where it also leaves; A again moves it;
+--  4. an action on another of the player's buttons: one A, and it stays there too (as the game lets a
+--     spell sit in several slots); on FamiliarPad's default, the notice says where it leaves;
 --  5. an empty button and an action on no button: one A;
 --  6. each action in the grid wears a badge of where it sits;
 --  7. the layout check at every size with the notice up and the longest names.
@@ -98,20 +99,32 @@ function Run(ns)
 	check(not fly.notice:IsShown(), "changing which action (RB) clears it too")
 	Quick.Leave(true)
 
-	-- 4. An action on another button, put on an empty one.
+	-- 4. An action on another of the player's buttons, put on an empty one: copied, not moved.
 	ns.SetBind("LT", "left", "combat", SEAL)
 	Open("RT", "down")
 	Pick("Seal of Righteousness")
+	contains(fly.where:GetText(), "It stays there too", "the line under the grid says it stays on the other")
 	MOCK.Pad("PAD1")
-	equal(Slot("RT", "down"), nil, "the first A moves nothing")
+	equal(Slot("RT", "down"), 20154, "one A: on the new button, no notice")
+	equal(Slot("LT", "left"), 20154, "and still on the other")
+	ns.SetBind("LT", "left", "combat", nil)
+	-- FamiliarPad's default (Target Nearest Friend on LB) still gives it up: the notice says so.
+	local FRIEND = { kind = "command", name = "TARGETNEARESTFRIEND" }
+	check(ns.DefaultAction("", "lb") ~= nil, "set up: LB's default")
+	Open("RT", "left")
+	local friend = Pick(ns.ActionText(FRIEND))
+	check(friend ~= nil, "Target Nearest Friend in the list")
+	MOCK.Pad("PAD1")
+	equal(ns.GetBind("RT", "left"), nil, "the first A moves nothing")
 	check(fly.notice:IsShown(), "the notice shows")
-	contains(fly.notice.ask:GetText(), "Move Seal of Righteousness here?", "it asks to move it")
+	contains(fly.notice.ask:GetText(), "here?", "it asks to move it")
 	check(not fly.notice.old:IsShown(), "no old picture: the button is empty")
 	contains(fly.notice.also:GetText(), "comes off", "and says where it leaves")
-	contains(fly.notice.also:GetText(), "trigger-lt", "by that button's pictures")
 	MOCK.Pad("PAD1")
-	equal(Slot("RT", "down"), 20154, "A again: on the new button")
-	equal(Slot("LT", "left"), nil, "and off the old")
+	local put = ns.GetBind("RT", "left")
+	check(put and put.combat and put.combat.name == "TARGETNEARESTFRIEND", "A again: on the new button")
+	equal(ns.DefaultAction("", "lb"), nil, "and off the default")
+	ns.SetBind("RT", "left", "combat", nil)
 
 	-- 5. Empty button, action on no button: one A.
 	Open("RT", "up")

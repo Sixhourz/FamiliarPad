@@ -11,6 +11,7 @@ Plain words: what a player notices, not what the code does.
 - New Button Layout starts one from nothing. Add Piece adds groups (Both Diamonds, Face Buttons, the D-pad, Row of Eight, Row of Twelve, Grid, or a copy), art by kind, Menu Buttons, Bag Buttons and the Held Buttons Plaque. A group can show {lb} {rb} and {l3} {r3} too (More Buttons).
 - 22 more pictures for the bar, the Diamond Frame, and four more ready-made Button Layouts: Heavy Bronze, Battle Bar, Dragon and Stone Row.
 - The experience bar's Place: on the Button Layout's spot, or its own place. Moving it in Edit Mode chooses its own place.
+- Starter Set (Profiles › New Characters): save your usual setup once, and every new character starts with it at its first login: your Button Layout and every bind that isn't a spell (mount, menus, items, targeting, quick chat, account macros, rings every character has). The new character's own spells stay where the game puts them. Characters you already have keep their own, and Profiles › Undo takes it off.
 
 ### Changed
 - Bar Layout is now called Button Layout, and Edit Mode's Layout is the Screen Layout.
@@ -21,6 +22,7 @@ Plain words: what a player notices, not what the code does.
 - Quick Chat's ring shows each phrase's words in its slice (On my way, Pull now, /wave) instead of a letter picture, so you can read what you're about to say. The one pointed at turns gold. A phrase in any other ring, and the Rings page, show it the same way; spells and items keep their pictures.
 - The Legion Go S picture (Your Controller and the button pictures) is now the real handheld, made from Lenovo's photo, with the two halves on a grip instead of the screen.
 - Interact Prompt (Targeting › Interact) is On out of the box: a plate names the button and the thing whenever something you can use is in reach. If you had turned it Off, it stays Off. On a button with nothing of your own on it, the press is the game's Interact as before.
+- A spell (or item, macro, ring or other action) can sit on several buttons, as on the game's own bars. Bind from the spellbook, Choose Action and Keybindings › All Actions put it on the button you press and leave it on the buttons that already had it. Picking up a button's action in Quick Bind and putting it elsewhere still moves it. FamiliarPad's default targeting and the game's own face button actions (Jump, Back...) still move off their default button.
 - Choose Action (Quick Bind and Keybindings › Your Buttons) is up to twice as tall: up to eleven rows of actions instead of four. Where the screen has less room it shows fewer rows and scrolls, never fewer than four, so nothing is drawn smaller.
 
 ### Fixed

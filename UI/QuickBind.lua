@@ -63,8 +63,9 @@
 --     {right} goes back to nothing selected (the author, 11 Dec 3:01 PM); any other press still selects.
 --  8. The flyout never covers the bar, and keeps a size that can be read. While it is open the box
 --     is hidden (its title names the button); it shows again as the flyout closes.
---  9. An action lives on one of the player's buttons: chosen for another, or put on another
---     from the list, it moves there.
+--  9. An action put on a button from a list (the spellbook's Bind, Choose Action, All Actions)
+--     stays on the player's other buttons too, as the game lets a spell sit in any number of
+--     slots (ns.PlacedOn); only one picked up off a button moves.
 -- 10. A move or a swap re-makes the buttons once (the author, 9 Dec: lag between picking up and
 --     putting down): ns.BindsTogether.
 -- 11. Putting back is the press of the button it came from (or Options › Put Back); backing out
@@ -992,7 +993,7 @@ local function LandCarry(layer, spot)
 	local which = entry.which == "idle" and not ns.db.idleButtons and "combat" or entry.which or "combat"
 	ns.BindsTogether(function()
 		ns.SetBind(layer, spot, which, entry.action)
-		ns.UnbindAction(entry.action, { layer = layer, spot = spot, which = which })
+		ns.PlacedOn(entry.action, { layer = layer, spot = spot, which = which })
 	end)
 	ns.Log("ui", "quick bind: %s on %s (%s), from the list", entry.text, ns.BindName(layer, spot), which)
 	UI.Sound("tab")
