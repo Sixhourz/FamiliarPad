@@ -68,13 +68,28 @@ function ns.LogCount(line)
 	return 1, line
 end
 
+-- A value the game keeps secret is written as "(secret)": a line built from one is itself secret, and
+-- reading it back (/fpad check, the copy box) is an error (the author's log, 18 Dec: the minimap
+-- pointer's tooltip "Iron Deposit" made /fpad check's "the log" fail with "attempt to index a
+-- secret string value").
+local function Unsecret(...)
+	local count = select("#", ...)
+	local values = { ... }
+	for index = 1, count do
+		if ns.Secret(values[index]) then
+			values[index] = "(secret)"
+		end
+	end
+	return unpack(values, 1, count)
+end
+
 -- Adds a line: ns.Log("input", "%s down · %s", button, layer). Formats only when kept.
 function ns.Log(layer, text, ...)
 	if not ns.Logging(layer) then
 		return
 	end
 	if select("#", ...) > 0 then
-		text = text:format(...)
+		text = text:format(Unsecret(...))
 	end
 	local lines = Settings().lines
 	local now = GetTime() - start
@@ -188,7 +203,7 @@ function ns.SessionLines(lines)
 	lines = lines or (Settings() and Settings().lines) or {}
 	local first, later = 1, math.huge
 	for index = #lines, 1, -1 do
-		local at = tonumber(tostring(lines[index]):match("^%s*(%-?[%d%.]+)"))
+		local at = not ns.Secret(lines[index]) and tonumber(tostring(lines[index]):match("^%s*(%-?[%d%.]+)"))
 		if at then
 			if at > later + 0.001 then
 				first = index + 1
@@ -199,7 +214,10 @@ function ns.SessionLines(lines)
 	end
 	local list = {}
 	for index = first, #lines do
-		table.insert(list, lines[index])
+		-- (A secret line, kept before "(secret)" was written for one, can't be read: left out.)
+		if not ns.Secret(lines[index]) then
+			table.insert(list, lines[index])
+		end
 	end
 	return list
 end

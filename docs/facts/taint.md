@@ -44,6 +44,13 @@
   untested (`region:SetAlphaFromBoolean(value, ifTrue, ifFalse)`), and check with
   `issecretvalue(value)` first.
   Twin: tests/test_castbar.lua "a secret answer goes to the edge's alpha untested".
+- **Seen.** A game tooltip's text can be secret out of a fight: the minimap pointer read
+  `GameTooltipTextLeft1:GetText()` over a mineral on the minimap ("Iron Deposit") and logged it. A
+  string formatted from a secret one is secret too, and `:match` on it later failed ("attempt to
+  index a secret string value (execution tainted by 'FamiliarPad')", /fpad check's "the log", the
+  author's log 18 Dec, project files ingame-2026-12-18). `ns.Log` writes a secret value as
+  "(secret)", and the session's lines leave out a secret one.
+  Twin: tests/test_log.lua "a secret value is written as (secret), so the line stays readable".
 - **File.** Cooldown numbers, counts and range can be secret; they may go straight into
   `SetCooldown`. `isActive` on a cooldown is never secret.
 

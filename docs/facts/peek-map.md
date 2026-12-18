@@ -11,7 +11,7 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   never touches `WorldMapFrame`, which in Gamepad mode takes the pad as it opens (Controller Forever 3.9.69 WalkMap.lua's notes).
   Twin: tests/test_peekmap.lua "its last tile: 44 wide of a 64 file, as the game's"
 - **Unseen.** Whether `C_QuestLog.GetQuestsOnMap` gives Forever's tracked quests' marks, and whether
-  `C_Map.GetPlayerMapPosition` gives party members' spots there. Twin: tests/test_peekmap.lua "the three tracked quests, not the one not watched"
+  `C_Map.GetPlayerMapPosition` gives party members' spots there. Twin: tests/test_peekmap.lua "every quest the world map shows, tracked or not (an untracked turn-in seen missing in the game, 18 Dec)"
 - **Seen (16 Dec, the author in play).** The arrow drawn on the 0.1 s look stepped behind the character; drawn every
   frame it follows. Twin: tests/test_peekmap.lua "the arrow moves on the next frame, before the 0.1 s look"
 - **Seen (16 Dec).** Keeping every pad button down at the press held the map open until all were up; only the Peek Map
@@ -21,7 +21,7 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   `UI-QuestIcon-TurnIn-Normal` when complete (Blizzard_POIButton/POIButton.lua 1.60.1.71427, GetInProgressDisplay,
   POIButton_GetQuestCompleteAtlas). Twin: tests/test_peekmap.lua "the one in progress shows the game's dots"
 
-## The followed quest's area (17 Dec, file; unseen in the game)
+## The followed quest's area (17 Dec, file; seen 18 Dec)
 
 - **File (1.60.1.71427).** The world map's blue quest area is a blob frame, `CreateFrame("QuestPOIFrame")`, whose
   methods are FrameAPIBlob (Blizzard_APIDocumentationGenerated/FrameAPIBlobDocumentation.lua: `SetMapID`,
@@ -31,8 +31,8 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   the followed quest (`C_SuperTrack.GetSuperTrackedQuestID`) only while the `questPOI` setting is on. Peek Map does
   the same on its own frame, the followed quest only, with Show Quests.
   Twin: tests/test_peekmap.lua "its area only, not another tracked quest's"
-- **Unseen.** Whether a blob frame made by an add-on draws on Forever (Blizzard's own is made from XML), and whether
-  Forever's zones (Riverglades) have quest areas for it.
+- **Seen (18 Dec, the author in play).** A blob frame made by an add-on draws on Forever: the followed quest's blue area
+  showed on Peek Map in Riverglades, as on the world map.
 
 ## Live Preview (17 Dec, unseen in the game)
 
@@ -40,3 +40,12 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   left. Large in the Middle covers both sides of a small screen, so that page's window keeps its full height over the
   map's edge (`live.overlap`) instead of shrinking above it.
   Twin: tests/test_livepreview.lua "Large in the Middle: the window keeps its full height over its edge"
+
+## Which quests (18 Dec)
+
+- **Seen (18 Dec, the author in play).** A turn-in the world map showed was missing from Peek Map until it was followed:
+  Peek Map kept only tracked quests. The world map (QuestDataProvider.lua RefreshAllData / ShouldShowQuest,
+  1.60.1.71427) shows every quest `C_QuestLog.GetQuestsOnMap` lists, tracked or not, but map indicators, bonus objectives
+  (a task that isn't a world quest) and quests without data, plus the followed quest's `GetNextWaypointForMap` spot.
+  Peek Map uses the same rule (`Peek.QuestsShown`).
+  Twin: tests/test_peekmap.lua "the world map's set: no map indicator, bonus objective or quest without data; the followed one's waypoint added"

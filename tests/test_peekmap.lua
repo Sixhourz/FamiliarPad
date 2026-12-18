@@ -8,7 +8,7 @@
 --  6. Hidden, nothing runs.
 --  7. Off with Gamepad mode off.
 --  8. The layout check at every screen, every size, with the longest names.
--- Plus: tracked quests only, the followed one in gold, Show Quests Off; no map art: "No map here".
+-- Plus: the world map's quests, the followed one in gold, Show Quests Off; no map art: "No map here".
 
 local WATCHED, OTHER, FOLLOWED, DONE = 101, 102, 103, 104
 
@@ -76,6 +76,24 @@ function Run(ns)
 	equal(pieces[1].bottom, 100 / 128, "100 tall of a 128 file")
 	equal(Peek.ShortName("Hunting the Riverpaw Gnolls"), "Hunting the Riverpaw Gnolls", "a usual name whole (seen cut to two words in the game, 16 Dec)")
 	equal(Peek.ShortName("Kobold Candles"), "Kobold Candles", "a short one whole")
+
+	-- Which quests: the world map's rule (QuestDataProvider.lua ShouldShowQuest, 1.60.1.71427).
+	do
+		local was = { C_QuestLog.GetQuestsOnMap, C_QuestLog.IsQuestTask, C_QuestLog.GetNextWaypointForMap, rawget(_G, "HaveQuestData") }
+		C_QuestLog.GetQuestsOnMap = function()
+			return { { questID = 1, x = 0.1, y = 0.1 }, { questID = 2, x = 0.2, y = 0.2, isMapIndicatorQuest = true },
+				{ questID = 3, x = 0.3, y = 0.3 }, { questID = 4, x = 0.4, y = 0.4 } }
+		end
+		C_QuestLog.IsQuestTask = function(id) return id == 3 end
+		HaveQuestData = function(id) return id ~= 4 end
+		C_QuestLog.GetNextWaypointForMap = function(id) if id == 9 then return 0.9, 0.8 end end
+		local ids = {}
+		for _, quest in ipairs(Peek.QuestsShown(1429, 9)) do
+			table.insert(ids, quest.questID)
+		end
+		equal(table.concat(ids, ","), "1,9", "the world map's set: no map indicator, bonus objective or quest without data; the followed one's waypoint added")
+		C_QuestLog.GetQuestsOnMap, C_QuestLog.IsQuestTask, C_QuestLog.GetNextWaypointForMap, HaveQuestData = was[1], was[2], was[3], was[4]
+	end
 	equal(Peek.ShortName("The Very Long Name of a Quest That Goes On"), "The Very Long Name of a Quest...", "a very long one cut at a word, with ...")
 
 	-- 1, 2. Held.
@@ -105,7 +123,7 @@ function Run(ns)
 	local _, _, _, ax, ay = frame.arrow:GetPoint(1)
 	equal(math.floor(ax + 0.5) .. "," .. math.floor(ay + 0.5), math.floor(0.5 * width + 0.5) .. "," .. math.floor(-0.25 * height + 0.5), "the arrow where the game's position is")
 	-- Quests: the watched ones only, the followed one in gold.
-	equal(Peek.questsShown, 3, "the three tracked quests, not the one not watched")
+	equal(Peek.questsShown, 4, "every quest the world map shows, tracked or not (an untracked turn-in seen missing in the game, 18 Dec)")
 	local atlases = {}
 	for _, region in ipairs({ frame:GetChildren() }) do
 		for _, tex in ipairs({ region:GetRegions() }) do
@@ -114,9 +132,9 @@ function Run(ns)
 			end
 		end
 	end
-	equal(atlases[Peek.QUEST], 2, "two quests on the game's round back")
+	equal(atlases[Peek.QUEST], 3, "three quests on the game's round back")
 	equal(atlases[Peek.QUEST_FOLLOWED], 1, "the followed one on the game's followed back")
-	equal(atlases["Quest-In-Progress-Icon-yellow"], 1, "the one in progress shows the game's dots")
+	equal(atlases["Quest-In-Progress-Icon-yellow"], 2, "the two in progress show the game's dots")
 	equal(atlases["Quest-In-Progress-Icon-Brown"], 1, "the followed one shows the game's brown dots")
 	equal(atlases["UI-QuestIcon-TurnIn-Normal"], 1, "the complete one shows the game's turn-in mark")
 	-- The followed quest's area: the world map's own blob frame, its look, the followed quest only.

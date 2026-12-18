@@ -106,7 +106,8 @@
   `MerchantFrame` off screen, calls `MerchantFrame_Update()` and `CloseMerchant()` from its own code
   (LibTSMWoW Service/Move.lua, API/Merchant.lua), the calls the CF rule above forbids. The game names whoever
   tainted the run: FamiliarPad was named on 9 Dec (its own bug, fixed) and is not since. Not proven: the same with
-  FamiliarPad off, and whether "World Map Icons Clickable" off stops GatherMate2's.
+  FamiliarPad off, and whether "World Map Icons Clickable" off stops GatherMate2's. Again 18 Dec
+  (ingame-2026-12-18, 971 s): map closed, 9 FORBIDDEN as GatherMate2's until a reload; FamiliarPad clean.
 - **Unseen.** Once the game blocks its own Back (any of `SpellStopCasting`, `SpellStopTargeting`,
   `ClearTarget`, whoever is blamed), FamiliarPad puts its own Back on Circle until a reload:
   `/stopspelltarget`, `/stopcasting`, `/cleartarget` from its secure button (`ns.OWN_BACK`).

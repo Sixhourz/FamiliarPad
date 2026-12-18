@@ -16,7 +16,7 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
-- Peek Map's Live Preview and the followed quest's area, built 17 Dec (tests only, unseen in the game).
+- Peek Map's Live Preview and the followed quest's area, built 17 Dec (the area seen working 18 Dec; the Live Preview unseen).
   Interface › Game Tools › Minimap Settings, {r3}: walk onto Peek Map Size, Opacity, Place, Show Quests;
   Peek Map shows at its place and size and each change shows at once; Back takes it away; the other rows
   ring the minimap. Then follow a quest that has a blue area on the world map and hold Peek Map: the same
