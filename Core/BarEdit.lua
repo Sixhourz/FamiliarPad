@@ -125,11 +125,13 @@ local function SameSet(a, b)
 	end
 	return true
 end
+-- (L1, R1, L3 and R3 are More Buttons' row: added, they don't make Buttons read Custom.)
+local MORE = { "lb", "rb", "l3", "r3" }
 function E.ButtonsPick(group)
 	local added = false
 	for _, entry in ipairs(group.buttons or {}) do
 		local order = M.ARRANGEMENTS[group.start or "forever"].order
-		if entry.shows or not Has(group.use or order, entry.b) then
+		if entry.shows or not (Has(MORE, entry.b) or Has(group.use or order, entry.b)) then
 			added = true
 		end
 	end
@@ -171,6 +173,44 @@ function E.SetButtonsPick(group, pick)
 			end
 		end
 		group.buttons = #kept > 0 and kept or nil
+	end
+end
+
+-- More Buttons: None, {lb} {rb}, {l3} {r3}, or all four, on any group. Shown from the buttons the group has
+-- (one with Actions of its own doesn't count); a group with one of a pair alone reads as that pair's.
+E.MORE_PICKS = { "none", "shoulders", "sticks", "all" }
+E.MORE_WORDS = { none = "None", shoulders = "{lb} {rb}", sticks = "{l3} {r3}", all = "{lb} {rb} {l3} {r3}" }
+local MORE_OF = { none = {}, shoulders = { "lb", "rb" }, sticks = { "l3", "r3" }, all = { "lb", "rb", "l3", "r3" } }
+local function MoreThere(group)
+	local there = {}
+	for _, button in ipairs(M.Buttons(group)) do
+		if not button.shows and Has(MORE, button.b) then
+			there[button.b] = true
+		end
+	end
+	return there
+end
+function E.MorePick(group)
+	local there = MoreThere(group)
+	local shoulders, sticks = there.lb or there.rb, there.l3 or there.r3
+	return shoulders and sticks and "all" or shoulders and "shoulders" or sticks and "sticks" or "none"
+end
+-- Adds and takes away only the buttons that change; the rest keep their places.
+function E.SetMorePick(group, pick)
+	local want = {}
+	for _, b in ipairs(MORE_OF[pick] or {}) do
+		want[b] = true
+	end
+	local there = MoreThere(group)
+	for _, b in ipairs(MORE) do
+		if there[b] and not want[b] then
+			E.RemoveButton(group, b)
+		end
+	end
+	for _, b in ipairs(MORE) do
+		if want[b] and not there[b] then
+			E.AddButton(group, b)
+		end
 	end
 end
 
@@ -226,6 +266,79 @@ function E.AddArt(layout, key, x, y)
 	return art
 end
 
+-- The bar's extras Add Piece offers, one of each, and Customize Bar can take away again (the shoulders and
+-- the class actions, which the game supplies, never; the Experience Bar's spot isn't Customize Bar's).
+E.ADDABLE = { "menu", "bags", "plaque" }
+E.REMOVABLE = { menu = true, bags = true, plaque = true }
+-- Where each goes when added, and how wide (Classic's widths: eleven micro buttons, six bags and the keyring).
+local EXTRA_START = { menu = { x = -170, y = -80, w = 32 + 10 * 27 }, bags = { x = 170, y = -80, w = 6 * 45 + 33 + 6 * 2 },
+	plaque = { x = 0, y = 70 } }
+function E.AddExtra(layout, id)
+	if not E.REMOVABLE[id] or E.Find(layout, "extra", id) then
+		return nil
+	end
+	local start = EXTRA_START[id]
+	local extra = { kind = "extra", id = id, x = start.x, y = start.y, w = start.w }
+	table.insert(layout.pieces, extra)
+	return extra
+end
+
+-- Add Group's starters: a group of buttons in a starting shape, showing whatever is held. name, words, the
+-- group's fields, the More Buttons it starts with.
+local FACE_FOUR, DPAD_FOUR = { "left", "top", "bottom", "right" }, { "dleft", "up", "down", "dright" }
+E.STARTERS = {
+	{ key = "both", name = "Both Diamonds", words = "{dpad} and Face", fields = { start = "forever" } },
+	{ key = "face", name = "Face Buttons", words = "One Diamond", fields = { start = "forever", use = FACE_FOUR } },
+	{ key = "dpad", name = "{dpad}", words = "One Diamond", fields = { start = "forever", use = DPAD_FOUR } },
+	{ key = "eight", name = "Row of Eight", words = "Square Buttons", fields = { start = "row", shape = "square" } },
+	{ key = "twelve", name = "Row of Twelve", words = "With {lb} {rb} {l3} {r3}", fields = { start = "row", shape = "square" },
+		more = "all" },
+	{ key = "grid", name = "Grid", words = "Two Rows of Four", fields = { start = "grid", shape = "square" } },
+}
+-- The lowest a group of the layout reaches (its middle less its buttons' reach), or nil with no group.
+local function Lowest(layout)
+	local low
+	for _, piece in ipairs(layout.pieces) do
+		if piece.kind == "group" then
+			local reach = 0
+			for _, button in ipairs(M.Buttons(piece)) do
+				reach = math.max(reach, math.abs(button.y) + 20 * (button.size or 1))
+			end
+			local bottom = (piece.y or 0) - reach * (piece.size or 1)
+			low = low and math.min(low, bottom) or bottom
+		end
+	end
+	return low
+end
+-- A new group from a starter: in the bar's middle on an empty bar layout, else under the lowest group, clear
+-- of it. like: a group to copy instead ("A Copy").
+function E.StartGroup(layout, starter, like)
+	local low = Lowest(layout)
+	local group
+	if like then
+		group = E.AddGroup(layout, like)
+	else
+		group = E.AddGroup(layout, nil)
+		group.shows, group.follows, group.shown = "held", { LT = true, RT = true, LTRT = true }, "always"
+		for key, value in pairs(starter.fields) do
+			group[key] = type(value) == "table" and Copy(value) or value
+		end
+		if starter.more then
+			E.SetMorePick(group, starter.more)
+		end
+	end
+	if low then
+		local reach = 0
+		for _, button in ipairs(M.Buttons(group)) do
+			reach = math.max(reach, math.abs(button.y) + 20 * (button.size or 1))
+		end
+		group.x, group.y = like and (like.x or 0) or 0, math.floor(low - 16 - reach * (group.size or 1))
+	else
+		group.x, group.y = 0, 0
+	end
+	return group
+end
+
 -- A copy of a group or art piece beside it (the bar's extras are never copied).
 function E.Duplicate(layout, piece)
 	if piece.kind == "extra" then
@@ -239,9 +352,10 @@ function E.Duplicate(layout, piece)
 	return copy
 end
 
--- Takes a group or art piece out; gives back what Undo Remove needs to put it back where it was.
+-- Takes a group, an art piece or an extra Add Piece adds out; gives back what Undo Remove needs to put it
+-- back where it was.
 function E.Remove(layout, piece)
-	if piece.kind == "extra" then
+	if piece.kind == "extra" and not E.REMOVABLE[piece.id] then
 		return nil
 	end
 	local _, index = E.Find(layout, piece.kind, piece.id)

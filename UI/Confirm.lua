@@ -15,6 +15,8 @@
 --     a Hold on the bar (UI.Slot.HoldTimer); letting go early does nothing (Reset Everything).
 --   how.one: one button, yes alone (named for what it is: "OK"), when there is nothing to choose
 --     between: a box that only tells (Not Imported, on Interface › Bar). Cross or Circle closes it.
+--   how.over: over the whole screen, not the window: asked from a screen of its own (Customize Bar,
+--     whose overlay is FULLSCREEN_DIALOG), which hands it every press while it is up (UI.ConfirmPad).
 
 local _, ns = ...
 -- (The lifecycle: on with Gamepad mode; its frames hang from ns.Layer.)
@@ -54,12 +56,32 @@ local function Draw()
 	end
 end
 
+-- Over the window (its child, as it was), or over the whole screen (how.over), above Edit Mode's overlay and
+-- its panels as the name box is (UI/TextBox.lua).
+local function Hang(over)
+	local window = UI.window
+	box:ClearAllPoints()
+	if over or not window then
+		box:SetParent(ns.Layer)
+		box:SetAllPoints(UIParent)
+		box:SetFrameStrata("TOOLTIP")
+	else
+		box:SetParent(window)
+		box:SetAllPoints(window)
+		box:SetFrameStrata(window:GetFrameStrata())
+		box:SetFrameLevel(window:GetFrameLevel() + 50)
+	end
+	box.over = over and true or nil
+end
+
 local function Make()
 	local window = UI.window
-	box = CreateFrame("Frame", nil, window)
+	box = CreateFrame("Frame", nil, window or ns.Layer)
 	UI.Name(box, "confirm")
 	box:SetAllPoints()
-	box:SetFrameLevel(window:GetFrameLevel() + 50)
+	if window then
+		box:SetFrameLevel(window:GetFrameLevel() + 50)
+	end
 	UI.Mouse.Back(box) -- (the page under it can't be clicked while it asks; a right click is Cancel)
 	UI.Background(box, { 0, 0, 0, 0.55 })
 	local panel = CreateFrame("Frame", nil, box)
@@ -197,6 +219,7 @@ function UI.Confirm(title, text, yes, onYes, how)
 	if not box then
 		Make()
 	end
+	Hang(how.over)
 	box.title:SetText(title)
 	box.text:SetText(text)
 	box.buttons[1].text:SetText(CANCEL or "Cancel")
@@ -240,10 +263,14 @@ function UI.Confirm(title, text, yes, onYes, how)
 	local yesHint = how.hold and ("Hold to " .. (how.short or yes)) or "Choose"
 	if box.one then
 		box.hints:SetText(("{bottom} %s"):format(yes))
-		UI.SetHints({ { "bottom", yes } })
+		if not how.over then
+			UI.SetHints({ { "bottom", yes } })
+		end
 	else
 		box.hints:SetText(("{dpadlr} Move      {bottom} %s      {right} Cancel"):format(yesHint))
-		UI.SetHints({ { "dpad", "Move" }, { "bottom", yesHint }, { "right", "Cancel" } })
+		if not how.over then
+			UI.SetHints({ { "dpad", "Move" }, { "bottom", yesHint }, { "right", "Cancel" } })
+		end
 	end
 	Draw()
 	box:Show()

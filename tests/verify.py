@@ -138,16 +138,46 @@ KNOWN_ATLASES = {
     # drawn from FamiliarPad: /fpad check's Bar art line says whether the game has each.
     "UI-HUD-ActionBar-Gryphon-Left",
     "UI-HUD-ActionBar-Wyvern-Left",
-    # The keyboard bar's frame (art "frame", nine parts, and the divider; Gryphon Row, Classic, the plaque): the same atlas
-    # list, AtlasInfo.lua (corners 17x16 / 22x16 / 17x23 / 22x23, edges 16 high, the divider 12x16 tiled down).
+    # The keyboard bar's dark middle, under the Diamond Frame (Core/BarLayouts.lua M.FRAME_PARTS): the same atlas list,
+    # AtlasInfo.lua. (The keyboard bar's own frame corners and edges left with Bar Frame, 17 Dec.)
     "UI-HUD-ActionBar-Frame-Background-NineSlice-Center",
-    "UI-HUD-ActionBar-Frame-NineSlice-CornerTopLeft",
-    "UI-HUD-ActionBar-Frame-NineSlice-CornerTopRight",
-    "UI-HUD-ActionBar-Frame-NineSlice-CornerBottomLeft",
-    "UI-HUD-ActionBar-Frame-NineSlice-CornerBottomRight",
-    "_UI-HUD-ActionBar-Frame-NineSlice-EdgeTop",
-    "_UI-HUD-ActionBar-Frame-NineSlice-EdgeBottom",
-    "!UI-HUD-ActionBar-Frame-NineSlice-EdgeLeft",
+    # The Diamond Frame (art "diamondframe", Gryphon Row, Classic, the held buttons' plaque; 17 Dec): Forever's
+    # interface/framegeneral uiframediamondmetal2xc60 (8069120, corners 128x128, edges 128 across) and its vertical sheet,
+    # in Ketho's forever AtlasInfo.lua and wago.tools' UiTextureAtlasMember for 1.60.1. Not yet seen drawn in the game.
+    "UI-Frame-DiamondMetal-CornerTopLeft",
+    "UI-Frame-DiamondMetal-CornerTopRight",
+    "UI-Frame-DiamondMetal-CornerBottomLeft",
+    "UI-Frame-DiamondMetal-CornerBottomRight",
+    "_UI-Frame-DiamondMetal-EdgeTop",
+    "_UI-Frame-DiamondMetal-EdgeBottom",
+    "!UI-Frame-DiamondMetal-EdgeLeft",
+    "!UI-Frame-DiamondMetal-EdgeRight",
+    # The 17 Dec gallery (Core/BarLayouts.lua M.ART, board BarArt1Gallery): each by name and size in the same two lists,
+    # 1.60.1. Not yet seen drawn in the game; _BattleBar-Mid, BattleBar-EndCap, the dragonflight- and thewarwithin- ones
+    # are the modern client's art carried in Forever's files (interface/pvpframe/battlebar 878877, dragonflight 4699152,
+    # thewarwithin 5873682), looked up again by name: /fpad check's Bar art line says whether the game has each.
+    "hud-mainmenubar-gryphon",
+    "BattleBar-EndCap",
+    "dragonflight-dragonheadleft",
+    "ui-frame-thewarwithin-embellishmentleft",
+    "heavybronze-frame-basic",
+    "heavybronze-horz-cornerbracket-tl",
+    "heavybronze-horz-cornerbracket-bl",
+    "ui-notification-expand",
+    "legacy-progressbar-frame",
+    "_BattleBar-Mid",
+    "common-framedivider",
+    "bank-divider",
+    "talents-small-divider-c60",
+    "kiosk-mode-divider-c60",
+    "ui-hud-boss-dragon-center",
+    "dragonflight-golddetailtop",
+    "ui-frame-thewarwithin-embellishmenttop",
+    "talents-main-ring-c60",
+    "tokens-frame-regular",
+    "ui-diamonddialogbox-border",
+    "talents-inner-frame-c60",
+
     # The keyboard bar's empty slot (Classic's slots, UI/BarSlot.lua Slot.KEYBOARD_SLOT): the same atlas list, AtlasInfo.lua.
     "UI-HUD-ActionBar-IconFrame-Slot",
     # The divider's caps (art "divider", three parts): the same atlas list, uiactionbarc60 (file 7948328), 12x15 each.
@@ -160,7 +190,6 @@ KNOWN_ATLASES = {
     "UI-HUD-ExperienceBar-Fill-Experience-Camelot",
     "UI-HUD-ExperienceBar-Fill-Rested-Camelot",
     "UI-HUD-ExperienceBar-Fill-Reputation-Camelot",
-    "!UI-HUD-ActionBar-Frame-NineSlice-EdgeRight",
     "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center",
     # Add-on Buttons (UI/AddonButtons.lua, 13 Dec): the game's own add-on mark on the minimap, as its add-on button draws it
     # (blizzard_minimap camelot addoncompartment.xml 8539476 and .lua 8539478, 1.60.1.71309; atlas tables in Ketho's forever

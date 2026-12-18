@@ -85,7 +85,8 @@ end
 
 -- A piece: { id, name, own, Frame() the frame or nil, size = { w, h } when there's no frame to
 -- measure, Get() x, y, Set(x, y), Reset(), scale = { get, set } (own only), show = { get, set }
--- (own only), Hide() (own only) }.
+-- (own only), Hide() (own only), rows = { { label, get, change(by), shown() }, ... } (own only: rows of its
+-- own in Edit Mode's Settings) }.
 ns.PIECES = {}
 
 local function Own(piece)

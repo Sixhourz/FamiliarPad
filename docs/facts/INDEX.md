@@ -20,6 +20,7 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [look.md](look.md): Drawing in the game's look: the bar, the spellbook item, the Interact badge, cast bars, sizes on a real screen, screen sizes and UI scale (the one sizing rule)
 - [nameplates.md](nameplates.md): The game's nameplates: its unit code can't run from an add-on (secret health), what a real Forever plate draws, the Options preview
 - [game-bars.md](game-bars.md): Forms and override bars, the Target Tooltip, the experience and reputation bars
+- [bar-layouts.md](bar-layouts.md): The bar's art, fit, menu and bag buttons, the keyboard bars' numbers, the Diamond Frame and the 17 Dec gallery, empty bar layouts, the experience bar's spot
 - [escape.md](escape.md): The Escape order and Start, and the Start wheel's Minimap Settings and View Objectives
 - [keys-stack.md](keys-stack.md): The game's controls stack taking the pad keys back, the game's own L3 / R3, View and the back buttons
 - [menus-bags.md](menus-bags.md): The game's menus (More Actions), the bag's footer, the bag item menu, where the bag's cells sit

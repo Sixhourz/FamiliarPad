@@ -68,8 +68,8 @@ function Run(ns)
 	check(Find(page, "Layout") == nil and Find(page, "Show All Bars") == nil, "Layout and Show All Bars are gone")
 	equal(UI.RowValue(bar), "Cross", "Bar Layout: Cross at first")
 	local shown = Shown(page)
-	check(shown:find("Bar Layout, Customize Bar, Quick Bind, Used By, Duplicate, Import, Size", 1, true) ~= nil,
-		"in order: Bar Layout, Customize Bar, Quick Bind, Used By; Your Bar Layouts holds Duplicate and Import (" .. shown .. ")")
+	check(shown:find("Bar Layout, Customize Bar, Quick Bind, Used By, New Bar Layout, Duplicate, Import, Size", 1, true) ~= nil,
+		"in order: Bar Layout, Customize Bar, Quick Bind, Used By; Your Bar Layouts holds New Bar Layout, Duplicate and Import (" .. shown .. ")")
 	check(not shown:find("Undo", 1, true), "no Undo row while there is nothing to undo")
 	check(page.sub:find("bar layout", 1, true) ~= nil, "the page says what it is for now")
 
@@ -178,7 +178,7 @@ function Run(ns)
 	check(not list.lines[1].bg:IsShown(), "a heading never has the focus")
 	MOCK.Pad("PAD2")
 	shown = Shown(page)
-	check(shown:find("Duplicate, Rename, Share, Import, Delete", 1, true) ~= nil, "own picked: Duplicate, Rename, Share, Import, Delete (" .. shown .. ")")
+	check(shown:find("New Bar Layout, Duplicate, Rename, Share, Import, Delete", 1, true) ~= nil, "own picked: New Bar Layout, Duplicate, Rename, Share, Import, Delete (" .. shown .. ")")
 
 	-- 7. Undo: the copy goes, the pick is back.
 	-- (Meanwhile another bar layout comes in by another way: a profile, another character. Not Undo's.)
@@ -307,7 +307,7 @@ function Run(ns)
 		{ Coded({ version = 1, pieces = { Group(1, { shows = "os.exit()" }) } }), "a set that isn't one" },
 		{ Coded({ version = 1, pieces = { Group(1, { buttons = { { b = "PAD1" } } }) } }), "a button that isn't one" },
 		{ Coded({ version = 1, pieces = { Group(1), { kind = "script", id = 2, run = "print(1)" } } }), "a kind that isn't one" },
-		{ Coded({ version = 1, pieces = { Group(1, { shown = "hidden" }) } }), "no button would show" },
+		{ Coded({ version = 1, pieces = { Group(1, { shows = "held", follows = { LB = true } }) } }), "a held set that isn't one" },
 		{ Coded({ version = 1, pieces = { Group(1), { kind = "extra", id = "shoulders" }, { kind = "extra", id = "shoulders" } } }), "an extra twice" },
 		{ Coded({ version = 1, pieces = { Group(1), Group(1) } }), "two pieces with one id" },
 	}

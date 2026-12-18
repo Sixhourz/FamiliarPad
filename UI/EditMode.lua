@@ -473,6 +473,15 @@ local function OptionRows(piece)
 		change = function(by) EditMode.MoveBy(by, 0, true) end })
 	table.insert(rows, { label = "Position Y", get = function() return Signed(state.places[piece][2]) end,
 		change = function(by) EditMode.MoveBy(0, by, true) end })
+	-- (A piece's own rows, each while its shown() says: the Experience Bar's Place.)
+	for _, own in ipairs(piece.rows or {}) do
+		if not own.shown or own.shown() then
+			table.insert(rows, { label = own.label, get = own.get, change = function(by)
+				own.change(by)
+				state.changes = state.changes + 1
+			end })
+		end
+	end
 	if piece.show then
 		table.insert(rows, { label = "Show", get = function() return SHOW_TEXT[piece.show.get()] end,
 			change = function(by)

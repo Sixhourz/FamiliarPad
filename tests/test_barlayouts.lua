@@ -284,20 +284,39 @@ function Run(ns)
 		M.Delete(title)
 	end
 
-	-- 6. Never empty.
-	local ok, problem = M.Validate({ pieces = { { kind = "group", id = 1, shows = "", buttons = {
+	-- 6. Empty is a bar layout too (17 Dec, New Bar Layout; it was refused before): no piece at all, or every
+	-- button hidden, saves, picks and draws nothing, without an error.
+	local hiddenAll = M.Validate({ pieces = { { kind = "group", id = 1, shows = "", buttons = {
 		{ b = "up", hide = true }, { b = "down", hide = true }, { b = "dleft", hide = true }, { b = "dright", hide = true },
 		{ b = "top", hide = true }, { b = "bottom", hide = true }, { b = "left", hide = true }, { b = "right", hide = true } } } } })
-	equal(ok, nil, "every button hidden: refused")
-	contains(problem, "at least one", "and says why")
-	check(not M.Validate({ pieces = { { kind = "group", id = 1, shows = "", hidden = true } } }), "the only group hidden: refused")
+	check(hiddenAll ~= nil, "every button hidden: a bar layout")
+	local pickWas = (M.Current())
+	local okEmpty, emptyName = M.Save("Nothing Yet", { version = 1, pieces = {} })
+	check(okEmpty and emptyName == "Nothing Yet", "an empty bar layout saves")
+	local drawn = pcall(function()
+		check(M.Pick("Nothing Yet"), "and is picked")
+		Bar.Update(true)
+		MOCK.Triggers(true, false)
+		Bar.Update(false)
+		MOCK.Triggers(false, false)
+		Bar.Update(false)
+	end)
+	check(drawn, "an empty bar layout draws without an error")
+	local slotShown = false
+	for _, set in ipairs(M.SETS) do
+		slotShown = slotShown or (Bar.bars[set] and Bar.bars[set]:IsShown() or false)
+	end
+	check(not slotShown, "an empty bar layout draws no group")
+	local code = ns.BarKeep.Code("Nothing Yet")
+	check(code ~= nil and ns.BarKeep.Read(code) ~= nil, "it shares and reads back")
+	M.Pick(pickWas)
+	M.Delete("Nothing Yet")
 
 	-- 8. Twenty bad ones: each changes nothing and names its rule.
 	local bad = {
 		"not a table",
 		{ pieces = "no" },
 		{ version = 2, pieces = {} },
-		{ pieces = {} },
 		{ pieces = { { kind = "spell", id = 1 } } },
 		{ pieces = { { kind = "group", id = 1, shows = "LT2" } } },
 		{ pieces = { { kind = "group", id = 1, shows = "held", follows = { LB = true } } } },

@@ -8,6 +8,9 @@
 --                         made), "Delete", "Import". The last one is what Undo takes back.
 --   K.Made(name)          a bar layout that change made (Customize Bar's copy of a ready-made one, right after
 --                         BarLayouts.Copy; Import's own): Undo takes it away, and no other
+--   K.Covers(name)        whether the Undo kept now made that bar layout (New Bar Layout, Duplicate, a copy,
+--                         Import): Customize Bar's first change to it then keeps that Undo, which takes the
+--                         whole layout away, rather than starting its own
 --   K.UndoLeft()          seconds left and its why, or nil: 10 minutes by the wall clock (time()), on this
 --                         character; a /reload or a new login keeps it, a clock gone back ends it
 --   K.Undo()              puts the picks back, the bar layout back under its name, and takes away the ones
@@ -78,6 +81,16 @@ function K.Made(name)
 		undo.made = type(undo.made) == "table" and undo.made or {}
 		table.insert(undo.made, name)
 	end
+end
+
+function K.Covers(name)
+	local undo = K.UndoLeft() and ns.char.barUndo
+	for _, made in ipairs(undo and type(undo.made) == "table" and undo.made or {}) do
+		if made == name then
+			return true
+		end
+	end
+	return false
 end
 
 function K.UndoLeft()

@@ -285,6 +285,35 @@ local function YourRows(page)
 		return name .. " \226\128\186"
 	end
 	return {
+		-- (A bar layout from nothing: named, saved empty, kept for Undo as Duplicate's is, picked, and opened in
+		-- Customize Bar, where Add Piece opens by itself.)
+		{ label = "New Bar Layout", kind = "text", get = function() return "Start Empty \226\128\186" end,
+			open = function()
+				UI.AskName("New Bar Layout", "A name for it, then {bottom} (or Enter). It starts empty, and Customize Bar opens on it.",
+					ns.BarKeep.FreeName("My Bar"), function(text)
+						local _, from = Mine()
+						local name = ns.BarKeep.FreeName(text ~= "" and text or "My Bar")
+						if not name then
+							UI.ShowResult(page, "Not made: every name like it is taken.")
+							return
+						end
+						ns.BarKeep.Before("New Bar Layout", from)
+						local ok, why = Layouts.Save(name, { version = 1, pieces = {} })
+						if not ok then
+							ns.char.barUndo = nil
+							UI.ShowResult(page, ("Not made: %s."):format(tostring(why)))
+							return
+						end
+						ns.BarKeep.Made(name)
+						Layouts.Pick(name)
+						ns.Log("ui", "bar layout: new %s", name)
+						Again(page)
+						if UI.BarBuilder and UI.BarBuilder.Open then
+							UI.BarBuilder.Open()
+						end
+					end, "Create", Layouts.LIMITS.name)
+			end,
+			about = "A bar layout of your own, from nothing. Name it, and Customize Bar opens on it to add groups, art and extras. A name in use is never replaced. Undo takes it away for 10 minutes." },
 		{ label = "Duplicate", kind = "text", get = Name,
 			open = function()
 				local _, from = Mine()
@@ -471,6 +500,11 @@ UI.AddPage({
 					ProgressRow("choice", "Show", "show",
 						"FamiliarPad's experience, reputation and pet experience bars, made for the pad, with the game's own bars made see-through (never hidden). The Game's Bars: the game's own, as they were.",
 						{ choices = { { "padline", "FamiliarPad Bars" }, { "game", "The Game's Bars" } } }),
+					-- (Only while the bar layout in use offers the experience bar a spot: Classic, Gryphon Row.)
+					ProgressRow("choice", "Place", "place",
+						"Bar Layout's Spot: the place the bar layout in use keeps for it, following the bar. Own Place: where you put it in Edit Mode. Moving it there chooses Own Place.",
+						{ choices = { { "spot", "Bar Layout's Spot" }, { "own", "Own Place" } }, width = 200,
+							shown = function() return UI.ProgressBars.Spot() ~= nil end }),
 					ProgressRow("choice", "Style", "style",
 						"Bars: under FamiliarPad's bar, in the game's bar art. Rings: experience round your level left of FamiliarPad's bar, reputation right of it.",
 						{ choices = { { "bars", "Bars" }, { "rings", "Rings" } } }),

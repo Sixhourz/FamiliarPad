@@ -4,8 +4,10 @@
 -- snapping, the grid, the boxes and the head are Edit Mode's; this file brings the pieces and their Settings.
 --
 --   Pieces:    D-pad the piece that way · A Pick Up (left stick moves, D-pad nudges, LT / RT size, A Put Down,
---              B Put Back) · Square Settings · Triangle Add Piece (Group, Art) · RB Preview Held · View All
---              Pieces · L3 Undo Remove (after a Remove) · B Back (keeps every change)
+--              B Put Back) · Square Settings · Triangle Add Piece (Group: a starter or a copy, Art: by kind,
+--              Menu Buttons, Bag Buttons, Held Buttons Plaque) · RB Preview Held · View All Pieces · L3 Undo
+--              Remove (after a Remove) · B Back (keeps every change; with no group of buttons, asked first)
+--   Empty:     a bar layout with no piece has one box, "Empty Bar Layout"; Add Piece opens by itself
 --   Buttons:   (Edit Buttons in a group's Settings) every button of the group is a piece: D-pad, A, Square
 --              as above · Triangle Add Button · View Tidy · B Back to Pieces
 --   Settings:  D-pad up / down a row, left / right change it · LB / RB by more · A opens a row with ›
@@ -18,7 +20,7 @@
 -- altered ("Cross (Custom)"); while open, the bar draws the copy as a preview (ns.BarLayouts.Preview), and
 -- leaving picks it (ns.BarLayouts.Pick, which applies the settings it holds). Undo, for ten minutes, is
 -- Interface › Bar's row (Core/BarKeep.lua, lane B): told once a visit, before the first change. A change the
--- model refuses (no button left showing, a limit) is taken back with the rule in words. It won't open in a
+-- model refuses (a limit) is taken back with the rule in words. It won't open in a
 -- fight, and a fight closes it keeping every change; Gamepad mode off closes it too (the owner).
 
 local _, ns = ...
@@ -113,7 +115,9 @@ local function Begin()
 	if st.begun then
 		return true
 	end
-	if ns.BarKeep and ns.BarKeep.Before then
+	-- (A bar layout the Undo kept now made, New Bar Layout's or Duplicate's: that Undo stands, and takes the
+	-- whole layout away; it is what the Undo row names.)
+	if ns.BarKeep and ns.BarKeep.Before and not (ns.BarKeep.Covers and ns.BarKeep.Covers(st.name)) then
 		ns.BarKeep.Before("Customize Bar", st.name)
 	end
 	if M.Ready(st.name) then
@@ -184,14 +188,29 @@ end
 
 local EXTRA_BOX = { shoulders = { 280, 100 }, classActions = { 340, 90 } }
 
+-- A group's box: round its buttons as they sit, and its middle from the group's (a Cross and Diamond group's
+-- buttons reach further left than right: a box round the group's middle stood right of them).
 local function GroupBox(group)
-	local wide, tall = 20, 20
+	local left, right, bottom, top
 	for _, button in ipairs(M.Buttons(group)) do
 		local half = 20 * (button.size or 1)
-		wide = math.max(wide, math.abs(button.x) + half)
-		tall = math.max(tall, math.abs(button.y) + half)
+		left = math.min(left or math.huge, button.x - half)
+		right = math.max(right or -math.huge, button.x + half)
+		bottom = math.min(bottom or math.huge, button.y - half)
+		top = math.max(top or -math.huge, button.y + half)
 	end
-	return wide * 2, tall * 2
+	if not left then
+		return 40, 40, 0, 0
+	end
+	return right - left, top - bottom, (left + right) / 2, (bottom + top) / 2
+end
+-- The middle of a piece's box from its own middle, in bar units (only a group's differs).
+local function BoxOffset(data)
+	if data.kind ~= "group" then
+		return 0, 0
+	end
+	local _, _, cx, cy = GroupBox(data)
+	return cx * (data.size or 1), cy * (data.size or 1)
 end
 
 local function Data(wrap)
@@ -199,6 +218,50 @@ local function Data(wrap)
 end
 
 local LIMITS = { group = { 0.5, 2 }, art = { 0.25, 3 }, extra = { 0.5, 2 } }
+
+-- The pieces Customize Bar has. The Experience Bar's spot is drawn on the bar as part of the picture only:
+-- where the experience bar sits is its own Edit Mode piece's, never the bar layout's (17 Dec).
+local function Handled(piece)
+	return not (piece.kind == "extra" and piece.id == "experience")
+end
+-- Groups of buttons on the bar layout, as many as could show.
+local function Groups(layout)
+	local count = 0
+	for _, piece in ipairs(layout.pieces) do
+		if piece.kind == "group" and not piece.hidden and piece.shown ~= "hidden" then
+			count = count + 1
+		end
+	end
+	return count
+end
+local function Empty(layout)
+	for _, piece in ipairs(layout.pieces) do
+		if Handled(piece) then
+			return false
+		end
+	end
+	return true
+end
+Builder.Empty = function() return st ~= nil and Empty(st.layout) end
+
+local EMPTY_W, EMPTY_H = 360, 90
+local function EmptyWrap()
+	local wrap = st.wraps["bb.empty"]
+	if not wrap then
+		wrap = { id = "bb.empty", own = true, outline = true, tag = true, kind = "empty", name = "Empty Bar Layout" }
+		function wrap.Get()
+			local x, y = Origin()
+			return x, y
+		end
+		function wrap.Set() end
+		function wrap.Size()
+			local _, _, k = Origin()
+			return EMPTY_W * k, EMPTY_H * k
+		end
+		st.wraps["bb.empty"] = wrap
+	end
+	return wrap
+end
 
 local function PieceWrap(piece)
 	local key = "bb." .. piece.kind .. "." .. tostring(piece.id)
@@ -208,7 +271,8 @@ local function PieceWrap(piece)
 		function wrap.Get()
 			local data = Data(wrap) or {}
 			local x, y, k = Origin()
-			return x + (data.x or 0) * k, y + (data.y or 0) * k
+			local cx, cy = BoxOffset(data)
+			return x + ((data.x or 0) + cx) * k, y + ((data.y or 0) + cy) * k
 		end
 		function wrap.Set(_, x, y)
 			local data = Data(wrap)
@@ -216,7 +280,8 @@ local function PieceWrap(piece)
 				return
 			end
 			local ox, oy, k = Origin()
-			data.x, data.y = Round((x - ox) / k), Round((y - oy) / k)
+			local cx, cy = BoxOffset(data)
+			data.x, data.y = Round((x - ox) / k - cx), Round((y - oy) / k - cy)
 			Changed(true)
 		end
 		function wrap.Size()
@@ -341,7 +406,13 @@ function host.Pieces()
 		end
 	else
 		for _, piece in ipairs(st.layout.pieces) do
-			list[#list + 1] = PieceWrap(piece)
+			if Handled(piece) then
+				list[#list + 1] = PieceWrap(piece)
+			end
+		end
+		-- (An empty bar layout: one box where the bar goes, so the pointer has somewhere to be.)
+		if #list == 0 then
+			list[1] = EmptyWrap()
 		end
 	end
 	return list
@@ -477,8 +548,17 @@ function Builder.PaintPanel()
 		elseif row.atlas then
 			line.art:SetAtlas(row.atlas)
 			line.art:SetSize(row.aw or 30, row.ah or 28)
+			line.art:ClearAllPoints()
+			-- (In a cell of its own, so the names line up whatever each picture's shape.)
+			if row.cell then
+				line.art:SetPoint("CENTER", line, "LEFT", 8 + row.cell / 2, 0)
+			else
+				line.art:SetPoint("LEFT", 8, 0)
+			end
 			line.art:Show()
-			left = (row.aw or 30) + 16
+			left = (row.cell or row.aw or 30) + 16
+		elseif row.cell then
+			left = row.cell + 16
 		end
 		line.label:ClearAllPoints()
 		line.label:SetPoint("LEFT", left, 0)
@@ -605,7 +685,11 @@ local function RemovePiece(data)
 	st.removed = removed
 	ClosePanel(true)
 	Refresh()
-	Say(("Removed %s. %s puts it back."):format(E.PieceName(data), Glyph("l3")))
+	local line = ("Removed %s. %s puts it back."):format(E.PieceName(data), Glyph("l3"))
+	if data.kind == "group" and Groups(st.layout) == 0 then
+		line = line .. (" No buttons are on this bar layout now: %s Add Piece adds a group."):format(Glyph("top"))
+	end
+	Say(line)
 	ns.Log("ui", "builder: removed %s %s", data.kind, tostring(data.id))
 end
 
@@ -667,6 +751,12 @@ local function GroupRows(data)
 			E.SetButtonsPick(data, now == "custom" and "both" or E.Step(E.BUTTONS_PICKS, now, by))
 			Changed()
 		end })
+	-- (The shoulders and the sticks, on any group: added and taken away together, the others left in place.)
+	table.insert(rows, { label = "More Buttons", get = function() return E.MORE_WORDS[E.MorePick(data)] end,
+		change = function(by)
+			E.SetMorePick(data, E.Step(E.MORE_PICKS, E.MorePick(data), by))
+			Changed()
+		end })
 	table.insert(rows, { label = "Arrangement", get = function() return E.ArrangementWords(data.start) end,
 		go = function() OpenArrangement(data) end })
 	table.insert(rows, { label = "Edit Buttons", get = function() return ("%d Buttons"):format(#M.Buttons(data)) end,
@@ -693,16 +783,19 @@ local function ArtRows(data)
 		change = function(by)
 			data.art = E.Step(ArtKeys(), data.art, by)
 			data.w, data.h = nil, nil
+			data.flip = data.flip and M.CanFlip(data.art) or nil
 			Changed()
 		end })
 	table.insert(rows, { label = "Size", get = function() return Percent(data.size) end, change = function(by)
 		data.size = E.StepSize(data.size, by, 0.25, 3)
 		Changed()
 	end })
-	table.insert(rows, { label = "Flip", get = function() return data.flip and "Left to Right" or "Off" end, change = function()
-		data.flip = not data.flip or nil
-		Changed()
-	end })
+	if M.CanFlip(data.art) then
+		table.insert(rows, { label = "Flip", get = function() return data.flip and "Left to Right" or "Off" end, change = function()
+			data.flip = not data.flip or nil
+			Changed()
+		end })
+	end
 	table.insert(rows, { label = "Opacity", get = function() return Percent(data.alpha) end, change = function(by)
 		local step = math.abs(by) >= 10 and 0.3 or 0.1
 		data.alpha = E.Clamp(Round(((data.alpha or 1) + (by > 0 and step or -step)) * 10) / 10, 0.1, 1)
@@ -732,7 +825,7 @@ local function ArtRows(data)
 end
 
 local function ExtraRows(data)
-	return {
+	local rows = {
 		{ label = "Size", get = function() return Percent(data.size) end, change = function(by)
 			data.size = E.StepSize(data.size, by, 0.5, 2)
 			Changed()
@@ -742,6 +835,12 @@ local function ExtraRows(data)
 			Changed()
 		end },
 	}
+	-- (What Add Piece adds, it takes away: Menu Buttons, Bag Buttons, the plaque. The shoulders and the class
+	-- actions, which the game supplies, stay.)
+	if E.REMOVABLE[data.id] then
+		table.insert(rows, { label = "Remove", gap = true, warn = true, get = function() return "" end, go = function() RemovePiece(data) end })
+	end
+	return rows
 end
 
 local function ButtonRows(wrap)
@@ -813,7 +912,7 @@ end
 local SETTINGS_NOTE = {
 	group = "Actions: whose actions this group draws. It only draws them; what a press does never changes here.",
 	art = "Flip turns it to face the other way, for the other end. Art is only a picture: it never takes a press.",
-	extra = "What the game supplies, in Forever's look: moved, sized or hidden, never removed.",
+	extra = "Drawn by the bar itself, in Forever's look. The shoulders and the class actions, which the game supplies, are never removed.",
 	button = "Size is on top of the group's size. Actions: As the Group, or one held set of its own.",
 }
 
@@ -912,76 +1011,147 @@ local function GroupOfPointer()
 	return nil
 end
 
--- Add Art: the one under the pointer shows on the screen where it will go, drawn and never saved (the bar's
--- own Bar.testing draws a bar layout that isn't kept); B, or any close, takes it away again. Only A adds it.
-local function Trial(key)
-	if not key then
+-- Add Art and Add Group: the one under the pointer shows on the screen where it will go, drawn and never saved
+-- (the bar's own Bar.testing draws a bar layout that isn't kept); B, or any close, takes it away again. Only A
+-- adds it. make(layout) puts the piece tried into a copy of the bar layout; nil ends the trial.
+local function Trial(make)
+	if not make then
 		UI.Bar.testing = nil
 		st.trial = nil
 	else
 		local layout = E.Copy(st.layout)
-		E.AddArt(layout, key)
+		make(layout)
 		UI.Bar.testing = layout
-		st.trial = key
+		st.trial = true
 	end
 	UI.Bar.Apply()
 end
-local function OpenGallery()
-	Trial(M.ART[1].key)
-	local spec
-	local function Show(row)
-		if st.trial and row and row.key then
-			Trial(row.key)
+-- A list whose rows each have a trial (row.make): the first tried on opening, each under the pointer after.
+local function OpenTrialList(spec)
+	local first = spec.Rows()[1]
+	Trial(first and first.make)
+	spec.Moved = function(row)
+		Trial(row and row.make)
+	end
+	spec.Back = function()
+		if st.trial then
+			Trial(nil)
 		end
 	end
-	spec = { title = "Add Art", note = "The game's own art. The one under the pointer shows on the screen where it will go.",
-		Moved = Show,
-		Back = function()
-			if st.trial then
-				Trial(nil)
-			end
-		end,
+	OpenPanel(spec)
+end
+-- Chosen from a trial list: the trial goes, the real change is made and kept, every panel closes.
+local function Chosen(change)
+	Trial(nil)
+	local spec = st.panel
+	if spec then
+		spec.Back = nil
+	end
+	local made = change()
+	if not Changed() then
+		return nil
+	end
+	ClosePanel(true)
+	return made
+end
+
+-- A small picture of an art piece for its row, in its own shape (none for one that stretches).
+local CELL = 44
+local function ArtIcon(entry)
+	if not entry.atlas or entry.stretch or entry.nine then
+		return nil
+	end
+	local w = math.min(CELL, 28 * entry.w / entry.h)
+	return entry.atlas, w, math.max(6, w * entry.h / entry.w)
+end
+local function OpenArtKind(kind)
+	OpenTrialList({ title = "Add Art · " .. kind.name, note = "The game's own art. The one under the pointer shows on the screen where it will go.",
 		Rows = function()
 			local rows = {}
-			for _, entry in ipairs(M.ART) do
-				table.insert(rows, { key = entry.key, label = entry.name, atlas = entry.atlas, aw = 30, ah = 28,
+			for _, entry in ipairs(M.ArtOfKind(kind.key)) do
+				local atlas, aw, ah = ArtIcon(entry)
+				table.insert(rows, { key = entry.key, label = entry.name, atlas = atlas, aw = aw, ah = ah, cell = CELL,
+					make = function(layout) E.AddArt(layout, entry.key) end,
 					get = function() return "" end,
 					go = function()
-						Trial(nil)
-						local kept = E.AddArt(st.layout, entry.key)
-						spec.Back = nil
-						st.panels = {}
-						st.panel = nil
-						if not Changed() then
-							Builder.PaintPanel()
-							return
+						local kept = Chosen(function() return E.AddArt(st.layout, entry.key) end)
+						if kept then
+							Focus("bb.art." .. kept.id)
+							Say(("Added Art: %s. %s picks it up to move it."):format(entry.name, Glyph("bottom")))
 						end
-						Builder.PaintPanel()
-						Focus("bb.art." .. kept.id)
-						Say(("Added Art: %s. %s picks it up to move it."):format(entry.name, Glyph("bottom")))
 					end })
 			end
 			return rows
-		end }
-	OpenPanel(spec)
+		end })
+end
+local function OpenGallery()
+	OpenPanel({ title = "Add Art", note = "The game's own art, by kind.",
+		Rows = function()
+			local rows = {}
+			for _, kind in ipairs(M.ART_KINDS) do
+				table.insert(rows, { label = kind.name, get = function() return ("%d Pieces"):format(#M.ArtOfKind(kind.key)) end,
+					go = function() OpenArtKind(kind) end })
+			end
+			return rows
+		end })
+end
+
+local function OpenAddGroup()
+	OpenTrialList({ title = "Add Group", note = "A group of buttons in a starting shape, showing whatever is held. The one under the pointer shows on the screen. Its Settings change the shape, the buttons and which actions it shows.",
+		Rows = function()
+			local rows = {}
+			for _, starter in ipairs(E.STARTERS) do
+				table.insert(rows, { label = starter.name, get = function() return starter.words end,
+					make = function(layout) E.StartGroup(layout, starter) end,
+					go = function()
+						local group = Chosen(function() return E.StartGroup(st.layout, starter) end)
+						if group then
+							Focus("bb.group." .. group.id)
+							Say(("Group added: %s, showing whatever is held. %s Settings changes it."):format(starter.name, Glyph("left")))
+						end
+					end })
+			end
+			-- (A copy of the group the pointer is on, else of the first group.)
+			local like = GroupOfPointer()
+			if like then
+				table.insert(rows, { label = "A Copy", gap = true, get = function() return E.PieceName(like) end,
+					make = function(layout) E.StartGroup(layout, nil, (E.Find(layout, "group", like.id))) end,
+					go = function()
+						local group = Chosen(function() return E.StartGroup(st.layout, nil, like) end)
+						if group then
+							Focus("bb.group." .. group.id)
+							Say(("Group added, a copy of %s."):format(E.PieceName(like)))
+						end
+					end })
+			end
+			return rows
+		end })
 end
 
 local function OpenAddPiece()
-	OpenPanel({ title = "Add Piece", note = "A new group starts as a copy of the group picked, so it is never empty.",
+	OpenPanel({ title = "Add Piece", note = "Groups of buttons, the game's own art, and the bar's extras. Each extra goes on the bar once.",
 		Rows = function()
-			return {
-				{ label = "Group", get = function() return "A copy of the group picked" end, go = function()
-					local group = E.AddGroup(st.layout, GroupOfPointer())
-					if Changed() then
-						ClosePanel(true)
-						Focus("bb.group." .. group.id)
-						Say(("Group added. It is a copy; change its Actions and its Buttons in %s Settings."):format(Glyph("left")))
-					end
-				end },
-				{ label = "Art", get = function() return "The game's own art" end, go = function()
-					OpenGallery()
-				end },
+			local rows = {
+				{ label = "Group", get = function() return "" end, go = OpenAddGroup },
+				{ label = "Art", get = function() return "" end, go = OpenGallery },
 			}
+			for index, id in ipairs(E.ADDABLE) do
+				local there = E.Find(st.layout, "extra", id) ~= nil
+				table.insert(rows, { label = M.EXTRAS[id], gap = index == 1, get = function() return there and "On the Bar" or "Add" end,
+					go = function()
+						if there then
+							Say(("%s is on the bar already: one of each."):format(M.EXTRAS[id]))
+							return
+						end
+						local extra = E.AddExtra(st.layout, id)
+						if extra and Changed() then
+							ClosePanel(true)
+							Focus("bb.extra." .. id)
+							Say(("Added %s. %s picks it up to move it."):format(M.EXTRAS[id], Glyph("bottom")))
+						end
+					end })
+			end
+			return rows
 		end })
 end
 
@@ -1111,7 +1281,7 @@ local function TextBoxUp()
 end
 
 function host.Busy()
-	return st ~= nil and (st.panel ~= nil or TextBoxUp())
+	return st ~= nil and (st.panel ~= nil or TextBoxUp() or UI.ConfirmShown())
 end
 
 function host.Title(es, short)
@@ -1142,6 +1312,13 @@ function host.Line()
 	if st and st.removed and st.depth == "pieces" then
 		text = ("%s Undo Remove"):format(Glyph("l3"))
 	end
+	if st and st.depth == "pieces" and not st.panel then
+		if Empty(st.layout) and not st.removed then
+			return ("Nothing on this bar layout yet. %s Add Piece"):format(Glyph("top"))
+		elseif Groups(st.layout) == 0 then
+			text = ("No buttons on this bar layout. %s Add Piece adds a group · %s"):format(Glyph("top"), text)
+		end
+	end
 	if st and st.preview then
 		text = ("Preview Held: %s · %s"):format(E.SetWords(st.preview), text)
 	end
@@ -1151,6 +1328,9 @@ end
 function host.Hints()
 	if not st then
 		return nil
+	end
+	if UI.ConfirmShown() then
+		return { { "dpad", "Move" }, { "bottom", "Choose" }, { "right", "Cancel" } }
 	end
 	if st.panel then
 		local row = st.panel.rows and st.panel.rows[st.panel.at]
@@ -1164,6 +1344,14 @@ function host.Hints()
 	if st.depth == "buttons" then
 		return { { "dpad", "Button That Way" }, { "bottom", "Pick Up" }, { "left", "Settings" }, { "top", "Add Button" },
 			{ "view", "Tidy" }, { "right", "Back to Pieces" } }
+	end
+	if Empty(st.layout) then
+		local list = { { "top", "Add Piece" } }
+		if st.removed then
+			table.insert(list, { "l3", "Undo Remove" })
+		end
+		table.insert(list, { "right", "Back" })
+		return list
 	end
 	local list = { { "dpad", "Piece That Way" }, { "bottom", "Pick Up" }, { "left", "Settings" }, { "top", "Add Piece" },
 		{ "rb", "Preview Held" }, { "view", "All Pieces" } }
@@ -1181,6 +1369,8 @@ function host.PutDown()
 	end
 end
 
+local AskLeave -- (below)
+
 local function UndoRemove()
 	local back = E.PutBack(st.layout, st.removed)
 	st.removed = nil
@@ -1190,11 +1380,29 @@ local function UndoRemove()
 	end
 end
 
+-- Leaving with no group of buttons: asked, over Customize Bar, each time; Cancel stays, Leave Anyway keeps the
+-- bar layout as it is.
+function AskLeave()
+	UI.Confirm("No Buttons on This Bar Layout",
+		("%s has no group of buttons, so nothing on your screen shows what the pad's buttons do. The buttons themselves still work, and Customize Bar can add a group later."):format(st.name),
+		"Leave Anyway", function()
+			if st then
+				ns.Log("ui", "builder: left with no group (%s)", st.name)
+				screen.Close("back")
+			end
+		end, { over = true })
+	UI.EditMode.Refresh()
+end
+
 function host.Pad(spot, es)
 	if not st then
 		return false
 	end
 	st.note = nil
+	if UI.ConfirmShown() then
+		UI.ConfirmPad(spot)
+		return true -- (the question has the pad while it asks: a second Circle is its Cancel, never Back)
+	end
 	if TextBoxUp() then
 		return true -- (the name box has the pad)
 	end
@@ -1210,7 +1418,9 @@ function host.Pad(spot, es)
 		end
 		return false -- (Edit Mode's own: nudge, size, put down, put back, snap)
 	end
-	if spot == "left" then
+	if Empty(st.layout) and st.depth == "pieces" and (spot == "left" or spot == "bottom" or spot == "view" or spot == "rb") then
+		OpenAddPiece() -- (nothing to pick up, set or preview: the one thing to do)
+	elseif spot == "left" then
 		OpenSettings(es.at)
 	elseif spot == "top" then
 		if st.depth == "buttons" then
@@ -1231,6 +1441,8 @@ function host.Pad(spot, es)
 	elseif spot == "right" or spot == "menu" then
 		if st.depth == "buttons" then
 			BackToPieces()
+		elseif Groups(st.layout) == 0 then
+			AskLeave()
 		else
 			screen.Close("back")
 		end
@@ -1247,7 +1459,10 @@ function host.Closed()
 		return
 	end
 	if was.trial then
-		Trial(nil) -- (a picture only being looked at in Add Art is never kept)
+		Trial(nil) -- (a piece only being looked at in Add Art or Add Group is never kept)
+	end
+	if UI.ConfirmShown() then
+		UI.CloseConfirm() -- (the question about leaving, as a fight closes it: Cancel)
 	end
 	Commit()
 	st = nil
@@ -1309,6 +1524,9 @@ local function OpenNow()
 	end
 	UI.EditMode.Refresh()
 	ns.Log("ui", "builder: open on %s", name)
+	if Empty(st.layout) then
+		OpenAddPiece() -- (an empty bar layout: Add Piece is the one thing to do)
+	end
 	return true
 end
 

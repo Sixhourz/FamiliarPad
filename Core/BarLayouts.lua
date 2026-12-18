@@ -4,8 +4,8 @@
 -- THE CONTRACT. Other files (the Bar Layout list, Customize Bar, Share and Import, Profiles) use this and
 -- nothing else of the bar's: ns.BarLayouts, below as M. It changes only with a note to those files' owners.
 --
---   A bar layout    { version = 1, from = "cross", experience = "game" (optional: Experience Bar › Show while
---                   it is used), pieces = { piece, ... } }
+--   A bar layout    { version = 1, from = "cross", pieces = { piece, ... } }. No pieces at all is a bar layout
+--                   too (New Bar Layout's start): it draws nothing and breaks nothing.
 --                   No spells and no character. The ready-made ones are built here and never saved or
 --                   altered: M.Get hands back the one table, so treat it as read-only; customize a copy.
 --   A piece         kind = "group" | "art" | "extra", and its own fields, all optional but kind and id:
@@ -28,7 +28,10 @@
 --     extra         id (a key of M.EXTRAS: drawn by the bar itself), x, y, size, hidden, w (Menu Buttons, Bag
 --                   Buttons, Experience Bar: how wide), h (Experience Bar: how tall; under 42 it is a thin bar
 --                   without its words, as the game's). At most one of each; the builder never removes the shoulders or the class
---                   actions, which the game supplies.
+--                   actions, which the game supplies. The Experience Bar extra is only a SPOT the bar layout offers
+--                   (17 Dec, replacing the 16 Dec rule that a bar layout set the experience bar): which experience
+--                   bar shows is the player's setting alone, and whether it sits on the spot is its own Place
+--                   setting (UI/ProgressBars.lua). Customize Bar never adds, picks up or removes it.
 --
 --   M.List()                      { { name, ready = true/false }, ... }: the ready-made ones in order, then the
 --                                 player's own by name
@@ -39,8 +42,8 @@
 --                                 Applies the settings it holds (M.HOLDS) and gives back the last one's
 --   M.Preview(name)               draws it in place of the pick, settings untouched (the list's pointer);
 --                                 M.Preview(nil) ends it. M.Shown() is what the bar draws: preview, else pick
---   M.HOLDS                       the short list of settings a bar layout may hold (Experience Bar, Double
---                                 Tap): { key, label, about, Wants(layout) -> value or nil, Get(), Set(value),
+--   M.HOLDS                       the short list of settings a bar layout may hold (Double Tap; never the
+--                                 experience bar, 17 Dec): { key, label, about, Wants(layout) -> value or nil, Get(), Set(value),
 --                                 Text(value), Open() }. A group naming a Double Tap set needs Double Tap.
 --                                 Use turns on what the layout wants and keeps what was there; another pick
 --                                 puts it back, unless the player changed it meanwhile. M.Held() lists them.
@@ -64,8 +67,9 @@
 --   M.Ready(name)                 whether it is a ready-made one
 --   M.Reset()                     Cross for every spec of this character (/fpad bar reset)
 --   M.revision                    goes up at every change; the message BAR_LAYOUT_CHANGED is sent too
---   M.SETS, M.FOLLOWS, M.SHOWN, M.SHAPES, M.BUTTONS, M.ARRANGEMENTS, M.ART, M.EXTRAS, M.LIMITS: the lists
---                                 every screen reads its choices from
+--   M.SETS, M.FOLLOWS, M.SHOWN, M.SHAPES, M.BUTTONS, M.ARRANGEMENTS, M.ART, M.ART_KINDS, M.EXTRAS,
+--                                 M.LIMITS: the lists every screen reads its choices from
+--   M.CanFlip(key)                whether that art turns to face the other way (a stretched one doesn't)
 --
 -- Kept in: FamiliarPadDB.barLayouts[name] (account-wide) and FamiliarPadCharDB.barLayout = { all = name,
 -- [spec] = name } (a spec's own only with Used By: This Spec Only). The settings before bar layouts
@@ -183,31 +187,89 @@ M.ARRANGEMENT_ORDER = { "forever", "row", "diamonds", "grid" }
 -- /fpad check says whether the game has each. stretch: drawn to the piece's w and h; nine: a frame of nine
 -- parts (corners, edges, middle) stretched to any size, as the keyboard bar's frame is.
 local FRAME = "UI-HUD-ActionBar-Frame-"
-M.FRAME_PARTS = {
-	center = { FRAME .. "Background-NineSlice-Center", inset = 8, alpha = 0.85 },
-	topLeft = { FRAME .. "NineSlice-CornerTopLeft", 17, 16 }, topRight = { FRAME .. "NineSlice-CornerTopRight", 22, 16 },
-	bottomLeft = { FRAME .. "NineSlice-CornerBottomLeft", 17, 23 }, bottomRight = { FRAME .. "NineSlice-CornerBottomRight", 22, 23 },
-	top = { "_" .. FRAME .. "NineSlice-EdgeTop", nil, 16 }, bottom = { "_" .. FRAME .. "NineSlice-EdgeBottom", nil, 23 },
-	left = { "!" .. FRAME .. "NineSlice-EdgeLeft", 17 }, right = { "!" .. FRAME .. "NineSlice-EdgeRight", 22 },
-}
+-- A frame of nine parts from a set of the game's (its four corners and four edges), with the keyboard bar's
+-- dark middle under it. corner: how big each corner is drawn; inset: how far in the dark middle starts.
+local function Nine(prefix, corner, inset)
+	return {
+		center = { FRAME .. "Background-NineSlice-Center", inset = inset, alpha = 0.85 },
+		topLeft = { prefix .. "CornerTopLeft", corner, corner }, topRight = { prefix .. "CornerTopRight", corner, corner },
+		bottomLeft = { prefix .. "CornerBottomLeft", corner, corner }, bottomRight = { prefix .. "CornerBottomRight", corner, corner },
+		top = { "_" .. prefix .. "EdgeTop", nil, corner }, bottom = { "_" .. prefix .. "EdgeBottom", nil, corner },
+		left = { "!" .. prefix .. "EdgeLeft", corner }, right = { "!" .. prefix .. "EdgeRight", corner },
+	}
+end
+-- The Diamond Frame (17 Dec, in place of the keyboard bar's own frame, "Bar Frame", which the author found
+-- bland): Forever's UI-Frame-DiamondMetal set (interface/framegeneral, the c60 sheets 8069120 and the
+-- vertical one: corners 128 by 128, edges 128 across, at 2x), its corners drawn 40 across. Gryphon Row,
+-- Classic and the held buttons' plaque (UI/Bar.lua, at 0.7) wear it; so Classic no longer matches the game's
+-- keyboard bar's frame piece for piece.
+M.FRAME_PARTS = Nine("UI-Frame-DiamondMetal-", 40, 4)
 M.ART = {
-	-- (Forever's own end caps are 240 by 140, interface/hud/uiactionbarc60, file 7948328: drawn 150 by 141
-	-- they came out squashed. The bar also keeps the game's shape when it draws, C_Texture.GetAtlasInfo.)
-	{ key = "gryphon", name = "Gryphon", atlas = "UI-HUD-ActionBar-Gryphon-Left", w = 240, h = 140 },
-	{ key = "wyvern", name = "Wyvern", atlas = "UI-HUD-ActionBar-Wyvern-Left", w = 240, h = 140 },
-	{ key = "frame", name = "Bar Frame", nine = M.FRAME_PARTS, w = 300, h = 56, stretch = true },
-	-- (The divider in three parts, as the game's keyboard bar draws it: its middle tiled down, a cap at each
+	-- End caps. (Forever's own end caps are 240 by 140, interface/hud/uiactionbarc60, file 7948328: drawn 150
+	-- by 141 they came out squashed. The bar also keeps the game's shape when it draws, C_Texture.GetAtlasInfo.)
+	{ key = "gryphon", kind = "caps", name = "Gryphon", atlas = "UI-HUD-ActionBar-Gryphon-Left", w = 240, h = 140 },
+	{ key = "wyvern", kind = "caps", name = "Wyvern", atlas = "UI-HUD-ActionBar-Wyvern-Left", w = 240, h = 140 },
+	-- (17 Dec, more of the game's own art, read from Forever's atlas list with each size (wago.tools 1.60.1:
+	-- UiTextureAtlasMember; Ketho's forever AtlasInfo.lua), not yet seen in the game: /fpad check says.)
+	{ key = "stone", kind = "caps", name = "Stone Gryphon", atlas = "hud-mainmenubar-gryphon", w = 128, h = 76 },
+	{ key = "claw", kind = "caps", name = "Claw Bracket", atlas = "BattleBar-EndCap", w = 127, h = 125 },
+	{ key = "dragon", kind = "caps", name = "Dragon Head", atlas = "dragonflight-dragonheadleft", w = 160, h = 74 },
+	{ key = "knot", kind = "caps", name = "Bronze Knot", atlas = "ui-frame-thewarwithin-embellishmentleft", w = 91, h = 52 },
+	-- Frames and backings.
+	{ key = "diamondframe", kind = "frames", name = "Diamond Frame", nine = M.FRAME_PARTS, w = 300, h = 70, stretch = true },
+	{ key = "padback", kind = "frames", name = "Pad Bar Backing", atlas = "gamepad-actionbar-bg", w = 208, h = 68 },
+	{ key = "bronze", kind = "frames", name = "Heavy Bronze Frame", atlas = "heavybronze-frame-basic", w = 300, h = 80, stretch = true },
+	{ key = "cornertop", kind = "frames", name = "Bronze Corner, Top", atlas = "heavybronze-horz-cornerbracket-tl", w = 32, h = 32 },
+	{ key = "cornerbottom", kind = "frames", name = "Bronze Corner, Bottom", atlas = "heavybronze-horz-cornerbracket-bl", w = 32, h = 32 },
+	{ key = "plate", kind = "frames", name = "Plate", atlas = "ui-notification-expand", w = 300, h = 70, stretch = true },
+	{ key = "rail", kind = "frames", name = "Bronze Rail", atlas = "legacy-progressbar-frame", w = 300, h = 26, stretch = true },
+	{ key = "leather", kind = "frames", name = "Leather Bar", atlas = "_BattleBar-Mid", w = 400, h = 124, stretch = true },
+	{ key = "shadow", kind = "frames", name = "Shadow", atlas = "gamepad-actionbar-focus-bg-section", w = 612, h = 191, stretch = true },
+	-- Dividers. (The keyboard bar's in three parts, as the game draws it: its middle tiled down, a cap at each
 	-- end, interface/hud/uiactionbarc60, file 7948328: EdgeTop and EdgeBottom 12 by 15.)
-	{ key = "divider", name = "Divider", atlas = "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center", w = 12, h = 50, stretch = true,
+	{ key = "divider", kind = "dividers", name = "Divider", atlas = "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center", w = 12, h = 50, stretch = true,
 		caps = { top = "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop", bottom = "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom", w = 12, h = 15 } },
-	{ key = "padback", name = "Pad Bar Backing", atlas = "gamepad-actionbar-bg", w = 208, h = 68 },
+	{ key = "post", kind = "dividers", name = "Post", atlas = "common-framedivider", w = 11, h = 50, stretch = true },
+	{ key = "rod", kind = "dividers", name = "Rod", atlas = "bank-divider", w = 432, h = 16 },
+	{ key = "glow", kind = "dividers", name = "Glow Line", atlas = "talents-small-divider-c60", w = 355, h = 64 },
+	{ key = "jewel", kind = "dividers", name = "Jewel Divider", atlas = "kiosk-mode-divider-c60", w = 623, h = 178 },
+	-- Ornaments.
+	{ key = "crest", kind = "ornaments", name = "Dragon Crest", atlas = "ui-hud-boss-dragon-center", w = 190, h = 24 },
+	{ key = "wings", kind = "ornaments", name = "Gold Wings", atlas = "dragonflight-golddetailtop", w = 180, h = 57 },
+	{ key = "bcrest", kind = "ornaments", name = "Bronze Crest", atlas = "ui-frame-thewarwithin-embellishmenttop", w = 186, h = 29 },
+	{ key = "ring", kind = "ornaments", name = "Bronze Ring", atlas = "talents-main-ring-c60", w = 55, h = 55 },
+	{ key = "goldring", kind = "ornaments", name = "Gold Ring", atlas = "tokens-frame-regular", w = 72, h = 72 },
+	-- (At its own size only: stretched, its corners and edges part at the seams.)
+	{ key = "diamond", kind = "ornaments", name = "Diamond Box", atlas = "ui-diamonddialogbox-border", w = 70, h = 70 },
+	{ key = "cornerbox", kind = "ornaments", name = "Corner Box", atlas = "talents-inner-frame-c60", w = 170, h = 170, stretch = true },
 }
+-- Add Art's lists, by kind, in this order.
+M.ART_KINDS = { { key = "caps", name = "End Caps" }, { key = "frames", name = "Frames and Backings" },
+	{ key = "dividers", name = "Dividers" }, { key = "ornaments", name = "Ornaments" } }
+-- Art keys gone from the gallery, and what stands for each now: Bar Frame became the Diamond Frame (17 Dec).
+-- A saved bar layout is carried over once (Core/Upgrade.lua step 7), an imported code as it is read.
+M.ART_RENAMED = { frame = "diamondframe" }
 local ART = {}
 for _, entry in ipairs(M.ART) do
 	ART[entry.key] = entry
 end
 M.ArtOf = function(key)
 	return ART[key]
+end
+function M.ArtOfKind(kind)
+	local list = {}
+	for _, entry in ipairs(M.ART) do
+		if entry.kind == kind then
+			list[#list + 1] = entry
+		end
+	end
+	return list
+end
+-- (A picture drawn from its own corner of the sheet turns round; a stretched one is drawn by its atlas alone,
+-- and a frame of nine parts is the same both ways.)
+function M.CanFlip(key)
+	local entry = ART[key]
+	return entry ~= nil and not entry.stretch and not entry.nine
 end
 -- Every atlas the gallery draws (for /fpad check).
 function M.ArtAtlases(entry)
@@ -239,9 +301,10 @@ M.EXPERIENCE_H = EXPERIENCE_H
 -- Forever's numbers: the four sets' places in the cross (actionbartemplates.xml), Row and Compact as built
 -- 8 Dec. size: the bar's box for Edit Mode, as before.
 
-local READY_ORDER = { "Cross", "Row", "Compact", "Gryphon Row", "Classic", "Cross Hotbar" }
+local READY_ORDER = { "Cross", "Row", "Compact", "Gryphon Row", "Classic", "Cross Hotbar", "Heavy Bronze", "Battle Bar",
+	"Dragon", "Stone Row" }
 local KEY_NAME = { cross = "Cross", row = "Row", compact = "Compact", gryphon = "Gryphon Row", classic = "Classic",
-	hotbar = "Cross Hotbar" }
+	hotbar = "Cross Hotbar", bronze = "Heavy Bronze", battle = "Battle Bar", dragon = "Dragon", stone = "Stone Row" }
 
 local function Four(where, shown)
 	local pieces = {}
@@ -263,7 +326,7 @@ M.WHERE = WHERE
 -- that shows whatever is held, the buttons' pictures right under them, all in one frame of the keyboard bar
 -- with the divider between the D-pad four and the face four. The held buttons' plaque sits on the frame's
 -- top over the face four; a gryphon stands in front of each end, its feet on the frame's bottom and its head
--- over the frame's top, never over a button; FamiliarPad's experience bar runs along the bottom. The
+-- over the frame's top, never over a button; a spot for the experience bar runs along the bottom. The
 -- shoulders' pictures give way to the plaque; the class actions sit above the left end.
 local function GryphonRow()
 	local gap = 7
@@ -280,8 +343,8 @@ local function GryphonRow()
 	-- the frame's top.)
 	local gryphonX = wide / 2 + 0.77 * 240 - 120 - 5
 	local gryphonY = bottom + 70
-	local layout = { version = 1, from = "gryphon", experience = "padline", pieces = {
-		{ kind = "art", id = 1, art = "frame", x = 0, y = (top + bottom) / 2, w = wide, h = top - bottom },
+	local layout = { version = 1, from = "gryphon", pieces = {
+		{ kind = "art", id = 1, art = "diamondframe", x = 0, y = (top + bottom) / 2, w = wide, h = top - bottom },
 		{ kind = "group", id = 3, shows = "held", follows = { LT = true, RT = true, LTRT = true }, shown = "always",
 			x = 0, y = 0, size = size, start = "row", shape = "square", steady = true, heldPicture = false, pictures = "under",
 			buttons = buttons },
@@ -290,7 +353,7 @@ local function GryphonRow()
 		{ kind = "art", id = 6, art = "gryphon", x = gryphonX, y = gryphonY, size = 1, flip = true, order = "front" },
 		-- (On the frame's top over the face four, as a tab.)
 		{ kind = "extra", id = "plaque", x = (buttons[5].x + buttons[8].x) / 2 * size - 20, y = top + 12 },
-		-- (The game's keyboard experience bar along the bottom, 17 high, thin.)
+		-- (A spot for the experience bar along the bottom, 17 high: thin, as the game's keyboard one.)
 		{ kind = "extra", id = "experience", x = 0, y = bottom - 2 - 17 / 2, w = 2 * gryphonX + 120, h = 17 },
 		{ kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true },
 		{ kind = "extra", id = "classActions", x = -(wide / 2) + 138, y = 150 },
@@ -309,8 +372,8 @@ end
 -- Classic (board 5, pictures 6 to 8): the game's keyboard bars, piece for piece at the game's own sizes and
 -- places. Rows of twelve square buttons (face four, D-pad four, L1, R1, L3, R3) with the button's picture in
 -- each corner: the bottom row shows nothing held and follows {lt} + {rt}, top left is {lt}, top right {rt}.
--- The bottom row, the micro menu and the bags each in their own frame, a gryphon in front of each end,
--- FamiliarPad's own experience bar between the rows (Experience Bar › Show: FamiliarPad Bars).
+-- The bottom row, the micro menu and the bags each in their own frame (the Diamond Frame since 17 Dec, no
+-- longer the game's own), a gryphon in front of each end, a spot for the experience bar between the rows.
 -- (Forever 1.60.1's own numbers, its camelot files: buttons 45, 2 apart (ActionBarButtonTemplate,
 -- actionbar.lua minButtonPadding); the main bar's BOTTOMRIGHT 4.5 left of and 4 under the micro menu's
 -- BOTTOMLEFT, the bags' BOTTOMLEFT 7 right of and 4 under its BOTTOMRIGHT (editmodepresetlayoutconstants.lua
@@ -349,12 +412,12 @@ local function Classic()
 			pictures = "corner", buttons = buttons }
 	end
 	local function Frame(id, left, right, bottom, top)
-		return { kind = "art", id = id, art = "frame", x = X((left + right) / 2), y = Y((bottom + top) / 2), w = right - left,
+		return { kind = "art", id = id, art = "diamondframe", x = X((left + right) / 2), y = Y((bottom + top) / 2), w = right - left,
 			h = top - bottom }
 	end
 	local capH = 95
 	local capY = Y(CLASSIC_BUTTON / 2 + 5)
-	return { version = 1, from = "classic", experience = "padline", pieces = {
+	return { version = 1, from = "classic", pieces = {
 		Frame(1, -6, rowWide + 4, -5, CLASSIC_BUTTON + 6),
 		Frame(9, microLeft - 8, microLeft + menuWide + 8, 4 - 8, 4 + 40 + 8),
 		Frame(10, bagsLeft - 6, bagsLeft + bagsWide + 5, -5, CLASSIC_BUTTON + 6),
@@ -388,6 +451,79 @@ local function CrossHotbar()
 	} }
 end
 
+-- The four whole bars of the 17 Dec gallery (board BarArt2Styles): one group that shows whatever is held, the
+-- art round it, the held buttons' plaque, the shoulders' pictures given way to it, the class actions above.
+-- They hold no setting.
+local ALL_HELD = { LT = true, RT = true, LTRT = true }
+local function HeldGroup(extra)
+	local group = { kind = "group", id = 3, shows = "held", follows = ALL_HELD, shown = "always", x = 0, y = 0,
+		steady = true, heldPicture = false }
+	for key, value in pairs(extra) do
+		group[key] = value
+	end
+	return group
+end
+-- (A row of eight squares, the D-pad four and the face four a little apart, as Gryphon Row's.)
+local function RowOfEight(size)
+	local buttons, gap = {}, 7
+	for index, b in ipairs({ "dleft", "up", "down", "dright", "left", "top", "bottom", "right" }) do
+		buttons[#buttons + 1] = { b = b, x = -119 + (index - 1) * 34 + (index <= 4 and -gap or gap), y = 0 }
+	end
+	return HeldGroup({ size = size, start = "row", shape = "square", pictures = "under", buttons = buttons })
+end
+-- (A row of twelve squares at Classic's pitch, the face four first, then the D-pad, L1, R1, L3, R3.)
+local function RowOfTwelve()
+	local buttons, size, pitch = {}, CLASSIC_BUTTON / 32, CLASSIC_BUTTON + 2
+	for index, b in ipairs({ "left", "top", "bottom", "right", "dleft", "up", "down", "dright", "lb", "rb", "l3", "r3" }) do
+		buttons[index] = { b = b, x = (index - 6.5) * pitch / size, y = 0 }
+	end
+	return HeldGroup({ size = size, start = "row", shape = "square", pictures = "corner", buttons = buttons })
+end
+local function Whole(from, pieces, actionsX)
+	table.insert(pieces, { kind = "extra", id = "shoulders", x = 0, y = 0, hidden = true })
+	table.insert(pieces, { kind = "extra", id = "classActions", x = actionsX or 0, y = 150 })
+	return { version = 1, from = from, pieces = pieces }
+end
+local function HeavyBronze()
+	return Whole("bronze", {
+		{ kind = "art", id = 1, art = "bronze", x = 0, y = -15, w = 480, h = 118 },
+		RowOfEight(1.5),
+		{ kind = "art", id = 4, art = "post", x = 0, y = 0, w = 11, h = 52, order = "front" },
+		{ kind = "art", id = 5, art = "jewel", x = 0, y = -96, size = 0.6 },
+		{ kind = "extra", id = "plaque", x = 0, y = 62 },
+	}, -120)
+end
+local function BattleBar()
+	return Whole("battle", {
+		{ kind = "art", id = 1, art = "leather", x = 0, y = 0, w = 520, h = 124 },
+		HeldGroup({ size = 1.5, start = "forever" }),
+		{ kind = "art", id = 5, art = "claw", x = -300, y = 4, order = "front" },
+		{ kind = "art", id = 6, art = "claw", x = 300, y = 4, flip = true, order = "front" },
+		{ kind = "extra", id = "plaque", x = 0, y = 80 },
+	})
+end
+local function Dragon()
+	return Whole("dragon", {
+		{ kind = "art", id = 1, art = "shadow", x = 0, y = 0, w = 620, h = 190 },
+		HeldGroup({ size = 1.4, start = "forever" }),
+		{ kind = "art", id = 5, art = "dragon", x = -290, y = 0 },
+		{ kind = "art", id = 6, art = "dragon", x = 290, y = 0, flip = true },
+		{ kind = "art", id = 7, art = "wings", x = 0, y = 66, size = 0.8 },
+		{ kind = "art", id = 8, art = "glow", x = 0, y = -70 },
+		{ kind = "extra", id = "plaque", x = 0, y = -92 },
+	})
+end
+local function StoneRow()
+	return Whole("stone", {
+		{ kind = "art", id = 1, art = "plate", x = 0, y = 0, w = 590, h = 64 },
+		RowOfTwelve(),
+		{ kind = "art", id = 5, art = "stone", x = -350, y = 8, order = "front" },
+		{ kind = "art", id = 6, art = "stone", x = 350, y = 8, flip = true, order = "front" },
+		{ kind = "art", id = 7, art = "rod", x = 0, y = -46 },
+		{ kind = "extra", id = "plaque", x = 0, y = 50 },
+	})
+end
+
 local READY = {
 	Cross = { version = 1, from = "cross", size = { 680, 220 }, pieces = Four(WHERE.cross, "always") },
 	Row = { version = 1, from = "row", size = { 1140, 130 }, pieces = Four(WHERE.row, "always") },
@@ -400,6 +536,10 @@ local READY = {
 	["Gryphon Row"] = GryphonRow(),
 	Classic = Classic(),
 	["Cross Hotbar"] = CrossHotbar(),
+	["Heavy Bronze"] = HeavyBronze(),
+	["Battle Bar"] = BattleBar(),
+	Dragon = Dragon(),
+	["Stone Row"] = StoneRow(),
 }
 M.READY_ORDER = READY_ORDER
 
@@ -554,20 +694,6 @@ end
 M.HOLDS = {
 	DoubleTap("LT", "LTLT"),
 	DoubleTap("RT", "RTRT"),
-	{
-		key = "experienceBar", label = "Experience Bar › Show",
-		about = "This bar layout picks which experience bar shows (Classic: FamiliarPad's, full width between its rows). It set Experience Bar › Show on Interface › Bar; picking another bar layout puts it back as you had it.",
-		Wants = function(layout) return layout and layout.experience or nil end,
-		Get = function() return ns.db and ns.db.progress and ns.db.progress.show or "padline" end,
-		Set = function(value)
-			ns.db.progress.show = value
-			if ns.UI and ns.UI.ProgressBars and ns.UI.ProgressBars.Apply then
-				ns.UI.ProgressBars.Apply()
-			end
-		end,
-		Text = function(value) return value == "game" and "The Game's Bars" or "FamiliarPad Bars" end,
-		Open = function() if ns.UI and ns.UI.Open then ns.UI.Open("Interface", "Bar") end end,
-	},
 }
 -- The record of what is held lives where the settings do, account-wide: FamiliarPadDB.barHolds[key] =
 -- { before = the player's value, set = the held value, users = { [character] = true }, active = whether the
@@ -772,6 +898,17 @@ function M.Reset()
 end
 
 -- Names: a player's own, 1 to 32 letters, no "|" (the game's text codes), not a ready-made one's.
+local function Copy(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, inner in pairs(value) do
+		copy[key] = Copy(inner)
+	end
+	return copy
+end
+
 local function CleanName(name)
 	if type(name) ~= "string" then
 		return nil, "a name is needed"
@@ -928,6 +1065,10 @@ local function CleanGroup(piece, where)
 end
 
 local function CleanArt(piece, where)
+	if M.ART_RENAMED[piece.art] then
+		piece = Copy(piece)
+		piece.art = M.ART_RENAMED[piece.art]
+	end
 	if not ART[piece.art] then
 		return nil, ("%s: %s is not in the art gallery"):format(where, tostring(piece.art))
 	end
@@ -936,7 +1077,7 @@ local function CleanArt(piece, where)
 	out.size = Num(piece.size, 0.25, 3, 1)
 	if piece.w ~= nil then out.w = Num(piece.w, 4, 2400, ART[piece.art].w) end
 	if piece.h ~= nil then out.h = Num(piece.h, 4, 1200, ART[piece.art].h) end
-	out.flip = piece.flip == true or nil
+	out.flip = piece.flip == true and M.CanFlip(piece.art) or nil
 	out.alpha = Num(piece.alpha, 0.1, 1, 1)
 	if piece.order ~= nil and piece.order ~= "behind" and piece.order ~= "front" then
 		return nil, ("%s: %s is not Behind or In Front"):format(where, tostring(piece.order))
@@ -1023,13 +1164,9 @@ function M.Validate(layout)
 	if type(layout.from) == "string" and KEY_NAME[layout.from] then
 		out.from = layout.from
 	end
-	if layout.experience ~= nil then
-		if layout.experience ~= "game" and layout.experience ~= "padline" then
-			return nil, ("its Experience Bar %s is not one there is"):format(tostring(layout.experience))
-		end
-		out.experience = layout.experience
-	end
-	local groups, buttons, arts, ids, extras, visible = 0, 0, 0, {}, {}, false
+	-- (An older build's layout.experience, which experience bar to show, is no longer a bar layout's to say:
+	-- dropped, as any unknown field.)
+	local groups, buttons, arts, ids, extras = 0, 0, 0, {}, {}
 	for index, piece in ipairs(layout.pieces) do
 		local where = "piece " .. index
 		if type(piece) ~= "table" then
@@ -1063,13 +1200,7 @@ function M.Validate(layout)
 		end
 		if clean.kind == "group" then
 			groups = groups + 1
-			local list = M.Buttons(clean)
-			buttons = buttons + #list
-			if not clean.hidden and clean.shown ~= "hidden" then
-				for _, button in ipairs(list) do
-					visible = visible or not button.hide
-				end
-			end
+			buttons = buttons + #M.Buttons(clean)
 		elseif clean.kind == "art" then
 			arts = arts + 1
 		end
@@ -1084,21 +1215,9 @@ function M.Validate(layout)
 	if arts > M.LIMITS.art then
 		return nil, ("%d art pieces: at most %d"):format(arts, M.LIMITS.art)
 	end
-	if not visible then
-		return nil, "no button would show: a bar layout keeps at least one"
-	end
+	-- (No button showing, or no piece at all, is a bar layout too: New Bar Layout starts empty, and Customize
+	-- Bar asks once before leaving one with no group of buttons.)
 	return out
-end
-
-local function Copy(value)
-	if type(value) ~= "table" then
-		return value
-	end
-	local copy = {}
-	for key, inner in pairs(value) do
-		copy[key] = Copy(inner)
-	end
-	return copy
 end
 
 function M.Save(name, layout)

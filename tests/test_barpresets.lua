@@ -98,12 +98,12 @@ function Run(ns)
 	local frames, gryphons = 0, {}
 	for _, art in ipairs(Bar.arts) do
 		check(art:IsShown(), "after the bar's update, the art still shows: " .. art.piece.art)
-		if art.piece.art == "frame" then
+		if art.piece.art == "diamondframe" then
 			frames = frames + 1
 			equal(Count(art.parts or {}), 9, "a frame of nine parts")
 			check(not art.texture:IsShown(), "and no single picture")
 			check(art.parts.topLeft:IsShown() and art.parts.center:IsShown(), "corners and middle drawn")
-			equal(art.parts.topLeft:GetAtlas(), "UI-HUD-ActionBar-Frame-NineSlice-CornerTopLeft", "the game's corner")
+			equal(art.parts.topLeft:GetAtlas(), "UI-Frame-DiamondMetal-CornerTopLeft", "the Diamond Frame's corner (17 Dec)")
 		elseif art.piece.art == "gryphon" then
 			gryphons[#gryphons + 1] = art
 		end
@@ -132,7 +132,7 @@ function Run(ns)
 	-- inner side, file 7948328: the body must meet the frame's end, overlapping it a little.)
 	local frameLeft = math.huge
 	for _, art in ipairs(Bar.arts) do
-		if art.piece.art == "frame" then
+		if art.piece.art == "diamondframe" then
 			frameLeft = math.min(frameLeft, art:GetLeft())
 		end
 	end
@@ -144,7 +144,7 @@ function Run(ns)
 	-- the bottom.)
 	local frameArt, divider
 	for _, art in ipairs(Bar.arts) do
-		frameArt = art.piece.art == "frame" and art or frameArt
+		frameArt = art.piece.art == "diamondframe" and art or frameArt
 		divider = art.piece.art == "divider" and art or divider
 	end
 	local face = Bar.faces[1] and Bar.bars[""] or nil
@@ -181,7 +181,7 @@ function Run(ns)
 	check(plaque:GetRight() < headIn, ("the tab clear of the right gryphon's head (%.0f apart)"):format(headIn - plaque:GetRight()))
 	check(divider.caps and divider.caps.top:GetAtlas() == "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop"
 		and divider.caps.bottom:GetAtlas() == "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom", "the divider with the game's caps")
-	equal(ns.db.progress.show, "padline", "Gryphon Row: FamiliarPad's experience bar")
+	equal(ns.db.progress.show, "padline", "FamiliarPad's experience bar, as the player has it")
 	local PB0 = ns.UI.ProgressBars
 	PB0.Apply()
 	check(PB0.OnBar() ~= nil and PB0.Thin() and PB0.Frame():GetTop() <= frameArt:GetBottom() + 1, "along the bar's bottom, the game's thin keyboard bar")
@@ -213,13 +213,14 @@ function Run(ns)
 	C_GamePad.ButtonBindingToIndex = realIndex
 	MOCK.padState = nil
 
-	-- 2. Classic: three rows of twelve, the button's picture in each corner, the Experience Bar held.
-	-- (A player who had the game's own experience bar: Classic puts FamiliarPad's between its rows.)
+	-- 2. Classic: three rows of twelve, the button's picture in each corner. (17 Dec: a player who had the game's
+	-- own experience bar keeps it; Classic only offers FamiliarPad's a spot between its rows.)
 	ns.db.progress.show = "game"
 	Use("Classic")
-	equal(ns.db.progress.show, "padline", "Classic: Experience Bar › Show = FamiliarPad Bars")
-	local heldKeys = M.Held()
-	check(#heldKeys == 1 and heldKeys[1] == "experienceBar", "and it says it holds that")
+	equal(ns.db.progress.show, "game", "Classic leaves Experience Bar › Show as the player has it")
+	equal(#M.Held(), 0, "and holds nothing")
+	ns.db.progress.show = "padline"
+	ns.UI.ProgressBars.Apply()
 	equal(#Bar.faces, 4, "three groups: nothing held (and {lt} + {rt}), {lt}, {rt}")
 	local caps = 0
 	for _, art in ipairs(Bar.arts) do
@@ -396,7 +397,7 @@ function Run(ns)
 	MOCK.LeaveCombat()
 	MOCK.Flush()
 	check(not collections:IsShown() and not bag:IsShown(), "after the fight: gone with Cross")
-	equal(ns.db.progress.show, "game", "another pick: the Experience Bar given back")
+	equal(ns.db.progress.show, "padline", "another pick: the Experience Bar as the player has it")
 	_G.CollectionsMicroButton, _G.MainMenuBarBackpackButton = nil, nil -- (the stand-ins for the game's)
 
 	-- 3. Cross Hotbar: {lt} and {rt} each follow their Double Tap set, so Double Tap turns on.
@@ -455,43 +456,41 @@ function Run(ns)
 	check(not ns.DoubleTapOn("LT"), "another pick: Double Tap {lt} given back off")
 	check(not ns.DoubleTapOn("RT"), "and {rt} left as the player set it")
 
-	-- (Review, 17 Dec: a hold an older build recorded, when Classic wanted the game's bars, must not keep
-	-- FamiliarPad's experience bar away from Classic: the hold follows what the layout wants now.)
+	-- (17 Dec: no bar layout holds the experience bar. The Game's Bars chosen on Classic stays over a login, a
+	-- pick of another and Classic again.)
 	M.Pick("Classic")
-	ns.db.barHolds.experienceBar = { before = "padline", set = "game", users = {}, active = true }
 	ns.db.progress.show = "game"
 	M.SpecChanged()
-	MOCK.Flush()
-	equal(ns.db.progress.show, "padline", "an older build's hold: Classic's experience bar at login")
-	check(ns.db.barHolds.experienceBar == nil, "and nothing left to hold, as it was before")
-	ns.db.barHolds.experienceBar = { before = "padline", set = "game", users = {}, active = true }
-	ns.db.progress.show = "padline"
+	M.Pick("Gryphon Row")
+	M.Pick("Classic")
 	M.SpecChanged()
 	MOCK.Flush()
-	equal(ns.db.progress.show, "padline", "the player's own value since stands")
-	ns.db.barHolds.experienceBar = nil
+	equal(ns.db.progress.show, "game", "The Game's Bars on Classic sticks: no pick changes it back")
+	ns.db.progress.show = "padline"
 	M.Pick("Cross")
 	ns.db.progress.show = "game"
 	M.Pick("Cross")
 
 	-- 4. A spec with its own bar layout: switching specs gives back the one's settings and turns on the other's.
+	ns.SetDoubleTap("LT", false)
+	MOCK.Flush()
 	M.Pick("Cross")
 	M.SetUsedBy("spec", 1)
-	M.Pick("Classic", 1)
-	equal(ns.db.progress.show, "padline", "spec 1 uses Classic: FamiliarPad Bars")
+	M.Pick("Cross Hotbar", 1)
+	check(ns.DoubleTapOn("LT"), "spec 1 uses Cross Hotbar: Double Tap {lt} on")
 	MOCK.talentGroup = 2
 	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
 	MOCK.Flush()
 	equal((M.Current()), "Cross", "spec 2: Cross")
-	equal(ns.db.progress.show, "game", "switching to it gives the Experience Bar back")
+	check(not ns.DoubleTapOn("LT"), "switching to it gives Double Tap {lt} back")
 	MOCK.talentGroup = 1
 	MOCK.Fire("ACTIVE_TALENT_GROUP_CHANGED", 1, 2)
 	MOCK.Flush()
-	equal(ns.db.progress.show, "padline", "and back to spec 1: Classic's again")
+	check(ns.DoubleTapOn("LT"), "and back to spec 1: Cross Hotbar's again")
 	M.SetUsedBy("all", 1)
 	M.Reset()
 	MOCK.Flush()
-	equal(ns.db.progress.show, "game", "reset: Cross, nothing held, the player's own back")
+	check(not ns.DoubleTapOn("LT"), "reset: Cross, nothing held, the player's own back")
 	ns.db.progress.show = "padline"
 
 	-- 5b. (In game, 17 Dec: in Customize Bar the whole bar shrank as one piece was moved far out.) The fit
@@ -501,14 +500,14 @@ function Run(ns)
 	local copy = M.Get(far)
 	local one = { version = 1, from = "cross", pieces = { copy.pieces[1] } }
 	one.pieces[1].x, one.pieces[1].y = 0, 0
-	local up = { version = 1, from = "cross", pieces = { copy.pieces[1], { kind = "art", id = 9, art = "frame", x = 0, y = 300, w = 300, h = 20 } } }
+	local up = { version = 1, from = "cross", pieces = { copy.pieces[1], { kind = "art", id = 9, art = "diamondframe", x = 0, y = 300, w = 300, h = 20 } } }
 	local tall = Bar.View(up).size
 	check(tall.span[2] < tall[2] * 0.65, ("a piece moved far up counts once (%.0f drawn, %.0f round the middle)"):format(tall.span[2], tall[2]))
 	local realOpen = ns.ScreenIsOpen
 	local open = true
 	ns.ScreenIsOpen = function(name) return name == "Customize Bar" and open or realOpen(name) end
 	local before = Bar.ScreenFit(Bar.View(one), 1)
-	local higher = { version = 1, from = "cross", pieces = { copy.pieces[1], { kind = "art", id = 9, art = "frame", x = 0, y = 900, w = 300, h = 20 } } }
+	local higher = { version = 1, from = "cross", pieces = { copy.pieces[1], { kind = "art", id = 9, art = "diamondframe", x = 0, y = 900, w = 300, h = 20 } } }
 	equal(Bar.ScreenFit(Bar.View(higher), 1), before, "in Customize Bar: moving a piece far out keeps the bar's size")
 	open = false
 	check(Bar.ScreenFit(Bar.View(higher), 1) < before, "once it closes, a bar taller than the screen is fitted")

@@ -100,6 +100,26 @@ ns.UPGRADES = {
 		db.barLayoutPick = name
 		bar.all = true
 	end },
+	-- 7 (17 Dec): Bar Frame leaves the art gallery for the Diamond Frame, and the experience bar leaves bar
+	-- layouts. A saved bar layout's Bar Frame pieces become Diamond Frames (an imported code is carried over
+	-- as it is read, Core/BarLayouts.lua M.ART_RENAMED); its old choice of experience bar goes. A hold of
+	-- Experience Bar › Show in force is dropped with the setting left as it shows now: nothing flips.
+	[7] = { account = function(db)
+		for _, layout in pairs(type(db.barLayouts) == "table" and db.barLayouts or {}) do
+			if type(layout) == "table" then
+				layout.experience = nil
+				for _, piece in ipairs(type(layout.pieces) == "table" and layout.pieces or {}) do
+					if type(piece) == "table" and piece.kind == "art" and ns.BarLayouts.ART_RENAMED[piece.art] then
+						piece.art = ns.BarLayouts.ART_RENAMED[piece.art]
+						piece.flip = nil
+					end
+				end
+			end
+		end
+		if type(db.barHolds) == "table" then
+			db.barHolds.experienceBar = nil
+		end
+	end },
 }
 ns.SETTINGS_VERSION = #ns.UPGRADES
 

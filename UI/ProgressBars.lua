@@ -38,6 +38,10 @@ ns.defaults.progress = {
 	motion = true,
 	width = 596, -- the game's gamepad bar width (STATUS_BAR_CONTAINER_WIDTH_GAMEPAD, 1192 / 2)
 	at = nil, -- { x, y }: its middle from the screen's middle, set in FamiliarPad Edit Mode
+	-- Place (17 Dec): "spot", on the spot the bar layout in use offers (Classic's between its rows, Gryphon
+	-- Row's along its bottom), or "own", where Edit Mode put it. Moving it in Edit Mode makes it "own". The
+	-- player's alone: no bar layout sets it, and with no spot offered it is at its own place.
+	place = "spot",
 	ringAt = nil, -- { xp = { x, y }, rep = { x, y } }: the rings' middles, set in FamiliarPad Edit Mode
 }
 
@@ -558,13 +562,17 @@ local function DrawMedal()
 	medal.lit:SetAlpha(fx.level and (fx.level.lit or 0) or 0)
 end
 
--- The bar layout's place for the experience bar (Classic's, between its rows), while the bars are shown as
--- bars: the bar sits on it, as wide as it, in place of Edit Mode's place and width.
+-- The spot the bar layout in use offers (Classic's, between its rows), while the bars are shown as bars and
+-- Place is the bar layout's spot: the bar sits on it, as wide as it, in place of Edit Mode's place and width.
+local function Spot()
+	return UI.Bar and UI.Bar.ExperiencePlace and UI.Bar.ExperiencePlace()
+end
+PB.Spot = Spot
 local function OnBar()
-	if Set("style") ~= "bars" or not PB.Shows() then
+	if Set("style") ~= "bars" or not PB.Shows() or Set("place") == "own" then
 		return nil
 	end
-	return UI.Bar and UI.Bar.ExperiencePlace and UI.Bar.ExperiencePlace()
+	return Spot()
 end
 PB.OnBar = OnBar
 
@@ -783,6 +791,15 @@ function PB.Place()
 	else
 		root:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 6)
 	end
+end
+
+-- Place: the bar layout's spot, or its own (Edit Mode's) place.
+PB.PLACE_WORDS = { spot = "Bar Layout's Spot", own = "Own Place" }
+function PB.SetPlace(place)
+	ns.db.progress.place = place ~= "spot" and place or nil
+	ns.Log("ui", "progress place = %s", tostring(place))
+	PB.Place()
+	PB.Draw()
 end
 
 local Play
@@ -1169,23 +1186,37 @@ ns.OwnPiece({
 		PB.Place()
 		return ns.MiddleOf(root)
 	end,
+	-- (Moved off the bar layout's spot: its own place from where it is put, with its own width and height.
+	-- The bar layout is never touched: nothing copied, nothing marked changed.)
 	Set = function(_, x, y)
 		ns.db.progress.at = { x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
-		PB.Place()
+		if OnBar() then
+			ns.db.progress.place = "own"
+			ns.Log("ui", "progress place = own (moved in Edit Mode)")
+			PB.Place()
+			PB.Draw()
+		else
+			PB.Place()
+		end
 	end,
 	Reset = function()
-		ns.db.progress.at, ns.db.progress.width = nil, ns.defaults.progress.width
+		ns.db.progress.at, ns.db.progress.width, ns.db.progress.place = nil, ns.defaults.progress.width, nil
 		PB.Place()
 		PB.Draw()
 	end,
 	Remember = function()
-		return { at = ns.db.progress.at, width = ns.db.progress.width, height = ns.db.progress.height }
+		return { at = ns.db.progress.at, width = ns.db.progress.width, height = ns.db.progress.height, place = ns.db.progress.place }
 	end,
 	Restore = function(before)
 		ns.db.progress.at, ns.db.progress.width, ns.db.progress.height = before.at, before.width, before.height
+		ns.db.progress.place = before.place
 		PB.Place()
 		PB.Draw()
 	end,
+	-- (Its own rows in Edit Mode's Settings: Place, while the bar layout in use offers a spot.)
+	rows = { { label = "Place", shown = function() return Spot() ~= nil end,
+		get = function() return PB.PLACE_WORDS[Set("place")] or Set("place") end,
+		change = function() PB.SetPlace(Set("place") == "own" and "spot" or "own") end } },
 	dims = {
 		step = 4,
 		Forget = function() end, -- (its size is FamiliarPad's own: nothing read from the game's layout to forget)

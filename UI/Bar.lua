@@ -956,6 +956,16 @@ local NINE_POINTS = {
 local NINE_ORDER = { "center", "topLeft", "topRight", "bottomLeft", "bottomRight", "top", "bottom", "left", "right" }
 function Bar.NineSlice(frame, nine, size)
 	size = size or 1
+	-- (Corners never larger than half the frame: two that overlap would leave the edges between them a
+	-- negative length. Classic's rows, 56 high, have the Diamond Frame's corners at 28, not 40.)
+	local most = 0
+	for _, key in ipairs({ "topLeft", "topRight", "bottomLeft", "bottomRight" }) do
+		most = math.max(most, nine[key][2], nine[key][3])
+	end
+	local w, h = frame:GetWidth() or 0, frame:GetHeight() or 0
+	if most > 0 and w > 0 and h > 0 then
+		size = math.min(size, math.min(w, h) / 2 / most)
+	end
 	frame.parts = frame.parts or {}
 	local parts = frame.parts
 	for index, key in ipairs(NINE_ORDER) do -- (corners before the edges hung from them)
@@ -1404,7 +1414,8 @@ function PlaceExtras(layout)
 	end
 end
 
--- The experience bar's place on the bar while the bar layout in use has one shown (nil otherwise).
+-- The spot the bar layout in use offers the experience bar, while it has one (nil otherwise). Whether the
+-- experience bar sits on it is its own Place setting (UI/ProgressBars.lua), never the bar layout's.
 function Bar.ExperiencePlace()
 	local holder = extras and extras.experienceHolder
 	if holder and holder:IsShown() then
