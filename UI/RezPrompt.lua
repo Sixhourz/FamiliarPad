@@ -10,5 +10,5 @@ UI.RezPrompt = UI.PromptPlate.New({
 	sample = { label = "Redemption", name = "Aldric", layer = "LTRT", spot = "left",
 		icon = "Interface\\Icons\\Spell_Holy_Resurrection", rez = true, sample = true },
 	On = function() return ns.RezOn() end,
-	Wanted = function() return ns.RezNow() end,
+	Wanted = function() return ns.RezShown() end, -- (the watch's pick, Core/Rez.lua)
 })

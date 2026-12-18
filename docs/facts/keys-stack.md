@@ -20,6 +20,9 @@
   FamiliarPad bind again (log: "the game's own controls let go"). In a fight it waits for the end.
   Seen working in the author's 10:45 PM log (11 Dec): FamiliarPad's binds back 12 to 14 ms after each
   set went (216.761 after the bag, 437.115, 443.121).
+  Since 18 Dec (/fpad perf: 15 to 24 ms each), with no re-bind waiting, no Hold press kept and no rule's macro
+  edited, it only writes every key claim again (`KeyOwner.PutBack`, log "keys put back"); unseen in the game.
+  Twin: tests/test_gamestack.lua "nothing waiting to change: the keys are put back with no re-bind".
 - **File (bindingsetfactory.lua 7320237).** `CLICK :LeftButton` on a face button is a game
   *blocker*, not the game's Interact: `BindingGroupMixin:BlockKeys` is `AddButtonBinding(key, "")`.
   Three game sets block Square: `FrameControlsManagerFallthroughCatcherBindings` (a window has

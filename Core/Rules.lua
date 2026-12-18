@@ -12,6 +12,8 @@
 -- opens on the press, so a layer holding a ring has no rules.
 
 local _, ns = ...
+-- A rule's macro body as last written to its button, by macro name (Core/Press.lua's stack watcher reads it).
+ns.macroBodies = {}
 
 ns.RULES_MAX = 8
 
@@ -121,6 +123,9 @@ function ns.RuleMacro(rule)
 	elseif kind == "macro" then
 		local index = GetMacroIndexByName and GetMacroIndexByName(action.name)
 		local body = index and index > 0 and select(3, GetMacroInfo(index))
+		-- (Kept for the stack watcher, Core/Press.lua: a body edited since, in the game's macro window,
+		-- needs the full re-bind when that window lets go.)
+		ns.macroBodies[action.name] = body or ""
 		return body or ""
 	elseif kind == "special" then
 		return ns.SpecialMacro and ns.SpecialMacro(action.name) or ""

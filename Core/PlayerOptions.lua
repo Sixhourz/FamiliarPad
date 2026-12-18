@@ -84,9 +84,16 @@ function ns.OptionsNow()
 end
 
 -- Told on what changes it: the target, a fight, the binds. The log says each change of the plate.
-local said
+-- The plate reads the last look (ns.OptionsShown) rather than ask again on every other plate's tick:
+-- each ask walks every button (the author's /fpad perf, 18 Dec: with a player targeted, the plates
+-- took 1.38 ms a frame).
+local said, current
+function ns.OptionsShown()
+	return current
+end
 local function Look()
 	local now = ns.OptionsNow()
+	current = now
 	local text = now and ("%s on %s"):format(now.name or "?", ns.BindName(now.layer, now.spot)) or nil
 	if text ~= said then
 		said = text

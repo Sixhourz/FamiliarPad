@@ -11,5 +11,5 @@ UI.OptionsPrompt = UI.PromptPlate.New({
 	sample = { label = "Player Options", name = "Aldric", layer = "", spot = "top",
 		atlas = "crosshair_inspect_32", options = true, sample = true },
 	On = function() return ns.OptionsOn() end,
-	Wanted = function() return ns.OptionsNow() end,
+	Wanted = function() return ns.OptionsShown() end, -- (the last look, Core/PlayerOptions.lua)
 })

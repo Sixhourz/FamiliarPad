@@ -71,6 +71,20 @@ function Run(ns)
 
 	-- Nobody dead: no plate, the press is as it was.
 	equal(Look(), nil, "nobody dead: no plate")
+	-- (the author's /fpad perf, 18 Dec: Rez Prompt 0.03 to 0.19 ms a frame with nobody dead; every other
+	-- plate's tick asked it again, and each ask walked every button.)
+	local RezButton, walks, ticks = ns.RezButton, 0, 0
+	ns.RezButton = function(...) walks = walks + 1 return RezButton(...) end
+	local Send = ns.Send
+	ns.Send = function(message, ...) if message == "REZ_TICK" then ticks = ticks + 1 end return Send(message, ...) end
+	for _ = 1, 5 do
+		ns.RezLook()
+		ns.Send("PROMPT_TICK")
+		ns.Send("OPTIONS_TICK")
+	end
+	equal(walks, 0, "nobody dead: the buttons aren't walked, by the watch or by another plate's tick")
+	equal(ticks, 0, "and the plates aren't told again while nothing changes")
+	ns.RezButton, ns.Send = RezButton, Send
 	local fired, unit = Rez()
 	equal(fired, REZ, "the press is Redemption")
 	equal(unit, nil, "with no unit")

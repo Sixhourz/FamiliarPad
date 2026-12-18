@@ -50,6 +50,17 @@ function Run(ns)
 	local _, anchor, relPoint = plate:GetPoint(1)
 	equal(anchor, UI.InteractPrompt.Frame(), "in the Interact plate's place")
 	equal(relPoint, "CENTER", "its middle")
+	-- (the author's /fpad perf, 18 Dec: with a player targeted the plates took 1.38 ms a frame; every
+	-- plate's tick asked again, and each ask walked every button.)
+	local InspectButton, walks = ns.InspectButton, 0
+	ns.InspectButton = function(...) walks = walks + 1 return InspectButton(...) end
+	for _ = 1, 10 do
+		ns.Send("PROMPT_TICK")
+		ns.Send("REZ_TICK")
+	end
+	equal(walks, 0, "the other plates' ticks don't walk the buttons again")
+	check(plate:IsShown(), "and the plate stays up")
+	ns.InspectButton = InspectButton
 
 	-- (Any player, enemies too: the author's pick.)
 	check(Target("Player-3", "Grom", true) ~= nil, "an enemy player: the plate too")
