@@ -4,7 +4,7 @@
 ## Author: Sixhourz
 ## Version: @project-version@
 ## Category: Interface
-## IconTexture: Interface\Icons\INV_Misc_Gear_01
+## IconTexture: Interface\AddOns\FamiliarPad\Media\Logo\Logo
 ## X-License: GPL-3.0
 ## X-Curse-Project-ID: 1870383
 ## SavedVariables: FamiliarPadDB
