@@ -183,6 +183,17 @@ function Run(ns)
 		"data only: a piece anchored to anything but a frame name, or a look word that isn't one, is dropped")
 	equal(#(Layouts.List()), count, "reading adds nothing")
 
+	-- A changed ready-made Button Layout is saved as a copy; if the layout then can't be added, the copy goes.
+	local changed = SL.Read(code)
+	changed.button.layout.pieces[1].x = (changed.button.layout.pieces[1].x or 0) + 7
+	local changedCode = SL.PREFIX .. ns.EncodeText({ name = "Changed", screen = changed.screen, systems = changed.systems,
+		places = changed.places, look = changed.look, button = changed.button })
+	local realAdd = Layouts.Add
+	Layouts.Add = function() return nil, "a test refusal" end
+	local none2 = SL.Import(changedCode)
+	Layouts.Add = realAdd
+	check(none2 == nil and M.Get("Gryphon Row 2") == nil, "a refused import takes back the copy it saved of a changed ready-made one")
+
 	-- Edit Mode's panel: Screen Layout, Share Layout, Import Layout.
 	check(UI.EditMode.Enter(), "Edit Mode opens")
 	UI.EditPanel.Open()
