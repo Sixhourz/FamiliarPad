@@ -21,7 +21,7 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   `UI-QuestIcon-TurnIn-Normal` when complete (Blizzard_POIButton/POIButton.lua 1.60.1.71427, GetInProgressDisplay,
   POIButton_GetQuestCompleteAtlas). Twin: tests/test_peekmap.lua "the one in progress shows the game's dots"
 
-## The followed quest's area (17 Dec, file; unseen in the game)
+## The followed quest's area (17 Dec, file; seen 18 Dec)
 
 - **File (1.60.1.71427).** The world map's blue quest area is a blob frame, `CreateFrame("QuestPOIFrame")`, whose
   methods are FrameAPIBlob (Blizzard_APIDocumentationGenerated/FrameAPIBlobDocumentation.lua: `SetMapID`,
@@ -31,8 +31,8 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   the followed quest (`C_SuperTrack.GetSuperTrackedQuestID`) only while the `questPOI` setting is on. Peek Map does
   the same on its own frame, the followed quest only, with Show Quests.
   Twin: tests/test_peekmap.lua "its area only, not another tracked quest's"
-- **Unseen.** Whether a blob frame made by an add-on draws on Forever (Blizzard's own is made from XML), and whether
-  Forever's zones (Riverglades) have quest areas for it.
+- **Seen (18 Dec, the author in play).** A blob frame made by an add-on draws on Forever: the followed quest's blue area
+  showed on Peek Map in Riverglades, as on the world map.
 
 ## Live Preview (17 Dec, unseen in the game)
 
@@ -49,5 +49,3 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   (a task that isn't a world quest) and quests without data, plus the followed quest's `GetNextWaypointForMap` spot.
   Peek Map uses the same rule (`Peek.QuestsShown`).
   Twin: tests/test_peekmap.lua "the world map's set: no map indicator, bonus objective or quest without data; the followed one's waypoint added"
-- **Seen (18 Dec).** The followed quest (Riverglades, Unsavory Plant Food) showed no blue area on Peek Map; whether the
-  world map shows one for it is asked.
