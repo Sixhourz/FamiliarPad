@@ -49,7 +49,7 @@ function ns.SelfTestLines()
 	local out = {}
 	local function Add(ok, text, ...)
 		local mark = ok == true and "PASS" or ok == false and "FAIL" or "INFO"
-		table.insert(out, { mark = mark, text = ns.KeyNames(text:format(...)) })
+		table.insert(out, { mark = mark, text = ns.KeyNames(text:format(ns.Unsecret(...))) })
 	end
 	local ok, lines = pcall(ns.CheckGame)
 	if ok then

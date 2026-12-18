@@ -77,6 +77,20 @@ ns.API = {
 function ns.Secret(value)
 	return issecretvalue ~= nil and issecretvalue(value) or false
 end
+-- The same values with each secret one as "(secret)", for text made from them: a line built from a
+-- secret value is itself secret, and reading it back (a match, a gsub, a compare) is an error (the
+-- author's logs, 18 Dec: the minimap pointer's tooltip "Iron Deposit" in the log, and a self-test
+-- line at login, Core/Devices.lua "attempt to index local 'text' (a secret string value)").
+function ns.Unsecret(...)
+	local count = select("#", ...)
+	local values = { ... }
+	for index = 1, count do
+		if ns.Secret(values[index]) then
+			values[index] = "(secret)"
+		end
+	end
+	return unpack(values, 1, count)
+end
 
 -- Account-wide settings. Files add their own defaults to ns.defaults before ADDON_LOADED.
 ns.defaults = ns.defaults or {}

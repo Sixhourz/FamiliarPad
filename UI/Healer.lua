@@ -50,6 +50,10 @@ local function Same(a, b)
 		return true
 	end
 	local ga, gb = UnitGUID and UnitGUID(a), UnitGUID and UnitGUID(b)
+	-- (A GUID can be secret, 18 Dec: then it can't be compared, so the two can't be told the same.)
+	if ns.Secret(ga) or ns.Secret(gb) then
+		return false
+	end
 	return ga ~= nil and ga == gb
 end
 

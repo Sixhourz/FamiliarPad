@@ -52,6 +52,14 @@ function Run(ns)
 	contains(again, "FAIL Actions the game refused naming FamiliarPad since login or /reload: 1", "a refused action naming FamiliarPad fails it")
 	contains(again, "INFO Actions the game refused naming other add-ons: Goldwright 1", "others' are said, not failed")
 
+	-- (the author's log, 18 Dec: a line of the check made from a secret value made the line secret, and
+	-- naming its buttons failed at login, Core/Devices.lua "attempt to index local 'text'".)
+	local realCheck = ns.CheckGame
+	ns.CheckGame = function() return { { ok = nil, text = MOCK.SECRET } } end
+	local first = ns.SelfTestLines()[1]
+	ns.CheckGame = realCheck
+	check(not issecretvalue(first.text) and first.text == "(secret)", "a secret value in a line is written as (secret): " .. tostring(first.text))
+
 	-- In a fight at 3 s: it waits for the fight's end.
 	ns.db.debug.lines = {}
 	MOCK.Fire("PLAYER_LOGIN")

@@ -51,6 +51,24 @@
   author's log 18 Dec, project files ingame-2026-12-18). `ns.Log` writes a secret value as
   "(secret)", and the session's lines leave out a secret one.
   Twin: tests/test_log.lua "a secret value is written as (secret), so the line stays readable".
+- **Seen** (the author's log, 18 Dec 9:35 AM CT, build 71542; project files ingame-2026-12-18
+  FamiliarPad-1537Z-secret.lua). `UnitGUID("target")` can be secret out of a fight: comparing it with
+  the last one (`guid == last`) failed, "attempt to compare local 'guid' (a secret string value)". A GUID
+  is asked with `ns.Secret` first; a secret one is never compared, split or kept.
+  Twin: tests/test_questitems.lua "a secret GUID is never compared: no line, as the unit can't be told new".
+- **Seen** (same file, 3.8 s after a /reload). A self-test line made from a secret value was secret, and
+  naming its buttons (`ns.KeyNames`, a gsub) failed. Text made from game values goes through
+  `ns.Unsecret` (Core/Init.lua), which writes each secret value as "(secret)"; `ns.Log` does too.
+  Twin: tests/test_selftest.lua "a secret value in a line is written as (secret)".
+- **Seen** (same file). After FamiliarPad's own Lua error opened the game's error window with the pad
+  on, the game's controller code ran tainted by FamiliarPad for the rest of the session: once the window
+  closed, `SetPreferredGamepadInteractTarget()` FORBIDDEN, then in the next fight 1,443 BLOCKED calls on
+  the game's pad bar (`GamepadMainActionBarFrame...:SetShown()`, `SetFrameLevel()`, `SetSize()`) and
+  `BuffFrame.lua:1338` / `:912` "compare field 'expirationTime' / 'auraInstanceID' (a secret number
+  value, while execution tainted by 'FamiliarPad')". Before the error, none. The same path as
+  Goldwright's and GatherMate2's (window-list.md): an add-on's error is handed to the error window in
+  that add-on's execution, and the window's control sets go on the game's stack from there. So one
+  FamiliarPad error spoils the whole session until a /reload; no error is the only cure.
 - **File.** Cooldown numbers, counts and range can be secret; they may go straight into
   `SetCooldown`. `isActive` on a cooldown is never secret.
 
