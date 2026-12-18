@@ -128,6 +128,12 @@ local function Draw(drawing, ring, plus, at)
 		local action = slices[index]
 		slot.icon:SetShown(action ~= nil)
 		slot.plus:SetShown(action == nil)
+		-- (A quick chat phrase: its words, as on the ring itself, UI/Ring.lua.)
+		local words = UI.SliceWords(slot, action, radius, count, size >= SLOT and "GameFontHighlight" or "GameFontHighlightSmall")
+		UI.SliceWordsLit(slot, picked)
+		if not words and action == nil then
+			slot.icon:Hide()
+		end
 		if action then
 			-- (An atlas too: the Main Menu's entries are the game's own pictures. A whole file
 			-- after an atlas: its coordinates back to the whole.)
