@@ -193,12 +193,23 @@ end
 -- Edit Mode's Save put the game's pieces into a layout and switched to it (Core/Pieces.lua
 -- SaveGameLayout): FamiliarPad's own places, as saved, are that layout's, never the ones it kept for
 -- it before.
+--
+-- And the one the game really has in use too, if the switch didn't land (yet): at the next login the
+-- game names that one, and the places put back for it must be these, not the ones from before the
+-- save (the author's game, 18 Dec: the bar went back after a /reload). If the switch lands later, the
+-- event's Follow puts the same places back.
 function Layouts.Adopt(name)
 	if not name then
 		return
 	end
 	ns.db.layoutInUse = name
 	Layouts.Keep(name)
+	local now = Layouts.InUse()
+	if now and now.name ~= name then
+		ns.db.layoutInUse = now.name
+		Layouts.Keep(now.name)
+		ns.Log("ui", "layouts: saved into %s, but %s is in use: its places are these too", name, now.name)
+	end
 end
 
 -- A new saved layout, account-wide: a copy of the one in use (copy), else of the first preset. Named
