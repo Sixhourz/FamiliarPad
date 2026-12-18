@@ -27,6 +27,7 @@ Plain words: what a player notices, not what the code does.
 
 ### Fixed
 - The game's AddOns list shows FamiliarPad's own logo beside its name, not the game's gear.
+- A new character, or a first login, no longer draws the bar over the experience bar. The bar keeps the bottom edge you placed it at whatever Button Layout a character uses (a taller one grows upward), and it always sits just above the experience bar when that is under it.
 
 ## 1.0.0-beta.4
 A bigger patch: build your own bar (Bar Layout and Customize Bar, with Gryphon Row, Classic and Cross Hotbar ready-made), Peek Map, Edit Mode's Pieces and Layout panel with the game's layouts, Bags On The Side, and Quest Options in the objectives tracker.
