@@ -16,11 +16,17 @@ Plain words: what a player notices, not what the code does.
 - Layouts: switch between the game's Edit Mode layouts from the panel, and make a New, Copy, Rename or Delete one. FamiliarPad's own pieces (the bar, the rings and the rest) keep a place for each layout, also when you switch in the game's own Edit Mode.
 - A saved profile remembers its layout and switches to it when put in.
 - Edit Mode's Snap lines pieces up by their sides as well as their middles: a held piece's left side, middle or right side snaps to the same of any other piece, and its top, middle or bottom the same way, also to the screen's edges. A red line (the game's own Snap line) crosses the screen where it lined up, the piece it lined up with turns red, and the head says which. A D-pad nudge lands on the line without jumping.
+- Peek Map: hold a button for a see-through map of your zone, drawn from the game's own map art and the parts you have explored, with your arrow, your party, the map pin and your tracked quests in the game's own marks. Let go and it is gone. It works in a fight and opens no game window. Put Peek Map (Special actions) on a button; size, opacity, place and Show Quests are on Interface › Minimap Settings.
+- Three more ready-made bar layouts: Gryphon Row (one frame round the buttons, the gryphons at its ends, the experience bar along its bottom), Classic (the game's own keyboard bars, piece for piece at the game's sizes, with the menu and bag buttons, and FamiliarPad's experience bar between the rows) and Cross Hotbar (the four sets with L2 and R2 at the sides, showing their Double Tap set).
+
 
 ### Changed
 - Edit Mode: a piece's Settings is now the left face button with the piece in hand (it was the top one). An All Settings line at its bottom goes to the piece's page in FamiliarPad's window.
 - The bags keep the game's own frame, title and item borders. FamiliarPad adds only the item level on gear and the glow on the item the pointer is on (Interface › Bags › FamiliarPad's Look). Its own frame cut into the bag's picture and its title ran past the band.
 - Main Menu › View Objectives is greyed when the game still holds the tracker with the controller back on the world (after the game's Options on a quest, or the mouse), where it would do nothing. It says to press View, which gives the controller back to the tracker.
+- Classic's rows start with the face buttons, then the D-pad, then L1, R1, L3 and R3, as the keyboard bar's 1 to 4 lead it. L2 and R2 show over its top rows.
+- `/fpad check` has two more lines, Interact Prompt plate and Other plates, which say whether each prompt plate wants to show, shows, and why not.
+
 
 ### Fixed
 - Edit Mode now shows the Target Frame with no target. Pick its box and a sample Target Frame shows in its place, with the Target of Target under it when Interface › Target of Target is on, and both move together, as in the game's own Edit Mode. Your real target is left alone.
@@ -30,6 +36,17 @@ Plain words: what a player notices, not what the code does.
 - The item tooltip no longer covers the bag's item menu (Triangle): it hides while the menu is open and comes back when the pointer moves.
 - `/fpad perf` now also names the add-ons that cost the most a frame just now, and with Debug on the log writes that list every 5 seconds while the bag or another game window has the controller, so a slow moment can be put on the add-on that made it.
 - Quick Bind: holding L1 or R1 to look at its set and letting go without pressing anything no longer picks L1 or R1. Only a quick tap (let go within Hold Time, Keybindings › Config) picks the shoulder itself.
+- Hide Chat: after a chat box opened with the controller lost its focus, chat could stay shown for good (Toggle Chat, Immersion Mode and the setup guide's Hide Chat page did nothing). Chat now hides again a second after the box loses focus.
+- Objectives tracker: sorting no longer re-tracks quests while the world map is open (it froze the game), while a tooltip shows, or while the tracker has the controller; it waits and sorts just after.
+- Quest Options: Focus keeps the list open and turns the row into Stop Focus. It used to close the list, so the next press turned the focus off again.
+- The bar's menu and bag buttons come and go with the bar when its Show is In Combat or Out of Combat. They used to stay put during a fight.
+- A setting a bar layout turns on that you turned off by hand stays off on that character, even after another character's login.
+- Bags On The Side: the column's metal frame fits its width (its corners were drawn far past the column).
+- Customize Bar: moving one piece far out no longer shrinks the whole bar, and backing out of Add Art leaves nothing behind. Add Button puts the new button where its group has room, never on another button.
+
+### Known issues
+- Classic and Gryphon Row draw the experience bar thin when there is little room: one bar, no words.
+- Peek Map: the followed quest's blue area is new and unseen in the game; if the game refuses it, Peek Map shows without it.
 
 ## 1.0.0-beta.3
 A second patch: six pages after the first launch that show what FamiliarPad adds, one sizing rule for every screen, and the window tidied after a review of every screen.
