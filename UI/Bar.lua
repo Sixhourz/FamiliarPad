@@ -2145,14 +2145,14 @@ life.Command("bar", function(args)
 	if word == "test" then
 		local on = Bar.Test()
 		ns.Print(on and "bar test: 96 buttons in 16 groups. Fight for 30 s, then /fpad perf; /fpad bar test again to put yours back."
-			or "bar test: off, your bar layout is back.")
+			or "bar test: off, your Button Layout is back.")
 	elseif word == "reset" then
 		Layouts.Reset()
 		ns.Print("bar: Cross, for every spec.")
 	else
 		ns.Print("bar: %s. /fpad bar reset: Cross; /fpad bar test: the 96-button test bar.", (Layouts.Shown()))
 	end
-end, "the bar layout: reset (Cross), test (96 buttons, for its cost)")
+end, "the Button Layout: reset (Cross), test (96 buttons, for its cost)")
 
 -- Healer {dpad} (Core/Healer.lua): who the next helpful spell goes to, above the D-pad of the
 -- Button bar, grey when dead, offline or out of range; the D-pad's slots follow the switch.

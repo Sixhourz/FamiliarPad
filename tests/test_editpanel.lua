@@ -129,7 +129,7 @@ function Run(ns)
 		table.insert(words, Plain(entry.words))
 		if entry.off then table.insert(off, Plain(entry.words)) end
 	end
-	equal(table.concat(words, ", "), "Modern, Classic, New Layout, Copy Layout, Rename Layout, Delete Layout",
+	equal(table.concat(words, ", "), "Modern, Classic, New Layout, Copy Layout, Rename Layout, Delete Layout, Share Layout, Import Layout",
 		"the game's layouts, then what to do")
 	equal(table.concat(off, ", "), "Rename Layout, Delete Layout", "a preset can't be renamed or deleted")
 	-- New Layout as the game words it (EditModeLayoutManagerUtil.GetNewLayoutText): the plus, never "%s".

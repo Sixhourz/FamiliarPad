@@ -284,7 +284,7 @@ function Run(ns)
 		M.Delete(title)
 	end
 
-	-- 6. Empty is a bar layout too (17 Dec, New Bar Layout; it was refused before): no piece at all, or every
+	-- 6. Empty is a bar layout too (17 Dec, New Button Layout; it was refused before): no piece at all, or every
 	-- button hidden, saves, picks and draws nothing, without an error.
 	local hiddenAll = M.Validate({ pieces = { { kind = "group", id = 1, shows = "", buttons = {
 		{ b = "up", hide = true }, { b = "down", hide = true }, { b = "dleft", hide = true }, { b = "dright", hide = true },

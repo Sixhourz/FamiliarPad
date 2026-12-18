@@ -22,14 +22,19 @@ Steps 2 to 8 are built (8 Dec 2026), tested outside the game only.
 10. Bar Builder (built 16 Dec 2026, tested outside the game only): the on-screen bar drawn from a bar
     layout's pieces (groups, art from the game's gallery, extras), six ready-made ones (Cross, Row, Compact,
     Gryphon Row, Classic, Cross Hotbar), the Bar Layout list on Interface › Bar with Share and Import, and
-    Customize Bar for the pad and the mouse. A bar layout is a bundle: it turns on the settings it needs
-    (Double Tap, Experience Bar › Show) when picked and gives them back after. Requirements and scope:
+    Customize Bar for the pad and the mouse. A bar layout (since 18 Dec a Button Layout) turns on the Double
+    Tap it needs when picked and gives it back after; since 17 Dec it never sets the experience bar. Requirements and scope:
     https://claude.ai/artifact/DDrb81uj8oqGEHbuajsdHz. Boards (mockups, bars page): `#artboard-BarBuilt1Layouts`,
     `#artboard-BarBuilt2List`, `#artboard-BarBuilt3Customize`. The model and its contract: the top of
     `Core/BarLayouts.lua`. Facts that came out of it: docs/facts/look.md (an atlas flipped is cut from its own
     place in its file), docs/facts/game-bars.md (the Menu Buttons and Bag Buttons, a visibility state driver),
     docs/facts/other-features.md (the game's clocks, for Undo),
     and CLAUDE.md rule 11's second written exception (those buttons).
+11. Screen Layout (built 18 Dec 2026, tested outside the game only; spec "Screen Layout" in
+    https://claude.ai/artifact/Tuc9bHUxyTVNTMvw2PXCsQ): Customize Bar is a room of Edit Mode with the rest of
+    the screen still movable (step 1); each Edit Mode layout keeps its Button Layout and the look settings
+    with FamiliarPad's places, Share Layout and Import Layout carry the whole screen as one code (step 2,
+    `Core/ScreenLayouts.lua`); Bar Layout is called Button Layout, Edit Mode's Layout the Screen Layout.
 
 Answered from the game files: snippets get `PlayerInCombat` and `GetGamePadState`
 (`blizzard_restrictedaddonenvironment/restrictedenvironment.lua`, 1.60.1).
