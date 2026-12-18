@@ -56,6 +56,7 @@ Core\Layouts.lua
 Core\BarLayouts.lua
 Core\BarEdit.lua
 Core\BarKeep.lua
+Core\ScreenLayouts.lua
 Core\Nameplates.lua
 Core\QuestMarks.lua
 Core\QuestItems.lua

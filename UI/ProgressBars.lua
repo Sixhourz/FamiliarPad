@@ -795,7 +795,7 @@ function PB.Place()
 end
 
 -- Place: the bar layout's spot, or its own (Edit Mode's) place.
-PB.PLACE_WORDS = { spot = "Bar Layout's Spot", own = "Own Place" }
+PB.PLACE_WORDS = { spot = "Button Layout's Spot", own = "Own Place" }
 function PB.SetPlace(place)
 	ns.db.progress.place = place ~= "spot" and place or nil
 	ns.Log("ui", "progress place = %s", tostring(place))

@@ -253,7 +253,7 @@ local EMPTY_W, EMPTY_H = 360, 90
 local function EmptyWrap()
 	local wrap = st.wraps["bb.empty"]
 	if not wrap then
-		wrap = { id = "bb.empty", own = true, outline = true, tag = true, kind = "empty", name = "Empty Bar Layout" }
+		wrap = { id = "bb.empty", own = true, outline = true, tag = true, kind = "empty", name = "Empty Button Layout" }
 		function wrap.Get()
 			local x, y = Origin()
 			return x, y
@@ -704,7 +704,7 @@ local function RemovePiece(data)
 	Refresh()
 	local line = ("Removed %s. %s puts it back."):format(E.PieceName(data), Glyph("l3"))
 	if data.kind == "group" and Groups(st.layout) == 0 then
-		line = line .. (" No buttons are on this bar layout now: %s Add Piece adds a group."):format(Glyph("top"))
+		line = line .. (" No buttons are on this Button Layout now: %s Add Piece adds a group."):format(Glyph("top"))
 	end
 	Say(line)
 	ns.Log("ui", "builder: removed %s %s", data.kind, tostring(data.id))
@@ -1173,7 +1173,7 @@ local function OpenAddPiece()
 end
 
 local function OpenAllPieces()
-	OpenPanel({ title = "All Pieces", note = "Every piece of this bar layout: groups first, then art. The pointer goes to the one chosen, also when it lies under another piece or is not visible now.",
+	OpenPanel({ title = "All Pieces", note = "Every piece of this Button Layout: groups first, then art. The pointer goes to the one chosen, also when it lies under another piece or is not visible now.",
 		Rows = function()
 			local rows = {}
 			for _, kind in ipairs({ "group", "art", "extra" }) do
@@ -1324,7 +1324,7 @@ local function Screen(piece)
 end
 
 function host.Whose()
-	return st and ("Bar Layout: " .. st.name) or ""
+	return st and ("Button Layout: " .. st.name) or ""
 end
 
 function host.Line(es)
@@ -1338,7 +1338,7 @@ function host.Line(es)
 	end
 	if st and st.depth == "pieces" and not st.panel then
 		if Empty(st.layout) and not st.removed then
-			return ("Nothing on this bar layout yet. %s Add Piece"):format(Glyph("top"))
+			return ("Nothing on this Button Layout yet. %s Add Piece"):format(Glyph("top"))
 		elseif Groups(st.layout) == 0 then
 			-- (Short: the head's title sits between this and the bar layout's name; the sentence is under the
 			-- prompts.)
@@ -1420,7 +1420,7 @@ function AskLeave()
 		screen.Close("back")
 		return
 	end
-	UI.Confirm("No Buttons on This Bar Layout",
+	UI.Confirm("No Buttons on This Button Layout",
 		("%s has no group of buttons, so nothing on your screen shows what the pad's buttons do. The buttons themselves still work, and Customize Bar can add a group later."):format(st.name),
 		"Leave Anyway", function()
 			if st then

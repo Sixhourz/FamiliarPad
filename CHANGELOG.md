@@ -5,7 +5,18 @@ Plain words: what a player notices, not what the code does.
 
 ## Next beta (not released yet)
 
+### Added
+- Screen Layouts: each of Edit Mode's layouts now also keeps the Button Layout in use and the look of the experience bar, the cast bar, the crosshair and the bar's empty slots and pictures, so picking a layout changes the whole screen, and picking the old one brings it all back. Share Layout gives the whole screen as one code; Import Layout adds it as a new layout, fitted to your screen, never over one of yours. Binds, rings and how buttons behave are never in it.
+- Customize Bar inside Edit Mode: RB on the bar goes inside it, and the map, the experience bar and every other piece stay on screen and can still be moved. B goes back out.
+- New Button Layout starts one from nothing. Add Piece adds groups (Both Diamonds, Face Buttons, the D-pad, Row of Eight, Row of Twelve, Grid, or a copy), art by kind, Menu Buttons, Bag Buttons and the Held Buttons Plaque. A group can show {lb} {rb} and {l3} {r3} too (More Buttons).
+- 22 more pictures for the bar, the Diamond Frame, and four more ready-made Button Layouts: Heavy Bronze, Battle Bar, Dragon and Stone Row.
+- The experience bar's Place: on the Button Layout's spot, or its own place. Moving it in Edit Mode chooses its own place.
+
 ### Changed
+- Bar Layout is now called Button Layout, and Edit Mode's Layout is the Screen Layout.
+- Gryphon Row: the frame goes round the buttons only, each in the keyboard bar's slot, with the button pictures under it.
+- The Diamond Frame replaces the old Bar Frame everywhere; a Button Layout of yours that used it gets the Diamond Frame.
+- No Button Layout changes which experience bar shows any more.
 - The game's Input Legend (the list of buttons at the top left) is turned off while FamiliarPad is on, since its lines name the game's own uses of L1, R1, L3 and R3, not yours. It comes back when Gamepad mode is off. To keep it anyway, tick Show Input Legend again in the game's Options › Gamepad: FamiliarPad leaves your choice alone after that.
 - Quick Chat's ring shows each phrase's words in its slice (On my way, Pull now, /wave) instead of a letter picture, so you can read what you're about to say. The one pointed at turns gold. A phrase in any other ring, and the Rings page, show it the same way; spells and items keep their pictures.
 - The Legion Go S picture (Your Controller and the button pictures) is now the real handheld, made from Lenovo's photo, with the two halves on a grip instead of the screen.

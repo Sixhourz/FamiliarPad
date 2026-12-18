@@ -74,3 +74,16 @@ Not known yet (Unseen; each is a line on the in-game list):
 - whether a switch in a fight is refused by the game (FamiliarPad refuses it itself and waits);
 - whether the red guide reads clearly over the game's frames and the boxes, and whether 10 is an easy
   range to stop in with the stick.
+
+## Screen Layouts: what a layout keeps, and its code (18 Dec)
+
+- **Choice.** A Screen Layout is one of the game's Edit Mode layouts plus what FamiliarPad keeps under its
+  name: its own pieces' places (`layoutPlaces`), the Button Layout in use and the look settings
+  (`screenLayouts`, Core/ScreenLayouts.lua). Switching keeps them for the layout left and puts back the new
+  one's. Its code carries the game's pieces as C_EditMode's own layout numbers, not the game's layout text
+  (`C_EditMode.ConvertLayoutInfoToString` is in Forever's API list but unseen in the game). Import adds an
+  account layout through `C_EditMode.SaveLayouts` and `OnLayoutAdded`, never switched to, and fits every
+  place to the screen: one nearer an edge than the middle keeps its distance from that edge.
+  Twin: tests/test_screenlayouts.lua "switching back restores the first exactly"
+  Twin: tests/test_screenlayouts.lua "Import changes no bind, ring or behaviour setting"
+  Twin: tests/test_screenlayouts.lua "4: a place near the right edge keeps its distance from it (500 of 640 -> 820 of 960)"

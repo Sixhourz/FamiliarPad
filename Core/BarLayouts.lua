@@ -688,7 +688,7 @@ local function DoubleTap(which, set)
 	local token = "{" .. which:lower() .. "}"
 	return {
 		key = "doubleTap" .. which, label = "Double Tap " .. token,
-		about = ("This bar layout has a group that shows %s %s, the set held after a tap of %s and a second press. It turned Double Tap %s on, on Keybindings › Config; picking another bar layout puts it back as you had it."):format(token, token, token, token),
+		about = ("This Button Layout has a group that shows %s %s, the set held after a tap of %s and a second press. It turned Double Tap %s on, on Keybindings › Config; picking another Button Layout puts it back as you had it."):format(token, token, token, token),
 		Wants = function(layout) return M.Names(layout, set) and true or nil end,
 		Get = function() return ns.DoubleTapOn and ns.DoubleTapOn(which) or false end,
 		Set = function(value) if ns.SetDoubleTap then ns.SetDoubleTap(which, value) end end,
@@ -840,7 +840,7 @@ end
 
 function M.Pick(name, spec)
 	if not M.Get(name) then
-		return nil, "no bar layout is called that"
+		return nil, "no Button Layout is called that"
 	end
 	local picks = Picks()
 	spec = Spec(spec)
@@ -927,7 +927,7 @@ local function CleanName(name)
 	end
 	for _, ready in ipairs(READY_ORDER) do
 		if ready:lower() == name:lower() then
-			return nil, ready .. " is a ready-made bar layout's name"
+			return nil, ready .. " is a ready-made Button Layout's name"
 		end
 	end
 	return name
@@ -1158,7 +1158,7 @@ end
 
 function M.Validate(layout)
 	if type(layout) ~= "table" then
-		return nil, "it is not a bar layout"
+		return nil, "it is not a Button Layout"
 	end
 	if layout.version ~= nil and layout.version ~= 1 then
 		return nil, ("it is from a newer FamiliarPad (version %s)"):format(tostring(layout.version))
@@ -1249,7 +1249,7 @@ end
 function M.Copy(name, newName)
 	local from = M.Get(name)
 	if not from then
-		return nil, "no bar layout is called that"
+		return nil, "no Button Layout is called that"
 	end
 	local problem
 	if newName then
@@ -1308,11 +1308,11 @@ end
 
 function M.Rename(old, new)
 	if READY[old] then
-		return nil, "a ready-made bar layout can't be renamed"
+		return nil, "a ready-made Button Layout can't be renamed"
 	end
 	local saved = Saved()
 	if not saved[old] then
-		return nil, "no bar layout is called that"
+		return nil, "no Button Layout is called that"
 	end
 	local problem
 	new, problem = CleanName(new)
@@ -1327,17 +1327,27 @@ function M.Rename(old, new)
 	saved[old] = nil
 	saved[new] = layout
 	Repoint(old, new)
+	-- (What is kept by its name goes with it: Leave Anyway's mark, and the Screen Layouts that use it.)
+	local left = ns.db and ns.db.barLeftEmpty
+	if left and left[old] then
+		left[new], left[old] = true, nil
+	end
+	for _, record in pairs(ns.db and ns.db.screenLayouts or {}) do
+		if record.button == old then
+			record.button = new
+		end
+	end
 	Changed(("renamed %s to %s"):format(old, new))
 	return true
 end
 
 function M.Delete(name)
 	if READY[name] then
-		return nil, "a ready-made bar layout can't be deleted"
+		return nil, "a ready-made Button Layout can't be deleted"
 	end
 	local saved = Saved()
 	if not saved[name] then
-		return nil, "no bar layout is called that"
+		return nil, "no Button Layout is called that"
 	end
 	saved[name] = nil
 	local picks = Picks()
@@ -1348,6 +1358,9 @@ function M.Delete(name)
 	end
 	if ns.db and ns.db.barLayoutPick == name then
 		ns.db.barLayoutPick = nil
+	end
+	if ns.db and ns.db.barLeftEmpty then
+		ns.db.barLeftEmpty[name] = nil -- (a new one under that name is asked again)
 	end
 	M.SpecChanged() -- (this character's pick may have gone to Cross: its settings with it)
 	Changed("deleted " .. name)

@@ -191,11 +191,11 @@ local function HeldRows(page)
 			get = function()
 				local value = hold.Get()
 				local words = hold.Text and hold.Text(value) or (value == true and "On") or (value == false and "Off") or tostring(value)
-				return words .. " · Set by This Bar Layout"
+				return words .. " · Set by This Button Layout"
 			end,
 			open = hold.Open, openLabel = hold.Open and "Go To Setting" or nil,
 			about = (hold.about and (hold.about .. "\n\n") or "")
-				.. "This bar layout turned it on. Another bar layout puts it back as you had it, unless you change it meanwhile." })
+				.. "This Button Layout turned it on. Another Button Layout puts it back as you had it, unless you change it meanwhile." })
 	end
 	return rows
 end
@@ -222,7 +222,7 @@ end
 
 local function BarLayoutRows(page)
 	local bar = {
-		label = "Bar Layout", kind = "choice", width = 200, default = "Cross",
+		label = "Button Layout", kind = "choice", width = 200, default = "Cross",
 		choicesFn = LayoutChoices, choices = LayoutChoices(),
 		get = function() return (Layouts.Current()) end,
 		set = function(name)
@@ -248,7 +248,7 @@ local function BarLayoutRows(page)
 			end
 			builder.Open()
 		end,
-		about = "Opens the bar on your screen to change it: groups, their buttons, art. A ready-made bar layout is copied first and never changed." })
+		about = "Opens the bar on your screen to change it: groups, their buttons, art. A ready-made Button Layout is copied first and never changed." })
 	table.insert(rows, { label = "Undo", kind = "text", indent = true, follows = true,
 		shown = function() return ns.BarKeep.UndoLeft() ~= nil end,
 		get = UndoText, openLabel = "Undo",
@@ -256,10 +256,10 @@ local function BarLayoutRows(page)
 			local _, why = ns.BarKeep.UndoLeft()
 			if ns.BarKeep.Undo() then
 				Again(page)
-				UI.ShowResult(page, ("Undone: %s. The bar layout is as it was before."):format(why or "the change"))
+				UI.ShowResult(page, ("Undone: %s. The Button Layout is as it was before."):format(why or "the change"))
 			end
 		end,
-		about = "Puts the bar layout back as it was before the last Customize Bar, Delete or Import. Here for 10 minutes, on this character." })
+		about = "Puts the Button Layout back as it was before the last Customize Bar, Delete or Import. Here for 10 minutes, on this character." })
 	table.insert(rows, { label = "Quick Bind", kind = "text", get = function() return "Open \226\128\186" end,
 		open = function() UI.QuickBind.Enter({ back = page }) end,
 		about = "Changes what a slot does, on the bar as it is. The same Quick Bind as on Keybindings." })
@@ -270,7 +270,7 @@ local function BarLayoutRows(page)
 			Layouts.SetUsedBy(mode)
 			Again(page)
 		end,
-		about = "Every Spec: one bar layout for all of this character's specs.\nThis Spec Only: this spec keeps its own; the others stay on the shared one." })
+		about = "Every Spec: one Button Layout for all of this character's specs.\nThis Spec Only: this spec keeps its own; the others stay on the shared one." })
 	return rows
 end
 
@@ -287,9 +287,9 @@ local function YourRows(page)
 	return {
 		-- (A bar layout from nothing: named, saved empty, kept for Undo as Duplicate's is, picked, and opened in
 		-- Customize Bar, where Add Piece opens by itself.)
-		{ label = "New Bar Layout", kind = "text", get = function() return "Start Empty \226\128\186" end,
+		{ label = "New Button Layout", kind = "text", get = function() return "Start Empty \226\128\186" end,
 			open = function()
-				UI.AskName("New Bar Layout", "A name for it, then {bottom} (or Enter). It starts empty, and Customize Bar opens on it.",
+				UI.AskName("New Button Layout", "A name for it, then {bottom} (or Enter). It starts empty, and Customize Bar opens on it.",
 					ns.BarKeep.FreeName("My Bar"), function(text)
 						local _, from = Mine()
 						local name = ns.BarKeep.FreeName(text ~= "" and text or "My Bar")
@@ -299,7 +299,7 @@ local function YourRows(page)
 						end
 						-- (A refused save leaves the earlier Undo as it was.)
 						local undoWas = ns.char.barUndo
-						ns.BarKeep.Before("New Bar Layout", from)
+						ns.BarKeep.Before("New Button Layout", from)
 						local ok, why = Layouts.Save(name, { version = 1, pieces = {} })
 						if not ok then
 							ns.char.barUndo = undoWas
@@ -315,7 +315,7 @@ local function YourRows(page)
 						end
 					end, "Create", Layouts.LIMITS.name)
 			end,
-			about = "A bar layout of your own, from nothing. Name it, and Customize Bar opens on it to add groups, art and extras. A name in use is never replaced. Undo takes it away for 10 minutes." },
+			about = "A Button Layout of your own, from nothing. Name it, and Customize Bar opens on it to add groups, art and extras. A name in use is never replaced. Undo takes it away for 10 minutes." },
 		{ label = "Duplicate", kind = "text", get = Name,
 			open = function()
 				local _, from = Mine()
@@ -333,27 +333,27 @@ local function YourRows(page)
 				Again(page)
 				UI.ShowResult(page, ("Duplicated %s as %s, now in use. Rename gives it your own name."):format(from, copy))
 			end,
-			about = "A copy of the bar layout in use, kept as yours and used at once. Rename it, change it with Customize Bar; the one it came from stays as it is." },
+			about = "A copy of the Button Layout in use, kept as yours and used at once. Rename it, change it with Customize Bar; the one it came from stays as it is." },
 		{ label = "Rename", kind = "text", shown = Own, get = Name,
 			open = function()
 				local _, old = Mine()
-				UI.AskName("Rename Bar Layout", "A name of yours for this bar layout, then {bottom} (or Enter).", old, function(text)
+				UI.AskName("Rename Button Layout", "A name of yours for this Button Layout, then {bottom} (or Enter).", old, function(text)
 					local ok, why = Layouts.Rename(old, text)
 					Again(page)
 					UI.ShowResult(page, ok and ("Renamed %s to %s."):format(old, (Layouts.Current())) or ("Not renamed: %s."):format(why))
 				end, "Save", Layouts.LIMITS.name)
 			end,
-			about = "Gives this bar layout a name of yours, up to 32 letters. Every spec using it keeps it." },
+			about = "Gives this Button Layout a name of yours, up to 32 letters. Every spec using it keeps it." },
 		{ label = "Share", kind = "text", shown = Own, get = function() return "Show Code \226\128\186" end,
 			open = function()
 				local _, name = Mine()
 				UI.ShowText("Share: " .. name, ns.BarKeep.Code(name),
 					"The code is selected: copy it with Ctrl+C (on a Steam Deck, the Steam keyboard's copy). The game gives add-ons no clipboard, so the pad alone can't copy it.")
 			end,
-			about = "This bar layout as a code to copy: its name, pieces and their settings. No spells, no character." },
+			about = "This Button Layout as a code to copy: its name, pieces and their settings. No spells, no character." },
 		{ label = "Import", kind = "text", get = function() return "Paste Code \226\128\186" end,
 			open = function()
-				UI.AskText("Import a Bar Layout", "Paste a FamiliarPad bar layout's code, then {bottom} (or Enter). Ctrl+V pastes.", function(text)
+				UI.AskText("Import a Button Layout", "Paste a FamiliarPad Button Layout's code, then {bottom} (or Enter). Ctrl+V pastes.", function(text)
 					local name, why, next = ns.BarKeep.Import(text)
 					Again(page)
 					if name then
@@ -367,7 +367,7 @@ local function YourRows(page)
 		{ label = "Delete", kind = "text", shown = Own, get = Name,
 			open = function()
 				local _, name = Mine()
-				UI.Confirm("Delete Bar Layout", ("Delete %s? Every spec using it goes back to Cross. Undo brings it back for 10 minutes."):format(name),
+				UI.Confirm("Delete Button Layout", ("Delete %s? Every spec using it goes back to Cross. Undo brings it back for 10 minutes."):format(name),
 					"Delete", function()
 						ns.BarKeep.Before("Delete", name)
 						Layouts.Delete(name)
@@ -376,7 +376,7 @@ local function YourRows(page)
 						UI.ShowResult(page, ("Deleted %s. Undo brings it back."):format(name))
 					end)
 			end,
-			about = "Deletes this bar layout. Every spec using it goes back to Cross. Undo brings it back for 10 minutes." },
+			about = "Deletes this Button Layout. Every spec using it goes back to Cross. Undo brings it back for 10 minutes." },
 	}
 end
 
@@ -397,7 +397,7 @@ UI.AddPage({
 	section = "Interface",
 	tab = "Bar",
 	title = "Bar",
-	sub = "FamiliarPad's bar: pick a bar layout, or build your own from groups and art.",
+	sub = "FamiliarPad's bar: pick a Button Layout, or build your own from groups and art.",
 	Show = function(page)
 		if page.layoutRow then
 			Again(page) -- (a change made elsewhere, Customize Bar or a profile, read again)
@@ -457,7 +457,7 @@ UI.AddPage({
 		UI.StandardPage(page, frame, {
 			{
 				{ "Bar", BarLayoutRows(page) },
-				{ "Your Bar Layouts", YourRows(page) },
+				{ "Your Button Layouts", YourRows(page) },
 				{ "Look", {
 					Row("slider", "Size", "scale", "How big the bar is. Edit Mode moves it and can show it only in or out of combat.",
 						{ min = 0.5, max = 2, step = 0.05, format = Times }),
@@ -505,8 +505,8 @@ UI.AddPage({
 						{ choices = { { "padline", "FamiliarPad Bars" }, { "game", "The Game's Bars" } } }),
 					-- (Only while the bar layout in use offers the experience bar a spot: Classic, Gryphon Row.)
 					ProgressRow("choice", "Place", "place",
-						"Bar Layout's Spot: the place the bar layout in use keeps for it, following the bar. Own Place: where you put it in Edit Mode. Moving it there chooses Own Place.",
-						{ choices = { { "spot", "Bar Layout's Spot" }, { "own", "Own Place" } }, width = 200,
+						"Button Layout's Spot: the place the Button Layout in use keeps for it, following the bar. Own Place: where you put it in Edit Mode. Moving it there chooses Own Place.",
+						{ choices = { { "spot", "Button Layout's Spot" }, { "own", "Own Place" } }, width = 200,
 							shown = function() return UI.ProgressBars.Spot() ~= nil end }),
 					ProgressRow("choice", "Style", "style",
 						"Bars: under FamiliarPad's bar, in the game's bar art. Rings: experience round your level left of FamiliarPad's bar, reputation right of it.",
