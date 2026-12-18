@@ -17,10 +17,13 @@ kept in step with this file.
 | Source | the GitHub repo, once it is public |
 | Issues | the GitHub repo's Issues, once it is public |
 | Logo | 400 x 400 PNG, the wheel and controller (project files `Padline/icon-sketches/round7/logo-icon-400.png`) (OLD_NAME_OK: a folder name) |
-| Screenshots | the five in "Screenshots" below, taken in the game |
+| Screenshots | taken in the game and framed with `tools/frame_shot.py`: shot list and steps in `docs/SCREENSHOTS.md` |
 | Release type | set by the tag: `v0.1.0-beta`, `v1.0.0-beta.1` upload a Beta, `v1.0.0` a Release (`.github/workflows/release.yml`) |
 
 ## Screenshots
+
+The current shot list, how to take each one and how they are framed are in `docs/SCREENSHOTS.md`.
+The five below were the first picks.
 
 Taken in the game at 1920 x 1080, UI scale as played, the PlayStation or Xbox pictures, no other
 add-ons' windows in view, a character name that is not the author's. Each line names the mockup
