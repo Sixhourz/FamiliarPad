@@ -1107,6 +1107,11 @@ function Bar.Place()
 	end
 	root:SetScale(scale)
 	root:SetShown(Bar.Wanted())
+	-- (The experience bar on its place again once the bar's size and fit are set: laid only from the extras'
+	-- places it kept the size before the fit, on a screen narrower than the bar.)
+	if UI.ProgressBars and UI.ProgressBars.Place then
+		UI.ProgressBars.Place()
+	end
 	-- (The menu and bag buttons over their places: UI/BarButtons.lua, after a fight if in one.)
 	if UI.BarButtons then
 		UI.BarButtons.Follow()

@@ -605,6 +605,18 @@ function Run(ns)
 			check(left >= -0.5 and right <= size[1] + 0.5, ("%s fits %dx%d"):format(name, size[1], size[2]))
 		end
 	end
+	-- (Review, 18 Dec: on a screen narrower than Classic the experience bar kept the size before the fit.)
+	MOCK.uiParentSize = { 1280, 800 }
+	Use("Classic")
+	Settle()
+	local place = Bar.extras.experienceHolder
+	local frame = ns.UI.ProgressBars.Frame()
+	local k = place:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	local kf = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	check(Bar.root:GetScale() < 1 and math.abs(frame:GetLeft() * kf - place:GetLeft() * k) < 1
+		and math.abs(frame:GetRight() * kf - place:GetRight() * k) < 1 and math.abs(frame:GetHeight() * kf - place:GetHeight() * k) < 1,
+		("1280x800: the experience bar shrinks with Classic (%.0f..%.0f, its place %.0f..%.0f)"):format(frame:GetLeft() * kf,
+		frame:GetRight() * kf, place:GetLeft() * k, place:GetRight() * k))
 	MOCK.uiParentSize = { 1920, 1080 }
 	M.Reset()
 	Bar.Apply()

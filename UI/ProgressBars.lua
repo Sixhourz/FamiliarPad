@@ -584,7 +584,8 @@ PB.Thin = function() return (Thin()) end
 function PB.Size()
 	local _, place = Thin()
 	if thin then
-		return place:GetWidth() * place:GetEffectiveScale() / root:GetEffectiveScale(), place:GetHeight()
+		local k = place:GetEffectiveScale() / root:GetEffectiveScale()
+		return place:GetWidth() * k, place:GetHeight() * k
 	end
 	local heights = Heights()
 	local total = PAD * 2
@@ -768,6 +769,8 @@ function PB.Place()
 	local place = OnBar()
 	if place then
 		root:SetPoint("BOTTOM", place, "BOTTOM", 0, 0)
+		-- (Sized to the place at once, shown or not: the bar's fit may have changed since.)
+		root:SetSize(PB.Size())
 		if root:IsShown() then
 			DrawBars()
 		end
