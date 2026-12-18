@@ -1221,12 +1221,12 @@ ns.OwnPiece({
 	dims = {
 		step = 4,
 		Forget = function() end, -- (its size is FamiliarPad's own: nothing read from the game's layout to forget)
-		{ label = "Width", get = function() return Set("width") end,
+		{ label = "Width", shown = function() return OnBar() == nil end, get = function() return Set("width") end,
 			set = function(value)
 				ns.db.progress.width = math.max(WIDTH_MIN, math.min(WIDTH_MAX, math.floor(value + 0.5)))
 				PB.Draw()
 			end },
-		{ label = "Height", get = function() return Set("height") end,
+		{ label = "Height", shown = function() return OnBar() == nil end, get = function() return Set("height") end,
 			set = function(value)
 				ns.db.progress.height = SnapHeight(value)
 				PB.Draw()

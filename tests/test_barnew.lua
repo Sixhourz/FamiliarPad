@@ -506,6 +506,37 @@ function Run(ns)
 	local _, sy = ns.MiddleOf(spot)
 	check(math.abs(ny - sy) < 2, "the bar moved: the experience bar with it")
 	barPiece.Set(barPiece, bx, by)
+	Settle()
+	-- In Edit Mode: a move then Put Back leaves Place as it was; the Place row moves the box with the bar.
+	check(EM.Enter(), "Edit Mode opens on Classic")
+	EM.Focus("progress")
+	MOCK.Pad("PAD1")
+	EM.MoveBy(0, 80, true)
+	equal(ns.db.progress.place, "own", "moved off the spot: Own Place")
+	MOCK.Pad("PAD2")
+	Settle()
+	check(ns.db.progress.place == nil and PB.OnBar() ~= nil, "Put Back: on the bar layout's spot again, following the bar")
+	MOCK.Pad("PAD1")
+	MOCK.Pad("PAD3")
+	local function OptionRow(label)
+		for index, row in ipairs(EM.State().options.rows) do
+			if row.label == label then return index end
+		end
+	end
+	check(OptionRow("Width") == nil and OptionRow("Height") == nil, "on the spot: no Width or Height, the spot's size")
+	EM.State().options.at = OptionRow("Place")
+	MOCK.Pad("PADDRIGHT")
+	Settle()
+	equal(ns.db.progress.place, "own", "the Place row: Own Place")
+	local px, py = ns.MiddleOf(PB.Frame())
+	local held = EM.State().held
+	check(math.abs(EM.State().places[held][1] - px) < 1 and math.abs(EM.State().places[held][2] - py) < 1,
+		("the box goes where the Place row put it (%.0f, %.0f)"):format(px, py))
+	check(OptionRow("Width") ~= nil, "Own Place: Width again")
+	equal(EM.State().options.rows[EM.State().options.at].label, "Place", "the pointer stays on Place")
+	EM.Leave(true)
+	Settle()
+	check(ns.db.progress.place == nil and PB.OnBar() ~= nil, "Exit: on the spot, as before")
 	-- On Interface › Bar: Place beside the experience bar's rows, only while a spot is offered.
 	UI.Open("Interface", "Bar")
 	page = UI.CurrentPage()
@@ -573,4 +604,24 @@ function Run(ns)
 	UI.FitAgain()
 	M.Pick("Row")
 	M.Delete("Lists")
+
+	-- New Bar Layout refused (a save the model turns down): the earlier Undo is left as it was.
+	if EM.State() then EM.Leave(true) end
+	K.Before("Duplicate", "Row")
+	local undoWas = ns.char.barUndo
+	check(undoWas ~= nil, "an Undo to keep")
+	local realSave = M.Save
+	M.Save = function() return nil, "a test refusal" end
+	UI.Open("Interface", "Bar")
+	local page2 = UI.CurrentPage()
+	page2:Show()
+	Find(page2, "New Bar Layout").open()
+	local box2 = UI.TextBox()
+	box2.name:SetText("Refused")
+	box2.name:GetScript("OnEnterPressed")(box2.name)
+	Settle()
+	M.Save = realSave
+	check(M.Get("Refused") == nil, "refused: nothing made")
+	check(ns.char.barUndo == undoWas, "a refused New Bar Layout leaves the earlier Undo as it was")
+	if UI.WindowScreen.IsOpen() then UI.Toggle() end
 end

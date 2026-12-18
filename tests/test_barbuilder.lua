@@ -378,7 +378,11 @@ function Run(ns)
 	equal(Count(M.Get("Compact (Custom)"), "group"), 0, "and it has no group")
 	equal(Count(M.Get("Compact"), "group"), 1, "Compact itself keeps its group")
 	contains(Said(), "No buttons are on this bar layout now", "it says no buttons are left")
-	contains(EM.Overlay().head.line:GetText() or "", "No buttons on this bar layout", "the head's line says so")
+	local head = EM.Overlay().head
+	contains(head.line:GetText() or "", "No Buttons", "the head's line says so, short")
+	check(head.title:GetRight() <= head.line:GetLeft() and head.title:GetLeft() >= head.whose:GetRight(),
+		("at 1280x800 the head's title clears its line (%.0f..%.0f, line from %.0f)"):format(head.title:GetLeft(),
+			head.title:GetRight(), head.line:GetLeft()))
 	MOCK.Pad("PADLSTICK")
 	Settle()
 	equal(Count(M.Get("Compact (Custom)"), "group"), 1, "L3: Undo Remove puts it back")
@@ -406,6 +410,9 @@ function Run(ns)
 	check(not UI.ConfirmShown() and not B.IsOpen(), "Leave Anyway: Customize Bar closes")
 	equal((M.Current()), "Compact (Custom)", "the bar layout with no buttons is the one in use")
 	equal(Count(M.Get("Compact (Custom)"), "group"), 0, "kept as it is")
+	check(B.Open(), "open again on it")
+	MOCK.Pad("PAD2")
+	check(not UI.ConfirmShown() and not B.IsOpen(), "asked once: Leave Anyway is kept for this bar layout")
 	M.Pick("Compact")
 	M.Delete("Compact (Custom)")
 

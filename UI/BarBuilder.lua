@@ -1340,7 +1340,9 @@ function host.Line(es)
 		if Empty(st.layout) and not st.removed then
 			return ("Nothing on this bar layout yet. %s Add Piece"):format(Glyph("top"))
 		elseif Groups(st.layout) == 0 then
-			text = ("No buttons on this bar layout. %s Add Piece adds a group · %s"):format(Glyph("top"), text)
+			-- (Short: the head's title sits between this and the bar layout's name; the sentence is under the
+			-- prompts.)
+			text = ("No Buttons · %s"):format(text)
 		end
 	end
 	if st and st.preview then
@@ -1409,13 +1411,21 @@ local function UndoRemove()
 	end
 end
 
--- Leaving with no group of buttons: asked, over Customize Bar, each time; Cancel stays, Leave Anyway keeps the
+-- Leaving with no group of buttons: asked, over Customize Bar, once a bar layout; Cancel stays, Leave Anyway keeps the
 -- bar layout as it is.
 function AskLeave()
+	-- (Asked once: Leave Anyway is kept for that bar layout until it has a group again.)
+	local kept = ns.db.barLeftEmpty
+	if kept and kept[st.name] then
+		screen.Close("back")
+		return
+	end
 	UI.Confirm("No Buttons on This Bar Layout",
 		("%s has no group of buttons, so nothing on your screen shows what the pad's buttons do. The buttons themselves still work, and Customize Bar can add a group later."):format(st.name),
 		"Leave Anyway", function()
 			if st then
+				ns.db.barLeftEmpty = ns.db.barLeftEmpty or {}
+				ns.db.barLeftEmpty[st.name] = true
 				ns.Log("ui", "builder: left with no group (%s)", st.name)
 				screen.Close("back")
 			end
@@ -1506,6 +1516,12 @@ function host.Closed()
 	end
 	Commit()
 	st = nil
+	if ns.db.barLeftEmpty and Groups(was.layout) > 0 then
+		ns.db.barLeftEmpty[was.name] = nil -- (a group again: the next time it has none, asked again)
+		if next(ns.db.barLeftEmpty) == nil then
+			ns.db.barLeftEmpty = nil
+		end
+	end
 	if panel then
 		panel:Hide()
 	end

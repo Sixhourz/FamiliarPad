@@ -482,8 +482,11 @@ local function OptionRows(piece)
 	end
 	-- (A piece the game sizes by width and height: the Chat Frame.)
 	for index, dim in ipairs(piece.dims or {}) do
-		table.insert(rows, { label = dim.label, get = function() return ("%d"):format(dim.get()) end,
-			change = function(by) EditMode.ResizeDim(index, by * (dim.step or piece.dims.step)) end })
+		-- (Not while its size is another's: the Experience Bar on a bar layout's spot.)
+		if not dim.shown or dim.shown() then
+			table.insert(rows, { label = dim.label, get = function() return ("%d"):format(dim.get()) end,
+				change = function(by) EditMode.ResizeDim(index, by * (dim.step or piece.dims.step)) end })
+		end
 	end
 	table.insert(rows, { label = "Position X", get = function() return Signed(state.places[piece][1]) end,
 		change = function(by) EditMode.MoveBy(by, 0, true) end })
@@ -495,6 +498,16 @@ local function OptionRows(piece)
 			table.insert(rows, { label = own.label, get = own.get, change = function(by)
 				own.change(by)
 				state.changes = state.changes + 1
+				-- (A row that moves or sizes the piece, Place: its box and rows from where it now is.)
+				state.places[piece] = { piece:Get() }
+				if state.options then
+					local at = state.options.at
+					state.options.rows = OptionRows(piece)
+					for index, row in ipairs(state.options.rows) do
+						if row.label == own.label then at = index end
+					end
+					state.options.at = at
+				end
 			end })
 		end
 	end
@@ -858,7 +871,7 @@ local function PickUp()
 	end
 	state.held = piece
 	state.start = { state.places[piece][1], state.places[piece][2], piece.scale and piece.scale.get(), state.moved[piece],
-		piece.dims and { piece.dims[1].get(), piece.dims[2].get() } }
+		piece.dims and { piece.dims[1].get(), piece.dims[2].get() }, piece.Remember and piece.Remember() }
 	state.raw = nil
 	local box, ghost = state.boxes[piece], state.boxes[piece].ghost
 	-- (The ghost is the box as it was, clipped to the screen like the box.)
@@ -884,6 +897,11 @@ function PutDown(back)
 		end
 		Place(piece, state.start[1], state.start[2], true)
 		state.moved[piece] = state.start[4]
+		-- (A piece's own settings as at pick up: a move that switched the Experience Bar to Own Place, put back.)
+		if state.start[6] ~= nil and piece.Restore then
+			piece.Restore(state.start[6])
+			state.places[piece] = { piece:Get() }
+		end
 	elseif state.places[piece][1] ~= state.start[1] or state.places[piece][2] ~= state.start[2]
 		or (piece.scale and piece.scale.get() ~= state.start[3])
 		or (piece.dims and (piece.dims[1].get() ~= state.start[5][1] or piece.dims[2].get() ~= state.start[5][2])) then
