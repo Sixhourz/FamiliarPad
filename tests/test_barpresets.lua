@@ -298,8 +298,19 @@ function Run(ns)
 	check(not xp.medal:IsShown(), "thin: no level plate")
 	-- (In game, 17 Dec: "the experience bar isn't the classic one". Thin, it is the game's own keyboard bar's
 	-- look, Forever's "-Camelot" atlases.)
-	check(xp.classic and xp.classic:IsShown() and xp.classic.edge:GetAtlas() == "UI-HUD-ExperienceBar-Frame-Camelot"
-		and xp.classic.back:GetAtlas() == "UI-HUD-ExperienceBar-Background-Camelot", "thin: the game's keyboard experience bar")
+	check(xp.classic and xp.classic:IsShown() and xp.classic.back:GetAtlas() == "UI-HUD-ExperienceBar-Background-Camelot"
+		and #xp.classic.marks == 19 and xp.classic.marks[1]:GetAtlas() == "UI-HUD-ExperienceBar-Divider" and not xp.classic.edge,
+		"thin: the game's keyboard experience bar, its 20 segments, no frame round it")
+	-- (The author, 18 Dec: L2 and R2 centred over their top rows.)
+	for set, spot in pairs({ LT = "lt", RT = "rt" }) do
+		local row = Bar.bars[set]
+		local trigger = row.triggers[1]
+		check(trigger and trigger:IsShown() and trigger.spot == spot, "a picture of " .. spot .. " with its row")
+		local tl, tr, _, tb = At(trigger)
+		local rl, rr, rt = At(row.slots.left)
+		local _, r12 = At(row.slots.r3)
+		check(tb > rt and math.abs((tl + tr) / 2 - (rl + r12) / 2) < 0.5, spot .. ": centred over its row")
+	end
 	-- (In game, 17 Dec: Classic couldn't go to the screen's bottom, its box reaching past its lowest piece.)
 	local lowest = math.huge
 	for _, art in ipairs(Bar.arts) do

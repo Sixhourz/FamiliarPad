@@ -568,8 +568,9 @@ local function OnBar()
 end
 PB.OnBar = OnBar
 
--- The game's keyboard experience bar (Forever's own "-Camelot" atlases), drawn when the bars are thin.
-PB.CLASSIC = { back = "UI-HUD-ExperienceBar-Background-Camelot", frame = "UI-HUD-ExperienceBar-Frame-Camelot",
+-- The game's keyboard experience bar (Forever's own "-Camelot" atlases and its segment mark), drawn when
+-- the bars are thin; without the frame round it.
+PB.CLASSIC = { back = "UI-HUD-ExperienceBar-Background-Camelot", mark = "UI-HUD-ExperienceBar-Divider", segments = 20,
 	xp = "UI-HUD-ExperienceBar-Fill-Experience-Camelot", rested = "UI-HUD-ExperienceBar-Fill-Rested-Camelot",
 	rep = "UI-HUD-ExperienceBar-Fill-Reputation-Camelot" }
 
@@ -613,7 +614,7 @@ local function DrawBars()
 	if thin then
 		-- (Thin: the game's own keyboard experience bar, Forever's art (the "-Camelot" atlases the game's
 		-- status bars draw, AtlasInfo.lua): its background, the rested and the gained fill cut to their
-		-- share, its frame with the segments over them. Experience, else reputation; no words.)
+		-- share, the segment marks over them. Experience, else reputation; no words.)
 		for _, kind in ipairs({ "xp", "rep", "pet" }) do
 			root.rows[kind]:Hide()
 		end
@@ -626,13 +627,22 @@ local function DrawBars()
 			look.back:SetAllPoints()
 			look.rested = look:CreateTexture(nil, "ARTWORK", nil, 1)
 			look.fill = look:CreateTexture(nil, "ARTWORK", nil, 2)
-			look.edge = look:CreateTexture(nil, "OVERLAY")
-			look.edge:SetAllPoints()
+			-- (No frame round it: the game's segment marks alone, 20 segments as STATUS_BAR_NUM_SEGMENTS,
+			-- each mark StatusBarDividerTemplate's 3 wide.)
+			look.marks = {}
+			for index = 1, PB.CLASSIC.segments - 1 do
+				look.marks[index] = look:CreateTexture(nil, "OVERLAY")
+			end
 			root.classic = look
 		end
 		look:Show()
 		look.back:SetAtlas(PB.CLASSIC.back)
-		look.edge:SetAtlas(PB.CLASSIC.frame)
+		for index, mark in ipairs(look.marks) do
+			mark:SetAtlas(PB.CLASSIC.mark)
+			mark:SetSize(3, height)
+			mark:ClearAllPoints()
+			mark:SetPoint("CENTER", look, "LEFT", width * index / PB.CLASSIC.segments, 0)
+		end
 		local kind = model.xp and "xp" or model.rep and "rep" or nil
 		if kind then
 			Cut(look.fill, look, kind == "xp" and PB.CLASSIC.xp or PB.CLASSIC.rep, Colour(kind), shown[kind])

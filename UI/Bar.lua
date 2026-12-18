@@ -524,7 +524,7 @@ local TRIGGER_SETS = {
 	LTRT = { { "both1", "L", -20, { LTRT = true } }, { "both2", "R", 20, { LTRT = true } } },
 }
 TRIGGER_SETS.LTLT, TRIGGER_SETS.RTRT = TRIGGER_SETS.LT, TRIGGER_SETS.RT
-local function FaceTriggers(bar, set, on)
+local function FaceTriggers(bar, set, on, above)
 	for _, trigger in ipairs(bar.triggers) do
 		trigger:Hide()
 	end
@@ -542,6 +542,9 @@ local function FaceTriggers(bar, set, on)
 			bar.triggerSet[info[1]] = trigger
 		end
 		trigger.key, trigger.lights = info[1], info[4]
+		-- (Forever's place under the bar, or centred over the group's buttons.)
+		trigger:ClearAllPoints()
+		trigger:SetPoint("CENTER", bar, "CENTER", info[3], above and above or -35)
 		-- (A face of its own for a Double Tap set: the trigger's picture twice, always.)
 		local double = DOUBLE_TAP_SIDE[set] ~= nil
 		trigger.double = double or nil
@@ -559,8 +562,9 @@ local function FaceTriggers(bar, set, on)
 		if not bar.plus then
 			bar.plus = Atlas(bar:CreateTexture(nil, "ARTWORK"), ns.GLYPH_PLUS)
 			bar.plus:SetSize(8, 8)
-			bar.plus:SetPoint("CENTER", bar, "CENTER", 0, -35)
 		end
+		bar.plus:ClearAllPoints()
+		bar.plus:SetPoint("CENTER", bar, "CENTER", 0, above and above or -35)
 		bar.plus:Show()
 	end
 end
@@ -661,7 +665,15 @@ local function Build(view)
 				bar:ClearAllPoints()
 				bar:SetPoint("CENTER", root, "CENTER", (piece.x or 0) / size, (piece.y or 0) / size)
 				FaceSlots(bar, piece)
-				FaceTriggers(bar, set, piece.heldPicture ~= false)
+				local above
+				if piece.heldPicture == "above" then
+					local reach = 0
+					for _, button in ipairs(Layouts.Buttons(piece)) do
+						reach = math.max(reach, button.y or 0)
+					end
+					above = reach + 16 + 4 + 12 -- (half a slot, a gap, half the picture)
+				end
+				FaceTriggers(bar, set, piece.heldPicture ~= false, above)
 				table.insert(faces, bar)
 				bars[set] = bars[set] or bar
 			end
