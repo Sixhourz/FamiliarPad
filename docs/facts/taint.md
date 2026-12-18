@@ -52,7 +52,8 @@
   "(secret)", and the session's lines leave out a secret one.
   Twin: tests/test_log.lua "a secret value is written as (secret), so the line stays readable".
 - **Seen** (the author's log, 18 Dec 9:35 AM CT, build 71542; project files ingame-2026-12-18
-  FamiliarPad-1537Z-secret.lua). `UnitGUID("target")` can be secret out of a fight: comparing it with
+  FamiliarPad-1537Z-secret.lua; in a dungeon, in a group of 5). `UnitGUID` of an enemy NPC (target, soft
+  enemy) can be secret out of a fight; a party member's was not. Comparing it with
   the last one (`guid == last`) failed, "attempt to compare local 'guid' (a secret string value)". A GUID
   is asked with `ns.Secret` first; a secret one is never compared, split or kept.
   Twin: tests/test_questitems.lua "a secret GUID is never compared: no line, as the unit can't be told new".
