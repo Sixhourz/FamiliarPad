@@ -258,7 +258,7 @@ function Plate.New(spec)
 	-- it has one (ns.PromptShows).
 	function self.Now()
 		if wanted and spec.On() then
-			return spec.sample
+			return type(wanted) == "table" and wanted or spec.sample
 		end
 		local now = self.Wanted()
 		if now and not ns.PromptShows(spec.kind, Plate.Wanting()) then
@@ -316,9 +316,10 @@ function Plate.New(spec)
 		end
 	end
 
-	-- The Interact page's Live Preview, while this plate's row is the one in view.
-	function self.Preview(on)
-		wanted = on or nil
+	-- The Interact page's Live Preview, while this plate's row is the one in view. sample: another of
+	-- its lines to show instead of spec.sample (New Spell Prompt on New Rank's plate).
+	function self.Preview(on, sample)
+		wanted = on and (sample or true) or nil
 		self.Update()
 		if frame and not self.Now() then
 			HideNow(frame)

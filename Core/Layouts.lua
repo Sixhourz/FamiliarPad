@@ -66,7 +66,9 @@ local function OwnPieces()
 	return list
 end
 
-function Layouts.Keep(name)
+-- mine: false when the layout in use was last set by another character (this one's login): its places and
+-- look are kept, but not the Button Layout, which is this character's own pick (Core/ScreenLayouts.lua).
+function Layouts.Keep(name, mine)
 	if not name then
 		return
 	end
@@ -75,16 +77,16 @@ function Layouts.Keep(name)
 		places[piece.id] = ns.CopyTable(piece.Remember())
 	end
 	ns.db.layoutPlaces[name] = places
-	ns.ScreenLayouts.Keep(name) -- (and its Button Layout and look: a Screen Layout, Core/ScreenLayouts.lua)
+	ns.ScreenLayouts.Keep(name, mine ~= false) -- (and its Button Layout and look: a Screen Layout)
 end
 
-local function PutBack(name)
+local function PutBack(name, mine)
 	local places = name and ns.db.layoutPlaces[name]
 	if InCombatLockdown() then
 		return false
 	end
 	-- (Its look and Button Layout first: a Button Layout's spot is where a piece's place may say to sit.)
-	local screen = ns.ScreenLayouts.PutBack(name)
+	local screen = ns.ScreenLayouts.PutBack(name, mine ~= false)
 	if not places then
 		return screen
 	end
@@ -108,13 +110,18 @@ function Layouts.Follow()
 	local name = now and now.name
 	local before = ns.db.layoutInUse
 	if not name or name == before then
+		ns.db.layoutInUseBy = ns.CharacterKey()
 		return
 	end
+	-- (Account-wide, but a Button Layout is each character's: a layout left by another character, seen at this
+	-- one's login, keeps and puts back places and look only, never this character's pick.)
+	local mine = ns.db.layoutInUseBy == nil or ns.db.layoutInUseBy == ns.CharacterKey()
 	if before then
-		Layouts.Keep(before)
+		Layouts.Keep(before, mine)
 	end
-	local moved = PutBack(name)
+	local moved = PutBack(name, mine)
 	ns.db.layoutInUse = name
+	ns.db.layoutInUseBy = ns.CharacterKey()
 	ns.Log("ui", "layouts: %s in use (was %s)%s", name, tostring(before), moved and ", FamiliarPad's places put back" or "")
 	ns.Send("LAYOUT_CHANGED", name)
 end
@@ -209,6 +216,7 @@ function Layouts.Adopt(name)
 		return
 	end
 	ns.db.layoutInUse = name
+	ns.db.layoutInUseBy = ns.CharacterKey()
 	Layouts.Keep(name)
 	local now = Layouts.InUse()
 	if now and now.name ~= name then

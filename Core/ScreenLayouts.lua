@@ -110,21 +110,27 @@ local function Records()
 end
 SL.Records = Records
 
-function SL.Keep(name)
+-- withButton false: the look only, the Button Layout kept as it was (a layout another character left).
+function SL.Keep(name, withButton)
 	if not name then
 		return
 	end
-	Records()[name] = { button = (ns.BarLayouts.Current()), look = LookNow() }
+	local old = Records()[name]
+	local button = (ns.BarLayouts.Current())
+	if withButton == false then
+		button = old and old.button
+	end
+	Records()[name] = { button = button, look = LookNow() }
 end
 
-function SL.PutBack(name)
+function SL.PutBack(name, withButton)
 	local record = name and Records()[name]
 	if not record or InCombatLockdown() then
 		return false
 	end
 	ApplyLook(record.look)
 	local M = ns.BarLayouts
-	if record.button and M.Get(record.button) and record.button ~= (M.Current()) then
+	if withButton ~= false and record.button and M.Get(record.button) and record.button ~= (M.Current()) then
 		M.Pick(record.button)
 	end
 	ns.Log("ui", "screen layout %s: look and Button Layout %s put back", name, tostring(record.button))
@@ -342,6 +348,26 @@ local function FreeLayoutName(name)
 	end
 end
 
+local function Same(a, b)
+	if type(a) ~= type(b) then
+		return false
+	end
+	if type(a) ~= "table" then
+		return a == b
+	end
+	for key, value in pairs(a) do
+		if not Same(value, b[key]) then
+			return false
+		end
+	end
+	for key in pairs(b) do
+		if a[key] == nil then
+			return false
+		end
+	end
+	return true
+end
+
 function SL.Import(code)
 	if InCombatLockdown() then
 		return Refuse("in combat", "Import it again after the fight.")
@@ -366,7 +392,13 @@ function SL.Import(code)
 	FitPlaces(read.places, read.screen.w, read.screen.h, w, h, 0)
 	-- (Its Button Layout first, under a free name: never over one of the player's, never a ready-made one.)
 	local button
-	if read.button then
+	local M = ns.BarLayouts
+	local ready = read.button and M.Ready(read.button.name) and M.Get(read.button.name)
+	local saved = false -- (a copy saved here, taken away again if the layout can't be added)
+	if ready and Same(M.Validate(ready), read.button.layout) then
+		button = read.button.name -- (a ready-made one as it ships: named, nothing saved)
+	elseif read.button then
+		saved = true
 		button = ns.BarKeep.FreeName(read.button.name)
 		local ok, problem = nil, nil
 		if button then
@@ -378,7 +410,7 @@ function SL.Import(code)
 	end
 	local added, problem = ns.Layouts.Add(name, read.systems)
 	if not added then
-		if button then
+		if saved and button then
 			ns.BarLayouts.Delete(button)
 		end
 		return Refuse(problem, "Import it again out of a fight.")
