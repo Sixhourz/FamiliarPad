@@ -8,6 +8,10 @@
 --             A Put Down · B Put Back · Square Settings
 --   Settings: D-pad up / down row, left / right change by 1 · LB / RB by 10 · right stick slides the
 --             piece · A on All Settings opens the piece's page in the window · B back
+-- Inside the bar (RB on the bar, or Customize Bar from its Settings or Interface › Bar): the bar's groups, art
+-- and extras become pieces (Customize Bar, UI/BarBuilder.lua, the host) while every other piece of the screen
+-- stays on it and can still be picked up and moved; B goes back out to Edit Mode. The bar's changes are kept
+-- as they are made (Customize Bar's Undo); the other pieces' still wait for Save and Exit.
 -- Snapping lines a piece's sides or middle up with another piece's, the screen's or the grid (Snap).
 -- Nothing is kept until Save and Exit. B, Menu (or Escape) with changes made asks first, in the game's
 -- own words for its Edit Mode: Save and Exit, Exit, Cancel (the author, 9 Dec: "it's easy to quit
@@ -220,6 +224,10 @@ local function Paint(box, st, parent)
 	-- (the author, 8 Dec: the box picked must stand out. Picked or held: a gold edge three times as
 	-- thick and a gold wash; the others: a thin blue edge and a faint fill.)
 	local on = st.held == piece or st.at == piece
+	-- (Inside the bar, the screen's other pieces are dimmed outlines named only on the pointer, so the bar's own
+	-- stand out and the room reads as inside the bar.)
+	local around = st.host ~= nil and st.host.Owns ~= nil and not st.host.Owns(piece)
+	local outline, tagged = piece.outline or around, piece.tag or around
 	-- (The box a held piece lines up with takes the guide's colour: Snap.)
 	local color = on and C.gold or (st.lined and st.lined[piece]) and GUIDE or C.blue
 	for edge, line in pairs(box.edges) do
@@ -235,7 +243,7 @@ local function Paint(box, st, parent)
 		UI.Fill(box.fill, { C.gold[1], C.gold[2], C.gold[3], st.held == piece and 0.35 or 0.22 })
 	else
 		-- (A piece of Customize Bar's is an outline with a lighter wash, so the bar under it shows.)
-		UI.Fill(box.fill, { 0.30, 0.55, 1, piece.outline and 0.04 or 0.10 })
+		UI.Fill(box.fill, { 0.30, 0.55, 1, outline and 0.04 or 0.10 })
 	end
 	-- (A ring's box lies under the other pieces' until picked, so the pieces it covers keep their
 	-- names on top: the Player Frame under the Main Menu, the author's screenshot 11 Dec.)
@@ -243,7 +251,7 @@ local function Paint(box, st, parent)
 	box.name:ClearAllPoints()
 	box.tag:Hide()
 	-- (Customize Bar's pointer piece carries its name on the same tag; the others show no name.)
-	if on and (piece.Preview or piece.tag) then
+	if on and (piece.Preview or tagged) then
 		if box.room > 40 then
 			box.name:SetPoint("BOTTOM", box, "TOP", 0, 8)
 		else
@@ -265,8 +273,8 @@ local function Paint(box, st, parent)
 		name = name .. " · Not Visible Now"
 	end
 	box.name:SetText(name)
-	box.name:SetShown(on or not piece.outline)
-	box:SetAlpha(piece.faint and piece.faint() and not on and 0.5 or 1)
+	box.name:SetShown(on or not outline)
+	box:SetAlpha((piece.faint and piece.faint() or around) and not on and 0.5 or 1)
 	local nameColor = st.at == piece and C.gold or C.text
 	box.name:SetTextColor(nameColor[1], nameColor[2], nameColor[3], 1)
 end
@@ -387,6 +395,9 @@ local function Hints()
 		if piece then
 			table.insert(list, { "top", piece.own and "Reset To Default" or "Undo" })
 		end
+		if piece and piece.id == "bar" and UI.BarBuilder then
+			table.insert(list, { "rb", "Customize" }) -- (inside the bar: its groups and art, the rest still movable)
+		end
 		-- (Menu still leaves as Back does; the tab names Back alone, so its prompts fit one row: the author,
 		-- 12 Dec, "it won't be this big and annoying will it?")
 		-- ({r3} still shows the grid; its prompt gave its room to the panel's, which has Show Grid.)
@@ -454,6 +465,11 @@ end
 EditMode.Say = function(text) if overlay then Say(text) end end
 EditMode.Refresh = function() if state then PaintAll() Hints() end end
 
+-- A piece of the room inside the bar (the host's), not one of the screen's.
+local function Owned(piece)
+	return state ~= nil and state.host ~= nil and state.host.Owns ~= nil and piece ~= nil and state.host.Owns(piece) or false
+end
+
 ---------------------------------------------------------------------------
 -- Settings (Square while holding a piece).
 
@@ -499,13 +515,11 @@ local function OptionRows(piece)
 			ns.db.layout.locked[piece.id] = not Locked(piece) or nil
 			state.changes = state.changes + 1
 		end })
-	-- (The bar's pieces: Customize Bar, as Interface › Bar's row opens it. Leaving Edit Mode first asks
-	-- about its changes, as All Settings does.)
+	-- (The bar's pieces: inside the bar, Edit Mode staying open around it, as RB on the bar does.)
 	if piece.id == "bar" and UI.BarBuilder then
 		table.insert(rows, { label = "Customize Bar", get = function() return "Groups and Art ›" end, go = function()
 			PutDown(false)
-			state.goTo = { open = function() UI.BarBuilder.Open() end }
-			EditMode.Leave()
+			UI.BarBuilder.Open()
 		end, change = function() end })
 	end
 	-- (Its page in FamiliarPad's window, where it has one: A goes there, as Square did before 16 Dec.)
@@ -873,7 +887,9 @@ function PutDown(back)
 	elseif state.places[piece][1] ~= state.start[1] or state.places[piece][2] ~= state.start[2]
 		or (piece.scale and piece.scale.get() ~= state.start[3])
 		or (piece.dims and (piece.dims[1].get() ~= state.start[5][1] or piece.dims[2].get() ~= state.start[5][2])) then
-		state.changes = state.changes + 1
+		if not Owned(piece) then
+			state.changes = state.changes + 1 -- (the bar's own are kept as made: Customize Bar's Undo)
+		end
 	end
 	state.boxes[piece].ghost:Hide()
 	HideGuides()
@@ -887,6 +903,19 @@ function PutDown(back)
 	Hints()
 end
 EditMode.PickUp = function() if state and not state.held then PickUp() end end
+-- Square on one of the screen's pieces inside the bar: it is picked up and its Settings open, as Square does
+-- on a piece in hand in Edit Mode.
+EditMode.PieceSettings = function()
+	if not state or state.held then
+		return
+	end
+	PickUp()
+	if state.held then
+		state.options = { rows = OptionRows(state.held), at = 1 }
+		PaintOptions()
+		Hints()
+	end
+end
 EditMode.PutDown = function(back) if state and state.held then PutDown(back) end end
 
 ---------------------------------------------------------------------------
@@ -1110,12 +1139,12 @@ function EditMode.Enter()
 	end
 	return opened
 end
--- host: a screen built on this overlay (Customize Bar, UI/BarBuilder.lua), or nil for Edit Mode itself. It
--- brings its own pieces (Pieces()) and has the first say on every press (Pad(spot) -> true when it took it),
--- the head (Title, Whose, Line), the prompts while nothing is in hand (Hints), whether its own panel has the
--- pad (Busy), a piece put down (PutDown) and the close (Closed). Picking, moving, nudging, sizing, snapping,
--- the grid and the boxes are Edit Mode's own, unchanged.
-local function EnterNow(host)
+-- host: the room inside the bar (Customize Bar, UI/BarBuilder.lua), while Edit Mode is in it (EditMode.Inside).
+-- It brings the pieces (Pieces(): its own and the screen's other pieces; Owns(piece) tells its own) and has the
+-- first say on every press (Pad(spot) -> true when it took it), the head (Title, Whose, Line), the prompts
+-- while nothing is in hand (Hints), whether its own panel has the pad (Busy), a piece put down (PutDown) and
+-- going out (Closed). Picking, moving, nudging, sizing, snapping, the grid and the boxes are Edit Mode's own.
+local function EnterNow()
 	if state then
 		return false
 	end
@@ -1123,8 +1152,8 @@ local function EnterNow(host)
 	if not overlay then
 		Make()
 	end
-	state = { pieces = host and host.Pieces() or ns.PiecesInUse(), boxes = {}, places = {}, before = {}, moved = {},
-		locked = {}, changes = 0, stick = { 0, 0, 0 }, aim = { 0, 0, 0 }, wait = 0, host = host }
+	state = { pieces = ns.PiecesInUse(), boxes = {}, places = {}, before = {}, moved = {},
+		locked = {}, changes = 0, stick = { 0, 0, 0 }, aim = { 0, 0, 0 }, wait = 0 }
 	for id, locked in pairs(ns.db.layout.locked) do
 		state.locked[id] = locked
 	end
@@ -1137,14 +1166,12 @@ local function EnterNow(host)
 		local box = overlay.boxList[index] or Box(piece)
 		overlay.boxList[index] = box
 		box.piece = piece
-		box:EnableMouse(host ~= nil and host.mouse == true)
-		box:EnableMouseWheel(host ~= nil and host.mouse == true)
+		box:EnableMouse(false)
+		box:EnableMouseWheel(false)
 		box:Show()
 		state.boxes[piece] = box
 		state.places[piece] = { piece:Get() }
-		if not host then
-			state.before[piece] = Remember(piece)
-		end
+		state.before[piece] = Remember(piece)
 	end
 	state.at = state.pieces[1]
 	-- (Pieces that show only while held, the rings and the Main Menu, are held open under their
@@ -1172,13 +1199,77 @@ local function EnterNow(host)
 	Say("")
 	PaintAll()
 	Hints()
-	ns.Log("ui", "edit: open with %d pieces%s", #state.pieces, host and (" for " .. host.name) or "")
+	ns.Log("ui", "edit: open with %d pieces", #state.pieces)
 	return true
 end
--- Edit Mode's overlay for another screen (its part.Screen's Open calls this): see EnterNow.
-function EditMode.Host(host)
-	return EnterNow(host)
+-- Into the bar: the host's pieces and the screen's others, Edit Mode open around them (Customize Bar's
+-- part.Screen Open calls this, once Edit Mode is open). Whatever was in hand is put down first.
+function EditMode.Inside(host)
+	if not state or state.host or state.unsaved then
+		return false
+	end
+	if state.held then
+		PutDown(false)
+	end
+	state.options = nil
+	overlay.options:Hide()
+	if UI.EditPanel then
+		UI.EditPanel.Hide()
+	end
+	state.host = host
+	EditMode.RefreshPieces()
+	for _, piece in ipairs(state.pieces) do
+		if Owned(piece) then
+			state.at = piece -- (the bar's first piece, not the map)
+			break
+		end
+	end
+	PaintAll()
+	Hints()
+	ns.Log("ui", "edit: inside the bar for %s, %d pieces", host.name, #state.pieces)
+	return true
 end
+
+-- Back out of the bar to Edit Mode: the host says goodbye (Closed), its pieces go, the pointer is on the bar.
+local function GoOut()
+	local host = state and state.host
+	if not host then
+		return
+	end
+	if state.held then
+		PutDown(false) -- (a piece in hand stays where it is: Customize Bar keeps what was done)
+	end
+	state.options = nil
+	overlay.options:Hide()
+	HideGuides()
+	local own = {}
+	for _, piece in ipairs(state.pieces) do
+		if Owned(piece) then
+			own[piece] = true
+		end
+	end
+	state.host = nil
+	if host.Closed then
+		host.Closed()
+	end
+	if not state then
+		return
+	end
+	for piece in pairs(own) do
+		state.moved[piece], state.places[piece] = nil, nil
+	end
+	EditMode.RefreshPieces()
+	for _, piece in ipairs(state.pieces) do
+		if piece.id == "bar" then
+			state.at = piece
+			state.places[piece] = { piece:Get() }
+		end
+	end
+	PaintAll()
+	Hints()
+	ns.Log("ui", "edit: out of the bar")
+end
+EditMode.Outside = function() if state and state.host then GoOut() end end
 
 -- The first launch's Edit Mode page (UI/SetupPages.lua; the author, 16 Dec, "show Edit Mode live"): every
 -- piece's box and name, drawn by Edit Mode's own Box and Paint, over the real screen. Read only: no key,
@@ -1234,29 +1325,16 @@ function EditMode.LookPieces()
 end
 
 function EditMode.IsOpen()
-	return overlay and overlay:IsShown() and not (state and state.host) or false
+	return overlay and overlay:IsShown() and state ~= nil or false
 end
--- Whether a screen built on Edit Mode's overlay (Customize Bar) has it now: that screen's own IsOpen.
+-- Whether Edit Mode is inside the bar for that host now (Customize Bar's own IsOpen).
 function EditMode.Hosting(host)
 	return overlay and overlay:IsShown() and state and state.host == host or false
 end
 
 local function Close()
 	if state and state.host then
-		-- (Customize Bar keeps its changes as it goes: the overlay goes, the screen says what else.)
-		local host = state.host
-		for _, box in pairs(state.boxes) do
-			box.ghost:Hide()
-		end
-		overlay.options:Hide()
-		overlay.unsaved:Hide()
-		HideGuides()
-		overlay:Hide()
-		state = nil
-		if host.Closed then
-			host.Closed()
-		end
-		return
+		GoOut() -- (Customize Bar keeps its changes as it goes)
 	end
 	if UI.EditPanel then
 		UI.EditPanel.Hide()
@@ -1349,11 +1427,10 @@ function EditMode.Leave(force)
 		return
 	end
 	if state.host then
-		if state.held then
-			PutDown(false) -- (a piece in hand stays where it is: Customize Bar keeps what was done)
+		GoOut() -- (out of the bar first: the question, if any, is about the screen's pieces)
+		if not state then
+			return
 		end
-		Close()
-		return
 	end
 	if state.changes > 0 and not force then
 		-- (A piece in hand goes back down where it is first: the question is about all of it.)
@@ -1468,6 +1545,8 @@ function EditMode.Pad(spot)
 		UI.EditPanel.Open()
 	elseif spot == "lb" then
 		EditMode.TogglePrompts()
+	elseif spot == "rb" and piece and piece.id == "bar" and UI.BarBuilder then
+		UI.BarBuilder.Open()
 	elseif spot == "top" and piece then
 		if piece.own then
 			piece:Reset()
@@ -1744,16 +1823,17 @@ function EditMode.RefreshPieces()
 			local box = overlay.boxList[index] or Box(piece)
 			overlay.boxList[index] = box
 			box.piece = piece
-			local mouse = state.host ~= nil and state.host.mouse == true
-			box:EnableMouse(mouse)
-			box:EnableMouseWheel(mouse)
 			state.boxes[piece] = box
 		end
+		-- (The mouse works inside the bar, on every piece there; Edit Mode itself is the pad's.)
+		local mouse = state.host ~= nil and state.host.mouse == true
+		state.boxes[piece]:EnableMouse(mouse)
+		state.boxes[piece]:EnableMouseWheel(mouse)
 		state.boxes[piece]:Show()
 		if not state.places[piece] then
 			state.places[piece] = { piece:Get() }
 		end
-		if not state.host then
+		if not Owned(piece) then
 			state.before[piece] = state.before[piece] or Remember(piece)
 		end
 	end
@@ -1792,7 +1872,7 @@ function EditMode.Reread()
 	for _, piece in ipairs(state.pieces) do
 		if piece ~= state.held then
 			state.places[piece] = { piece:Get() }
-			if state.changes == 0 and not state.host then
+			if state.changes == 0 and not Owned(piece) then
 				state.before[piece] = Remember(piece) -- (what Exit puts back: as it is now)
 			end
 		end

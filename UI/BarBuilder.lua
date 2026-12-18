@@ -1,12 +1,16 @@
 -- Customize Bar (the Bar Builder's lane C; design doc "Depth 2: customize" and "Depth 3: inside a group",
 -- boards BarBuilder2Customize and BarBuilder3ButtonsArt): the bar layout in use changed on the real screen.
--- It is Edit Mode's own overlay (UI/EditMode.lua, EditMode.Host), so picking, moving, nudging, sizing,
--- snapping, the grid, the boxes and the head are Edit Mode's; this file brings the pieces and their Settings.
+-- It is the room inside the bar in Edit Mode (UI/EditMode.lua, EditMode.Inside): RB on the bar or its Settings'
+-- Customize Bar row goes in, and Interface › Bar's row opens Edit Mode and goes in. Picking, moving, nudging,
+-- sizing, snapping, the grid, the boxes and the head are Edit Mode's; this file brings the bar's pieces and
+-- their Settings. The screen's other pieces stay on it and can be picked up, moved and set as in Edit Mode
+-- (theirs wait for Edit Mode's Save and Exit); B goes back out to Edit Mode.
 --
 --   Pieces:    D-pad the piece that way · A Pick Up (left stick moves, D-pad nudges, LT / RT size, A Put Down,
 --              B Put Back) · Square Settings · Triangle Add Piece (Group: a starter or a copy, Art: by kind,
 --              Menu Buttons, Bag Buttons, Held Buttons Plaque) · RB Preview Held · View All Pieces · L3 Undo
---              Remove (after a Remove) · B Back (keeps every change; with no group of buttons, asked first)
+--              Remove (after a Remove) · B Back to Edit Mode (keeps every change; with no group of buttons,
+--              asked first). On one of the screen's pieces: A Pick Up, Square its Settings, as in Edit Mode
 --   Empty:     a bar layout with no piece has one box, "Empty Bar Layout"; Add Piece opens by itself
 --   Buttons:   (Edit Buttons in a group's Settings) every button of the group is a piece: D-pad, A, Square
 --              as above · Triangle Add Button · View Tidy · B Back to Pieces
@@ -40,6 +44,7 @@ local THROTTLE = 1 / 15 -- saves a second at most while a piece is moved
 local PICTURE = 38 -- Add Button's pictures, at the bar's own held size
 
 local host = { name = "Customize Bar", mouse = true }
+local DIRECTION_SPOTS = { up = true, down = true, dleft = true, dright = true }
 local st -- while open: see OpenNow
 local screen
 
@@ -394,6 +399,11 @@ local function ButtonWrap(group, button)
 	return wrap
 end
 
+-- The bar's own pieces (Edit Mode keeps their changes out of its Save and Exit).
+function host.Owns(piece)
+	return st ~= nil and type(piece) == "table" and piece.id ~= nil and st.wraps[piece.id] == piece
+end
+
 function host.Pieces()
 	local list = {}
 	if not st then
@@ -413,6 +423,13 @@ function host.Pieces()
 		-- (An empty bar layout: one box where the bar goes, so the pointer has somewhere to be.)
 		if #list == 0 then
 			list[1] = EmptyWrap()
+		end
+		-- (The rest of the screen, still movable: the map, the experience bar, the frames. Not the bar's own box:
+		-- its pieces are here instead.)
+		for _, piece in ipairs(ns.PiecesInUse()) do
+			if piece.id ~= "bar" then
+				list[#list + 1] = piece
+			end
 		end
 	end
 	return list
@@ -1302,13 +1319,20 @@ function host.Title(es, short)
 	end
 	return title
 end
+local function Screen(piece)
+	return piece ~= nil and not host.Owns(piece)
+end
 
 function host.Whose()
 	return st and ("Bar Layout: " .. st.name) or ""
 end
 
-function host.Line()
+function host.Line(es)
 	local text = ("%s Snap: %s"):format(Glyph("l3"), ns.db.layout.snap and "On" or "Off")
+	-- (The screen's pieces moved while inside wait for Edit Mode's Save and Exit: counted as Edit Mode does.)
+	if es and (es.changes or 0) > 0 then
+		text = ("%s · Changes: %d"):format(text, es.changes)
+	end
 	if st and st.removed and st.depth == "pieces" then
 		text = ("%s Undo Remove"):format(Glyph("l3"))
 	end
@@ -1340,6 +1364,11 @@ function host.Hints()
 			return { { "dpad", "Move" }, { "bottom", "Open" }, { "right", "Back" } }
 		end
 		return { { "dpad", "Move" }, { "bottom", "Choose" }, { "right", "Back" } }
+	end
+	local es = UI.EditMode.State()
+	if st.depth == "pieces" and es and Screen(es.at) then
+		return { { "dpad", "Piece That Way" }, { "bottom", "Pick Up" }, { "left", "Settings" }, { "top", "Add Piece" },
+			{ "right", "Back" } }
 	end
 	if st.depth == "buttons" then
 		return { { "dpad", "Button That Way" }, { "bottom", "Pick Up" }, { "left", "Settings" }, { "top", "Add Button" },
@@ -1409,6 +1438,17 @@ function host.Pad(spot, es)
 	if st.panel then
 		return Builder.PanelPad(spot)
 	end
+	if es.held and Screen(es.held) then
+		return false -- (one of the screen's pieces in hand: Edit Mode's own, Settings too)
+	end
+	if not es.held and Screen(es.at) and st.depth == "pieces" then
+		if spot == "left" then
+			UI.EditMode.PieceSettings()
+			return true
+		elseif spot == "bottom" or DIRECTION_SPOTS[spot] then
+			return false
+		end
+	end
 	if es.held then
 		if spot == "left" then
 			local piece = es.held
@@ -1418,7 +1458,7 @@ function host.Pad(spot, es)
 		end
 		return false -- (Edit Mode's own: nudge, size, put down, put back, snap)
 	end
-	if Empty(st.layout) and st.depth == "pieces" and (spot == "left" or spot == "bottom" or spot == "view" or spot == "rb") then
+	if Empty(st.layout) and st.depth == "pieces" and not Screen(es.at) and (spot == "left" or spot == "bottom" or spot == "view" or spot == "rb") then
 		OpenAddPiece() -- (nothing to pick up, set or preview: the one thing to do)
 	elseif spot == "left" then
 		OpenSettings(es.at)
@@ -1504,10 +1544,19 @@ local function OpenNow()
 	if st or not (UI.Bar and UI.Bar.root) then
 		return false
 	end
+	-- (From Interface › Bar: Edit Mode opens first, and Back from it comes back to Interface › Bar.)
+	if not ns.ScreenIsOpen("Edit Mode") then
+		if not UI.EditMode.Enter() then
+			return false
+		end
+		if UI.EditMode.reopen then
+			UI.EditMode.reopen = { "Interface", "Bar" }
+		end
+	end
 	local name, layout = M.Current()
 	st = { name = name, layout = E.Copy(layout), good = E.Copy(layout), depth = "pieces", wraps = {}, panels = {} }
 	st.layout.size = nil
-	if not UI.EditMode.Host(host) then
+	if not UI.EditMode.Inside(host) then
 		st = nil
 		return false
 	end
@@ -1535,12 +1584,11 @@ local function CloseNow(why)
 		return
 	end
 	st.why = why
-	UI.EditMode.Leave(true)
+	UI.EditMode.Outside() -- (back to Edit Mode; a fight or Gamepad mode off closes Edit Mode next, newest first)
 end
 
 screen = part.Screen({ name = "Customize Bar", Open = OpenNow, Close = CloseNow,
-	IsOpen = function() return UI.EditMode.Hosting(host) end,
-	overWindow = "reopen", Reopen = function() UI.Open("Interface", "Bar") end })
+	IsOpen = function() return UI.EditMode.Hosting(host) end })
 
 -- Interface › Bar's Customize Bar row (lane B) and Edit Mode's bar Settings open it.
 function Builder.Open()
@@ -1552,6 +1600,7 @@ end
 function Builder.Close()
 	screen.Close("back")
 end
+Builder.Owns = host.Owns
 -- (For the tests.)
 function Builder.State()
 	return st
