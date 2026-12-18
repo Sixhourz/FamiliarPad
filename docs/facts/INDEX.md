@@ -39,3 +39,4 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [gamepad-mode.md](gamepad-mode.md): The game's Gamepad mode (one setting, its event, its own Init / Uninit) and FamiliarPad being off with it
 - [lifecycle-order.md](lifecycle-order.md): The lifecycle's order against the game's events: a fight's start before the lockdown, sleepers, off to on, the first on in a fight, twin-only gaps
 - [edit-mode.md](edit-mode.md): The game's Edit Mode: its layouts through C_EditMode, moving its frames on a switch, the 5-layout limit, its ticks as account settings and what an add-on may not call
+- [addon-list.md](addon-list.md): The game's add-on list: the toc's icon (FamiliarPad's own logo, not the game's gear)

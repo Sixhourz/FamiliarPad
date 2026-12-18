@@ -729,6 +729,14 @@ def own_media_problems():
             for file in re.findall(r'MEDIA \.\. "([^"]+)"', text):
                 if not any((ADDON / folder / (file + ext)).exists() for ext in (".blp", ".tga")):
                     problems.append(f"{name}: picture {folder}{file} isn't in the addon")
+    # The add-on list's picture (docs/facts/addon-list.md): the toc's IconTexture is FamiliarPad's own logo,
+    # never a game icon (the list showed the game's gear for FamiliarPad until 18 Dec).
+    toc = (ADDON / "FamiliarPad.toc").read_text(encoding="utf-8")
+    icon = re.search(r"^## IconTexture: Interface\\AddOns\\FamiliarPad\\(\S+)\s*$", toc, re.M)
+    if not icon:
+        problems.append("FamiliarPad.toc: the add-on list's icon isn't FamiliarPad's own logo (## IconTexture: Interface\\AddOns\\FamiliarPad\\Media\\Logo\\Logo)")
+    elif not (ADDON / (icon.group(1).replace("\\", "/") + ".tga")).exists():
+        problems.append(f"FamiliarPad.toc: the add-on list's icon {icon.group(1)} isn't in the addon")
     return problems
 
 

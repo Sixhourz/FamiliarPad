@@ -27,6 +27,7 @@ Plain words: what a player notices, not what the code does.
 - Choose Action (Quick Bind and Keybindings › Your Buttons) is up to twice as tall: up to eleven rows of actions instead of four. Where the screen has less room it shows fewer rows and scrolls, never fewer than four, so nothing is drawn smaller.
 
 ### Fixed
+- The game's AddOns list shows FamiliarPad's own logo beside its name, not the game's gear.
 - A new character, or a first login, no longer draws the bar over the experience bar. The bar keeps the bottom edge you placed it at whatever Button Layout a character uses (a taller one grows upward), and it always sits just above the experience bar when that is under it.
 
 ## 1.0.0-beta.4
