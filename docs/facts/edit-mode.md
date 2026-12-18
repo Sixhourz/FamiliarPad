@@ -50,6 +50,9 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   (`UpdateUIPanelPositions`, also from its Minimize and Maximize). FamiliarPad's World Map piece puts its middle
   back to the place after any SetPoint of the game's (a hook on the map's `SetPoint`) and on show. File; Unseen.
   Twin: tests/test_worldmapplace.lua "laid out again by the game: back at the place"
+  Not known yet (Unseen): whether a place set by FamiliarPad's code taints the game's panel layout when a
+  protected window opens beside the map in a fight (`/console taintLog 1`), and whether Forever's full map
+  changes its scale (hooked anyway).
 - **FamiliarPad's text box opened from the panel was drawn behind it** while both were FULLSCREEN_DIALOG (the
   overlay's children sit 40 to 120 levels up; `Raise` didn't lift it): the author's game, 17 Dec. Seen. The box
   is TOOLTIP now, and a name is asked in a one-line box (`UI.AskName`), not the paste box.

@@ -146,7 +146,9 @@ the box stands in for it. Not in scope: the map's size, its full-screen view, an
    box is the size of the map as it opens now (small or full), labelled World Map, where the map opens.
 2. Moved and put down, then Save and Exit: the next time the map opens, by any way the game opens it, it
    opens with its middle there. Moved while the game re-lays its windows out (another window opens beside
-   it, small to full and back) it goes back to that place.
+   it, small to full and back) it goes back to that place. A bigger map (full) is kept on the screen: its
+   middle moves in just enough. Reset, a layout with no place, or Gamepad mode off with the map open give
+   it back the game's place at once.
 3. Reset To Default (Triangle) takes the place away: the map opens where the game puts it again.
 4. In a fight the map still opens at its place, as the map isn't a protected frame; if the game ever makes
    it one, the place waits for the fight's end, never an error.
