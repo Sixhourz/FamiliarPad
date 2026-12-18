@@ -297,10 +297,12 @@ local function YourRows(page)
 							UI.ShowResult(page, "Not made: every name like it is taken.")
 							return
 						end
+						-- (A refused save leaves the earlier Undo as it was.)
+						local undoWas = ns.char.barUndo
 						ns.BarKeep.Before("New Bar Layout", from)
 						local ok, why = Layouts.Save(name, { version = 1, pieces = {} })
 						if not ok then
-							ns.char.barUndo = nil
+							ns.char.barUndo = undoWas
 							UI.ShowResult(page, ("Not made: %s."):format(tostring(why)))
 							return
 						end
@@ -317,11 +319,12 @@ local function YourRows(page)
 		{ label = "Duplicate", kind = "text", get = Name,
 			open = function()
 				local _, from = Mine()
+				local undoWas = ns.char.barUndo
 				ns.BarKeep.Before("Duplicate", from)
 				-- (A ready-made one: "<name> (Custom)"; one of yours: "<name> 2".)
 				local copy, why = Layouts.Copy(from, not Layouts.Ready(from) and ns.BarKeep.FreeName(from) or nil)
 				if not copy then
-					ns.char.barUndo = nil
+					ns.char.barUndo = undoWas -- (a refused copy leaves the earlier Undo as it was)
 					UI.ShowResult(page, ("Not duplicated: %s."):format(why))
 					return
 				end

@@ -71,6 +71,14 @@ function Run(ns)
 			if hint[1] == spot then return hint[2] end
 		end
 	end
+	-- The bar's own pieces (the screen's others are there too, inside the bar).
+	local function Own()
+		local list = {}
+		for _, piece in ipairs(EM.State().pieces) do
+			if B.Owns(piece) then list[#list + 1] = piece end
+		end
+		return list
+	end
 	local function Wrap(kind, id)
 		for _, piece in ipairs(EM.State().pieces) do
 			if piece.kind == kind and piece.pid == id then return piece end
@@ -83,16 +91,17 @@ function Run(ns)
 	check(B.Open(), "Customize Bar opens")
 	Settle()
 	check(ns.ScreenIsOpen("Customize Bar"), "its screen is open")
-	check(not ns.ScreenIsOpen("Edit Mode"), "and Edit Mode itself is not")
+	check(ns.ScreenIsOpen("Edit Mode"), "inside Edit Mode, which stays open around it")
 	check(EM.Overlay():IsShown(), "on Edit Mode's own overlay")
 	equal(B.State().name, "Cross", "on the bar layout in use, Cross")
-	equal(#EM.State().pieces, 6, "Cross: four groups and the two extras are pieces")
+	equal(#Own(), 6, "Cross: four groups and the two extras are pieces")
+	check(#EM.State().pieces > 6, "and the screen's other pieces are still there")
 	local at = EM.State().at
 	local box = EM.State().boxes[at]
 	equal(box.named, "tag", "the pointer's piece carries its name on a tag")
 	check(box.name:IsShown(), "and shows it")
 	for piece, other in pairs(EM.State().boxes) do
-		if piece ~= at then
+		if piece ~= at and B.Owns(piece) then
 			check(not other.name:IsShown(), "another piece is an outline only: " .. piece.name)
 		end
 	end
@@ -164,7 +173,7 @@ function Run(ns)
 	Settle()
 	equal(B.State().depth, "buttons", "Edit Buttons: inside the group")
 	check(not panel:IsShown(), "the panel goes")
-	equal(#EM.State().pieces, 8, "every button is a piece")
+	equal(#Own(), 8, "every button is a piece")
 	equal(Hint("top"), "Add Button", "Triangle: Add Button")
 	equal(Hint("view"), "Tidy", "View: Tidy")
 	equal(Hint("right"), "Back to Pieces", "Circle: Back to Pieces")
@@ -175,7 +184,7 @@ function Run(ns)
 	check(B.Panel().lines[1].picture:IsShown(), "drawn as the button's picture")
 	MOCK.Pad("PAD1")
 	Settle()
-	equal(#EM.State().pieces, 9, "L1 added: nine buttons")
+	equal(#Own(), 9, "L1 added: nine buttons")
 	local group = E.Find(M.Get(name), "group", added.id)
 	local hasL1 = false
 	for _, button in ipairs(M.Buttons(group)) do hasL1 = hasL1 or button.b == "lb" end
@@ -369,7 +378,11 @@ function Run(ns)
 	equal(Count(M.Get("Compact (Custom)"), "group"), 0, "and it has no group")
 	equal(Count(M.Get("Compact"), "group"), 1, "Compact itself keeps its group")
 	contains(Said(), "No buttons are on this bar layout now", "it says no buttons are left")
-	contains(EM.Overlay().head.line:GetText() or "", "No buttons on this bar layout", "the head's line says so")
+	local head = EM.Overlay().head
+	contains(head.line:GetText() or "", "No Buttons", "the head's line says so, short")
+	check(head.title:GetRight() <= head.line:GetLeft() and head.title:GetLeft() >= head.whose:GetRight(),
+		("at 1280x800 the head's title clears its line (%.0f..%.0f, line from %.0f)"):format(head.title:GetLeft(),
+			head.title:GetRight(), head.line:GetLeft()))
 	MOCK.Pad("PADLSTICK")
 	Settle()
 	equal(Count(M.Get("Compact (Custom)"), "group"), 1, "L3: Undo Remove puts it back")
@@ -397,6 +410,9 @@ function Run(ns)
 	check(not UI.ConfirmShown() and not B.IsOpen(), "Leave Anyway: Customize Bar closes")
 	equal((M.Current()), "Compact (Custom)", "the bar layout with no buttons is the one in use")
 	equal(Count(M.Get("Compact (Custom)"), "group"), 0, "kept as it is")
+	check(B.Open(), "open again on it")
+	MOCK.Pad("PAD2")
+	check(not UI.ConfirmShown() and not B.IsOpen(), "asked once: Leave Anyway is kept for this bar layout")
 	M.Pick("Compact")
 	M.Delete("Compact (Custom)")
 
@@ -507,9 +523,8 @@ function Run(ns)
 	B.Panel().lines[index]:GetScript("OnClick")(B.Panel().lines[index], "RightButton")
 	check(B.State().panel == nil, "a right click on the panel: back")
 	B.Close()
-	check(not tbox:IsMouseEnabled() or not EM.Overlay():IsShown(), "closed")
+	check(not B.IsOpen() and ns.ScreenIsOpen("Edit Mode"), "Back: out of the bar, in Edit Mode")
 	-- Edit Mode itself stays the pad's: its boxes take no mouse.
-	check(EM.Enter(), "Edit Mode opens")
 	for _, each in pairs(EM.State().boxes) do
 		check(not each:IsMouseEnabled(), "an Edit Mode box takes no mouse")
 		break
@@ -526,6 +541,7 @@ function Run(ns)
 	Settle()
 	check(B.IsOpen(), "A: Customize Bar opens")
 	B.Close()
+	EM.Leave(true)
 
 	-- 7. The layout check: the head, the Settings and each list at three screen sizes, the longest names.
 	for _, size in ipairs({ { 1280, 800 }, { 1920, 1080 }, { 3440, 1440 } }) do

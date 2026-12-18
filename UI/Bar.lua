@@ -592,7 +592,8 @@ local function FaceSlots(bar, group)
 		-- (Pictures "corner", Classic's keyboard keys: every slot the keyboard bar's own empty slot, shown
 		-- empty too, the button only in its corner; never the pad's slot art, which only the D-pad and the face
 		-- buttons have.)
-		local keyboard = group.pictures == "corner" or nil
+		-- (Slots "keyboard", Gryphon Row's: the same slot, the picture where pictures says.)
+		local keyboard = (group.pictures == "corner" or group.slots == "keyboard") or nil
 		if slot.keyboard ~= keyboard then
 			slot.keyboard = keyboard
 			Slot.Device(slot, slot.device or ns.DeviceType())
@@ -601,7 +602,7 @@ local function FaceSlots(bar, group)
 		if group.pictures == "under" and not slot.under then
 			slot.under = UI.Glyph(slot.over, 16)
 			UI.Name(slot.under, "bar.under", "overhang")
-			slot.under:SetPoint("TOP", slot, "BOTTOM", 0, -6) -- (right under it, as the keyboard bar's keys)
+			slot.under:SetPoint("TOP", slot, "BOTTOM", 0, -10) -- (under it, clear of a frame round the buttons)
 		end
 		if slot.under then
 			slot.under:SetShown(group.pictures == "under")
