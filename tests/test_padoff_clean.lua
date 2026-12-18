@@ -39,6 +39,7 @@ local NOTHING_TO_SWITCH = {
 	"Layer", -- (on with Gamepad mode: the frame FamiliarPad's own frames hang from)
 	"Fit", -- (on with Gamepad mode: fits what shows again on a new resolution or UI scale; makes nothing)
 	"InputLegend", -- (on with Gamepad mode: holds the game's Show Input Legend off through the ledger)
+	"Totems", -- (on with Gamepad mode: writes Drop Next Totem again when a totem is learnt; makes nothing)
 	-- (The second build's: on with Gamepad mode, each with a Setup that makes its secure button or frames.)
 	"GroupWalk",
 	"Healer",

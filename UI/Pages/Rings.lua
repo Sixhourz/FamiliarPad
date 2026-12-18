@@ -35,6 +35,13 @@ local function Own()
 	return ns.IsOwnRing(edit.id)
 end
 
+-- A ring from the game whose spots are picked here: the Totems ring (Core/Totems.lua). Its list shows
+-- as an own ring's, and {bottom} makes the lit totem its element's.
+local function Picks()
+	local ring = Ring()
+	return ring and not Own() and ring.look and ring.look.totems and true or false
+end
+
 -- The spots shown: each slice, and a + spot on your own ring with room left.
 local function SpotCount()
 	local ring = Ring()
@@ -848,6 +855,17 @@ end
 function ringsPage:Put(entry)
 	local ring = Ring()
 	local action = entry and not entry.header and entry.action
+	if ring and Picks() and action then
+		local element = ns.TotemElement(action)
+		if not element then
+			return nil, "Only totems go in this ring."
+		end
+		local name, pick = ns.ActionText(action), ns.TotemPick(element)
+		if pick and ns.SameAction(pick, action) then
+			return nil, ("%s is your %s totem."):format(name, element.name)
+		end
+		return "Pick", ("{bottom} makes %s your %s totem."):format(name, element.name)
+	end
 	if not (ring and Own() and action) then
 		return nil
 	end
@@ -870,12 +888,13 @@ end
 function ringsPage:Show()
 	self.back = cardsPage
 	local ring, own = Ring(), Own()
+	local listed = own or Picks()
 	local count = SpotCount()
 	edit.spot = math.max(1, math.min(edit.spot or 1, math.max(count, 1)))
 	Draw(self.drawing, ring, own and #ring.slices < ns.RING_MAX, count > 0 and edit.spot or nil)
 	self.drawing.frame:SetShown(ring ~= nil)
 	-- The list (your own rings only).
-	self.tabList = own and UI.ActionTabs({ ring = true }) or {}
+	self.tabList = listed and UI.ActionTabs({ ring = true }) or {}
 	self.tabIndex = math.max(1, math.min(self.tabIndex or 1, math.max(#self.tabList, 1)))
 	local tab = self.tabList[self.tabIndex]
 	self.list = {}
@@ -885,10 +904,11 @@ function ringsPage:Show()
 		end
 	end
 	self.at = math.max(1, math.min(self.at or 1, math.max(1, #self.list)))
-	self.strip.frame:SetShown(own)
-	self.items.frame:SetShown(own)
-	self.listHead:SetShown(own)
-	if own then
+	self.strip.frame:SetShown(listed)
+	self.items.frame:SetShown(listed)
+	self.listHead:SetShown(listed)
+	self.listHead:SetText(own and "Add To Ring" or "Pick Totems")
+	if listed then
 		self.strip:Set(self.tabList, self.tabIndex, function(index)
 			self.tabIndex, self.at, self.top = index, 1, 1
 			self:Show()
@@ -896,8 +916,9 @@ function ringsPage:Show()
 		local picking = not self.strip.focused
 		self.top = self.items:Draw(self.list, self.at, self.wheelTop or self.top, function(entry, at)
 			local spot = entry.action and ns.RingSpotOf(edit.id, entry.action)
-			return { picked = at == self.at and picking, line = spot and ("In Ring · Spot %d"):format(spot) or "",
-				lineColor = C.green }
+			local element = spot and not own and ns.TotemElement(entry.action)
+			return { picked = at == self.at and picking, line = element and ("In Ring · %s"):format(element.name)
+				or spot and ("In Ring · Spot %d"):format(spot) or "", lineColor = C.green }
 		end, self.wheelTop ~= nil)
 		self.wheelTop = self.wheelTop and self.top
 		self.listCount:SetText(tab and ("%d in %s"):format(#self.list, tab.name) or "")
@@ -905,7 +926,7 @@ function ringsPage:Show()
 		self.empty:Hide()
 		self.listCount:SetText("")
 	end
-	self.listCount:SetShown(own)
+	self.listCount:SetShown(listed)
 	-- The ring half.
 	local bound = ring and ns.WhereBound({ kind = "ring", name = edit.id })
 	if ring then
@@ -920,13 +941,13 @@ function ringsPage:Show()
 		self.ringKind:SetText("Pick one on the Rings tab.")
 		self.aim:SetText("")
 	end
-	if ring and not own then
+	if ring and not listed then
 		self.note:SetText("FamiliarPad fills this ring from what you know and carry. More › Copy to on the Rings tab makes one you can change.")
 	else
 		self.note:SetText("")
 	end
 	local label, line = self:Put(self.list[self.at])
-	if own and not (self.strip.focused and self.strip.frame:IsShown()) then
+	if listed and not (self.strip.focused and self.strip.frame:IsShown()) then
 		self.put:SetText(line or "")
 	else
 		self.put:SetText("")
@@ -936,11 +957,13 @@ function ringsPage:Show()
 	-- (The result line shows where the {bottom} line is, for its two seconds.)
 	self.put:SetShown(not (self.result and self.result:IsShown()))
 	local hints = {}
-	if own and label then
+	if listed and label then
 		table.insert(hints, { "bottom", label })
 	end
 	if own and ring.slices[edit.spot] then
 		table.insert(hints, { "left", "Remove" })
+	elseif not own and ring and ring.slices[edit.spot] and ring.slices[edit.spot].element then
+		table.insert(hints, { "left", "Leave Out" })
 	end
 	-- (the author, 9 Dec: "bind directly from the rings tab when hovering over a ring".)
 	if ring then
@@ -948,7 +971,7 @@ function ringsPage:Show()
 	end
 	table.insert(hints, { "view", "Search" })
 	table.insert(hints, { "lbrb", "Section" })
-	if own then
+	if listed then
 		table.insert(hints, { "ltrt", "Tab" })
 		table.insert(hints, { "dpad", "Move" })
 	end
@@ -966,6 +989,13 @@ end
 function ringsPage:Choose()
 	local entry = self.list and self.list[self.at]
 	local action = entry and not entry.header and entry.action
+	if action and Picks() then
+		if self:Put(entry) then
+			local element = ns.SetTotemPick(action)
+			self.message = element and ("%s is your %s totem."):format(ns.ActionText(action), element.name)
+		end
+		return
+	end
 	if not (action and Own()) then
 		return
 	end
@@ -991,7 +1021,7 @@ end
 
 -- The mouse wheel scrolls the grid, the pick stays (UI.WheelScroll; UI.WheelDone on the next press).
 function ringsPage:Wheel(delta)
-	if not Own() then
+	if not (Own() or Picks()) then
 		return
 	end
 	self.wheelTop = math.max(1, (self.wheelTop or self.top or 1) + (delta > 0 and -1 or 1))
@@ -999,7 +1029,7 @@ function ringsPage:Wheel(delta)
 end
 
 function ringsPage:OnPad(spot)
-	local own = Own()
+	local own = Own() or Picks()
 	local count = #(self.list or {})
 	if own and self.strip:Pad(spot, { at = self.at or 1, columns = ITEM_COLUMNS, count = count, tab = self.tabIndex,
 		tabs = #(self.tabList or {}), top = self.top,
@@ -1022,7 +1052,11 @@ function ringsPage:OnPad(spot)
 		end
 	elseif spot == "left" then
 		local gone = own and Ring().slices[edit.spot]
-		if gone then
+		local element = gone and Picks() and ns.TotemElement(gone)
+		if element then
+			ns.LeaveOutTotem(element)
+			self.message = ("%s is left out. {bottom} on a %s totem brings it back."):format(element.name, element.name)
+		elseif gone and not Picks() then -- (on the Totems ring, Drop Next Totem stays)
 			ns.RemoveRingSlice(edit.id, edit.spot)
 			self.message = ("%s came out of spot %d."):format(ns.ActionText(gone), edit.spot)
 		end
