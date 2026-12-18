@@ -24,6 +24,9 @@ ns.WorldMapPlace = WorldMap
 
 local placing = false -- (our own SetPoint, which the SetPoint hook sees too)
 local hooked = nil -- (the map frame hooked, once)
+local gamePoints = nil -- the points the game last gave the map, to give them back
+local gameMiddle = nil -- { x, y }: where those put its middle
+local moved = false -- the map is where FamiliarPad put it now
 
 local function Map()
 	local map = rawget(_G, "WorldMapFrame")
@@ -47,8 +50,11 @@ function WorldMap.Get()
 	if at then
 		return at.x, at.y
 	end
+	if gameMiddle then
+		return gameMiddle[1], gameMiddle[2]
+	end
 	local map = Map()
-	if map and map:GetNumPoints() > 0 then
+	if map and map:GetNumPoints() > 0 and not moved then
 		return ns.AnchoredMiddle(map)
 	end
 	return 0, 0
@@ -64,11 +70,52 @@ function WorldMap.Place()
 		ns.WhenSafe("worldmap.place", WorldMap.Place)
 		return
 	end
-	local scale = map:GetScale() or 1
+	-- (Kept on the screen at the size it opens now: a place set on the small map, the full one bigger.)
+	local width, height = WorldMap.Size()
+	local roomX = math.max(0, (UIParent:GetWidth() - width) / 2)
+	local roomY = math.max(0, (UIParent:GetHeight() - height) / 2)
+	local x = math.max(-roomX, math.min(roomX, at.x))
+	local y = math.max(-roomY, math.min(roomY, at.y))
+	local ratio = (map:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
 	placing = true
 	map:ClearAllPoints()
-	map:SetPoint("CENTER", UIParent, "CENTER", at.x / scale, at.y / scale)
+	map:SetPoint("CENTER", UIParent, "CENTER", x / ratio, y / ratio)
 	placing = false
+	moved = true
+end
+
+-- The map back where the game last put it (no place, Gamepad mode off): its own points again.
+function WorldMap.GiveBack()
+	local map = Map()
+	if not (map and moved and gamePoints) then
+		return
+	end
+	if InCombatLockdown() and map:IsProtected() then
+		ns.WhenSafe("worldmap.place", WorldMap.GiveBack)
+		return
+	end
+	placing = true
+	map:ClearAllPoints()
+	for _, point in ipairs(gamePoints) do
+		map:SetPoint(unpack(point))
+	end
+	placing = false
+	moved = false
+end
+
+-- After the game set a point: its points and the middle they give, kept; then the place again.
+local function GameSet()
+	if placing then
+		return
+	end
+	local map = Map()
+	moved = false
+	gamePoints = {}
+	for index = 1, map:GetNumPoints() do
+		gamePoints[index] = { map:GetPoint(index) }
+	end
+	gameMiddle = { ns.AnchoredMiddle(map) }
+	WorldMap.Place()
 end
 
 -- (The game's panel layout sets the map's points on each open and each re-layout: after any SetPoint of the
@@ -79,11 +126,9 @@ local function Hook()
 		return
 	end
 	hooked = map
-	part.Hook(map, "SetPoint", function()
-		if not placing then
-			WorldMap.Place()
-		end
-	end, "worldmap SetPoint")
+	part.Hook(map, "SetPoint", GameSet, "worldmap SetPoint")
+	-- (A new scale moves a point set in the map's own units: the place again.)
+	part.Hook(map, "SetScale", function() if moved then WorldMap.Place() end end, "worldmap SetScale")
 	part.HookScript(map, "OnShow", WorldMap.Place, "worldmap OnShow")
 end
 
@@ -95,6 +140,10 @@ end)
 function part.Enable()
 	Hook() -- (a map loaded while off is hooked now)
 	WorldMap.Place()
+end
+-- (Off: the map back at the game's place now, not only at its next open: rule 14.)
+function part.Disable()
+	WorldMap.GiveBack()
 end
 
 -- Edit Mode's piece: the stand-in box (its own frame none: the map may not be opened).
@@ -109,12 +158,17 @@ ns.OwnPiece({
 	end,
 	Reset = function()
 		ns.db.worldMap.at = nil
+		WorldMap.GiveBack()
 	end,
 	Remember = function()
 		return { at = ns.db.worldMap.at }
 	end,
 	Restore = function(before)
 		ns.db.worldMap.at = before.at
-		WorldMap.Place()
+		if before.at then
+			WorldMap.Place()
+		else
+			WorldMap.GiveBack()
+		end
 	end,
 })
