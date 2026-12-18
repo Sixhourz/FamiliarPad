@@ -90,6 +90,9 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
    Buttons and Bag Buttons (`UI/BarButtons.lua`, Classic's) open the game's windows on the player's own click,
    the Main Menu ring's way: unnamed secure buttons whose macro clicks the game's own micro menu or bag button.
    Only on a click, never by FamiliarPad's code by itself; made out of a fight, moved and shown only out of one.
+   Moving is not opening (the author, 18 Dec, card "Yes, with a stand-in box"): the World Map piece
+   (`UI/WorldMapPlace.lua`) sets the game's world map's points to its Edit Mode place after the game shows or
+   lays it out, and nothing else on it.
 
 12. The author's personal name is never written anywhere in the repo: code, comments, docs, tests,
    shipped text or commit author (the author, 12 Dec: the add-on goes public). Write "the author", or

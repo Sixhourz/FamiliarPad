@@ -45,6 +45,11 @@ editmodemanager.xml 7110222, the presets 7110237, the constants' documentation 7
   Twin: tests/test_editmode.lua "Party Frames unticked, no party: no box, though the game's PartyFrame is shown"
 - **The game's Edit Mode has no world map piece:** `Enum.EditModeSystem` in Forever (BlizzardInterfaceResources,
   forever branch, LuaEnum.lua) runs ActionBar 0 to GamepadMainActionBar 30 with no map. File.
+- **The world map is one of the game's UI panels:** `RegisterUIPanel(self, { area = "left", ... })` in
+  blizzard_worldmap.lua 1983862, so the game's panel layout sets its points on each open and re-layout
+  (`UpdateUIPanelPositions`, also from its Minimize and Maximize). FamiliarPad's World Map piece puts its middle
+  back to the place after any SetPoint of the game's (a hook on the map's `SetPoint`) and on show. File; Unseen.
+  Twin: tests/test_worldmapplace.lua "laid out again by the game: back at the place"
 - **FamiliarPad's text box opened from the panel was drawn behind it** while both were FULLSCREEN_DIALOG (the
   overlay's children sit 40 to 120 levels up; `Raise` didn't lift it): the author's game, 17 Dec. Seen. The box
   is TOOLTIP now, and a name is asked in a one-line box (`UI.AskName`), not the paste box.
