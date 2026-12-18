@@ -87,3 +87,8 @@ Not known yet (Unseen; each is a line on the in-game list):
   Twin: tests/test_screenlayouts.lua "switching back restores the first exactly"
   Twin: tests/test_screenlayouts.lua "Import changes no bind, ring or behaviour setting"
   Twin: tests/test_screenlayouts.lua "4: a place near the right edge keeps its distance from it (500 of 640 -> 820 of 960)"
+- **Choice.** The layout in use and its records are the account's, a Button Layout pick each character's: a
+  layout another character left in use (seen at a login, `layoutInUseBy`) keeps and puts back places and look
+  only, never this character's pick. A ready-made Button Layout as it ships is carried by name, never copied.
+  Twin: tests/test_screenlayouts.lua "a login: this character's Button Layout unchanged"
+  Twin: tests/test_screenlayouts.lua "a ready-made Button Layout as it ships: named, nothing saved"
