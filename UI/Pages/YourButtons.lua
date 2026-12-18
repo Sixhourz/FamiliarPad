@@ -727,13 +727,17 @@ end
 -- left of a right-hand one, as high as the callout but always inside the window.
 function page:OpenChoose()
 	local callout = self.callouts[self.spot]
-	local width, height = UI.FlyoutSize()
 	local holder = self.holder
 	local column = Where(self.spot) or 1
 	local window = UI.window
 	local top, bottom = window:GetTop(), window:GetBottom()
 	local mid = callout:GetTop() and callout:GetBottom() and (callout:GetTop() + callout:GetBottom()) / 2
 	local room = { top = (top or 0) - UI.FRAME.top - S.rail - S.tabs - 8, bottom = (bottom or 0) + UI.FRAME.bottom + S.prompt + 8 }
+	-- (As many rows of actions as the window holds, from four up: UI.FlyoutRowsFor.)
+	if top and bottom then
+		self.fly:SetRows(UI.FlyoutRowsFor(room.top - room.bottom))
+	end
+	local _, height = UI.FlyoutSize(self.fly.items.rows)
 	local flyTop = mid and math.max(room.bottom + height, math.min(room.top, mid + height / 2)) or nil
 	holder:ClearAllPoints()
 	if column == 1 then

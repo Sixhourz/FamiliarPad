@@ -235,7 +235,8 @@ end
 function UI.ActionGrid(parent, name, opts)
 	local how = UI.ACTION_ITEM[opts.size]
 	local w = opts.width or how.w
-	local grid = setmetatable({ columns = opts.columns, rows = opts.rows, items = {}, how = how, topRow = 1 }, Grid)
+	local grid = setmetatable({ columns = opts.columns, rows = opts.rows, items = {}, all = {}, how = how, topRow = 1,
+		size = opts.size, width = w }, Grid)
 	local frame = CreateFrame("Frame", nil, parent)
 	UI.Name(frame, name)
 	local gw, gh = UI.ActionGridSize(opts.size, w, opts.columns, opts.rows)
@@ -253,6 +254,7 @@ function UI.ActionGrid(parent, name, opts)
 			end)
 		end
 		grid.items[index] = item
+		grid.all[index] = item
 	end
 	grid.scroll = UI.ScrollBar(grid.items[opts.columns], grid.items[opts.columns * opts.rows])
 	grid.empty = UI.Text(frame, "GameFontHighlight", C.muted)
@@ -285,6 +287,27 @@ function Grid:Draw(list, at, topRow, show, free)
 	self.scroll:Set(topRow, rows, math.ceil(#list / cols))
 	self.empty:SetShown(#list == 0)
 	return topRow
+end
+
+-- Shows only the first rows rows (up to the rows it was made with): the frame and its scroll bar
+-- take their height. True when it changed (draw it again).
+function Grid:SetRows(rows)
+	rows = math.max(1, math.min(rows, #self.all / self.columns))
+	if rows == self.rows then
+		return false
+	end
+	self.rows = rows
+	local count = self.columns * rows
+	for index, item in ipairs(self.all) do
+		self.items[index] = index <= count and item or nil
+		if index > count then
+			item:Hide()
+		end
+	end
+	local _, height = UI.ActionGridSize(self.size, self.width, self.columns, rows)
+	self.frame:SetHeight(height)
+	self.scroll:SetPoint("BOTTOMLEFT", self.all[count], "BOTTOMRIGHT", UI.SCROLL_GAP, 0)
+	return true
 end
 
 -- The item drawing the action at at, while it shows.

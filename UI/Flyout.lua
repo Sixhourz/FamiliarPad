@@ -8,7 +8,8 @@
 --     (UI.ActionTabs: the same lists as Keybindings › All Actions). LT and RT change the tab.
 --  3. Over the actions, which of the button's three is being chosen: In Combat (what the bar
 --     shows), Out of Combat or Hold. LB and RB change which.
---  4. The tab's actions, three a row, four rows, the rest scrolls, each the game's spellbook item
+--  4. The tab's actions, three a row, up to eleven rows (as many as the room holds at full size, never
+--     under four), the rest scrolls, each the game's spellbook item
 --     with its name (UI.ActionItem, compact; the author, 12 Dec 11:00 AM: names couldn't be seen, worst
 --     in Special actions; 11:51 AM: three a row). The line under the name says where it sits: its
 --     buttons, or Now in gold on what this button does. The one picked wears the game's gold
@@ -35,20 +36,26 @@ local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
 local PAD, GAP = 14, 12
--- (The game's spellbook items, compact, three a row and four rows: board ActionNames.)
-local COLUMNS, ROWS = 3, 4
+-- (The game's spellbook items, compact, three a row: board ActionNames. Up to eleven rows, twice the
+-- first window's height; fewer where the room is short, rather than every item drawn smaller (UI/Fit.lua
+-- rule 3: past its floor a piece shows less, a scroll). Never under four.)
+local COLUMNS, ROWS_LEAST, ROWS_MOST = 3, 4, 11
 local ITEM_SIZE = "compact"
-local GRID_W, GRID_H = UI.ActionGridSize(ITEM_SIZE, nil, COLUMNS, ROWS)
+local GRID_W = UI.ActionGridSize(ITEM_SIZE, nil, COLUMNS, ROWS_MOST)
 GRID_W = GRID_W + UI.SCROLL_LANE -- (its scroll bar's lane)
 local WIDTH = PAD + UI.ACTION_SIDE + GAP + GRID_W + PAD
 local TOP = UI.FRAME.top + 6 -- (under the title band)
 local HEAD_H = 26 -- (which of the three, over the actions)
--- (Tall enough for every tab of a class with three specs, all in view: General, the three,
--- Items, Macros, Special actions, Rings. Kept short enough to sit between the bar and the box
--- on a small screen: 1069x668 leaves it 340 at half size.)
-local BODY = math.max(HEAD_H + 6 + GRID_H, UI.ActionColumnHeight(8))
 local INFO_H = 48 -- (two lines: the Replace notice's question and where else the action leaves)
-local HEIGHT = TOP + BODY + 6 + INFO_H + UI.FRAME.bottom + 2
+-- (Never shorter than every tab of a class with three specs, all in view: General, the three,
+-- Items, Macros, Special actions, Rings.)
+local function Body(rows)
+	local _, gridH = UI.ActionGridSize(ITEM_SIZE, nil, COLUMNS, rows)
+	return math.max(HEAD_H + 6 + gridH, UI.ActionColumnHeight(8))
+end
+local function Height(rows)
+	return TOP + Body(rows) + 6 + INFO_H + UI.FRAME.bottom + 2
+end
 local KEY_W = 34
 local CHIP_W = { combat = 86, idle = 110, hold = 56 }
 local CHIP_ICON = 22 -- (a tab's picture and the gap after it: UI.TabShow's 18 + 4)
@@ -63,8 +70,18 @@ UI.UNBIND = UNBIND
 local Fly = {}
 Fly.__index = Fly
 
-function UI.FlyoutSize()
-	return WIDTH, HEIGHT
+-- Its size with rows rows of actions (the most when not given).
+function UI.FlyoutSize(rows)
+	return WIDTH, Height(rows or ROWS_MOST)
+end
+
+-- The most rows (ROWS_LEAST to ROWS_MOST) whose flyout is no taller than room, in its own units.
+function UI.FlyoutRowsFor(room)
+	local rows = ROWS_MOST
+	while rows > ROWS_LEAST and Height(rows) > room do
+		rows = rows - 1
+	end
+	return rows
 end
 
 -- Which of the three can be chosen: Out of Combat only while Out of Combat Buttons is on.
@@ -113,7 +130,8 @@ UI.ReplaceNoticeFor = NoticeFor
 
 -- Makes a flyout under parent (a frame of the flyout's size: UI.FlyoutSize).
 function UI.Flyout(host, parent)
-	local fly = setmetatable({ host = host, which = "combat", tabIndex = 1, at = 1, topRow = 1 }, Fly)
+	local fly = setmetatable({ host = host, which = "combat", tabIndex = 1, at = 1, topRow = 1,
+		height = Height(ROWS_MOST) }, Fly)
 	local frame = CreateFrame("Frame", nil, parent)
 	UI.Name(frame, "flyout")
 	frame:SetAllPoints()
@@ -137,7 +155,7 @@ function UI.Flyout(host, parent)
 	fly.heading:SetPoint("CENTER", frame, "TOP", 0, -UI.FRAME.top / 2)
 
 	-- Down the left, the tabs (rule 10: UI.ActionColumn, the one column of every action picker).
-	fly.strip = UI.ActionColumn(frame, BODY, "flyout.tabs")
+	fly.strip = UI.ActionColumn(frame, Body(ROWS_MOST), "flyout.tabs")
 	fly.strip.frame:SetPoint("TOPLEFT", PAD, -TOP)
 	local gridX = PAD + UI.ACTION_SIDE + GAP
 
@@ -174,7 +192,7 @@ function UI.Flyout(host, parent)
 	UI.Divider(rule, "TOP")
 
 	-- The actions: THE grid of action items (UI/ActionItem.lua).
-	fly.items = UI.ActionGrid(frame, "flyout.grid", { size = ITEM_SIZE, columns = COLUMNS, rows = ROWS,
+	fly.items = UI.ActionGrid(frame, "flyout.grid", { size = ITEM_SIZE, columns = COLUMNS, rows = ROWS_MOST,
 		click = function(at)
 			if fly.list and fly.list[at] then
 				fly.at = at
@@ -290,7 +308,7 @@ end
 -- Aims the pointer from a side edge instead (Keybindings › Your Buttons: the flyout beside its
 -- callout): y from the flyout's top, in its own units; right = the pointer on the right edge.
 function Fly:PointSide(y, right)
-	y = math.max(16, math.min(HEIGHT - 16, y))
+	y = math.max(16, math.min(self.height - 16, y))
 	local edge, tip = right and "TOPRIGHT" or "TOPLEFT", right and 10 or -10
 	self.pointer[1]:SetStartPoint(edge, self.frame, 0, -(y - 10))
 	self.pointer[1]:SetEndPoint(edge, self.frame, tip, -y)
@@ -316,6 +334,20 @@ end
 -- UI/Pages/Interact.lua) = { heading, said, current, accept(action), here, Choose(entry) }. Then
 -- only the tabs with something the place accepts show, there is no In Combat / Out of Combat /
 -- Hold to pick, and choosing moves nothing.
+-- Shows rows rows of actions (held to ROWS_LEAST..ROWS_MOST): the grid, the tab column and the
+-- flyout's parent take the height. True when it changed (the caller draws it again).
+function Fly:SetRows(rows)
+	rows = math.max(ROWS_LEAST, math.min(ROWS_MOST, rows))
+	if not self.items:SetRows(rows) then
+		return false
+	end
+	self.height = Height(rows)
+	self.strip.height = Body(rows)
+	self.strip.frame:SetHeight(self.strip.height)
+	self.frame:GetParent():SetHeight(self.height)
+	return true
+end
+
 function Fly:Aim(layer, spot, slot)
 	self.layer, self.spot, self.which, self.slot = layer, spot, "combat", slot
 	self.strip:Leave()

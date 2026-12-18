@@ -7,6 +7,7 @@ Plain words: what a player notices, not what the code does.
 
 ### Changed
 - Interact Prompt (Targeting › Interact) is On out of the box: a plate names the button and the thing whenever something you can use is in reach. If you had turned it Off, it stays Off. On a button with nothing of your own on it, the press is the game's Interact as before.
+- Choose Action (Quick Bind and Keybindings › Your Buttons) is up to twice as tall: up to eleven rows of actions instead of four. Where the screen has less room it shows fewer rows and scrolls, never fewer than four, so nothing is drawn smaller.
 
 ## 1.0.0-beta.4
 A bigger patch: build your own bar (Bar Layout and Customize Bar, with Gryphon Row, Classic and Cross Hotbar ready-made), Peek Map, Edit Mode's Pieces and Layout panel with the game's layouts, Bags On The Side, and Quest Options in the objectives tracker.

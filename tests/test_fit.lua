@@ -114,6 +114,43 @@ function Run(ns)
 	Quick.Leave()
 	MOCK.Flush()
 
+	-- Choose Action: up to twice its first height (eleven rows), as many rows as the room over the bar
+	-- holds at full size; fewer where it doesn't (rule 3: it shows less), never under four.
+	local function Choose(size)
+		Screen(size)
+		Bar.Place()
+		Quick.Enter({ choose = { layer = "", spot = "down" } })
+		MOCK.Flush()
+		MOCK.ResolveLayout()
+		return UI.FitSeen["quick.flyout"]
+	end
+	local _, oldHeight = UI.FlyoutSize(4)
+	local _, tallHeight = UI.FlyoutSize()
+	check(tallHeight >= 1.95 * oldHeight, ("Choose Action's most is twice its first height (%d from %d)"):format(tallHeight, oldHeight))
+	equal(UI.FlyoutRowsFor(10000), 11, "eleven rows where the room holds them")
+	equal(UI.FlyoutRowsFor(0), 4, "never under four")
+	local seen = Choose(DESKTOP)
+	check(seen and seen.frame:IsShown(), "Choose Action is sized by the rule")
+	equal(seen.scale, 1, "full size on the author's desktop")
+	check(seen.frame:GetHeight() >= 1.8 * oldHeight,
+		("and nearly twice as tall there, the room over the bar allowing (%d)"):format(seen.frame:GetHeight()))
+	for _, problem in ipairs(UI.FitProblems()) do
+		check(not problem.text:find("quick.flyout", 1, true), "Choose Action on the desktop: " .. problem.text)
+	end
+	Quick.Leave()
+	MOCK.Flush()
+	for _, size in ipairs({ HANDHELD, DECK_BIG }) do
+		seen = Choose(size)
+		check(seen.frame:GetHeight() >= oldHeight and seen.scale >= UI.FIT["quick.flyout"].least,
+			("%dx%d: never under four rows, nor under half size (%d tall at %.2f)"):format(size[1], size[2],
+				seen.frame:GetHeight(), seen.scale))
+		for _, problem in ipairs(UI.FitProblems()) do
+			check(not problem.text:find("quick.flyout", 1, true), ("Choose Action at %dx%d: %s"):format(size[1], size[2], problem.text))
+		end
+		Quick.Leave()
+		MOCK.Flush()
+	end
+
 	-- 5. Pieces in play at their starting size, inside their share of the design screen, never shrunk.
 	Screen(HANDHELD)
 	Bar.Place()

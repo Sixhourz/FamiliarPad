@@ -568,7 +568,6 @@ local function PlaceFlyout()
 		return
 	end
 	local host, box = overlay.host, UI.Bar and UI.Bar.Box and UI.Bar.Box()
-	local width, height = UI.FlyoutSize()
 	-- (Its prompts' tab hangs under it: the two together are what must fit, and the pointer starts
 	-- under the tab when the flyout is over the bar.)
 	local tab = overlay.flyTab:IsShown() and overlay.flyTab:GetHeight() or 0
@@ -585,6 +584,12 @@ local function PlaceFlyout()
 	local over, under = screenH - math.max(top, targetTop or top) - BannerRoom() - POINTER, bottom - 56 - POINTER
 	local above = over >= under or not ns.IN_BAR[choosing.spot]
 	local room = math.max(above and over or under, 120)
+	-- (As many rows of actions as the room holds at full size, from four up to twice the first height;
+	-- a short room shows fewer rows and scrolls rather than drawing everything smaller.)
+	if overlay.flyout:SetRows(UI.FlyoutRowsFor(math.min(room, screenH - 16) - tab)) then
+		overlay.flyout:Show()
+	end
+	local width, height = UI.FlyoutSize(overlay.flyout.items.rows)
 	-- (UI/Fit.lua's rule, "quick.flyout": the room over or under the bar, and the screen less 8 a side.)
 	local scale = UI.Fit(host, "quick.flyout", width, height + tab, { most = { screenW - 16, room } })
 	host:ClearAllPoints()
