@@ -251,7 +251,7 @@ function Run(ns)
 		return f:GetLeft() * k, f:GetRight() * k, f:GetTop() * k, f:GetBottom() * k
 	end
 	local xs, bl, bb = {}, nil, nil
-	for _, spot in ipairs({ "dleft", "up", "down", "dright", "left", "top", "bottom", "right", "lb", "rb", "l3", "r3" }) do
+	for _, spot in ipairs({ "left", "top", "bottom", "right", "dleft", "up", "down", "dright", "lb", "rb", "l3", "r3" }) do
 		local l, r, _, b = At(bottom.slots[spot])
 		xs[#xs + 1] = l
 		bl, bb = bl or l, b
@@ -262,8 +262,8 @@ function Run(ns)
 		even = even and math.abs(xs[index] - xs[index - 1] - 47) < 0.5
 	end
 	check(even, "Classic: a button every 47 along the row (2 apart), in the game's order")
-	local l2, _, _, b2 = At(Bar.bars.LT.slots.dleft)
-	local l3 = At(Bar.bars.RT.slots.dleft)
+	local l2, _, _, b2 = At(Bar.bars.LT.slots.left)
+	local l3 = At(Bar.bars.RT.slots.left)
 	check(math.abs(l2 - bl - 22) < 0.5 and math.abs(l3 - bl - 606) < 0.5 and math.abs(b2 - bb - 70) < 0.5,
 		("bars 2 and 3 where the game puts them: %.0f, %.0f in, %.0f up"):format(l2 - bl, l3 - bl, b2 - bb))
 	-- (In game, 17 Dec: empty slots looked transparent beside others. Every slot the keyboard bar's own slot,
