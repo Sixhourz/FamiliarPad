@@ -7,6 +7,7 @@ Plain words: what a player notices, not what the code does.
 
 ### Changed
 - The game's Input Legend (the list of buttons at the top left) is turned off while FamiliarPad is on, since its lines name the game's own uses of L1, R1, L3 and R3, not yours. It comes back when Gamepad mode is off. To keep it anyway, tick Show Input Legend again in the game's Options › Gamepad: FamiliarPad leaves your choice alone after that.
+- Quick Chat's ring shows each phrase's words in its slice (On my way, Pull now, /wave) instead of a letter picture, so you can read what you're about to say. The one pointed at turns gold. A phrase in any other ring, and the Rings page, show it the same way; spells and items keep their pictures.
 - The Legion Go S picture (Your Controller and the button pictures) is now the real handheld, made from Lenovo's photo, with the two halves on a grip instead of the screen.
 - Interact Prompt (Targeting › Interact) is On out of the box: a plate names the button and the thing whenever something you can use is in reach. If you had turned it Off, it stays Off. On a button with nothing of your own on it, the press is the game's Interact as before.
 - Choose Action (Quick Bind and Keybindings › Your Buttons) is up to twice as tall: up to eleven rows of actions instead of four. Where the screen has less room it shows fewer rows and scrolls, never fewer than four, so nothing is drawn smaller.
