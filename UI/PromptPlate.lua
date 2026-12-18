@@ -354,6 +354,27 @@ function Plate.New(spec)
 	return self
 end
 
+-- Each plate other than Interact's, in one line for /fpad check and the recorder: what it would show,
+-- whether it shows, and its frame (the Player Options plate missing on a friendly player, 17 Dec).
+function Plate.State()
+	local words = {}
+	local list = {}
+	for kind in pairs(kinds) do
+		table.insert(list, kind)
+	end
+	table.sort(list)
+	for _, kind in ipairs(list) do
+		local plate = kinds[kind]
+		local wants = plate.Wanted() ~= nil
+		local now = plate.Now() ~= nil
+		local frame = plate.Frame()
+		local look = frame and ("%s, seen %s, alpha %.2f"):format(frame:IsShown() and "shown" or "hidden",
+			frame:IsVisible() and "y" or "n", frame:GetAlpha() or 0) or "not made"
+		table.insert(words, ("%s %s (%s)"):format(kind, now and "shows" or (wants and "held back" or "nothing"), look))
+	end
+	return table.concat(words, " · ")
+end
+
 -- Whether a plate other than Interact's is in the page's Live Preview (the Interact sample steps
 -- aside for it, one plate at a time).
 function Plate.AnyPreviewing()

@@ -153,6 +153,13 @@ KNOWN_ATLASES = {
     # The divider's caps (art "divider", three parts): the same atlas list, uiactionbarc60 (file 7948328), 12x15 each.
     "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop",
     "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom",
+    # The game's keyboard experience bar, Forever's own (UI/ProgressBars.lua PB.CLASSIC, drawn thin on Classic):
+    # the same atlas list, 1020x13 each.
+    "UI-HUD-ExperienceBar-Background-Camelot",
+    "UI-HUD-ExperienceBar-Frame-Camelot",
+    "UI-HUD-ExperienceBar-Fill-Experience-Camelot",
+    "UI-HUD-ExperienceBar-Fill-Rested-Camelot",
+    "UI-HUD-ExperienceBar-Fill-Reputation-Camelot",
     "!UI-HUD-ActionBar-Frame-NineSlice-EdgeRight",
     "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center",
     # Add-on Buttons (UI/AddonButtons.lua, 13 Dec): the game's own add-on mark on the minimap, as its add-on button draws it

@@ -81,7 +81,7 @@ ns.GAME_ATLASES = {
 	"voicechat-icon-textchat-silenced", "questturnin", "questnormal",
 	"socialqueuing-icon-eye", -- (Immersion Mode's slice)
 	-- (The bar layouts' art gallery, Core/BarLayouts.lua's M.ART: read from Forever's atlas list, not yet seen)
-	"UI-HUD-ActionBar-Gryphon-Left", "UI-HUD-ActionBar-Wyvern-Left", "UI-HUD-ActionBar-IconFrame-Slot", "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop", "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom",
+	"UI-HUD-ActionBar-Gryphon-Left", "UI-HUD-ActionBar-Wyvern-Left", "UI-HUD-ActionBar-IconFrame-Slot", "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeTop", "UI-HUD-ActionBar-Frame-Divider-ThreeSlice-EdgeBottom", "UI-HUD-ExperienceBar-Background-Camelot", "UI-HUD-ExperienceBar-Frame-Camelot", "UI-HUD-ExperienceBar-Fill-Experience-Camelot", "UI-HUD-ExperienceBar-Fill-Rested-Camelot", "UI-HUD-ExperienceBar-Fill-Reputation-Camelot",
 	"UI-HUD-ActionBar-Frame-Background-NineSlice-Center", "UI-HUD-ActionBar-Frame-NineSlice-CornerTopLeft", "UI-HUD-ActionBar-Frame-NineSlice-CornerTopRight", "UI-HUD-ActionBar-Frame-NineSlice-CornerBottomLeft", "UI-HUD-ActionBar-Frame-NineSlice-CornerBottomRight", "_UI-HUD-ActionBar-Frame-NineSlice-EdgeTop", "_UI-HUD-ActionBar-Frame-NineSlice-EdgeBottom", "!UI-HUD-ActionBar-Frame-NineSlice-EdgeLeft", "!UI-HUD-ActionBar-Frame-NineSlice-EdgeRight", "!UI-HUD-ActionBar-Frame-Divider-ThreeSlice-Center",
 	"playerpartyblip", "Waypoint-MapPin-Untracked", "Waypoint-MapPin-Tracked", "ui-questpoi-questnumber", "ui-questpoi-questnumber-supertracked", "Quest-In-Progress-Icon-yellow", "Quest-In-Progress-Icon-Brown", "UI-QuestIcon-TurnIn-Normal", -- (Peek Map)
 	"Crosshair_PVP_128", "gamepad-radial-menu-toptext", "gamepad-radial-menu-bottomtext",
@@ -364,6 +364,9 @@ function ns.CheckGame()
 					object and "an object" or (UnitExists("softinteract") and "a unit" or "nothing"),
 					tostring(UnitName("softinteract")), tostring(inReach),
 					now and (" · the prompt says " .. now.label .. (now.name and (": " .. now.name) or "")) or " · no prompt now")
+				if ns.UI.PromptPlate and ns.UI.PromptPlate.State then
+					Add(nil, "Other plates: %s", ns.UI.PromptPlate.State())
+				end
 				if ns.PromptOn() and ns.UI.InteractPrompt and ns.UI.InteractPrompt.Why then
 					Add(nil, "Interact Prompt plate: %s", ns.UI.InteractPrompt.Why())
 				end

@@ -568,6 +568,11 @@ local function OnBar()
 end
 PB.OnBar = OnBar
 
+-- The game's keyboard experience bar (Forever's own "-Camelot" atlases), drawn when the bars are thin.
+PB.CLASSIC = { back = "UI-HUD-ExperienceBar-Background-Camelot", frame = "UI-HUD-ExperienceBar-Frame-Camelot",
+	xp = "UI-HUD-ExperienceBar-Fill-Experience-Camelot", rested = "UI-HUD-ExperienceBar-Fill-Rested-Camelot",
+	rep = "UI-HUD-ExperienceBar-Fill-Reputation-Camelot" }
+
 local function Thin()
 	local place = OnBar()
 	thin = place ~= nil and place:GetHeight() < FULL.label + FULL.pad * 2 + 8
@@ -602,21 +607,45 @@ local function DrawBars()
 	local heights = Heights()
 	local inner = width - LEFT_ROOM - 10
 	local y = PAD
+	if root.classic then
+		root.classic:SetShown(thin)
+	end
 	if thin then
-		-- (Thin: the first bar there is, the place's own height and width; the others and the words wait.)
-		inner = width
-		local first
+		-- (Thin: the game's own keyboard experience bar, Forever's art (the "-Camelot" atlases the game's
+		-- status bars draw, AtlasInfo.lua): its background, the rested and the gained fill cut to their
+		-- share, its frame with the segments over them. Experience, else reputation; no words.)
 		for _, kind in ipairs({ "xp", "rep", "pet" }) do
-			if model[kind] and not first then
-				first = kind
-				DrawRow(root.rows[kind], 0, inner, height)
-				root.rows[kind].label:Hide()
-				root.rows[kind].value:Hide()
-			else
-				root.rows[kind]:Hide()
-			end
+			root.rows[kind]:Hide()
 		end
 		root.medal:Hide()
+		local look = root.classic
+		if not look then
+			look = CreateFrame("Frame", nil, root)
+			look:SetAllPoints()
+			look.back = look:CreateTexture(nil, "BACKGROUND")
+			look.back:SetAllPoints()
+			look.rested = look:CreateTexture(nil, "ARTWORK", nil, 1)
+			look.fill = look:CreateTexture(nil, "ARTWORK", nil, 2)
+			look.edge = look:CreateTexture(nil, "OVERLAY")
+			look.edge:SetAllPoints()
+			root.classic = look
+		end
+		look:Show()
+		look.back:SetAtlas(PB.CLASSIC.back)
+		look.edge:SetAtlas(PB.CLASSIC.frame)
+		local kind = model.xp and "xp" or model.rep and "rep" or nil
+		if kind then
+			Cut(look.fill, look, kind == "xp" and PB.CLASSIC.xp or PB.CLASSIC.rep, Colour(kind), shown[kind])
+			local data = model.xp
+			if kind == "xp" and data.rested > 0 then
+				Cut(look.rested, look, PB.CLASSIC.rested, "rested", math.min(1, (data.now + data.rested) / data.max), shown.xp)
+			else
+				look.rested:Hide()
+			end
+		else
+			look.fill:Hide()
+			look.rested:Hide()
+		end
 	else
 		for _, kind in ipairs({ "xp", "rep", "pet" }) do
 			y = DrawRow(root.rows[kind], y, inner, heights[kind])

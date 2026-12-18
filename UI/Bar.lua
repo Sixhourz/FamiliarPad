@@ -92,7 +92,13 @@ local function Box(layout)
 	for _, piece in ipairs(layout.pieces) do
 		local w, h, counts = 0, 0, true
 		if piece.kind == "group" then
-			w, h = 140 * (piece.size or 1), 50 * (piece.size or 1)
+			-- (As far as its buttons reach, half a slot past the outermost: Classic's rows at 45 counted as
+			-- 70 high kept the bar off the screen's bottom, in game 17 Dec.)
+			local reachX, reachY = 0, 0
+			for _, button in ipairs(Layouts.Buttons(piece)) do
+				reachX, reachY = math.max(reachX, math.abs(button.x or 0)), math.max(reachY, math.abs(button.y or 0))
+			end
+			w, h = (reachX + 20) * (piece.size or 1), (reachY + 20) * (piece.size or 1)
 		elseif piece.kind == "art" then
 			local art = Layouts.ArtOf(piece.art) or {}
 			w, h = (piece.w or art.w or 0) * (piece.size or 1) / 2, (piece.h or art.h or 0) * (piece.size or 1) / 2

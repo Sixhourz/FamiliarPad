@@ -296,6 +296,18 @@ function Run(ns)
 		and math.abs(xb - bb - 49) < 0.5, ("the game's 1192 by 17, from the main bar's left, 49 up (%.0f, %.0f by %.0f, %.0f up)"):format(
 		xl - bl, xr - xl, xt - xb, xb - bb))
 	check(not xp.medal:IsShown(), "thin: no level plate")
+	-- (In game, 17 Dec: "the experience bar isn't the classic one". Thin, it is the game's own keyboard bar's
+	-- look, Forever's "-Camelot" atlases.)
+	check(xp.classic and xp.classic:IsShown() and xp.classic.edge:GetAtlas() == "UI-HUD-ExperienceBar-Frame-Camelot"
+		and xp.classic.back:GetAtlas() == "UI-HUD-ExperienceBar-Background-Camelot", "thin: the game's keyboard experience bar")
+	-- (In game, 17 Dec: Classic couldn't go to the screen's bottom, its box reaching past its lowest piece.)
+	local lowest = math.huge
+	for _, art in ipairs(Bar.arts) do
+		local _, _, _, ab = At(art)
+		lowest = math.min(lowest, ab)
+	end
+	local _, _, _, rootBottom = At(Bar.root)
+	check(lowest - rootBottom < 3, ("Classic's box ends at its lowest piece (%.0f under it)"):format(lowest - rootBottom))
 	-- Menu Buttons and Bag Buttons: the game's own buttons, clicked.
 	local clicked = {}
 	local micro = CreateFrame("Button", "CollectionsMicroButton", UIParent)
