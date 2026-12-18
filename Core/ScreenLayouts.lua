@@ -394,9 +394,11 @@ function SL.Import(code)
 	local button
 	local M = ns.BarLayouts
 	local ready = read.button and M.Ready(read.button.name) and M.Get(read.button.name)
+	local saved = false -- (a copy saved here, taken away again if the layout can't be added)
 	if ready and Same(M.Validate(ready), read.button.layout) then
 		button = read.button.name -- (a ready-made one as it ships: named, nothing saved)
 	elseif read.button then
+		saved = true
 		button = ns.BarKeep.FreeName(read.button.name)
 		local ok, problem = nil, nil
 		if button then
@@ -408,7 +410,7 @@ function SL.Import(code)
 	end
 	local added, problem = ns.Layouts.Add(name, read.systems)
 	if not added then
-		if button and not ready then
+		if saved and button then
 			ns.BarLayouts.Delete(button)
 		end
 		return Refuse(problem, "Import it again out of a fight.")
