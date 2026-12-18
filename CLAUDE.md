@@ -24,6 +24,8 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
 - Don't stop after each piece for his OK (the author, 10 Dec): mock up, review, build, test, move on; he
   tests everything in the game at the end of the day from one checklist. A product choice goes to him as
   a decision card, and work goes on with the recommended option meanwhile.
+  Two things wait for his answer (18 Dec, Design before code): a change of who owns a thing or where it
+  is saved, and the design of a new feature. The reading, the spec and the mockup go on; the code waits.
 - The spec doc and the mockups are kept up to date with the build, and his comments on them are answered
   (the author, 8 Dec).
 - Screens are checked against the UI/UX rules and their 24-question review
@@ -31,9 +33,10 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
   (`C_AddOnProfiler.GetAddOnMetric`), not guessed.
 - After a big build, run the `review-build` skill before telling him it's ready (a fresh read, so he is not
   the first tester); not on every push.
-- When something doesn't work in the game, find out how Controller Forever does it before the
-  next attempt, and do it that way (the author, 9 Dec). Check it first too when building something it
-  already has. Rule 1 still holds: facts only, own code.
+- When something doesn't work in the game, read how the game itself and Controller Forever do it before
+  the next attempt (the author, 9 Dec), and when building something either already has. They are
+  evidence of what works, not the answer (18 Dec, Design before code). Rule 1 still holds: facts only,
+  own code.
 - The mockups canvas (link in `docs/SPEC.md`) has one page per part of the add-on (the author, 12 Dec):
   `start`, `window`, `keys`, `rings`, `targeting`, `bars`, `bags`, `settings`, `setup`, and `archive`.
   Every board in `project/canvas.json` carries its `page`; a new one goes on its part's page, in the
@@ -48,6 +51,59 @@ The author's controller addon for WoW Forever (1.60.1, interface 16001). Public 
   thread that pushes it moves the old board to the `archive` page in the same step: title starts
   `ARCHIVED <date> (<why>):`, laid out under its old page's heading. So does a board the author declines or
   never picks. A board still right but drawn in an older window gets "redraw due" in its title until redrawn.
+
+## Design before code
+
+What good looks like (the author, 18 Dec). Every design is judged against these three:
+
+- Seamless: it works untouched. No setup, nothing to save by hand, nothing to learn first, and the same
+  behaviour everywhere. Where the player already has a habit from the game, nothing asks them to unlearn it.
+- Configurable: where reasonable players would want it another way, it is a choice and not our opinion
+  built in. The default is the least surprising one. A setting must make sense to a player without a word
+  about how the code works.
+- Flexible: each piece stands alone and combines freely. One owner each (one module, one saved place,
+  account or character), and no piece reaches into another's.
+- When they pull apart, Seamless wins: it must work untouched, and the settings are for those who look.
+
+A change is a hack when it leaves the cause in place and adds something on top to hide it: a new setting,
+a flipped default, a flag, a fallback, a special case, a second copy of data kept in step by hand, or a
+nudge to a number. Never ship one without saying that it is one. A setting the author asked for by name is not
+a hack, and neither is a choice players would really want.
+
+Before changing code for anything bigger than a one-line fix, post a design note in the thread (five
+short lines, plain words), then build:
+
+1. Need: what the player is trying to do, in one sentence, as a problem and not a solution. If the author's ask
+   names a solution, say what need you read behind it.
+2. Evidence: how the game does it, how Controller Forever and ConsolePort do it and whether they did it
+   well, and any other pad game that solved it well. Say where you read each one; say "not read yet" for
+   one you haven't, and read it before you recommend or build. These show what players are used to and which
+   mistakes are known. They are evidence, never the menu. This replaces "check Controller Forever first".
+3. Options and the move: for a new feature or a design question, include at least one option made from
+   the need alone that copies none of them. Name the move of the one you recommend: Match the game, Extend
+   it (same idea, more range), Depart from it (say what we don't like), or New. Choose by the three
+   principles, not by where the idea came from, and say in a line how the pick does on each of the three.
+   An option that keeps a hack is never the recommended one while another option removes the cause,
+   however much bigger that one is: say its size and let him choose.
+4. Owner: which one existing thing owns this. If two things own it, that is the bug: fix the ownership.
+5. Change and hack check: what removes the cause, and what gets deleted. Prefer removing a concept to
+   adding one. If the change adds anything from the hack list, say why the cause can't be removed now and
+   what the proper fix is, and ask on a card before building.
+
+- When his ask conflicts with an earlier decision of his, or would break a habit players have from the
+  game, say so in one line, ask on a card, and wait for his answer: build neither way meanwhile. An
+  earlier decision of his doesn't settle it; he may not have known the game's way then.
+- A bug: state the root cause and what else shares it before fixing. If another thread is fixing or
+  patching the same cause, tell the coordinator so one thread fixes the cause.
+- Decision cards on a design: say which move each option is. Where the game has its own way, that way is
+  one of the options. Recommend by the principles and give the reason in their words.
+- A choice that changes who owns a thing or where it is saved (account or character, which piece owns
+  which), and the design of a new feature, wait for his answer. The reading, the spec and the mockup go
+  on meanwhile; the code does not.
+- Size the process to the change. A typo, a number, a label, or a setting he asked for by name: do it now,
+  with no note, no card and no waiting. If you see a simpler form of what he asked (an Off choice on a row
+  that exists, not a second row), build that and tell him. If you doubt the change fixes what he saw, make
+  it anyway when it is harmless and say what you doubt in the same reply.
 
 ## Rules
 
