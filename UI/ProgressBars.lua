@@ -794,6 +794,26 @@ function PB.Place()
 	end
 end
 
+-- The bars' box at their own place (not on a bar layout's spot), from the screen's middle in UIParent's units:
+-- x, y, w, h; nil while they don't show as bars or sit on the bar. FamiliarPad's bar keeps clear of it
+-- (UI/Bar.lua, Bar.Place), worked out from the settings, so it holds before the bars are laid out.
+function PB.OwnBox()
+	if not root or Set("style") ~= "bars" or not PB.Shows() or OnBar() or not (model.xp or model.rep or model.pet) then
+		return nil
+	end
+	local w, h = PB.Size()
+	local at = Set("at")
+	if at then
+		return at.x or 0, at.y or 0, w, h
+	end
+	local game = rawget(_G, PB.HOLDERS[1])
+	if type(game) == "table" and game.GetCenter and game:GetCenter() then
+		local x, y = ns.MiddleOf(game)
+		return x, y, w, h
+	end
+	return 0, -UIParent:GetHeight() / 2 + 6 + h / 2, w, h
+end
+
 -- Place: the bar layout's spot, or its own (Edit Mode's) place.
 PB.PLACE_WORDS = { spot = "Button Layout's Spot", own = "Own Place" }
 function PB.SetPlace(place)
@@ -811,9 +831,14 @@ function PB.Draw()
 	end
 	local style = Set("style")
 	if root then
+		local was = root:IsShown()
 		root:SetShown(on and style == "bars" and (model.xp or model.rep or model.pet) ~= nil)
 		if root:IsShown() then
 			DrawBars()
+		end
+		-- (Shown or gone: FamiliarPad's bar keeps clear of it, Bar.Place.)
+		if was ~= root:IsShown() and UI.Bar and UI.Bar.Place then
+			UI.Bar.Place()
 		end
 	end
 	if on and style == "rings" then

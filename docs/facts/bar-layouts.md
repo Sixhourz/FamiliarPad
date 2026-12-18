@@ -93,3 +93,25 @@
   (group `slots = "keyboard"`) so the row reads as one solid box, and the buttons' pictures sit under the
   frame, outside it: a frame round the pictures too cut them off in the game (the author's screenshot).
   Twin: tests/test_barpresets.lua "a button's picture under the frame, clear of it"
+
+## The bar's place across Button Layouts, and the experience bar under it (18 Dec)
+
+- **Seen.** In the game (18 Dec, a new character): the bar's place and the experience bar's are the
+  account's (FamiliarPadDB), the Button Layout each character's own. The places were made with Gryphon Row
+  (its experience bar on the layout's spot); the new character started on Cross, taller, centred on the same
+  middle, and its {lt} + {rt} group and trigger pictures lay over the experience bar, now at its own place
+  (the saved files of 18 Dec 05:24 UTC, project files FamiliarPad/ingame-2026-12-18/).
+- **Choice.** The bar keeps its bottom edge: a place saved in Edit Mode keeps `low`, the bottom edge of the
+  Button Layout it was put with (from its middle, in the bar's own units, `Box` in UI/Bar.lua: buttons,
+  art, the held buttons' pictures under a group and the pictures under the buttons; never the experience
+  bar's spot, which is only a place offered). Another Button Layout is drawn on the same bottom line,
+  growing upward. A place from before gets `low` from the Button Layout drawn at its first placing, unmoved.
+  Twin: tests/test_firstlogin.lua "Cross's bottom edge on Gryphon Row's line"
+  Twin: tests/test_firstlogin.lua "a place from before gets the bottom edge of the bar layout drawn"
+- **Choice.** The bar never lies over the experience bar at its own place under it: if what it draws would
+  reach below the experience bar's top (and across it), the bar is lifted to sit 6 over it. Nothing is
+  saved by it. A fresh install's start place (the game's bar's middle) and a new character are both held
+  by it, for every ready-made Button Layout at every twin screen size.
+  Twin: tests/test_firstlogin.lua "the bar clear of the experience bar"
+- **Unseen.** Where the game itself puts its gamepad bar and experience bar: the twin's are a stand-in (the
+  game's bar 110 high, 22 over the bottom; its experience bar 4 over the bottom).
