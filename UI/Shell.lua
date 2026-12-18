@@ -308,6 +308,7 @@ end
 -- Where the piece a live page previews is on the screen, in UIParent's units, with the Live
 -- mark's edge and its tag round it: { left, right, bottom, top }, or nil when nothing shows.
 local MARK_EDGE, MARK_TAG, DOCK_GAP = 8, 30, 8
+local DOCK_LEAST = 300 -- (the least height a docked window shortens to, above a piece; less, it keeps its height)
 function UI.PreviewBox(page)
 	local target = page and page.live and page.live.Target and page.live.Target()
 	if not (target and target:IsShown()) then
@@ -368,12 +369,14 @@ function UI.FitToScreen()
 		-- under three quarters of its size, so it stays readable on a small screen).
 		local scale = UI.Fit(window, "dock", UI.DOCK.width, nil, { size = wanted })
 		-- It never covers the piece its page previews (group 1 promise 11; overseer, 10 Dec):
-		-- the other side if that one is clear, else it ends above the piece and its list scrolls.
+		-- the other side if that one is clear, else it ends above the piece and its list scrolls
+		-- (one exception, live.overlap: below).
 		-- (16 from the screen's edges; a little less on a screen as short as the Deck's at its
 		-- largest UI scale, where 16 would cost the rows.)
 		local margin = height >= 900 and UI.SCREEN_MARGIN or 0
 		local side, tall = window.docked, (height - 2 * margin) / scale
-		local box = UI.Live and UI.PreviewBox(UI.Live.Showing())
+		local page = UI.Live and UI.Live.Showing()
+		local box = page and UI.PreviewBox(page)
 		if box then
 			local wide = UI.DOCK.width * scale
 			local function Covers(at)
@@ -382,10 +385,23 @@ function UI.FitToScreen()
 			end
 			if Covers(side) then
 				local other = side == "left" and "right" or "left"
+				local above = math.max(0, height - margin - box.top - DOCK_GAP) / scale
 				if not Covers(other) then
 					side = other
+				elseif above >= DOCK_LEAST or not (page and page.live.overlap) then
+					tall = above
 				else
-					tall = math.max(0, height - margin - box.top - DOCK_GAP) / scale
+					-- (A page whose piece may sit in the middle as tall as most of the screen, Peek Map's
+					-- Middle, says live.overlap: with no room above it for the rows, the window keeps its
+					-- full height on the side it covers less of, over the piece's edge, and the rest of
+					-- the piece still shows.)
+					local function Over(at)
+						local left = at == "right" and width - wide - margin or margin
+						return math.max(0, math.min(box.right, left + wide) - math.max(box.left, left))
+					end
+					if Over(other) < Over(side) then
+						side = other
+					end
 				end
 			end
 		end
