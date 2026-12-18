@@ -114,9 +114,8 @@ function Run(ns)
 		targeting = ns.db.ownTargeting, binds = ns.char.binds, charRings = ns.char.rings }), bindsBefore,
 		"Import changes no bind, ring or behaviour setting")
 	local carried = SL.Records()[name].button
-	check(carried ~= nil and carried ~= "Gryphon Row" and M.Get(carried) ~= nil and not M.Ready(carried),
-		"its Button Layout kept under a free name, never over a ready-made one: " .. tostring(carried))
-	equal(Text(M.Get(carried).pieces), Text(M.Validate(M.Get("Gryphon Row")).pieces), "the Button Layout whole")
+	equal(carried, "Gryphon Row", "a ready-made Button Layout as it ships: named, nothing saved")
+	check(M.Get("Gryphon Row 2") == nil, "no copy of it made")
 	check(#MOCK.editModeSaves > savesBefore, "the game's layout written through C_EditMode.SaveLayouts")
 	local place = ns.db.layoutPlaces[name].progress.at
 	equal(place.x, 820, "4: a place near the right edge keeps its distance from it (500 of 640 -> 820 of 960)")
@@ -135,6 +134,33 @@ function Run(ns)
 	equal(ns.db.crosshair.look, "cross", "6: nothing else changed")
 	ns.db.progress.show = "padline"
 	PB.Apply()
+
+	-- 5. A Button Layout of the player's own travels whole, kept under a free name, never over one.
+	M.Copy("Cross", "Mine")
+	M.Get("Mine").pieces[1].x = 11
+	Layouts.Use(IndexOf(b))
+	Settle()
+	M.Pick("Mine")
+	local mineCode = SL.Code(b)
+	local name2 = SL.Import(mineCode)
+	Settle()
+	local carried2 = SL.Records()[name2].button
+	check(carried2 ~= nil and carried2 ~= "Mine" and M.Get(carried2) ~= nil and not M.Ready(carried2),
+		"its Button Layout kept under a free name, never over one of yours: " .. tostring(carried2))
+	equal(Text(M.Get(carried2).pieces), Text(M.Validate(M.Get("Mine")).pieces), "the Button Layout whole")
+
+	-- A login never changes or records a Button Layout: another character left the layout in use.
+	local recordB = SL.Records()[b].button
+	local myPick = M.Current()
+	ns.db.layoutInUseBy = "Someone-Else"
+	ns.char.barLayout.all = "Row" -- (this character's own pick, as its login finds it)
+	ns.db.layoutInUse = a -- (and the layout another character left in use, though the game's is b)
+	Layouts.Follow()
+	Settle()
+	equal(SL.Records()[a].button, "Gryphon Row", "a login: the layout left keeps its Button Layout, not this character's pick")
+	equal(M.Current(), "Row", "a login: this character's Button Layout unchanged")
+	equal(SL.Records()[b].button, recordB, "and the layout in use keeps its record")
+	ns.char.barLayout.all = myPick
 
 	-- 7. Nothing in a fight: Import refused, a switch waits for its end.
 	MOCK.EnterCombat()
