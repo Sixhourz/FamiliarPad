@@ -54,6 +54,12 @@ local function OverrideBar(name, anchor)
 	return bar
 end
 
+-- (Written for the Interact Prompt Off, as it was out of the box before 18 Dec: tests/test_prompt.lua
+-- has it On.)
+function AfterFiles(ns)
+	ns.defaults.prompt.on = false
+end
+
 function BeforeLoad()
 	MOCK.geometry = true
 	local main = CreateFrame("Frame", "GamepadMainActionBarFrame", UIParent)

@@ -6,6 +6,12 @@ TestKeyOwnerOn, TestShotFull = true, false
 -- @@SCENES@@ (the same in test_keyowner_off.lua and test_keyowner_on.lua)
 local MS, OP, SEAL, HEAL = 12294, 7384, 20154, 635
 
+-- (Written for the Interact Prompt Off, as it was out of the box before 18 Dec: tests/test_prompt.lua
+-- has it On.)
+function AfterFiles(ns)
+	ns.defaults.prompt.on = false
+end
+
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
 	FamiliarPadDB = { version = 2, dev = { keyOwner = TestKeyOwnerOn } }

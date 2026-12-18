@@ -1,6 +1,12 @@
 -- Logging in with the game's Gamepad mode off: FamiliarPad starts off. Nothing of it shows, no
 -- button is taken, and the setup guide waits for Gamepad mode instead of opening by itself.
 
+-- (Written for the Interact Prompt Off, as it was out of the box before 18 Dec: tests/test_prompt.lua
+-- has it On.)
+function AfterFiles(ns)
+	ns.defaults.prompt.on = false
+end
+
 function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.gamepadMode = false

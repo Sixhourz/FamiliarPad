@@ -7,6 +7,12 @@
 -- key for a few seconds. The switch gives Start back, and so does
 -- FamiliarPad being off. The ring passes the layout check on every page at every screen size.
 
+-- (Written for the Interact Prompt Off, as it was out of the box before 18 Dec: tests/test_prompt.lua
+-- has it On.)
+function AfterFiles(ns)
+	ns.defaults.prompt.on = false
+end
+
 function BeforeLoad()
 	MOCK.geometry = true
 	-- The game's own Start button (a named button the game makes for its Start binding): it notes

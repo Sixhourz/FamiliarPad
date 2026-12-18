@@ -16,6 +16,12 @@ local function GameFaceButton(name)
 	return button
 end
 
+-- (Written for the Interact Prompt Off, as it was out of the box before 18 Dec: tests/test_prompt.lua
+-- has it On.)
+function AfterFiles(ns)
+	ns.defaults.prompt.on = false
+end
+
 function BeforeLoad()
 	MOCK.cvarValues.GamePadEmulateShift = "none"
 	local right = { [5] = GameFaceButton("GameInteract"), [6] = GameFaceButton("GameInspect"),

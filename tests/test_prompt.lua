@@ -77,8 +77,19 @@ function Run(ns)
 	end
 	local INTERACT = "GameInteract down, GameInteract up"
 
+	-- 0. On out of the box (the author, 18 Dec); with nothing of its own on the button, the press is
+	-- the game's Interact whatever is near, as before.
+	equal(ns.PromptOn(), true, "Interact Prompt is On out of the box")
+	equal(ns.db.prompt.spot, "left", "on the button the game has Interact on")
+	Clear()
+	MOCK.units.softenemy, MOCK.hostile.softenemy = "Creature-0-4", true
+	Press("PAD3")
+	equal(Clicks(), INTERACT, "nothing of its own there: an enemy in front is still the game's Interact")
+	Clear()
+	ns.SetPrompt(false)
+
 	-- 1. Off: nothing changes (promise 1).
-	equal(ns.PromptOn(), false, "Interact Prompt is Off to start")
+	equal(ns.PromptOn(), false, "Interact Prompt is Off")
 	equal(MOCK.BindingOf("PAD3"), nil, "the game's Interact button is the game's")
 	equal(ns.PromptNext(), nil, "and there is no prompt press")
 	equal(plate.Now(), nil, "and no plate")

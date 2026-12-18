@@ -337,7 +337,7 @@ end
 --
 --   FamiliarPadDB.prompt = { on, spot, name, badge, fadeIn, fadeOut, at = { x, y } or nil, scale }
 
-ns.defaults.prompt = { on = false, spot = "left", name = true, badge = true, fadeIn = 0.2, fadeOut = 0.3, scale = 1 }
+ns.defaults.prompt = { on = true, spot = "left", name = true, badge = true, fadeIn = 0.2, fadeOut = 0.3, scale = 1 }
 ns.PROMPT_SPOTS = { "bottom", "right", "left", "top" }
 
 function ns.PromptOn()

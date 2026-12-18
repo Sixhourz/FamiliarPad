@@ -4,6 +4,12 @@
 -- the game's own bags, Start menu and cast bar. Turning Gamepad mode on brings it all back as
 -- it was. In a fight the bar goes at once and the buttons are handed back when the fight ends.
 
+-- (Written for the Interact Prompt Off, as it was out of the box before 18 Dec: tests/test_prompt.lua
+-- has it On.)
+function AfterFiles(ns)
+	ns.defaults.prompt.on = false
+end
+
 function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.spells[20154] = { "Seal of Righteousness", 135960 }

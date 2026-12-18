@@ -9,6 +9,12 @@ local HEROIC, REVENGE, INTERVENE, PUMMEL, HAMSTRING = 78, 6572, 3411, 6552, 1715
 local SIZES = MOCK.SCREENS
 local gameClicks = {}
 
+-- (Written for the Interact Prompt Off, as it was out of the box before 18 Dec: tests/test_prompt.lua
+-- has it On.)
+function AfterFiles(ns)
+	ns.defaults.prompt.on = false
+end
+
 function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.spells[HEROIC] = { "Heroic Strike", 132282 }

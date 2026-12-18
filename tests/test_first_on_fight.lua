@@ -6,6 +6,12 @@
 
 local HOLD = "comes on when the fight ends (In Combat)"
 
+-- (Written for the Interact Prompt Off, as it was out of the box before 18 Dec: tests/test_prompt.lua
+-- has it On.)
+function AfterFiles(ns)
+	ns.defaults.prompt.on = false
+end
+
 function BeforeLoad()
 	MOCK.geometry = true
 	MOCK.gamepadMode = false
