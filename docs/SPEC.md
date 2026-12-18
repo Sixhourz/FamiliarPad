@@ -58,15 +58,16 @@ Answered from the game files: snippets get `PlayerInCombat` and `GetGamePadState
   by hand fails unless `FIT_KEPT` says why). Mockup boards are drawn and checked at 1229 x 768 too.
 
 - **Spells in the spellbook's tabs** (the author, 10 Dec, asked more than once): a list of spells is
-  never one list with spec headings. Every picker of actions shows one column of tabs on L2 / R2,
-  down the left of its actions (the author, 11 Dec: in a row "you kind of lose context as you move"):
-  the spellbook's own (General, then each spec, each with the spellbook's picture and name),
-  then Items, Macros, Special actions (a ring adds Mounts and Toys). The tabs come from the game's
-  spellbook, not a fixed list; too many for the column, it scrolls, the tab showing stays in it
-  and "a to b of n" shows under it. One list and one column for all of them: `UI.ActionTabs` and
-  `UI.ActionColumn` (UI/Actions.lua).
+  never one list with spec headings. Every picker of actions shows one row of tabs on L2 / R2
+  across the top of its actions, every tab in view and the same width, its picture over its name
+  (the author, 18 Dec, board ChooseActionTopTabs; it replaced the 11 Dec column): the spellbook's
+  own (General, then each spec, each with the spellbook's picture and name), then Items, Macros,
+  Special actions (a ring adds Mounts and Toys). The tabs come from the game's spellbook, not a
+  fixed list. The actions take the picker's whole width under it (Choose Action: four a row, up
+  to seven rows). One list and one row for all of them: `UI.ActionTabs` and `UI.ActionRow`
+  (UI/Actions.lua). The D-pad: Up from the first row onto the tabs, Left / Right along them, Down back.
   Held by `tests/test_spelltabs.lua` and the spell-list check in `tests/verify.py`.
-  Keybindings › All Actions (12 Dec, replacing the Binds list) has the same column after Not on a
+  Keybindings › All Actions (12 Dec, replacing the Binds list) has the same row after Not on a
   Button; there L2 / R2 stay the window's tabs and the D-pad alone reaches it (rule 10's one exception).
 
 ## Edit Mode panel and Layouts (approved 16 Dec; board EditModePanel)

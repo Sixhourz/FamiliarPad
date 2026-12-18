@@ -16,6 +16,7 @@ Plain words: what a player notices, not what the code does.
 
 ### Changed
 
+- Choose Action, All Actions, Add To Ring and a button's Rules show their tabs in one row across the top, every tab in view, and the actions under them use the whole width: Choose Action shows four a row, up to seven rows. {up} from the first row goes onto the tabs, {dleft} / {dright} move along them, {down} goes back.
 - The experience bar is no longer part of any Button Layout: it stays where you put it in Edit Mode when the bar moves, and Classic's two rows sit together with no gap for it.
 - Bar Layout is now called Button Layout, and Edit Mode's Layout is the Screen Layout.
 - Gryphon Row: the frame goes round the buttons only, each in the keyboard bar's slot, with the button pictures under it.

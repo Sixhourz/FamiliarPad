@@ -6,18 +6,18 @@
 --     General and each spec of the spellbook, then Items, Macros, Special actions, Rings.
 --     how.ring: what a ring's spot can hold instead (Items, Mounts, Macros, FamiliarPad's own
 --     Special actions, Toys); how.allow(action): only those (a tab left with none goes).
---   UI.ActionColumn(parent, height, name, head): the one column of those tabs, down the left of a
---     picker's actions, each with its picture and name, {lt} and {rt} on its head row (head: words
---     there instead, where L2 / R2 are the window's tabs: All Actions);
---     column:Set(tabs, index, onPick). UI.ACTION_SIDE wide.
---     column:Pad(spot, pick): the D-pad onto the column, the same on every picker (the author, 11 Dec,
---     held item 9): {dleft} from the actions' left edge goes onto it; {up} / {down} step through
---     the tabs, each showing its actions; {dright} (or {bottom}) goes back to the actions: the
---     cell it left while the tab is the same, else the row level with the tab.
+--   UI.ActionRow(parent, width, name, head): the one row of those tabs, across the top of a
+--     picker's actions, each with its picture over its name, {lt} and {rt} at its ends (head: words
+--     over it instead, where L2 / R2 are the window's tabs: All Actions);
+--     row:Set(tabs, index, onPick). UI.ActionRowHeight(head) tall.
+--     row:Pad(spot, pick): the D-pad onto the row, the same on every picker: {up} from the actions'
+--     first row goes onto it; {dleft} / {dright} step through the tabs, each showing its actions;
+--     {down} (or {bottom}) goes back to the actions: the cell it left while the tab is the same,
+--     else the first.
 -- RULE (the author, 10 Dec, asked more than once): a list of spells is never one list with spec
 -- headings. Every picker of actions shows the spellbook's own tabs, General and each spec,
--- each with the spellbook's picture and name, in one column on L2 / R2 down the left of the
--- actions (the author, 11 Dec: a row of them lost context) (tests/test_spelltabs.lua).
+-- each with the spellbook's picture and name, in one row on L2 / R2 across the top of the
+-- actions, all in view (the author, 18 Dec) (tests/test_spelltabs.lua).
 --     An entry: { action, text, icon or atlas, sub (what it belongs to), about, group }.
 --   UI.ActionAbout(entry): a line or two about it, for a panel.
 --   UI.PlaceKeys(places, game): where it is, short: the first button's keys and "+2" for more.
@@ -376,89 +376,48 @@ function UI.ActionTabs(how)
 	return tabs
 end
 
--- The tab column of every action picker (Choose Action, the rule picker, Add To Ring): {lt} on
--- top, the tabs down the left of the actions, {rt} under them. Each tab is its picture and its
--- name; the one showing has the game's list highlight (options_list_active) and its name gold.
--- {lt} and {rt} sit on the column's head row, as at the ends of the window's own tab rows.
--- The author, 11 Dec 2:20 PM: with the tabs in a row "you kind of lose context as you move"; in a
--- column every tab is in view at once, and the same column is on every picker ("consistent
--- pattern everywhere", 2:23 PM). Only when they truly don't fit does it scroll: the run that
--- holds the one showing, and "a to b of n" under it, as the Binds lists say it.
--- Its look is the game's own Settings category list (the author, 12 Dec 11:52 AM: the dark box read odd
--- and the column could take more room; board ActionNames, approved 12:55 PM): blizzard_settingspanel.xml
--- (fdid 5612678) CategoryList 199 wide; blizzard_categorylist.lua (5614145) Options_CategoryHeader_1
--- (199 by 144: the head's bar, then its side lines) behind the head, Options_List_Active on the entry
--- showing, Options_List_Hover on the one under the pointer. Rows 32, pictures 24.
-UI.ACTION_SIDE = 199
-local SIDE_ROW, SIDE_ICON, SIDE_KEY, SIDE_COUNT, SIDE_FOOT = 32, 24, 36, 18, 6
-local SIDE_INSET = 6 -- (the entries sit 6 in from the column's sides, inside the head's side lines)
-local HEAD_ART, HEAD_TOP = "options_categoryheader_1", 40 -- (the bar is the art's first 40 rows; the rest its side lines)
+-- The tab row of every action picker (Choose Action, All Actions, the rule picker, Add To Ring): one row
+-- across the top of the actions, {lt} at its left end and {rt} at its right, as at the ends of the
+-- window's own tab rows. Every tab is in view and the same width, its picture over its name (a long
+-- name takes two lines); the one showing has the game's list highlight (options_list_active) and its
+-- name gold, the one under the pointer Options_List_Hover (blizzard_categorylist.lua, fdid 5614145).
+-- The author, 18 Dec (board ChooseActionTopTabs, card "Every action picker"): the tabs in a row on
+-- top, all in view and evenly spaced, so the actions take the picker's whole width. (On 11 Dec a
+-- row had lost context because it cut names and scrolled; this one never scrolls.)
+UI.ACTION_ROW = 60 -- (4, a picture of 24, 3 under it, two lines of the small font)
+local ROW_ICON, ROW_KEY, ROW_HEAD, ROW_GAP = 24, 34, 30, 6
 local Strip = {}
 Strip.__index = Strip
 
--- How many of count tabs a column of this height shows at once (a line under them says which
--- when not all fit).
-function UI.ActionColumnRows(height, count)
-	local rows = math.floor((height - SIDE_KEY - SIDE_FOOT) / SIDE_ROW)
-	if count and count > rows then
-		rows = math.floor((height - SIDE_KEY - SIDE_COUNT - SIDE_FOOT) / SIDE_ROW)
-	end
-	return math.max(1, rows)
-end
--- The height a column needs for count tabs, all in view.
-function UI.ActionColumnHeight(count)
-	return SIDE_KEY + count * SIDE_ROW + SIDE_FOOT
+-- The height of a tab row (with head: the line of words over it).
+function UI.ActionRowHeight(head)
+	return UI.ACTION_ROW + (head and ROW_HEAD or 0)
 end
 
--- A band of rows of an atlas (from top to bottom, in the art's own rows), from its place in its file
--- (C_Texture.GetAtlasInfo: SetTexCoord after SetAtlas would count from the whole file); nil without it.
-local function AtlasRows(texture, atlas, top, bottom)
-	local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
-	if not (info and info.file and info.height and info.height > 0) then
-		return nil
-	end
-	local t, b = info.topTexCoord, info.bottomTexCoord
-	texture:SetTexture(info.file)
-	texture:SetTexCoord(info.leftTexCoord, info.rightTexCoord, t + (b - t) * top / info.height,
-		t + (b - t) * math.min(bottom, info.height) / info.height)
-	return texture
-end
-
--- head: words for the head row in place of {lt} and {rt}, on the one picker whose L2 / R2 stay the
+-- head: words over the row in place of {lt} and {rt}, on the one picker whose L2 / R2 stay the
 -- window's page tabs (Keybindings › All Actions, the exception to rule 10): strip:Head(text).
-function UI.ActionColumn(parent, height, name, head)
+function UI.ActionRow(parent, width, name, head)
 	local frame = CreateFrame("Frame", nil, parent)
 	UI.Name(frame, name)
-	frame:SetSize(UI.ACTION_SIDE, height)
-	-- (The Settings list's head: its bar at its own height, its side lines stretched down the column.)
-	if UI.HasArt(HEAD_ART) then
-		frame.headBar = AtlasRows(frame:CreateTexture(nil, "BACKGROUND", nil, 1), HEAD_ART, 0, HEAD_TOP)
-		frame.headSides = AtlasRows(frame:CreateTexture(nil, "BACKGROUND", nil, 1), HEAD_ART, HEAD_TOP, 144)
-	end
-	if frame.headBar and frame.headSides then
-		frame.headBar:SetPoint("TOPLEFT")
-		frame.headBar:SetPoint("TOPRIGHT")
-		frame.headBar:SetHeight(HEAD_TOP)
-		frame.headSides:SetPoint("TOPLEFT", 0, -HEAD_TOP)
-		frame.headSides:SetPoint("BOTTOMRIGHT")
-	end
-	local strip = setmetatable({ frame = frame, height = height, name = name, buttons = {}, first = 1 }, Strip)
+	frame:SetSize(width, UI.ActionRowHeight(head))
+	local strip = setmetatable({ frame = frame, width = width, name = name, buttons = {}, head = head and true }, Strip)
+	local keyY = -(head and ROW_HEAD or 0) - UI.ACTION_ROW / 2
 	strip.prev = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
 	strip.prev.keySize = 18
-	strip.prev:SetPoint("LEFT", frame, "TOPLEFT", 12, -16)
+	strip.prev:SetPoint("LEFT", frame, "TOPLEFT", 2, keyY)
 	strip.prev:SetText("{lt}")
 	strip.next = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.text)
 	strip.next.keySize = 18
-	strip.next:SetPoint("RIGHT", frame, "TOPRIGHT", -12, -16)
+	strip.next:SetPoint("RIGHT", frame, "TOPRIGHT", -2, keyY)
 	strip.next:SetText("{rt}")
-	strip.count = UI.Text(frame, "GameFontHighlightSmall", UI.COLOR.muted)
-	strip.count:SetPoint("BOTTOM", 0, 3)
-	strip.count:Hide()
 	if head then
 		strip.next:Hide()
-		strip.prev:SetWidth(UI.ACTION_SIDE - 24)
+		strip.prev:ClearAllPoints()
+		strip.prev:SetPoint("TOPLEFT", 0, -1)
+		strip.prev:SetWidth(width)
 		strip.prev:SetJustifyH("LEFT")
 		strip.prev:SetWordWrap(false)
+		strip.prev:SetTextColor(UI.COLOR.muted[1], UI.COLOR.muted[2], UI.COLOR.muted[3], 1)
 		strip.prev:SetText(head)
 	end
 	return strip
@@ -467,29 +426,22 @@ function Strip:Head(text)
 	self.prev:SetText(text)
 end
 
-local function SideTab(strip, index)
+local function RowTab(strip)
 	local button = CreateFrame("Button", nil, strip.frame)
 	UI.Name(button, strip.name and (strip.name .. ".tab") or "tabs.tab")
-	local width = UI.ACTION_SIDE - 2 * SIDE_INSET
-	button:SetSize(width, SIDE_ROW)
 	button.bg = UI.Fill(button:CreateTexture(nil, "BACKGROUND", nil, 2), UI.COLOR.selected)
 	button.bg:SetAllPoints()
 	button.bg:Hide()
 	if UI.HasArt("options_list_active") then
 		button.wash = button:CreateTexture(nil, "BACKGROUND", nil, 3)
 		button.wash:SetAtlas("options_list_active")
-		button.wash:SetPoint("LEFT")
-		button.wash:SetPoint("RIGHT")
-		button.wash:SetHeight(SIDE_ROW - 4)
+		button.wash:SetAllPoints()
 		button.wash:Hide()
 	end
-	-- (Under the pointer: the game's Options_List_Hover, as its Settings list.)
 	if UI.HasArt("options_list_hover") then
 		button.hover = button:CreateTexture(nil, "BACKGROUND", nil, 4)
 		button.hover:SetAtlas("options_list_hover")
-		button.hover:SetPoint("LEFT")
-		button.hover:SetPoint("RIGHT")
-		button.hover:SetHeight(SIDE_ROW - 4)
+		button.hover:SetAllPoints()
 		button.hover:Hide()
 		button:HookScript("OnEnter", function(self) self.hover:SetShown(not self.on) end)
 		button:HookScript("OnLeave", function(self) self.hover:Hide() end)
@@ -497,15 +449,17 @@ local function SideTab(strip, index)
 	button.edge = UI.Outline(button, 2)
 	button.edge:SetShown(false)
 	button.icon = button:CreateTexture(nil, "ARTWORK")
-	button.icon:SetSize(SIDE_ICON, SIDE_ICON)
-	button.icon:SetPoint("LEFT", 8, 0)
+	button.icon:SetSize(ROW_ICON, ROW_ICON)
+	button.icon:SetPoint("TOP", 0, -4)
 	UI.IconEdge(button.icon)
-	button.label = UI.Text(button, "GameFontHighlight", UI.COLOR.text)
-	button.label:SetPoint("LEFT", button.icon, "RIGHT", 10, 0)
-	button.label:SetWidth(width - 8 - SIDE_ICON - 10 - 6)
-	button.label:SetJustifyH("LEFT")
-	button.label:SetWordWrap(false)
-	button.label.padlineMayCut = true -- (a name past the column's width ends "…": a hunter's "Beast Mastery" is whole)
+	button.label = UI.Text(button, "GameFontHighlightSmall", UI.COLOR.text)
+	button.label:SetPoint("TOP", button.icon, "BOTTOM", 0, -3)
+	button.label:SetJustifyH("CENTER")
+	button.label:SetWordWrap(true)
+	if button.label.SetMaxLines then
+		button.label:SetMaxLines(2)
+	end
+	button.label.padlineMayCut = true -- (past two lines a name ends "…")
 	UI.Mouse.Click(button, function(pressed)
 		if strip.onPick then
 			strip.onPick(pressed.index)
@@ -514,96 +468,82 @@ local function SideTab(strip, index)
 	return button
 end
 
--- onPick(index) runs when a tab is clicked.
+-- onPick(index) runs when a tab is clicked. Every tab the same width, between {lt} and {rt}.
 function Strip:Set(tabs, index, onPick)
 	self.onPick = onPick
-	local rows = UI.ActionColumnRows(self.height, #tabs)
-	self.rows = rows
-	local first = math.max(1, math.min(self.first or 1, index or 1))
-	if (index or 1) > first + rows - 1 then
-		first = index - rows + 1
-	end
-	first = math.max(1, math.min(first, math.max(1, #tabs - rows + 1)))
-	self.first = first
-	local last = math.min(#tabs, first + rows - 1)
+	local ends = self.head and 0 or ROW_KEY
+	local top = self.head and ROW_HEAD or 0
+	local cell = (self.width - 2 * ends) / math.max(1, #tabs)
 	for i, tab in ipairs(tabs) do
-		local button = self.buttons[i] or SideTab(self, i)
+		local button = self.buttons[i] or RowTab(self)
 		self.buttons[i] = button
 		button.index = i
-		local shown = i >= first and i <= last
-		button:SetShown(shown)
-		if shown then
-			button:ClearAllPoints()
-			button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", SIDE_INSET, -SIDE_KEY - (i - first) * SIDE_ROW)
-			local on = i == index
-			UI.Picture(button.icon, tab.icon or 134400, SIDE_ICON) -- (Rings: FamiliarPad's own ring, whole)
-			button.icon:Show()
-			button.label:SetText(tab.name)
-			local color = on and UI.COLOR.gold or UI.COLOR.text
-			button.label:SetTextColor(color[1], color[2], color[3], 1)
-			button.on = on
-			-- (The column has the D-pad: the focus outline on its tab, none in the actions.)
-			button.edge:SetShown(on and self.focused or false)
-			if button.wash then
-				button.wash:SetShown(on)
-			else
-				button.bg:SetShown(on)
-			end
-			if button.hover and on then
-				button.hover:Hide()
-			end
+		button:ClearAllPoints()
+		button:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(ends + (i - 1) * cell + ROW_GAP / 2), -top)
+		button:SetSize(math.floor(cell) - ROW_GAP, UI.ACTION_ROW)
+		button.label:SetWidth(math.floor(cell) - ROW_GAP)
+		local on = i == index
+		UI.Picture(button.icon, tab.icon or 134400, ROW_ICON) -- (Rings: FamiliarPad's own ring, whole)
+		button.icon:Show()
+		button.label:SetText(tab.name)
+		local color = on and UI.COLOR.gold or UI.COLOR.text
+		button.label:SetTextColor(color[1], color[2], color[3], 1)
+		button.on = on
+		-- (The row has the D-pad: the focus outline on its tab, none in the actions.)
+		button.edge:SetShown(on and self.focused or false)
+		if button.wash then
+			button.wash:SetShown(on)
+		else
+			button.bg:SetShown(on)
 		end
+		if button.hover and on then
+			button.hover:Hide()
+		end
+		button:Show()
 	end
 	for i = #tabs + 1, #self.buttons do
 		self.buttons[i]:Hide()
 	end
-	local scrolls = #tabs > rows
-	self.count:SetShown(scrolls)
-	if scrolls then
-		self.count:SetText(("%d to %d of %d"):format(first, last, #tabs))
-	end
 end
 
--- The D-pad onto the column (see the top). pick: { at, columns, count, tab, tabs, top (first row
--- shown, from 1), SetTab(index), SetAt(at) }. True: the press was the column's; the picker then
--- draws again. LT / RT, Circle and the rest stay the picker's, the column keeping the D-pad.
+-- The D-pad onto the row, the same on every picker: {up} from the actions' first row goes onto it;
+-- {dleft} / {dright} step through the tabs, each showing its actions; {down} (or {bottom}) goes back
+-- to the actions: the cell it left while the tab is the same, else the first.
+-- pick: { at, columns, count, tab, tabs, atTop (true when nothing is above at; else at is in the
+-- first row), SetTab(index), SetAt(at) }. True: the press was the row's; the picker then draws again.
+-- LT / RT, Circle and the rest stay the picker's, the row keeping the D-pad.
 function Strip:Pad(spot, pick)
 	if not self.focused then
-		local edge = pick.count == 0 or (pick.at - 1) % pick.columns == 0
-		if spot == "dleft" and edge and pick.tabs > 0 and self.frame:IsShown() then
+		local top = pick.atTop
+		if top == nil then
+			top = (pick.at or 1) <= pick.columns
+		end
+		if spot == "up" and (pick.count == 0 or top) and pick.tabs > 0 and self.frame:IsShown() then
 			self.focused, self.back, self.backTab = true, pick.at, pick.tab
 			UI.Sound("move")
 			return true
 		end
 		return false
 	end
-	if spot == "up" or spot == "down" then
-		local index = (pick.tab - 1 + (spot == "up" and -1 or 1)) % math.max(1, pick.tabs) + 1
+	if spot == "dleft" or spot == "dright" then
+		local index = (pick.tab - 1 + (spot == "dleft" and -1 or 1)) % math.max(1, pick.tabs) + 1
 		if index ~= pick.tab then
 			pick.SetTab(index)
 			UI.Sound("tab")
 		end
 		return true
-	elseif spot == "dright" or spot == "bottom" then
+	elseif spot == "down" or spot == "bottom" then
 		self.focused = false
-		local at = 1
-		if pick.tab == self.backTab and self.back then
-			at = self.back
-		else
-			-- (The row level with the tab: its place in the column, from the first row shown.)
-			local level = pick.tab - (self.first or 1)
-			local rows = math.max(1, math.ceil(pick.count / pick.columns))
-			local row = math.max(1, math.min(rows, (pick.top or 1) + level))
-			at = (row - 1) * pick.columns + 1
-		end
+		local at = (pick.tab == self.backTab and self.back) or 1
 		pick.SetAt(math.max(1, math.min(at, math.max(1, pick.count))))
 		UI.Sound("move")
 		return true
-	elseif spot == "dleft" then
-		return true -- (the column is the leftmost)
+	elseif spot == "up" then
+		return true -- (the row is the top)
 	end
 	return false
 end
+
 -- A grid of actions, columns wide (Choose Action, All Actions): where the D-pad goes from at, of
 -- count. Left and Right stop at the row's ends, Up and Down at the first and last rows.
 function UI.GridMove(at, count, columns, spot)
@@ -623,7 +563,7 @@ function UI.GridMove(at, count, columns, spot)
 	return at
 end
 
--- The column lets go of the D-pad (the picker opening again, or closing).
+-- The row lets go of the D-pad (the picker opening again, or closing).
 function Strip:Leave()
 	self.focused = false
 end

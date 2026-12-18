@@ -2,7 +2,7 @@
 --   Rings:   the rings as cards in groups (this character, My Account, From the game); {bottom}
 --            opens the ring editor, {top} binds, a + card makes a ring.
 --   The ring editor (one page, board RingEditorList, the author 12 Dec): Add To Ring's list on the left
---            in the shared tab column (L2 / R2: the spellbook's own tabs, then Items, Mounts, Macros,
+--            in the shared tab row (L2 / R2: the spellbook's own tabs, then Items, Mounts, Macros,
 --            Special actions, Toys; UI.ActionTabs { ring = true }), the ring on the right at its
 --            real size. The ring's stick picks the spot; {bottom} puts the lit row in it; {left}
 --            Remove; {top} Bind; {right} back to the cards. What a press did shows as the result line.
@@ -741,9 +741,9 @@ end
 ---------------------------------------------------------------------------------------------
 -- The ring editor, with Add To Ring in it (the author, 11 Dec 12:27 PM CT; board RingEditorList, approved
 -- 12 Dec 9:36 AM CT): one page. The left half is everything a ring can hold, in the shared tab
--- column (L2 / R2, the D-pad Left onto it: rule 10) and THE grid of action items, two a row with their
--- names (UI.ActionGrid, compact; board RingNames, the author 12 Dec 12:23 PM: one shared piece for every
--- list of actions), the D-pad moving through it; the right half
+-- row across its top (L2 / R2, the D-pad Up onto it: rule 10; the author 18 Dec) and THE grid of action
+-- items under it, three a row with their names (UI.ActionGrid, compact; board RingNames, the author 12 Dec
+-- 12:23 PM: one shared piece for every list of actions), the D-pad moving through it; the right half
 -- is the ring at its real size, its name, whose it is, how many and its button over it. The ring's
 -- own stick picks the spot, so one hand moves through the list while the other points at the ring.
 -- {bottom}: the lit row goes in the picked spot (Add on the + spot, Replace on a filled one, Move Here
@@ -752,9 +752,11 @@ end
 -- Bind, then back here). {right}: Back to Rings. A ring from the game shows on the right and the
 -- left says how to make one you can change: no list.
 ---------------------------------------------------------------------------------------------
-local ITEM_COLUMNS, ITEM_ROWS, ITEM_W = 2, 7, 184
-local GRID_W, GRID_H = UI.ActionGridSize("compact", ITEM_W, ITEM_COLUMNS, ITEM_ROWS)
-local LIST_W = UI.ACTION_SIDE + 12 + GRID_W + UI.SCROLL_LANE
+-- (The list half keeps its width (the old tab column of 199, 12 and two items of 184 with the scroll
+-- lane); the tab row on top takes a row's height, so six rows of three where there were seven of two.)
+local LIST_W = 199 + 12 + 2 * 184 + UI.ACTION_ITEM.compact.xpad + UI.SCROLL_LANE
+local ITEM_COLUMNS, ITEM_ROWS = 3, 6
+local ITEM_W = math.floor((LIST_W - UI.SCROLL_LANE - (ITEM_COLUMNS - 1) * UI.ACTION_ITEM.compact.xpad) / ITEM_COLUMNS)
 
 ringsPage = { section = "Rings", tab = "Ring", title = "Rings", hidden = true,
 	sub = "The ring drawn as it will look in the game.", tabIndex = 1, at = 1, top = 1 }
@@ -764,7 +766,7 @@ function ringsPage:Build(frame)
 	self.listHead = UI.Text(frame, "GameFontNormalSmall", C.muted)
 	self.listHead:SetPoint("TOPLEFT", S.pad, -14)
 	self.listHead:SetText("Add To Ring")
-	self.strip = UI.ActionColumn(frame, GRID_H, "rings.kinds")
+	self.strip = UI.ActionRow(frame, LIST_W, "rings.kinds")
 	self.strip.frame:SetPoint("TOPLEFT", S.pad, -36)
 	self.items = UI.ActionGrid(frame, "rings.grid", { size = "compact", width = ITEM_W, columns = ITEM_COLUMNS,
 		rows = ITEM_ROWS,
@@ -775,7 +777,7 @@ function ringsPage:Build(frame)
 				self:OnPad("bottom")
 			end
 		end })
-	self.items.frame:SetPoint("TOPLEFT", self.strip.frame, "TOPRIGHT", 12, 0)
+	self.items.frame:SetPoint("TOPLEFT", self.strip.frame, "BOTTOMLEFT", 0, -6)
 	self.empty = self.items.empty
 	self.listCount = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	self.listCount:SetPoint("TOPLEFT", self.items.frame, "BOTTOMLEFT", 0, -6)
@@ -1035,7 +1037,7 @@ function ringsPage:OnPad(spot)
 		tabs = #(self.tabList or {}), top = self.top,
 		SetTab = function(index) self.tabIndex, self.at, self.top = index, 1, 1 end,
 		SetAt = function(at) self.at = at end }) then
-		-- (onto / off the tab column, or through it)
+		-- (onto / off the tab row, or along it)
 	elseif own and (spot == "up" or spot == "down" or spot == "dleft" or spot == "dright") then
 		self.at = UI.GridMove(self.at or 1, count, ITEM_COLUMNS, spot)
 	elseif spot == "up" or spot == "down" or spot == "dleft" or spot == "dright" then

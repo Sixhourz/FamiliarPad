@@ -1773,21 +1773,25 @@ function UI.WheelDone(page)
 end
 
 -- Up and Down skip the headings and wrap from the last row to the first (as on every page).
--- A list beside a tab column (UI.ActionColumn): the D-pad onto the column and back, as every
--- picker (the author, 11 Dec). True: the column took it; the page draws again.
-function UI.PickColumn(page, spot)
+-- A list under a tab row (UI.ActionRow): {up} from its first row goes onto the row, as on every
+-- picker (the author, 18 Dec). True: the row took it; the page draws again.
+function UI.PickTabs(page, spot)
 	local strip = page.strip
 	if not (strip and strip.frame:IsShown() and page.tabList) then
 		return false
 	end
-	return strip:Pad(spot, { at = page.at or 1, columns = 1, count = #(page.list or {}), tab = page.tabIndex,
-		tabs = #page.tabList, top = page.top,
+	local list, top = page.list or {}, true
+	for index = 1, (page.at or 1) - 1 do
+		top = top and list[index] ~= nil and list[index].header ~= nil
+	end
+	return strip:Pad(spot, { at = page.at or 1, columns = 1, count = #list, tab = page.tabIndex,
+		tabs = #page.tabList, atTop = top,
 		SetTab = function(index) page.tabIndex, page.at, page.top = index, 1, 1 end,
 		SetAt = function(at) page.at = at end })
 end
 
 function UI.PickMove(page, spot)
-	if UI.PickColumn(page, spot) then
+	if UI.PickTabs(page, spot) then
 		return true
 	end
 	if spot ~= "up" and spot ~= "down" then

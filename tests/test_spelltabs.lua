@@ -1,11 +1,11 @@
 -- The author's rule (10 Dec, asked more than once and dropped before): a list of spells is never one
 -- list with spec headings. Every picker of actions shows the spellbook's own tabs, General and
--- each spec, each with the spellbook's picture and name, in one column on L2 / R2 down the left
--- of the actions, then the other lists; the D-pad goes onto that column from the actions' left
--- edge and back (the author, 11 Dec). This test holds every picker in the window to it: the rule picker and Add To Ring
+-- each spec, each with the spellbook's picture and name, in one row on L2 / R2 across the top
+-- of the actions, all in view, then the other lists; the D-pad goes onto that row from the actions'
+-- first row and back (the author, 11 Dec; the row, 18 Dec). This test holds every picker in the window to it: the rule picker and Add To Ring
 -- (and Quick Bind's Choose Action, which uses the same lists). tests/verify.py also fails any
 -- new file that reads the spell list itself (UI.SpellChoices) instead of UI.ActionTabs.
--- Keybindings › All Actions has the same column, after Not on a Button; there L2 / R2 are the
+-- Keybindings › All Actions has the same row, after Not on a Button; there L2 / R2 are the
 -- window's tabs and the D-pad alone reaches it (CLAUDE.md rule 10's one exception).
 
 local HOLY_LIGHT, SEAL, JUDGE, BLESS = 635, 21084, 20271, 19740
@@ -67,8 +67,8 @@ function Run(ns)
 	local names = {}
 	for _, tab in ipairs(pick.tabList) do table.insert(names, tab.name) end
 	equal(table.concat(names, ","), "General,Holy,Retribution,Items,Macros,Special actions", "then Items, Macros, Special actions")
-	-- Seven tabs with the longest spec names all show at 1280x800, one under another down the
-	-- left of the list, nothing cut off (a cut tab reads as his tabs dropped again).
+	-- Seven tabs with the longest spec names all show at 1280x800, side by side across the top of
+	-- the list, the same width each, nothing cut off (a cut tab reads as his tabs dropped again).
 	MOCK.uiParentSize = { 1280, 800 }
 	UI.FitToScreen()
 	local seven = {}
@@ -83,11 +83,12 @@ function Run(ns)
 		check(button:IsShown(), "seven long tabs: tab " .. index .. " shows")
 		check(not button.label:IsTruncated(), "seven long tabs: " .. seven[index].name .. " whole")
 		if index > 1 then
-			check(button:GetTop() < pick.strip.buttons[index - 1]:GetTop(), "seven long tabs: " .. seven[index].name .. " under the one before")
+			local before = pick.strip.buttons[index - 1]
+			check(button:GetLeft() > before:GetLeft(), "seven long tabs: " .. seven[index].name .. " right of the one before")
+			check(math.abs(button:GetWidth() - before:GetWidth()) < 1, "seven long tabs: the same width each")
 		end
 	end
-	check(not pick.strip.count:IsShown(), "and no count: all in view")
-	check(pick.strip.frame:GetRight() <= pick.lines[1]:GetLeft(), "the column left of the list")
+	check(pick.strip.frame:GetBottom() >= pick.lines[1]:GetTop(), "the row over the list")
 	for _, problem in ipairs(LayoutFailures(UI.CheckLayout(UI.window))) do
 		check(false, "rule picker with seven long tabs: " .. problem.text)
 	end
@@ -101,10 +102,10 @@ function Run(ns)
 	Holds("All Actions", all.tabList, all.strip, all.list, 1)
 	all.tabIndex, all.at = 2, 1
 	all:Show()
-	MOCK.Pad("PADDLEFT")
-	check(all.strip.focused, "All Actions: {dleft} from the left edge onto the column")
-	MOCK.Pad("PADDDOWN")
-	equal(all.tabList[all.tabIndex].name, "Holy", "{down}: Holy")
+	MOCK.Pad("PADDUP")
+	check(all.strip.focused, "All Actions: {up} from the first row onto the tab row")
+	MOCK.Pad("PADDRIGHT")
+	equal(all.tabList[all.tabIndex].name, "Holy", "{dright}: Holy")
 	equal(all.list[1].text, "Holy Light", "Holy's spells")
 	MOCK.Pad("PADRTRIGGER")
 	check(UI.CurrentPage() ~= all, "R2 is the window's tab here, not the column's")
@@ -117,7 +118,7 @@ function Run(ns)
 	local add = UI.CurrentPage()
 	equal(add, UI.RingsPage, "the ring editor, with Add To Ring in it, opens")
 	Holds("Add To Ring", add.tabList, add.strip, add.list)
-	-- The D-pad onto the column and back (the author, 11 Dec, held item 9: the standard on every picker).
+	-- The D-pad onto the tab row and back (the author, 11 Dec, held item 9: the standard on every picker).
 	local function Focused(strip)
 		for _, button in ipairs(strip.buttons) do
 			if button:IsShown() and button.on then
@@ -128,25 +129,25 @@ function Run(ns)
 	add.at = 2
 	add:Show()
 	local left = add.at
-	MOCK.Pad("PADDLEFT")
-	check(Focused(add.strip), "Add To Ring: {dleft} goes onto the tab column, its tab outlined")
+	MOCK.Pad("PADDUP")
+	check(Focused(add.strip), "Add To Ring: {up} from the first row goes onto the tab row, its tab outlined")
 	local litRow = false
 	for _, item in ipairs(add.items.items) do
 		litRow = litRow or (item:IsShown() and item.picked:IsShown())
 	end
 	check(not litRow, "and no row of the list keeps the focus")
-	MOCK.Pad("PADDRIGHT")
-	check(not add.strip.focused and add.at == left, "{dright}: back to the row it left")
-	MOCK.Pad("PADDLEFT")
-	local before = add.tabIndex
 	MOCK.Pad("PADDDOWN")
-	equal(add.tabIndex, before % #add.tabList + 1, "{down} on the column: the next tab, its actions shown")
-	check(add.strip.focused, "the column keeps the D-pad")
+	check(not add.strip.focused and add.at == left, "{down}: back to the cell it left")
 	MOCK.Pad("PADDUP")
-	equal(add.tabIndex, before, "{up}: back a tab")
-	MOCK.Pad("PADDDOWN")
+	local before = add.tabIndex
+	MOCK.Pad("PADDRIGHT")
+	equal(add.tabIndex, before % #add.tabList + 1, "{dright} on the row: the next tab, its actions shown")
+	check(add.strip.focused, "the row keeps the D-pad")
+	MOCK.Pad("PADDLEFT")
+	equal(add.tabIndex, before, "{dleft}: back a tab")
+	MOCK.Pad("PADDRIGHT")
 	MOCK.Pad("PAD1")
-	check(not add.strip.focused and add.at >= 1, "{bottom} on the column also goes back to the list")
+	check(not add.strip.focused and add.at >= 1, "{bottom} on the row also goes back to the list")
 	UI.window:Hide()
 
 	-- Quick Bind's Choose Action: the same lists, in the same strip (redrawn 10 Dec: its own tab
@@ -155,26 +156,28 @@ function Run(ns)
 	local Quick = UI.QuickBind
 	check(Quick.Enter({ choose = { layer = "", spot = "bottom" } }), "Quick Bind opens on Choose Action for A")
 	local fly = Quick.Frame().flyout
-	check(Quick.State().choosing ~= nil and fly.strip ~= nil, "Choose Action: the flyout's tabs are UI.ActionColumn")
+	check(Quick.State().choosing ~= nil and fly.strip ~= nil, "Choose Action: the flyout's tabs are UI.ActionRow")
 	Holds("Choose Action flyout", fly.tabList, fly.strip, {})
-	-- The same D-pad on Choose Action's grid: {dleft} only from the left edge.
+	-- The same D-pad on Choose Action's grid: {up} onto the row only from the first row.
+	local many = 0
 	for index, each in ipairs(fly.tabList) do
-		if #each.entries >= 2 and fly.tabIndex == 1 then fly.tabIndex = index end
+		if #each.entries > many then fly.tabIndex, many = index, #each.entries end
 	end
+	check(many > 0, "Choose Action: a tab with actions")
 	fly.at = 2
 	fly:Show()
-	MOCK.Pad("PADDLEFT")
-	check(not fly.strip.focused and fly.at == 1, "Choose Action: {dleft} inside the grid moves in the grid")
-	MOCK.Pad("PADDLEFT")
-	check(Focused(fly.strip), "from the left edge, onto the tab column")
+	MOCK.Pad("PADDUP")
+	check(Focused(fly.strip), "Choose Action: {up} from the first row, onto the tab row")
 	local tab = fly.tabIndex
+	MOCK.Pad("PADDRIGHT")
+	equal(fly.tabIndex, tab % #fly.tabList + 1, "{dright}: the next tab")
 	MOCK.Pad("PADDDOWN")
-	equal(fly.tabIndex, tab % #fly.tabList + 1, "{down}: the next tab")
-	MOCK.Pad("PADDRIGHT")
-	check(not fly.strip.focused and fly.at >= 1, "{dright}: back into the grid")
-	MOCK.Pad("PADDLEFT")
-	MOCK.Pad("PADDRIGHT")
-	equal(fly.at, 1, "the tab unchanged: back on the cell it left")
+	check(not fly.strip.focused and fly.at >= 1, "{down}: back into the grid")
+	fly.tabIndex, fly.at = tab, 2
+	fly:Show()
+	MOCK.Pad("PADDUP")
+	MOCK.Pad("PADDDOWN")
+	equal(fly.at, 2, "the tab unchanged: back on the cell it left")
 	-- A tooltip with only the action's name (the game's Attack) isn't shown beside the window:
 	-- the line under the grid already names it (11 Dec screenshot, a lone "Attack" box).
 	fly.tabIndex, fly.at = 1, 1
@@ -192,18 +195,23 @@ function Run(ns)
 	end
 	Quick.Leave()
 
-	-- A short column still shows the tab showing (it scrolls), with its picture, and says where.
-	local strip = UI.ActionColumn(UI.window, 200, "test.strip")
-	local many = {}
-	for n = 1, 9 do
-		table.insert(many, { name = "Tab number " .. n, icon = 1000 + n })
+	-- Nine tabs (All Actions' count) in a row as narrow as Add To Ring's: every one in view, the same
+	-- width, in order, none past the row's ends.
+	local strip = UI.ActionRow(UI.window, 600, "test.strip")
+	strip.frame:SetPoint("TOPLEFT", 10, -10)
+	local nine = {}
+	for _, name in ipairs({ "Not on a Button", "General", "Beast Mastery", "Marksmanship", "Survival", "Items", "Macros", "Special actions", "Rings" }) do
+		table.insert(nine, { name = name, icon = 1 })
 	end
-	strip:Set(many, 8)
-	check(strip.buttons[8]:IsShown(), "too many for the column: the one showing is still in it")
-	check(not strip.buttons[1]:IsShown(), "and the first ones make room")
-	check(strip.count:IsShown() and strip.count:GetText():find("of 9") ~= nil, "with a to b of n under them: " .. tostring(strip.count:GetText()))
-	strip:Set(many, 1)
-	check(strip.buttons[1]:IsShown() and not strip.buttons[9]:IsShown(), "back at the top: the first ones again")
+	strip:Set(nine, 9)
+	MOCK.Flush()
+	MOCK.ResolveLayout()
+	for index = 1, 9 do
+		local button = strip.buttons[index]
+		check(button:IsShown(), "nine tabs: " .. nine[index].name .. " in view")
+		check(button:GetLeft() >= strip.frame:GetLeft() and button:GetRight() <= strip.frame:GetRight(), "nine tabs: " .. nine[index].name .. " inside the row")
+	end
+	check(strip.buttons[9].on and strip.buttons[9].label:GetTextColor() == UI.COLOR.gold[1], "the last one showing, its name gold")
 	strip.frame:Hide()
 
 	-- Worn items with a Use (a trinket) first in Items, the item itself bound (the author, 11 Dec: a

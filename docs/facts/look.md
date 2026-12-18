@@ -14,7 +14,7 @@
 - A wheel fill at 0.96 still let a bright nameplate's text show through on a bright sea (same
   screenshot): the Main Menu's fill is solid (1).
 
-## The spellbook's item and the Settings list (UI/ActionItem.lua, UI.ActionColumn)
+## The spellbook's item and the Settings list (UI/ActionItem.lua, UI.ActionRow)
 
 - **File.** The game's spellbook item (`blizzard_spellbookitem.xml` fdid 5408623, 1.60.1.71346): 220 by 60;
   its button 40 at the left, the picture 36; the gold frame `spellbook-item-iconframe` at the button's
@@ -27,7 +27,8 @@
   `Options_CategoryHeader_1` (199 by 144, file 1318750: its bar in the top rows, side lines below) behind the
   head, `Options_List_Active` on the selected entry, `Options_List_Hover` on the pointed one. A part of an
   atlas is cut from its place in the file (`C_Texture.GetAtlasInfo`): `SetTexCoord` after `SetAtlas` counts
-  from the whole file. (Unseen in the game: FamiliarPad's column in this art.) A bar layout's art flipped left
+  from the whole file. FamiliarPad's tab row (18 Dec) uses `Options_List_Active` on the tab showing and
+  `Options_List_Hover` on the pointed one; the head art is no longer used. (Unseen in the game.) A bar layout's art flipped left
   to right (Gryphon Row's right gryphon) is drawn the same way: the atlas's file, its own place in it, left and
   right swapped (`UI.Bar.ArtTexture`). Twin: tests/test_barpresets.lua "the flipped gryphon keeps its cut of
   the file (not the whole sheet)"

@@ -262,7 +262,6 @@ KNOWN_ATLASES = {
     "spellbook-item-iconframe",  # file 5506565; the spellbook's icon frame
     "spellbook-item-spellicon-mask",  # file 5899876, atlas member 27414 (64 x 64); the spellbook item's IconMask (blizzard_spellbookitem.lua 5408635)
     "spellbook-item-backplate",  # file 5506565 (256x64); blizzard_spellbookitem.xml (fdid 5408623) Backplate, alpha 0.33 (UI/ActionItem.lua)
-    "options_categoryheader_1",  # file 1318750 (199x144); blizzard_categorylist.lua (fdid 5614145) the Settings list's head (UI.ActionColumn)
     "options_list_hover",  # file 1318750 (187x21); blizzard_categorylist.lua, the Settings list's pointed entry
     # Quick Bind's mark and its row off the bar (UI/QuickMark.lua, UI/QuickBind.lua, 11 Dec): the game's action bar
     # art, in its atlas tables at 1.60.1.71309 (UiTextureAtlasMember), not yet seen drawn from FamiliarPad.
@@ -796,17 +795,17 @@ def spell_list_problems():
             continue
         for number, line in enumerate((ADDON / name).read_text(encoding="utf-8").splitlines(), 1):
             if "UI.SpellChoices" in line and not line.lstrip().startswith("--"):
-                problems.append(f"{name}:{number}: reads the spell list itself; show spells in the spellbook's tabs (UI.ActionTabs, UI.ActionColumn)")
-        # (the author, 11 Dec: the D-pad goes onto the tab column on every picker. A file that makes a
-        # column hands the pad to it: strip:Pad, or the shared list's UI.PickMove / UI.PickColumn.)
+                problems.append(f"{name}:{number}: reads the spell list itself; show spells in the spellbook's tabs (UI.ActionTabs, UI.ActionRow)")
+        # (the author, 11 Dec, 18 Dec: the D-pad goes onto the tab row on every picker. A file that makes a
+        # row hands the pad to it: strip:Pad, or the shared list's UI.PickMove / UI.PickTabs.)
         text = (ADDON / name).read_text(encoding="utf-8")
-        if name != "UI/Actions.lua" and re.search(r"UI\.ActionColumn\(", text) and not re.search(r"strip:Pad\(|UI\.PickMove\(|UI\.PickColumn\(", text):
-            problems.append(f"{name}: makes a tab column (UI.ActionColumn) but never hands it the D-pad (strip:Pad or UI.PickMove)")
+        if name != "UI/Actions.lua" and re.search(r"UI\.ActionRow\(", text) and not re.search(r"strip:Pad\(|UI\.PickMove\(|UI\.PickTabs\(", text):
+            problems.append(f"{name}: makes a tab row (UI.ActionRow) but never hands it the D-pad (strip:Pad or UI.PickMove)")
         # (The one exception, the author 11 Dec 4:54 PM: on Keybindings › All Actions L2 / R2 stay the
-        # window's page tabs and the D-pad alone reaches the column, its head row saying so in
-        # words. CLAUDE.md rule 10. Any other picker keeps {lt} / {rt} on its column.)
-        if name != RULE_10_EXCEPTION and (re.search(r"UI\.ActionColumn\([^()\n]*,[^()\n]*,[^()\n]*,", text) or re.search(r":Head\(", text)):
-            problems.append(f"{name}: a tab column without {{lt}} / {{rt}} on its head row; only {RULE_10_EXCEPTION} may (CLAUDE.md rule 10)")
+        # window's page tabs and the D-pad alone reaches the tab row, a line over it saying so in
+        # words. CLAUDE.md rule 10. Any other picker keeps {lt} / {rt} at its row's ends.)
+        if name != RULE_10_EXCEPTION and (re.search(r"UI\.ActionRow\([^()\n]*,[^()\n]*,[^()\n]*,", text) or re.search(r":Head\(", text)):
+            problems.append(f"{name}: a tab row without {{lt}} / {{rt}} at its ends; only {RULE_10_EXCEPTION} may (CLAUDE.md rule 10)")
     return problems
 
 

@@ -3,15 +3,15 @@
 -- selected, with a pointer to it, and puts an action from the lists on that one button:
 --  1. Dressed as the window (the author, 11 Dec: "not much love from the visual enrichment"): the
 --     game's metal frame and its gold glow, "Choose Action · the button" in the title band.
---  2. Down the left, the tabs in one column (UI.ActionColumn; the author, 11 Dec, a row of them lost
---     context): General and each spec of the spellbook, Items, Macros, Special actions, Rings
---     (UI.ActionTabs: the same lists as Keybindings › All Actions). LT and RT change the tab.
---  3. Over the actions, which of the button's three is being chosen: In Combat (what the bar
---     shows), Out of Combat or Hold. LB and RB change which.
---  4. The tab's actions, three a row, up to eleven rows (as many as the room holds at full size, never
---     under four), the rest scrolls, each the game's spellbook item
+--  2. Across the top, the tabs in one row, all in view (UI.ActionRow; the author, 18 Dec, board
+--     ChooseActionTopTabs): General and each spec of the spellbook, Items, Macros, Special actions,
+--     Rings (UI.ActionTabs: the same lists as Keybindings › All Actions). LT and RT change the tab.
+--  3. Under them, centered over the actions, which of the button's three is being chosen: In Combat
+--     (what the bar shows), Out of Combat or Hold. LB and RB change which.
+--  4. The tab's actions across the window's whole width, four a row, up to seven rows (as many as the
+--     room holds, never under four), the rest scrolls, each the game's spellbook item
 --     with its name (UI.ActionItem, compact; the author, 12 Dec 11:00 AM: names couldn't be seen, worst
---     in Special actions; 11:51 AM: three a row). The line under the name says where it sits: its
+--     in Special actions). The line under the name says where it sits: its
 --     buttons, or Now in gold on what this button does. The one picked wears the game's gold
 --     selected border and focus shadow (Quick Bind's mark) and its name turns gold.
 --  5. Under it all, one line: the picked action's picture, name and where it is now. Beside the
@@ -36,23 +36,27 @@ local part = ns.Part("Flyout")
 local UI = ns.UI
 local S, C = UI.SIZES, UI.COLOR
 
-local PAD, GAP = 14, 12
+local PAD = 14
 -- (The game's spellbook items, compact, three a row: board ActionNames. Up to eleven rows, twice the
 -- first window's height; fewer where the room is short, rather than every item drawn smaller (UI/Fit.lua
 -- rule 3: past its floor a piece shows less, a scroll). Never under four.)
-local COLUMNS, ROWS_LEAST, ROWS_MOST = 3, 4, 11
+-- (The tabs in one row on top, the actions the window's whole width, four a row, each item widened to
+-- fill it with the spellbook's 8 between: board ChooseActionTopTabs, the author 18 Dec. Up to seven rows,
+-- three quarters of the eleven before (his pick, 18 Dec); fewer where the room is short, never under four.)
+local COLUMNS, ROWS_LEAST, ROWS_MOST = 4, 4, 7
 local ITEM_SIZE = "compact"
-local GRID_W = UI.ActionGridSize(ITEM_SIZE, nil, COLUMNS, ROWS_MOST)
-GRID_W = GRID_W + UI.SCROLL_LANE -- (its scroll bar's lane)
-local WIDTH = PAD + UI.ACTION_SIDE + GAP + GRID_W + PAD
+local WIDTH = 713 -- (the window's width since 12 Dec: the old tab column of 199, 12, three compact items and the scroll lane)
+local GRID_W = WIDTH - 2 * PAD
+local ITEM_W = math.floor((GRID_W - UI.SCROLL_LANE - (COLUMNS - 1) * UI.ACTION_ITEM.compact.xpad) / COLUMNS)
+local TABS_H = UI.ActionRowHeight()
 local TOP = UI.FRAME.top + 6 -- (under the title band)
 local HEAD_H = 26 -- (which of the three, over the actions)
 local INFO_H = 48 -- (two lines: the Replace notice's question and where else the action leaves)
 -- (Never shorter than every tab of a class with three specs, all in view: General, the three,
 -- Items, Macros, Special actions, Rings.)
 local function Body(rows)
-	local _, gridH = UI.ActionGridSize(ITEM_SIZE, nil, COLUMNS, rows)
-	return math.max(HEAD_H + 6 + gridH, UI.ActionColumnHeight(8))
+	local _, gridH = UI.ActionGridSize(ITEM_SIZE, ITEM_W, COLUMNS, rows)
+	return TABS_H + 6 + HEAD_H + 6 + gridH
 end
 local function Height(rows)
 	return TOP + Body(rows) + 6 + INFO_H + UI.FRAME.bottom + 2
@@ -156,15 +160,20 @@ function UI.Flyout(host, parent)
 	fly.heading = UI.BandTitle(UI.Text(band, "GameFontNormalLarge", C.title))
 	fly.heading:SetPoint("CENTER", frame, "TOP", 0, -UI.FRAME.top / 2)
 
-	-- Down the left, the tabs (rule 10: UI.ActionColumn, the one column of every action picker).
-	fly.strip = UI.ActionColumn(frame, Body(ROWS_MOST), "flyout.tabs")
+	-- Across the top, the tabs (rule 10: UI.ActionRow, the one row of every action picker).
+	fly.strip = UI.ActionRow(frame, GRID_W, "flyout.tabs")
 	fly.strip.frame:SetPoint("TOPLEFT", PAD, -TOP)
-	local gridX = PAD + UI.ACTION_SIDE + GAP
+	local gridX = PAD
+	local tabRule = CreateFrame("Frame", nil, frame)
+	tabRule:SetPoint("TOPLEFT", PAD, -TOP - TABS_H - 2)
+	tabRule:SetSize(GRID_W, 1)
+	UI.Divider(tabRule, "TOP")
+	local headY = TOP + TABS_H + 6
 
 	-- Which action: LB, the three, RB, over the actions.
 	local chips = CreateFrame("Frame", nil, frame)
 	UI.Name(chips, "flyout.which")
-	chips:SetPoint("TOP", frame, "TOPLEFT", gridX + GRID_W / 2, -TOP)
+	chips:SetPoint("TOP", frame, "TOPLEFT", gridX + GRID_W / 2, -headY)
 	chips:SetSize(2 * KEY_W + CHIP_W.combat + CHIP_W.idle + CHIP_W.hold + 4, HEAD_H)
 	fly.chipRow = chips
 	fly.chipPrev = UI.Text(chips, "GameFontHighlightSmall", C.text)
@@ -189,19 +198,19 @@ function UI.Flyout(host, parent)
 
 	-- (The game's divider under them.)
 	local rule = CreateFrame("Frame", nil, frame)
-	rule:SetPoint("TOPLEFT", gridX, -TOP - HEAD_H - 1)
+	rule:SetPoint("TOPLEFT", gridX, -headY - HEAD_H - 1)
 	rule:SetSize(GRID_W, 1)
 	UI.Divider(rule, "TOP")
 
 	-- The actions: THE grid of action items (UI/ActionItem.lua).
-	fly.items = UI.ActionGrid(frame, "flyout.grid", { size = ITEM_SIZE, columns = COLUMNS, rows = ROWS_MOST,
+	fly.items = UI.ActionGrid(frame, "flyout.grid", { size = ITEM_SIZE, width = ITEM_W, columns = COLUMNS, rows = ROWS_MOST,
 		click = function(at)
 			if fly.list and fly.list[at] then
 				fly.at = at
 				fly:Choose()
 			end
 		end })
-	fly.items.frame:SetPoint("TOPLEFT", gridX, -TOP - HEAD_H - 6)
+	fly.items.frame:SetPoint("TOPLEFT", gridX, -headY - HEAD_H - 6)
 	fly.grid, fly.cells = fly.items.frame, fly.items.items
 	fly.scroll, fly.empty = fly.items.scroll, fly.items.empty
 
@@ -336,7 +345,7 @@ end
 -- UI/Pages/Interact.lua) = { heading, said, current, accept(action), here, Choose(entry) }. Then
 -- only the tabs with something the place accepts show, there is no In Combat / Out of Combat /
 -- Hold to pick, and choosing moves nothing.
--- Shows rows rows of actions (held to ROWS_LEAST..ROWS_MOST): the grid, the tab column and the
+-- Shows rows rows of actions (held to ROWS_LEAST..ROWS_MOST): the grid and the
 -- flyout's parent take the height. True when it changed (the caller draws it again).
 function Fly:SetRows(rows)
 	rows = math.max(ROWS_LEAST, math.min(ROWS_MOST, rows))
@@ -344,8 +353,6 @@ function Fly:SetRows(rows)
 		return false
 	end
 	self.height = Height(rows)
-	self.strip.height = Body(rows)
-	self.strip.frame:SetHeight(self.strip.height)
 	self.frame:GetParent():SetHeight(self.height)
 	return true
 end
@@ -757,7 +764,7 @@ function Fly:OnPad(spot)
 	elseif self.asking and spot ~= "bottom" then
 		self.asking = nil
 	end
-	-- (The D-pad onto the tab column and back: the one way on every picker, UI.ActionColumn.)
+	-- (The D-pad onto the tab row and back: the one way on every picker, UI.ActionRow.)
 	if self.strip:Pad(spot, { at = self.at or 1, columns = COLUMNS, count = #(self.list or {}), tab = self.tabIndex,
 		tabs = #self.tabList, top = self.topRow,
 		SetTab = function(index) self.tabIndex, self.at, self.topRow = index, 1, 1 end,

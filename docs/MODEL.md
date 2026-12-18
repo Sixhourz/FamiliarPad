@@ -46,8 +46,8 @@ was built and removed the same day, 18 Dec).
 Binding
 - A spell, or any action, may sit on several buttons. Putting it on a button never takes it off another.
   Only picking a button's action up (Quick Bind's move) moves it (18 Dec; the 9 Dec "move" was a mix-up).
-- One way to pick an action, everywhere: `UI.ActionTabs` / `UI.ActionColumn` / `UI.ActionGrid`, spellbook
-  tabs in a left column on L2 / R2 (rules 9 and 10).
+- One way to pick an action, everywhere: `UI.ActionTabs` / `UI.ActionRow` / `UI.ActionGrid`, spellbook
+  tabs in one row on top on L2 / R2, all in view, the actions the whole width (rules 9 and 10; 18 Dec).
 - Untouched, every button does what the game's own pad did. Nothing has to be bound first.
 - Never re-bind in a fight; the press decides in secure code (rule 3).
 - Every bind can be undone: Undo for the last change, and Reset Keybindings back to the game's (10 Dec).

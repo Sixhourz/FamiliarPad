@@ -114,8 +114,9 @@ function Run(ns)
 	Quick.Leave()
 	MOCK.Flush()
 
-	-- Choose Action: up to twice its first height (eleven rows), as many rows as the room over the bar
-	-- holds at full size; fewer where it doesn't (rule 3: it shows less), never under four.
+	-- Choose Action: up to seven rows (the author, 18 Dec: about three quarters of the eleven rows' 786
+	-- before, the tabs now in a row on top), as many rows as the room over the bar holds at full size;
+	-- fewer where it doesn't (rule 3: it shows less), never under four.
 	local function Choose(size)
 		Screen(size)
 		Bar.Place()
@@ -126,14 +127,13 @@ function Run(ns)
 	end
 	local _, oldHeight = UI.FlyoutSize(4)
 	local _, tallHeight = UI.FlyoutSize()
-	check(tallHeight >= 1.95 * oldHeight, ("Choose Action's most is twice its first height (%d from %d)"):format(tallHeight, oldHeight))
-	equal(UI.FlyoutRowsFor(10000), 11, "eleven rows where the room holds them")
+	check(tallHeight > oldHeight and tallHeight <= 0.8 * 786, ("Choose Action's most is about three quarters of the old 786 (%d, from %d at four rows)"):format(tallHeight, oldHeight))
+	equal(UI.FlyoutRowsFor(10000), 7, "seven rows where the room holds them")
 	equal(UI.FlyoutRowsFor(0), 4, "never under four")
 	local seen = Choose(DESKTOP)
 	check(seen and seen.frame:IsShown(), "Choose Action is sized by the rule")
 	equal(seen.scale, 1, "full size on the author's desktop")
-	check(seen.frame:GetHeight() >= 1.8 * oldHeight,
-		("and nearly twice as tall there, the room over the bar allowing (%d)"):format(seen.frame:GetHeight()))
+	equal(seen.frame:GetHeight(), tallHeight, "and at its most there, the room over the bar allowing")
 	for _, problem in ipairs(UI.FitProblems()) do
 		check(not problem.text:find("quick.flyout", 1, true), "Choose Action on the desktop: " .. problem.text)
 	end

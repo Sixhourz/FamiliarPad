@@ -3,9 +3,10 @@
 -- section 2, OK'd by the author 11 Dec 4:51 PM CT). It replaces the two-column Binds list (the author, 9 Dec:
 -- "a full list of everything that can be bound"; 11 Dec 4:54 PM: one layout, Choose Action's).
 --
--- Scope. Choose Action's own layout: the tab column down the left (UI.ActionColumn), the grid
--- of actions (UI.ActionGrid: the game's spellbook items at their full size, three a row and seven
--- rows, board ActionNames), and beside them About this action. The column, in
+-- Scope. Choose Action's own layout: the tab row across the top (UI.ActionRow), the grid of
+-- actions under it the list's whole width (UI.ActionGrid: the game's spellbook items at their full
+-- height, four a row and six rows; the author 18 Dec, board ChooseActionTopTabs, "every action
+-- picker"), and beside them About this action. The row, in
 -- order: Not on a Button (the spells you know that are on no button), General, each spec of the
 -- spellbook, Items, Macros, Special actions, Rings (UI.ActionTabs: one list, rule 9). Under each
 -- action's name, where it is: its button's pictures (UI.PlaceKeys); one on no button is dimmed
@@ -15,9 +16,9 @@
 --   a choice list asks which, or Every Button. {top}: Quick Bind from any cell (the author's pick, 10
 --   Dec). {view}: Search.
 --   RULE 10 EXCEPTION (the author, 11 Dec 4:54 PM: on Your Buttons' mockup he saw L2 / R2 doing two
---   jobs): here {lt} / {rt} stay the window's page tabs, so the column is reached by the D-pad
---   only: {dleft} from the grid's left edge onto it, {up} / {down} through it, {dright} back. Its
---   head row says so in place of {lt} {rt}. The only screen allowed it (CLAUDE.md rule 10;
+--   jobs): here {lt} / {rt} stay the window's page tabs, so the tab row is reached by the D-pad
+--   only: {up} from the grid's first row onto it, {dleft} / {dright} along it, {down} back. The
+--   line over it says so in place of {lt} {rt}. The only screen allowed it (CLAUDE.md rule 10;
 --   tests/verify.py's spell-list check).
 --
 -- Promises.
@@ -29,13 +30,13 @@
 --     did), and changes nothing in a fight.
 --  4. Nothing changes a button without a press of {bottom} or {left} on its cell.
 --  5. The page passes the layout check at every size, with the longest names.
---  6. {lt} / {rt} always change the window's tab here; the D-pad alone reaches the column.
+--  6. {lt} / {rt} always change the window's tab here; the D-pad alone reaches the tab row.
 --  7. The prompt line names only what works on the cell with focus: Unbind only on one that is
 --     on a button.
 --  8. The panel names every button the cell is on, and in words what the last press did.
 --
--- Done when seen in the game: All Actions, {dleft} from the left edge onto the column, {up} /
--- {down} through it, {dright} back. A bound spell shows its button; {left} empties it. {bottom}
+-- Done when seen in the game: All Actions, {up} from the first row onto the tab row, {dleft} /
+-- {dright} along it, {down} back. A bound spell shows its button; {left} empties it. {bottom}
 -- on an unbound one: Quick Bind opens with it in hand; a button pressed takes it; the page is
 -- back and the cell shows that button.
 
@@ -45,14 +46,17 @@ local S, C = UI.SIZES, UI.COLOR
 
 local ASIDE_W = 300
 local FRAMED = UI.ICON_FRAME
-local COLUMNS, ROWS = 3, 7
+local COLUMNS, ROWS = 4, 6
 local ITEM_SIZE = "full"
-local GAP = 16
-local GRID_X = S.pad + UI.ACTION_SIDE + GAP
+-- (The list's width, as the old tab column, its gap and three full items with the scroll lane took:
+-- 199 + 16 + 690 + the lane. Four items share it, each 215 wide, the spellbook's 15 between.)
+local LIST_W = 199 + 16 + 690 + UI.SCROLL_LANE
+local ITEM_W = math.floor((LIST_W - UI.SCROLL_LANE - (COLUMNS - 1) * UI.ACTION_ITEM.full.xpad) / COLUMNS)
+local GRID_X = S.pad
 local LOOSE = "Not on a Button"
 local LOOSE_ICON = 134400 -- (the game's question mark: the spells still looking for a button)
-local HEAD = "{dleft} Onto the tabs"
-local HEAD_ON = "{up} {down} Tab  {dright} Back"
+local HEAD = "{up} Onto the tabs"
+local HEAD_ON = "{dleft} {dright} Tab  {down} Back"
 
 local page = { section = "Keybindings", tab = "All Actions", title = "All Actions",
 	sub = "Everything you can bind, and the button each is on. {bottom} puts it on a button of your real bar.",
@@ -68,7 +72,7 @@ local function Keys(self, entry)
 	return UI.PlaceKeys(ns.Places(entry.action, self.map), entry.game, Builtin(entry))
 end
 
--- The column: Not on a Button first, then the lists every picker shows.
+-- The tabs: Not on a Button first, then the lists every picker shows.
 local function Tabs(self)
 	local tabs = UI.ActionTabs()
 	local loose = { name = LOOSE, icon = LOOSE_ICON, entries = {}, loose = true }
@@ -197,7 +201,7 @@ end
 function page:Show()
 	self:Refresh()
 end
--- What has the focus, for the window's move tick: the tab, the cell, and whether the column has it.
+-- What has the focus, for the window's move tick: the tab, the cell, and whether the tab row has it.
 function page:FocusKey()
 	return (self.tabIndex or 0) * 100000 + (self.at or 0) * 2 + (self.strip and self.strip.focused and 1 or 0)
 end
@@ -335,10 +339,10 @@ function page:Build(frame)
 	UI.Background(aside, C.panel)
 	UI.Line(aside, "LEFT")
 
-	-- Down the left, the tabs: the D-pad's alone here (the rule 10 exception, see the top).
-	local gridW, gridH = UI.ActionGridSize(ITEM_SIZE, nil, COLUMNS, ROWS)
-	self.strip = UI.ActionColumn(frame, gridH, "allactions.tabs", HEAD)
+	-- Across the top, the tabs: the D-pad's alone here (the rule 10 exception, see the top).
+	self.strip = UI.ActionRow(frame, LIST_W, "allactions.tabs", HEAD)
 	self.strip.frame:SetPoint("TOPLEFT", S.pad, -UI.PAGE_TOP)
+	local gridY = UI.PAGE_TOP + UI.ActionRowHeight(HEAD) + 6
 
 	-- THE grid of action items (UI/ActionItem.lua).
 	local function Focus(at)
@@ -348,7 +352,7 @@ function page:Build(frame)
 			return true
 		end
 	end
-	self.items = UI.ActionGrid(frame, "allactions.grid", { size = ITEM_SIZE, columns = COLUMNS, rows = ROWS,
+	self.items = UI.ActionGrid(frame, "allactions.grid", { size = ITEM_SIZE, width = ITEM_W, columns = COLUMNS, rows = ROWS,
 		click = function(at)
 			if Focus(at) then
 				self:OnPad("bottom")
@@ -359,7 +363,7 @@ function page:Build(frame)
 				Draw(self)
 			end
 		end })
-	self.items.frame:SetPoint("TOPLEFT", GRID_X, -UI.PAGE_TOP)
+	self.items.frame:SetPoint("TOPLEFT", GRID_X, -gridY)
 	self.grid, self.cells = self.items.frame, self.items.items
 	self.scroll, self.empty = self.items.scroll, self.items.empty
 

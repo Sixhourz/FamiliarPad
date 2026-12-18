@@ -8,7 +8,7 @@
 --   L1 / R1 and Search work here as everywhere, and the prompt line says so.
 -- The picker asks when (the conditions you can use), then what: one row of tabs on LT / RT,
 -- the spellbook's own (General, each spec, with its picture) then Items, Macros, Special actions
--- (UI.ActionTabs and UI.ActionColumn, the same lists and tab column as Choose Action; the author, 10-11 Dec).
+-- (UI.ActionTabs and UI.ActionRow, the same lists and tab row as Choose Action; the author, 10-11 Dec, 18 Dec).
 
 local _, ns = ...
 local UI = ns.UI
@@ -19,7 +19,7 @@ local page = { section = "Keybindings", tab = "Rules", hidden = true, advanced =
 local pick = { section = "Keybindings", tab = "Rule Pick", hidden = true, advanced = true, at = 1, top = 1, tabIndex = 1,
 	hints = { { "view", "Search" }, { "lbrb", "Section" }, { "ltrt", "Tab" }, { "bottom", "Choose" }, { "right", "Back" } } }
 local LINES = ns.RULES_MAX + 1 + 3 -- (the rules, Otherwise, and a rule's three rows while open)
-local VISIBLE = 13
+local VISIBLE = 11 -- (eleven rows: under the tab row, the page holds no more)
 local ASIDE_W = 280
 local BOX_W = UI.ColumnWidth(ASIDE_W)
 
@@ -313,8 +313,8 @@ function pick:Build(frame)
 	self.heading:SetPoint("TOPLEFT", S.pad, -18)
 	self.sub = UI.Text(frame, "GameFontHighlightSmall", C.muted)
 	self.sub:SetPoint("TOPLEFT", self.heading, "BOTTOMLEFT", 0, -4)
-	-- The tabs down the left of the list, L2 above and R2 under them (the shared tab column).
-	self.strip = UI.ActionColumn(frame, VISIBLE * S.row, "rules.pick.tabs")
+	-- The tabs across the top of the list, L2 at the left end and R2 at the right (the shared tab row).
+	self.strip = UI.ActionRow(frame, UI.COLUMN.width, "rules.pick.tabs")
 	self.strip.frame:SetPoint("TOPLEFT", S.pad + 8, -UI.PAGE_TOP - S.tabs - 4)
 	UI.PickLines(self, frame, { visible = VISIBLE, height = S.row, name = "rules.pick.row", width = UI.COLUMN.width,
 		place = function(line, index)
@@ -324,12 +324,12 @@ function pick:Build(frame)
 		choose = function() self:OnPad("bottom") end })
 end
 
--- The list's rows: beside the tab column while it shows (what), at the left without it (when).
-local function PlaceRows(self, beside)
-	local x = S.pad + 8 + (beside and (UI.ACTION_SIDE + 12) or 0)
+-- The list's rows: under the tab row while it shows (what), at the top without it (when).
+local function PlaceRows(self, under)
+	local y = UI.PAGE_TOP + S.tabs + 4 + (under and (UI.ActionRowHeight() + 6) or 0)
 	for index, line in ipairs(self.lines) do
 		line:ClearAllPoints()
-		line:SetPoint("TOPLEFT", x, -UI.PAGE_TOP - S.tabs - 4 - (index - 1) * S.row)
+		line:SetPoint("TOPLEFT", S.pad + 8, -y - (index - 1) * S.row)
 	end
 end
 

@@ -151,7 +151,7 @@ function Run(ns)
 	-- Add To Ring is in the editor (board RingEditorList, the author 12 Dec): the list on the left, the
 	-- ring on the right, one page.
 	check(UI.RingItemsPage == nil, "no Add To Ring page any more")
-	-- The spellbook's own tabs (the author, 10 Dec): the shared column on L2 / R2, each spec with its picture.
+	-- The spellbook's own tabs (the author, 10 Dec): the shared tab row on L2 / R2, each spec with its picture.
 	local names = {}
 	for index, tab in ipairs(rings.tabList) do
 		names[index] = tab.name
@@ -201,11 +201,11 @@ function Run(ns)
 	equal(rings.list[1].text, ns.ActionText(ns.SPECIAL_ACTIONS[5].action), "Special actions: the shared list's own order")
 	MOCK.Pad("PAD1")
 	contains(ns.rings[id].button:GetAttribute("*macrotext-s5") or "", "/stopattack", "a special action runs its macro")
-	-- The D-pad Left goes onto the tab column, Right back to the rows (rule 10).
-	MOCK.Pad("PADDLEFT")
-	check(rings.strip.focused, "Left: onto the tab column")
-	MOCK.Pad("PADDRIGHT")
-	check(not rings.strip.focused, "Right: back to the rows")
+	-- The D-pad Up from the first row goes onto the tab row, Down back to the rows (rule 10).
+	MOCK.Pad("PADDUP")
+	check(rings.strip.focused, "Up: onto the tab row")
+	MOCK.Pad("PADDDOWN")
+	check(not rings.strip.focused, "Down: back to the rows")
 
 	-- The stick picks a spot; X removes it.
 	rings.tabIndex, rings.at, rings.top = 1, 1, 1

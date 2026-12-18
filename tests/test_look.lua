@@ -87,14 +87,13 @@ function Run(ns)
 	check(tab.wash and tab.wash:IsShown() and tab.wash.atlas == "options_list_active", "the column's tab showing: the game's list highlight")
 	local cell = page.items:ItemAt(page.at)
 	check(cell.picked:IsShown() and cell.picked.atlas == "gamepad-actionbar-squareslot-border-selected", "the action picked: the bar's selected border")
-	-- (Board ActionNames: each action the game's spellbook item, the column the game's Settings list.)
+	-- (Board ActionNames: each action the game's spellbook item; the tabs on the game's Settings list highlight.)
 	check(cell.frame and cell.frame.atlas == "spellbook-item-iconframe", "each action's picture in the spellbook's frame")
 	check(cell.iconMask and cell.iconMask.atlas == "spellbook-item-spellicon-mask" and cell.icon.mask == cell.iconMask,
 		"and cut by the spellbook item's own mask, so it sits inside the frame (the author, 12 Dec 4:23 PM)")
 	check(cell.plate and cell.plate.atlas == "spellbook-item-backplate" and math.abs(cell.plate:GetAlpha() - 0.33) < 0.01,
 		"and the spellbook's torn-paper backplate behind it, at the game's 0.33")
-	check(page.strip.frame.headBar and page.strip.frame.headBar:IsShown(), "the column's head: the game's Settings list head bar")
-	equal(page.strip.frame:GetWidth(), 199, "the column as wide as the game's Settings list")
+	check(page.strip.buttons[page.tabIndex].wash:IsShown(), "the tab showing: the game's Settings list highlight")
 	local dividers = 0
 	for _, atlas in ipairs(MOCK.atlasesUsed) do
 		if atlas == "options_horizontaldivider" then dividers = dividers + 1 end
@@ -253,8 +252,8 @@ function Run(ns)
 	equal(MOCK.sounds[1], 851, "closing plays IG_MAINMENU_CLOSE")
 
 	-- 8. Every page (batch 2): a group's name on the game's divider, About's title too; the
-	-- tabs of every action picker (UI.ActionColumn) down the left, the one showing on the game's
-	-- list highlight with its name gold (the author, 11 Dec: a column, not a row).
+	-- tabs of every action picker (UI.ActionRow) across the top, the one showing on the game's
+	-- list highlight with its name gold (the author, 18 Dec: a row on top, all in view).
 	UI.Open("Camera and feel", "Your Controller")
 	local function Divided(frame)
 		for _, region in ipairs({ frame:GetRegions() }) do
@@ -265,7 +264,7 @@ function Run(ns)
 	local settings = UI.CurrentPage()
 	check(Divided(settings.items[1].frame), "a group's name on the game's divider")
 	check(Divided(settings.about:GetParent()), "About this setting's title on it too")
-	local strip = UI.ActionColumn(settings.frame, 300, "test.tabs")
+	local strip = UI.ActionRow(settings.frame, 300, "test.tabs")
 	strip.frame:SetPoint("TOPLEFT", 20, -20)
 	strip:Set({ { name = "General", icon = 135000 }, { name = "Items", icon = 134400 } }, 1, function() end)
 	local first, second = strip.buttons[1], strip.buttons[2]
@@ -273,7 +272,7 @@ function Run(ns)
 	check(not second.wash:IsShown(), "the others: none")
 	equal((first.label:GetTextColor()), UI.COLOR.gold[1], "its name gold")
 	MOCK.ResolveLayout()
-	check(second:GetTop() < first:GetTop() and math.abs(second:GetLeft() - first:GetLeft()) < 0.5, "the tabs one under another")
+	check(second:GetLeft() > first:GetRight() and math.abs(second:GetTop() - first:GetTop()) < 0.5, "the tabs side by side")
 	check(first.icon.edge == nil, "the picture's edge cut, no dark square behind it")
 	strip.frame:Hide()
 

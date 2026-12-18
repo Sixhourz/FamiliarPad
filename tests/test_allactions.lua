@@ -1,17 +1,17 @@
 -- Keybindings › All Actions (spec "Home, Your Buttons, All Actions, Reset", part D; scope,
 -- promises and the in-game done test at the top of UI/Pages/AllActions.lua). Here:
---  1. Keybindings' tabs are Your Buttons, All Actions and Config; the column, in order: Not on a
+--  1. Keybindings' tabs are Your Buttons, All Actions and Config; the tab row, in order: Not on a
 --     Button, General, each spec, Items, Macros, Special actions, Rings; it opens on Not on a
 --     Button while spells are on no button;
---  2. the D-pad alone reaches the column (Left from the grid's left edge, Up / Down through it,
---     Right back), its head row says so; L2 / R2 change the window's tab (the rule 10 exception);
+--  2. the D-pad alone reaches the tab row (Up from the grid's first row, Left / Right along it,
+--     Down back), the line over it says so; L2 / R2 change the window's tab (the rule 10 exception);
 --  3. a cell shows its button's pictures, or is dimmed and says Not on a button; the prompt line
 --     names Unbind only on one on a button;
 --  4. {left} Unbind: off its one button; on several, a choice list asks which, or Every Button;
 --     FamiliarPad's default targeting and the game's own face action come off too;
 --  5. {bottom}: Quick Bind with the action in hand; a button takes it; the page is back and shows
 --     it; {top} Quick Bind from any cell; in a fight nothing changes;
---  6. the layout check at every size, with the longest names, the column focused too.
+--  6. the layout check at every size, with the longest names, the tab row focused too.
 
 local LONG = "Seal of the Exceptionally Long Spell Name Crusader"
 
@@ -55,7 +55,7 @@ function Run(ns)
 		return table.concat(said, ", ")
 	end
 
-	-- 1. Tabs and the column.
+	-- 1. Tabs and the tab row.
 	equal(page.tab, "All Actions", "Keybindings › All Actions")
 	local tabs = {}
 	for _, each in ipairs(UI.pages) do
@@ -65,43 +65,43 @@ function Run(ns)
 	end
 	equal(table.concat(tabs, ","), "Your Buttons,All Actions,Config", "Keybindings' tabs")
 	equal(Names(page.tabList), "Not on a Button,General,Retribution,Items,Macros,Special actions,Rings",
-		"the column: Not on a Button, General, each spec, Items, Macros, Special actions, Rings")
+		"the tab row: Not on a Button, General, each spec, Items, Macros, Special actions, Rings")
 	equal(page.tabIndex, 1, "it opens on Not on a Button while spells are on no button")
 	equal(Names(page.list), "Judgement," .. LONG, "the spells on no button")
-	contains(page.strip.prev.raw or page.strip.prev:GetText(), "Onto the tabs", "the column's head row says the D-pad reaches it")
+	contains(page.strip.prev.raw or page.strip.prev:GetText(), "Onto the tabs", "the line over the tab row says the D-pad reaches it")
 	check(not page.strip.next:IsShown(), "and has no {rt} picture: L2 / R2 are the window's tabs here")
-	check(page.strip.buttons[1].on and page.strip.buttons[1]:IsShown(), "Not on a Button lit in the column")
+	check(page.strip.buttons[1].on and page.strip.buttons[1]:IsShown(), "Not on a Button lit in the tab row")
 	contains(Cell().line:GetText(), "Not on a button", "an unbound cell says so")
 	check(Cell().icon:IsDesaturated(), "and is dimmed")
 	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, Bind, Back", "on no button: no Unbind")
 	equal(page.name:GetText(), "Judgement", "the panel names the cell with focus")
 
-	-- 2. The D-pad onto the column and back.
+	-- 2. The D-pad onto the tab row and back.
 	MOCK.Pad("PADDRIGHT")
 	equal(page.at, 2, "D-pad Right: the next cell")
 	MOCK.Pad("PADDLEFT")
 	equal(page.at, 1, "Left: back")
-	check(not page.strip.focused, "not yet on the column")
-	MOCK.Pad("PADDLEFT")
-	check(page.strip.focused, "Left from the left edge: onto the column")
-	contains(page.strip.prev.raw or page.strip.prev:GetText(), "Back", "its head row says how back")
-	check(not Cell().picked:IsShown(), "no cell lit while the column has the D-pad")
-	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, Back", "the prompt line on the column")
-	MOCK.Pad("PADDDOWN")
-	equal(page.tabList[page.tabIndex].name, "General", "Down: General")
+	check(not page.strip.focused, "not yet on the tab row")
+	MOCK.Pad("PADDUP")
+	check(page.strip.focused, "Up from the first row: onto the tab row")
+	contains(page.strip.prev.raw or page.strip.prev:GetText(), "Back", "the line over it says how back")
+	check(not Cell().picked:IsShown(), "no cell lit while the tab row has the D-pad")
+	equal(HintText(), "Close, Search, Section, Tab, Move, Quick Bind, Back", "the prompt line on the tab row")
+	MOCK.Pad("PADDRIGHT")
+	equal(page.tabList[page.tabIndex].name, "General", "Right: General")
 	equal(Names(page.list), "Judgement", "its spells show")
 	equal(page.name:GetText(), "General", "the panel names the tab")
-	MOCK.Pad("PADDDOWN")
-	equal(page.tabList[page.tabIndex].name, "Retribution", "Down: Retribution")
 	MOCK.Pad("PADDRIGHT")
-	check(not page.strip.focused and page.at == 1, "Right: back to the grid, its first cell")
+	equal(page.tabList[page.tabIndex].name, "Retribution", "Right: Retribution")
+	MOCK.Pad("PADDDOWN")
+	check(not page.strip.focused and page.at == 1, "Down: back to the grid, its first cell")
 	equal(page.list[page.at].text, "Seal of Righteousness", "Seal first in Retribution")
 	-- L2 / R2: the window's tabs.
 	MOCK.Pad("PADRTRIGGER")
-	equal(UI.CurrentPage().tab, "Config", "R2: the Config tab, not a column tab")
+	equal(UI.CurrentPage().tab, "Config", "R2: the Config tab, not a tab of the row")
 	MOCK.Pad("PADLTRIGGER")
 	equal(UI.CurrentPage(), page, "L2: back on All Actions")
-	equal(page.tabList[page.tabIndex].name, "Retribution", "the column where it was")
+	equal(page.tabList[page.tabIndex].name, "Retribution", "the tab row where it was")
 	MOCK.Pad("PADLTRIGGER")
 	equal(UI.CurrentPage().tab, "Your Buttons", "L2 again: Your Buttons")
 	UI.ShowPage(page)
@@ -170,16 +170,16 @@ function Run(ns)
 	equal(UI.Bar.Shows("", "bottom"), nil, "and A shows nothing")
 	ns.SetGameFaceOff("bottom", false)
 
-	-- 6. Layout, with the longest name, the column focused, and Special actions' many cells.
+	-- 6. Layout, with the longest name, the tab row focused, and Special actions' many cells.
 	for _, size in ipairs(MOCK.SCREENS) do
 		MOCK.uiParentSize = { size[1], size[2] }
 		UI.FitToScreen()
 		UI.ShowPage(page)
-		for _, pick in ipairs({ { LONG, "Retribution" }, { "Target Nearest Enemy", "Special actions" }, { "column" } }) do
-			if pick[1] == "column" then
+		for _, pick in ipairs({ { LONG, "Retribution" }, { "Target Nearest Enemy", "Special actions" }, { "tab row" } }) do
+			if pick[1] == "tab row" then
 				page.at = 1
 				page:Show()
-				MOCK.Pad("PADDLEFT")
+				MOCK.Pad("PADDUP")
 			else
 				At(pick[1], pick[2])
 			end
