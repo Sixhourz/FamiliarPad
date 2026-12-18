@@ -8,6 +8,7 @@ Each file stays under 10 KB: past that, split it and add its line here (tests/te
 - [taint.md](taint.md): Before anything that touches the game's code or runs in a fight: taint, secret values, missing functions
 - [secure.md](secure.md): Secure buttons, snippets, override bindings and what a secure button may run
 - [press-features.md](press-features.md): Ground spells, Double Tap and the Healer D-pad
+- [totems.md](totems.md): A shaman's totems: Forever's list by element, the game's totem bar, what a fight hides, Drop Next Totem's /castsequence
 - [group-walk.md](group-walk.md): Walk Group Frames: the game's {lb} walk, FamiliarPad's own, and its {lt} + {lb} hold
 - [other-features.md](other-features.md): Start Attack, the left stick in FamiliarPad's frames, quest items, targeting reach and the swing timer
 - [controller-interact.md](controller-interact.md): The game's controller mode: its core bindings, X and soft interact, the shoulders and the class button
