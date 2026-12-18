@@ -112,4 +112,4 @@ Switch Pro, Steam Deck, Steam Controller, Legion Go S and more.
 
 FamiliarPad is free software under the GPL-3.0. The controller pictures come from
 [ConsolePort](https://github.com/seblindfors/ConsolePort) by Sebastian Lindfors, under the
-Artistic License 2.0. No code is copied from other controller add-ons.
+Artistic License 2.0; the Legion Go S picture is made from Lenovo's photo of the Legion Go 2. No code is copied from other controller add-ons.

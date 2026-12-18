@@ -169,6 +169,7 @@ UI\MinimapMenu.lua
 UI\TrackerMenu.lua
 UI\AddonButtons.lua
 UI\PeekMap.lua
+UI\WorldMapPlace.lua
 UI\BagMoves.lua
 UI\Chat.lua
 UI\Setup.lua

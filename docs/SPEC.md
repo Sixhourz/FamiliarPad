@@ -133,3 +133,32 @@ Frame's box turns red, the head says `lined up: Player Frame`; it sits exactly i
 lets go. Slide it level with the Minimap: a red line across, both guides at once where both hold. Nudge
 with the D-pad toward a line: it lands on it without a jump. L3 Snap off: no lines. Put it down: the
 lines go. `/fpad perf` while sliding: no more than before.
+
+## World Map in Edit Mode (approved 18 Dec, "Yes, with a stand-in box")
+
+**Scope.** The game's world map gets a place of FamiliarPad's: a World Map piece in FamiliarPad Edit Mode,
+a stand-in box at the map's size, moved like any piece; the map opens there. The game's Edit Mode has no
+map piece (`Enum.EditModeSystem` in Forever has none), and FamiliarPad never opens the map (rule 11), so
+the box stands in for it. Not in scope: the map's size, its full-screen view, anything inside the map.
+
+**Promises.**
+1. Edit Mode lists a FamiliarPad piece World Map (ticked by default, in the panel's FamiliarPad group). Its
+   box is the size of the map as it opens now (small or full), labelled World Map, where the map opens.
+2. Moved and put down, then Save and Exit: the next time the map opens, by any way the game opens it, it
+   opens with its middle there. Moved while the game re-lays its windows out (another window opens beside
+   it, small to full and back) it goes back to that place. A bigger map (full) is kept on the screen: its
+   middle moves in just enough. Reset, a layout with no place, or Gamepad mode off with the map open give
+   it back the game's place at once.
+3. Reset To Default (Triangle) takes the place away: the map opens where the game puts it again.
+4. In a fight the map still opens at its place, as the map isn't a protected frame; if the game ever makes
+   it one, the place waits for the fight's end, never an error.
+5. With Gamepad mode off, FamiliarPad leaves the map where the game puts it (rule 14).
+6. The place is kept with each Edit Mode layout, as the other pieces' are.
+7. FamiliarPad only moves the map (`ClearAllPoints`, `SetPoint`) after the game shows or lays it out: it
+   never opens, closes, hides or marks it, and calls none of its functions.
+
+**Done test (in the game).** Open FamiliarPad Edit Mode: a World Map box shows. Pick it up, slide it to the
+right half, put it down, Save and Exit. Open the map (M, or its Start menu entry): it opens on the right.
+Open the Talents or Spellbook beside it: the map stays put. Go to the full map and back: still there. Pull a
+mob and open the map: still there, no error. Edit Mode, World Map, Triangle, Save and Exit: the map opens
+where the game puts it. Gamepad mode off: the game's place.

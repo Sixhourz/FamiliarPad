@@ -6,6 +6,7 @@ Plain words: what a player notices, not what the code does.
 ## Next beta (not released yet)
 
 ### Changed
+- The Legion Go S picture (Your Controller and the button pictures) is now the real handheld, made from Lenovo's photo, with the two halves on a grip instead of the screen.
 - Interact Prompt (Targeting › Interact) is On out of the box: a plate names the button and the thing whenever something you can use is in reach. If you had turned it Off, it stays Off. On a button with nothing of your own on it, the press is the game's Interact as before.
 - Choose Action (Quick Bind and Keybindings › Your Buttons) is up to twice as tall: up to eleven rows of actions instead of four. Where the screen has less room it shows fewer rows and scrolls, never fewer than four, so nothing is drawn smaller.
 
@@ -22,6 +23,7 @@ A bigger patch: build your own bar (Bar Layout and Customize Bar, with Gryphon R
 - Edit Mode's panel, Pieces and Layout: press the left face button with nothing in hand. Tick which pieces get a box to move (the game's own, in its groups and words, and FamiliarPad's), even while they are hidden; Show Grid with its size, and Snap to Elements.
 - Layouts: switch between the game's Edit Mode layouts from the panel, and make a New, Copy, Rename or Delete one. FamiliarPad's own pieces (the bar, the rings and the rest) keep a place for each layout, also when you switch in the game's own Edit Mode.
 - A saved profile remembers its layout and switches to it when put in.
+- Edit Mode has a World Map piece: a box the size of the world map. Put it somewhere, and the map opens there each time, also when another window opens beside it, when it goes full size, and in a fight. Reset To Default gives the map back its own place.
 - Edit Mode's Snap lines pieces up by their sides as well as their middles: a held piece's left side, middle or right side snaps to the same of any other piece, and its top, middle or bottom the same way, also to the screen's edges. A red line (the game's own Snap line) crosses the screen where it lined up, the piece it lined up with turns red, and the head says which. A D-pad nudge lands on the line without jumping.
 - Peek Map: hold a button for a see-through map of your zone, drawn from the game's own map art and the parts you have explored, with your arrow, your party, the map pin and your tracked quests in the game's own marks. Let go and it is gone. It works in a fight and opens no game window. Put Peek Map (Special actions) on a button; size, opacity, place and Show Quests are on Interface › Minimap Settings.
 - Peek Map shows the area of the quest you follow in blue, as the world map does (only with Show Quests and the game's quest areas on). Interface › Minimap Settings has Live Preview: on a Peek Map row, Peek Map shows at its place, size and opacity until you leave the row; the other rows ring the minimap.

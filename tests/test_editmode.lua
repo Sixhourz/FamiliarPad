@@ -33,6 +33,8 @@ function Run(ns)
 	-- (And Hide Chat's Activity Feed: it starts at the chat window's bottom left, under the Player Frame.
 	-- Its own test: test_chathide_feed.lua.)
 	ns.db.chatHide.feedAt = { x = -480, y = 120 }
+	-- (And the World Map's stand-in box, the map's size in the middle: its own test, test_worldmapplace.lua.)
+	ns.SetPieceTicked("worldmap", false)
 
 	MOCK.combat = true
 	check(not EM.Enter(), "Edit Mode won't open in combat")

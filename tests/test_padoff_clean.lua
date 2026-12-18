@@ -55,6 +55,7 @@ local NOTHING_TO_SWITCH = {
 	"EditPanel", -- (Edit Mode's panel: closed in the scene)
 	"BarBuilder", -- (Customize Bar: closed in the scene; test_barbuilder.lua turns the mode off with it open)
 	"Layouts", -- (on with Gamepad mode: follows the game's layout in use; makes nothing)
+	"WorldMapPlace", -- (on with Gamepad mode: the world map to its place; no place set in the scene, makes nothing)
 	"Setup",
 	"SetupPages", -- (the first launch's pages: closed in the scene; test_setup_pages.lua turns the mode off on each)
 	"MinimapPoint",
