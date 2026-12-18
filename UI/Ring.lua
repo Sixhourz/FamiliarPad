@@ -165,8 +165,11 @@ local function Point(display, elapsed)
 		local on = index == at
 		local grow = on and highlight ~= "lit"
 		local lit = on and highlight ~= "grow"
-		slot:SetSize(grow and SLOT * GROW or SLOT, grow and SLOT * GROW or SLOT)
+		if not (slot.words and slot.words:IsShown()) then -- (words keep their width: UI.SliceWords)
+			slot:SetSize(grow and SLOT * GROW or SLOT, grow and SLOT * GROW or SLOT)
+		end
 		slot.border:SetAtlas(lit and "gamepad-actionbar-circleslot-border-selected" or "gamepad-actionbar-circleslot-border-normal")
+		UI.SliceWordsLit(slot, on)
 	end
 	display.wheel:Light(at and highlight ~= "grow" and at or nil)
 	display.name:SetText(CentreText(display, at and display.used[at]))
@@ -185,6 +188,44 @@ local function MakeSlot(display)
 	slot.count = UI.Text(slot, "NumberFontNormalSmall")
 	slot.count:SetPoint("BOTTOMRIGHT", -2, 2)
 	return slot
+end
+
+-- A quick chat phrase shows its words in its slice, not a picture: the words are what it says
+-- (a page of letter icons all looked alike). The words take the slot's place, no round border,
+-- as wide as the gap between neighbours, two lines at most; lit, they turn gold. Any ring:
+-- a chat slice in a ring of spells shows its words too. Returns true when words show.
+local WORDS_WHITE, WORDS_GOLD = { 1, 1, 1 }, UI.COLOR.gold
+function UI.SliceWords(slot, action, radius, count, font)
+	local chat = action ~= nil and action.kind == "chat"
+	if chat and not slot.words then
+		slot.words = slot:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
+		slot.words:SetPoint("CENTER")
+		slot.words:SetWordWrap(true)
+		slot.words:SetMaxLines(2)
+		slot.words:SetJustifyH("CENTER")
+	end
+	if slot.words then
+		slot.words:SetShown(chat)
+	end
+	slot.icon:SetShown(not chat)
+	slot.border:SetShown(not chat)
+	if chat then
+		-- (The chord to a neighbour at the slices' radius, less a margin for the dividers.)
+		local across = count > 1 and 2 * radius * math.sin(math.pi / count) or 2 * radius
+		local wide = math.floor(math.min(across, 2 * radius) * 0.85)
+		slot.words:SetWidth(wide)
+		-- (The slot is as wide as its words, so they stay inside it; as tall as before.)
+		slot:SetWidth(wide)
+		slot.words:SetText(ns.ActionText(action) or "") -- (plain: a FontString's own SetText)
+		UI.SliceWordsLit(slot, false)
+	end
+	return chat
+end
+function UI.SliceWordsLit(slot, lit)
+	if slot.words and slot.words:IsShown() then
+		local color = lit and WORDS_GOLD or WORDS_WHITE
+		slot.words:SetTextColor(color[1], color[2], color[3], 1)
+	end
 end
 
 -- The Main Menu ring's look (Core/MainMenu.lua; the author, 11 Dec 11:15 PM CT: "should look slightly
@@ -580,6 +621,7 @@ function UI.RingLayout(ring)
 		slot:SetPoint("CENTER", radius * math.sin(angle), radius * math.cos(angle))
 		slot:SetSize(SLOT, SLOT)
 		slot.icon:SetTexture(UI.ActionIcon(action))
+		UI.SliceWords(slot, action, radius, count)
 		local missing = known ~= nil and ns.SliceMissing(action, known) or nil
 		display.unknown[action] = missing
 		slot.icon:SetDesaturated(missing ~= nil)
