@@ -97,6 +97,38 @@ UI.AddPage({
 			end,
 			about = "{dpadlr} picks a saved profile; {bottom} Copy puts every bind, ring and screen setting from it into the profile in use. Undo puts back what was there, for 10 minutes. {left} deletes the saved profile picked, after asking.",
 		}
+		local starter = {
+			label = "Starter Set", kind = "text", openLabel = "Save", clearLabel = "Clear",
+			get = function()
+				local saved = ns.Starter()
+				return saved and saved.from or "None"
+			end,
+			open = function()
+				local snapshot, kept, left = ns.StarterOf(ns.Snapshot())
+				local bar = type(snapshot.barLayout) == "table" and snapshot.barLayout.name
+				UI.Confirm("Save Starter Set?",
+					("New characters start with this spec's setup at their first login:\n\226\128\162 Button Layout: %s\n\226\128\162 Binds: %d\n\226\128\162 Left out: %d (spells, class rings, this character's macros)"):format(
+						bar or "Cross", kept, left),
+					"Save", function()
+						ns.SaveStarter()
+						RefreshAll(page)
+						UI.ShowResult(page, ("Starter Set saved from %s."):format(ns.ProfileName()))
+					end, { yesFirst = true,
+						after = ns.Starter() and "It replaces the Starter Set saved from " .. ns.Starter().from .. "."
+							or "Characters you already have keep their own." })
+			end,
+			clear = function()
+				if not ns.Starter() then
+					return
+				end
+				UI.Confirm("Clear Starter Set?", "New characters will start on Cross with no binds.", "Clear", function()
+					ns.ClearStarter()
+					RefreshAll(page)
+					UI.ShowResult(page, "Starter Set cleared.")
+				end)
+			end,
+			about = "New characters start with it at their first login: this spec's Button Layout and its binds that aren't spells (commands, special actions, items, quick chat, account macros, rings every character has). Their own spells stay where the game puts them. {bottom} saves it from the profile in use; {left} clears it, after asking. Characters you already have keep their own.",
+		}
 		UI.StandardPage(page, frame, {
 			{
 				{ "This Profile", {
@@ -166,6 +198,8 @@ UI.AddPage({
 						end,
 						about = "Reads a profile someone shared, kept as a saved profile; Saved Profile, then Copy, puts it into use.\nNeeds a keyboard: Ctrl + V pastes it." },
 				} },
+				-- (Core/Starter.lua; spec "Starter Set for new characters".)
+				{ "New Characters", { starter } },
 			},
 		})
 	end,
