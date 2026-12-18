@@ -117,12 +117,21 @@ local function PromptRows()
 			set = function(value) ns.SetOptions(value) end,
 			about = "Out of a fight, with a player targeted (you too), a plate shows the button that opens their menu: "
 				.. "the game's Inspect. No new bind." },
-		-- (New Rank Prompt, Core/NewRank.lua, board RankSwapPrompt: works alone too.)
-		{ label = "New Rank Prompt", kind = "toggle", default = true, livePart = "newrank",
-			get = function() return ns.NewRankOn() end,
-			set = function(value) ns.SetNewRank(value) end,
-			about = "After a trainer, when an older rank of a spell you learned is on your buttons, a plate offers the new one. "
-				.. "{bottom} moves every older place to it, {right} is Not now. Out of a fight only." },
+		-- (New Rank Prompt and New Spell Prompt, Core/NewRank.lua, board RankSwapPrompt: one plate, one row,
+		-- works alone too. One row for both: a second row pushed the page past 1280x800.)
+		{ label = "New Spell Prompt", kind = "choice", default = "both", livePart = "newrank",
+			get = function()
+				local rank, spell = ns.NewRankOn(), ns.NewSpellOn()
+				return rank and spell and "both" or spell and "spells" or rank and "ranks" or "off"
+			end,
+			set = function(value)
+				ns.SetNewRank(value == "both" or value == "ranks")
+				ns.SetNewSpell(value == "both" or value == "spells")
+			end,
+			choices = { { "both", "Spells and Ranks" }, { "spells", "New Spells Only" }, { "ranks", "New Ranks Only" }, { "off", "Off" } },
+			about = "After a trainer, a plate asks once, out of a fight. {right} is Not now.\n"
+				.. "New spell: the game puts it on an empty button; {bottom} opens Quick Bind to place or move it.\n"
+				.. "New rank of a spell on your buttons: {bottom} moves every older place to it." },
 		Setting("spot", "Button", "choice", "Which button is Interact while the prompt shows. Its own action is set in Keybindings, like any other button's.", {
 			choices = { { "bottom", "{bottom}" }, { "right", "{right}" }, { "left", "{left}" }, { "top", "{top}" } },
 			noTurns = true, -- (it moves a pick between buttons: never taking turns)
@@ -209,7 +218,7 @@ local LIVE_NOTES = {
 	out = "Live: the prompt fades out again and again. Change it and Before and Now take turns.",
 	rez = "Live: the rez plate shows in the prompt's place with a sample name.",
 	options = "Live: the Player Options plate shows in the prompt's place with a sample name.",
-	newrank = "Live: the New Rank plate shows in the prompt's place with a sample spell.",
+	newrank = "Live: the New Spell plate shows in the prompt's place with a sample spell.",
 }
 local function LiveRow()
 	local now = UI.Live.Current()
@@ -246,7 +255,7 @@ page.live = {
 			return not ns.OptionsOn() and "turn Player Options Prompt On to see its plate." or nil
 		end
 		if row and row.livePart == "newrank" then
-			return not ns.NewRankOn() and "turn New Rank Prompt On to see its plate." or nil
+			return not (ns.NewRankOn() or ns.NewSpellOn()) and "turn New Spell Prompt On to see its plate." or nil
 		end
 		if not PromptOn() then
 			return "turn Interact Prompt On to see the prompt."
@@ -261,7 +270,9 @@ page.live = {
 		-- (One plate at a time: the rez or Player Options sample takes the place of Interact's.)
 		UI.RezPrompt.Preview(part == "rez" and ns.RezOn())
 		UI.OptionsPrompt.Preview(part == "options" and ns.OptionsOn())
-		UI.NewRankPrompt.Preview(part == "newrank" and ns.NewRankOn())
+		-- (A new spell's line while new spells are asked about, else a new rank's.)
+		UI.NewRankPrompt.Preview(part == "newrank" and (ns.NewRankOn() or ns.NewSpellOn()),
+			ns.NewSpellOn() and UI.NewRankPrompt.SPELL_SAMPLE or nil)
 		UI.InteractPrompt.Update()
 		if part == "rez" then
 			return UI.RezPrompt.Frame(), "the rez plate"
@@ -270,7 +281,7 @@ page.live = {
 			return UI.OptionsPrompt.Frame(), "the Player Options plate"
 		end
 		if part == "newrank" then
-			return UI.NewRankPrompt.Frame(), "the New Rank plate"
+			return UI.NewRankPrompt.Frame(), "the New Spell plate"
 		end
 		if not (part and PromptOn()) then
 			return nil
@@ -392,7 +403,7 @@ function page:Show()
 			y = y + S.row
 		end
 	end
-	y = y + 12 -- (12 since New Rank Prompt's row, 14 Dec: the page fits at 1280x800)
+	y = y + 12 -- (12 since New Rank Prompt's row, 14 Dec: the page fits at 1280x800; now New Spell Prompt's)
 	self.tableTitle:ClearAllPoints()
 	self.tableTitle:SetPoint("TOPLEFT", self.body, "TOPLEFT", 2, -y - 4)
 	y = y + S.header

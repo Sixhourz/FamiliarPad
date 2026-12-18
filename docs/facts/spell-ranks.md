@@ -33,3 +33,20 @@ What the game does with a spell's ranks, and what the New Rank Prompt reads. See
 - **Twin limit.** The twin's `C_Spell.GetSpellInfo(name)` names the highest known id, not the highest rank, and
   it has no `C_Spell.GetSpellSubtext` (the test stands one in). The game is expected to give the highest rank
   by name; unseen.
+- **CF.** With the controller on, the game itself places a learned spell: at `SPELL_PUSHED_TO_ACTIONBAR` its
+  `Blizzard_GamepadActionBars/IconIntro.lua` picks the first empty pad slot in a fixed order (RT + A / B / X / Y,
+  then LT + D-pad Down ...), flies the icon there for about 1.6 s, then writes the slot
+  (`C_SpellBook.SetBarSlotFromIntro`) without looking again. The event's slot value is not the pad slot used
+  (0 for 277). A form's or stance's pad slots (above 120) can hold such a push unseen. (Controller Forever 3.9.75,
+  `ControllerForever_SlotGuard.lua`, its notes; the game file not read by us yet.)
+- **Unseen.** New Spell Prompt (`Core/NewRank.lua` N1 to N6, built 18 Dec): the game's push is left alone. 2.5 s
+  after `LEARNED_SPELL_IN_SKILL_LINE` (its first value is the spell id), a spell the spellbook holds, not passive,
+  with no rank or Rank 1, goes on New Rank's plate after any rank: "{bottom} Bind New Spell: X", or
+  "{bottom} Move New Spell: X ({rt} + {bottom})" when a button has it (`ns.Places`). Cross opens Quick Bind with it
+  in hand, or with that button picked so it moves; Circle is Not now for that one; 60 s drops the rest.
+  Not at a talent group change (it teaches that group's talent spells again, CF's notes).
+  One row on Interact, New Spell Prompt (Spells and Ranks, New Spells Only, New Ranks Only, Off): a second row
+  pushed the page past 1280x800 (tests/test_prompt.lua's layout check).
+  Twin: tests/test_newspell.lua "on a button: Move, and where the game put it",
+  "its button picked: the spell moves from there", "a rank up, a passive and a recipe: nothing to bind".
+
