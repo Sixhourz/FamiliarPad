@@ -5,6 +5,9 @@ Plain words: what a player notices, not what the code does.
 
 ## Next beta (not released yet)
 
+### Changed
+- Keybindings › Config › Start Goes Back First is now On by default: Start closes what is open first, then clears your target, then opens the Main Menu. Turn it Off there to have Start open the Main Menu at once.
+
 ## 1.0.0-beta.5
 Screen Layouts (each Edit Mode layout keeps its Button Layout and looks), New Button Layout from nothing with 22 more pictures, binds shared by every character, a Totems ring for Shamans, every action picker's tabs in one row on top, and FamiliarPad fully off from the first moment of a login with Gamepad mode off.
 

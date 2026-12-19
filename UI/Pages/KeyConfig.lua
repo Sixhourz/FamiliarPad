@@ -117,7 +117,7 @@ UI.AddPage({
 							RefreshAll(page) -- ({menu} Goes Back First greys with it)
 						end,
 						about = "On: {menu} opens FamiliarPad's Main Menu, with everything on the game's own menu wheel, with FamiliarPad's own on its first page. Off: {menu} opens the game's own wheel again. Turning FamiliarPad off gives it back too." },
-					{ label = "{menu} Goes Back First", kind = "toggle", default = false,
+					{ label = "{menu} Goes Back First", kind = "toggle", default = true,
 						get = function() return ns.MainMenu.BackFirst() end,
 						set = function(value) ns.MainMenu.SetBackFirst(value) end,
 						dim = function() return not ns.db.mainMenu.start end,

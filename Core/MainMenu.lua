@@ -366,7 +366,7 @@ end, "The game's own menu wheel as a FamiliarPad ring: everything on its wheel, 
 -- held: those sets stay as they were, so a ring bound there isn't listed seven times). The switch (Keybindings › Config) gives Start back
 -- to the game's wheel; so do turning FamiliarPad off and disabling it, since then FamiliarPad takes no
 -- button at all (Core/Press.lua). Start is no button Quick Bind can put anything on.
-ns.defaults.mainMenu = { start = true }
+ns.defaults.mainMenu = { start = true, backFirst = true }
 function MainMenu.Action(layer, spot)
 	if spot ~= "menu" or layer ~= "" or not (ns.db and ns.db.mainMenu and ns.db.mainMenu.start) then
 		return nil
@@ -385,7 +385,7 @@ end
 
 -- {menu} Goes Back First (the author, 11 Dec 9:31-9:35 AM CT: "I just want to hook into it natively";
 -- 12:19 PM: "back out, and when there's nothing left, it opens FamiliarPad, inside and outside of
--- combat"). Off by default. On:
+-- combat"; 19 Dec: "default on"). On by default. On:
 --   Out of a fight, while the game's own lists say something is open (a window in the game's
 --   panel places, one of UISpecialFrames, a pop-up, a menu, a spell waiting for its target, the
 --   Game Menu), Start is the game's own Game Menu key, TOGGLEGAMEMENU: its Escape order closes

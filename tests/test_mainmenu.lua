@@ -563,9 +563,8 @@ function Run(ns)
 	MOCK.Fire("CVAR_UPDATE", "GamePadEnable", "1")
 	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "on again: FamiliarPad's")
 
-	-- {menu} Goes Back First: Off by default; how it backs out first: tests/test_startback.lua.
-	check(not MainMenu.BackFirst(), "Off by default")
-	MainMenu.SetBackFirst(true)
+	-- {menu} Goes Back First: On by default; how it backs out first: tests/test_startback.lua.
+	check(MainMenu.BackFirst(), "On by default")
 	equal((MOCK.BindingOf("PADFORWARD") or {}).target, "FamiliarPadButton" .. ns.SPOT.menu.index, "On, nothing open: Start stays FamiliarPad's button")
 	MainMenu.SetStart(false)
 	check(not MainMenu.BackFirst(), "Main Menu Off: Back First does nothing")

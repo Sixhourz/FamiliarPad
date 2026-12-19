@@ -54,7 +54,8 @@ function Run(ns)
 		return false
 	end)
 
-	check(not MainMenu.BackFirst(), "Off by default")
+	check(MainMenu.BackFirst(), "On by default")
+	MainMenu.SetBackFirst(false)
 	equal(Bound(), PADLINE, "Off: Start is FamiliarPad's button")
 	MOCK.units.target = "Creature-0-1-36-1-299-0000000001"
 	Start()
