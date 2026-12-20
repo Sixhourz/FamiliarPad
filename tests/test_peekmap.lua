@@ -8,7 +8,7 @@
 --  6. Hidden, nothing runs.
 --  7. Off with Gamepad mode off.
 --  8. The layout check at every screen, every size, with the longest names.
--- Plus: the world map's quests, the followed one in gold, Show Quests Off; no map art: "No map here".
+-- Plus: your corpse, the world map's quests, the followed one in gold, Show Quests Off; no map art: "No map here".
 
 local WATCHED, OTHER, FOLLOWED, DONE = 101, 102, 103, 104
 
@@ -147,6 +147,25 @@ function Run(ns)
 	Peek.Tick(nil, 0.016)
 	_, _, _, ax = frame.arrow:GetPoint(1)
 	equal(math.floor(ax + 0.5), math.floor(0.6 * width + 0.5), "the arrow moves on the next frame, before the 0.1 s look")
+	-- Your corpse: the world map's own pin where the game puts it, only while you have one on this map
+	-- (DeathMapDataProvider, 1.60.1.71427).
+	check(not frame.corpse:IsShown(), "alive: no corpse mark")
+	local corpseMap
+	C_DeathInfo = { GetCorpseMapPosition = function(mapID)
+		if mapID == corpseMap then
+			return { GetXY = function() return 0.7, 0.4 end }
+		end
+	end }
+	corpseMap = 1429
+	Peek.Tick(nil, 0.2)
+	check(frame.corpse:IsShown(), "dead: your corpse shows")
+	equal(frame.corpse:GetTexture(), "Interface\\Minimap\\POIIcons", "drawn with the world map's corpse pin")
+	local _, _, _, cx, cy = frame.corpse:GetPoint(1)
+	equal(math.floor(cx + 0.5) .. "," .. math.floor(cy + 0.5), math.floor(0.7 * width + 0.5) .. "," .. math.floor(-0.4 * height + 0.5), "the corpse where the game's position is")
+	corpseMap = 1430
+	Peek.Tick(nil, 0.2)
+	check(not frame.corpse:IsShown(), "a corpse on another map: not on this one")
+	C_DeathInfo = nil
 	MOCK.position = { 0.5, 0.25 }
 	Peek.Tick(nil, 0.2)
 	check(Peek.IsShown(), "still held: still shown")

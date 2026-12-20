@@ -15,6 +15,8 @@
 --   your arrow             C_Map.GetPlayerMapPosition + GetPlayerFacing, the minimap's arrow atlas
 --   your party             C_Map.GetPlayerMapPosition("partyN"), the game's party blip
 --   your map pin           C_Map.GetUserWaypoint, the game's Waypoint-MapPin atlases
+--   your corpse            C_DeathInfo.GetCorpseMapPosition, the world map's own corpse pin (CorpsePinTemplate,
+--                          blizzard_sharedmapdataproviders DeathMapDataProvider, 1.60.1.71427)
 --   quests                 the world map's own set (Peek.QuestsShown: C_QuestLog.GetQuestsOnMap, tracked or not,
 --                          and the followed quest's next waypoint), with the game's own quest
 --                          mark (dots in progress, "?" complete) and the name; the one you follow
@@ -69,6 +71,10 @@ Peek.ARROW = "UI-HUD-Minimap-Arrow-Player"
 Peek.PARTY = "playerpartyblip"
 Peek.PIN = "Waypoint-MapPin-Untracked"
 Peek.PIN_TRACKED = "Waypoint-MapPin-Tracked"
+-- The world map's corpse pin (DeathMapDataProvider.xml CorpsePinTemplate, 1.60.1.71427): this piece of
+-- the minimap's POI icons, 24 x 24.
+Peek.CORPSE = "Interface\\Minimap\\POIIcons"
+Peek.CORPSE_COORDS = { 0.56640625, 0.6328125, 0.001953125, 0.03515625 }
 Peek.QUEST = "ui-questpoi-questnumber"
 Peek.QUEST_FOLLOWED = "ui-questpoi-questnumber-supertracked"
 Peek.QUEST_DONE = "UI-QuestIcon-TurnIn-Normal"
@@ -178,6 +184,11 @@ local function Build()
 	frame.arrow:SetSize(22, 22)
 	frame.pin = marks:CreateTexture(nil, "OVERLAY", nil, 5)
 	frame.pin:SetSize(24, 24)
+	frame.corpse = marks:CreateTexture(nil, "OVERLAY", nil, 6)
+	frame.corpse:SetTexture(Peek.CORPSE)
+	frame.corpse:SetTexCoord(unpack(Peek.CORPSE_COORDS))
+	frame.corpse:SetSize(24, 24)
+	frame.corpse:Hide()
 	frame.layout = { scale = 1, width = 0, height = 0 }
 end
 
@@ -447,6 +458,7 @@ local function Look()
 	if not Peek.hasArt then
 		frame.arrow:Hide()
 		frame.pin:Hide()
+		frame.corpse:Hide()
 		HideFrom(pool.party, 1)
 		DrawQuests(-1)
 		return
@@ -478,6 +490,16 @@ local function Look()
 		Place(frame.pin, px, py)
 	else
 		frame.pin:Hide()
+	end
+	-- (Your corpse, where the world map draws it: only while you have one on this map.)
+	local corpse = C_DeathInfo and C_DeathInfo.GetCorpseMapPosition and C_DeathInfo.GetCorpseMapPosition(mapID)
+	if corpse then
+		local cx = corpse.x or (corpse.GetXY and select(1, corpse:GetXY()))
+		local cy = corpse.y or (corpse.GetXY and select(2, corpse:GetXY()))
+		frame.corpse:Show()
+		Place(frame.corpse, cx, cy)
+	else
+		frame.corpse:Hide()
 	end
 	DrawQuests(mapID)
 end

@@ -16,6 +16,9 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- Your corpse on Peek Map, built 20 Dec (tests only, unseen in the game). Die, release, and hold Peek Map as
+  a ghost: the world map's corpse mark shows where your body is, at the same spot as on the world map, and is
+  gone once you are alive again. In another zone than your body, it isn't there.
 - Peek Map's Live Preview and the followed quest's area, built 17 Dec (the area seen working 18 Dec; the Live Preview unseen).
   Interface › Game Tools › Minimap Settings, {r3}: walk onto Peek Map Size, Opacity, Place, Show Quests;
   Peek Map shows at its place and size and each change shows at once; Back takes it away; the other rows

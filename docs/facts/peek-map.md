@@ -49,3 +49,11 @@ Read before changing Peek Map (UI/PeekMap.lua), its Live Preview, or drawing a m
   (a task that isn't a world quest) and quests without data, plus the followed quest's `GetNextWaypointForMap` spot.
   Peek Map uses the same rule (`Peek.QuestsShown`).
   Twin: tests/test_peekmap.lua "the world map's set: no map indicator, bonus objective or quest without data; the followed one's waypoint added"
+
+## Your corpse (20 Dec, file; unseen in the game)
+
+- **File (Forever UI source, Blizzard_SharedMapDataProviders DeathMapDataProvider.lua/.xml).** The world map draws your
+  corpse from `C_DeathInfo.GetCorpseMapPosition(uiMapID)` (a Vector2D, nil when there is none on that map) as
+  `CorpsePinTemplate`: 24 x 24, `Interface\Minimap\POIIcons` cut at 0.5664-0.6328 x 0.0020-0.0352, tooltip CORPSE_RED.
+  Its spirit release pin is turned off there ("need a different icon"). Peek Map draws the corpse the same way.
+  Twin: tests/test_peekmap.lua "the corpse where the game's position is"
