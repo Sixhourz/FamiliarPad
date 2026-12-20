@@ -7,6 +7,12 @@
   when the text would pass 255. Its never-list (spells that break on damage) is FamiliarPad's `ns.ATTACK_EXCLUDE`,
   re-typed by id.
 - A wand is the ranged slot (18) holding an item of class 2, subclass 19 (`C_Item.GetItemInfoInstant`).
+- Seen in the game (paladin, Judgement / Holy Strike, saved files of 18 Dec in project files
+  `ingame-2026-12-18`): a `/cast` that fails ("Spell is not ready yet", "Out of range") does not stop the
+  macro; the `/startattack` line after it still runs and auto attack comes on ~70 ms after the press.
+  So the cast goes first and the attack line second; the order does not matter for a spell on cooldown.
+  The attack starts nothing only when there is no live enemy target and no soft enemy ("There is nothing
+  to attack").
 - Unproven until seen in the game: the attack line seeing the soft enemy the cast just targeted in the same press;
   `!Shoot` after an instant starting the wand (the global cooldown may hold it back; the next press tries again).
   The recorder notes "auto attack on" (PLAYER_ENTER_COMBAT) and "wand or Auto Shot on" (START_AUTOREPEAT_SPELL).
