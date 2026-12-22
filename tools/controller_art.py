@@ -159,6 +159,7 @@ class Art:
     def __init__(self):
         self.rgb = np.zeros((SIZE * S, SIZE * S, 3), np.float32)  # already times the cover
         self.a = np.zeros((SIZE * S, SIZE * S), np.float32)
+        self.taken = np.zeros((SIZE * S, SIZE * S), bool)  # where a part sits in the shell: a button, a stick, the screen
         self.noise = np.random.default_rng(7)
 
     def _part(self, mask):
@@ -206,8 +207,16 @@ class Art:
         out = colour * light[..., None] + 255 * (spec[..., None] * np.array([1, 1, 1.02]) + edge[..., None] * np.array([0.86, 0.93, 1.06]))
         self.lay(mask, np.clip(out, 0, 255))
 
+    def take(self, mask):
+        self.taken[self._part(mask)] |= mask.a > 0.5
+
+    def free(self, mask):
+        """Whether the shape lies on bare shell, touching no part."""
+        return not self.taken[self._part(mask)][mask.a > 0.5].any()
+
     def groove(self, mask, width=2.5, dark=0.75, lip=0.16):
         """The gap round a part that sits in the shell: dark, with its lower lip catching light."""
+        self.take(mask)
         grow = int(width * S) + 4
         big = np.pad(mask.a, grow)
         near = ndimage.distance_transform_edt(big < 0.5) / S
@@ -275,6 +284,7 @@ class Art:
         well = well or r * 1.36
         if ring:
             glow = Mask(circle(x, y, well + 9), pad=26)
+            self.take(glow)
             gx, gy = glow.grid()
             t = np.clip((np.arctan2(gy - y, gx - x) / math.pi + 1) / 2, 0, 1)
             t = np.abs(2 * ((t + 0.12) % 1) - 1)[..., None]

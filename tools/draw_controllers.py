@@ -363,7 +363,8 @@ def steam_deck():
 
 
 def back_keys(art, spots, names, w, h, turn=0):
-    """The back buttons, as marks on the grips: a thin outline, since they sit on the other side."""
+    """The back buttons, as marks on the grips: a thin outline, since they sit on the other side. Only where
+    the grip is bare: over front buttons an outline reads as one more pad on the front."""
     for name in names:
         x, y = spots[name]
         side = turn if x < 512 else -turn
@@ -408,8 +409,9 @@ def steam_controller():
 
 def legion_go_s():
     """The Legion Go S (its places read off Lenovo's own guide to it; the Legion Go 2 is laid out another
-    way): View and Steam left of the screen, Menu and "..." right of it, a lit ring round each stick,
-    its two back buttons behind the space between the stick and the cross, or the stick and A."""
+    way): View and Steam left of the screen, Menu and "..." right of it, a lit ring round each stick.
+    Its two back buttons sit behind the stick and the cross, so no mark is drawn for them: their lines
+    end on the bare shell in front of them."""
     art, spots = Art(), {}
     shoulders(art,
         [(128, 310), (150, 262), (200, 240), (286, 235), (318, 246), (322, 290)],
@@ -421,9 +423,6 @@ def legion_go_s():
         p1=(300, 472), p2=(724, 472))
     cluster(spots, CROSS, 280, 547, 44)
     cluster(spots, FACE, 792, 404, 48)
-    for x, turn in ((292, -8), (732, 8)):  # Y1 and Y2, seen through the shell; the cross and the stick cover their feet
-        art.lay(Mask(box(x, 499, 74, 92, 12, turn)), (0, 0, 0), 0.3, on=True)
-        art.stroke(box(x, 499, 74, 92, 12, turn), 1.8, (176, 182, 194), 0.6, closed=True)
     for spot in ("l3", "r3"):
         art.stick(*spots[spot], 40, 48, (42, 42, 47), ring=((84, 110, 255), (206, 70, 255)))
     art.dpad(280, 547, 55, 38, (38, 38, 43), 0.4, dish=63)
@@ -458,14 +457,12 @@ def legion_go_2():
     shell = handheld(art, left, (46, 47, 51), 364, 274, 846, 34, 48)
     for x in (350, 674):  # where each controller comes off
         art.line([(x, 256), (x, 864)], 3, 0.8, 0.2, shell, soft=False)
-    # Y1, Y2 (left) and Y3, M3 (right) are on the back; each one's line ends on the part no other button covers.
+    # Y1, Y2 (left) and Y3, M3 (right) are on the back, behind the cross and the stick: no mark is drawn,
+    # and each one's line ends on the part no front button covers.
     spots.update(lt=(254, 262), rt=(770, 262), lb=(204, 304), rb=(820, 304), l3=(237, 387), r3=(746, 518), view=(323, 354), menu=(700, 354),
         p1=(334, 568), p2=(687, 533), p3=(312, 666), p4=(816, 548))
     cluster(spots, CROSS, 281, 518, 40)
     cluster(spots, FACE, 789, 387, 41, 39)
-    for x, y in ((313, 533), (313, 642), (711, 533), (804, 531)):
-        art.lay(Mask(box(x, y, 59, 82, 13)), (0, 0, 0), 0.3, on=True)
-        art.stroke(box(x, y, 59, 82, 13), 1.8, (176, 182, 194), 0.6, closed=True)
     for spot in ("l3", "r3"):
         art.stick(*spots[spot], 37, 44, (42, 42, 46), ring=((84, 110, 255), (206, 70, 255)))
     art.dpad(281, 518, 49, 34, (32, 33, 37), 0.45, dish=56)
@@ -489,6 +486,9 @@ PADS = {"Xbox": xbox, "DS4": dualshock4, "DS5": dualsense, "Switch": switch_pro,
 
 def make(name, folder, png):
     art, spots = PADS[name]()
+    for spot in ("p1", "p2", "p3", "p4"):
+        if spot in spots and not art.free(Mask(circle(*spots[spot], 5))):
+            raise SystemExit(f"{name}'s back button {spot} points at a part of the front: {spots[spot]}")
     image = art.finish()
     ink = image.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
     if ink[0] < CROP[0] or ink[1] < CROP[1] or ink[2] > CROP[2] or ink[3] > CROP[3]:
