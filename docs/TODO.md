@@ -16,6 +16,10 @@ until it's done (then move it to Done with its commit).
 
 ## Waiting on the author
 
+- FamiliarPad's own controller pictures, built 22 Dec (tests only, unseen in the game). Your Controller: pick
+  each controller in turn, Legion Go S and Legion Go 2 among them. Its picture shows (never a green or empty
+  box: the game has not been seen loading a BLP that FamiliarPad's own tool wrote), and on Keybindings › Your
+  Buttons each line ends on its button. Home and the setup guide show the same picture.
 - Your corpse on Peek Map, built 20 Dec (tests only, unseen in the game). Die, release, and hold Peek Map as
   a ghost: the world map's corpse mark shows where your body is, at the same spot as on the world map, and is
   gone once you are alive again. In another zone than your body, it isn't there.
