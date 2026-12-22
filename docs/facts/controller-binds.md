@@ -91,3 +91,9 @@
 - **Not known.** Steam Input's pad doesn't say which handheld it comes from: a Legion Go S under SteamOS
   reads as a Steam Controller. Your Controller › Legion Go S (its picture, Y1 / Y2 back buttons; Lenovo's
   names) is picked by hand there. Unseen in the game.
+- **File.** The Legion Go S and the Legion Go 2 are laid out differently (Lenovo's user guides, front and
+  back views: download.lenovo.com/pccbbs/pubs/legion_go_s_8arp1 and .../legion_go_8). Both have View and
+  Menu as the lower of the two small buttons beside the screen. The Go S has two back buttons, Y1 and Y2.
+  The Go 2 has Y1, Y2, Y3 and M3 on its back, M1 and M2 on its right edge, and Desktop and Page low on
+  the left, which are not View and Menu. Not known: which of the Go 2's back buttons reach the game, and
+  as which PADPADDLE; the names in `Core/Devices.lua` follow the Deck's left / right order.

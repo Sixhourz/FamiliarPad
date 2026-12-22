@@ -139,6 +139,21 @@ function Run(ns)
 	equal(ns.DevicePicture(), ns.PICTURES.LegionGoS, "with its own picture")
 	check(ns.HasSpot("p1") and ns.HasSpot("p2") and not ns.HasSpot("p3"), "and its two back buttons")
 	equal(ns.SpotName("p1"), "Y1", "named as on the Legion Go S")
+	equal((As("Legion Go 2 Controller")), "legion2", "a Legion Go 2 by name: its own type")
+	equal(ns.DevicePicture(), ns.PICTURES.LegionGo2, "with its own picture")
+	local seen = ns.db.paddlesSeen
+	ns.db.paddlesSeen = nil
+	check(not ns.HasSpot("p1") and not ns.HasSpot("p4"), "its back buttons wait until one is pressed")
+	ns.db.paddlesSeen = { p4 = true }
+	check(ns.HasSpot("p4") and not ns.HasSpot("p1"), "and each shows once it was")
+	equal(ns.SpotName("p4"), "M3", "named as on the Legion Go 2")
+	ns.db.paddlesSeen = seen
+	-- The screens draw 32, 224 to 992, 896 of a picture: a button outside it would have a line to nothing.
+	for name, picture in pairs(ns.PICTURES) do
+		for spot, at in pairs(picture.spots) do
+			check(at[1] > 32 and at[1] < 992 and at[2] > 224 and at[2] < 896, name .. "'s " .. spot .. " is in the part shown")
+		end
+	end
 	equal((As("Xbox Wireless Controller", 1118, 2835)), "xbox", "an Xbox pad stays Xbox")
 	equal(ns.CleanDeviceName("DualSense Wireless Controller"), "DualSense Wireless Controller", "a plain name is kept")
 	equal(ns.CleanDeviceName("8BitDo Pro 2"), "8BitDo Pro 2", "a name that starts with a number is kept")

@@ -71,7 +71,8 @@ end
 
 -- Whether the controller in use has the button at all: the back paddles are only on some.
 local PADDLES = { p1 = true, p2 = true, p3 = true, p4 = true }
--- (The Legion Go S has two, Y1 and Y2 on its back: Lenovo's own names for them.)
+-- (The Legion Go S has two, Y1 and Y2 on its back: Lenovo's own names for them. Which of the Legion Go 2's
+-- reach the game isn't known, so each of its shows once it has been pressed, as on any other pad.)
 local HAS_PADDLES = { deck = PADDLES, steam = PADDLES, legion = { p1 = true, p2 = true } }
 function ns.HasSpot(spot)
 	local has = HAS_PADDLES[ns.DeviceType()]
@@ -111,11 +112,13 @@ local NAMES = {
 		l3 = "L3", r3 = "R3", view = "View", menu = "Menu", p1 = "L4", p2 = "R4", p3 = "L5", p4 = "R5" },
 	legion = { bottom = "A", right = "B", left = "X", top = "Y", lb = "LB", rb = "RB", lt = "LT", rt = "RT",
 		l3 = "L3", r3 = "R3", view = "View", menu = "Menu", p1 = "Y1", p2 = "Y2", p3 = "P3", p4 = "P4" },
+	legion2 = { bottom = "A", right = "B", left = "X", top = "Y", lb = "LB", rb = "RB", lt = "LT", rt = "RT",
+		l3 = "L3", r3 = "R3", view = "View", menu = "Menu", p1 = "Y1", p2 = "Y3", p3 = "Y2", p4 = "M3" },
 }
 local DPAD = { up = "Up", down = "Down", dleft = "Left", dright = "Right" }
-ns.DEVICE_TYPES = { "xbox", "ps", "deck", "steam", "legion", "switch", "other" }
+ns.DEVICE_TYPES = { "xbox", "ps", "deck", "steam", "legion", "legion2", "switch", "other" }
 ns.DEVICE_LABEL = { xbox = "Xbox", ps = "PlayStation", deck = "Steam Deck", steam = "Steam Controller",
-	legion = "Legion Go S", switch = "Switch Pro", other = "Other controller" }
+	legion = "Legion Go S", legion2 = "Legion Go 2", switch = "Switch Pro", other = "Other controller" }
 
 -- Valve's USB vendor number with the Deck's own product (Controller Forever 3.9.72 reads the same,
 -- ControllerForever_Shoulders.lua backButtonGuide: 10462, 4613). Valve's number alone says
@@ -187,6 +190,8 @@ function ns.DeviceFromName(name, vendor, product)
 	if Has("dualsense", "dualshock", "playstation", "ps4controller", "ps5controller")
 		or (Has("wirelesscontroller") and Has("sony")) then
 		return "ps"
+	elseif Has("legiongo2") then
+		return "legion2"
 	elseif Has("legiongo") then
 		return "legion"
 	elseif Has("steamdeck", "neptune") or (vendor == VALVE and product == STEAM_DECK) then
@@ -239,43 +244,47 @@ function ns.DeviceIDs()
 	return tonumber(state.vendorID), tonumber(state.productID)
 end
 
--- Controller pictures (Media/Controllers, from ConsolePort; see its README) and where each
--- button sits on them, in pixels of the 1024 x 1024 picture. Paddles sit on the grips.
+-- Controller pictures (Media/Controllers, FamiliarPad's own drawings; see its README) and where each
+-- button sits on them, in pixels of the 1024 x 1024 picture, as tools/draw_controllers.py prints them:
+-- draw again and paste, never move one by hand. Paddles sit on the grips.
 local MEDIA = "Interface\\AddOns\\FamiliarPad\\Media\\Controllers\\"
 ns.PICTURES = {
 	Xbox = { file = MEDIA .. "Xbox", spots = {
-		lt = { 230, 225 }, rt = { 794, 225 }, lb = { 300, 252 }, rb = { 724, 252 }, view = { 440, 410 }, menu = { 585, 410 },
-		l3 = { 258, 410 }, r3 = { 645, 562 }, up = { 380, 525 }, down = { 380, 615 }, dleft = { 335, 570 }, dright = { 425, 570 },
-		top = { 772, 345 }, left = { 705, 412 }, right = { 840, 418 }, bottom = { 772, 480 } } },
+		lt = { 296, 246 }, rt = { 728, 246 }, lb = { 262, 276 }, rb = { 762, 276 }, view = { 446, 412 }, menu = { 578, 412 },
+		l3 = { 258, 412 }, r3 = { 648, 562 }, up = { 382, 518 }, down = { 382, 606 }, dleft = { 338, 562 }, dright = { 426, 562 },
+		top = { 770, 354 }, left = { 712, 412 }, right = { 828, 412 }, bottom = { 770, 470 } } },
 	DS4 = { file = MEDIA .. "DS4", spots = {
-		lt = { 210, 212 }, rt = { 814, 212 }, lb = { 200, 238 }, rb = { 824, 238 }, view = { 310, 280 }, menu = { 720, 280 },
-		l3 = { 350, 544 }, r3 = { 670, 544 }, up = { 190, 358 }, down = { 190, 468 }, dleft = { 136, 412 }, dright = { 244, 412 },
-		top = { 830, 336 }, left = { 756, 414 }, right = { 900, 414 }, bottom = { 828, 486 } } },
+		lt = { 212, 246 }, rt = { 812, 246 }, lb = { 204, 272 }, rb = { 820, 272 }, view = { 326, 316 }, menu = { 698, 316 },
+		l3 = { 364, 520 }, r3 = { 660, 520 }, up = { 222, 350 }, down = { 222, 454 }, dleft = { 170, 402 }, dright = { 274, 402 },
+		top = { 802, 340 }, left = { 740, 402 }, right = { 864, 402 }, bottom = { 802, 464 } } },
 	DS5 = { file = MEDIA .. "DS5", spots = {
-		lt = { 220, 228 }, rt = { 804, 228 }, lb = { 212, 254 }, rb = { 812, 254 }, view = { 286, 300 }, menu = { 722, 300 },
-		l3 = { 346, 530 }, r3 = { 652, 530 }, up = { 216, 368 }, down = { 216, 452 }, dleft = { 174, 410 }, dright = { 258, 410 },
-		top = { 800, 336 }, left = { 736, 410 }, right = { 868, 410 }, bottom = { 800, 480 } } },
+		lt = { 232, 246 }, rt = { 792, 246 }, lb = { 224, 270 }, rb = { 800, 270 }, view = { 314, 304 }, menu = { 710, 304 },
+		l3 = { 386, 512 }, r3 = { 638, 512 }, up = { 226, 342 }, down = { 226, 442 }, dleft = { 176, 392 }, dright = { 276, 392 },
+		top = { 798, 332 }, left = { 738, 392 }, right = { 858, 392 }, bottom = { 798, 452 } } },
 	Switch = { file = MEDIA .. "Switch", spots = {
-		lt = { 170, 245 }, rt = { 834, 245 }, lb = { 162, 272 }, rb = { 842, 272 }, view = { 392, 354 }, menu = { 628, 354 },
-		l3 = { 232, 430 }, r3 = { 622, 550 }, up = { 368, 500 }, down = { 368, 590 }, dleft = { 324, 544 }, dright = { 412, 544 },
-		top = { 760, 366 }, left = { 682, 426 }, right = { 832, 426 }, bottom = { 760, 486 } } },
+		lt = { 246, 246 }, rt = { 778, 246 }, lb = { 230, 278 }, rb = { 794, 278 }, view = { 398, 348 }, menu = { 626, 348 },
+		l3 = { 226, 410 }, r3 = { 634, 548 }, up = { 380, 500 }, down = { 380, 596 }, dleft = { 332, 548 }, dright = { 428, 548 },
+		top = { 780, 352 }, left = { 712, 410 }, right = { 848, 410 }, bottom = { 780, 468 } } },
 	Deck = { file = MEDIA .. "Deck", spots = {
-		lt = { 300, 222 }, rt = { 724, 222 }, lb = { 190, 236 }, rb = { 834, 236 }, view = { 290, 262 }, menu = { 733, 262 },
-		l3 = { 362, 362 }, r3 = { 660, 362 }, up = { 188, 290 }, down = { 188, 382 }, dleft = { 142, 335 }, dright = { 234, 335 },
-		top = { 835, 285 }, left = { 782, 338 }, right = { 888, 338 }, bottom = { 835, 392 },
-		p1 = { 130, 700 }, p2 = { 894, 700 }, p3 = { 130, 780 }, p4 = { 894, 780 } } },
-	-- FamiliarPad's own drawing (tools/draw_controllers.py prints these places).
+		lt = { 196, 246 }, rt = { 828, 246 }, lb = { 118, 268 }, rb = { 906, 268 }, view = { 236, 296 }, menu = { 788, 296 },
+		l3 = { 310, 374 }, r3 = { 714, 374 }, up = { 152, 316 }, down = { 152, 396 }, dleft = { 112, 356 }, dright = { 192, 356 },
+		top = { 872, 310 }, left = { 826, 356 }, right = { 918, 356 }, bottom = { 872, 402 },
+		p1 = { 92, 640 }, p2 = { 932, 640 }, p3 = { 100, 730 }, p4 = { 924, 730 } } },
 	SteamController = { file = MEDIA .. "SteamController", spots = {
-		lt = { 200, 242 }, rt = { 824, 242 }, lb = { 290, 266 }, rb = { 734, 266 }, view = { 380, 318 }, menu = { 644, 318 },
-		l3 = { 410, 400 }, r3 = { 614, 400 }, up = { 230, 314 }, down = { 230, 406 }, dleft = { 184, 360 }, dright = { 276, 360 },
-		top = { 794, 314 }, left = { 748, 360 }, right = { 840, 360 }, bottom = { 794, 406 },
-		p1 = { 180, 690 }, p2 = { 844, 690 }, p3 = { 180, 750 }, p4 = { 844, 750 } } },
-	-- Made from Lenovo's Legion Go 2 photo (tools/legion_picture.py prints these places).
+		lt = { 248, 246 }, rt = { 776, 246 }, lb = { 220, 272 }, rb = { 804, 272 }, view = { 350, 322 }, menu = { 674, 322 },
+		l3 = { 384, 446 }, r3 = { 640, 446 }, up = { 236, 332 }, down = { 236, 428 }, dleft = { 188, 380 }, dright = { 284, 380 },
+		top = { 788, 328 }, left = { 736, 380 }, right = { 840, 380 }, bottom = { 788, 432 },
+		p1 = { 122, 650 }, p2 = { 902, 650 }, p3 = { 136, 746 }, p4 = { 888, 746 } } },
 	LegionGoS = { file = MEDIA .. "LegionGoS", spots = {
-		lt = { 170, 160 }, rt = { 854, 160 }, lb = { 260, 115 }, rb = { 764, 115 }, view = { 275, 705 }, menu = { 275, 625 },
-		l3 = { 213, 282 }, r3 = { 752, 462 }, up = { 272, 412 }, down = { 272, 512 }, dleft = { 222, 462 }, dright = { 322, 462 },
-		top = { 815, 228 }, left = { 760, 282 }, right = { 870, 282 }, bottom = { 815, 335 },
-		p1 = { 100, 560 }, p2 = { 924, 640 }, p3 = { 110, 680 }, p4 = { 914, 740 } } },
+		lt = { 222, 246 }, rt = { 802, 246 }, lb = { 180, 276 }, rb = { 844, 276 }, view = { 345, 369 }, menu = { 679, 369 },
+		l3 = { 241, 403 }, r3 = { 721, 547 }, up = { 280, 503 }, down = { 280, 591 }, dleft = { 236, 547 }, dright = { 324, 547 },
+		top = { 792, 356 }, left = { 744, 404 }, right = { 840, 404 }, bottom = { 792, 452 },
+		p1 = { 300, 472 }, p2 = { 724, 472 } } },
+	LegionGo2 = { file = MEDIA .. "LegionGo2", spots = {
+		lt = { 254, 262 }, rt = { 770, 262 }, lb = { 204, 304 }, rb = { 820, 304 }, view = { 323, 354 }, menu = { 700, 354 },
+		l3 = { 237, 387 }, r3 = { 746, 518 }, up = { 281, 478 }, down = { 281, 558 }, dleft = { 241, 518 }, dright = { 321, 518 },
+		top = { 789, 348 }, left = { 748, 387 }, right = { 830, 387 }, bottom = { 789, 426 },
+		p1 = { 334, 568 }, p2 = { 687, 533 }, p3 = { 312, 666 }, p4 = { 816, 548 } } },
 }
 
 -- The picture for the controller in use, or nil for Other (a plain drawn body). PlayStation
@@ -287,7 +296,7 @@ function ns.DevicePicture(deviceType)
 		return (name:find("dualshock") or name:find("ps4")) and ns.PICTURES.DS4 or ns.PICTURES.DS5
 	end
 	local key = ({ xbox = "Xbox", switch = "Switch", deck = "Deck", steam = "SteamController",
-		legion = "LegionGoS" })[deviceType]
+		legion = "LegionGoS", legion2 = "LegionGo2" })[deviceType]
 	return key and ns.PICTURES[key] or nil
 end
 

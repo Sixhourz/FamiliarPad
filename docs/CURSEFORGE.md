@@ -89,7 +89,7 @@ button you change; turning it off gives the game's binds back.
 
 Everything is in **one window** (`/fpad`, or hold L3 + R3), driven with the pad, with the same
 buttons on every page. Button names and pictures follow your controller: Xbox, PlayStation,
-Switch Pro, Steam Deck, Steam Controller, Legion Go S and more.
+Switch Pro, Steam Deck, Steam Controller, Legion Go S, Legion Go 2 and more.
 
 ### Commands
 
@@ -110,6 +110,5 @@ Switch Pro, Steam Deck, Steam Controller, Legion Go S and more.
 
 ### Credits and licence
 
-FamiliarPad is free software under the GPL-3.0. The controller pictures come from
-[ConsolePort](https://github.com/seblindfors/ConsolePort) by Sebastian Lindfors, under the
-Artistic License 2.0; the Legion Go S picture is made from Lenovo's photo of the Legion Go 2. No code is copied from other controller add-ons.
+FamiliarPad is free software under the GPL-3.0. The controller pictures are
+FamiliarPad's own drawings. No code is copied from other controller add-ons.

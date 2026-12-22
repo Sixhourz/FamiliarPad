@@ -50,7 +50,7 @@ button you change; turning it off gives the game's binds back.
 
 Everything is in **one window** (`/fpad`, or hold L3 + R3), driven with the pad, with the same
 buttons on every page. Button names and pictures follow your controller: Xbox, PlayStation,
-Switch Pro, Steam Deck, Steam Controller, Legion Go S and more.
+Switch Pro, Steam Deck, Steam Controller, Legion Go S, Legion Go 2 and more.
 
 ## Reporting a problem
 
@@ -97,13 +97,10 @@ needs the commit pinned in `tests/TWIN_VERSION`; CI checks it out with a read-on
 
 ## Licence
 
-GPL-3.0. FamiliarPad's own code only: no code is copied from Controller Forever or ConsolePort
-(only ConsolePort's controller pictures, see Credits).
+GPL-3.0. FamiliarPad's own code only: nothing is copied from Controller Forever or ConsolePort.
 The ring core and the layout check come from the author's own addons (MiniPie, Hitlist).
 
 ## Credits
 
-The controller pictures in `Media/Controllers` come from
-[ConsolePort](https://github.com/seblindfors/ConsolePort) by Sebastian Lindfors, under the
-Artistic License 2.0 (`Media/Controllers/LICENSE-ConsolePort.md`). The Legion Go S picture is made from
-Lenovo's photo of the Legion Go 2 (`Media/Controllers/README.md`).
+The controller pictures in `Media/Controllers` are FamiliarPad's own drawings
+(`tools/draw_controllers.py`, `Media/Controllers/README.md`).
